@@ -38,7 +38,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
       />
       <div className="swb-below">
         {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}
-        {noMatch ? (
+        {noMatch && (
           <div className="swb-split swb-split-wide">
             <section className="swb-left">
               <h2>No schema named “{search.trim()}”</h2>
@@ -47,7 +47,11 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
             </section>
             <section className="swb-right"><h2>What happens next</h2><p className="muted">The search looks at schema names and field names.</p></section>
           </div>
-        ) : chosen && <SchemaView key={chosen} schemaId={chosen} part={part} row={all.find((r) => r.schema_id === chosen)} />}
+        )}
+        {/* Hidden, not removed: it may hold changes that are not saved. */}
+        <div className="swb-chosen" hidden={noMatch}>
+          {chosen && <SchemaView key={chosen} schemaId={chosen} part={part} row={all.find((r) => r.schema_id === chosen)} />}
+        </div>
       </div>
     </div>
   );

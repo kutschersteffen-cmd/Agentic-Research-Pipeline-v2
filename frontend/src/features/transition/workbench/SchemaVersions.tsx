@@ -5,7 +5,7 @@ import { apiMessage } from "../../../lib/apiError";
 import type { DataPointSchema, SchemaRun } from "../../../types";
 import { taxonomyOfSchemaId } from "../../data_hub/definitions/schemaEdit";
 import { FieldTable } from "./FieldTable";
-import { useVersion, useVersions } from "./queries";
+import { useEarlier, useVersions } from "./queries";
 import { changesText, choosable } from "./tables";
 
 /** `completed` reads `Finished`, as on Argus View; the other states read as they are called. */
@@ -31,21 +31,22 @@ function Runs({ schemaId }: { schemaId: string }) {
 }
 
 /** Every version of a schema, the runs that used it, and the ways to a next version. */
-export function SchemaVersions({ latest, mayEdit, generated, onEdit, onBack, onStored }: {
+export function SchemaVersions({ latest, mayEdit, generated, onEdit, onBack, onRegenerated }: {
   latest: DataPointSchema;
   mayEdit: boolean;
   /** The schema was generated from a theme, so it can be generated again. */
   generated: boolean;
   onEdit: (from: DataPointSchema) => void;
   onBack: () => void;
-  onStored: () => void;
+  onRegenerated: () => void;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const versions = useVersions(latest.schema_id);
-  const opened = useVersion(latest.schema_id, picked).data;
-  const shown = picked === null || picked === latest.version ? latest : opened;
+  const earlier = picked === latest.version ? null : picked;
+  const opened = useEarlier(latest.schema_id, earlier).data;
+  const shown = earlier === null ? latest : opened;
   const theme = generated ? taxonomyOfSchemaId(latest.schema_id) : null;
-  const regenerate = useMutation({ mutationFn: () => api.generateTaxonomySchema(theme!.taxonomy_id, theme!.version, true), onSuccess: () => { onStored(); onBack(); } });
+  const regenerate = useMutation({ mutationFn: () => api.generateTaxonomySchema(theme!.taxonomy_id, theme!.version, true), onSuccess: onRegenerated });
   return (
     <div className="swb-split">
       <section className="swb-left" aria-label="Versions">

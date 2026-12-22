@@ -1,19 +1,10 @@
-import type { KeyboardEvent } from "react";
+import { activatable } from "../../../lib/activatable";
 import type { S, SchemaOverviewRow } from "../../../types";
 
 // The texts and row behaviour the tables of the Schema Workbench share.
 
 /** A table row that is chosen by a click, Enter or Space. */
-export const choosable = (chosen: boolean, choose: () => void) => ({
-  tabIndex: 0,
-  "aria-selected": chosen,
-  onClick: choose,
-  onKeyDown: (e: KeyboardEvent) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    choose();
-  },
-});
+export const choosable = (chosen: boolean, choose: () => void) => ({ "aria-selected": chosen, ...activatable(choose) });
 
 /** The app's names of the workspaces a schema is used in. */
 export const WORKSPACE_NAMES: Record<SchemaOverviewRow["workspace"], string> = { Argus: "Argus View", "R&D Lab": "Theme Lab", Transition: "Design Studio" };

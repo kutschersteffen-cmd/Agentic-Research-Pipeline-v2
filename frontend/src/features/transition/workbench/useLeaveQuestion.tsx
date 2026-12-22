@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Modal } from "../../../components/Modal";
 import { setLeaveGuard } from "../../../lib/leaveGuard";
@@ -9,18 +9,15 @@ import { useStableCallback } from "../../../lib/useStableCallback";
 export function useLeaveQuestion(unsaved: boolean, dropAll: () => void) {
   const navigate = useNavigate();
   const [next, setNext] = useState<(() => void) | null>(null);
-  const agreed = useRef(false); // set for the one move the person agreed to
   const drop = useStableCallback(dropAll);
   const ask = (then: () => void) => setNext(() => then);
 
   useEffect(() => {
     if (!unsaved) return;
-    agreed.current = false;
     setLeaveGuard(() => {
-      if (agreed.current) return true;
       const target = window.location.hash.slice(1); // the app puts the old address back when this says no
       setNext(() => () => {
-        agreed.current = true;
+        setLeaveGuard(null); // the person agreed to this move
         drop();
         void navigate(target);
       });

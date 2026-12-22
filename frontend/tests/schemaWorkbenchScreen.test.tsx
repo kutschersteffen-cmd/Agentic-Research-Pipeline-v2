@@ -210,6 +210,16 @@ describe("Schema Workbench: the next version of a released schema", () => {
     expect(puts[0].schema.fields[0].unit).toBe("USD");
   });
 
+  it("keeps the open form while a search finds nothing", async () => {
+    await open();
+    await screen.findByText(/^v1 · released/);
+    click("Edit");
+    type("Unit", "USD");
+    type("Find a schema", "zzqx");
+    click("Show all schemas");
+    expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe("USD");
+  });
+
   it("asks before unsaved changes are lost", async () => {
     await open();
     await screen.findByText(/^v1 · released/);

@@ -1,6 +1,6 @@
 // The Schema Workbench without React (spec schema-workbench-a, slice 1): the field form, new field ids, deletion, search, change texts.
 import { describe, expect, it } from "vitest";
-import { applyForm, deletionBlocked, docTypesText, EMPTY_FORM, formOf, missingLabel, newField } from "../src/features/transition/workbench/fieldForm";
+import { applyForm, deletionBlocked, docTypesText, EMPTY_FORM, formOf, missingLabel, withField } from "../src/features/transition/workbench/fieldForm";
 import { changesText, matching } from "../src/features/transition/workbench/tables";
 import type { DataPointSchema, FieldDefinition, SchemaOverviewRow } from "../src/types";
 
@@ -53,9 +53,9 @@ describe("field form", () => {
   });
 
   it("builds a new field's id from the schema and the name", () => {
-    expect(newField(schema("sch_green_plan"), filled).field_id).toBe("green_plan_plan_end_year");
-    expect(newField(schema("sch_s", [field({ field_id: "s_plan_end_year" }), field({ field_id: "s_plan_end_year_2" })]), filled).field_id).toBe("s_plan_end_year_3");
-    expect(newField(schema("sch_2030_targets"), filled).field_id).toBe("f_2030_targets_plan_end_year");
+    expect(withField(schema("sch_green_plan"), null, filled).at(-1)?.field_id).toBe("green_plan_plan_end_year");
+    expect(withField(schema("sch_s", [field({ field_id: "s_plan_end_year" }), field({ field_id: "s_plan_end_year_2" })]), null, filled).at(-1)?.field_id).toBe("s_plan_end_year_3");
+    expect(withField(schema("sch_2030_targets"), null, filled).at(-1)?.field_id).toBe("f_2030_targets_plan_end_year");
   });
 
   it("keeps a field that another one reads, and the last field", () => {

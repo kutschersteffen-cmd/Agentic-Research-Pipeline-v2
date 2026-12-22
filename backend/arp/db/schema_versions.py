@@ -6,11 +6,11 @@ from __future__ import annotations
 
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldStatus
 
-FIELD_LIFECYCLE = frozenset({"status", "version", "effective_from"})
+FIELD_LIFECYCLE = {"status", "version", "effective_from"}  # where a field is in its life, not what it says
 
 
 def _same(a: FieldDefinition, b: FieldDefinition) -> bool:
-    return a.model_dump(exclude=FIELD_LIFECYCLE) == b.model_dump(exclude=FIELD_LIFECYCLE)
+    return all(getattr(a, k) == getattr(b, k) for k in FieldDefinition.model_fields if k not in FIELD_LIFECYCLE)
 
 
 def field_changes(previous: DataPointSchema | None, current: DataPointSchema) -> dict[str, int]:
@@ -40,15 +40,14 @@ def version_rows(versions: list[DataPointSchema]) -> list[dict]:
 
 
 def with_field_versions(
-    draft: DataPointSchema, previous: DataPointSchema | None, stored: DataPointSchema | None,
-    highest: dict[str, tuple[int, int]],
+    draft: DataPointSchema, previous: DataPointSchema | None, stored: DataPointSchema, highest: dict[str, tuple[int, int]]
 ) -> DataPointSchema:
     """`draft` with the field versions the register gives it. `previous` is the schema version before the one being
-    written, `stored` the draft it replaces (None for a new version), `highest` the highest stored and the highest
-    released version per field id. A field is raised once per schema version, however often its draft is saved, and always
+    written, `stored` the latest stored one, `highest` the highest stored and the highest released version per field id.
+    A field is raised once per schema version, however often its draft is saved, and always
     above every released version, whose content must not change."""
     before = {f.field_id: f for f in previous.fields} if previous else {}
-    replaced = {f.field_id: f.version for f in stored.fields} if stored else {}
+    replaced = {f.field_id: f.version for f in stored.fields}
 
     def numbered(f: FieldDefinition) -> FieldDefinition:
         was = before.get(f.field_id)

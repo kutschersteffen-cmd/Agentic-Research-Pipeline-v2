@@ -96,7 +96,6 @@ def retire_field(session: Session, field_id: str) -> None:
 
 
 _UNRELEASED = {"release_flag": False, "released_by": None, "released_at": None}
-_NOT_CONTENT = set(FIELD_LIFECYCLE)
 
 
 def _content(schema: DataPointSchema) -> dict:
@@ -105,14 +104,11 @@ def _content(schema: DataPointSchema) -> dict:
     content = {
         "name": schema.name,
         "description": schema.description,
-        "fields": [f.model_dump(mode="json", exclude=_NOT_CONTENT) for f in schema.fields],
+        "fields": [f.model_dump(mode="json", exclude=FIELD_LIFECYCLE) for f in schema.fields],
     }
     if schema.default_applicability is not None:
         content["default_applicability"] = schema.default_applicability.model_dump(mode="json")
     return content
-
-
-_LIFECYCLE = ("status", "effective_from", "version")
 
 
 def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
@@ -128,8 +124,8 @@ def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
         kept = FieldDefinition.model_validate(row.definition).model_dump(mode="json")  # keys added since release take their default
         same = (
             (row.name, row.data_type, row.unit) == (f.name, str(f.data_type.value), f.unit)
-            and {k: v for k, v in inc.items() if k not in _LIFECYCLE}
-            == {k: v for k, v in kept.items() if k not in _LIFECYCLE}
+            and {k: v for k, v in inc.items() if k not in FIELD_LIFECYCLE}
+            == {k: v for k, v in kept.items() if k not in FIELD_LIFECYCLE}
             and (not f.effective_from or f.effective_from == row.effective_from.isoformat())
         )
         if not same:
@@ -276,7 +272,7 @@ class SchemaRegistry:
                 prev = old.get(f.field_id)
                 if (
                     prev is not None and prev.status == FieldStatus.RELEASED
-                    and prev.model_dump(exclude=_NOT_CONTENT) != f.model_dump(exclude=_NOT_CONTENT)
+                    and prev.model_dump(exclude=FIELD_LIFECYCLE) != f.model_dump(exclude=FIELD_LIFECYCLE)
                     and f.version <= prev.version
                 ):
                     raise FieldVersionError(
@@ -316,7 +312,7 @@ class SchemaRegistry:
                     m.DataSchemaField.schema_id == latest.schema_id, m.DataSchemaField.schema_version == latest.version))
             else:
                 previous = latest
-            numbered = with_field_versions(draft, previous, latest if replace else None, _highest_versions(s, draft))
+            numbered = with_field_versions(draft, previous, latest, _highest_versions(s, draft))
             saved = numbered.model_copy(update={"version": latest.version + (not replace), "created_at": latest.created_at, **_UNRELEASED})
             _check_released_rows(s, saved)
             self._write(s, saved)

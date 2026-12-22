@@ -12,8 +12,9 @@ const at = (schema_id: string) => ({ params: { path: { schema_id } } });
 export const useLatest = (schemaId: string) =>
   useQuery({ queryKey: ["schema", schemaId, "latest"], queryFn: () => api.getSchema(schemaId), staleTime: Infinity, refetchOnMount: "always" });
 
-export const useVersion = (schemaId: string, version: number | null) =>
-  useQuery({ queryKey: ["schema", schemaId, version], queryFn: () => api.getSchema(schemaId, version ?? undefined), enabled: !!version });
+/** An earlier version. Its content never changes, so it is read once; null or 0 reads nothing. */
+export const useEarlier = (schemaId: string, version: number | null) =>
+  useQuery({ queryKey: ["schema", schemaId, version], queryFn: () => api.getSchema(schemaId, version ?? undefined), enabled: !!version, staleTime: Infinity });
 
 export const useVersions = (schemaId: string) =>
   useQuery({ queryKey: ["schema", schemaId, "versions"], queryFn: async () => unwrap(await typedApi.GET("/api/extraction/schemas/{schema_id}/versions", at(schemaId))).versions });

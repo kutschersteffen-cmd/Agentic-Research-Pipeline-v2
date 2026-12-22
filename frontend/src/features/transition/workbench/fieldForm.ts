@@ -1,6 +1,7 @@
 import { DOC_KINDS } from "../../../lib/argusProjects";
+import { ruleInputs } from "../../../lib/ruleSentence";
 import { newSchemaId } from "../../data_hub/definitions/schemaEdit";
-import type { DataPointSchema, DocType, FieldDataType, FieldDefinition, FieldRule } from "../../../types";
+import type { DataPointSchema, DocType, FieldDataType, FieldDefinition } from "../../../types";
 
 // The field editor of the Schema Workbench without React: what the form holds, how it becomes a field again, and which
 // other fields read a field (spec schema-workbench-a, "Editing").
@@ -97,16 +98,14 @@ function fieldIdFor(schema: DataPointSchema, name: string): string {
   return free;
 }
 
-/** The field a filled `New field` form stands for. */
-export const newField = (schema: DataPointSchema, form: FieldForm): FieldDefinition =>
-  applyForm({
+/** The fields of `schema` after the form is taken over: `field` changed, or without one a new field at the end. */
+export function withField(schema: DataPointSchema, field: FieldDefinition | null, form: FieldForm): FieldDefinition[] {
+  if (field) return schema.fields.map((f) => (f === field ? applyForm(f, form) : f));
+  const blank: FieldDefinition = {
     field_id: fieldIdFor(schema, form.name), name: "", description: "", data_type: "string", unit: null, extraction_instructions: "",
     required: false, source_doc_types: [], seed_keywords: [],
-  }, form);
-
-function readByRule(rule: FieldRule): string[] {
-  if (rule.kind === "threshold") return rule.conditions.map((c) => c.field);
-  return rule.kind === "computed" ? rule.inputs : [rule.field];
+  };
+  return [...schema.fields, applyForm(blank, form)];
 }
 
 /** The ids of the fields that the rules, checks and formulas of `field` read. */
@@ -114,7 +113,7 @@ function readsOf(field: FieldDefinition): Set<string> {
   const { check_config: check, derived_rule: derived } = field;
   const ids = [
     check?.part_of, check?.sum_target_field, ...(check?.sum_of ?? []), ...(check?.le_of ?? []), ...(check?.ratio_of ?? []),
-    ...(field.rules ?? []).flatMap(readByRule), ...(field.computed_from?.inputs ?? []), ...(derived?.all_of ?? []), ...(derived?.any_of ?? []),
+    ...(field.rules ?? []).flatMap(ruleInputs), ...(field.computed_from?.inputs ?? []), ...(derived?.all_of ?? []), ...(derived?.any_of ?? []),
     field.planned_field_id,
   ];
   return new Set(ids.filter((id): id is string => !!id));
