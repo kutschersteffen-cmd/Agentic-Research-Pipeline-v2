@@ -1,26 +1,44 @@
 """The deciding steps of an Ask turn as one bounded loop (spec one-ask-loop). Step 1 is the router's `TurnRouting`; a
 `read` runs, and the model may then look at the result and go on: another read, or an `answer` written from the reads.
 At most `MAX_STEPS` model calls per turn. `documents`, `plan`, `edit` and `code` are accepted from step 1 only, in
-`arp/api/routers/agent.py`, before any tool result is in a prompt."""
+`arp/api/routers/agent.py`, before any tool result is in a prompt. A `code` turn runs `run_code` below: code steps
+in the sandbox, the same model calls and budgets as multi-turn exploration has always had."""
 from __future__ import annotations
 
 import asyncio
 import json
 import re
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from arp.agent import vote_summary
+from arp.agent import sandbox, vote_summary
+from arp.agent.explorations import ExplorationStore
 from arp.agent.narrative_check import unverified_numbers
-from arp.agent.quant_loop import _DISCLOSURE_REWRITE_SYSTEM, NarrativeRewrite
+from arp.agent.quant_loop import (
+    _DISCLOSURE_REWRITE_SYSTEM,
+    SESSION_CALL_LIMIT,
+    TURN_CALL_LIMIT,
+    NarrativeRewrite,
+    QuantTurnAction,
+    _maybe_rewrite_disclosure,
+    build_prompt,
+    end_finished,
+    end_stopped,
+    new_turn,
+    next_action,
+    run_turn,
+    store,
+)
 from arp.agent.router import TurnRouting, failed, run_read, system_prompt
 from arp.agent.skills import Skill
 from arp.compliance.disclosure_guard import scan_disclosure_text
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.platform.llm.base import LLMClient
 
 MAX_STEPS = 4
 MODEL_TIMEOUT_S = 120
@@ -159,3 +177,81 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
         if next_step is None:
             return _stopped(reads, error)
         routing, calls = next_step, calls + 1
+
+
+# --- code steps ----------------------------------------------------------------------------------------------------
+
+RERUNS = 2  # a failed run of a one-turn question is rewritten at most twice
+
+
+def _worth_a_rewrite(turn: dict[str, Any]) -> bool:
+    """A run that failed by its own code or a refused call; not a timeout or a sandbox that did not answer."""
+    return turn["status"] == "failed" and not (turn["error"] or "").startswith("sandbox at ")
+
+
+async def run_code(settings: Settings, question: str, principal: Principal, eid: uuid.UUID, max_turns: int,
+                   llm: LLMClient | None = None, *, skill: Skill | None = None) -> dict[str, Any]:
+    """The code steps of a turn: the exploration's end state with its turns, artifacts, model and cost. With
+    `max_turns` 1 the first successful run is the answer (no `finish`, no narrative) and a failed one gets a rewrite
+    with its error, at most `RERUNS` times; with 2..5 the model decides when to `finish` and each turn counts."""
+    allowed = skill.limited_capabilities if skill is not None else None
+    single = max_turns == 1
+    budget = 1 + RERUNS if single else max_turns
+    turns: list[dict[str, Any]] = []
+    artifacts: dict[str, dict] = {}
+    outputs: dict[str, Any] = {}
+    total, model, cap = 0.0, None, settings.exploration_max_cost_usd
+    end = None
+    for index in range(budget):
+        try:
+            action, model, cost = await next_action(settings, build_prompt(question, turns, budget, single=single), llm, skill=skill)
+        except Exception as exc:  # noqa: BLE001 - RuntimeError, but also a ValidationError or gateway error after the clients' retries
+            if not turns:
+                raise  # nothing ran yet: the route answers 502
+            error = turns[-1]["error"] if single else f"model call for turn {index + 1} failed: {exc}"  # a rewrite that cannot be had keeps the failed run
+            end = end_stopped(("failed", error, None), turns, artifacts, outputs)
+            end["result"] = None
+            break
+        total += cost
+        if action.action == "finish":
+            end = end_finished(action, turns, artifacts, outputs)
+            end, rewrite_cost = await _maybe_rewrite_disclosure(settings, end, artifacts, total, cap, llm)
+            total += rewrite_cost
+            break
+        code = action.code or ""
+        stop, used = None, 0
+        if total > cap:
+            stop = ("stopped", f"cost limit reached (${cap:.2f})", None)
+        elif not single and (used := sandbox.exploration_call_count(eid)) >= SESSION_CALL_LIMIT:
+            stop = ("stopped", f"session call limit reached ({SESSION_CALL_LIMIT})", "session_call_limit")
+        if stop:
+            turns.append(new_turn(index, code, "stopped", cost, error=stop[1]))
+        else:
+            # A one-turn question keeps its own 50 calls per run; its rewrites do not share them.
+            turn, artifact, output, stop = await run_turn(
+                settings, principal, None if single else eid, index, code, cost, used,
+                turn_limit=SESSION_CALL_LIMIT if single else TURN_CALL_LIMIT, allowed_capabilities=allowed)
+            turns.append(turn)
+            if artifact:
+                artifacts[artifact["artifact_id"]], outputs[artifact["artifact_id"]] = artifact, output
+            elif single and not stop and not _worth_a_rewrite(turn):
+                stop = (turn["status"], turn["error"], None)
+        if stop:
+            end = end_stopped(stop, turns, artifacts, outputs)
+            break
+        if single and artifact:
+            end = end_finished(QuantTurnAction(action="finish"), turns, artifacts, outputs)
+            break
+    if end is None:
+        last = turns[-1]["error"] if turns else None
+        end = end_stopped(("failed", last, None) if single else ("stopped", f"turn limit reached ({max_turns})", None),
+                       turns, artifacts, outputs)
+    return {**end, "turns": turns, "artifacts": list(artifacts.values()), "model": model, "cost_usd": total}
+
+
+async def explore(es: ExplorationStore, settings: Settings, question: str, principal: Principal, *, max_turns: int = 1,
+                  llm: LLMClient | None = None, source_ask_id: str | None = None, skill: Skill | None = None) -> dict:
+    """An exploration of `max_turns` 1..5, stored whatever its outcome."""
+    eid = uuid.uuid4()
+    out = await run_code(settings, question, principal, eid, max_turns, llm, skill=skill)
+    return store(es, eid, question, out, source_ask_id)

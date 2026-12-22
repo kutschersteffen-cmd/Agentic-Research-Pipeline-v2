@@ -31,7 +31,6 @@ from arp.retrieval.section_search import search_sections
 
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
-CHECK_TIMEOUT_SECONDS = 45
 # Above a run's 60 s wall time (spec hardened-execution-sandbox) plus a cold Pyodide start when no warm one waits.
 PY_SANDBOX_TIMEOUT_SECONDS = 150
 PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
@@ -214,21 +213,6 @@ async def call_capability(capability_id: str, args: BaseModel, principal: Princi
 
 def _headers(settings: Settings) -> dict[str, str]:
     return {"X-Sandbox-Secret": settings.sandbox_shared_secret} if settings.sandbox_shared_secret else {}
-
-
-async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
-    """The sandbox's code check, `{ok, error}`; a sandbox that does not answer passes the code on to `execute`, which
-    then reports that it did not answer."""
-    settings = settings or get_settings()
-    try:
-        async with httpx.AsyncClient(timeout=CHECK_TIMEOUT_SECONDS) as client:
-            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": "python"},
-                                    headers=_headers(settings))
-        res.raise_for_status()
-        out = res.json()
-        return {"ok": bool(out["ok"]), "error": out.get("error")}
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        return {"ok": True, "error": None}
 
 
 async def execute(code: str, principal: Principal, settings: Settings | None = None, *,

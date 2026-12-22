@@ -58,9 +58,15 @@ def client(pg, standins):
     return TestClient(app)
 
 
-def _explore(client, standins, question, *codes):
-    (standins / "explore.json").write_text(json.dumps({question: [{"code": c} for c in codes]}))
-    return client.post("/api/agent/explorations", json={"question": question})
+def _code_standin(standins, *codes):
+    """The model's `run_code` answers, one per call; the last one repeats."""
+    (standins / "model").mkdir(exist_ok=True)
+    (standins / "model" / "QuantTurnAction.json").write_text(json.dumps([{"action": "run_code", "code": c} for c in codes]))
+
+
+def _explore(client, standins, question, *codes, **body):
+    _code_standin(standins, *codes)
+    return client.post("/api/agent/explorations", json={"question": question, **body})
 
 
 def test_runs_entry_one_and_stores_the_row(pg, client, standins, sandbox_service):
@@ -77,7 +83,7 @@ def test_runs_entry_one_and_stores_the_row(pg, client, standins, sandbox_service
     assert sent["capabilities"] == sorted(sandbox.sandbox_capabilities())
     assert sandbox.execution_for(sent["token"]) is None  # released once the execution ends
     logged = [json.loads(line) for line in (standins / "calls.jsonl").read_text().splitlines()]
-    assert logged == [{"kind": "model", "name": "ExplorationCode", "question": "q1"}]
+    assert [(c["kind"], c["name"]) for c in logged] == [("model", "QuantTurnAction")]
     with ExplorationStore(pg).engine.connect() as conn:
         assert conn.exec_driver_sql("SELECT id::text, status FROM agent_explorations").all() == [(body["id"], "done")]
 
@@ -122,64 +128,12 @@ def test_a_busy_sandbox_says_so(client, standins, monkeypatch):
 
 
 def test_no_stand_in_code_is_502(client, standins, sandbox_service):
-    (standins / "explore.json").write_text("{}")
     res = client.post("/api/agent/explorations", json={"question": "unknown"})
     assert res.status_code == 502
     assert sandbox_service["requests"] == []
 
 
-# Slice 10: the model call and its retry, list and get, accept, inbox rows.
-
-def _parse_check(body):  # what the sandbox's /check answers for code that does not parse
-    if body["code"].rstrip().endswith("("):
-        return {"ok": False, "error": "code does not parse: Unexpected token (3:0)"}
-    return {"ok": True, "error": None}
-
-
-def test_code_that_does_not_parse_gets_one_retry(client, standins, sandbox_service):  # AC-45c
-    sandbox_service["check"] = _parse_check
-    body = _explore(client, standins, "q45c", "return (", "return 1").json()
-    assert (body["status"], body["result"], body["code"]) == ("done", 1, "return 1")
-    assert sandbox_service["checked"] == ["return (", "return 1"]
-    logged = [json.loads(line) for line in (standins / "calls.jsonl").read_text().splitlines()]
-    assert logged == [{"kind": "model", "name": "ExplorationCode", "question": "q45c"}] * 2
-
-
-def test_a_second_parse_failure_is_stored_failed_without_running(client, standins, sandbox_service):
-    sandbox_service["check"] = _parse_check
-    body = _explore(client, standins, "q-bad", "return (", "return (").json()
-    assert (body["status"], body["error"], body["tool_calls"]) == (
-        "failed", "code does not parse: Unexpected token (3:0)", [])
-    assert sandbox_service["requests"] == []
-
-
-def test_a_line_limit_breach_is_not_retried(client, standins, sandbox_service):
-    sandbox_service["check"] = lambda body: {"ok": False, "error": "code exceeds 400 lines"}
-    _explore(client, standins, "q-long", "x", "y")
-    assert sandbox_service["checked"] == ["x"]
-    assert [sent["code"] for _, sent in sandbox_service["requests"]] == ["x"]  # execute reports the breach itself
-
-
-def test_real_model_gets_the_am_sdk_and_the_parse_error(pg, sandbox_service, fake_llm):
-    import asyncio
-
-    import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
-    from arp.agent.explorations import PYTHON_SYSTEM, PythonExplorationCode, explore
-    from arp.platform.semantic.ontology import compact_skeleton
-
-    sandbox_service["check"] = _parse_check
-    llm = fake_llm({"PythonExplorationCode": [PythonExplorationCode(code="return ("), PythonExplorationCode(code="return 2")]})
-    settings = Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
-    principal = Principal(user_id="alice", name="alice", role="analyst")
-    row = asyncio.run(explore(ExplorationStore(pg), settings, "weights?", principal, llm=llm))
-    assert (row["status"], row["result"], row["model"]) == ("done", 1, "claude-sonnet-5-5")
-    assert row["cost_usd"] > 0  # both attempts are priced
-    first, second = llm.prompts
-    assert "def resolve_entities(args: 'ResolveEntitiesRequest | None' = None" in first
-    assert compact_skeleton() in PYTHON_SYSTEM  # the ontology skeleton is always in the prompt
-    assert "universe_build" not in first
-    assert first.endswith("Question: weights?")
-    assert "return (" in second and "code does not parse: Unexpected token (3:0)" in second
+# Slice 10: list and get, accept, inbox rows.
 
 
 def test_the_am_sdk_covers_the_sandbox_lane_only():
@@ -250,16 +204,16 @@ def test_golden_case_passes_on_done_with_every_expected_capability(monkeypatch):
     from arp.agent import golden
 
     def runs(status, called, error=None):
-        async def fake(settings, question, principal, llm=None):
-            return "code", "m", 0.0, {"status": status, "result": None, "error": error,
-                                      "tool_calls": [{"capability_id": c, "args": {}, "result_bytes": 1} for c in called]}
+        async def fake(settings, question, principal, eid, max_turns, llm=None):
+            return {"status": status, "result": None, "error": error,
+                    "turns": [{"tool_calls": [{"capability_id": c, "args": {}, "result_bytes": 1} for c in called]}]}
         return fake
 
     case = {"id": "x", "question": "q", "expected_capabilities": ["smart_search", "transition_plan"]}
     for fake, why in [(runs("done", ["transition_plan", "smart_search"]), None),
                       (runs("done", ["smart_search"]), "did not call transition_plan"),
                       (runs("failed", [], "boom"), "failed: boom")]:
-        monkeypatch.setattr(golden, "run_question", fake)
+        monkeypatch.setattr(golden.loop, "run_code", fake)
         assert asyncio.run(golden.run_case(None, None, case)) == why
 
 
@@ -278,8 +232,7 @@ def test_exploration_from_an_ask_links_both_ways(pg, client, standins, sandbox_s
 
     client.app.dependency_overrides[agent.ask_store] = lambda: AskStore(pg)
     a = _ask(pg, "Sector weights of MSCI World?")
-    (standins / "explore.json").write_text(json.dumps({"q80": [{"code": "return 1"}]}))
-    res = client.post("/api/agent/explorations", json={"question": "q80", "source_ask_id": a["id"]})
+    res = _explore(client, standins, "q80", "return 1", source_ask_id=a["id"])
     assert res.status_code == 200, res.text
     e = res.json()
     source = {"question": "Sector weights of MSCI World?", "thread_id": a["id"]}
@@ -300,7 +253,7 @@ def test_exploration_without_ask_has_null_source(client, standins, sandbox_servi
 
 
 def test_exploration_from_unknown_ask_is_404(pg, client, standins, sandbox_service):  # AC-80b (unit side)
-    (standins / "explore.json").write_text(json.dumps({"q": [{"code": "return 1"}]}))
+    _code_standin(standins, "return 1")
     for bad in ("abc", ZERO):
         res = client.post("/api/agent/explorations", json={"question": "q", "source_ask_id": bad})
         assert (res.status_code, res.json()) == (404, {"detail": "ask not found"})
@@ -327,7 +280,7 @@ def test_the_run_sends_tier_python_and_am_sdk_and_returns_the_warnings(pg, clien
     assert (sent["tier"], sent["code"]) == ("python", "RESULT = 1")
     assert "def query_facts(args: 'QueryFactsRequest | None' = None" in sent["sdk"]
     assert 80 < seen["ttl"] <= 90  # ARP_SANDBOX_PY_TOKEN_SECONDS, default 90
-    assert client.get(f"/api/agent/explorations/{body['id']}").json()["warnings"] == []  # not stored
+    assert client.get(f"/api/agent/explorations/{body['id']}").json()["warnings"] == body["warnings"]  # the stored turn keeps them
 
 
 def test_a_tier_other_than_python_is_422(client, standins, sandbox_service):  # AC-13
@@ -340,17 +293,18 @@ def test_real_model_writes_python_against_am_sdk(pg, sandbox_service, fake_llm):
     import asyncio
 
     import arp.api.main  # noqa: F401
-    from arp.agent.explorations import PYTHON_SYSTEM, PythonExplorationCode, explore
+    from arp.agent import loop
+    from arp.agent.quant_loop import QUANT_SYSTEM, QuantTurnAction
 
-    llm = fake_llm({"PythonExplorationCode": [PythonExplorationCode(code="RESULT = 2")]})
+    llm = fake_llm({"QuantTurnAction": [QuantTurnAction(action="run_code", code="RESULT = 2")]})
     settings = Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
     principal = Principal(user_id="alice", name="alice", role="analyst")
-    row = asyncio.run(explore(ExplorationStore(pg), settings, "corr?", principal, llm=llm))
-    assert (row["status"], row["code"]) == ("done", "RESULT = 2")
+    row = asyncio.run(loop.explore(ExplorationStore(pg), settings, "corr?", principal, llm=llm))
+    assert (row["status"], row["code"], row["model"]) == ("done", "RESULT = 2", "claude-sonnet-5-5")
     [prompt] = llm.prompts
-    assert "```python\n" in prompt and "def resolve_entities(" in prompt and prompt.endswith("Question: corr?")
-    assert "RESULT" in PYTHON_SYSTEM and "am_sdk" in PYTHON_SYSTEM
-    assert sandbox_service["checked"] == ["RESULT = 2"]
+    assert "```python\n" in prompt and "def resolve_entities(" in prompt and "Question: corr?" in prompt
+    assert "RESULT" in QUANT_SYSTEM and "am_sdk" in QUANT_SYSTEM
+    assert [t["code"] for t in row["turns"]] == ["RESULT = 2"] and row["final_artifact_id"]  # one turn, one artifact
 
 
 # Spec code-mode-eval, slice 2: the SDK rules in the prompt and the retry with the run's error.
@@ -363,7 +317,7 @@ def _builtin_metric_lines() -> list[str]:
 
 
 def test_the_system_prompt_carries_the_sdk_rules_and_the_metric_lines():  # AC-10
-    from arp.agent.explorations import PYTHON_SYSTEM
+    from arp.agent.quant_loop import QUANT_SYSTEM as PYTHON_SYSTEM
 
     lines = _builtin_metric_lines()
     assert len(lines) == 21
@@ -376,16 +330,18 @@ def test_the_system_prompt_carries_the_sdk_rules_and_the_metric_lines():  # AC-1
 
 
 def _ask_model(fake_llm, *codes, settings=None, llm=None):
-    """run_question with a fake model that answers each of `codes` in turn; (run, llm, cost)."""
+    """The one-turn code steps with a fake model that answers each of `codes` in turn; (last code, cost, outcome, llm)."""
     import asyncio
+    import uuid
 
     import arp.api.main  # noqa: F401  (registers the OpenAPI schema am_sdk.py is generated from)
-    from arp.agent.explorations import PythonExplorationCode, run_question
+    from arp.agent import loop
+    from arp.agent.quant_loop import QuantTurnAction
 
-    llm = llm or fake_llm({"PythonExplorationCode": [PythonExplorationCode(code=c) for c in codes]})
+    llm = llm or fake_llm({"QuantTurnAction": [QuantTurnAction(action="run_code", code=c) for c in codes]})
     settings = settings or Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
-    code, _model, cost, run = asyncio.run(run_question(settings, "q", Principal(user_id="a", name="a", role="analyst"), llm=llm))
-    return code, cost, run, llm
+    out = asyncio.run(loop.run_code(settings, "q", Principal(user_id="a", name="a", role="analyst"), uuid.uuid4(), 1, llm))
+    return out["turns"][-1]["code"], out["cost_usd"], out, llm
 
 
 def _fail_when_code_has(sandbox_service, *words):
@@ -404,15 +360,15 @@ def test_a_failed_run_is_rewritten_with_the_code_and_the_error(pg, sandbox_servi
     code, _, run, llm = _ask_model(fake_llm, "raise ValueError('first')", "RESULT = 1")
     assert (code, run["status"]) == ("RESULT = 1", "done")
     assert "raise ValueError('first')" in llm.prompts[1]
-    assert "Your previous code failed when it ran:\nValueError: first" in llm.prompts[1]
-    assert "failed when it ran" not in llm.prompts[0]
+    assert "ValueError: first" in llm.prompts[1] and "status failed" in llm.prompts[1]
+    assert "Turn 1" not in llm.prompts[0]
 
 
-def test_only_the_last_error_is_sent_and_every_call_is_priced(pg, sandbox_service, fake_llm):  # AC-15b
+def test_the_earlier_runs_are_sent_and_every_call_is_priced(pg, sandbox_service, fake_llm):  # AC-15b
     _fail_when_code_has(sandbox_service, "'a'", "'b'")
     _, cost, run, llm = _ask_model(fake_llm, "raise ValueError('a')", "raise ValueError('b')", "RESULT = 1")
     assert run["status"] == "done"
-    assert "ValueError: 'b'" in llm.prompts[2] and "ValueError: 'a'" not in llm.prompts[2]
+    assert "ValueError: 'b'" in llm.prompts[2] and "ValueError: 'a'" in llm.prompts[2]  # the code steps' prompt keeps the last two runs
     _, one_cost, _, _ = _ask_model(fake_llm, "RESULT = 1")
     assert cost == pytest.approx(3 * one_cost)
 
@@ -455,17 +411,9 @@ def test_a_timeout_is_not_retried(pg, sandbox_service, fake_llm):
     assert run["status"] == "timeout" and len(llm.calls) == 1
 
 
-def test_a_rewrite_that_does_not_parse_keeps_the_failed_run(pg, sandbox_service, fake_llm):  # AC-17d
-    _fail_when_code_has(sandbox_service, "x")
-    sandbox_service["check"] = _parse_check
-    code, _, run, llm = _ask_model(fake_llm, "raise ValueError('x')", "RESULT = (", "RESULT = 1")
-    assert (code, run["status"], run["error"].startswith("ValueError: ")) == ("raise ValueError('x')", "failed", True)
-    assert len(llm.calls) == 2 and len(sandbox_service["requests"]) == 1
-
-
 @pytest.mark.parametrize("error", [httpx.ReadTimeout("slow"), RuntimeError("down")])  # AC-17i, AC-17e
 def test_a_rewrite_whose_model_call_raises_keeps_the_failed_run(pg, sandbox_service, fake_llm, error):
-    from arp.agent.explorations import PythonExplorationCode
+    from arp.agent.quant_loop import QuantTurnAction
 
     _fail_when_code_has(sandbox_service, "first")
 
@@ -478,17 +426,11 @@ def test_a_rewrite_whose_model_call_raises_keeps_the_failed_run(pg, sandbox_serv
             self.calls += 1
             if self.calls > 1:
                 raise error
-            return PythonExplorationCode(code="raise ValueError('first')"), LLMUsage(input_tokens=1, output_tokens=1, provider="fake")
+            return (QuantTurnAction(action="run_code", code="raise ValueError('first')"),
+                    LLMUsage(input_tokens=1, output_tokens=1, provider="fake"))
 
     _, _, run, llm = _ask_model(fake_llm, llm=Llm())
     assert (run["status"], run["error"]) == ("failed", "ValueError: first") and llm.calls == 2
-
-
-def test_two_parse_failures_end_the_question_without_a_run(sandbox_service, fake_llm):  # AC-17f
-    sandbox_service["check"] = _parse_check
-    _, _, run, llm = _ask_model(fake_llm, "RESULT = (", "RESULT = (", "RESULT = 1")
-    assert run["status"] == "failed" and run["error"].startswith("code does not parse")
-    assert len(llm.calls) == 2 and sandbox_service["requests"] == []
 
 
 @pytest.mark.parametrize("error", ["capability call limit 50 exceeded",  # AC-17g
@@ -504,7 +446,7 @@ def test_run_errors_the_model_can_fix_are_retried(pg, sandbox_service, fake_llm,
 def test_stand_in_entry_n_answers_the_nth_model_call(client, standins, sandbox_service):
     sandbox_service["reply"] = lambda body: ({"status": "done", "result": 7, "error": None} if body["code"] == "RESULT = 7"
                                              else {"status": "failed", "result": None, "error": "ValueError: boom"})
-    sandbox_service["check"] = _parse_check
-    body = _explore(client, standins, "qn", "RESULT = (", "raise ValueError('boom')", "RESULT = 7").json()
+    body = _explore(client, standins, "qn", "raise ValueError('boom')", "RESULT = 7").json()
     assert (body["status"], body["result"], body["code"]) == ("done", 7, "RESULT = 7")
     assert [s["code"] for _, s in sandbox_service["requests"]] == ["raise ValueError('boom')", "RESULT = 7"]
+    assert [t["status"] for t in body["turns"]] == ["failed", "done"]

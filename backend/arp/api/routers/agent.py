@@ -18,7 +18,7 @@ from starlette.concurrency import run_in_threadpool
 
 from arp import ask
 from arp.agent import loop, quant_loop, turn_run
-from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
+from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
 from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
@@ -242,10 +242,8 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
     if req.source_ask_id is not None and not await run_in_threadpool(AskStore(store.dsn).exists, req.source_ask_id):
         raise HTTPException(404, "ask not found")
     try:
-        if req.max_turns > 1:
-            return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
-                                            source_ask_id=req.source_ask_id, skill=skill)
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, skill=skill)
+        return await loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
+                                  source_ask_id=req.source_ask_id, skill=skill)
     except NotConfigured:
         raise
     except Exception as exc:  # noqa: BLE001 - RuntimeError, but also a ValidationError or gateway error after the clients' retries

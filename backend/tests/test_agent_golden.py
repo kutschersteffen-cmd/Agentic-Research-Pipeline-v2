@@ -26,7 +26,7 @@ def test_a_model_error_fails_the_case(monkeypatch):
     async def boom(*args, **kwargs):
         raise ValueError("no key")
 
-    monkeypatch.setattr(golden, "run_question", boom)
+    monkeypatch.setattr(golden.loop, "run_code", boom)
     why = asyncio.run(golden.run_case(None, None, {"question": "q", "expected_capabilities": []}))
     assert why == "model call failed: ValueError: no key"
 
@@ -182,17 +182,17 @@ def _run_cli(monkeypatch, tmp_path, case, result):
     def nothing(*args):
         yield "http://tools"
 
-    async def run_question(settings, question, principal, llm=None):
+    async def run_code(settings, question, principal, eid, max_turns, llm=None):
         seen["principal"] = principal
-        return "code", "m", 0.0, {"status": "done", "result": result, "error": None,
-                                  "tool_calls": [{"capability_id": "query_operations", "args": {}, "result_bytes": 1}]}
+        return {"status": "done", "result": result, "error": None,
+                "turns": [{"tool_calls": [{"capability_id": "query_operations", "args": {}, "result_bytes": 1}]}]}
 
     cases = tmp_path / "cases.jsonl"
     cases.write_text(json.dumps(case))
     monkeypatch.setattr(factory, "build_llm_client", lambda settings: object())
     monkeypatch.setattr(golden, "tool_route", nothing)
     monkeypatch.setattr(golden, "sandbox_service", nothing)
-    monkeypatch.setattr(golden, "run_question", run_question)
+    monkeypatch.setattr(golden.loop, "run_code", run_code)
     out = CliRunner().invoke(cli.agent_app, ["golden", "--cases", str(cases), "--min-pass", "1"])
     return out, seen["principal"]
 

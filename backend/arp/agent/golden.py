@@ -11,6 +11,7 @@ import socket
 import subprocess
 import threading
 import time
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,7 +19,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from arp.agent.explorations import run_question
+from arp.agent import loop
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.platform.llm.base import LLMClient
@@ -35,16 +36,16 @@ def load_cases(path: Path) -> list[dict]:
 async def run_case(settings: Settings, llm: LLMClient, case: dict) -> str | None:
     """None when the case passes; else why not."""
     try:
-        _code, _model, _cost, run = await run_question(settings, case["question"], PRINCIPAL, llm=llm)
+        out = await loop.run_code(settings, case["question"], PRINCIPAL, uuid.uuid4(), 1, llm)
     except Exception as exc:  # noqa: BLE001 - a failed call fails the case, not the run
         return f"model call failed: {type(exc).__name__}: {exc}"
-    if run["status"] != "done":
-        return f"{run['status']}: {run['error']}"
-    called = {c["capability_id"] for c in run["tool_calls"]}
+    if out["status"] != "done":
+        return f"{out['status']}: {out['error']}"
+    called = {c["capability_id"] for t in out["turns"] for c in t["tool_calls"]}
     missing = [c for c in case["expected_capabilities"] if c not in called]
     if missing:
         return f"did not call {', '.join(missing)}"
-    return check_result(run["result"], case.get("expect") or {})
+    return check_result(out["result"], case.get("expect") or {})
 
 
 def _numbers(value) -> list[float]:
