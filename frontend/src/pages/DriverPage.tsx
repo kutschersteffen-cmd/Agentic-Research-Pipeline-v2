@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
+import { readThemeGraph } from "../lib/useThemeGraph";
 import { Field } from "../components/DriverField";
 import { RdLabHead } from "../components/RdLabHead";
 import { exposureShareText } from "../features/data_hub/companies/ledgerFormat";
@@ -148,7 +149,7 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
   const picked = version ?? Math.max(0, ...(versions.data ?? []).map((v) => v.version));
   const graph = useQuery({
     queryKey: ["theme-graph", chosen, picked],
-    queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}", { params: { path: { taxonomy_id: chosen, version: picked } } })),
+    queryFn: () => readThemeGraph(chosen, picked),
     enabled: target === "node" && chosen !== "" && picked > 0, retry: false,
   });
   const save = useMutation({

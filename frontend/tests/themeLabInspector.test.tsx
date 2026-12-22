@@ -55,7 +55,7 @@ describe("Theme Lab inspector panes (spec workbench-shell 3.1)", () => {
     expect(screen.getByText("Cited material")).toBeTruthy();
     cleanup();
     render(<NodePane {...nodeProps} selectedNode={{ id: "n2", label: "Coating", status: null }} />);
-    expect(screen.getByText(/IEA Global Hydrogen Review/)).toBeTruthy();
+    expect(screen.getByText("No BoM line for this node.")).toBeTruthy(); // the fixed hydrogen figure is gone
   });
 
   it("Source: authority sections, an activity rule, a filing passage, a radar signal, and the hint", () => {

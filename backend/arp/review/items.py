@@ -82,12 +82,14 @@ def _items(
 
 
 def list_open_items(
-    run_store: RunStore, principal: Principal, *, run_id: str | None = None, slim: bool = False,
+    run_store: RunStore, principal: Principal, *, run_id: str | None = None, slim: bool = False, project: str | None = None,
 ) -> list[ReviewItem]:
     """Open items of every reviewable run (or of `run_id`), reading all runs' rows in a fixed number of statements.
     `slim`: for counting, each item's payload holds only what decides its kind and state (see `read_review_rows`)."""
     manifests = [run_store.load_manifest(run_id)] if run_id else run_store.list_runs()
     manifests = [m for m in manifests if m is not None and m.run_type in REVIEWABLE_RUN_TYPES]
+    if project is not None:  # a dry run of the workbench is not the project's work
+        manifests = [m for m in manifests if m.params.get("project_id") == project and not m.params.get("workbench_id")]
     rows = run_store.read_review_rows(
         [m.run_id for m in manifests], results_for=frozenset(m.run_id for m in manifests if m.run_type == "extraction"), slim=slim,
     )
