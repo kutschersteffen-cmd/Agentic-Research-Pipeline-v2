@@ -292,7 +292,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
           section_order_hint: [],
           free_instructions: freeInstructions,
         },
-        template_id: template?.template_id ?? null,
+        template_id: outputFormat === "house_deck" ? template?.template_id ?? null : null,
       };
       const m = await api.createReport(req, false);
       setManifest(m);
@@ -569,24 +569,30 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
           </div>
         )}
 
-        <label className="field-label">
-          Template (optional — ingest a .pptx to match its house style)
-          <input type="file" accept=".pptx" onChange={(e) => e.target.files?.[0] && handleTemplateUpload(e.target.files[0])} />
-        </label>
-        {templates.length > 0 && (
-          <select aria-label="Template" value={template?.template_id ?? ""} onChange={(e) => setTemplate(templates.find((t) => t.template_id === e.target.value) ?? null)}>
-            <option value="">(no template)</option>
-            {templates.map((t) => (
-              <option key={t.template_id} value={t.template_id}>
-                {t.source_filename} ({t.layouts.length} layouts)
-              </option>
-            ))}
-          </select>
-        )}
-        {template && (
-          <p className="muted">
-            Using "{template.source_filename}" — {template.layouts.length} layout(s), fonts {template.major_font ?? "?"}/{template.minor_font ?? "?"}.
-          </p>
+        {outputFormat !== "house_deck" ? (
+          <p className="muted">A template applies to the House deck format only; the other formats come out in the house style.</p>
+        ) : (
+          <>
+            <label className="field-label">
+              Template (optional — ingest a .pptx to match its house style)
+              <input type="file" accept=".pptx" onChange={(e) => e.target.files?.[0] && handleTemplateUpload(e.target.files[0])} />
+            </label>
+            {templates.length > 0 && (
+              <select aria-label="Template" value={template?.template_id ?? ""} onChange={(e) => setTemplate(templates.find((t) => t.template_id === e.target.value) ?? null)}>
+                <option value="">(no template)</option>
+                {templates.map((t) => (
+                  <option key={t.template_id} value={t.template_id}>
+                    {t.source_filename} ({t.layouts.length} layouts)
+                  </option>
+                ))}
+              </select>
+            )}
+            {template && (
+              <p className="muted">
+                Using "{template.source_filename}" — {template.layouts.length} layout(s), fonts {template.major_font ?? "?"}/{template.minor_font ?? "?"}.
+              </p>
+            )}
+          </>
         )}
       </section>
 

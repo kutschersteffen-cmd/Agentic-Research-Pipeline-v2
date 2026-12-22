@@ -47,6 +47,7 @@ WORKBENCH_TEST, WORKBENCH = "tests/state_models/test_workbench.py", "arp/domains
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
 POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
 TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
+CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
@@ -123,7 +124,7 @@ BUGS: list[dict] = [
     {"id": "FW1-1", "file": FW_STORE, "find": 'if other["status"] == "live":', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW2-1", "file": FW_RULES, "find": 'if newest["status"] in ("draft", "to_ratify"):', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
-    {"id": "FW6-1", "file": FW_RULES, "find": '    check_scored(doc["scoring"])\n    return {**doc, "status": "to_ratify"', "replace": '    return {**doc, "status": "to_ratify"', "test": FRAMEWORKS},
+    {"id": "FW6-1", "file": FW_RULES, "find": '    check_scored(doc["scoring"])\n    if scorecard_groups is not None:', "replace": '    if scorecard_groups is not None:', "test": FRAMEWORKS},
     {"id": "FW5-1", "file": FW_RULES, "find": 'newest["version"] + 1, user.user_id, newest["project_id"])', "replace": 'newest["version"] + 1, user.user_id, "prj_other")', "test": FRAMEWORKS},
     {"id": "FW8-1", "file": FW_RULES, "find": "if s_max <= s_min:", "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW8-2", "file": FW_RULES, "find": "abs(mins[-1] - s_min) > 1e-6", "replace": "False", "test": FRAMEWORKS},
@@ -153,7 +154,9 @@ BUGS: list[dict] = [
     {"id": "W1-1", "file": WORKBENCH, "find": '    if _status(doc, run_store) != "done":', "replace": "    if False:", "test": WORKBENCH_TEST},
     {"id": "W1-2", "file": WORKBENCH, "find": 'if not equals_candidate(p) and p.rev != doc["project_rev"]:', "replace": "if False:", "test": WORKBENCH_TEST},
     {"id": "W1-3", "file": WORKBENCH, "find": 'if not equals_candidate(p) and p.rev != doc["project_rev"]:', "replace": 'if p.rev != doc["project_rev"]:', "test": WORKBENCH_TEST},
-    {"id": "W1-4", "file": WORKBENCH, "find": "patch=ProjectPatch(settings=candidate.settings)", "replace": "patch=ProjectPatch(settings=project.settings.model_dump())", "test": WORKBENCH_TEST},
+    {"id": "K2-1", "file": CALIBRATION, "find": '               and not has_active_job(dsn, KIND, "calibration_id", cid))', "replace": "               and True)", "test": CALIBRATION_TEST},
+    {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
+    {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
 ]
 # fmt: on
 
@@ -173,7 +176,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

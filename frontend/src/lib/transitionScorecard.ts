@@ -60,8 +60,13 @@ export function weightError(groups: { weight: number }[]): string | null {
   return total === 100 ? null : `group weights sum to ${total}, must be 100`;
 }
 
-const CATEGORY_GROUPS: [id: string, category: string][] = [["G1", "target"], ["G2", "governance"], ["G3", "strategy"], ["G4", "tracking"]];
-export const GROUP_NAMES: Record<string, string> = { G1: "Targets & Ambition", G2: "Governance & Policy", G3: "Strategy & Decarb Levers", G4: "Delivery & Tracking" };
+/** The group ids are the ids of a Design Studio framework's default components: a component reads its points from the group with its id.
+ * G1 to G4 are the ids of scorecards stored before that; only their names are kept. */
+const CATEGORY_GROUPS: [id: string, category: string][] = [["ambition", "target"], ["governance", "governance"], ["levers", "strategy"], ["delivery", "tracking"]];
+export const GROUP_NAMES: Record<string, string> = {
+  ambition: "Targets & Ambition", governance: "Governance & Policy", levers: "Strategy & Decarb Levers", delivery: "Delivery & Tracking",
+  G1: "Targets & Ambition", G2: "Governance & Policy", G3: "Strategy & Decarb Levers", G4: "Delivery & Tracking",
+};
 
 /** A starting scorecard from the project's indicators: one group per category, boolean indicators scored yes/no,
  * missing answers re-weighted, and the spec's example cap on the levers group (Screen 5). */
@@ -70,7 +75,7 @@ export function templateDefinition(items: Indicator[]): Definition {
     id,
     weight: 25,
     normalisation: "pct_of_max" as const,
-    cap: id === "G3" ? { when: { op: "gt", args: [{ ref: "abatement_on_l_or_m_tech_pct" }, { const: 50 }] }, cap: 45 } : null,
+    cap: id === "levers" ? { when: { op: "gt", args: [{ ref: "abatement_on_l_or_m_tech_pct" }, { const: 50 }] }, cap: 45 } : null,
     indicators: items
       .filter((i) => i.category === category && (i.data_type ?? "boolean") === "boolean")
       .map((i) => ({ id: i.id, weight: 1, missing_policy: "reweight" as const, rule: { type: "yes_no" as const } })),
