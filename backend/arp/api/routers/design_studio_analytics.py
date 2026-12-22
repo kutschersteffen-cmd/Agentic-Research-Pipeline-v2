@@ -24,7 +24,7 @@ from arp.domains.transition import screen_rules
 from arp.domains.transition.screen_rule_store import ScreenRuleStore
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
 
@@ -127,7 +127,7 @@ def _aggregate(user: Principal, metric_id: str, portfolio_ids: list[str] | None,
     return _run(qe.aggregate_holdings, req, user)
 
 
-def _labels(group_by: str, keys: set[str], store: PortfolioStore) -> dict[str, str]:
+def _labels(group_by: str, keys: set[str], store: PostgresPortfolioStore) -> dict[str, str]:
     """Display name per group key: registry company name, portfolio name, else the key itself."""
     names = {k: k for k in keys}
     if group_by == "company_id":
@@ -161,7 +161,7 @@ def _ratified_rules(req: AnalyticsRequest, store: ScreenRuleStore) -> list[dict]
 
 @router.post("/analytics", response_model=AnalyticsResponse)
 def analytics(
-    req: AnalyticsRequest, user: Principal = Depends(current_user), store: PortfolioStore = Depends(get_portfolio_store),
+    req: AnalyticsRequest, user: Principal = Depends(current_user), store: PostgresPortfolioStore = Depends(get_portfolio_store),
     rule_store: ScreenRuleStore = Depends(screen_rules_dep),
 ) -> AnalyticsResponse:
     rules = _ratified_rules(req, rule_store)
@@ -203,7 +203,7 @@ def _previous_month(today: date) -> date:
 
 @router.post("/analytics/series", response_model=SeriesResponse)
 def analytics_series(
-    req: SeriesRequest, user: Principal = Depends(current_user), store: PortfolioStore = Depends(get_portfolio_store),
+    req: SeriesRequest, user: Principal = Depends(current_user), store: PostgresPortfolioStore = Depends(get_portfolio_store),
 ) -> SeriesResponse:
     end = req.end or _previous_month(datetime.now(UTC).date())
     names = {p.portfolio_id: p.name for p in store.list_portfolios()}

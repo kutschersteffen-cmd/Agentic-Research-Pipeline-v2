@@ -1,85 +1,21 @@
-"""One set of assertions run against BOTH portfolio store backends.
+"""The portfolio store's contract: as-of resolution, round trips, upserts, revisions and holders.
 
-Every test in this module is parametrized over the file-based
-`PortfolioStore` and the opt-in `PostgresPortfolioStore`, so a behavioural
-divergence between them fails a test instead of silently changing what a
-number means. That is the gap that let `load_holdings_as_of` mean "latest
-snapshot on or before this date" in one store and "this exact date" in
-the other: both stores had tests, neither had *the same* test.
-
-Without ARP_TEST_POSTGRES_DSN set, the Postgres half is skipped and the
-file half still runs -- so this suite is useful in the default
-network/database-free configuration too (see conftest.py's philosophy),
-and covers both backends in CI wherever a scratch database is available:
-
-    createdb arp_test && psql arp_test -c "CREATE EXTENSION vector;"
-    ARP_TEST_POSTGRES_DSN=postgresql+psycopg://postgres@localhost:5432/arp_test pytest tests/test_portfolio_store_parity.py
+Two stores used to run these assertions (a file store and Postgres) so that a behavioural divergence failed a test;
+the file store is gone, so this runs against Postgres only. Needs ARP_TEST_POSTGRES_DSN (the `pg` fixture).
 """
 
 from __future__ import annotations
-
-import os
 
 import pytest
 
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef, SecurityResolution
-from arp.storage.portfolio_store import PortfolioStore
-from tests.postgres_helpers import reset_postgres_tables
-
-DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
-
-# Public methods the Postgres backend deliberately does not have: the
-# filesystem-location accessors. For the concerns it relationalizes there is
-# no file behind them, and handing back the wrapped file store's (empty,
-# nonexistent) path would be worse than not offering the method; for the
-# concerns that stay file-backed only the file store itself reads them.
-# Every OTHER public method must exist on both stores. Adding a method to
-# PortfolioStore without either implementing or classifying it here fails
-# test_public_surfaces_match.
-FILE_ONLY_METHODS = frozenset(
-    {"registry_path", "securities_path", "companies_path", "resolutions_path", "snapshot_path",
-     "observations_path", "news_path", "flags_path", "analytics_path", "groups_path", "rules_path",
-     "alert_events_path", "governance_events_path", "revision_path", "holders_path", "holdings_audit_path", "links_path"}
-)
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
-def _file_store(tmp_path) -> PortfolioStore:
-    return PortfolioStore(tmp_path / "files")
-
-
-def _postgres_store(tmp_path):
-    """A store on an *empty* scratch database: several assertions below are
-    unfiltered ("every portfolio at this date"), so a row left behind by
-    another suite would change their totals. See tests/postgres_helpers.py."""
-    from arp.db.migrations import upgrade_head
-    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
-
-    upgrade_head(DSN)
-    reset_postgres_tables(DSN)
-    return PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "pg-files"))
-
-
-@pytest.fixture(
-    params=[
-        pytest.param("file", id="file"),
-        pytest.param(
-            "postgres",
-            id="postgres",
-            marks=pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres backend"),
-        ),
-    ]
-)
-def store(request, tmp_path):
-    """Either backend, behind the identical interface every caller uses."""
-    if request.param == "file":
-        yield _file_store(tmp_path)
-        return
-    pg = _postgres_store(tmp_path)
-    try:
-        yield pg
-    finally:
-        reset_postgres_tables(DSN)  # so re-runs against the same scratch DB are repeatable
+@pytest.fixture
+def store(pg):
+    return PostgresPortfolioStore(pg)
 
 
 def _holding(portfolio_id: str, security_id: str, as_of_date: str, value: float) -> Holding:
@@ -288,52 +224,29 @@ def test_upsert_semantics_are_not_duplicate_inserts(store):
     assert store.list_portfolios() == [Portfolio(portfolio_id="p1", name="Renamed", tags=["updated"])]
 
 
-# --- the interface contract itself ---------------------------------------
-
-
-def test_public_surfaces_match():
-    """The `AttributeError` class of bug: a caller reaching a method only
-    one backend has (it was `list_observation_keys`). Compares classes, so this runs
-    without a database."""
-    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
-
-    # "__mutmut_": the mutation check's trampoline copies of each method, added to the class it mutates
-    file_surface = {name for name in dir(PortfolioStore) if not name.startswith("_") and "__mutmut_" not in name}
-    pg_surface = {name for name in dir(PostgresPortfolioStore) if not name.startswith("_") and "__mutmut_" not in name}
-
-    assert file_surface - pg_surface == FILE_ONLY_METHODS
-    # The Postgres store may add capabilities the file store can't offer
-    # cheaply (the aggregation join), but must not shadow a file-only name.
-    assert pg_surface & FILE_ONLY_METHODS == set()
-
-
-@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres backend")
-def test_sql_aggregation_agrees_with_a_python_sum_over_the_same_as_of(tmp_path):
+def test_sql_aggregation_agrees_with_a_python_sum_over_the_same_as_of(store):
     """`aggregate_holdings_by` is the reason this backend exists, so
     its as-of resolution must match load_holdings_as_of's exactly -- two
     ways of asking one question that used to disagree with the file store
     in the same way."""
-    pg = _postgres_store(tmp_path)
+    pg = store
 
     def sums(as_of: str, group_by: str) -> dict:
         rows, _total = pg.aggregate_holdings_by(as_of, group_by)
         return {key: total for key, total, _count in rows}
 
-    try:
-        _seed_staggered_pulls(pg)
+    _seed_staggered_pulls(pg)
 
-        by_portfolio = sums("2026-02-28", "portfolio_id")
-        by_sector = sums("2026-02-28", "sector")
-        holdings = pg.load_holdings_as_of("2026-02-28")
+    by_portfolio = sums("2026-02-28", "portfolio_id")
+    by_sector = sums("2026-02-28", "sector")
+    holdings = pg.load_holdings_as_of("2026-02-28")
 
-        assert by_portfolio == {"p1": 110.0, "p2": 500.0}
-        assert by_sector == {"Automobiles": 610.0}
-        assert sum(by_portfolio.values()) == sum(h.market_value_eur for h in holdings)
+    assert by_portfolio == {"p1": 110.0, "p2": 500.0}
+    assert by_sector == {"Automobiles": 610.0}
+    assert sum(by_portfolio.values()) == sum(h.market_value_eur for h in holdings)
 
-        # And a date between pulls resolves backwards here too.
-        assert sums("2026-02-15", "portfolio_id") == {"p1": 100.0, "p2": 500.0}
-    finally:
-        reset_postgres_tables(DSN)
+    # And a date between pulls resolves backwards here too.
+    assert sums("2026-02-15", "portfolio_id") == {"p1": 100.0, "p2": 500.0}
 
 
 # --- E77: index holdings beside portfolio holdings ---

@@ -16,11 +16,11 @@ from arp.platform.semantic.ports import HoldingRow
 from arp.portfolio import aggregation
 from arp.portfolio.climate.metrics import compute_financed_emissions
 from arp.schemas.portfolio import Holding, SecurityRef
-from arp.storage.portfolio_store import portfolio_directories
+from arp.storage.postgres_portfolio_store import portfolio_directories
 
 
 class _TierFilteredStore:
-    """A PortfolioStore view whose data points keep only sources of the allowed trust tiers, so the PCAF maths runs
+    """A PostgresPortfolioStore view whose data points keep only sources of the allowed trust tiers, so the PCAF maths runs
     unchanged on exactly the values the caller's trust floor admits."""
 
     def __init__(self, store, allowed_tiers: frozenset[str]) -> None:
@@ -35,7 +35,7 @@ class _TierFilteredStore:
 
 
 class PortfolioHoldingsSource:
-    """Reads the PortfolioStore the climate analytics read (default: the app's)."""
+    """Reads the PostgresPortfolioStore the climate analytics read (default: the app's)."""
 
     def __init__(self, dsn: str | None = None, store=None) -> None:
         self.dsn = dsn

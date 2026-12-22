@@ -22,7 +22,7 @@ from arp.presets.transition_capex import FIELD_IDS, build_transition_capex_schem
 from arp.presets.transition_plan_actions import TARGET_FIELDS
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from arp.transition_barrier import clock, dataset
 from arp.transition_data import benchmarks
 from tests.postgres_helpers import pg_dsn
@@ -235,9 +235,9 @@ def test_ac48_api(client, run_store, ids):
         ("capex_total", "2025-12-31", 200, "approved", "Fixture Foods Report 2025 p.8")]
 
 
-def test_sector_companies(tmp_path):  # Review Focus 5; the bundled benchmarks, which list all nine sectors
+def test_sector_companies(tmp_path, pg):  # Review Focus 5; the bundled benchmarks, which list all nine sectors
     client = TestClient(app)
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     c = CompanyRef(company_id="c", name="Fixture Steel AG", isic_code="2410")
     store.save_company(c)
     store.save_company(CompanyRef(company_id="q", name="Fixture Foods SA", isic_code="1050"))

@@ -15,7 +15,7 @@ from arp.portfolio.qa_agent import _ParsedQuestion
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.smart_search import SearchFilter
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.conftest import PRINCIPAL, FakeLLMClient
 from tests.test_ask_transition_plan import old_run
 
@@ -31,9 +31,9 @@ BMW_PARSE = _ParsedQuestion(resolvable=True, security_filter={"company_id": "bmw
 
 
 @pytest.fixture
-def env(tmp_path, run_store):
+def env(tmp_path, run_store, pg):
     """Holdings where BMW's lines total EUR 1,234,567.00, a run store and an audit file in tmp_path."""
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     store.save_company(CompanyRef(company_id="bmw", name="BMW AG"))
     store.save_security(SecurityRef(security_id="bmw_eq", name="BMW", asset_class="equity", currency="EUR", company_id="bmw"))
     store.save_security(SecurityRef(security_id="bmw_bd", name="BMW 2030", asset_class="corporate_bond", currency="EUR", company_id="bmw"))

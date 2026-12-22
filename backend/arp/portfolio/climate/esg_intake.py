@@ -28,7 +28,7 @@ from arp.holdings.intake import IntakeError
 from arp.holdings.validate import RowError, _blank, parse_decimal
 from arp.portfolio.climate import schemas
 from arp.schemas.portfolio import DataPointObservation
-from arp.storage.portfolio_store import portfolio_directories
+from arp.storage.postgres_portfolio_store import portfolio_directories
 
 logger = logging.getLogger(__name__)
 

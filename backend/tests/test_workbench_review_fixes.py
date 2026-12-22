@@ -1,13 +1,8 @@
-"""Spec workbench-review-fixes, speed PR: the compact latest-observations file, the start-up fill, parallel reads and
-compressed responses."""
+"""Spec workbench-review-fixes, speed PR: the start-up fill, parallel reads and compressed responses."""
 
 from __future__ import annotations
 
-import json
-import subprocess
-import sys
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -21,9 +16,7 @@ from arp.schemas.common import CompanyRef, RunManifest
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef
 from arp.stewardship import universe
 from arp.stewardship.config_store import StreamStore
-from arp.stewardship.universe import HouseUniverseSetting, fill_observation_cache
-from arp.storage import portfolio_store
-from arp.storage.portfolio_store import LATEST_FILE, PortfolioStore
+from arp.stewardship.universe import HouseUniverseSetting
 from arp.storage.portfolio_store_factory import build_portfolio_store
 from tests.postgres_helpers import replace_results  # noqa: E402
 
@@ -50,81 +43,8 @@ def _fill_store(store) -> None:
 
 
 def _forget_cache() -> None:
-    """What a new server process starts with: no cached observations and no kept house build."""
-    portfolio_store._LATEST.clear()
+    """What a new server process starts with: no kept house build."""
     universe.clear_kept_build()
-
-
-def _entries(store: PortfolioStore) -> list:
-    return json.loads((store.portfolios_dir / LATEST_FILE).read_text())["entries"]
-
-
-@pytest.fixture
-def files(tmp_path):
-    store = PortfolioStore(tmp_path / "pf")
-    _fill_store(store)
-    yield store
-    _forget_cache()
-
-
-def test_fill_writes_the_compact_file_when_it_is_missing(files):
-    # AC-8
-    assert not (files.portfolios_dir / LATEST_FILE).exists()
-    fill_observation_cache(files)
-    entries = _entries(files)
-    assert sorted((e[0], e[1]) for e in entries) == files.list_observation_keys() and len(entries) == len(COMPANIES) * len(FIELDS)
-
-
-def test_fill_does_not_rewrite_a_compact_file_that_is_up_to_date(files):
-    fill_observation_cache(files)
-    before = (files.portfolios_dir / LATEST_FILE).stat().st_mtime_ns
-    _forget_cache()
-    fill_observation_cache(files)
-    assert (files.portfolios_dir / LATEST_FILE).stat().st_mtime_ns == before
-
-
-def test_a_new_process_seeded_from_the_compact_file_sees_an_appended_observation(files):
-    # AC-4
-    fill_observation_cache(files)
-    files.append_observation(_obs("C2", "transition_grade", "A", observed_at="2026-11-02"))
-    script = (
-        "import sys; from pathlib import Path; from arp.storage.portfolio_store import PortfolioStore\n"
-        "store = PortfolioStore(Path(sys.argv[1])); seeded = store.seed_latest_observations()\n"
-        "print(len(seeded), store.latest_observation('C2', 'transition_grade', sys.argv[2]).value)"
-    )
-    out = subprocess.run([sys.executable, "-c", script, str(files.portfolios_dir), SNAPSHOT], capture_output=True, text=True, check=True)
-    assert out.stdout.split() == [str(len(COMPANIES) * len(FIELDS)), "A"]
-
-
-def test_a_seeded_entry_whose_file_is_unchanged_is_not_read_again(files, monkeypatch):
-    fill_observation_cache(files)
-    _forget_cache()
-    files.seed_latest_observations()
-    monkeypatch.setattr(PortfolioStore, "_read_jsonl", lambda path: pytest.fail(f"read {path}"))
-    assert files.latest_observation("C1", "esg_score", SNAPSHOT).value == 2.0
-
-
-def test_a_compact_file_written_by_other_code_is_ignored(files):
-    # review B1: an entry holds a pick, not the file; a pick by another pick rule or schema must not be served
-    fill_observation_cache(files)
-    path = files.portfolios_dir / LATEST_FILE
-    written = json.loads(path.read_text())
-    for entry in written["entries"]:
-        if entry[:2] == ["C1", "esg_score"]:
-            entry[-1]["value"] = 99.0  # what older code might have picked, file metadata unchanged
-    path.write_text(json.dumps({**written, "format": "older-code"}))
-    _forget_cache()
-    assert files.seed_latest_observations() == {}
-    assert files.latest_observation("C1", "esg_score", SNAPSHOT).value == 2.0
-    fill_observation_cache(files)
-    assert json.loads(path.read_text())["format"] == written["format"]  # written again by this code
-
-
-def test_the_compact_file_entry_for_another_as_of_is_read_again(files):
-    fill_observation_cache(files)
-    _forget_cache()
-    files.seed_latest_observations()
-    assert files.latest_observation("C1", "esg_score", "2026-10-31") is None  # observed 2026-11-01
 
 
 # --- through the API, on the portfolio universe ---
@@ -245,6 +165,3 @@ def test_csv_export_content_is_the_same_compressed(tmp_path, pg):
     assert zipped.headers["content-encoding"] == "gzip" and zipped.content == plain.content
 
 
-def test_the_compact_file_sits_outside_datapoints(files):
-    fill_observation_cache(files)
-    assert Path(files.portfolios_dir / LATEST_FILE).exists() and len(files.list_observation_keys()) == len(COMPANIES) * len(FIELDS)

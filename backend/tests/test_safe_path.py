@@ -2,7 +2,6 @@ import pytest
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db.runs import RunStore
-from arp.storage.portfolio_store import PortfolioStore
 
 
 @pytest.mark.parametrize("value", ["AAPL", "co_1", "run_ab12cd34ef56", "2026-01-01", "climate_evic_eur_m", "a"])
@@ -37,7 +36,3 @@ def test_run_store_rejects_traversal_run_id(tmp_path, pg):
     assert not (tmp_path / "outside").exists()
 
 
-def test_portfolio_store_rejects_traversal_portfolio_id(tmp_path):
-    store = PortfolioStore(tmp_path / "portfolios")
-    with pytest.raises(UnsafeIdentifierError):
-        store.list_snapshot_dates("../secret")

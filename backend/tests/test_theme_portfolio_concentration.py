@@ -15,7 +15,7 @@ from arp.api.deps import get_portfolio_store, get_run_store, get_taxonomy_store,
 from arp.api.routers import portfolio as portfolio_router
 from arp.api.routers import rd_lab_workspace
 from arp.config import Settings
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 pytestmark = pytest.mark.usefixtures("sample_house_universe")
 
@@ -24,9 +24,9 @@ seed = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(seed)
 
 
-def _client(tmp_path, run_store, role_grants=("holdings_reader",)):
+def _client(pg, tmp_path, run_store, role_grants=("holdings_reader",)):
     settings = Settings(runs_dir=tmp_path / "runs", portfolios_dir=tmp_path / "portfolios")
-    store = PortfolioStore(settings.portfolios_dir)
+    store = PostgresPortfolioStore(pg)
     app = FastAPI()
     app.include_router(portfolio_router.router)
     app.include_router(rd_lab_workspace.router)
@@ -38,8 +38,8 @@ def _client(tmp_path, run_store, role_grants=("holdings_reader",)):
     return TestClient(app), store
 
 
-def test_the_portfolio_brings_its_holdings_and_the_themes_exposures(tmp_path, run_store):
-    client, store = _client(tmp_path, run_store)
+def test_the_portfolio_brings_its_holdings_and_the_themes_exposures(tmp_path, run_store, pg):
+    client, store = _client(pg, tmp_path, run_store)
     client.post("/api/portfolio/demo/seed")
     portfolio_id = client.get("/api/portfolio/portfolios").json()[0]["portfolio_id"]
     held = client.get(f"/api/rd-lab/portfolio-concentration/{portfolio_id}").json()
@@ -62,8 +62,8 @@ def test_the_portfolio_brings_its_holdings_and_the_themes_exposures(tmp_path, ru
     assert [e["exposure_pct"] for e in held["exposures"]] == [40.0]
 
 
-def test_it_needs_the_holdings_grant_and_a_known_portfolio(tmp_path, run_store):
-    client, _ = _client(tmp_path, run_store, role_grants=())
+def test_it_needs_the_holdings_grant_and_a_known_portfolio(tmp_path, run_store, pg):
+    client, _ = _client(pg, tmp_path, run_store, role_grants=())
     assert client.get("/api/rd-lab/portfolio-concentration/any").status_code == 403
-    client, _ = _client(tmp_path, run_store)
+    client, _ = _client(pg, tmp_path, run_store)
     assert client.get("/api/rd-lab/portfolio-concentration/nope").status_code == 404
