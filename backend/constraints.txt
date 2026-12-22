@@ -13,6 +13,7 @@
 # that line and tell the owner; do not loosen the rest.
 # pystemmer 3.1.0 is set by hand (cp312 and cp314 wheels; 2.x has no 3.14 wheel and needs a compiler). The BM25 package that
 # pinned pystemmer<3 is gone: arp/retrieval/index_cache.py uses bm25s and pystemmer directly.
+# pypdf 7.4.2 is set by hand: every 6.x release has CVE-2026-150312 (fixed in 7.2.0).
 # Refresh: run the same install on a green main, copy the new list in, keep this header's run id in step.
 # tests/test_constraints_file.py fails when a pin falls outside a range in pyproject.toml.
 accelerate==1.16.0
@@ -185,7 +186,7 @@ pydantic==2.14.4
 pygments==2.21.0
 pylatexenc==2.11
 pynndescent==0.7.0
-pypdf==6.21.4
+pypdf==7.4.2
 pypdfium2==5.15.2
 pystemmer==3.1.0
 pytest-asyncio==1.5.0
