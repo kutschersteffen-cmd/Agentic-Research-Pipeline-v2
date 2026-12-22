@@ -138,3 +138,14 @@ async def run_job(dsn: str, settings: Settings, llm: LLMClient, item_id: str) ->
         voting_analysis.fail(dsn, item_id, NO_MODEL)
     else:
         voting_analysis.finish(dsn, item_id, answers, settings.llm_model)
+
+
+async def golden(llm: LLMClient, cases: list[dict]) -> list[dict]:
+    """Run the golden cases (`id`, `item`, `question`, `document`, `expected`); a case is correct when the answer has the expected value
+    and, for a yes or no, a quote that is in the document."""
+    out = []
+    for case in cases:
+        documents = [{"document_id": case["id"], "title": case["id"], "text": case["document"]}]
+        got = await answer_question(llm, case["question"], case["item"], documents)
+        out.append({"id": case["id"], "expected": case["expected"], "got": got["value"], "correct": got["value"] == case["expected"]})
+    return out

@@ -25,6 +25,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
   const activeTab = TABS.find((t) => t.id === sub) ?? TABS[0];
   const tab = activeTab.id;
   const meeting = new URLSearchParams(search).get("meeting");
+  const item = new URLSearchParams(search).get("item");
   const query = meeting ? `?meeting=${encodeURIComponent(meeting)}` : "";
 
   if (tab === "analytics") {
@@ -51,7 +52,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
           <a key={t.id} href={`#/proxybeacon${t.path}${query}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}</a>
         ))}
       </nav>
-      {tab === "ballots" && <Ballots key={meeting ?? ""} meetingParam={meeting} />}
+      {tab === "ballots" && <Ballots key={meeting ?? ""} meetingParam={meeting} itemParam={item} />}
       {tab === "lab" && <SecLab key={meeting ?? ""} meetingId={meeting} onPick={(id) => navigate(`/proxybeacon/lab?meeting=${encodeURIComponent(id)}`)} />}
       {tab === "policy" && <Policy meetingParam={meeting} />}
       {tab === "shadow" && <Shadow key={meeting ?? ""} meeting={meeting} />}

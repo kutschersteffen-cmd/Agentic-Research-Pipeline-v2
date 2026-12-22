@@ -8954,6 +8954,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/items/{item_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Analysis
+         * @description The last analysis of the item, with the model that wrote it and when.
+         */
+        get: operations["get_analysis_api_stewardship_voting_items__item_id__analysis_get"];
+        put?: never;
+        /**
+         * Post Analysis
+         * @description Have the model answer the questions of the item's kind from the company's documents (job `vote_analysis`).
+         */
+        post: operations["post_analysis_api_stewardship_voting_items__item_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/items/{item_id}/dossier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dossier
+         * @description What an analyst needs to decide an item: the decision, its reasons, what is open and the context.
+         */
+        get: operations["get_dossier_api_stewardship_voting_items__item_id__dossier_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/meetings": {
         parameters: {
             query?: never;
@@ -12435,6 +12479,50 @@ export interface components {
             shown: string;
             /** Year */
             year: number;
+        };
+        /** Analysis */
+        Analysis: {
+            /** Answers */
+            answers: components["schemas"]["AnalysisAnswer"][];
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Model */
+            model: string | null;
+            /** Queued At */
+            queued_at: string | null;
+            /** Started By */
+            started_by: string | null;
+            /** Status */
+            status: ("queued" | "running" | "done" | "failed") | null;
+        };
+        /** AnalysisAnswer */
+        AnalysisAnswer: {
+            /** Document */
+            document: string | null;
+            /** Document Id */
+            document_id: string | null;
+            /** Question */
+            question: string;
+            /** Question Id */
+            question_id: string;
+            /** Quote */
+            quote: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answered" | "not_found" | "error";
+            /** Text */
+            text: string;
+            /**
+             * Value
+             * @enum {string}
+             */
+            value: "yes" | "no" | "not_found";
         };
         /**
          * AnalyticSpec
@@ -16817,12 +16905,89 @@ export interface components {
             /** Section Id */
             section_id: string;
         };
+        /** Dossier */
+        Dossier: {
+            /** Against */
+            against: components["schemas"]["TraceEntry"][];
+            /** Confidence */
+            confidence: ("high" | "medium" | "low") | null;
+            /** Deadline */
+            deadline: string | null;
+            decision: components["schemas"]["DossierDecision"] | null;
+            engagement: components["schemas"]["DossierEngagement"];
+            /** Facts */
+            facts: components["schemas"]["DossierFact"][];
+            /** For */
+            for: components["schemas"]["TraceEntry"][];
+            /** Item Id */
+            item_id: string;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Open */
+            open: components["schemas"]["DossierOpen"][];
+            /** Peers */
+            peers: components["schemas"]["DossierPeer"][];
+            prior_year: components["schemas"]["DossierPrior"] | null;
+            /** Proposal */
+            proposal: string | null;
+            question: components["schemas"]["DossierQuestion"];
+        };
         /** DossierCreate */
         DossierCreate: {
             /** Name */
             name: string;
             /** Taxonomy Id */
             taxonomy_id?: string | null;
+        };
+        /** DossierDecision */
+        DossierDecision: {
+            /** Direction */
+            direction: string;
+            /** Final Direction */
+            final_direction: string;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+        };
+        /** DossierEngagement */
+        DossierEngagement: {
+            /** Issues */
+            issues: components["schemas"]["DossierIssue"][];
+            /** Missed Commitments */
+            missed_commitments: number;
+        };
+        /** DossierFact */
+        DossierFact: {
+            /** Director Name */
+            director_name: string | null;
+            /** Document */
+            document: string | null;
+            /** Document Id */
+            document_id: string | null;
+            /** Fact Id */
+            fact_id: string;
+            /** Fact Key */
+            fact_key: string;
+            /** Grounded */
+            grounded: boolean;
+            /** Page */
+            page: number | null;
+            /** Quote */
+            quote: string | null;
+            /** Value */
+            value: number | boolean | string | null;
+        };
+        /** DossierIssue */
+        DossierIssue: {
+            /** Engagement Id */
+            engagement_id: string;
+            /** Escalation Stage */
+            escalation_stage: string | null;
+            /** Status */
+            status: string | null;
+            /** Theme */
+            theme: string | null;
         };
         /** DossierItem */
         DossierItem: {
@@ -16848,6 +17013,36 @@ export interface components {
             /** Items */
             items: components["schemas"]["DossierItem"][];
         };
+        /** DossierOpen */
+        DossierOpen: {
+            /** Basis */
+            basis?: string | null;
+            /** Documents */
+            documents: string[];
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Issue Id */
+            issue_id: string;
+            /** Level */
+            level?: string | null;
+            /** Limit */
+            limit?: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "fired" | "passed" | "missing" | "skipped" | "not_checked" | "out_of_scope" | "not_applicable" | "excepted" | "undisclosed" | "decided";
+            /** Rationale */
+            rationale?: string | null;
+            /** Reason */
+            reason: string;
+            /** Result */
+            result?: string | null;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Value */
+            value?: string | null;
+        };
         /** DossierPatch */
         DossierPatch: {
             /** Reason */
@@ -16856,6 +17051,47 @@ export interface components {
             status?: ("shelved" | "active") | null;
             /** Taxonomy Id */
             taxonomy_id?: string | null;
+        };
+        /** DossierPeer */
+        DossierPeer: {
+            /** Fact Key */
+            fact_key: string;
+            /** Median */
+            median: number;
+            /** Peers */
+            peers: number;
+            /** Percentile */
+            percentile: number;
+            /** Value */
+            value: number;
+        };
+        /** DossierPrior */
+        DossierPrior: {
+            /** Description */
+            description: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Support Pct */
+            support_pct: number | null;
+            /** Votes */
+            votes: components["schemas"]["FiledVote"][];
+        };
+        /** DossierQuestion */
+        DossierQuestion: {
+            /** Company */
+            company: string | null;
+            /** Director Name */
+            director_name: string | null;
+            /** Kind */
+            kind: string;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Text */
+            text: string;
         };
         /** DossierStep */
         DossierStep: {
@@ -47443,6 +47679,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_analysis_api_stewardship_voting_items__item_id__analysis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Analysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_analysis_api_stewardship_voting_items__item_id__analysis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dossier_api_stewardship_voting_items__item_id__dossier_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dossier"];
                 };
             };
             /** @description Validation Error */

@@ -60,3 +60,29 @@ def load_provider_cmd(file: Path = typer.Argument(..., help="CSV with provider,i
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo(line)
+
+
+@voting_app.command("analysis-golden")
+def analysis_golden_cmd(
+    cases: Path = typer.Option(..., "--cases", help="JSON file with the cases: id, item, question, document, expected (yes, no or not_found)."),
+    min_correct: float = typer.Option(0.9, "--min-correct", min=0.0, max=1.0, help="Share of cases that must be answered correctly."),
+) -> None:
+    """Answer the golden questions with the model (needs a model) and exit 1 when fewer than `--min-correct` are correct."""
+    import asyncio
+    import json
+
+    from arp.domains.stewardiq import vote_analysis
+    from arp.llm.factory import build_llm_client
+
+    try:
+        data = json.loads(cases.read_text(encoding="utf-8"))["cases"]
+    except (OSError, ValueError, KeyError) as exc:
+        typer.echo(f"Cannot read the cases: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    results = asyncio.run(vote_analysis.golden(build_llm_client(get_settings()), data))
+    for r in results:
+        typer.echo(f"{r['id']}: expected {r['expected']}, got {r['got']}{'' if r['correct'] else '  <- wrong'}")
+    share = sum(r["correct"] for r in results) / len(results)
+    typer.echo(f"{share:.0%} correct (needs {min_correct:.0%})")
+    if share < min_correct:
+        raise typer.Exit(1)
