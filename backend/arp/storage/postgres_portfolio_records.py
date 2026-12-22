@@ -294,11 +294,11 @@ class PortfolioRecords:
             return {(c, f): DataPointObservation.model_validate_json(p) for c, f, p in rows}
 
     def seed_latest_observations(self) -> dict[tuple[str, str], tuple]:
-        """No compact cache file any more; runs the one-time import, which start-up waits for (universe.start_fill)."""
+        """There is no observation cache; nothing to seed."""
         return {}
 
     def warm_observations(self, as_of: str) -> None:
-        """What `fill_observation_cache` needs here: the one-time import has run. There is no cache to fill."""
+        """There is no observation cache; nothing to fill."""
 
     def save_latest_observations(self, keys) -> bool:
         return False
