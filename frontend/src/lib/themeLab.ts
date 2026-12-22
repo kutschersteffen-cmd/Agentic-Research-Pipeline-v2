@@ -166,10 +166,17 @@ export function handoffRow(r: ExposureRow) {
   };
 }
 
-/** The rows for the hand-off: one per company, and none for a company the run ruled out (tier "None", a rejected match). */
+const TIER_RANK: Record<string, number> = { High: 3, Medium: 2, Low: 1 };
+
+/** The rows for the hand-off: one per company at its highest tier, and none for a company the run ruled out (tier "None", a rejected match). */
 export function handoffRows(rows: ExposureRow[]) {
-  const seen = new Set<string>();
-  return rows.filter((r) => r.bucket !== "None" && !seen.has(r.id) && seen.add(r.id)).map(handoffRow);
+  const best = new Map<string, ExposureRow>();
+  for (const r of rows) {
+    if (r.bucket === "None") continue;
+    const held = best.get(r.id);
+    if (!held || (TIER_RANK[r.bucket ?? ""] ?? 0) > (TIER_RANK[held.bucket ?? ""] ?? 0)) best.set(r.id, r);
+  }
+  return [...best.values()].map(handoffRow);
 }
 
 /** One entry of the workspace's `override_log`. */

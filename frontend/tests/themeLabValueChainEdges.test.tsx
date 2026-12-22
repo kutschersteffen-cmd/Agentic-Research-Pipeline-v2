@@ -41,4 +41,8 @@ describe("handoff rows for the cohort and the export (review finding S3-09)", ()
     const rows = handoffRows([row("c1", "High"), row("c1", "High", "a2"), row("c2", "None"), row("c3", null)]);
     expect(rows.map((r) => [r.company_id, r.status])).toEqual([["c1", "verified"], ["c3", "not_yet_run"]]);
   });
+
+  it("hands a company with several activities over at its highest tier, whichever match comes first", () => {
+    expect(handoffRows([row("c1", "Low"), row("c1", "High", "a2")]).map((r) => [r.company_id, r.exposure])).toEqual([["c1", "High"]]);
+  });
 });
