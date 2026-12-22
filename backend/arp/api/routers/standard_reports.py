@@ -3,11 +3,13 @@ while the user waits. Registered before the report builder's `/api/reports/{repo
 
 from __future__ import annotations
 
+import logging
+from dataclasses import asdict
 from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from arp.api import report_inputs
@@ -16,9 +18,12 @@ from arp.argus.flows import FlowStore
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
-from arp.reporting.standard.content import ReportContent, prepare
+from arp.reporting.standard.content import ReportContent, prepare, with_closing
 
 router = APIRouter(prefix="/api/reports/standard", tags=["reporting"])
+log = logging.getLogger(__name__)
+MAX_MISSES = 20
+REPORTING_EXTRA = "Reports need the reporting extra: pip install 'arp[reporting]'."
 
 Format = Literal["pptx", "docx", "pdf", "xlsx"]
 MEDIA = {
@@ -83,8 +88,16 @@ def _render(fmt: str, content: ReportContent) -> bytes:
     try:
         from arp.reporting.standard import deck, docx, xlsx
     except ImportError as exc:
-        raise HTTPException(503, "Reports need the reporting extra: pip install 'arp[reporting]'.") from exc
+        raise HTTPException(503, REPORTING_EXTRA) from exc
     return {"pptx": deck.render_pptx, "docx": docx.render, "pdf": deck.render_pdf, "xlsx": xlsx.render}[fmt](content)
+
+
+def _misses(data: bytes, fmt: str, content: ReportContent) -> list:
+    try:
+        from arp.reporting.standard.release_check import check
+    except ImportError as exc:  # the same extra as the writers
+        raise HTTPException(503, REPORTING_EXTRA) from exc
+    return check(data, fmt, content)
 
 
 @router.post("/{report}")
@@ -97,6 +110,9 @@ def post_report(
     for name, _, required in REPORTS[report][1]:
         if required and getattr(body.scope, name) in (None, ""):
             raise HTTPException(422, f"The scope needs `{name}`.")
-    content = prepare(_content(report, body.scope, settings, run_store, flows), body.format)
+    content = with_closing(prepare(_content(report, body.scope, settings, run_store, flows), body.format))
     data = _render(body.format, content)
+    if misses := _misses(data, body.format, content):  # nothing is sent that the data does not say
+        log.error("standard report %s as %s not released: %d misses, first %s", report, body.format, len(misses), misses[:MAX_MISSES])
+        return JSONResponse({"detail": f"The report was not released: {len(misses)} figures do not match the data.", "misses": [asdict(m) for m in misses[:MAX_MISSES]]}, 409)
     return Response(data, media_type=MEDIA[body.format], headers={"Content-Disposition": f'attachment; filename="{report}.{body.format}"'})

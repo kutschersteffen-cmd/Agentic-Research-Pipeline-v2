@@ -17,8 +17,16 @@ export function ruleSentence(rule: FieldRule, fieldId: string, fields: FieldDefi
   } else if (rule.kind === "label") body = `${n(rule.field)} must not be ${rule.not_in.join(" or ")}.`;
   else {
     const ins = rule.inputs.map(n);
-    const expr = rule.formula === "ratio_pct" ? `${ins[0]} ÷ ${ins[1]} × 100` : ins.join(" + ");
-    body = `${n(fieldId)} should equal ${expr}, within ${show(rule.tolerance ?? 0)}.`;
+    const expr =
+      {
+        ratio_pct: `${ins[0]} ÷ ${ins[1]} × 100`,
+        sum: ins.join(" + "),
+        difference: `${ins[0]} − ${ins[1]}`,
+        quotient: `${ins[0]} ÷ ${ins[1]}`,
+        roll_forward: `its value a year earlier + ${ins[0]} − ${ins[1]}`,
+      }[rule.formula as string] ?? `${rule.formula}(${ins.join(", ")})`;
+    const within = rule.tolerance_pct == null ? show(rule.tolerance ?? 0) : `${show(rule.tolerance_pct)} %`;
+    body = `${n(fieldId)} should equal ${expr}, within ${within}.`;
   }
   if (rule.when == null) return body[0].toUpperCase() + body.slice(1);
   return `When ${n(fieldId)} is ${show(rule.when)}: ${body}`;

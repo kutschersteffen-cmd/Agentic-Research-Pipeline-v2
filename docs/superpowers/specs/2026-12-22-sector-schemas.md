@@ -126,6 +126,7 @@ the model. After the checks and routes of the other fields, rows are made per pe
   `period_end`. A formula without yearly inputs (`annual_reduction_pct`) gives one row with the period of the latest
   reduction input. If all yearly inputs have a single row without a period, one row without a period is made. A period
   without a result gets no row; only when no period has one does the field have a single `not_found` row.
+- An input that is found but not grounded counts as missing. When a person approves it later, the computed value appears only after a new run.
 - The row is `grounded`, `value` and `canonical_value` are the result, `unit` and `canonical_unit` the field's unit,
   `value_state` `found` (`zero` for 0), confidence 1, `verifier_notes` `Computed from <input ids>.`, with the inputs'
   citations. Its own range, sign, percentage and `le_of` checks run on it.

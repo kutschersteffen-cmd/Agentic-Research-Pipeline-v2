@@ -18,6 +18,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
+from arp.core.computed_inputs import changed_inputs
 from arp.db.field_ensure import ensure_extracted_field
 from arp.db.models import (
     CompanyFact,
@@ -534,6 +535,34 @@ def _reject(session: Session, obs: FieldObservation, at: datetime | None = None)
             session.flush()
 
 
+def _retire_computed(session: Session, item: ReviewItem, effective: dict) -> None:
+    """A final reject or edit of a value, unit or period that a computed row of the run was made from: the computed row's
+    fact stops being current (no other version takes its place), as a rejected pending fact does."""
+    field = (item.payload or {}).get("field") or {}
+    field_id = field.get("field_id") or item.payload.get("field_id")
+    if item.company_id is None or not field_id:
+        return
+    results = session.scalars(select(RunResult.result).where(
+        RunResult.run_id == item.run_id, RunResult.company_id == item.company_id,
+        RunResult.result.contains({"fields": [{"computed_used": [{"field_id": field_id}]}]}),
+    ))
+    for result in results:
+        for f in result.get("fields", []):
+            used = [u for u in f.get("computed_used") or [] if u["field_id"] == field_id and u.get("period_end") == field.get("period_end")]
+            if not used or not changed_inputs(lambda _field, _period: item.item_key, used, {item.item_key: effective}):
+                continue
+            period_end = date.fromisoformat(f["period_end"]) if f.get("period_end") else None
+            for obs in session.scalars(select(FieldObservation).where(
+                FieldObservation.run_id == item.run_id, FieldObservation.company_id == item.company_id,
+                FieldObservation.field_id == f["field_id"], FieldObservation.period_end.is_not_distinct_from(period_end),
+            )):
+                with session.begin_nested():
+                    current = _current(session, obs)
+                    if current is not None and current.observation_id == obs.id:
+                        current.valid_to = _at(session, None, current)
+                        session.flush()
+
+
 def applies_facts(run_params: dict | None) -> bool:
     """Whether a run's values become facts: not for a trial run, nor for one whose `outputs` leave out `database`."""
     params = run_params or {}
@@ -667,3 +696,5 @@ def apply_review(
     decision_id = next(i for i, r in rows if r is eff)
     edited = eff.get("corrected_value") or eff.get("edited_value")
     apply_decision(session, item.id, DecisionKind(eff["decision"]), edited, decision_id, at=at)
+    if eff["decision"] in ("reject", "edit", "correct"):
+        _retire_computed(session, item, eff)

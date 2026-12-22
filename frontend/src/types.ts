@@ -316,7 +316,23 @@ export type FieldRule =
   | (FieldRuleBase & { kind: "threshold"; conditions: { field: string; op: ">=" | "<=" | ">" | "<" | "="; value: number }[] })
   | (FieldRuleBase & { kind: "series"; field: string; years: number; trend?: "none" | "down" | "up" })
   | (FieldRuleBase & { kind: "label"; field: string; not_in: string[] })
-  | (FieldRuleBase & { kind: "computed"; formula: "ratio_pct" | "sum"; inputs: string[]; tolerance?: number });
+  | (FieldRuleBase & {
+      kind: "computed";
+      formula:
+        | "ratio_pct"
+        | "sum"
+        | "difference"
+        | "quotient"
+        | "roll_forward"
+        | "annual_reduction_pct"
+        | "actual_reduction_pct"
+        | "path_gap_pct";
+      inputs: string[];
+      tolerance?: number;
+      tolerance_pct?: number | null;
+      factor?: number | null;
+      skip_missing?: boolean;
+    });
 
 export type RuleSuggestions = Served<S["RuleSuggestions"]>;
 
@@ -346,6 +362,8 @@ export interface FieldDefinition {
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
+  computed_from?: S["ComputedFrom"] | null;
+  source_field_id?: string | null;
   planned_field_id?: string | null;
   /** Where in a standard the field was drafted from (schema from a document); empty for every other field. */
   source_refs?: S["SourceRef"][];

@@ -33,6 +33,16 @@ describe("chartPng", () => {
     expect(document.body.children.length).toBe(0);
   });
 
+  it("makes the picture as wide as a heat map of 12 by 12 groups needs, so no column is cut off", async () => {
+    const ctx = stubBrowser();
+    const rows = Array.from({ length: 144 }, (_, i) => ({ ...ROWS[0], key: `Company ${Math.floor(i / 12)}`, key2: `Category ${i % 12}` }));
+    await chartPng("heatmap", rows, "items");
+    const wide = ctx.drawImage.mock.calls[0][3] as number;
+    await chartPng("bar", ROWS, "items");
+    expect(wide).toBeGreaterThan(760 * 2);
+    expect(ctx.drawImage.mock.calls[1][3]).toBe(760 * 2);
+  });
+
   it("gives null when the browser cannot load the picture or has no canvas", async () => {
     stubBrowser({ fails: true });
     expect(await chartPng("bar", ROWS, "items")).toBeNull();
