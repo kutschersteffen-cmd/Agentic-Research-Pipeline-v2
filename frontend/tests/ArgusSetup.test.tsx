@@ -1,4 +1,4 @@
-// New extraction (spec app-layout-linear, slice 5: AC-54 to AC-60; reshaped by spec research-workbench, slice 5: the settings and Start are the panel's Setup tab, the steps are Companies and documents, Profile, Check).
+// New extraction (spec app-layout-linear, slice 5: AC-54 to AC-60; reshaped by spec research-workbench, slice 5: the settings stand beside the schema on the Profile step, Start on the Check step, the steps are Companies and documents, Profile, Check).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
@@ -75,27 +75,27 @@ describe("New extraction setup", () => {
     expect(screen.getByRole("table", { name: "Companies" })).toBeTruthy();
   });
 
-  it("AC-59: Mode max in the panel's Setup tab is saved as settings.overrides.mode", async () => {
+  it("AC-59: Mode max in the settings beside the schema is saved as settings.overrides.mode", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow() as never);
-    mount("check");
+    mount("3");
     await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
-    const tab = await screen.findByRole("tabpanel", { name: "Setup" });
-    const mode = (await within(tab).findByLabelText("Mode")) as HTMLSelectElement;
+    const settings = await screen.findByRole("complementary", { name: "Settings" });
+    expect(screen.getByRole("heading", { name: "Saved schemas" })).toBeTruthy(); // schema and settings on one page
+    const mode = (await within(settings).findByLabelText("Mode")) as HTMLSelectElement;
     await new Promise((r) => setTimeout(r, 0));
     fireEvent.change(mode, { target: { value: "max" } });
     await waitFor(() => expect(patch).toHaveBeenCalled());
     expect(patch).toHaveBeenCalledWith("F", { settings: expect.objectContaining({ profile: "Standard", overrides: expect.objectContaining({ mode: "max", passages_per_field: 20 }) }) });
   });
 
-  it("AC-60: Start in the panel posts one start and opens the run's page", async () => {
+  it("AC-60: Start on the Check page posts one start and opens the run's page", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
     const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
     mount("check");
-    const tab = await screen.findByRole("tabpanel", { name: "Setup" });
-    fireEvent.click(await within(tab).findByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(window.location.hash).toBe("#/argus/run/R9"));
   });
@@ -106,8 +106,7 @@ describe("New extraction setup", () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [{ run_id: "rN", run_type: "extraction", status: "running" }] } as never);
     const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "rN" }) as never);
     mount("check");
-    const tab = await screen.findByRole("tabpanel", { name: "Setup" });
-    fireEvent.click(await within(tab).findByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(window.location.hash).toBe("#/argus/run/rN"));
   });
@@ -117,23 +116,21 @@ describe("New extraction setup", () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
     const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
     mount("check");
-    const tab = await screen.findByRole("tabpanel", { name: "Setup" });
-    const button = await within(tab).findByRole("button", { name: "Start" }) as HTMLButtonElement;
+    const button = await screen.findByRole("button", { name: "Start" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(within(tab).getByText(/Choose what to extract first/)).toBeTruthy();
+    expect(screen.getByText(/choose what to extract, and keep/)).toBeTruthy();
     fireEvent.click(button);
     expect(start).not.toHaveBeenCalled();
   });
 
-  it("below 1600 px the panel opens once with the page, on its Setup tab", async () => {
+  it("no step opens the right panel by itself", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
     const show = vi.fn();
-    const { rerender } = render(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
-    await screen.findByRole("tabpanel", { name: "Setup" });
-    await waitFor(() => expect(show).toHaveBeenCalledWith("setup"));
-    rerender(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
-    expect(show).toHaveBeenCalledTimes(1);
+    render(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("tabpanel", { name: "Setup" })).toBeNull();
+    expect(show).not.toHaveBeenCalled();
   });
 
   it("a failed start shows the error and allows another try", async () => {
@@ -141,11 +138,10 @@ describe("New extraction setup", () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
     const start = vi.spyOn(api, "startArgusFlow").mockRejectedValue(new Error("No model key"));
     mount("check");
-    const tab = await screen.findByRole("tabpanel", { name: "Setup" });
-    fireEvent.click(await within(tab).findByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
     expect((await screen.findAllByRole("alert")).map((a) => a.textContent).join(" ")).toContain("No model key");
-    await waitFor(() => expect((within(tab).getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(within(tab).getByRole("button", { name: "Start" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
   });
 

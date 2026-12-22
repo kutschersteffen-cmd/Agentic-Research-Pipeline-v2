@@ -3,15 +3,17 @@ import type { DotStep } from "./DotStepper";
 
 const SETUP = ["Companies and documents", "Profile", "Check"] as const;
 const AFTER = ["Runs", "Review", "Results"] as const;
+export type RunStep = (typeof AFTER)[number];
 
 /** The steps of an Argus flow (spec research-workbench, slice 5), for Argus's left pane: the three setup steps, then the steps after the start,
- * outlined until the flow has a run (amber is for a person's turn, not for a step not reached). `param` is the address's step (`1`, `3`, `check`); `flowId` is null while `#/argus/new` makes the flow. */
-export function flowSteps(flowId: string | null, param: string | undefined, runId: string | null): DotStep[] {
-  const at = flowStepOf(param);
+ * outlined until the flow has a run (amber is for a person's turn, not for a step not reached). `param` is the address's step (`1`, `3`, `check`); `flowId` is null while `#/argus/new` makes the flow.
+ * `after` is the step a page of the flow's run stands for (Glasbox: Runs, the run page: Results); the setup steps are then done. */
+export function flowSteps(flowId: string | null, param: string | undefined, runId: string | null, after?: RunStep): DotStep[] {
+  const at = after ? SETUP.length : flowStepOf(param);
   const hrefs = flowId ? [flowHref(flowId, 1), flowHref(flowId, 3), checkHref(flowId)] : [];
-  const after = runId ? [`#/argus/run/${encodeURIComponent(runId)}`, reviewHref(runId), `#/argus/run/${encodeURIComponent(runId)}`] : [];
+  const runHrefs = runId ? [`#/argus/glasbox/${encodeURIComponent(runId)}`, reviewHref(runId), `#/argus/run/${encodeURIComponent(runId)}`] : [];
   return [
     ...SETUP.map((label, i): DotStep => ({ label, href: hrefs[i], state: i < at ? "done" : i === at ? "now" : "idle" })),
-    ...AFTER.map((label, i): DotStep => ({ label, href: after[i], state: runId ? "done" : "idle" })),
+    ...AFTER.map((label, i): DotStep => ({ label, href: runHrefs[i], state: label === after ? "now" : runId ? "done" : "idle" })),
   ];
 }

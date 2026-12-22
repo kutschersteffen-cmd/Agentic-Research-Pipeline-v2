@@ -32,7 +32,9 @@ export function useInboxCount() {
     [summary.data, ratings.data, runs, second, actions.data],
   );
   const count = useMemo(() => Object.values(byKind).reduce((n, c) => n + c, 0), [byKind]);
-  return { count, byKind, loaded: !summary.isPending && !ratings.isPending && !queue.isPending, failed: summary.isError || ratings.isError };
+  // Argus Review lists every open value, not one row per run as the Inbox does.
+  const openValues = (summary.data?.by_kind?.value ?? 0) + (summary.data?.by_kind?.conflict ?? 0);
+  return { count, byKind, openValues, loaded: !summary.isPending && !ratings.isPending && !queue.isPending, failed: summary.isError || ratings.isError };
 }
 
 /** The one Needs you number for every screen that is not the rail (Landing, Agent): the Inbox's own count, the rail badge's.

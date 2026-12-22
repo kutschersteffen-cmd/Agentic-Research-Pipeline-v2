@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { cellText } from "../lib/argusLedger";
-import { projectApi, projectResultsQuery } from "../lib/argusProjects";
+import { projectApi, projectResultsQuery, projectHref } from "../lib/argusProjects";
 import type { Project, ProjectResults } from "../types";
 
 type ResultCell = ProjectResults["rows"][number]["values"][string];
@@ -40,7 +40,7 @@ export function ArgusProjectResults({ project }: { project: Project }) {
   } : null, [picked]);
   useContextSelection(selection);
 
-  if (!project.schema_ref) return <p className="scr-empty">This project has no schema yet. Copy one first.</p>;
+  if (!project.schema_ref) return <p className="scr-empty"><a href={projectHref(project.project_id, "rules")}>This project has no schema yet. Copy one first.</a></p>;
   const hasRows = !!data && data.rows.length > 0;
   return (
     <div className="aprj-body">

@@ -34,7 +34,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
   const fieldName = (fieldId: string) => names?.find((f) => f.field_id === fieldId)?.name ?? fieldId;
   const busy = start.isPending || status === "running";
 
-  if (!project.schema_ref) return <div className="aprj-body"><p className="scr-empty">This project has no schema yet. Copy one first.</p></div>;
+  if (!project.schema_ref) return <div className="aprj-body"><p className="scr-empty"><a href={projectHref(project.project_id, "rules")}>This project has no schema yet. Copy one first.</a></p></div>;
   return (
     <div className="aprj-body">
       <p className="muted">The analysis reads the corrections and check results of this project's reviewed runs and proposes rule changes. It changes nothing by itself.</p>

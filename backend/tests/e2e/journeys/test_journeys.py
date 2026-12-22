@@ -466,20 +466,16 @@ def _prepare_extraction(w):
         page.wait_for_url(re.compile(r"/check$"))
         page.wait_for_timeout(2500)
         text = w.text()
-        return text[text.rfind("Check "):][:220]
+        return text[text.rfind("What will happen"):][:220]
 
 
 def _start_and_finish_run(w):
     page = w.page
     state = {"run": ""}
 
-    @w.step("start the run from the panel")
+    @w.step("start the run from the Check page")
     def _():
-        if not page.locator("aside.ctx-panel").count():
-            rail = page.get_by_role("button", name="Panel").first
-            # a phone's bar has no Panel button: the Check page's own button opens the settings panel
-            (rail if rail.is_visible() else page.get_by_role("button", name="Show the settings")).click()
-        start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)
+        start = page.get_by_role("button", name="Start", exact=True)
         start.wait_for()
         start.click()
         page.wait_for_url(re.compile(r"argus/run/"), timeout=30_000)
