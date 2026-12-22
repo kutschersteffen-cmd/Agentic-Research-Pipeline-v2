@@ -219,7 +219,7 @@ def test_exports_excel_pptx_docx_pdf(tmp_path: Path) -> None:
         assert "reporting" in str(exc)
 
 
-def test_sectors_baskets_repeat_offenders_and_split_votes(tmp_path: Path) -> None:
+def test_sectors_baskets_and_repeat_offenders(tmp_path: Path) -> None:
     data_dir = _seed_sample_vds_dir(tmp_path)
     with _make_sqlite_session() as s:
         vds_ingest.ingest_vds_directory(s, data_dir, years=[2025, 2026], customer_id=1)
@@ -231,10 +231,6 @@ def test_sectors_baskets_repeat_offenders_and_split_votes(tmp_path: Path) -> Non
         rep = vds_analytics.query_repeat_offenders(s, vds_analytics.VotingFilter())
         assert "remediation_rate_pct" in rep
         assert "items" in rep
-
-        splits = vds_analytics.query_split_votes(s, vds_analytics.VotingFilter())
-        assert splits["total_resolutions_checked"] >= 1
-        assert splits["alignment_pct"] <= 100.0
 
 
 def _seed_multi_year_vds_session(s: Session) -> None:
@@ -334,17 +330,46 @@ def test_company_timeline_peers_regional_and_filters() -> None:
         assert len(reg["by_sector"]) >= 1
         assert len(reg["emerging_topics"]) >= 1
 
-        # Repeat offenders & split votes
+        # Repeat offenders
         rep = vds_analytics.query_repeat_offenders(s, vds_analytics.VotingFilter())
         assert len(rep["items"]) >= 1
-        splits = vds_analytics.query_split_votes(s, vds_analytics.VotingFilter())
-        assert splits["total_resolutions_checked"] >= 1
 
         # Company Analysis preset export bundle (XLSX + DOCX)
         comp_dash = dict(vds_dashboards.BUILTIN_DASHBOARDS[1])
         bundle = vds_exports.collect_export_bundle(s, comp_dash, vds_analytics.VotingFilter(companies=("UniCredit SpA",)))
         assert vds_exports.build_excel(bundle)[:2] == b"PK"
         assert vds_exports.build_docx(bundle)[:2] == b"PK"
+        # The agenda widget has text in its first column: PPTX and PDF must render it as a table, not crash.
+        assert any(w["spec"]["widget_id"] == "exp-co-agenda" for w in bundle["widgets"])
+        pytest.importorskip("pptx")
+        pytest.importorskip("reportlab")
+        assert vds_exports.build_pptx(bundle)[:2] == b"PK"
+        assert vds_exports.build_pdf(bundle)[:5] == b"%PDF-"
+
+
+def test_search_and_company_timeline_scope() -> None:
+    with _make_sqlite_session() as s:
+        _seed_multi_year_vds_session(s)
+
+        # A proposal word finds its meetings, so the meeting KPIs agree with the proposals next to them.
+        ov = vds_analytics.get_overview(s, vds_analytics.VotingFilter(search="Remuneration"))
+        assert ov["unique_meetings"] == 3
+        assert ov["active_funds"] >= 1
+        assert ov["ballot_meetings"] == 3
+
+        # The search and a ballot filter must hold on the same line: "Financial Statements" is never an against vote.
+        for search, meetings in (("Financial Statements", 0), ("UniCredit", 3), ("Remuneration", 3)):
+            ov = vds_analytics.get_overview(s, vds_analytics.VotingFilter(search=search, against_only=True))
+            assert (ov["unique_meetings"], ov["ballot_meetings"]) == (meetings, meetings), search
+
+        # No company, or several: no timeline (not every company under the first one's name).
+        assert vds_analytics.query_company_timeline(s, vds_analytics.VotingFilter())["events"] == []
+        two = vds_analytics.VotingFilter(companies=("UniCredit SpA", "Microsoft Corporation"))
+        assert vds_analytics.query_company_timeline(s, two)["events"] == []
+
+        # The limit keeps the newest meetings, oldest first.
+        tl = vds_analytics.query_company_timeline(s, vds_analytics.VotingFilter(companies=("UniCredit SpA",)), limit=2)
+        assert [e["year"] for e in tl["events"]] == [2025, 2026]
 
 
 def test_vds_dashboards_and_fund_groups_crud(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -412,7 +437,6 @@ def test_semantic_vds_voting_and_benchmarks(monkeypatch: pytest.MonkeyPatch) -> 
         assert len(src.vds_voting(view="widget", dimension="country", metric="unique_meetings")["data"]["points"]) == 2
         assert src.vds_voting(view="proposals", filters={"against_only": True})["data"]["total"] >= 1
         assert len(src.vds_voting(view="repeat_offenders")["data"]["items"]) >= 1
-        assert src.vds_voting(view="split_votes")["data"]["total_resolutions_checked"] >= 1
 
         assert src.vds_benchmarks(view="company_timeline", company_name="UniCredit SpA")["data"]["company_name"] == "UniCredit SpA"
         assert src.vds_benchmarks(view="company_peers", company_name="UniCredit SpA")["data"]["peer_count"] >= 1

@@ -27599,6 +27599,10 @@
    },
    "MeetingRow": {
     "properties": {
+     "abstain_items": {
+      "title": "Abstain Items",
+      "type": "integer"
+     },
      "against_items": {
       "title": "Against Items",
       "type": "integer"
@@ -27637,6 +27641,10 @@
        }
       ],
       "title": "Cutoff At"
+     },
+     "for_items": {
+      "title": "For Items",
+      "type": "integer"
      },
      "frozen_at": {
       "anyOf": [
@@ -27727,7 +27735,9 @@
      "items",
      "open_items",
      "open_recommendations",
-     "against_items"
+     "against_items",
+     "for_items",
+     "abstain_items"
     ],
     "title": "MeetingRow",
     "type": "object"
@@ -35691,8 +35701,7 @@
        "overview",
        "widget",
        "proposals",
-       "repeat_offenders",
-       "split_votes"
+       "repeat_offenders"
       ],
       "title": "View",
       "type": "string"
@@ -40377,29 +40386,6 @@
      "file"
     ],
     "title": "RfpSourceOut",
-    "type": "object"
-   },
-   "RfpStewardshipSyncOut": {
-    "properties": {
-     "inserted": {
-      "title": "Inserted",
-      "type": "integer"
-     },
-     "skipped": {
-      "title": "Skipped",
-      "type": "integer"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "inserted",
-     "skipped",
-     "total"
-    ],
-    "title": "RfpStewardshipSyncOut",
     "type": "object"
    },
    "RiskAssessment": {
@@ -46057,84 +46043,6 @@
      "mandates"
     ],
     "title": "SplitSummary",
-    "type": "object"
-   },
-   "SplitVoteItemOut": {
-    "properties": {
-     "company_name": {
-      "title": "Company Name",
-      "type": "string"
-     },
-     "country": {
-      "default": "",
-      "title": "Country",
-      "type": "string"
-     },
-     "item_number": {
-      "default": "",
-      "title": "Item Number",
-      "type": "string"
-     },
-     "meeting_date": {
-      "default": "",
-      "title": "Meeting Date",
-      "type": "string"
-     },
-     "policy_clause": {
-      "default": "",
-      "title": "Policy Clause",
-      "type": "string"
-     },
-     "proposal_text": {
-      "default": "",
-      "title": "Proposal Text",
-      "type": "string"
-     },
-     "rationale": {
-      "default": "",
-      "title": "Rationale",
-      "type": "string"
-     },
-     "votes_by_entity": {
-      "additionalProperties": {
-       "type": "string"
-      },
-      "title": "Votes By Entity",
-      "type": "object"
-     }
-    },
-    "required": [
-     "company_name"
-    ],
-    "title": "SplitVoteItemOut",
-    "type": "object"
-   },
-   "SplitVotesOut": {
-    "properties": {
-     "alignment_pct": {
-      "default": 100.0,
-      "title": "Alignment Pct",
-      "type": "number"
-     },
-     "items": {
-      "items": {
-       "$ref": "#/components/schemas/SplitVoteItemOut"
-      },
-      "title": "Items",
-      "type": "array"
-     },
-     "split_count": {
-      "default": 0,
-      "title": "Split Count",
-      "type": "integer"
-     },
-     "total_resolutions_checked": {
-      "default": 0,
-      "title": "Total Resolutions Checked",
-      "type": "integer"
-     }
-    },
-    "title": "SplitVotesOut",
     "type": "object"
    },
    "StageCostRow": {
@@ -74808,28 +74716,6 @@
     ]
    }
   },
-  "/api/rfp/library/sync-stewardship": {
-   "post": {
-    "description": "Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls).",
-    "operationId": "sync_stewardship_library_api_rfp_library_sync_stewardship_post",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RfpStewardshipSyncOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Sync Stewardship Library",
-    "tags": [
-     "rfp"
-    ]
-   }
-  },
   "/api/rfp/library/{entry_id}": {
    "put": {
     "operationId": "edit_library_entry_api_rfp_library__entry_id__put",
@@ -77511,7 +77397,7 @@
   },
   "/api/semantic/query/vds-voting": {
    "post": {
-    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.",
+    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders.",
     "operationId": "query_vds_voting",
     "requestBody": {
      "content": {
@@ -81209,47 +81095,6 @@
     ]
    }
   },
-  "/api/stewardship/voting/analytics/split-votes": {
-   "post": {
-    "operationId": "post_split_votes_api_stewardship_voting_analytics_split_votes_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/FilterPayload"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SplitVotesOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Split Votes",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
   "/api/stewardship/voting/audit/events": {
    "get": {
     "operationId": "get_audit_events_api_stewardship_voting_audit_events_get",
@@ -81656,6 +81501,23 @@
         }
        ],
        "title": "Company Uuid"
+      }
+     },
+     {
+      "in": "query",
+      "name": "since",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Since"
       }
      }
     ],

@@ -11,7 +11,7 @@ import hashlib
 import json
 import statistics
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
@@ -106,21 +106,31 @@ SELECT * FROM (
        WHERE r.meeting_id = m.meeting_id AND r.status IN ({_OPEN_STATUSES})) AS open_recommendations,
     (SELECT count(*) FROM vote_recommendations r
        WHERE r.meeting_id = m.meeting_id AND r.final_direction = 'against') AS against_items,
+    (SELECT count(*) FROM vote_recommendations r
+       WHERE r.meeting_id = m.meeting_id AND r.final_direction = 'for') AS for_items,
+    (SELECT count(*) FROM vote_recommendations r
+       WHERE r.meeting_id = m.meeting_id AND r.final_direction = 'abstain') AS abstain_items,
     (SELECT count(*) FROM vote_governance_facts f WHERE f.meeting_id = m.meeting_id)
       + (SELECT count(*) FROM vote_recommendations r WHERE r.meeting_id = m.meeting_id) AS touched
   FROM vote_meetings m LEFT JOIN stw_companies c ON c.company_id = m.company_id
 ) t
-WHERE (:all OR (touched > 0 AND open_items > 0)){{company_filter}}
+WHERE (:all OR (touched > 0 AND open_items > 0)){{company_filter}}{{since_filter}}
 ORDER BY meeting_date DESC NULLS LAST, meeting_id
 LIMIT :limit
 """
 
 
-def list_meetings(s: Session, status: str, limit: int, company_uuid: uuid.UUID | None = None) -> list[dict]:
+def list_meetings(
+    s: Session, status: str, limit: int, company_uuid: uuid.UUID | None = None, since: date | None = None
+) -> list[dict]:
+    """Newest first. `since`: only meetings dated on or after it (undated ones drop out)."""
     out = []
     only = " AND company_uuid = :company_uuid" if company_uuid else ""
-    params = {"all": status == "all", "limit": limit, **({"company_uuid": company_uuid} if company_uuid else {})}
-    for r in s.execute(text(_MEETINGS.replace("{company_filter}", only)), params).mappings():
+    from_date = " AND meeting_date >= :since" if since else ""
+    params = {"all": status == "all", "limit": limit, **({"company_uuid": company_uuid} if company_uuid else {}),
+              **({"since": since} if since else {})}  # fmt: skip
+    sql = _MEETINGS.replace("{company_filter}", only).replace("{since_filter}", from_date)
+    for r in s.execute(text(sql), params).mappings():
         row = {k: v for k, v in r.items() if k != "touched"}
         cutoff = utc(row["cutoff_at"])
         out.append({**row, "frozen_at": utc(row["frozen_at"]), "cutoff_at": cutoff,

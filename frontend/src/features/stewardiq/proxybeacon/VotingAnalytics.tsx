@@ -12,7 +12,6 @@ import {
   type FilterPayload,
   type FundOptionOut,
   type ProposalRowOut,
-  type SplitVoteItemOut,
   type WidgetSpec,
 } from "./analyticsApi";
 import { ChartRenderer } from "./ChartRenderer";
@@ -21,7 +20,6 @@ import { CompanyTimeline, type GuidelineSelection } from "./CompanyTimeline";
 import { ProposalCategoryExplorer } from "./ProposalCategoryExplorer";
 import { REGION_OPTIONS, RegionalBenchmark, SECTOR_OPTIONS } from "./RegionalBenchmark";
 import { RepeatOffendersWidget } from "./RepeatOffendersWidget";
-import { SplitVoteDetector } from "./SplitVoteDetector";
 import { WidgetBuilderModal } from "./WidgetBuilderModal";
 
 type ScopeMode = "all" | "entity" | "fund" | "group" | "company";
@@ -206,7 +204,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
   const [selectedMeeting, setSelectedMeeting] = useState<CompanyTimelineEventOut | null>(null);
   const [selectedPeer, setSelectedPeer] = useState<CompanyPeerRowOut | null>(null);
   const [selectedGuideline, setSelectedGuideline] = useState<GuidelineSelection | null>(null);
-  const [selectedSplit, setSelectedSplit] = useState<SplitVoteItemOut | null>(null);
   const [timelineTable, setTimelineTable] = useState<boolean | null>(null);
   const [focusRegion, setFocusRegion] = useState<string>("Europe (ex-UK)");
   const [benchmarkRegion, setBenchmarkRegion] = useState<string>("all_other");
@@ -254,53 +251,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
   });
 
   const panelSelection = useMemo<PanelSelection | null>(() => {
-    if (selectedSplit) {
-      const s = selectedSplit;
-      const entries = Object.entries(s.votes_by_entity ?? {});
-      return {
-        title: `Split Vote — ${s.company_name}`,
-        detail: `${s.meeting_date} · Item #${s.item_number}${s.country ? ` · ${s.country}` : ""}`,
-        clearOnEscape: () => setSelectedSplit(null),
-        tabs: {},
-        panes: [
-          {
-            id: "split",
-            label: "Entity Breakdown",
-            content: (
-              <dl className="vs-ctx-dl">
-                <div>
-                  <dt>Resolution</dt>
-                  <dd><strong>#{s.item_number}:</strong> {s.proposal_text}</dd>
-                </div>
-                <div>
-                  <dt>Votes recorded</dt>
-                  <dd>
-                    {entries.map(([ent, vote]) => (
-                      <div key={ent} className="vs-ctx-box" style={{ marginTop: 6, display: "flex", justifyContent: "space-between", gap: 8 }}>
-                        <span>{ent}</span>
-                        <strong className="vs-mono" style={{ color: vote.toLowerCase().includes("against") || vote.toLowerCase().includes("withhold") ? "var(--arp-red)" : "var(--arp-green)" }}>
-                          {vote}
-                        </strong>
-                      </div>
-                    ))}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Triggered Guideline</dt>
-                  <dd className="vs-mono">{s.policy_clause ? `§${s.policy_clause}` : "—"}</dd>
-                </div>
-                {s.rationale && (
-                  <div>
-                    <dt>Policy Rationale</dt>
-                    <dd className="vs-ctx-box">{s.rationale}</dd>
-                  </div>
-                )}
-              </dl>
-            ),
-          },
-        ],
-      };
-    }
     if (selectedGuideline) {
       const g = selectedGuideline;
       return {
@@ -467,13 +417,13 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
         },
       ],
     };
-  }, [selectedSplit, selectedGuideline, selectedPeer, companyPeersQ.data, peerRecentQ.data, peerRecentQ.isLoading, selectedProposal, selectedMeeting]);
+  }, [selectedGuideline, selectedPeer, companyPeersQ.data, peerRecentQ.data, peerRecentQ.isLoading, selectedProposal, selectedMeeting]);
   useContextSelection(panelSelection);
 
   const timelineQ = useQuery({
     queryKey: analyticsKeys.companyTimeline(filters),
     queryFn: () => analyticsApi.companyTimeline(filters),
-    enabled: showCompanyAnalysis,
+    enabled: showCompanyAnalysis && (filters.companies ?? []).length === 1,
   });
 
   const showRegional = activeDash?.dashboard_id === "preset-regional-sector-analytics";
@@ -499,12 +449,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
   const repeatOffendersQ = useQuery({
     queryKey: analyticsKeys.repeatOffenders(filters),
     queryFn: () => analyticsApi.repeatOffenders(filters),
-    enabled: showExecutiveExtras,
-  });
-
-  const splitVotesQ = useQuery({
-    queryKey: analyticsKeys.splitVotes(filters),
-    queryFn: () => analyticsApi.splitVotes(filters),
     enabled: showExecutiveExtras,
   });
 
@@ -627,6 +571,14 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
   useEffect(() => {
     if (activeDash?.name) onActiveDashboardName?.(activeDash.name);
   }, [activeDash?.name, onActiveDashboardName]);
+
+  if (filtersQ.isSuccess && filtersQ.data.years.length === 0) {
+    return (
+      <div className="vs-studio">
+        <p className="vs-empty">No voting data is loaded for these analytics, so there is nothing to filter. The votes themselves are under Ballots and grounding.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="vs-studio">
@@ -1191,7 +1143,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                               key={`${iss.policy_clause}-${idx}`}
                               style={{ cursor: "pointer" }}
                               onClick={() => {
-                                setSelectedSplit(null);
                                 setSelectedProposal(null);
                                 setSelectedPeer(null);
                                 setSelectedMeeting(null);
@@ -1439,7 +1390,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                     forceTable={timelineTable !== null ? timelineTable : viewMode === "table"}
                     selectedMeetingId={selectedMeeting?.meeting_id ?? null}
                     onSelectEvent={(ev) => {
-                      setSelectedSplit(null);
                       setSelectedGuideline(null);
                       setSelectedProposal(null);
                       setSelectedPeer(null);
@@ -1447,7 +1397,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                       showPanel();
                     }}
                     onSelectGuideline={(gl) => {
-                      setSelectedSplit(null);
                       setSelectedProposal(null);
                       setSelectedPeer(null);
                       setSelectedMeeting(null);
@@ -1484,7 +1433,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
                 forceTable={viewMode === "table"}
                 onSelectCompany={(row) => {
                   setPeerCompany(row.company_name);
-                  setSelectedSplit(null);
                   setSelectedGuideline(null);
                   setSelectedMeeting(null);
                   setSelectedProposal(null);
@@ -1553,7 +1501,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
           forceTable={viewMode === "table"}
           selectedRowKey={selectedProposal ? `${selectedProposal.meeting_id}-${selectedProposal.item_number}` : null}
           onSelectRow={(p) => {
-            setSelectedSplit(null);
             setSelectedGuideline(null);
             setSelectedMeeting(null);
             setSelectedPeer(null);
@@ -1561,7 +1508,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
             showPanel();
           }}
           onSelectGuideline={(clause, count) => {
-            setSelectedSplit(null);
             setSelectedProposal(null);
             setSelectedPeer(null);
             setSelectedMeeting(null);
@@ -1603,7 +1549,7 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
         ))}
       </div>
 
-      {/* Executive Overview: Portfolio-Wide Repeat Offenders & Split-Vote Detector */}
+      {/* Executive Overview: Portfolio-Wide Repeat Offenders */}
       {showExecutiveExtras && (
         <div className="vs-grid">
           <RepeatOffendersWidget
@@ -1620,24 +1566,6 @@ export function VotingAnalytics({ onActiveDashboardName }: { onActiveDashboardNa
               document.querySelectorAll("main, .scr-page, .pb-page").forEach((el) => {
                 if ("scrollTop" in el) (el as HTMLElement).scrollTop = 0;
               });
-            }}
-          />
-          <SplitVoteDetector
-            data={splitVotesQ.data}
-            loading={splitVotesQ.isLoading}
-            dateRange={dateRangeLabel}
-            selectedKey={
-              selectedSplit
-                ? `${selectedSplit.company_name}-${selectedSplit.meeting_date}-${selectedSplit.item_number}`
-                : null
-            }
-            onSelectSplit={(item) => {
-              setSelectedGuideline(null);
-              setSelectedProposal(null);
-              setSelectedPeer(null);
-              setSelectedMeeting(null);
-              setSelectedSplit(item);
-              showPanel();
             }}
           />
         </div>

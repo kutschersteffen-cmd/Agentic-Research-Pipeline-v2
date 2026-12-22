@@ -6751,26 +6751,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rfp/library/sync-stewardship": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sync Stewardship Library
-         * @description Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls).
-         */
-        post: operations["sync_stewardship_library_api_rfp_library_sync_stewardship_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/rfp/library/{entry_id}": {
         parameters: {
             query?: never;
@@ -7856,7 +7836,7 @@ export interface paths {
         put?: never;
         /**
          * Query Vds Voting
-         * @description ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.
+         * @description ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders.
          */
         post: operations["query_vds_voting"];
         delete?: never;
@@ -9272,23 +9252,6 @@ export interface paths {
         put?: never;
         /** Post Repeat Offenders */
         post: operations["post_repeat_offenders_api_stewardship_voting_analytics_repeat_offenders_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/voting/analytics/split-votes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Split Votes */
-        post: operations["post_split_votes_api_stewardship_voting_analytics_split_votes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21925,6 +21888,8 @@ export interface components {
         };
         /** MeetingRow */
         MeetingRow: {
+            /** Abstain Items */
+            abstain_items: number;
             /** Against Items */
             against_items: number;
             /** Company Name */
@@ -21933,6 +21898,8 @@ export interface components {
             company_uuid: string | null;
             /** Cutoff At */
             cutoff_at: string | null;
+            /** For Items */
+            for_items: number;
             /** Frozen At */
             frozen_at: string | null;
             /** Items */
@@ -24802,7 +24769,7 @@ export interface components {
              * @default overview
              * @enum {string}
              */
-            view: "overview" | "widget" | "proposals" | "repeat_offenders" | "split_votes";
+            view: "overview" | "widget" | "proposals" | "repeat_offenders";
             /** Years */
             years?: number[];
         };
@@ -26610,15 +26577,6 @@ export interface components {
             title?: string | null;
             /** Written By */
             written_by?: string | null;
-        };
-        /** RfpStewardshipSyncOut */
-        RfpStewardshipSyncOut: {
-            /** Inserted */
-            inserted: number;
-            /** Skipped */
-            skipped: number;
-            /** Total */
-            total: number;
         };
         /** RiskAssessment */
         RiskAssessment: {
@@ -28626,65 +28584,6 @@ export interface components {
             mandates: components["schemas"]["SplitMandateSummary"][];
             /** Split Items */
             split_items: number;
-        };
-        /** SplitVoteItemOut */
-        SplitVoteItemOut: {
-            /** Company Name */
-            company_name: string;
-            /**
-             * Country
-             * @default
-             */
-            country: string;
-            /**
-             * Item Number
-             * @default
-             */
-            item_number: string;
-            /**
-             * Meeting Date
-             * @default
-             */
-            meeting_date: string;
-            /**
-             * Policy Clause
-             * @default
-             */
-            policy_clause: string;
-            /**
-             * Proposal Text
-             * @default
-             */
-            proposal_text: string;
-            /**
-             * Rationale
-             * @default
-             */
-            rationale: string;
-            /** Votes By Entity */
-            votes_by_entity?: {
-                [key: string]: string;
-            };
-        };
-        /** SplitVotesOut */
-        SplitVotesOut: {
-            /**
-             * Alignment Pct
-             * @default 100
-             */
-            alignment_pct: number;
-            /** Items */
-            items?: components["schemas"]["SplitVoteItemOut"][];
-            /**
-             * Split Count
-             * @default 0
-             */
-            split_count: number;
-            /**
-             * Total Resolutions Checked
-             * @default 0
-             */
-            total_resolutions_checked: number;
         };
         /** StageCostRow */
         StageCostRow: {
@@ -45003,26 +44902,6 @@ export interface operations {
             };
         };
     };
-    sync_stewardship_library_api_rfp_library_sync_stewardship_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RfpStewardshipSyncOut"];
-                };
-            };
-        };
-    };
     edit_library_entry_api_rfp_library__entry_id__put: {
         parameters: {
             query?: never;
@@ -49611,39 +49490,6 @@ export interface operations {
             };
         };
     };
-    post_split_votes_api_stewardship_voting_analytics_split_votes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilterPayload"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SplitVotesOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_audit_events_api_stewardship_voting_audit_events_get: {
         parameters: {
             query?: {
@@ -49914,6 +49760,7 @@ export interface operations {
                 status?: "open" | "all";
                 limit?: number;
                 company_uuid?: string | null;
+                since?: string | null;
             };
             header?: never;
             path?: never;
