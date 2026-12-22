@@ -185,8 +185,10 @@ describe("the builder pages sit outside the conversation", () => {
     const options = composer.querySelector("details.present-options") as HTMLDetailsElement;
     expect(options.open).toBe(false); // the options are folded: the box keeps its height
     options.open = true;
+    options.querySelector("select")!.focus();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(options.open).toBe(false);
+    expect(document.activeElement).toBe(options.querySelector("summary"));
     options.open = true;
     fireEvent.pointerDown(options);
     expect(options.open).toBe(true); // a press inside keeps it open

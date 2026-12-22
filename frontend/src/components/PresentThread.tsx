@@ -411,7 +411,11 @@ export function PresentOptions(props: { draft: PresentDraft; onChange: (d: Prese
   useEffect(() => {
     const close = () => { if (box.current) box.current.open = false; };
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) close(); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (box.current?.contains(document.activeElement)) box.current.querySelector("summary")?.focus(); // not lost with the folded field
+      close();
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };

@@ -121,7 +121,7 @@ export function addressMode(selected: Selection, search: string, canAsk: boolean
 export const composerModes = (canAsk: boolean): { modes: Mode[]; initial: Mode } =>
   canAsk ? { modes: ["Ask", "Plan", "Explore", "Present"], initial: "Ask" } : { modes: ["Plan", "Explore"], initial: "Plan" };
 
-/** The composer's label, submit button (and its text while sending) and help line per mode. A phone cuts the help after its first sentence. */
+/** The composer's label, submit button (and its text while sending) and help line per mode. A phone shows one line of the help, so what matters comes first. */
 export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; sending: string; help: string; placeholder: string }> = {
   Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "Answers from stored data, with the source. Enter asks, Shift+Enter adds a line.",
     placeholder: "Ask about portfolio exposure, stored data or a company’s transition plan" },
