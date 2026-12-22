@@ -151,3 +151,29 @@ def test_a_definition_with_groups_is_a_422(api, base_facts):  # AC-28c
 def test_no_ratings_path_hands_off(api):  # AC-23b
     assert not [path for path in api.get("/openapi.json").json()["paths"] if path.startswith("/api/ratings") and "handoff" in path]
 
+
+
+RECORDED = {"Co X": (100, "AAA"), "Co Y": (66, "A")}  # the results of this rating before slice 4
+
+
+def _format_2() -> dict:
+    metrics = [{"field_id": "f_pct", "weight": 50, "missing_policy": "reweight", "rule": F_PCT_BANDS},
+               {"field_id": "f_bool", "weight": 50, "missing_policy": "reweight", "rule": YES_NO}]
+    return {"pillars": [{"id": "P1", "name": "P1", "weight": 100, "themes": [{"id": "T1", "name": "T1", "weight": 100, "metrics": metrics}]}],
+            "rating_scale": "7_band"}
+
+
+def test_a_ratified_format_2_rating_scores_as_recorded_before_slice_4(api, base_facts):  # AC-23
+    rid = api.as_(ANALYST).post("/api/ratings", json=body(_format_2())).json()["scorecard_id"]
+    assert api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/1/ratify").status_code == 200
+    got = {c["company"]: (c["score"], c["letter"]) for c in api.get(f"/api/ratings/{rid}/versions/1/results").json()["companies"]}
+    assert got == RECORDED
+
+
+def test_a_version_of_the_old_format_cannot_be_ratified(api, base_facts, pg):
+    rid = _format_1(pg)
+    with transaction(pg) as s:
+        s.add(ScorecardModel(scorecard_id=rid, version=2, project_id=ratings.RATINGS, name="Old", status="draft",
+                             groups_jsonb=[{"id": "G1", "weight": 100, "normalisation": "pct_of_max"}], indicator_rules_jsonb={},
+                             conditional_functions_jsonb={}, rating_scale_jsonb="7_band"))
+    assert api.as_(APPROVER).post(f"/api/ratings/{rid}/versions/2/ratify").status_code == 410

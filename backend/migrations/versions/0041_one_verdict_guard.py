@@ -4,7 +4,8 @@ Spec: docs/superpowers/specs/2026-12-22-one-verdict-engine.md. This release remo
 and changes nothing, while a live framework still leans on a scorecard group (a component without metrics whose id is a
 convertible group of its project's latest ratified scorecard) or a rating's latest ratified version is still in the old
 format and can be converted. The owner then runs `arp db verdict-migrate --apply` of the previous release and a second
-person ratifies the drafts. What cannot be converted does not block. Imports nothing from `arp`; the downgrade does nothing.
+person ratifies the drafts. What `verdict-migrate` cannot convert does not block: the same rules are read here (the helpers are imported inside the
+functions). The downgrade does nothing.
 
 Revision ID: 0041_one_verdict_guard
 Revises: 0040_vote_meeting_country
@@ -39,14 +40,30 @@ def _latest_ratified(conn, project_id: str) -> list:
     return [best.groups_jsonb or [], best.indicator_rules_jsonb or {}, (best.conditional_functions_jsonb or {}).get("format")]
 
 
-def _convertible_groups(conn, project_id: str) -> set[str]:
+def _metrics(indicators: list[dict], known: dict[str, str] | None, taken: set[str]) -> list[dict]:
+    """The metrics `arp db verdict-migrate` carries over from a group's indicators: a rule that is yes/no, scale or enum, on
+    a known field (`known` is None for a rating, whose fields are checked on the draft's save), not carried before."""
+    metrics = []
+    for spec in indicators:
+        if (spec.get("rule") or {}).get("type") not in _METRIC_RULES or spec["id"] in taken or (known is not None and spec["id"] not in known):
+            continue
+        taken.add(spec["id"])
+        metrics.append({"field_id": spec["id"], "weight": spec.get("weight", 1), "missing_policy": spec.get("missing_policy", "reweight"),
+                        "rule": spec["rule"]})
+    return metrics
+
+
+def _convertible_groups(conn, project_id: str, taken: set[str]) -> set[str]:
+    """Ids of the groups of the project's latest ratified scorecard that migrate turns into at least one metric."""
+    from arp.domains.transition.framework_metrics import data_types
+
     found = _latest_ratified(conn, project_id)
     if not found or found[2] == 2:
         return set()
     groups, rules, _ = found
+    known = data_types(project_id)
     return {g["id"] for g in groups
-            if g.get("normalisation", "pct_of_max") == "pct_of_max"
-            and any(((i.get("rule") or {}).get("type") in _METRIC_RULES) for i in rules.get(g["id"], []))}
+            if g.get("normalisation", "pct_of_max") == "pct_of_max" and _metrics(rules.get(g["id"], []), known, taken)}
 
 
 def _frameworks(conn) -> set[str]:
@@ -58,10 +75,32 @@ def _frameworks(conn) -> set[str]:
         project_id = doc.get("project_id") or (CLIMATE[1] if doc.get("framework_id") == CLIMATE[0] else None)
         if project_id is None:
             continue
-        bare = {c["id"] for c in doc["scoring"]["components"] if not c.get("metrics")}
-        if bare & _convertible_groups(conn, project_id):
+        components = doc["scoring"]["components"]
+        taken = {m["field_id"] for c in components for m in c.get("metrics") or []}
+        bare = {c["id"] for c in components if not c.get("metrics")}
+        if bare & _convertible_groups(conn, project_id, taken):
             blocked.add(doc["framework_id"])
     return blocked
+
+
+def _format2_possible(row) -> bool:
+    """True when migrate can write a format-2 draft: every group pct_of_max, whole weights, and a draft that saves."""
+    from arp.domains.transition import ratings
+    from arp.domains.transition.store import Invalid
+
+    groups = row.groups_jsonb or []
+    rules = row.indicator_rules_jsonb or {}
+    if not groups or any(g.get("normalisation", "pct_of_max") != "pct_of_max" or not float(g.get("weight", 1)).is_integer() for g in groups):
+        return False
+    taken: set[str] = set()
+    pillars = [{"id": g["id"], "name": g["id"], "weight": g.get("weight", 1),
+                "themes": [{"id": g["id"], "name": g["id"], "weight": 100, "metrics": _metrics(rules.get(g["id"], []), None, taken)}]}
+               for g in groups]
+    try:
+        ratings._checked2({"pillars": pillars, "rating_scale": row.rating_scale_jsonb}, for_save=True)  # noqa: SLF001
+    except Invalid:
+        return False
+    return True
 
 
 def _ratings(conn) -> set[str]:
@@ -69,12 +108,11 @@ def _ratings(conn) -> set[str]:
     ids = [r[0] for r in conn.execute(text("SELECT DISTINCT scorecard_id FROM scorecards WHERE project_id = 'ratings'")).all()]
     for rating_id in ids:
         row = conn.execute(text(
-            "SELECT groups_jsonb, conditional_functions_jsonb FROM scorecards WHERE project_id = 'ratings' "
-            "AND scorecard_id = :r AND status = 'ratified' ORDER BY version DESC LIMIT 1"), {"r": rating_id}).first()
+            "SELECT groups_jsonb, indicator_rules_jsonb, conditional_functions_jsonb, rating_scale_jsonb FROM scorecards "
+            "WHERE project_id = 'ratings' AND scorecard_id = :r AND status = 'ratified' ORDER BY version DESC LIMIT 1"), {"r": rating_id}).first()
         if row is None or (row.conditional_functions_jsonb or {}).get("format") == 2:
             continue
-        groups = row.groups_jsonb or []
-        if groups and all(g.get("normalisation", "pct_of_max") == "pct_of_max" and float(g.get("weight", 1)).is_integer() for g in groups):
+        if _format2_possible(row):
             blocked.add(rating_id)
     return blocked
 

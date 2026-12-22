@@ -653,7 +653,7 @@ def test_0041_stops_while_a_live_framework_or_rating_still_leans_on_the_old_scor
     cfg = alembic_config(pg)
     engine = create_engine(pg, poolclass=pool.NullPool)
     group = {"id": "levers", "weight": 100, "normalisation": "pct_of_max"}
-    rules = {"levers": [{"id": "i1", "weight": 1, "missing_policy": "reweight", "rule": {"type": "yes_no"}}]}
+    rules = {"levers": [{"id": "tp_a_ambition_4", "weight": 1, "missing_policy": "reweight", "rule": {"type": "yes_no"}}]}
     try:
         command.downgrade(cfg, "0040_vote_meeting_country")
         with engine.begin() as conn:
@@ -675,9 +675,68 @@ def test_0041_stops_while_a_live_framework_or_rating_still_leans_on_the_old_scor
         assert current_revision(pg) == "0040_vote_meeting_country"
         with engine.begin() as conn:  # the same framework with the group's metrics no longer leans on it
             conn.execute(text("UPDATE app_documents SET payload = jsonb_set(payload, '{scoring,components,0,metrics}', "
-                              "'[{\"field_id\": \"i1\"}]'::jsonb) WHERE namespace = 'design_studio_frameworks'"))
+                              "'[{\"field_id\": \"tp_a_ambition_4\"}]'::jsonb) WHERE namespace = 'design_studio_frameworks'"))
         command.upgrade(cfg, "head")
         assert current_revision(pg) == HEAD_REV
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def _seed_old_scorecards(conn, project_id: str, scorecard_id: str, weight: float, indicator_id: str) -> None:
+    group = {"id": "levers", "weight": 100, "normalisation": "pct_of_max"}
+    rules = {"levers": [{"id": indicator_id, "weight": weight, "missing_policy": "reweight", "rule": {"type": "yes_no"}}]}
+    conn.execute(text(
+        "INSERT INTO scorecards (scorecard_id, version, project_id, name, status, indicator_rules_jsonb, groups_jsonb, "
+        "conditional_functions_jsonb, rating_scale_jsonb) VALUES (:s, 1, :p, 'card', 'ratified', "
+        "CAST(:r AS jsonb), CAST(:g AS jsonb), '{}'::jsonb, '\"7_band\"'::jsonb)"),
+        {"s": scorecard_id, "p": project_id, "r": __import__("json").dumps(rules), "g": __import__("json").dumps([group])})
+
+
+def test_0041_does_not_stop_for_what_verdict_migrate_cannot_convert(pg):  # AC-27 (one-verdict-engine)
+    """A group of unknown fields leaves its component bare and a rating with a fractional indicator weight gets no draft:
+    migrate lists both and the guard lets the upgrade through."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        command.downgrade(cfg, "0040_vote_meeting_country")
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM app_documents WHERE namespace = 'design_studio_frameworks'"))
+            conn.execute(text("DELETE FROM scorecards"))
+            conn.execute(
+                text("INSERT INTO app_documents (namespace, doc_key, payload) VALUES ('design_studio_frameworks', 'fw_climate_transition@1', "
+                     "CAST(:p AS jsonb))"),
+                {"p": '{"framework_id": "fw_climate_transition", "version": 1, "status": "live", "project_id": "climate_transition", '
+                      '"scoring": {"components": [{"id": "levers", "name": "Levers", "weight": 100, "metrics": []}]}}'})
+            _seed_old_scorecards(conn, "climate_transition", "sc_unknown", 1, "no_such_field")
+            _seed_old_scorecards(conn, "ratings", "rt_half", 0.5, "tp_a_ambition_4")
+        command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0041_leaves_the_grades_handed_to_stewardiq_alone(pg):  # AC-26 (one-verdict-engine)
+    """The grades StewardIQ reads live (`assessment_handoffs`, kind `grades`) are the same rows after the upgrade."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    read = text("SELECT handoff_id, project_id, assessment_id, kind, payload FROM assessment_handoffs ORDER BY handoff_id")
+    try:
+        command.downgrade(cfg, "0040_vote_meeting_country")
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM app_documents WHERE namespace = 'design_studio_frameworks'"))
+            conn.execute(text("DELETE FROM scorecards"))
+            conn.execute(text("DELETE FROM assessment_handoffs"))
+            conn.execute(
+                text("INSERT INTO assessment_handoffs (handoff_id, project_id, assessment_id, kind, payload) VALUES "
+                     "('hof_live', 'climate_transition', 'as_1', 'grades', CAST(:p AS jsonb))"),
+                {"p": '{"grades": {"iss_1": {"grade": "B", "letter_rating": "AA"}}, "by": "analyst1"}'})
+            before = [tuple(r) for r in conn.execute(read)]
+        command.upgrade(cfg, "head")
+        with engine.begin() as conn:
+            assert [tuple(r) for r in conn.execute(read)] == before
+        assert before[0][4]["grades"]["iss_1"]["grade"] == "B"
     finally:
         engine.dispose()
         rebuild_database(pg)

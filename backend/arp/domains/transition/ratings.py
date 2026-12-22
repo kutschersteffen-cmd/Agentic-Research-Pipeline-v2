@@ -288,6 +288,7 @@ def update_version(rating_id: str, version: int, body: dict, by: str) -> dict:
 
 
 def ratify(rating_id: str, version: int, by: str) -> dict:
+    _stored(rating_id, version)  # 410 for a version in the old format
     return ratify_version(RATINGS, rating_id, version, by)
 
 
