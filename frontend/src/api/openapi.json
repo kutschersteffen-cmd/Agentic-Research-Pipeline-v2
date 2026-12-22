@@ -12187,48 +12187,57 @@
     "title": "CrosswalkResponse",
     "type": "object"
    },
-   "DashboardIn": {
+   "Dashboard": {
+    "additionalProperties": false,
     "properties": {
-     "dashboard_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Dashboard Id"
-     },
-     "default_filters": {
-      "additionalProperties": true,
-      "title": "Default Filters",
-      "type": "object"
-     },
-     "description": {
-      "default": "",
-      "maxLength": 400,
-      "title": "Description",
+     "id": {
+      "title": "Id",
       "type": "string"
      },
-     "name": {
-      "maxLength": 120,
+     "title": {
+      "maxLength": 200,
       "minLength": 1,
-      "title": "Name",
+      "title": "Title",
       "type": "string"
      },
      "widgets": {
       "items": {
-       "$ref": "#/components/schemas/WidgetSpec"
+       "$ref": "#/components/schemas/Widget"
       },
+      "maxItems": 30,
       "title": "Widgets",
       "type": "array"
      }
     },
     "required": [
-     "name"
+     "title",
+     "widgets",
+     "id"
     ],
-    "title": "DashboardIn",
+    "title": "Dashboard",
+    "type": "object"
+   },
+   "DashboardItem": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "widgets": {
+      "title": "Widgets",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "widgets"
+    ],
+    "title": "DashboardItem",
     "type": "object"
    },
    "DashboardOut": {
@@ -17929,7 +17938,7 @@
      "dashboard": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/DashboardIn"
+        "$ref": "#/components/schemas/arp__api__routers__stewardship_voting_analytics__DashboardIn"
        },
        {
         "type": "null"
@@ -55210,6 +55219,106 @@
     "title": "WeightsVersion",
     "type": "object"
    },
+   "Widget": {
+    "additionalProperties": false,
+    "properties": {
+     "chart": {
+      "default": "table",
+      "enum": [
+       "table",
+       "bar",
+       "line",
+       "ranking",
+       "lollipop",
+       "stacked",
+       "donut",
+       "treemap",
+       "waffle",
+       "diverging",
+       "scatter",
+       "heatmap",
+       "small"
+      ],
+      "title": "Chart",
+      "type": "string"
+     },
+     "filters": {
+      "$ref": "#/components/schemas/WidgetFilters",
+      "default": {
+       "against_only": false,
+       "category": [],
+       "company": [],
+       "country": [],
+       "fund": [],
+       "legal_entity": [],
+       "proponent": [],
+       "region": [],
+       "sector": [],
+       "source": [],
+       "year": []
+      }
+     },
+     "group_by": {
+      "enum": [
+       "year",
+       "category",
+       "country",
+       "region",
+       "sector",
+       "company",
+       "source",
+       "proponent"
+      ],
+      "title": "Group By",
+      "type": "string"
+     },
+     "measure": {
+      "default": "items",
+      "enum": [
+       "items",
+       "voted",
+       "against_management",
+       "against_pct",
+       "meetings"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "then_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "category",
+         "country",
+         "region",
+         "sector",
+         "company",
+         "source",
+         "proponent"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Then By"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "group_by"
+    ],
+    "title": "Widget",
+    "type": "object"
+   },
    "WidgetColumnOut": {
     "properties": {
      "key": {
@@ -55226,6 +55335,110 @@
      "label"
     ],
     "title": "WidgetColumnOut",
+    "type": "object"
+   },
+   "WidgetFilters": {
+    "additionalProperties": false,
+    "description": "The filter parameters of `GET /votes/stats`.",
+    "properties": {
+     "against_only": {
+      "default": false,
+      "title": "Against Only",
+      "type": "boolean"
+     },
+     "category": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Category",
+      "type": "array"
+     },
+     "company": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Company",
+      "type": "array"
+     },
+     "country": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Country",
+      "type": "array"
+     },
+     "fund": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Fund",
+      "type": "array"
+     },
+     "legal_entity": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Legal Entity",
+      "type": "array"
+     },
+     "proponent": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Proponent",
+      "type": "array"
+     },
+     "q": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Q"
+     },
+     "region": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Region",
+      "type": "array"
+     },
+     "sector": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Sector",
+      "type": "array"
+     },
+     "source": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Source",
+      "type": "array"
+     },
+     "year": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "title": "Year",
+      "type": "array"
+     }
+    },
+    "title": "WidgetFilters",
     "type": "object"
    },
    "WidgetPointOut": {
@@ -56117,6 +56330,50 @@
     "title": "UniverseRequest",
     "type": "object"
    },
+   "arp__api__routers__stewardship_voting_analytics__DashboardIn": {
+    "properties": {
+     "dashboard_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dashboard Id"
+     },
+     "default_filters": {
+      "additionalProperties": true,
+      "title": "Default Filters",
+      "type": "object"
+     },
+     "description": {
+      "default": "",
+      "maxLength": 400,
+      "title": "Description",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/WidgetSpec"
+      },
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "DashboardIn",
+    "type": "object"
+   },
    "arp__api__routers__themes__RunRequest": {
     "properties": {
      "batch": {
@@ -56305,6 +56562,31 @@
      "share"
     ],
     "title": "TrendPoint",
+    "type": "object"
+   },
+   "arp__domains__stewardiq__vote_dashboards__DashboardIn": {
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/Widget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "widgets"
+    ],
+    "title": "DashboardIn",
     "type": "object"
    },
    "arp__schemas__portfolio__TrendPoint": {
@@ -81973,7 +82255,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DashboardIn"
+        "$ref": "#/components/schemas/arp__api__routers__stewardship_voting_analytics__DashboardIn"
        }
       }
      },
@@ -83899,6 +84181,203 @@
      }
     },
     "summary": "Get Votes",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/dashboards": {
+   "get": {
+    "operationId": "list_dashboards_api_stewardship_voting_votes_dashboards_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DashboardItem"
+         },
+         "title": "Response List Dashboards Api Stewardship Voting Votes Dashboards Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Dashboards",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/dashboards/export/{fmt}": {
+   "post": {
+    "description": "A dashboard, or one widget (a body of one widget), as a file; 413 above 25 MB, 422 above 30 widgets or 1,000 rows.",
+    "operationId": "export_dashboard_api_stewardship_voting_votes_dashboards_export__fmt__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "xlsx",
+        "pptx",
+        "docx",
+        "pdf"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Dashboard",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/dashboards/{dashboard_id}": {
+   "delete": {
+    "operationId": "delete_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Dashboard",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "get": {
+    "operationId": "get_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Dashboard"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dashboard",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "put": {
+    "operationId": "put_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__domains__stewardiq__vote_dashboards__DashboardIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Dashboard"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Dashboard",
     "tags": [
      "stewardship"
     ]

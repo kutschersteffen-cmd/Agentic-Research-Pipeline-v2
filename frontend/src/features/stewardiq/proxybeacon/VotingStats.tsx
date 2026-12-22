@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { downloadFile } from "../../../api/client";
 import { dateText } from "./votes";
+import { Dashboards } from "./Dashboards";
 import { VotesReport } from "./VotesReport";
+import { dashboardKeys, dashboardsApi, tableWidget } from "./dashboards";
+import { StatsTable, n } from "./StatsTable";
 import { ADDITIVE, CHARTS, Chart, MEASURES, capOf, type ChartType, type Measure } from "./charts";
-import { PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsExtra, type StatsRow } from "./votingStats";
+import { GROUP_LABELS, PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsExtra, type StatsRow } from "./votingStats";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
   { id: "company", label: "Company" },
   { id: "benchmark", label: "Benchmark" },
   { id: "categories", label: "Categories" },
+  { id: "dashboards", label: "Dashboards" },
 ] as const;
 const BENCHMARK_GROUPS: { id: Group; label: string }[] = [
   { id: "region", label: "Region" },
@@ -19,10 +23,6 @@ const BENCHMARK_GROUPS: { id: Group; label: string }[] = [
   { id: "company", label: "Company" },
 ];
 const REGIONS = ["Europe (ex-UK)", "United Kingdom", "North America", "Asia-Pacific (Dev.)", "Emerging Markets", "Unknown"];
-const GROUP_LABELS: Record<Group, string> = {
-  year: "Year", category: "Category", country: "Country", region: "Region", sector: "Sector", company: "Company", source: "Source", proponent: "Proponent",
-};
-const n = (v: number) => v.toLocaleString("en-US");
 
 /** `keep`: show the last result while a new filter loads, so a block keeps its chart choice. */
 function useStats(group: Group, f: Filters, extra: StatsExtra = {}, enabled = true, keep = false) {
@@ -41,28 +41,6 @@ function Figures({ totals }: { totals: Stats["totals"] }) {
     <dl className="pb-kpis" aria-label="Figures">
       {figures.map(([label, value]) => <div key={label}><dt>{value}</dt><dd>{label}</dd></div>)}
     </dl>
-  );
-}
-
-function StatsTable({ title, rows, onPick }: { title: string; rows: StatsRow[]; onPick?: (key: string) => void }) {
-  return (
-    <div className="pb-table-wrap">
-      <table className="pb-table pb-vs-table">
-        <thead>
-          <tr><th>{title}</th><th>Meetings</th><th>Items</th><th>Voted</th><th>Against management</th><th>Against %</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key}>
-              <td>{onPick ? <button type="button" className="secondary" onClick={() => onPick(r.key)}>{r.key}</button> : r.key}</td>
-              <td>{n(r.meetings)}</td><td>{n(r.items)}</td><td>{n(r.voted)}</td><td>{n(r.against_management)}</td>
-              <td><span className="pb-pct"><span className="pb-pct-fill" style={{ width: `${Math.min(r.against_pct, 100)}%` }} />{r.against_pct}</span></td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={6} className="muted">Nothing to show.</td></tr>}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -228,6 +206,7 @@ export function VotingStats() {
   });
   const setPage = (page: number) => setParams((prev) => { const next = new URLSearchParams(prev); next.set("page", String(page)); return next; }, { replace: true });
   const [error, setError] = useState<string | null>(null);
+  const client = useQueryClient();
 
   const years = useStats("year", {});
   const sources = useStats("source", {});
@@ -242,8 +221,8 @@ export function VotingStats() {
   };
   const group = BENCHMARK_GROUPS.find((g) => g.id === params.get("group"))?.id ?? "region";
   const needsCompany = view === "company" && !picked;
-  const byYear = useStats("year", filters, {}, !needsCompany && view !== "benchmark", true);
-  const byCategory = useStats("category", { ...filters, category: undefined }, { limit: 100 }, !needsCompany && view !== "benchmark", true);
+  const byYear = useStats("year", filters, {}, !needsCompany && view !== "benchmark" && view !== "dashboards", true);
+  const byCategory = useStats("category", { ...filters, category: undefined }, { limit: 100 }, !needsCompany && view !== "benchmark" && view !== "dashboards", true);
   const bench = useStats(group, filters, { sort: "against_pct" }, view === "benchmark", true);
   const sectors = useStats("sector", {}, {}, view === "benchmark" && group === "company");
 
@@ -265,14 +244,35 @@ export function VotingStats() {
     </label>
   );
   const totals = byYear.data?.totals ?? bench.data?.totals;
+  const saveAsDashboard = () => {
+    setError(null);
+    const widgets = view === "benchmark" ? [tableWidget(group, filters)] : view === "categories" ? [tableWidget("category", { ...filters, category: undefined })] : [tableWidget("year", filters), tableWidget("category", { ...filters, category: undefined })];
+    const label = VIEWS.find((v) => v.id === view)!.label;
+    dashboardsApi.put({ id: crypto.randomUUID(), title: `${label} ${new Date().toISOString().slice(0, 10)}`, widgets }).then(async (d) => {
+      await client.invalidateQueries({ queryKey: dashboardKeys.list() });
+      set({ view: "dashboards", id: d.id });
+    }, (e: Error) => setError(e.message));
+  };
+  const tabs = (
+    <div className="st-seg" role="group" aria-label="Voting analytics views">
+      {VIEWS.map((v) => (
+        <button key={v.id} type="button" aria-pressed={v.id === view} onClick={() => set({ view: v.id, id: null })}>{v.label}</button>
+      ))}
+    </div>
+  );
+  if (view === "dashboards") {
+    return (
+      <div className="pb-vs">
+        {tabs}
+        {error && <p className="error-text" role="alert">{error}</p>}
+        <Dashboards onError={setError} />
+      </div>
+    );
+  }
 
   return (
     <div className="pb-vs">
-      <div className="st-seg" role="group" aria-label="Voting analytics views">
-        {VIEWS.map((v) => (
-          <button key={v.id} type="button" aria-pressed={v.id === view} onClick={() => set({ view: v.id })}>{v.label}</button>
-        ))}
-      </div>
+      {tabs}
       <div className="pb-bar2">
         {field("Year", "year", years.data.rows.map((r) => r.key), "All years")}
         {field("Source", "source", sources.data?.rows.map((r) => r.key) ?? [], "All sources")}
@@ -286,6 +286,7 @@ export function VotingStats() {
         <button type="button" className="secondary" onClick={() => save("csv")}>Download CSV</button>
         <button type="button" className="secondary" onClick={() => save("xlsx")}>Download Excel</button>
         {(view === "overview" || view === "company") && <VotesReport filters={filters} onError={setError} />}
+        <button type="button" className="secondary" disabled={needsCompany} onClick={saveAsDashboard}>Save as dashboard</button>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       {failed && <p className="error-text" role="alert">{(failed.error as Error).message}</p>}
