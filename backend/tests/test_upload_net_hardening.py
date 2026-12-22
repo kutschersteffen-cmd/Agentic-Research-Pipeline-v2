@@ -205,12 +205,6 @@ def test_template_upload_refuses_a_bomb(client, tmp_path):  # AC-11
     assert client.get("/api/reports/templates").json() == {"templates": []}
 
 
-def test_stewardship_intake_route_returns_the_rejection(pg, client):  # AC-8
-    r = client.post("/api/stewardship/intake/engagements.xlsx", files={"file": ("e.xlsx", _bomb(_xlsx()))})
-    assert r.status_code == 422, r.text
-    assert r.json()["rejected"] == [{"sheet": "", "row": 0, "field": "", "reason": MSG}]
-
-
 def test_rfp_routes_refuse_a_bomb(pg, client, monkeypatch):  # AC-14, AC-15, AC-16
     monkeypatch.setitem(app.dependency_overrides, get_llm_client, lambda: None)
     r = client.post("/api/rfp/library/import", files=[("files", ("lib.docx", _bomb(_docx())))])

@@ -1867,7 +1867,6 @@ export type StewardPolicyId = "monitoring_rules" | "coverage_rules" | "escalatio
 export type Worklist = Served<S["Worklist"]>;
 export type WorklistRow = Served<S["WorklistRow"]>;
 export type WorklistScope = Served<S["WorklistScope"]>;
-export type SelectionList = Served<S["SelectionList"]>;
 export type WorkProgramme = Served<S["Programme"]>;
 export type ProgrammeDetail = Served<S["ProgrammeDetail"]>;
 export type PortfolioGroup = Served<S["PortfolioGroup"]>;

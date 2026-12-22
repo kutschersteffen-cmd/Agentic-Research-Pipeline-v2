@@ -221,13 +221,3 @@ def test_ac23_classic_deck_has_slots(tmp_path):
     plan = ReportPlan(title="T", sections=[ReportSection(heading="H", narrative=[ContentItem(text="a"), ContentItem(text="b")])])
     prs = Presentation(str(build_house_pptx(deck_from_plan(plan), [], tmp_path / "d.pptx")))
     assert any(sh.name.startswith("slot:") for s in prs.slides for sh in s.shapes)
-
-
-@pytest.mark.usefixtures("sample_house_universe", "pg")
-def test_ac23_stewardship_has_slots(tmp_path):
-    from arp.stewardship.client_report import build_pptx, client_report
-    from arp.stewardship.config_store import StreamStore
-
-    streams = StreamStore(tmp_path)
-    out = build_pptx(client_report(streams.root, "House programme", []), tmp_path / "r.pptx")
-    assert any(sh.name.startswith("slot:") for s in Presentation(str(out)).slides for sh in s.shapes)

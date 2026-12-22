@@ -16,7 +16,7 @@ stewardship_app = typer.Typer(help="Stewardship data: intake workbooks, demo see
 
 @stewardship_app.command("intake")
 def intake_cmd(file: Path = typer.Argument(..., exists=True, dir_okay=False), kind: Literal["engagements", "votes"] = typer.Option(..., "--kind")) -> None:
-    """Load an engagement or vote workbook (see GET /api/stewardship/intake/template); exits 1 when any row is rejected."""
+    """Load an engagement or vote workbook; exits 1 when any row is rejected."""
     batch, bad = read_workbook(file.read_bytes(), kind)
     if bad:  # nothing is written when the workbook itself is wrong
         report = IntakeReport(rejected=bad)

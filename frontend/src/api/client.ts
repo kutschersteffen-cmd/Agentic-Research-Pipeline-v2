@@ -63,7 +63,6 @@ import type {
   PortfolioGroup,
   ProgrammeList,
   ProgrammeDetail,
-  SelectionList,
   WorkProgramme,
   Worklist,
 } from "../types";
@@ -1051,7 +1050,6 @@ export const api = {
     }),
   // The stewardship workbench (spec stewardship-priority-worklist)
   getWorklist: (scope: string) => request<Worklist>(`/api/stewardship/worklist${buildQuery({ scope })}`),
-  getSelection: (scope: string, cycle?: string) => request<SelectionList>(`/api/stewardship/selection${buildQuery({ scope, cycle })}`),
   listProgrammes: () => request<ProgrammeList>("/api/stewardship/programmes"),
   createProgramme: (name: string) => request<WorkProgramme>("/api/stewardship/programmes", jsonBody("POST", { name })),
   addProgrammeMembers: (programmeId: string, add: string[]) =>
