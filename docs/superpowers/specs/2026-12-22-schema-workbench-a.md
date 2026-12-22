@@ -1,6 +1,6 @@
 # Schema Workbench, variant A
 
-Status: waiting for Steffen's approval
+Status: approved by Steffen on 2026-12-22 (decision card)
 
 Design Studio gets one screen for extraction schemas. An analyst finds a schema, reads and edits its fields and rules,
 starts a new one in four ways, tests it on a few reports and an approver releases it. It replaces the pages `Definitions`,
