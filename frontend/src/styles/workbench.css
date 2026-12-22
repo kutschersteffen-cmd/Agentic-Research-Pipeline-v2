@@ -32,13 +32,6 @@
 .wb-icon { display: grid; flex: none; place-items: center; width: 20px; height: 20px; }
 .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-rail hr { flex: none; width: 100%; height: 0; margin: 8px 0; border: 0; border-top: 1px solid var(--arp-line); }
-.wb-drawing { display: block; width: 20px; height: 20px; }
-.wb-drawing .ws-drawing { width: 100%; height: 100%; }
-/* Workspace drawings in the sidebar use the rail's ink; the current one uses --arp-run. */
-.wb-rail .wb-drawing .ws-drawing path.ws-face, .wb-rail .wb-drawing .ws-drawing path.ws-top { fill: color-mix(in srgb, var(--arp-ink) 14%, transparent); stroke: var(--arp-ink2); stroke-width: 1.5; }
-.wb-rail .wb-drawing .ws-drawing path.ws-detail { stroke: var(--arp-ink3); }
-.wb-rail .wb-drawing .ws-drawing path.ws-extra { fill: none; stroke: var(--arp-amber); filter: none; }
-.wb-rail a[aria-current="page"] .wb-drawing .ws-drawing path.ws-face, .wb-rail a[aria-current="page"] .wb-drawing .ws-drawing path.ws-top { fill: color-mix(in srgb, var(--arp-run) 30%, transparent); stroke: var(--arp-run); }
 .wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
 .wb-rail-end { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--arp-line); }
 .wb-rail button[aria-expanded="true"] { color: var(--arp-ink); }
