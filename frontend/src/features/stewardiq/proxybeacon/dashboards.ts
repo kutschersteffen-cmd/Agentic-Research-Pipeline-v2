@@ -1,8 +1,8 @@
 import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
-import { CHARTS, type Measure } from "./charts";
-import { chartPng } from "./chartPng";
+import { CHARTS } from "../../../components/charts/charts";
+import { chartPng, type Measure } from "./voteCharts";
 import { GROUP_LABELS, query, type Filters, type Group, type StatsRow } from "./votingStats";
 
 export type Widget = S["Widget"];

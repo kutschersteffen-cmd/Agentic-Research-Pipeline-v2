@@ -50,6 +50,7 @@ POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewa
 BACKTEST_TEST, BACKTESTS = "tests/state_models/test_backtests.py", "arp/stewardship/voting_backtest.py"
 GAP_TEST, GAPS = "tests/state_models/test_gap_searches.py", "arp/stewardship/voting_gaps.py"
 ANALYSIS_TEST, ANALYSES = "tests/state_models/test_analyses.py", "arp/stewardship/voting_analysis.py"
+REVIEWS_TEST, REVIEWS = "tests/state_models/test_vote_reviews.py", "arp/domains/stewardiq/vote_reviews.py"
 TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
 CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
@@ -172,6 +173,10 @@ BUGS: list[dict] = [
     {"id": "AN1-3", "file": ANALYSES, "find": '"answers": last.get("answers", [])', "replace": '"answers": []', "test": ANALYSIS_TEST},
     {"id": "AN1-4", "file": ANALYSES, "find": '"model": last.get("model")', "replace": '"model": None', "test": ANALYSIS_TEST},
     {"id": "AN1-5", "file": ANALYSES, "find": '{"status": "failed", "error": error}', "replace": '{"status": "failed", "error": error, "finished_at": datetime.now(UTC).isoformat()}', "test": ANALYSIS_TEST},
+    {"id": "VR1-1", "file": REVIEWS, "find": '    confirmed = given["cause"] is None and given["direction"] == rec.policy_direction\n', "replace": '    confirmed = given["cause"] is None and given["direction"] == rec.policy_direction\n    rec.policy_direction = given["direction"]\n', "test": REVIEWS_TEST},
+    {"id": "VR2-1", "file": REVIEWS, "find": 'if current["status"] != expected:', "replace": "if False:", "test": REVIEWS_TEST},
+    {"id": "VR2-2", "file": REVIEWS, "find": '        _set_status(dsn, item_id, status, "new")\n', "replace": "", "test": REVIEWS_TEST},
+    {"id": "VR3-1", "file": REVIEWS, "find": '"current": rating, "history": _all(doc)}', "replace": '"current": rating, "history": []}', "test": REVIEWS_TEST},
     {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
     {"id": "T1-1", "file": TURN_STORE, "find": ', Turn.body["status"].astext == "running")\n', "replace": ")\n", "test": TURNS},
     {"id": "T2-1", "file": TURN_STORE, "find": '"AND t.created_at < now() - make_interval(mins => :age) "', "replace": '"AND t.created_at > now() - make_interval(mins => :age) "', "test": TURNS},
@@ -219,7 +224,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, GAP_TEST, ANALYSIS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

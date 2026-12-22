@@ -531,8 +531,9 @@ async def vote_gap_fill(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
     dsn = require_dsn(settings)
     source = EdgarDocumentSource(settings.edgar_user_agent, settings.cache_dir)
+    again = tuple(params["again"]) if params.get("again") else None
     try:
-        await vote_gaps_job.run_job(dsn, settings, source, params["meeting_id"], params["actor"], params["role"])
+        await vote_gaps_job.run_job(dsn, settings, source, params["meeting_id"], params["actor"], params["role"], again)
     except Exception as exc:
         voting_gaps.fail(dsn, params["meeting_id"], f"{type(exc).__name__}: {exc}")
         raise
