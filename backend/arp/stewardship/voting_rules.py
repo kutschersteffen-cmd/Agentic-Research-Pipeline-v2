@@ -25,6 +25,7 @@ _BASIS = ("proxy statement", "other document", "computed", "context", "not discl
 _LIVE = ("fired", "undisclosed")
 _ORDER_WORDS = {"<": ("below", "at or above"), "<=": ("at or below", "above"), ">": ("above", "within"), ">=": ("at or above", "below")}
 _UNKNOWNS = ("roles", "market", "sector")
+TEST_DIRECTOR = "Test Director"  # the director whose facts a rule test gives
 
 
 @dataclass(frozen=True)
@@ -93,13 +94,13 @@ class _Values:
             return Got(self.context.contested)
         if key == "engagement_escalating":
             return Got(self.context.escalating)
-        if key == "prior_say_on_pay_dissent_pct":
-            return self._dissent()
         if key == "non_audit_to_audit_fee_ratio":
             return self._fee_ratio()
-        if "true_for" in entry:
-            return self._sector(entry)
-        return self._stored(key)
+        if self.facts.fact(key) is not None:  # a grounded fact beats a derived value
+            return self._stored(key)
+        if key == "prior_say_on_pay_dissent_pct":
+            return self._dissent()
+        return self._sector(entry) if "true_for" in entry else self._stored(key)
 
     def _stored(self, key: str) -> Got:
         fact, ids = self.facts.fact(key), self.facts.ids(key)
@@ -407,3 +408,11 @@ def _decides(entry: dict, direction: str) -> bool:
     if "level" not in entry:
         return entry["outcome"] == "fired"
     return entry["outcome"] in _LIVE and entry["level"] != "default" and entry["result"] == direction
+
+
+def rule_outcome(content: dict, rule: dict, item: Item, facts: list[dict], context: MeetingContext) -> str:
+    """The outcome of one rule on one item (`no_entry` when the rule does not apply to it); what the rule tests run."""
+    positions = {p["issue_id"]: p for p in content["positions"]}
+    values = _Values(rule["kinds"][0], TEST_DIRECTOR, item, facts, context)
+    entry = _rule_entry(rule, rule["kinds"][0], values, positions)
+    return entry.outcome if entry else "no_entry"

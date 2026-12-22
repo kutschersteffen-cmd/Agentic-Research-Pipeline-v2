@@ -22,6 +22,7 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import overlay, vote_lab, vote_report, vote_shadow, vote_split, vote_store, vote_workflow
 from arp.domains.stewardiq.public import ApprovalRefused
 from arp.ingestion.edgar import EdgarDocumentSource
+from arp.stewardship import voting, voting_rules, voting_rules_tests
 from arp.stewardship.config_store import PolicyStore, validate_voting_guidelines
 from arp.storage.portfolio_store_factory import build_portfolio_store
 
@@ -372,6 +373,41 @@ class PreviewIn(BaseModel):
     content: dict
 
 
+class RulesContent(BaseModel):
+    positions: list[dict]
+    rules: list[dict]
+    tests: list[dict]
+
+
+class FactEntry(BaseModel):
+    key: str
+    type: Literal["number", "bool", "text"]
+    level: Literal["company", "director"]
+    unit: str | None
+    period_field: str | None
+    sources: list[str]
+
+
+class RuleTestResult(BaseModel):
+    rule_id: str
+    name: str
+    expect: str
+    got: str
+    ok: bool
+
+
+class Untested(BaseModel):
+    rule_id: str
+    needs: list[str]
+
+
+class RulesCheck(BaseModel):
+    errors: list[str]
+    warnings: list[str]
+    tests: list[RuleTestResult]
+    untested: list[Untested]
+
+
 class PreviewChange(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -608,6 +644,27 @@ def post_preview(body: PreviewIn, settings: Settings = Depends(settings_dep),
     except (ValueError, KeyError, TypeError) as e:
         raise HTTPException(422, str(e)) from None
     return _run(settings, vote_report.preview, PolicyStore(require_dsn(settings)).active(POLICY), body.content)
+
+
+@router.get("/rules/starter", response_model=RulesContent)
+def get_rules_starter(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    """The active positions with the bundled starter rules and their tests."""
+    return voting_rules.starter(PolicyStore(require_dsn(settings)).active(POLICY)["positions"])
+
+
+@router.get("/rules/facts", response_model=list[FactEntry])
+def get_rules_facts(_: Principal = Depends(current_user)) -> list[dict]:
+    """The fact catalogue a rule may read, without the extraction prompts."""
+    return [{k: v for k, v in e.items() if k != "prompt"} for e in voting.CATALOGUE.values()]
+
+
+@router.post("/rules/check", response_model=RulesCheck)
+def post_rules_check(body: PreviewIn, _: Principal = Depends(require_role("analyst"))) -> dict:
+    """Errors and warnings of the rules in a version's content, and its tests run: 200 even with errors (no tests then)."""
+    checked = voting_rules.check(body.content)
+    ran = [] if checked.errors else voting_rules_tests.run_tests(body.content)
+    left = [] if checked.errors else voting_rules_tests.untested(body.content, ran)
+    return {**checked, "tests": ran, "untested": left}
 
 
 @router.get("/audit/events", response_model=list[AuditEvent])
