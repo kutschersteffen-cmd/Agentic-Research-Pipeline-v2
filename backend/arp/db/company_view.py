@@ -402,7 +402,8 @@ def trail(session: Session, fact_id: int) -> FactTrail:
 
 
 def _company_of(session: Session, ref: str) -> UUID | None:
-    """`ref` is what the old endpoints took, the universe company id; a UUID or `SCHEME:value` also works."""
+    """`ref` is what the old endpoints took, the universe company id; a UUID or `SCHEME:value` also works. A universe
+    id may itself hold a colon (`ARP:<uuid>`), so it is also tried whole."""
     return resolve_ref(session, ref) or lookup(session, "UNIVERSE", ref)
 
 

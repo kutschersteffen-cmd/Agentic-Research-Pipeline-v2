@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert
 from arp.db.models import Company
 from arp.db.postgres_models import ProjectModel
 from arp.db.session import transaction
-from arp.domains.argus.projects.model import PROJECTS, Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import PROJECTS, Addon, Project, ProjectPatch, ReviewRules
 from arp.schemas.datapoints import SchemaRef
 
 
@@ -39,7 +39,7 @@ def _project(row: ProjectModel) -> Project:
     return Project(
         project_id=row.project_id, name=row.name, universe=row.universe, document_kinds=row.document_kinds,
         settings=row.settings, schema_ref=row.schema_ref, source_schema_ref=row.source_schema_ref, review=row.review,
-        rev=row.rev)
+        addons=[Addon.model_validate(a) for a in row.addons if not a.get("removed")], rev=row.rev)
 
 
 def _ensure_rows(session) -> None:
@@ -59,6 +59,12 @@ def list_projects() -> list[Project]:
 def get_project(project_id: str) -> Project:
     with transaction() as session:
         return _project(_locked(session, project_id, lock=False))
+
+
+def stored_addons(project_id: str) -> list[dict]:
+    """The project's add-on entries as stored, removed ones included."""
+    with transaction() as session:
+        return list(_locked(session, project_id, lock=False).addons)
 
 
 def _locked(session, project_id: str, *, lock: bool = True) -> ProjectModel:
@@ -92,11 +98,13 @@ def update_project(
     schema_ref: SchemaRef | None = None,
     source_schema_ref: SchemaRef | None = None,
     review: ReviewRules | None = None,
+    addons: Callable[[list[dict]], list[dict]] | None = None,
     require: Callable[[Project], None] | None = None,
 ) -> Project:
     """Applies the given changes to one project in one transaction. `rev` rises by 1 when `settings`, `schema_ref` or
     `review` end up different from what was stored. `require(project)` may raise to refuse the change (it sees the locked
-    row), so a caller's own check and the write cannot be separated by another writer."""
+    row), so a caller's own check and the write cannot be separated by another writer. `addons(stored)` gets the stored
+    add-on entries, removed ones included, and returns the new list; it never raises `rev`."""
     with transaction() as session:
         row = _locked(session, project_id)
         if require is not None:
@@ -122,6 +130,8 @@ def update_project(
             rules = review.model_dump()
             changed |= rules != row.review
             row.review = rules
+        if addons is not None:
+            row.addons = addons(list(row.addons))
         if changed:
             row.rev += 1
         row.updated_at = datetime.now(UTC)
