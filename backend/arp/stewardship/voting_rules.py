@@ -97,7 +97,7 @@ class _Values:
             return self._dissent()
         if key == "non_audit_to_audit_fee_ratio":
             return self._fee_ratio()
-        if key == "board_tenure_years":
+        if key == "board_tenure_years" and self.facts.fact(key) is None:  # a grounded fact beats a derived value
             return self._tenure()
         if "true_for" in entry:
             return self._sector(entry)
@@ -116,7 +116,9 @@ class _Values:
 
     def _tenure(self) -> Got:
         since, day = self._stored("director_since_year"), self.context.meeting_date
-        return Got(None if since.value is None or day is None else day.year - since.value, since.ids, "computed")
+        if since.value is None or day is None or not 1900 <= since.value <= day.year:  # "7" read as a year is no year
+            return Got(None, since.ids, "computed")
+        return Got(day.year - since.value, since.ids, "computed")
 
     def _sector(self, entry: dict) -> Got:
         sector = (self.context.sector or "").strip().casefold()

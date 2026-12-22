@@ -116,6 +116,8 @@ def test_the_policy_is_valid_and_every_kind_has_a_rule():
     # a market on no list goes to an analyst, so does a missing fact
     ({}, {}, "KY", "refer"),
     ({"director_since_year": None}, {}, "US", "refer"),
+    ({"director_since_year": 7}, {}, "US", "refer"),
+    ({"director_since_year": 2028}, {}, "US", "refer"),
 ])  # fmt: skip
 def test_director_elections(director, board, market, direction):
     result = elect(board, market, **director)
@@ -181,7 +183,10 @@ def test_pay(change, market, direction):
     ({"auditor_tenure_years": 10, "auditor_retention_explained": False}, "US", "for"),
     ({"auditor_tenure_years": 11, "auditor_retention_explained": False}, "US", "against"),
     ({"auditor_tenure_years": 1, "auditor_change_unexplained": True}, "US", "against"),
+    ({"auditor_change_unexplained": True}, "US", "against"),
+    ({"auditor_change_unexplained": True}, "DE", "against"),
     ({"auditor_change_unexplained": None}, "US", "for"),
+    ({"auditor_tenure_years": 1, "auditor_change_unexplained": None}, "US", "refer"),
     ({"lead_partner_disclosed": False}, "DE", "against"),
     ({"lead_partner_disclosed": False, "lead_partner_years": None}, "US", "for"),
     ({"lead_partner_years": 5}, "DE", "for"),
@@ -224,6 +229,14 @@ def test_auditor(change, market, direction):
 def test_other_items(text, facts, kind, direction):
     result = vote(text, facts)
     assert (result.kind, result.evaluation.direction) == (kind, direction), decision(result)
+
+
+@pytest.mark.parametrize(("text", "facts"), [
+    ("Approve fees of non-executive directors", {"nonexec_performance_pay": False, "nonexec_supplement_share_pct": 20, "individual_pay_disclosed": False}),
+    ("Advisory vote on executive compensation", {**PAY, "individual_pay_disclosed": False}),
+])  # fmt: skip
+def test_pay_in_a_market_on_no_list_goes_to_an_analyst(text, facts):
+    assert vote(text, facts, market="MH").evaluation.direction == "refer"
 
 
 def test_rules_switched_off_for_the_us_stay_visible_in_the_trace():
