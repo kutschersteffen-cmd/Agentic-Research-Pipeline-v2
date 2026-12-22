@@ -51,13 +51,13 @@ function TraceHost({ slot }: { slot: TraceSlot }) {
   return <div className="agent-trace">{slot.node}</div>;
 }
 
-/** Focus the element once it exists and is enabled; the panel renders a frame or two after the page asks for it. */
-function focusSoon(selector: string, frames = 30) {
-  requestAnimationFrame(() => {
+/** Focus the element once it exists and is enabled; React may draw it a frame or two later. Resolves then, or after `frames` tries. */
+async function focusSoon(selector: string, frames = 30) {
+  for (; frames >= 0; frames--) {
+    await new Promise(requestAnimationFrame);
     const el = document.querySelector<HTMLElement>(selector);
-    if (el && !(el instanceof HTMLButtonElement && el.disabled)) el.focus();
-    else if (frames > 0) focusSoon(selector, frames - 1);
-  });
+    if (el && !(el instanceof HTMLButtonElement && el.disabled)) return el.focus();
+  }
 }
 
 /** Agent ARP, the Agent page (spec research-workbench, slice 8): the head, a segment of modes, the conversation and its composer.
@@ -630,8 +630,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
                 const made = await act(() => api.createMiniapp(shownExploration.id));
                 // The button was disabled while it ran, so focus fell to <body>: it goes back to the button (where the panel,
                 // closed again, returns it), and on success on to the Mini-app tab.
-                await new Promise(requestAnimationFrame);
-                document.getElementById("agent-show-miniapp")?.focus();
+                await focusSoon("#agent-show-miniapp");
                 if (!made) return;
                 setTab("miniapp");
                 showPanel("thread");

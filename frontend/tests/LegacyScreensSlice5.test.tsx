@@ -92,7 +92,8 @@ describe("Agent stage in the panel", () => {
     await waitFor(() => expect(container.querySelector(".ctx-head h2")?.textContent).toContain("Climate review"));
   });
 
-  it("Show as mini-app opens the panel on Thread with the Mini-app tab selected and focused, and the list pane has the threads", async () => {
+  /** A done exploration without a mini-app; making one stores its page. */
+  function routeExploration() {
     let html: string | null = null;
     const exploration = () => ({
       id: "e1", question: "Which holdings lack a plan?", status: "done", label: "exploratory", accepted_at: null, accepted_by: null, code: "", result: [],
@@ -105,6 +106,10 @@ describe("Agent stage in the panel", () => {
       "/api/agent/boards/exploration/e1": { thread_kind: "exploration", thread_id: "e1", blocks: [] },
     });
     HTMLDialogElement.prototype.showModal ||= function () { this.setAttribute("open", ""); };
+  }
+
+  it("Show as mini-app opens the panel on Thread with the Mini-app tab selected and focused, and the list pane has the threads", async () => {
+    routeExploration();
     const show = vi.fn();
     render(<Screen initial={{ kind: "exploration", id: "e1" }} show={show} />);
     fireEvent.click(await screen.findByRole("button", { name: "Show as mini-app" }));
@@ -113,5 +118,22 @@ describe("Agent stage in the panel", () => {
     await waitFor(() => expect(document.activeElement).toBe(tab));
     expect(tab.getAttribute("aria-selected")).toBe("true");
     expect(within(screen.getByRole("complementary", { name: "Agent ARP" })).getByRole("link", { name: "New thread" })).toBeTruthy();
+  });
+
+  it("Show as mini-app opens the panel from its button, also when a frame passes before the button is enabled again", async () => {
+    routeExploration();
+    const focused: string[] = []; // what has focus when the panel opens: closing the panel returns there
+    render(<Screen initial={{ kind: "exploration", id: "e1" }} show={() => focused.push(document.activeElement?.id ?? "")} />);
+    const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Show as mini-app" });
+    const disabledAtFrame: boolean[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      const frame = () => { disabledAtFrame.push(button.disabled); cb(0); };
+      if (disabledAtFrame.length === 0) queueMicrotask(frame); // before React draws
+      else setTimeout(frame, 5);
+      return 0;
+    });
+    fireEvent.click(button);
+    await waitFor(() => expect(focused).toEqual(["agent-show-miniapp"]));
+    expect(disabledAtFrame[0]).toBe(true);
   });
 });
