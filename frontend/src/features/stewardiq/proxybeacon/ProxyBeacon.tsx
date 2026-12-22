@@ -39,9 +39,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
 
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
-      <ArgusScreenHead title={active.label}>
-        <a className="st-ghost" href="#/whatif">What-If Simulator</a>
-      </ArgusScreenHead>
+      <ArgusScreenHead title={active.label} />
       <DeskTabs key={tab} tab={tab} meeting={meeting} />
       {tab === "verify" && <div className="pd-page"><VerifyResearch meetingId={meeting} itemId={params.get("item")} /></div>}
       {tab === "corrections" && <div className="pd-page"><Corrections /></div>}
@@ -69,6 +67,7 @@ function DeskTabs({ tab, meeting }: { tab: string; meeting: string | null }) {
         <summary aria-current={more ? "page" : undefined}>{more?.label ?? "More"}</summary>
         <div>{MORE.map((t) => <a key={t.id} href={`#/proxybeacon${t.path}${query}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}</a>)}</div>
       </details>
+      <a className="pd-whatif" href="#/whatif">What-If Simulator</a>
     </nav>
   );
 }

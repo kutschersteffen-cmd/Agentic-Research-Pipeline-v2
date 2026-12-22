@@ -1,5 +1,6 @@
 /* Proxy Desk (spec proxy-desk): Verify research and Corrections. Colours only through the --arp-* tokens; amber only where a person must act. */
 .pd-tabs { display: flex; gap: 24px; margin: 0 0 4px; border-bottom: 1px solid var(--arp-line); }
+.pd-tabs > a.pd-whatif { margin-left: auto; }
 .pd-tabs > a, .pd-more > summary { flex: none; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--arp-ink2); font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .pd-tabs > a:hover, .pd-more > summary:hover { color: var(--arp-ink); }
 .pd-tabs > a[aria-current], .pd-more > summary[aria-current] { border-color: var(--arp-ink); color: var(--arp-ink); font-weight: 500; }
