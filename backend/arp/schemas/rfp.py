@@ -110,7 +110,7 @@ class RfpRange(BaseModel):
 class RfpProjectOut(RfpProjectSummary):
     questions: list[RfpQuestionOut]
     answered_count: int  # questions whose status is not `no source`
-    open_count: int  # questions the running job has not finished
+    open_count: int  # questions the running job has not finished and that have no answer yet
     not_checked: list[RfpRange]  # parts of the file the model has not read
 
 
