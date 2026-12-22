@@ -16,6 +16,10 @@ export type CompanyRow = Served<S["FrameworkCompanyRow"]>;
 export type CompanyDetail = Served<S["FrameworkCompanyDetail"]>;
 export type SavedAssessment = Served<S["FrameworkAssessment"]>;
 export type HandoffResult = Served<S["FrameworkHandoffResult"]>;
+export type RunSummary = Served<S["FrameworkAssessmentSummary"]>;
+export type RunCompany = SavedAssessment["companies"][number];
+export type RunOverride = RunCompany["overrides"][number];
+export type ProgrammeResult = Served<S["FrameworkProgrammeResult"]>;
 export type PillarRating = NonNullable<CompanyRow["pillars"]["any_pillar"]>;
 
 export const CLIMATE_FRAMEWORK = "fw_climate_transition";
@@ -33,6 +37,15 @@ export const assessApi = {
   tryScoring: async (framework_id: string, ref: string, scoring: Scoring, scores: Record<string, number> = {}) =>
     unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/companies/{ref}/try", { params: { path: { framework_id, ref } }, body: { scoring, ...(Object.keys(scores).length ? { scores } : {}) } })) as CompanyDetail,
   run: async (framework_id: string) => unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments", id(framework_id))) as SavedAssessment,
+  runs: async (framework_id: string) => unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/assessments", id(framework_id))).assessments as RunSummary[],
+  saved: async (framework_id: string, assessment_id: string) =>
+    unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}", { params: { path: { framework_id, assessment_id } } })) as SavedAssessment,
+  propose: async (framework_id: string, assessment_id: string, body: { issuer_ref: string; grade: string; rationale: string; evidence_url?: string }) =>
+    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides", { params: { path: { framework_id, assessment_id } }, body })) as SavedAssessment,
+  ratify: async (framework_id: string, assessment_id: string, override_id: string) =>
+    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides/{override_id}/ratify", { params: { path: { framework_id, assessment_id, override_id } } })) as SavedAssessment,
+  programme: async (framework_id: string, assessment_id: string, issuer_refs: string[], programme_name: string) =>
+    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/programme", { params: { path: { framework_id, assessment_id } }, body: { issuer_refs, programme_name } })) as ProgrammeResult,
   handoff: async (framework_id: string, assessment_id: string) =>
     unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/handoff", { params: { path: { framework_id, assessment_id } }, body: { issuer_refs: null } })) as HandoffResult,
   csvUrl: (framework_id: string, assessment_id: string) => `${API_BASE}/api/design-studio/frameworks/${framework_id}/assessments/${assessment_id}/export.csv`,
