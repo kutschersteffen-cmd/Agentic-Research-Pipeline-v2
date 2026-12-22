@@ -23,6 +23,8 @@ const SUBMIT_FNS: Partial<Record<ReviewableRunKind, (runId: string, body: unknow
   transition_plan: api.submitTransitionPlanReview,
 };
 
+const THEME_TIERS = ["High", "Medium", "Low", "None"]; // what the theme review route takes as a corrected tier
+
 // Kinds without a per-item history endpoint get no History button.
 const HISTORY_FNS: Partial<Record<ReviewableRunKind, (runId: string, itemKey: string) => Promise<unknown>>> = {
   transition_plan: api.getTransitionPlanReviewHistory,
@@ -136,6 +138,7 @@ export function ItemControls({ q, current, reviewer, onOpenSource, onDone }: {
       reviewer={reviewer}
       submitFn={SUBMIT_FNS[q.kind]}
       historyFn={HISTORY_FNS[q.kind] ?? null}
+      valueOptions={q.kind === "theme" ? THEME_TIERS : undefined}
       item={q.review.kind === "other" && q.kind !== "extraction" ? undefined : q.review}
       onOpenSource={onOpenSource}
       onDone={onDone}
