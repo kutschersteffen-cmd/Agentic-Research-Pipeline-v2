@@ -300,7 +300,7 @@
      "agent-semantic"
     ],
     "summary": "Query Vds Voting",
-    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.",
+    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders.",
     "operationId": "query_vds_voting",
     "requestBody": {
      "content": {
@@ -4447,8 +4447,7 @@
        "overview",
        "widget",
        "proposals",
-       "repeat_offenders",
-       "split_votes"
+       "repeat_offenders"
       ],
       "title": "View",
       "default": "overview"

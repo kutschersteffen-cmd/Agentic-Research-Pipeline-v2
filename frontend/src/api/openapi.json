@@ -2667,6 +2667,14 @@
       ],
       "title": "Discovery Run Id"
      },
+     "doc_types": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DocType"
+      },
+      "title": "Doc Types",
+      "type": "array"
+     },
      "flow_id": {
       "title": "Flow Id",
       "type": "string"
@@ -2700,6 +2708,40 @@
       "default": {},
       "title": "Problems",
       "type": "object"
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
+     },
+     "project_rev": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Rev"
+     },
+     "project_review": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Review"
      },
      "repeat": {
       "additionalProperties": {
@@ -2901,6 +2943,14 @@
       ],
       "title": "Discovery Run Id"
      },
+     "doc_types": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DocType"
+      },
+      "title": "Doc Types",
+      "type": "array"
+     },
      "files": {
       "default": [],
       "items": {
@@ -2952,6 +3002,40 @@
       "default": {},
       "title": "Problems",
       "type": "object"
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
+     },
+     "project_rev": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Rev"
+     },
+     "project_review": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Review"
      },
      "repeat": {
       "additionalProperties": {
@@ -11694,6 +11778,18 @@
     "title": "ControversySignal",
     "type": "object"
    },
+   "CopySchema": {
+    "properties": {
+     "from": {
+      "$ref": "#/components/schemas/SchemaRef"
+     }
+    },
+    "required": [
+     "from"
+    ],
+    "title": "CopySchema",
+    "type": "object"
+   },
    "CorrespondenceType": {
     "enum": [
      "letter",
@@ -18739,6 +18835,79 @@
      "decisions"
     ],
     "title": "FactVersion",
+    "type": "object"
+   },
+   "FieldChange": {
+    "additionalProperties": false,
+    "description": "What the rules save may change on one field. A key that is null keeps the field's value; the given keys of\n`check_config` are merged over the stored ones, and a null inside it clears that key.",
+    "properties": {
+     "auto_accept_min": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto Accept Min"
+     },
+     "check_config": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Check Config"
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "items": {
+         "discriminator": {
+          "mapping": {
+           "computed": "#/components/schemas/ComputedRule",
+           "label": "#/components/schemas/LabelRule",
+           "requires": "#/components/schemas/RequiresRule",
+           "series": "#/components/schemas/SeriesRule",
+           "threshold": "#/components/schemas/ThresholdRule"
+          },
+          "propertyName": "kind"
+         },
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/RequiresRule"
+          },
+          {
+           "$ref": "#/components/schemas/ThresholdRule"
+          },
+          {
+           "$ref": "#/components/schemas/SeriesRule"
+          },
+          {
+           "$ref": "#/components/schemas/LabelRule"
+          },
+          {
+           "$ref": "#/components/schemas/ComputedRule"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules"
+     }
+    },
+    "title": "FieldChange",
     "type": "object"
    },
    "FieldDataType": {
@@ -27229,6 +27398,10 @@
    },
    "MeetingRow": {
     "properties": {
+     "abstain_items": {
+      "title": "Abstain Items",
+      "type": "integer"
+     },
      "against_items": {
       "title": "Against Items",
       "type": "integer"
@@ -27267,6 +27440,10 @@
        }
       ],
       "title": "Cutoff At"
+     },
+     "for_items": {
+      "title": "For Items",
+      "type": "integer"
      },
      "frozen_at": {
       "anyOf": [
@@ -27357,7 +27534,9 @@
      "items",
      "open_items",
      "open_recommendations",
-     "against_items"
+     "against_items",
+     "for_items",
+     "abstain_items"
     ],
     "title": "MeetingRow",
     "type": "object"
@@ -33156,6 +33335,488 @@
     "title": "ProgrammeSuggestions",
     "type": "object"
    },
+   "Project": {
+    "properties": {
+     "document_kinds": {
+      "items": {
+       "$ref": "#/components/schemas/DocType"
+      },
+      "title": "Document Kinds",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "rev": {
+      "default": 1,
+      "description": "Rises by 1 whenever settings, schema_ref or review change.",
+      "minimum": 1.0,
+      "title": "Rev",
+      "type": "integer"
+     },
+     "review": {
+      "$ref": "#/components/schemas/ReviewRules"
+     },
+     "schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The project's own schema and the version runs use."
+     },
+     "settings": {
+      "$ref": "#/components/schemas/ProfileOverrides",
+      "description": "Deviations from the default profile."
+     },
+     "source_schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the schema was copied from."
+     },
+     "universe": {
+      "description": "Registry company ids (companies.id).",
+      "items": {
+       "type": "string"
+      },
+      "title": "Universe",
+      "type": "array"
+     }
+    },
+    "required": [
+     "project_id",
+     "name"
+    ],
+    "title": "Project",
+    "type": "object"
+   },
+   "ProjectList": {
+    "properties": {
+     "projects": {
+      "items": {
+       "$ref": "#/components/schemas/ProjectSummary"
+      },
+      "title": "Projects",
+      "type": "array"
+     }
+    },
+    "required": [
+     "projects"
+    ],
+    "title": "ProjectList",
+    "type": "object"
+   },
+   "ProjectParams": {
+    "description": "The Argus project a run belongs to (spec argus-projects), as the project was when the run started.",
+    "properties": {
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "project_rev": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Rev"
+     },
+     "project_review": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Review"
+     },
+     "variant": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variant"
+     },
+     "workbench_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Workbench Id"
+     }
+    },
+    "required": [
+     "project_id"
+    ],
+    "title": "ProjectParams",
+    "type": "object"
+   },
+   "ProjectPatch": {
+    "additionalProperties": false,
+    "description": "`PATCH /api/argus/projects/{id}`: only the given keys change; `settings` replaces the stored object whole.",
+    "properties": {
+     "document_kinds": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/DocType"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Kinds"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "settings": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProjectSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "universe": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Universe"
+     }
+    },
+    "title": "ProjectPatch",
+    "type": "object"
+   },
+   "ProjectResults": {
+    "properties": {
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/ResultField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ResultRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "year",
+     "fields",
+     "rows"
+    ],
+    "title": "ProjectResults",
+    "type": "object"
+   },
+   "ProjectSettings": {
+    "additionalProperties": false,
+    "description": "`settings` replaces the stored object whole, so a mistyped key must be an error, not a silent reset.",
+    "properties": {
+     "adjudicator_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Adjudicator Model"
+     },
+     "batch_size": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Batch Size"
+     },
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Limit Usd"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "cheap",
+         "normal",
+         "max"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "ocr": {
+      "anyOf": [
+       {
+        "enum": [
+         "auto",
+         "always",
+         "off"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ocr"
+     },
+     "parser": {
+      "anyOf": [
+       {
+        "enum": [
+         "docling",
+         "hybrid",
+         "text"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parser"
+     },
+     "passages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 50.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Passages Per Field"
+     },
+     "rerank_candidates": {
+      "anyOf": [
+       {
+        "maximum": 200.0,
+        "minimum": 5.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rerank Candidates"
+     },
+     "reranker": {
+      "anyOf": [
+       {
+        "enum": [
+         "off",
+         "cross-encoder",
+         "minilm-en",
+         "colbert"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reranker"
+     },
+     "run_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Review"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "enum": [
+         "words",
+         "words_and_meaning"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search"
+     },
+     "send_below_score": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Send Below Score"
+     },
+     "verifier_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verifier Model"
+     }
+    },
+    "title": "ProjectSettings",
+    "type": "object"
+   },
+   "ProjectSummary": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "covered": {
+      "title": "Covered",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "open_review": {
+      "title": "Open Review",
+      "type": "integer"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "rev": {
+      "title": "Rev",
+      "type": "integer"
+     },
+     "runs": {
+      "title": "Runs",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_id",
+     "name",
+     "runs",
+     "open_review",
+     "companies",
+     "covered",
+     "rev"
+    ],
+    "title": "ProjectSummary",
+    "type": "object"
+   },
    "PromoteRequest": {
     "properties": {
      "reason": {
@@ -34839,8 +35500,7 @@
        "overview",
        "widget",
        "proposals",
-       "repeat_offenders",
-       "split_votes"
+       "repeat_offenders"
       ],
       "title": "View",
       "type": "string"
@@ -38298,6 +38958,125 @@
     "title": "RestartRequest",
     "type": "object"
    },
+   "ResultCell": {
+    "properties": {
+     "needs_review": {
+      "title": "Needs Review",
+      "type": "boolean"
+     },
+     "schema_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Version"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "unit",
+     "status",
+     "needs_review",
+     "schema_version"
+    ],
+    "title": "ResultCell",
+    "type": "object"
+   },
+   "ResultField": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "unit"
+    ],
+    "title": "ResultField",
+    "type": "object"
+   },
+   "ResultRow": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "values": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/ResultCell"
+      },
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "values"
+    ],
+    "title": "ResultRow",
+    "type": "object"
+   },
    "RevenueExposureResult": {
     "description": "A company's revenue/capex/opex-based exposure to one taxonomy activity,\nresolved via the catalogue -> extraction -> qualitative cascade.",
     "properties": {
@@ -38595,6 +39374,27 @@
      "ballots"
     ],
     "title": "ReviewQueue",
+    "type": "object"
+   },
+   "ReviewRules": {
+    "description": "Which auto-accepted values still go to a person: a share of them, and fields that are never auto-accepted.",
+    "properties": {
+     "always_review_fields": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Always Review Fields",
+      "type": "array"
+     },
+     "sample_pct": {
+      "default": 0,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Sample Pct",
+      "type": "number"
+     }
+    },
+    "title": "ReviewRules",
     "type": "object"
    },
    "RfpAnswerIn": {
@@ -39350,29 +40150,6 @@
     "title": "RfpSourceOut",
     "type": "object"
    },
-   "RfpStewardshipSyncOut": {
-    "properties": {
-     "inserted": {
-      "title": "Inserted",
-      "type": "integer"
-     },
-     "skipped": {
-      "title": "Skipped",
-      "type": "integer"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "inserted",
-     "skipped",
-     "total"
-    ],
-    "title": "RfpStewardshipSyncOut",
-    "type": "object"
-   },
    "RiskAssessment": {
     "properties": {
      "channels": {
@@ -40036,6 +40813,23 @@
     "title": "RuleSuggestions",
     "type": "object"
    },
+   "RulesBody": {
+    "additionalProperties": false,
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldChange"
+      },
+      "title": "Fields",
+      "type": "object"
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "title": "RulesBody",
+    "type": "object"
+   },
    "RunCompanyProgress": {
     "properties": {
      "company_id": {
@@ -40436,6 +41230,16 @@
       "exclusiveMinimum": 0.0,
       "title": "Cost Limit Usd",
       "type": "number"
+     },
+     "project": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProjectParams"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "run_review": {
       "title": "Run Review",
@@ -45001,84 +45805,6 @@
      "mandates"
     ],
     "title": "SplitSummary",
-    "type": "object"
-   },
-   "SplitVoteItemOut": {
-    "properties": {
-     "company_name": {
-      "title": "Company Name",
-      "type": "string"
-     },
-     "country": {
-      "default": "",
-      "title": "Country",
-      "type": "string"
-     },
-     "item_number": {
-      "default": "",
-      "title": "Item Number",
-      "type": "string"
-     },
-     "meeting_date": {
-      "default": "",
-      "title": "Meeting Date",
-      "type": "string"
-     },
-     "policy_clause": {
-      "default": "",
-      "title": "Policy Clause",
-      "type": "string"
-     },
-     "proposal_text": {
-      "default": "",
-      "title": "Proposal Text",
-      "type": "string"
-     },
-     "rationale": {
-      "default": "",
-      "title": "Rationale",
-      "type": "string"
-     },
-     "votes_by_entity": {
-      "additionalProperties": {
-       "type": "string"
-      },
-      "title": "Votes By Entity",
-      "type": "object"
-     }
-    },
-    "required": [
-     "company_name"
-    ],
-    "title": "SplitVoteItemOut",
-    "type": "object"
-   },
-   "SplitVotesOut": {
-    "properties": {
-     "alignment_pct": {
-      "default": 100.0,
-      "title": "Alignment Pct",
-      "type": "number"
-     },
-     "items": {
-      "items": {
-       "$ref": "#/components/schemas/SplitVoteItemOut"
-      },
-      "title": "Items",
-      "type": "array"
-     },
-     "split_count": {
-      "default": 0,
-      "title": "Split Count",
-      "type": "integer"
-     },
-     "total_resolutions_checked": {
-      "default": 0,
-      "title": "Total Resolutions Checked",
-      "type": "integer"
-     }
-    },
-    "title": "SplitVotesOut",
     "type": "object"
    },
    "StageCostRow": {
@@ -57160,9 +57886,366 @@
     ]
    }
   },
+  "/api/argus/projects": {
+   "get": {
+    "operationId": "list_projects_api_argus_projects_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Projects",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}": {
+   "get": {
+    "operationId": "get_project_api_argus_projects__project_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Project",
+    "tags": [
+     "argus"
+    ]
+   },
+   "patch": {
+    "operationId": "patch_project_api_argus_projects__project_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProjectPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Project",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/flows": {
+   "post": {
+    "description": "An Argus flow prefilled from the project: its companies, schema, settings and document kinds.",
+    "operationId": "create_project_flow_api_argus_projects__project_id__flows_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Project Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/results": {
+   "get": {
+    "operationId": "get_results_api_argus_projects__project_id__results_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectResults"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Results",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/review-rules": {
+   "put": {
+    "description": "Replaces the project's review rules: the sample of auto-accepted values and the always-reviewed fields.",
+    "operationId": "save_review_rules_api_argus_projects__project_id__review_rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Review Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema": {
+   "post": {
+    "description": "Copies a released schema version into the project as its own schema.",
+    "operationId": "copy_project_schema_api_argus_projects__project_id__schema_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CopySchema"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Copy Project Schema",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/rules": {
+   "put": {
+    "description": "The next released version of the project's own schema with these rule changes.",
+    "operationId": "save_rules_api_argus_projects__project_id__schema_rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RulesBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/runs": {
    "get": {
-    "description": "Extraction runs and batches, newest first. A batch row sums its sub-runs' counts and lists them as `children`.\n`cursor` is the `next_cursor` of the page before.",
+    "description": "Extraction runs and batches, newest first. A batch row sums its sub-runs' counts and lists them as `children`.\n`project` keeps only the runs of that Argus project. `cursor` is the `next_cursor` of the page before.",
     "operationId": "list_argus_runs_api_argus_runs_get",
     "parameters": [
      {
@@ -57209,6 +58292,22 @@
        "minimum": 0,
        "title": "Cursor",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "project",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Project"
       }
      }
     ],
@@ -72572,6 +73671,22 @@
        ],
        "title": "Run Id"
       }
+     },
+     {
+      "in": "query",
+      "name": "project",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Project"
+      }
      }
     ],
     "responses": {
@@ -73108,28 +74223,6 @@
      }
     },
     "summary": "Import Library",
-    "tags": [
-     "rfp"
-    ]
-   }
-  },
-  "/api/rfp/library/sync-stewardship": {
-   "post": {
-    "description": "Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls).",
-    "operationId": "sync_stewardship_library_api_rfp_library_sync_stewardship_post",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RfpStewardshipSyncOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Sync Stewardship Library",
     "tags": [
      "rfp"
     ]
@@ -75816,7 +76909,7 @@
   },
   "/api/semantic/query/vds-voting": {
    "post": {
-    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.",
+    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders.",
     "operationId": "query_vds_voting",
     "requestBody": {
      "content": {
@@ -79514,47 +80607,6 @@
     ]
    }
   },
-  "/api/stewardship/voting/analytics/split-votes": {
-   "post": {
-    "operationId": "post_split_votes_api_stewardship_voting_analytics_split_votes_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/FilterPayload"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SplitVotesOut"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Split Votes",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
   "/api/stewardship/voting/audit/events": {
    "get": {
     "operationId": "get_audit_events_api_stewardship_voting_audit_events_get",
@@ -79961,6 +81013,23 @@
         }
        ],
        "title": "Company Uuid"
+      }
+     },
+     {
+      "in": "query",
+      "name": "since",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Since"
       }
      }
     ],
@@ -81742,6 +82811,7 @@
   },
   "/api/theme-graph/{taxonomy_id}/{version}": {
    "get": {
+    "description": "The graph of a version; one that never had a graph answers 200 with empty lists (the other routes answer 404 `no graph`).",
     "operationId": "read_api_theme_graph__taxonomy_id___version__get",
     "parameters": [
      {

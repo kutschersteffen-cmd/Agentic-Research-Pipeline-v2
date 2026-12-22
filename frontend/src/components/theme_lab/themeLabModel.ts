@@ -27,6 +27,9 @@ export interface StandardizedDataRule {
   unit: string;
   enabled: boolean;
   missingPolicy: "keep" | "exclude";
+  /** Kept from a stored rule, so a save writes back the label and coverage mode it read. */
+  label?: string;
+  coverageMode?: "rev_capex_100" | "rev_100" | "rev_capex_95";
 }
 
 export interface ActivityScopeRule {

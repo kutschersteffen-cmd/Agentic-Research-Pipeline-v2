@@ -560,6 +560,27 @@ class StwPolicyActivationModel(Base):
     approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ProjectModel(Base):
+    """One Argus project (spec argus-projects, slice 1): configuration on top of the standard Argus process. The four rows
+    are inserted by the migration; `rev` rises whenever `settings`, `schema_ref` or `review` change."""
+
+    __tablename__ = "projects"
+
+    project_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    universe: Mapped[list] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))
+    document_kinds: Mapped[list] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))
+    settings: Mapped[dict] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))
+    schema_ref: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    source_schema_ref: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    review: Mapped[dict] = mapped_column(
+        JSONB, server_default=sql_text("""'{"sample_pct": 0, "always_review_fields": []}'::jsonb""")
+    )
+    rev: Mapped[int] = mapped_column(Integer, server_default=sql_text("1"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 class AppLogRowModel(Base):
     """One event of an append-only log (spec run-inputs-in-postgres, slice 3). `log` names the log, `scope` splits one log
     into streams (the selection log uses `<cycle>/<scope key>`); a log's rows read in `id` order."""

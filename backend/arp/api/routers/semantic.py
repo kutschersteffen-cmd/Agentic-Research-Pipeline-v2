@@ -168,7 +168,7 @@ def query_votes(
 def query_vds_voting(
     req: qe.QueryVdsVotingRequest, user: Principal = Depends(current_user),
 ) -> qe.QueryVdsVotingResponse:
-    """ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes."""
+    """ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders."""
     return _run(qe.query_vds_voting, req, user)
 
 
