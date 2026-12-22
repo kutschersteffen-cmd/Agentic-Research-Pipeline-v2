@@ -42,6 +42,7 @@ function stub(o: { items?: ReviewItem[]; ratings?: RatingSummary[]; runs?: RunMa
     }
     if (url.pathname === "/api/review/items") return json({ items });
     if (url.pathname === "/api/ratings") return json(o.ratings ?? [rating(true)]);
+    if (url.pathname === "/api/ratings/rt1/versions/1/results") return json({ companies: [{ issuer_ref: "c1", company: "Co 1", letter: "BB", score: 55 }] });
     if (url.pathname.endsWith("/ratify")) { ratified.push(url.pathname); return json({}); }
     if (url.pathname === "/api/stewardship/review-queue") return json({ items: o.queue ?? [], ballots: 0 });
     if (url.pathname.endsWith("/context")) return json({ item: {}, field_definition: null, value: null, evidence: [], documents: [], failed_checks: [], route_reasons: [], decisions: [], blind: false, state: "pending", escalated: false, etag: "E1" });
@@ -70,6 +71,19 @@ function Harness({ search = "", onShow }: { search?: string; onShow?: () => void
           <MemoryRouter initialEntries={[`/inbox${search}`]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside className="ctx-panel">{sel?.actions}</aside>
+      </PanelSelectionContext.Provider>
+    </QueryClientProvider>
+  );
+}
+function SourceHarness() {
+  const [sel, setSel] = useState<PanelSelection | null>(null);
+  return (
+    <QueryClientProvider client={createQueryClient()}>
+      <PanelSelectionContext.Provider value={setSel}>
+        <PanelShowContext.Provider value={() => undefined}>
+          <Inbox search="" />
+        </PanelShowContext.Provider>
+        <aside>{sel?.tabs?.source}</aside>
       </PanelSelectionContext.Provider>
     </QueryClientProvider>
   );
@@ -199,6 +213,14 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     expect(bodyRows()).toHaveLength(1);
     expect(bodyRows()[0].children[0].textContent).toBe("Rating");
     expect(within(document.querySelector('.ctx-panel [data-box="decision"]') as HTMLElement).getByRole("button", { name: "Ratify" })).toBeTruthy();
+  });
+
+  it("the rating's source opens that version of the rating (S6-02)", async () => {
+    stub();
+    render(<SourceHarness />);
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
+    fireEvent.click(screen.getByRole("button", { name: "Rating" }));
+    expect((await screen.findByRole("link", { name: "Open the rating" })).getAttribute("href")).toBe("#/argus/ratings/rt1/v/1");
   });
 
   it("J moves the selection (AC-16)", async () => {
