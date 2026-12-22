@@ -30,7 +30,7 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
   return groups;
 }
 
-/** Argus View: the eight core screens in order (Settings & Background Agents are linked in-page; Ratings lives in Design Studio). */
+/** Argus View: the eight core screens in order (Settings & Background Agents are linked in-page). */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
@@ -134,7 +134,7 @@ export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
             : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
-export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings", "projects"]);
+export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "projects"]);
 
 /** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
 export function currentHref(hash: string, hrefs: string[]): string | null {

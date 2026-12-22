@@ -106,7 +106,7 @@ import type {
 import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
-import type { CompanyResult, PreviewResult, RatingDiff, RatingField, RatingOverride, RatingResults, RatingSummary, RatingVersion } from "../lib/ratingBoard";
+import type { RatingField } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
   BarrierCriterionDetail,
@@ -164,8 +164,6 @@ async function authFetch(url: string, init: RequestInit = {}): Promise<Response>
   if (!res.ok) throw await errorFor(res);
   return res;
 }
-
-const ratingPath = (id: string, version: number, tail: string) => `/api/ratings/${encodeURIComponent(id)}/versions/${version}${tail}`;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = init?.body instanceof FormData;
@@ -905,29 +903,7 @@ export const api = {
     request(`/api/taxonomies/${taxonomyId}/versions`, { method: "POST", body: JSON.stringify(body) }),
   ratifyTaxonomy: (taxonomyId: string, body: { version: number }) =>
     request(`/api/taxonomies/${taxonomyId}/ratify`, { method: "POST", body: JSON.stringify(body) }),
-  listRatings: () => request<RatingSummary[]>("/api/ratings"),
-  getRating: (id: string) => request<RatingSummary>(`/api/ratings/${encodeURIComponent(id)}`),
   ratingFields: () => request<RatingField[]>("/api/ratings/fields"),
-  previewRating: (name: string, definition: unknown) => request<PreviewResult>("/api/ratings/preview", jsonBody("POST", { name, definition })),
-  createRating: (name: string, definition: unknown) => request<RatingSummary>("/api/ratings", jsonBody("POST", { name, definition })),
-  saveRatingVersion: (id: string, version: number, name: string, definition: unknown) =>
-    request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions/${version}`, jsonBody("PUT", { name, definition })),
-  newRatingVersion: (id: string) => request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions`, { method: "POST" }),
-  ratingResults: (id: string, version: number) => request<RatingResults>(ratingPath(id, version, "/results")),
-  ratifyRating: (id: string, version: number) => request<RatingVersion>(ratingPath(id, version, "/ratify"), { method: "POST" }),
-  ratingWhatIf: (id: string, version: number, issuerRef: string, values: Record<string, number>) =>
-    request<CompanyResult>(ratingPath(id, version, "/what-if"), jsonBody("POST", { issuer_ref: issuerRef, values })),
-  ratingDiff: (id: string, version: number, against: number) => request<RatingDiff>(ratingPath(id, version, `/diff?against=${against}`)),
-  proposeOverride: (id: string, version: number, body: { issuer_ref: string; letter: string; reason: string }) =>
-    request<RatingOverride>(ratingPath(id, version, "/overrides"), jsonBody("POST", body)),
-  // `letter` is the letter the approver was shown: the server refuses (409) when the proposal changed since
-  approveOverride: (id: string, version: number, issuerRef: string, letter: string) =>
-    request<RatingOverride>(ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}/approve`), jsonBody("POST", { letter })),
-  removeOverride: async (id: string, version: number, issuerRef: string) => {
-    await authFetch(`${API_BASE}${ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}`)}`, { method: "DELETE" }); // 204: no body to parse
-  },
-  downloadRatingCsv: (id: string, version: number) =>
-    downloadFile(`${API_BASE}/api/ratings/${encodeURIComponent(id)}/versions/${version}/results.csv`, `${id}-v${version}.csv`),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
   getTaxonomySchema: (taxonomyId: string, version: number, released = false) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${released ? "?released=true" : ""}`),

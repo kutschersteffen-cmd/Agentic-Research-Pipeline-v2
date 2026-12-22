@@ -27,7 +27,7 @@ function RunningRow({ run }: { run: RunManifest }) {
 
 // The Needs your decision table: the kinds in the order they are listed, and the workspace that decides each.
 const DECISION_KINDS: [InboxKind, where: string][] = [
-  ["Fields", "Argus View"], ["Classification", "Theme Lab"], ["Rating", "Design Studio"], ["Action", "Data Hub"],
+  ["Fields", "Argus View"], ["Classification", "Theme Lab"], ["Action", "Data Hub"],
   ["Runs", "Runs"], ["Stewardship", "StewardIQ"], ["Document", "Argus View"],
 ];
 

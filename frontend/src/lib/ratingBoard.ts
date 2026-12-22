@@ -3,7 +3,7 @@
 
 type Combine = "weighted" | "weakest" | "staircase";
 export type MissingPolicy = "reweight" | "score_0" | "exclude";
-export type Op = "=" | "<" | "<=" | ">" | ">=";
+type Op = "=" | "<" | "<=" | ">" | ">=";
 export type Better = "higher" | "lower";
 
 export interface Threshold { op: Op; value: number; score: number }
@@ -319,7 +319,6 @@ export const hitsOf = (result: PreviewResult | null, i: number): number =>
 /** A rating as `GET /api/ratings[/{id}]` returns it: its versions carry the stored definition (format 2 has `pillars`). */
 export interface RatingVersion { version: number; status: "draft" | "ratified"; definition: Record<string, unknown>; created_by: string | null; ratified_by: string | null }
 export interface RatingSummary { id: string; name: string; version: number; status: "draft" | "ratified"; versions: RatingVersion[] }
-export const isFormat2 = (v: RatingVersion): boolean => "pillars" in v.definition;
 
 let pendingName = "";
 /** The name typed on the list's New rating; the unsaved board starts with it until it is saved. */
