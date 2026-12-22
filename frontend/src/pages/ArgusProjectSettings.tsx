@@ -23,13 +23,14 @@ export function SettingControl({ row, value, profile, disabled, onChange, label 
   if (row.kind === "text") {
     return <input aria-label={label} type="text" placeholder={same} disabled={disabled} value={value === null || value === undefined ? "" : String(value)} onChange={(e) => onChange(e.target.value.trim() || null)} />;
   }
-  return <NumberCell label={label} placeholder={same} row={row} value={value as number | null} disabled={disabled} onChange={onChange} />;
+  return <NumberCell label={label} placeholder={same} row={row} value={value as number | null | undefined} disabled={disabled} onChange={onChange} />;
 }
 
 /** A number typed freely: it is taken once it is inside the range, and the text is put back when the field is left. */
-function NumberCell({ label, placeholder, row, value, disabled, onChange }: { label: string; placeholder: string; row: SettingRow; value: number | null; disabled: boolean; onChange: (v: number | null) => void }) {
-  const [text, setText] = useState(value === null ? "" : String(value));
-  useEffect(() => setText(value === null ? "" : String(value)), [value]);
+function NumberCell({ label, placeholder, row, value, disabled, onChange }: { label: string; placeholder: string; row: SettingRow; value: number | null | undefined; disabled: boolean; onChange: (v: number | null) => void }) {
+  const shown = value == null ? "" : String(value);
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
   return (
     <input aria-label={label} type="number" min={row.min} max={row.max} step={row.step} placeholder={placeholder} disabled={disabled} value={text}
       onChange={(e) => {
@@ -38,7 +39,7 @@ function NumberCell({ label, placeholder, row, value, disabled, onChange }: { la
         if (e.target.value.trim() === "") onChange(null);
         else if (Number.isFinite(n) && n >= row.min! && n <= row.max!) onChange(n);
       }}
-      onBlur={() => setText(value === null ? "" : String(value))} />
+      onBlur={() => setText(shown)} />
   );
 }
 
