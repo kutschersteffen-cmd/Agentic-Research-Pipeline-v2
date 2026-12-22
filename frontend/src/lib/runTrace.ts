@@ -125,7 +125,7 @@ export function actionEntry(c: CallSummary): { title: string; line: string; fail
   return { title: CALL_TITLE[c.stage] ?? c.stage, line: `${passages}${c.model} · ${c.input_tokens} in · ${c.output_tokens} out`, failed: false };
 }
 
-export interface InspectorEvent { at: string; text: string; failed: boolean }
+interface InspectorEvent { at: string; text: string; failed: boolean }
 
 /** The calls of a value plus each attempt's start and end, oldest first. */
 export function inspectorEvents(calls: CallSummary[], attempts: Attempt[]): InspectorEvent[] {

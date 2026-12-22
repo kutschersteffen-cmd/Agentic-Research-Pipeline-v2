@@ -36,6 +36,18 @@ def _group_scores(project_id: str, every: dict[str, dict], raw_matrix: dict) -> 
             for ref, result in evaluate_scorecard(definition, values).items()}
 
 
+def scorecard_group_ids(project_id: str | None) -> set[str] | None:
+    """The group ids of the project's ratified scorecard: what a framework component's points are read from. None when
+    there is no such scorecard (or it is a rating of format 2), so nothing can be checked."""
+    if project_id is None:
+        return None
+    try:
+        _, _, definition = latest_ratified(project_id)
+    except (Conflict, ValidationError):
+        return None
+    return {group.id for group in definition.groups}
+
+
 def _members(framework: dict, field_ids: list[str]) -> dict[str, dict]:
     """issuer_ref -> inputs of the companies the framework has: all of the project's for Climate transition, only those
     with stored inputs for any other framework."""

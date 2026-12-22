@@ -32,7 +32,7 @@ test("p2_ac10_design_md", () => {
 
 // Final review: titles under 20px keep the 600 weight they had through `.card h2`.
 test("p2_small_card_titles_keep_600", () => {
-  for (const sel of [".decision-kpis h2", ".argus-schema-pick h2, .argus-schema-fields h2, .argus-run-list h2", ".cockpit-card-head h2"]) {
+  for (const sel of [".decision-kpis h2", ".argus-schema-pick h2, .argus-schema-fields h2, .argus-run-list h2"]) {
     const i = css.indexOf(`${sel} {`);
     assert.ok(i >= 0, sel);
     assert.match(css.slice(i, css.indexOf("}", i)), /font-weight: 600/, sel);

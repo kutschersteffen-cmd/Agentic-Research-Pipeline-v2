@@ -57,7 +57,7 @@ export function ruleScope(rule: RuleLike, portfolios: PortfolioLike[]): string {
 }
 
 /** A concentration alert: company-scoped and holdings-caused (by construction, see BreachType in the backend). */
-export const isConcentrationAlert = (alert: AlertLike): boolean => !!alert.company_id && alert.breach_type === "holdings_caused";
+const isConcentrationAlert = (alert: AlertLike): boolean => !!alert.company_id && alert.breach_type === "holdings_caused";
 
 export function alertRuleName(alert: AlertLike, rules: RuleLike[]): string {
   if (!alert.rule_id) return "—";
