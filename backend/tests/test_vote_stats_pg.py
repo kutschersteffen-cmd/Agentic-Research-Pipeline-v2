@@ -161,3 +161,42 @@ def test_category_filter_works_on_all_three_routes(client, loaded):
     export = client.get(f"{BASE}/export", params={"source": "vds", "category": "AUDIT-RELATED", "format": "csv"})
     assert export.status_code == 200, export.text
     assert len(export.text.strip().splitlines()) == 2  # header and the one audit-related item
+
+
+def test_then_by_crosses_two_groups(client, loaded):  # the charts: heat map, one line per group, small multiples
+    one = _rows(_stats(client, group_by="year"))
+    two = _stats(client, group_by="year", then_by="region")
+    assert all(r["key2"] for r in two["rows"])
+    assert {r["key"] for r in two["rows"]} == set(one)
+    for year, row in one.items():  # the cells of a year add up to the year (an item has one region)
+        cells = [r for r in two["rows"] if r["key"] == year]
+        assert sum(c["items"] for c in cells) == row["items"]
+        assert sum(c["against_management"] for c in cells) == row["against_management"]
+    assert two["totals"] == _stats(client, group_by="year")["totals"]
+    assert all(r["key2"] is None for r in _stats(client, group_by="year")["rows"])
+
+
+def test_then_by_keeps_the_order_of_the_first_groups(client, loaded):  # largest first stays largest first under a split
+    ranked = [r["key"] for r in _stats(client, group_by="category")["rows"]]
+    assert ranked != sorted(ranked)
+    crossed = [r["key"] for r in _stats(client, group_by="category", then_by="year")["rows"]]
+    assert list(dict.fromkeys(crossed)) == ranked
+
+
+def test_a_split_leaves_nothing_out_the_left_out_groups_are_other(client, loaded):  # review of PR 858
+    one = _rows(_stats(client, group_by="year"))
+    two = _stats(client, group_by="year", then_by="company", then_limit=1)
+    assert {r["key"] for r in two["rows"]} == set(one)  # no year disappears
+    for year, row in one.items():
+        cells = [r for r in two["rows"] if r["key"] == year]
+        assert sum(c["items"] for c in cells) == row["items"]
+        assert sum(c["voted"] for c in cells) == row["voted"]
+        assert sum(c["against_management"] for c in cells) == row["against_management"]
+    assert {r["key2"] for r in two["rows"]} == {"Alpha AG", "Other"}
+    assert [r["key2"] for r in two["rows"] if r["key"] == "2025"] == ["Alpha AG", "Other"]  # Other comes last
+
+
+def test_then_by_keeps_the_top_second_groups(client, loaded):
+    body = _stats(client, group_by="year", then_by="category", then_limit=2)
+    assert len({r["key2"] for r in body["rows"]} - {"Other"}) == 2  # the other categories are one `Other` part
+    assert client.get(f"{BASE}/stats", params={"group_by": "year", "then_by": "year"}).status_code == 422

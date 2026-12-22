@@ -163,6 +163,50 @@ describe("VotingStats", () => {
     await screen.findByText("Vote lines (1)");
     expect(screen.queryByText(/dashboard|widget|fund group|PowerPoint|Word|PDF|split/i)).toBeNull();
   });
+
+  it("asks for every category and year for a heat map, and says when other charts show only the largest groups", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const showAs = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs[1], { target: { value: "heatmap" } });
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "year", limit: 40, then_limit: 12 })));
+    fireEvent.change(showAs[1], { target: { value: "bar" } });
+    fireEvent.change(await screen.findByLabelText("Split by"), { target: { value: "region" } });
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "region", limit: 12, then_limit: 6 })));
+    expect(await screen.findByText("An item with several categories counts in each.")).toBeTruthy();
+  });
+
+  it("offers only measures that add up for a donut, and none for a treemap", async () => {
+    mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const [showAs] = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs, { target: { value: "donut" } });
+    const measure = (await screen.findByLabelText("Measure")) as HTMLSelectElement;
+    expect([...measure.options].map((o) => o.text)).toEqual(["Items", "Voted", "Against management"]);
+    fireEvent.change(showAs, { target: { value: "treemap" } });
+    expect(screen.queryByLabelText("Measure")).toBeNull();
+  });
+
+  it("shows an error, not 'Nothing to show', when the split query fails, and keeps the chart choice when a filter changes", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const [showAs] = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs, { target: { value: "bar" } });
+    const base = stats.getMockImplementation()!;
+    stats.mockImplementation(async (group, f, extra = {}) => {
+      if (extra.then_by) throw new Error("500: boom");
+      return base(group, f, extra);
+    });
+    fireEvent.change(await screen.findByLabelText("Split by"), { target: { value: "region" } });
+    expect((await screen.findByRole("alert")).textContent).toContain("boom");
+    expect(screen.queryByText("Nothing to show.")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "vds" } });
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("year", expect.objectContaining({ source: "vds" }), {}));
+    expect((screen.getAllByLabelText("Show as")[0] as HTMLSelectElement).value).toBe("bar");
+  });
 });
 
 describe("StewardIQList", () => {
@@ -178,5 +222,25 @@ describe("StewardIQList", () => {
     expect(onPick).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Collapse ProxyDesk views" }));
     expect(screen.getByRole("button", { name: "Expand ProxyDesk views" })).toBeTruthy();
+  });
+
+  it("shows tables first and draws a chart of the same rows on request", async () => {
+    mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    const [byYear] = await screen.findAllByLabelText("Show as");
+    fireEvent.change(byYear, { target: { value: "donut" } });
+    expect((await screen.findAllByRole("img"))[0].getAttribute("aria-label")).toContain("Donut");
+    expect(screen.getAllByText("DIRECTOR ELECTIONS").length).toBeGreaterThan(0); // the category table is still there
+  });
+
+  it("asks the stats route for a second grouping when a heat map needs one", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const showAs = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs[1], { target: { value: "heatmap" } }); // the category block
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "year" })));
   });
 });

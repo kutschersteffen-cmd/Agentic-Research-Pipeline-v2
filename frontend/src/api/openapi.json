@@ -46943,6 +46943,17 @@
       "title": "Key",
       "type": "string"
      },
+     "key2": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key2"
+     },
      "meetings": {
       "title": "Meetings",
       "type": "integer"
@@ -84031,6 +84042,44 @@
        "maximum": 500,
        "minimum": 1,
        "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "then_by",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "year",
+          "category",
+          "country",
+          "region",
+          "sector",
+          "company",
+          "source",
+          "proponent"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Then By"
+      }
+     },
+     {
+      "in": "query",
+      "name": "then_limit",
+      "required": false,
+      "schema": {
+       "default": 12,
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Then Limit",
        "type": "integer"
       }
      },

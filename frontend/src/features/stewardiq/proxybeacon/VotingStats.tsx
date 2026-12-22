@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { downloadFile } from "../../../api/client";
 import { dateText } from "./votes";
-import { PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsRow } from "./votingStats";
+import { ADDITIVE, CHARTS, Chart, MEASURES, capOf, type ChartType, type Measure } from "./charts";
+import { PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsExtra, type StatsRow } from "./votingStats";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
@@ -17,10 +18,17 @@ const BENCHMARK_GROUPS: { id: Group; label: string }[] = [
   { id: "company", label: "Company" },
 ];
 const REGIONS = ["Europe (ex-UK)", "United Kingdom", "North America", "Asia-Pacific (Dev.)", "Emerging Markets", "Unknown"];
+const GROUP_LABELS: Record<Group, string> = {
+  year: "Year", category: "Category", country: "Country", region: "Region", sector: "Sector", company: "Company", source: "Source", proponent: "Proponent",
+};
 const n = (v: number) => v.toLocaleString("en-US");
 
-function useStats(group: Group, f: Filters, extra: { sort?: "items" | "against_pct"; limit?: number; name?: string } = {}, enabled = true) {
-  return useQuery({ queryKey: votingStatsKeys.stats(group, f, extra), queryFn: () => votingStatsApi.stats(group, f, extra), enabled });
+/** `keep`: show the last result while a new filter loads, so a block keeps its chart choice. */
+function useStats(group: Group, f: Filters, extra: StatsExtra = {}, enabled = true, keep = false) {
+  return useQuery({
+    queryKey: votingStatsKeys.stats(group, f, extra), queryFn: () => votingStatsApi.stats(group, f, extra), enabled,
+    placeholderData: keep ? keepPreviousData : undefined,
+  });
 }
 
 function Figures({ totals }: { totals: Stats["totals"] }) {
@@ -53,6 +61,66 @@ function StatsTable({ title, rows, onPick }: { title: string; rows: StatsRow[]; 
           {rows.length === 0 && <tr><td colSpan={6} className="muted">Nothing to show.</td></tr>}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** A stats table that can also be drawn as a chart (`Show as`); the table is the default. */
+function StatsBlock({ title, group, filters, rows, sort, limit, onPick }: {
+  title: string; group: Group; filters: Filters; rows: StatsRow[]; sort?: "items" | "against_pct"; limit?: number; onPick?: (key: string) => void;
+}) {
+  const [show, setShow] = useState<"table" | ChartType>("table");
+  const [measure, setMeasure] = useState<Measure>("items");
+  const [split, setSplit] = useState<Group | "">("");
+  const chart = CHARTS.find((c) => c.id === show);
+  const needsSplit = chart !== undefined && "needsSplit" in chart;
+  const chosen = split === group ? "" : split;
+  const splitBy: Group | undefined = chart && "split" in chart ? chosen || (needsSplit ? (group === "year" ? "category" : "year") : undefined) : undefined;
+  const heat = show === "heatmap"; // a heat map draws every group and year, the other charts the largest ones
+  const cap = heat ? 40 : 12;
+  const thenLimit = heat ? 12 : 6;
+  const crossed = useStats(group, filters, { sort, limit: Math.min(limit ?? cap, cap), then_by: splitBy, then_limit: thenLimit }, splitBy !== undefined);
+  const measures = chart && "additive" in chart ? MEASURES.filter((m) => ADDITIVE.includes(m.id)) : MEASURES;
+  const used = measures.some((m) => m.id === measure) ? measure : "items";
+  const drawn = splitBy ? (crossed.data?.rows ?? []) : rows.slice(0, show === "table" ? undefined : capOf(show));
+  const shown = new Set(drawn.map((r) => r.key)).size;
+  const settled = !splitBy || (crossed.data !== undefined && !crossed.isError);
+  const notes = !settled ? [] : [
+    ...(chart && shown < rows.length ? [`Showing the ${shown} largest of ${rows.length} groups.`] : []),
+    ...(splitBy && splitBy !== "year" && new Set(drawn.map((r) => r.key2)).size >= thenLimit ? [`Split by ${GROUP_LABELS[splitBy].toLowerCase()} shows its ${thenLimit} largest groups; the others are added up as Other.`] : []),
+    ...(chart && (group === "category" || splitBy === "category") ? ["An item with several categories counts in each."] : []),
+  ];
+  return (
+    <div>
+      <div className="pb-bar2">
+        <label className="pb-field">Show as
+          <select value={show} onChange={(e) => setShow(e.target.value as "table" | ChartType)}>
+            <option value="table">Table</option>
+            {CHARTS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </label>
+        {chart && !("noMeasure" in chart) && (
+          <label className="pb-field">Measure
+            <select value={used} onChange={(e) => setMeasure(e.target.value as Measure)}>
+              {measures.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </label>
+        )}
+        {chart && "split" in chart && (
+          <label className="pb-field">Split by
+            <select value={chosen || (needsSplit ? splitBy : "")} onChange={(e) => setSplit(e.target.value as Group | "")}>
+              {!needsSplit && <option value="">None</option>}
+              {(Object.keys(GROUP_LABELS) as Group[]).filter((g) => g !== group).map((g) => <option key={g} value={g}>{GROUP_LABELS[g]}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      {splitBy && crossed.isError && <p className="error-text" role="alert">{(crossed.error as Error).message}</p>}
+      {!chart ? <StatsTable title={title} rows={rows} onPick={onPick} />
+        : splitBy && crossed.isLoading ? <p className="muted" role="status">Loading…</p>
+        : splitBy && crossed.isError ? null
+        : <Chart type={chart.id} rows={drawn} measure={used} />}
+      {notes.map((note) => <p key={note} className="muted">{note}</p>)}
     </div>
   );
 }
@@ -173,9 +241,9 @@ export function VotingStats() {
   };
   const group = BENCHMARK_GROUPS.find((g) => g.id === params.get("group"))?.id ?? "region";
   const needsCompany = view === "company" && !picked;
-  const byYear = useStats("year", filters, {}, !needsCompany && view !== "benchmark");
-  const byCategory = useStats("category", { ...filters, category: undefined }, { limit: 100 }, !needsCompany && view !== "benchmark");
-  const bench = useStats(group, filters, { sort: "against_pct" }, view === "benchmark");
+  const byYear = useStats("year", filters, {}, !needsCompany && view !== "benchmark", true);
+  const byCategory = useStats("category", { ...filters, category: undefined }, { limit: 100 }, !needsCompany && view !== "benchmark", true);
+  const bench = useStats(group, filters, { sort: "against_pct" }, view === "benchmark", true);
   const sectors = useStats("sector", {}, {}, view === "benchmark" && group === "company");
 
   const failed = [byYear, byCategory, bench, sectors].find((q) => q.isError);
@@ -239,17 +307,17 @@ export function VotingStats() {
 
       {view === "benchmark" && bench.data && (
         <>
-          <StatsTable title={BENCHMARK_GROUPS.find((g) => g.id === group)!.label} rows={bench.data.rows} />
+          <StatsBlock title={BENCHMARK_GROUPS.find((g) => g.id === group)!.label} group={group} filters={filters} rows={bench.data.rows} sort="against_pct" />
           <p className="muted">Only groups with at least 5 voted items are ranked, highest against % first.</p>
         </>
       )}
       {view === "categories" && byCategory.data && (
-        <StatsTable title="Category" rows={byCategory.data.rows} onPick={(key) => set({ category: key })} />
+        <StatsBlock title="Category" group="category" filters={{ ...filters, category: undefined }} rows={byCategory.data.rows} limit={100} onPick={(key) => set({ category: key })} />
       )}
       {(view === "overview" || view === "company") && !needsCompany && (
         <>
-          {byYear.data && <StatsTable title="Year" rows={byYear.data.rows} />}
-          {byCategory.data && <StatsTable title="Category" rows={byCategory.data.rows} />}
+          {byYear.data && <StatsBlock title="Year" group="year" filters={filters} rows={byYear.data.rows} />}
+          {byCategory.data && <StatsBlock title="Category" group="category" filters={{ ...filters, category: undefined }} rows={byCategory.data.rows} limit={100} />}
         </>
       )}
       {view === "categories" && get("category") && (
