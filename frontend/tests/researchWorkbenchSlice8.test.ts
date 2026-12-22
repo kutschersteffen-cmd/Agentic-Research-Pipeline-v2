@@ -13,17 +13,17 @@ test("#/rfp and #/reporting become modes of #/agent, keeping the id (AC-63)", ()
   assert.equal(redirectHash("#/agent/ask/a1"), null);
 });
 
-test("the mode follows the thread, then ?mode=, then the first one the person has (AC-62, AC-63)", () => {
-  assert.equal(addressMode(null, "", true), "Ask");
-  assert.equal(addressMode(null, "", false), "Plan");
-  assert.equal(addressMode({ kind: "ask", id: "a1" }, "", true), "Ask");
-  assert.equal(addressMode({ kind: "plan", id: "p1" }, "", true), "Plan");
-  assert.equal(addressMode({ kind: "exploration", id: "e1" }, "", true), "Explore");
-  assert.equal(addressMode({ kind: "presentation", id: "r1" }, "", true), "Present");
-  assert.equal(addressMode(null, "?mode=research", true), "Plan");
-  assert.equal(addressMode(null, "?mode=explore", true), "Explore");
-  assert.equal(addressMode(null, "?mode=presentation", false), "Plan"); // a viewer cannot make a deck
-  assert.equal(addressMode(null, "?mode=nonsense", true), "Ask");
+test("the mode follows the thread, then ?mode=, else it answers (AC-62, AC-63)", () => {
+  assert.equal(addressMode(null, ""), "Ask");
+  assert.equal(addressMode({ kind: "chat", id: "t1" }, ""), "Ask");
+  assert.equal(addressMode({ kind: "ask", id: "a1" }, ""), "Ask");
+  assert.equal(addressMode({ kind: "plan", id: "p1" }, ""), "Plan");
+  assert.equal(addressMode({ kind: "exploration", id: "e1" }, ""), "Ask");
+  assert.equal(addressMode({ kind: "presentation", id: "r1" }, ""), "Present");
+  assert.equal(addressMode(null, "?mode=research"), "Plan");
+  assert.equal(addressMode(null, "?mode=explore"), "Ask"); // an old link: ARP writes code itself when a question needs it
+  assert.equal(addressMode(null, "?mode=presentation"), "Present");
+  assert.equal(addressMode(null, "?mode=nonsense"), "Ask");
   assert.equal(modeOfSearch("?mode=rfp"), "rfp");
   assert.equal(modeOfSearch(""), null);
 });
@@ -31,4 +31,5 @@ test("the mode follows the thread, then ?mode=, then the first one the person ha
 test("a thread's list row links to its own address", () => {
   assert.equal(agentHref({ kind: "ask", id: "a 1" }), "#/agent/ask/a%201");
   assert.equal(agentHref({ kind: "plan", id: "p1" }), "#/agent/p1");
+  assert.equal(agentHref({ kind: "chat", id: "t1" }), "#/agent/chat/t1");
 });

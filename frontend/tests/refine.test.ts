@@ -4,7 +4,7 @@ import {
   overflowing, REFINE_COPY, refineChanged, refineControls, refineDoc, refineErrorText, refineHistory, refineProgress, refineResultLines,
   refineRunning, refineTitle, threadRows,
 } from "../src/lib/agent.ts";
-import type { RefineThread, RefineTurn } from "../src/types.ts";
+import type { Exploration, RefineThread, RefineTurn } from "../src/types.ts";
 
 // Refine threads on the Agent screen (docs/superpowers/specs/2026-11-14-refine-chat-design.md, amendment 2026-11-22).
 
@@ -56,9 +56,9 @@ test("a Refine selection names its document as <kind>/<doc_id>; the picker and u
 
 test("Refine threads join the list, sorted by their newest turn", () => {
   const thread: RefineThread = { kind: "deck", doc_id: "R", title: "Deck: Climate review", status: "done", last_turn_at: "2026-11-22T12:00:00Z", turns: 1 };
-  const exp = { id: "e", question: "q", label: "exploratory", created_at: "2026-11-22T11:00:00Z" } as Parameters<typeof threadRows>[2][number];
-  const rows = threadRows([], [], [exp], [thread]);
-  assert.deepEqual(rows.map((r) => [r.kind, r.id, r.title, r.status]), [["refine", "deck/R", "Deck: Climate review", "done"], ["exploration", "e", "q", "exploratory"]]);
+  const exp = { id: "e", question: "q", status: "done", created_at: "2026-11-22T11:00:00Z" } as Exploration;
+  const rows = threadRows({ explorations: [exp], refines: [thread] });
+  assert.deepEqual(rows.map((r) => [r.kind, r.id, r.title, r.status]), [["refine", "deck/R", "Deck: Climate review", "done"], ["exploration", "e", "q", "done"]]);
 });
 
 test("the newest running turn, and the items marked changed", () => {

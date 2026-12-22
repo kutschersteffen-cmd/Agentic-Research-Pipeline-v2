@@ -78,10 +78,14 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     return () => document.removeEventListener("keydown", onKey);
   });
 
-  const send = (question: string) => sendFormatted(formatQuestion(question, outputFormat));
+  async function send(question: string): Promise<boolean> {
+    const q = question.trim();
+    if (!q || asking !== null || !canAsk) return false;
+    return sendFormatted(formatQuestion(q, outputFormat));
+  }
 
   async function sendFormatted(formatted: string): Promise<boolean> {
-    if (!formatted || asking !== null || !canAsk) return false;
+    if (asking !== null || !canAsk) return false;
     const mine = chat.current;
     const job: NonNullable<typeof running.current> = { abort: new AbortController() };
     running.current = job;

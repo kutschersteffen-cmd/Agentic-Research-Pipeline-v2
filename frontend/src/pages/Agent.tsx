@@ -97,6 +97,13 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
 
   const plan = useQuery({ queryKey: queryKeys.agentPlan(planId ?? ""), queryFn: () => api.getPlan(planId!), enabled: planId !== null,
     refetchInterval: (q) => (q.state.data && ACTIVE.has(q.state.data.status) ? POLL_MS : false) });
+  // A step that starts to wait for a person, or a plan that ends, changes what the lists and the Inbox badge count.
+  const progress = plan.data ? `${plan.data.id} ${plan.data.status} ${(plan.data.calls ?? []).map((c) => c.status).join()}` : null;
+  useEffect(() => {
+    if (progress === null) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.agentLists });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
+  }, [progress, queryClient]);
   const exploration = useExploration(explorationId);
   const oldAsks = useQuery({ queryKey: ["agent", "ask", askId], queryFn: () => api.getAskThread(askId!), enabled: askId !== null });
   const refine = useRefine(refineId ? refineDoc(refineId) : null);
