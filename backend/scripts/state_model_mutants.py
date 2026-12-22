@@ -47,6 +47,7 @@ WORKBENCH_TEST, WORKBENCH = "tests/state_models/test_workbench.py", "arp/domains
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
 POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
 TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
+CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
@@ -151,7 +152,9 @@ BUGS: list[dict] = [
     {"id": "W1-1", "file": WORKBENCH, "find": '    if _status(doc, run_store) != "done":', "replace": "    if False:", "test": WORKBENCH_TEST},
     {"id": "W1-2", "file": WORKBENCH, "find": 'if not equals_candidate(p) and p.rev != doc["project_rev"]:', "replace": "if False:", "test": WORKBENCH_TEST},
     {"id": "W1-3", "file": WORKBENCH, "find": 'if not equals_candidate(p) and p.rev != doc["project_rev"]:', "replace": 'if p.rev != doc["project_rev"]:', "test": WORKBENCH_TEST},
-    {"id": "W1-4", "file": WORKBENCH, "find": "patch=ProjectPatch(settings=candidate.settings)", "replace": "patch=ProjectPatch(settings=project.settings.model_dump())", "test": WORKBENCH_TEST},
+    {"id": "K2-1", "file": CALIBRATION, "find": '               and not has_active_job(dsn, KIND, "calibration_id", cid))', "replace": "               and True)", "test": CALIBRATION_TEST},
+    {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
+    {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
 ]
 # fmt: on
 
@@ -171,7 +174,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

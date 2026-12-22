@@ -11,7 +11,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import String, cast, exists, select
 
 from arp.argus.profiles import ProfileOverrides, ProfileStore, RunParams, resolve, run_params, step_overrides
@@ -23,7 +23,7 @@ from arp.db.models import Company
 from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.domains.argus.projects import store
+from arp.domains.argus.projects import calibration, store
 from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSettings, ReviewRules
 from arp.domains.argus.projects.rules import RulesBody, apply_rules, carry_first_audits, changed_fields, check_review_fields
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
@@ -60,7 +60,14 @@ class DryRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     companies: list[str] = Field(min_length=MIN_COMPANIES, max_length=MAX_COMPANIES, description="Registry company ids of the project's universe.")
-    variant: Variant
+    variant: Variant | None = None
+    from_proposal: str | None = Field(default=None, description="A proposal of the project's latest finished calibration, used as the variant.")
+
+    @model_validator(mode="after")
+    def _one_of_variant_and_proposal(self) -> DryRunRequest:
+        if (self.variant is None) == (self.from_proposal is None):
+            raise ValueError("Give either variant or from_proposal.")
+        return self
 
 
 class AdoptRequest(BaseModel):
@@ -174,6 +181,18 @@ def _draft(registry: SchemaRegistry, project: Project, rules: RulesBody, by: str
     return SchemaRef(schema_id=saved.schema_id, version=saved.version)
 
 
+def _proposal_variant(project_id: str, proposal_id: str | None, settings: Settings) -> Variant:
+    """The change of a proposal of the project's latest finished calibration."""
+    try:
+        proposals = calibration.latest(project_id, settings).proposals
+    except NotFound:
+        proposals = []
+    found = next((p for p in proposals if p.proposal_id == proposal_id), None)
+    if found is None:
+        raise Invalid("Unknown proposal.")
+    return Variant.model_validate(found.change)
+
+
 def _start_request(
     project: Project, ref: SchemaRef, overrides: ProfileOverrides, review: ReviewRules, wid: str, variant: str,
     companies: list, profiles: ProfileStore,
@@ -190,18 +209,19 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
     """Saves the candidate's rules as a draft, starts the two trial runs and stores the dry run. `start` starts one run
     and returns its id; the router passes `POST /api/extraction/start`."""
     project = store.get_project(project_id)
+    variant = req.variant or _proposal_variant(project_id, req.from_proposal, settings)
     ids = _check_request(project, req, settings)
     registry = SchemaRegistry(settings.postgres_dsn)
     profiles = ProfileStore(settings.postgres_dsn)
-    candidate_settings = merged_settings(project.settings, req.variant.settings)
-    candidate_review = req.variant.review or project.review
+    candidate_settings = merged_settings(project.settings, variant.settings)
+    candidate_review = variant.review or project.review
     try:
         for overrides in (project.settings, candidate_settings):
             resolve(profiles, profiles.default().name, overrides)  # a settings combination a run would refuse is refused now
     except ValueError as exc:
         raise Invalid(str(exc)) from exc
     check_review_fields(project, candidate_review)
-    ref_b = _draft(registry, project, req.variant.rules, by) if req.variant.rules else project.schema_ref
+    ref_b = _draft(registry, project, variant.rules, by) if variant.rules else project.schema_ref
     companies = company_refs(ids, settings.postgres_dsn, settings.documents_dir)
     wid = new_id("wb")
     plan = {"A": (project.schema_ref, project.settings, project.review), "B": (ref_b, candidate_settings, candidate_review)}

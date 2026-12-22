@@ -295,3 +295,84 @@
 .aprj-save {
   padding-bottom: 8px;
 }
+
+/* Workbench: the dry run's two variants side by side. */
+.aprj-gap {
+  margin: 14px 0 6px;
+}
+
+.aprj-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 8px;
+  color: var(--arp-ink2);
+  font-size: 12px;
+}
+
+.aprj-dry-cell {
+  min-width: 130px;
+}
+
+.aprj-dry-cell small,
+.aprj-dry-cell .mono {
+  display: block;
+}
+
+.aprj-route {
+  overflow-wrap: anywhere;
+  color: var(--arp-ink3);
+  font: 500 10.5px/1.3 var(--font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.aprj-route[data-route="review"] {
+  color: var(--arp-ink);
+}
+
+.ag-pd-main .aprj-dry tbody th[scope="row"] {
+  border-left: 2px solid transparent;
+  white-space: normal;
+}
+
+.ag-pd-main .aprj-dry tr[data-differs="true"] > th[scope="row"] {
+  border-left-color: var(--arp-ink2);
+}
+
+.aprj-dry th small {
+  display: block;
+}
+
+.aprj-dry th .aprj-field-inline {
+  display: none;
+  color: var(--arp-ink3);
+  font-weight: 400;
+}
+
+.aprj-dry .aprj-deviates {
+  margin-top: 2px;
+}
+
+/* On a phone the Candidate column must stay in reach: the field moves under the company, and the settings table
+   drops its Current column (the control's placeholder says it). */
+@media (max-width: 600px) {
+  .aprj-field-col,
+  .aprj-current-col {
+    display: none;
+  }
+
+  .aprj-dry th .aprj-field-inline {
+    display: block;
+  }
+
+  .aprj-dry-cell {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+.aprj-variants th[scope="row"] {
+  min-width: 90px;
+}

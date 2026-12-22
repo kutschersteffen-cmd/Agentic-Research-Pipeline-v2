@@ -77,12 +77,11 @@ function Harness({ search = "", onShow }: { search?: string; onShow?: () => void
 }
 function SourceHarness() {
   const [sel, setSel] = useState<PanelSelection | null>(null);
-  const [queries] = useState(createQueryClient);
   return (
-    <QueryClientProvider client={queries}>
+    <QueryClientProvider client={createQueryClient()}>
       <PanelSelectionContext.Provider value={setSel}>
         <PanelShowContext.Provider value={() => undefined}>
-          <MemoryRouter><InboxAt /></MemoryRouter>
+          <MemoryRouter initialEntries={["/inbox"]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside>{sel?.tabs?.source}</aside>
       </PanelSelectionContext.Provider>

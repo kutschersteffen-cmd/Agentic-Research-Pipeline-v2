@@ -1,12 +1,26 @@
 import { queryOptions } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, RERANKERS, SEARCHES } from "./argusProfiles";
-import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, Project, ProjectPatch, ProjectResults, ProjectSummary, RunManifest } from "../types";
+import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, DataPointSchema, DryRunRequest, FieldRule, Project, ProjectPatch, ProjectResults, ProjectSummary, ReviewRules, RunManifest, S, SchemaRef } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): four teams run the standard Argus process with their own companies, settings and schema.
 
 export const PROJECT_IDS = ["proxy-usa", "esg", "green-bonds", "themes"] as const;
 export const PROJECT_NAMES: Record<string, string> = { "proxy-usa": "Proxy USA", esg: "ESG", "green-bonds": "Green Bonds", themes: "Themes" };
+
+/** One cell of a dry run: what the variant would store and where it would route it. */
+export interface DryCell { value: string | number | boolean | null; route: string | null; failed_checks: string[] }
+export interface DryRow {
+  company_id: string; company: string; field_id: string; field: string; a: DryCell; b: DryCell; differs: boolean;
+  reference: { value: unknown; a_matches: boolean; b_matches: boolean } | null;
+}
+interface DryRunVariant { run_id: string; cost_usd: number; counts: { values: number; review: number; failed: number } | null }
+export interface DryRun { workbench_id: string; status: "running" | "done" | "failed"; variants: { A: DryRunVariant; B: DryRunVariant }; rows: DryRow[] }
+/** What the candidate changes; a null part keeps the project's own. */
+export type DryRunVariantBody = DryRunRequest["variant"];
+
+/** `PUT .../schema/rules`: per field the keys to change; a key left out keeps the field's value. */
+export type RulesChange = Record<string, { check_config?: Record<string, number | boolean | null>; auto_accept_min?: number; rules?: FieldRule[] }>;
 
 const at = (id: string) => ({ params: { path: { project_id: id } } });
 
@@ -15,6 +29,15 @@ export const projectApi = {
   get: (id: string) => typedApi.GET("/api/argus/projects/{project_id}", at(id)).then((r) => unwrap(r) as Project),
   patch: (id: string, body: ProjectPatch) => typedApi.PATCH("/api/argus/projects/{project_id}", { ...at(id), body }).then((r) => unwrap(r) as Project),
   results: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/results", at(id)).then((r) => unwrap(r) as ProjectResults),
+  startDryRun: (id: string, companies: string[], variant: DryRunVariantBody) =>
+    typedApi.POST("/api/argus/projects/{project_id}/workbench", { ...at(id), body: { companies, variant } }).then((r) => unwrap(r) as { workbench_id: string; status: string }),
+  dryRun: (id: string, wid: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/workbench/{workbench_id}", { params: { path: { project_id: id, workbench_id: wid } } }).then((r) => unwrap(r) as unknown as DryRun),
+  adopt: (id: string, wid: string) =>
+    typedApi.POST("/api/argus/projects/{project_id}/workbench/{workbench_id}/adopt", { params: { path: { project_id: id, workbench_id: wid } }, body: { variant: "B" } }).then((r) => unwrap(r) as Project),
+  copySchema: (id: string, from: SchemaRef) => typedApi.POST("/api/argus/projects/{project_id}/schema", { ...at(id), body: { from } }).then((r) => unwrap(r) as Project),
+  saveRules: (id: string, fields: RulesChange) => typedApi.PUT("/api/argus/projects/{project_id}/schema/rules", { ...at(id), body: { fields } as S["RulesBody"] }).then((r) => unwrap(r) as Project),
+  saveReview: (id: string, review: ReviewRules) => typedApi.PUT("/api/argus/projects/{project_id}/review-rules", { ...at(id), body: review }).then((r) => unwrap(r) as Project),
   startFlow: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/flows", at(id)).then((r) => unwrap(r) as ArgusFlow),
 };
 
@@ -22,6 +45,7 @@ export const projectKeys = {
   all: ["argus", "projects"] as const,
   one: (id: string) => ["argus", "projects", id] as const,
   results: (id: string) => ["argus", "projects", id, "results"] as const,
+  dryRun: (id: string, wid: string) => ["argus", "projects", id, "workbench", wid] as const,
 };
 
 export const projectsQuery = queryOptions({ queryKey: projectKeys.all, queryFn: projectApi.list, staleTime: 30_000 });
@@ -30,8 +54,8 @@ export const projectResultsQuery = (id: string) => queryOptions({ queryKey: proj
 
 export const projectHref = (id: string, tab = "") => `#/argus/projects/${id}${tab ? `/${tab}` : ""}`;
 
-/** The tabs of a project's head, in order; slices 4 and 6 add Rules and Workbench. */
-export const PROJECT_TABS: [tab: string, label: string][] = [["", "Overview"], ["results", "Results"], ["settings", "Settings"], ["runs", "Runs"], ["review", "Review"]];
+/** The tabs of a project's head, in order; the workbench is the last. */
+export const PROJECT_TABS: [tab: string, label: string][] = [["", "Overview"], ["results", "Results"], ["settings", "Settings"], ["rules", "Rules"], ["runs", "Runs"], ["review", "Review"], ["workbench", "Workbench"]];
 
 /** A run started from the project; a dry run of its workbench is not one of them. */
 export const isProjectRun = (r: Pick<RunManifest, "params">, id: string): boolean => r.params?.project_id === id && !r.params?.workbench_id;
@@ -78,3 +102,35 @@ export const DOC_KINDS: [Project["document_kinds"][number], string][] = [
   ["10-K", "10-K"], ["DEF-14A", "Proxy statement (DEF 14A)"], ["sustainability_report", "Sustainability report"], ["earnings_transcript", "Earnings transcript"],
   ["investor_presentation", "Investor presentation"], ["product_page", "Product page"], ["research_paper", "Research paper"], ["transition_plan", "Transition plan"], ["other", "Other"],
 ];
+
+// --- Rules: the checks, thresholds and rules of the project's own schema, and its review rules ---
+
+/** The check keys a project's rules page edits; a `nullable` key is cleared with an empty box, `min` is the smallest value taken. */
+export const CHECK_KEYS = [
+  { key: "min_value", label: "Minimum", nullable: true },
+  { key: "max_value", label: "Maximum", nullable: true },
+  { key: "prior_change_max", label: "Prior-year change", nullable: true, min: 0 },
+  { key: "cross_source_tolerance", label: "Cross-source tolerance", nullable: false, min: 0 },
+  { key: "sum_tolerance", label: "Sum tolerance", nullable: false, min: 0 },
+] as const;
+export type CheckKey = (typeof CHECK_KEYS)[number]["key"] | "non_negative";
+
+/** What changed between the stored schema and the page's working copy, as the body of the rules save; empty when nothing did. */
+export function rulesChange(stored: DataPointSchema, draft: DataPointSchema): RulesChange {
+  const out: RulesChange = {};
+  for (const f of draft.fields) {
+    const was = stored.fields.find((x) => x.field_id === f.field_id);
+    if (!was) continue;
+    const change: RulesChange[string] = {};
+    const cc: Record<string, number | boolean | null> = {};
+    for (const key of [...CHECK_KEYS.map((k) => k.key), "non_negative"] as CheckKey[]) {
+      const now = f.check_config?.[key] ?? null;
+      if (now !== (was.check_config?.[key] ?? null)) cc[key] = now;
+    }
+    if (Object.keys(cc).length) change.check_config = cc;
+    if (f.auto_accept_min !== was.auto_accept_min) change.auto_accept_min = f.auto_accept_min;
+    if (JSON.stringify(f.rules ?? []) !== JSON.stringify(was.rules ?? [])) change.rules = f.rules ?? [];
+    if (Object.keys(change).length) out[f.field_id] = change;
+  }
+  return out;
+}
