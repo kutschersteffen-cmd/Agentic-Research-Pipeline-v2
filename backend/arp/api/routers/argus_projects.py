@@ -19,8 +19,8 @@ from arp.db.models import Company
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.projects import results as project_results
-from arp.domains.argus.projects import store
-from arp.domains.argus.projects.model import Project, ProjectPatch
+from arp.domains.argus.projects import rules, store
+from arp.domains.argus.projects.model import Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import SchemaRef
@@ -67,6 +67,22 @@ async def copy_project_schema(
 ) -> Project:
     """Copies a released schema version into the project as its own schema."""
     return await asyncio.to_thread(lambda: copy_schema(store.get_project(project_id), body.from_, principal.user_id))
+
+
+@router.put("/{project_id}/schema/rules")
+async def save_rules(
+    project_id: str, body: rules.RulesBody, principal: Principal = Depends(require_role("analyst")),
+) -> Project:
+    """The next released version of the project's own schema with these rule changes."""
+    return await asyncio.to_thread(rules.save_rules, project_id, principal.user_id, body)
+
+
+@router.put("/{project_id}/review-rules")
+async def save_review_rules(
+    project_id: str, review: ReviewRules, principal: Principal = Depends(require_role("analyst")),
+) -> Project:
+    """Replaces the project's review rules: the sample of auto-accepted values and the always-reviewed fields."""
+    return await asyncio.to_thread(rules.save_review_rules, project_id, principal.user_id, review)
 
 
 @router.get("/{project_id}/results", dependencies=[Depends(current_user)])
