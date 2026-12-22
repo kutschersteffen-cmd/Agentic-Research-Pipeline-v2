@@ -85,8 +85,6 @@ def _require_postgres(ctx: typer.Context) -> None:
         return
     if sys.argv[1:3] == ["showcase", "simulate"]:  # holdings files in, a CSV out
         return
-    if sys.argv[1:3] in (["report", "sheet"], ["report", "flow"]):  # fixture slides or a Mermaid file in, files out
-        return
     try:
         settings = get_settings()
     except ValidationError as exc:  # one plain line per error, not a terminal-wrapped traceback
