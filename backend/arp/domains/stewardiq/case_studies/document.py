@@ -62,6 +62,8 @@ def edit(doc: dict, user: str, *, version: int, texts: dict[str, str | None], fi
             raise ValueError(f"Unknown part: {part}")
         if text is not None and len(text) > LIMITS[part]:
             raise ValueError(f"The {part.replace('_', ' ')} is longer than {LIMITS[part]} characters")
+    if figure and figure["year_from"] == figure["year_to"]:
+        raise ValueError("A figure compares two different years")
     if version != doc["version"]:
         raise VersionConflict
     out = copy.deepcopy(doc)

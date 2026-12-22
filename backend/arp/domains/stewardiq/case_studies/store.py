@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import defaultdict
 from uuid import UUID
 
-from sqlalchemy import bindparam, select, text
+from sqlalchemy import Text, bindparam, select, text
 
 from arp.db import models as m
 from arp.db.company_view import _primary_citations
@@ -29,7 +29,7 @@ SIMULATED_SLUG = "simulated"
 _LEVELS = text(
     "SELECT case_id, objective_id, reportable_influence_level, reporting_gate_status "
     "FROM v_voice_layer_a_external WHERE case_id IN :ids"
-).bindparams(bindparam("ids", expanding=True))
+).bindparams(bindparam("ids", expanding=True, type_=Text))
 
 Target = tuple[EngagementRecord, EngagementIssue]
 
@@ -79,7 +79,9 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         stw = {  # stewardship company id -> registry company id
             company_id: company_uuid
             for company_id, company_uuid in s.execute(
-                select(StwCompanyModel.company_id, StwCompanyModel.company_uuid).where(StwCompanyModel.company_id.in_(company_ids))
+                select(StwCompanyModel.company_id, StwCompanyModel.company_uuid).where(
+                    StwCompanyModel.company_id.in_(company_ids)
+                )
             )
         }
         uuids = {u for u in stw.values() if u}
@@ -92,10 +94,14 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         every = uuids | {u for us in absorbed.values() for u in us}
         companies = {  # registry company id -> (name, sector, restricted)
             row.id: (row.name, row.sector, bool(row.is_restricted))
-            for row in s.execute(select(m.Company.id, m.Company.name, m.Company.sector, m.Company.is_restricted).where(m.Company.id.in_(every)))
+            for row in s.execute(
+                select(m.Company.id, m.Company.name, m.Company.sector, m.Company.is_restricted).where(m.Company.id.in_(every))
+            )
         }
         names, identifiers = defaultdict(set), defaultdict(set)
-        for company_uuid, name in s.execute(select(StwCompanyModel.company_uuid, StwCompanyModel.name).where(StwCompanyModel.company_uuid.in_(every))):
+        for company_uuid, name in s.execute(
+            select(StwCompanyModel.company_uuid, StwCompanyModel.name).where(StwCompanyModel.company_uuid.in_(every))
+        ):
             names[company_uuid].add(name or "")
         for company_uuid, value in s.execute(select(m.CompanyIdentifier.company_id, m.CompanyIdentifier.value).where(
             m.CompanyIdentifier.company_id.in_(every), m.CompanyIdentifier.scheme.in_([str(x) for x in SCHEMES])
@@ -195,7 +201,9 @@ class CaseStudies:
 
     # -- changing --
 
-    def edit(self, company_id: str, issue_id: str, user: str, *, version: int, texts: dict, figure: dict | None, figure_sent: bool) -> dict:
+    def edit(
+        self, company_id: str, issue_id: str, user: str, *, version: int, texts: dict, figure: dict | None, figure_sent: bool
+    ) -> dict:
         target = self._target(company_id, issue_id)
         if figure and not self._inputs(target, document.new_doc()).linked:
             raise ValueError("Not linked to the register: no figure can be chosen")
@@ -207,7 +215,9 @@ class CaseStudies:
         )
         return self.get(company_id, issue_id)
 
-    def release(self, company_id: str, issue_id: str, user_id: str, role: str, *, anonymous: bool, sha256: str, identity_checked: bool) -> dict:
+    def release(
+        self, company_id: str, issue_id: str, user_id: str, role: str, *, anonymous: bool, sha256: str, identity_checked: bool
+    ) -> dict:
         """Raises StaleContent, ApprovalRefused, HasProblems or IdentityUnchecked (see `document.release`)."""
         target = self._target(company_id, issue_id)
         seen = self._stored(issue_id)
@@ -230,4 +240,3 @@ class CaseStudies:
         self._target(company_id, issue_id)
         self.repo.update(issue_id, lambda cur: document.withdraw({**document.new_doc(), **(cur or {})}, anonymous=anonymous))
         return self.get(company_id, issue_id)
-

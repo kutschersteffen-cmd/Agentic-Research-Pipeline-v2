@@ -41,7 +41,7 @@ GENERAL_WORDS = frozenset(
 # fmt: on
 ISIN_RE = re.compile(r"(?<![A-Z0-9])[A-Z]{2}[A-Z0-9]{9}\d(?![A-Z0-9])")
 LEI_RE = re.compile(r"(?<![A-Z0-9])[A-Z0-9]{18}\d{2}(?![A-Z0-9])")
-NUMBER_RE = re.compile(r"(?<!\w)\d+(?:,\d{3})*(?:\.\d+)?(?!\w)")  # not the digits inside an id or a word
+NUMBER_RE = re.compile(r"(?<!\w)\d+(?:,\d{3})*(?:\.\d+)?(?!\d)")  # "45kt" counts, the digits inside an id or "CO2" do not
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 WORD_RE = re.compile(r"[^\W\d_]+")
 CHANGE_UNKNOWN = "n/a"
@@ -123,7 +123,7 @@ def person_hits(text: str, record: EngagementRecord, issue: EngagementIssue) -> 
     """Full names and name words of contacts and colleagues that stand in `text` as whole words. A word of 4 letters
     only counts in the same case, a longer one in any case."""
     hits: list[str] = []
-    for full in [c.name.strip() for c in record.contacts] + colleagues(issue):
+    for full in [n for c in record.contacts if (n := c.name.strip())] + colleagues(issue):
         found = _whole(full).search(text)
         if found:
             hits.append(found.group(0))
@@ -176,10 +176,10 @@ def _record_texts(inp: Inputs, anonymous: bool) -> dict[str, str]:
             result.append(" ".join(s for s in said if s))
     for c in issue.commitments:
         if c.status in (CommitmentStatus.VERIFIED, CommitmentStatus.MISSED):
-            proof = clean(_quote_only(c.evidence or "") if anonymous else c.evidence)
+            proof = clean(_quote_only(c.evidence or "") if anonymous else c.evidence).rstrip(".")
             evidence = f" ({proof})" if proof else ""
-            result.append(f"{c.status.value.capitalize()}: {clean(c.text)}{evidence}.")
-    if closing := clean(_closing_text(issue)):
+            result.append(f"{c.status.value.capitalize()}: {clean(c.text).rstrip('.')}{evidence}.")
+    if issue.status in CLOSED and (closing := clean(_closing_text(issue))):
         result.append(closing)
     if issue.status in CLOSED:
         next_step = "The engagement is closed."
@@ -198,42 +198,39 @@ def _record_texts(inp: Inputs, anonymous: bool) -> dict[str, str]:
     }
 
 
-def _entry(day: str, kind: str, text: str) -> tuple[str, int, str, str]:
-    return (day, _DAY_ORDER[kind], kind, text)
+def _entry(stamp: str, kind: str, text: str) -> tuple[str, int, str, str, str]:
+    """(day, order within the day, full timestamp, kind, text): sorted as it stands."""
+    return (_day(stamp), _DAY_ORDER[kind], stamp, kind, text)
 
 
 def _timeline(inp: Inputs) -> tuple[list[dict], str | None]:
     issue = inp.issue
-    rows = [_entry(_day(issue.opened_at), "opened", "Opened")]
+    rows = [_entry(issue.opened_at, "opened", "Opened")]
     rows += [
-        _entry(_day(t.changed_at), "escalation", f"Escalation: {t.stage.value.replace('_', ' ')}")
-        for t in issue.escalation_history
+        _entry(t.changed_at, "escalation", f"Escalation: {t.stage.value.replace('_', ' ')}") for t in issue.escalation_history
     ]
-    rows += [
-        _entry(_day(t.changed_at), "milestone", f"Milestone: {t.stage.value.replace('_', ' ')}") for t in issue.milestone_history
-    ]
+    rows += [_entry(t.changed_at, "milestone", f"Milestone: {t.stage.value.replace('_', ' ')}") for t in issue.milestone_history]
     for c in issue.correspondence:
         if not c.summary.startswith(OUTCOME) and c.date:
             kind = (c.activity_type or c.type).value.replace("_", " ").capitalize()
-            rows.append(_entry(_day(c.date), "activity", kind))
+            rows.append(_entry(c.date, "activity", kind))
     for c in issue.commitments:
-        rows.append(_entry(_day(c.made_at), "commitment", "Commitment made"))
+        rows.append(_entry(c.made_at, "commitment", "Commitment made"))
         if c.status != CommitmentStatus.OPEN and c.validated_at:
-            rows.append(_entry(_day(c.validated_at), "commitment", f"Commitment {c.status.value}"))
-    rows.sort()
+            rows.append(_entry(c.validated_at, "commitment", f"Commitment {c.status.value}"))
     if issue.status in CLOSED and inp.closed_on:
         rows.append(_entry(inp.closed_on, "closed", issue.status.value.capitalize()))
     rows.sort()
     if issue.status in CLOSED and not inp.closed_on:
-        rows.append(("", _DAY_ORDER["closed"], "closed", "Closed, date not recorded"))
+        rows.append(("", _DAY_ORDER["closed"], "", "closed", "Closed, date not recorded"))
     more = None
     if len(rows) > TIMELINE_MAX:
         middle = list(range(1, len(rows) - 1))
-        ranked = [i for kind in _KEEP_ORDER for i in reversed(middle) if rows[i][2] == kind]
+        ranked = [i for kind in _KEEP_ORDER for i in reversed(middle) if rows[i][3] == kind]
         kept = sorted({0, len(rows) - 1, *ranked[: TIMELINE_MAX - 2]})
         more = f"and {len(rows) - TIMELINE_MAX} further entries"
         rows = [rows[i] for i in kept]
-    return [{"date": day, "text": text} for day, _, _, text in rows], more
+    return [{"date": row[0], "text": row[4]} for row in rows], more
 
 
 def _period(inp: Inputs) -> str:
@@ -262,7 +259,7 @@ def _figure(inp: Inputs, choice: dict | None, anonymous: bool) -> tuple[dict | N
     if problems:
         return None, problems
     (_, a), (_, b) = ends
-    change = CHANGE_UNKNOWN if a.value == 0 else f"{(b.value - a.value) / a.value * 100:.1f} %"
+    change = CHANGE_UNKNOWN if a.value == 0 else f"{round((b.value - a.value) / a.value * 100, 1) + 0.0:.1f} %"
 
     def side(year: int, fact: FactView) -> dict:
         source = ("Data provider" if fact.from_provider else "Company report") if anonymous else fact.source
@@ -341,10 +338,17 @@ def _text_problems(parts: dict[str, str], overridden: set[str], inp: Inputs, fig
 # ---- anonymising ----------------------------------------------------------------------------------------------------
 
 
+# "SpA" also as "S.p.A.", "plc" as "p.l.c.", with a comma before: "HP, Inc."
+LEGAL_FORM_RE = re.compile(r"[\s,]+(?:" + "|".join(r"\.?".join(form) + r"\.?" for form in LEGAL_FORMS) + r")$", re.IGNORECASE)
+
+
 def _without_legal_form(name: str) -> str:
-    forms = "|".join(LEGAL_FORMS)
-    stripped = re.sub(rf"\s+(?:{forms})\.?$", "", name.strip(), flags=re.IGNORECASE)
-    return stripped if stripped != name.strip() and stripped else name.strip()
+    """The name without its legal forms at the end ("Foo Holding AG" -> "Foo Holding"); itself when nothing is left."""
+    name = name.strip()
+    stripped = name
+    while (shorter := LEGAL_FORM_RE.sub("", stripped, count=1)) != stripped and shorter:
+        stripped = shorter
+    return stripped or name
 
 
 def name_variants(names: tuple[str, ...]) -> list[str]:
