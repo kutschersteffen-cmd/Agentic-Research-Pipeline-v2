@@ -9,6 +9,7 @@ import threading
 import time
 
 from arp.platform.llm.base import LLMUsage
+from arp.rfp import store
 from arp.rfp.detect import DetectedQuestions, ReportedQuestion
 from arp.rfp.draft import Cited, DraftOut
 from arp.rfp.locations import Layout
@@ -219,6 +220,49 @@ def test_an_answer_shows_as_soon_as_it_is_ready(env):  # AC-46
         job.join(30)
     p = project(env, pid)
     assert (p["answered_count"], p["open_count"], p["run_status"]) == (3, 0, "done")
+
+
+def test_a_stored_answer_is_not_counted_as_open(env, monkeypatch):  # AC-46
+    """An answer is stored just before its question leaves the run's open ones: a read in between counts it once."""
+    pid, _ = three_unknown(env)
+    seen, finished = [], store.RunNotes.finished
+
+    def read_then_finish(notes, qid):
+        p = project(env, pid)
+        seen.append((p["answered_count"], p["open_count"]))
+        finished(notes, qid)
+
+    monkeypatch.setattr(store.RunNotes, "finished", read_then_finish)
+    env.run_jobs()
+    assert len(seen) == 3 and all(answered + still_open == 3 for answered, still_open in seen), seen
+
+
+def test_an_answer_finished_during_a_read_is_not_lost(env, monkeypatch):  # AC-46
+    """The job stores an answer and closes its question between the two reads of one request, whichever read comes first."""
+    pid, _ = three_unknown(env)
+    seen, finished, reads = [], store.RunNotes.finished, {name: getattr(store, name) for name in ("run_params", "questions_of")}
+
+    def finish_during_a_read(notes, qid):
+        def finish_after(name):
+            def read(*args):
+                out = reads[name](*args)
+                finished(notes, qid)
+                with store.transaction() as s:
+                    s.get(store.m.RfpQuestion, qid).status = store.DRAFTED
+                return out
+            return read
+
+        with store.transaction() as s:  # not stored yet when the request starts
+            s.get(store.m.RfpQuestion, qid).status = store.NO_SOURCE
+        with monkeypatch.context() as patch:
+            for name in reads:
+                patch.setattr(store, name, finish_after(name))
+            p = project(env, pid)
+        seen.append((p["answered_count"], p["open_count"]))
+
+    monkeypatch.setattr(store.RunNotes, "finished", finish_during_a_read)
+    env.run_jobs()
+    assert len(seen) == 3 and all(answered + still_open == 3 for answered, still_open in seen), seen
 
 
 def test_every_draft_failing_ends_the_run_failed(env):  # AC-47
