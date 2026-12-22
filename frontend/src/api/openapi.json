@@ -12426,11 +12426,239 @@
     "title": "CrosswalkResponse",
     "type": "object"
    },
+   "Cube": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/CubeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "funds": {
+      "items": {
+       "$ref": "#/components/schemas/FundName"
+      },
+      "title": "Funds",
+      "type": "array"
+     },
+     "kinds": {
+      "items": {
+       "$ref": "#/components/schemas/CubeKind"
+      },
+      "title": "Kinds",
+      "type": "array"
+     },
+     "meetings": {
+      "items": {
+       "maxItems": 8,
+       "minItems": 8,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        {
+         "items": {
+          "type": "integer"
+         },
+         "type": "array"
+        },
+        {
+         "items": {
+          "type": "integer"
+         },
+         "type": "array"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Meetings",
+      "type": "array"
+     },
+     "stamp": {
+      "title": "Stamp",
+      "type": "string"
+     }
+    },
+    "required": [
+     "stamp",
+     "funds",
+     "companies",
+     "kinds",
+     "meetings"
+    ],
+    "title": "Cube",
+    "type": "object"
+   },
+   "CubeCompany": {
+    "properties": {
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Names",
+      "type": "array"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "names",
+     "isin",
+     "sector"
+    ],
+    "title": "CubeCompany",
+    "type": "object"
+   },
+   "CubeKind": {
+    "properties": {
+     "against": {
+      "title": "Against",
+      "type": "boolean"
+     },
+     "area": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Area"
+     },
+     "category": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Category",
+      "type": "array"
+     },
+     "guidelines": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Guidelines",
+      "type": "array"
+     },
+     "pillar": {
+      "enum": [
+       "E",
+       "S",
+       "G"
+      ],
+      "title": "Pillar",
+      "type": "string"
+     },
+     "proponent": {
+      "title": "Proponent",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "boolean"
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Topic"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "required": [
+     "category",
+     "vote",
+     "proponent",
+     "pillar",
+     "topic",
+     "area",
+     "guidelines",
+     "against",
+     "reason"
+    ],
+    "title": "CubeKind",
+    "type": "object"
+   },
    "Dashboard": {
     "additionalProperties": false,
     "properties": {
      "id": {
       "title": "Id",
+      "type": "string"
+     },
+     "page": {
+      "default": "overview",
+      "enum": [
+       "overview",
+       "proposals",
+       "company",
+       "benchmark"
+      ],
+      "title": "Page",
       "type": "string"
      },
      "title": {
@@ -12459,6 +12687,17 @@
    "DashboardIn": {
     "additionalProperties": false,
     "properties": {
+     "page": {
+      "default": "overview",
+      "enum": [
+       "overview",
+       "proposals",
+       "company",
+       "benchmark"
+      ],
+      "title": "Page",
+      "type": "string"
+     },
      "title": {
       "maxLength": 200,
       "minLength": 1,
@@ -12487,6 +12726,16 @@
       "title": "Id",
       "type": "string"
      },
+     "page": {
+      "enum": [
+       "overview",
+       "proposals",
+       "company",
+       "benchmark"
+      ],
+      "title": "Page",
+      "type": "string"
+     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -12499,6 +12748,7 @@
     "required": [
      "id",
      "title",
+     "page",
      "widgets"
     ],
     "title": "DashboardItem",
@@ -24239,6 +24489,36 @@
      "fund_ids"
     ],
     "title": "FundGroup",
+    "type": "object"
+   },
+   "FundName": {
+    "properties": {
+     "fund_id": {
+      "title": "Fund Id",
+      "type": "string"
+     },
+     "legal_entity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Legal Entity"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fund_id",
+     "name",
+     "legal_entity"
+    ],
+    "title": "FundName",
     "type": "object"
    },
    "FunnelRecord": {
@@ -39380,6 +39660,86 @@
     "title": "ReopenIn",
     "type": "object"
    },
+   "Repeat": {
+    "properties": {
+     "area": {
+      "title": "Area",
+      "type": "string"
+     },
+     "category": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Category",
+      "type": "array"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/RepeatMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     },
+     "pillar": {
+      "enum": [
+       "E",
+       "S",
+       "G"
+      ],
+      "title": "Pillar",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "isin",
+     "item",
+     "category",
+     "pillar",
+     "area",
+     "meetings"
+    ],
+    "title": "Repeat",
+    "type": "object"
+   },
+   "RepeatMeeting": {
+    "properties": {
+     "against": {
+      "title": "Against",
+      "type": "boolean"
+     },
+     "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "against"
+    ],
+    "title": "RepeatMeeting",
+    "type": "object"
+   },
    "RepeatRow": {
     "properties": {
      "added": {
@@ -39425,6 +39785,32 @@
      "waiting"
     ],
     "title": "RepeatRow",
+    "type": "object"
+   },
+   "Repeats": {
+    "properties": {
+     "again": {
+      "title": "Again",
+      "type": "integer"
+     },
+     "back": {
+      "title": "Back",
+      "type": "integer"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Repeat"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "again",
+     "back",
+     "items"
+    ],
+    "title": "Repeats",
     "type": "object"
    },
    "ReportImage": {
@@ -55398,30 +55784,89 @@
       "$ref": "#/components/schemas/WidgetFilters",
       "default": {
        "against_only": false,
+       "area": [],
        "category": [],
        "company": [],
        "country": [],
        "fund": [],
+       "guideline": [],
        "legal_entity": [],
+       "meeting_type": [],
+       "month": [],
+       "pillar": [],
        "proponent": [],
        "region": [],
        "sector": [],
        "source": [],
+       "topic": [],
+       "vote": [],
        "year": []
       }
      },
      "group_by": {
-      "enum": [
-       "year",
-       "category",
-       "country",
-       "region",
-       "sector",
-       "company",
-       "source",
-       "proponent"
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "category",
+         "country",
+         "region",
+         "sector",
+         "company",
+         "source",
+         "proponent",
+         "month",
+         "vote",
+         "meeting_type",
+         "fund",
+         "legal_entity",
+         "pillar",
+         "topic",
+         "area",
+         "guideline"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
       ],
-      "title": "Group By",
+      "title": "Group By"
+     },
+     "hide": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Hide",
+      "type": "array"
+     },
+     "kind": {
+      "default": "chart",
+      "enum": [
+       "chart",
+       "key_figures",
+       "proposals",
+       "against_by_year",
+       "by_category",
+       "by_year",
+       "by_pillar",
+       "timeline",
+       "peers",
+       "master_data",
+       "funds",
+       "agenda",
+       "how_to_read",
+       "gap",
+       "over_the_years",
+       "new_topics",
+       "vote_lines",
+       "repeats",
+       "breaches"
+      ],
+      "title": "Kind",
       "type": "string"
      },
      "measure": {
@@ -55431,10 +55876,50 @@
        "voted",
        "against_management",
        "against_pct",
-       "meetings"
+       "meetings",
+       "fund_votes",
+       "for_pct",
+       "share_pct",
+       "with_reason"
       ],
       "title": "Measure",
       "type": "string"
+     },
+     "more": {
+      "default": [],
+      "items": {
+       "enum": [
+        "items",
+        "voted",
+        "against_management",
+        "against_pct",
+        "meetings",
+        "fund_votes",
+        "for_pct",
+        "share_pct",
+        "with_reason"
+       ],
+       "type": "string"
+      },
+      "maxItems": 3,
+      "title": "More",
+      "type": "array"
+     },
+     "size": {
+      "default": 3,
+      "enum": [
+       2,
+       3,
+       4,
+       6
+      ],
+      "title": "Size",
+      "type": "integer"
+     },
+     "table": {
+      "default": false,
+      "title": "Table",
+      "type": "boolean"
      },
      "then_by": {
       "anyOf": [
@@ -55447,7 +55932,16 @@
          "sector",
          "company",
          "source",
-         "proponent"
+         "proponent",
+         "month",
+         "vote",
+         "meeting_type",
+         "fund",
+         "legal_entity",
+         "pillar",
+         "topic",
+         "area",
+         "guideline"
         ],
         "type": "string"
        },
@@ -55465,20 +55959,29 @@
      }
     },
     "required": [
-     "title",
-     "group_by"
+     "title"
     ],
     "title": "Widget",
     "type": "object"
    },
    "WidgetFilters": {
     "additionalProperties": false,
-    "description": "The filter parameters of `GET /votes/stats`.",
+    "description": "The filter parameters of `GET /votes/stats`; without a source the layout counts our own votes, `all` is every source.",
     "properties": {
      "against_only": {
       "default": false,
       "title": "Against Only",
       "type": "boolean"
+     },
+     "area": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Area",
+      "type": "array"
      },
      "category": {
       "default": [],
@@ -55520,6 +56023,16 @@
       "title": "Fund",
       "type": "array"
      },
+     "guideline": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Guideline",
+      "type": "array"
+     },
      "legal_entity": {
       "default": [],
       "items": {
@@ -55528,6 +56041,35 @@
       },
       "maxItems": 50,
       "title": "Legal Entity",
+      "type": "array"
+     },
+     "meeting_type": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Meeting Type",
+      "type": "array"
+     },
+     "month": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 12,
+      "title": "Month",
+      "type": "array"
+     },
+     "pillar": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Pillar",
       "type": "array"
      },
      "proponent": {
@@ -55580,6 +56122,26 @@
       },
       "maxItems": 50,
       "title": "Source",
+      "type": "array"
+     },
+     "topic": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Topic",
+      "type": "array"
+     },
+     "vote": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Vote",
       "type": "array"
      },
      "year": {
@@ -83841,6 +84403,28 @@
     ]
    }
   },
+  "/api/stewardship/voting/votes/cube": {
+   "get": {
+    "description": "All votes folded to meetings and kinds of items; the browser asks again with `If-None-Match` and gets 304 when nothing changed.",
+    "operationId": "get_cube_api_stewardship_voting_votes_cube_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Cube"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Cube",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/votes/dashboards": {
    "get": {
     "operationId": "list_dashboards_api_stewardship_voting_votes_dashboards_get",
@@ -84454,6 +85038,28 @@
      }
     },
     "summary": "Get Guidelines",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/repeats": {
+   "get": {
+    "description": "Items of our own votes that we voted against at two or more meetings of a company.",
+    "operationId": "get_repeats_api_stewardship_voting_votes_repeats_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Repeats"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Repeats",
     "tags": [
      "stewardship"
     ]

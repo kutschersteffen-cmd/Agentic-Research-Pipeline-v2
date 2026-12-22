@@ -569,6 +569,10 @@
     "flat": true,
     "max_sql": 3
   },
+  "GET /api/stewardship/voting/votes/cube": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/votes/dashboards": {
     "flat": true,
     "max_sql": 1
@@ -592,6 +596,10 @@
   "GET /api/stewardship/voting/votes/guidelines": {
     "flat": true,
     "max_sql": 0
+  },
+  "GET /api/stewardship/voting/votes/repeats": {
+    "flat": true,
+    "max_sql": 1
   },
   "GET /api/stewardship/voting/votes/report": {
     "class": "export",
