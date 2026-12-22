@@ -290,6 +290,7 @@ describe("The flow's Setup tab: profile and rows", () => {
     setup(flow(), [{ name: "Standard", default: true, settings: { ...base, parser: "hybrid" } }]);
     await screen.findByLabelText("Settings profile");
     expect([...(screen.getByLabelText("PDF reader") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text"]);
-    expect([...(screen.getByLabelText("Search") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["", "words", "words_and_meaning"]);
+    // the default is named by its own value once the app's settings are read, and is not listed a second time
+    await waitFor(() => expect([...(screen.getByLabelText("Search") as HTMLSelectElement).options].map((o) => [o.value, o.text])).toEqual([["", "Words and meaning (default)"], ["words", "Words"]]));
   });
 });
