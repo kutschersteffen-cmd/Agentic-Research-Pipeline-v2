@@ -30,8 +30,9 @@ class _TierFilteredStore:
         self._store = store
         self._sources = {src for src, tier in DATAPOINT_TIER.items() if tier in allowed_tiers}
 
-    def load_observations(self, company_id: str, field_id: str):
-        return [o for o in self._store.load_observations(company_id, field_id) if o.source in self._sources]
+    def load_field_observations(self, company_ids, field_id: str):
+        history = self._store.load_field_observations(company_ids, field_id)
+        return {cid: [o for o in observations if o.source in self._sources] for cid, observations in history.items()}
 
     def __getattr__(self, name):
         return getattr(self._store, name)
@@ -145,11 +146,15 @@ class PortfolioHoldingsSource:
         def of(part: list[HoldingRow]) -> dict:
             keys = dict.fromkeys((h.portfolio_id, h.security_id, h.as_of_date) for h in part)
             total = {"financed_emissions_tco2e": 0.0, "covered_market_value_eur": 0.0, "uncovered_holding_count": 0}
+            covered = simulated = 0
             for snap in sorted({k[2] for k in keys}):
                 real = [h for k in keys if k[2] == snap for h in stored[k]]
                 figures = compute_financed_emissions(filtered, real, securities, as_of=snap, issuers=issuers[snap])
                 for k in total:
                     total[k] += figures[k]
-            return total
+                evic, scope1, scope2, invented = issuers[snap]
+                companies = {securities[h.security_id].company_id for h in real} & evic.keys() & scope1.keys() & scope2.keys()
+                covered, simulated = covered + len(companies), simulated + len(companies & invented)
+            return {**total, "covered_company_count": covered, "simulated_company_count": simulated}
 
         return of

@@ -688,6 +688,22 @@ def test_pcaf_resolves_issuer_data_per_snapshot(pg, client, engine):
     assert body["provenance"]["missing_count"] == 0
 
 
+def test_pcaf_follows_the_trust_floor_and_says_what_is_simulated(pg, client, engine):
+    _company(pg, "comp_a", "A")
+    _company(pg, "comp_b", "B")
+    _portfolio(engine, "p3", [("SEC_A", "comp_a", 50.0), ("SEC_B", "comp_b", 50.0)])
+    for company, source in (("comp_a", "internal_api"), ("comp_b", "simulated")):
+        for field, value in (("climate_evic_eur_m", 0.0001), ("climate_scope1_tco2e", 100.0), ("climate_scope2_tco2e", 0.0)):
+            _datapoint(engine, company, field, value, source)
+    ask = {"portfolio_ids": ["p3"], "metric_id": "financed_emissions_pcaf", "group_by": "company_id"}
+    default = _post(client, "aggregate-holdings", ask).json()
+    assert default["value"] == 50.0 and default["provenance"]["missing_count"] == 1
+    assert sorted(str(g["value"]) for g in default["groups"]) == ["50.0", "None"]
+    opted = _post(client, "aggregate-holdings", {**ask, "trust_floor": "include_simulated"}).json()
+    assert opted["value"] == 100.0 and opted["provenance"]["simulated_count"] == 1
+    assert opted["provenance"]["simulated_note"].startswith("Simulated: 1 of the 2 values")
+
+
 def test_explicit_empty_portfolio_list_is_not_every_portfolio(pg, client, p1):
     body = _post(client, "aggregate-holdings", {"portfolio_ids": [], "metric_id": "market_value_eur"}).json()
     assert body["value"] == 0.0
