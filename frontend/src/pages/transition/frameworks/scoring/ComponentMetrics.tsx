@@ -6,6 +6,7 @@ import { MetricDetail } from "../../../../components/rating/MetricDetail";
 import type { Edit } from "../../../../components/rating/shared";
 import { SCALES, newDraft, type Draft, type Metric, type MissingPolicy, type RatingField } from "../../../../lib/ratingBoard";
 import { workbench } from "../../../../lib/transitionWorkbench";
+import { shownFieldId } from "../../../company/companyQuery";
 
 const MISSING: [MissingPolicy, string][] = [["reweight", "Skip and reweight"], ["score_0", "Counts as 0"], ["exclude", "No score for the component"]];
 
@@ -56,15 +57,15 @@ export function ComponentMetrics({ name, metrics, used, fields, onChange }: {
         {metrics.map((m, i) => (
           <li key={m.field_id}>
             <div className="fw-metric-row">
-              <b>{byId.get(m.field_id)?.name ?? m.field_id}</b>
+              <b>{byId.get(m.field_id)?.name ?? shownFieldId(m.field_id)}</b>
               <label className="field-label">Weight
-                <input type="number" min={0} aria-label={`${m.field_id} weight`} value={m.weight} onChange={(e) => patch(i, (x) => ({ ...x, weight: Math.max(0, Number(e.target.value) || 0) }))} />
+                <input type="number" min={0} aria-label={`${shownFieldId(m.field_id)} weight`} value={m.weight} onChange={(e) => patch(i, (x) => ({ ...x, weight: Math.max(0, Number(e.target.value) || 0) }))} />
               </label>
-              <select aria-label={`${m.field_id} when missing`} value={m.missing_policy} onChange={(e) => patch(i, (x) => ({ ...x, missing_policy: e.target.value as MissingPolicy }))}>
+              <select aria-label={`${shownFieldId(m.field_id)} when missing`} value={m.missing_policy} onChange={(e) => patch(i, (x) => ({ ...x, missing_policy: e.target.value as MissingPolicy }))}>
                 {MISSING.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
               <button type="button" className="secondary" aria-expanded={open === m.field_id} onClick={() => setOpen(open === m.field_id ? null : m.field_id)}>Rule</button>
-              <button type="button" className="secondary" aria-label={`Remove ${m.field_id}`} onClick={() => onChange(metrics.filter((_, j) => j !== i))}>Remove</button>
+              <button type="button" className="secondary" aria-label={`Remove ${shownFieldId(m.field_id)}`} onClick={() => onChange(metrics.filter((_, j) => j !== i))}>Remove</button>
             </div>
             {open === m.field_id && (
               <BoardProvider edit>

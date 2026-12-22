@@ -97,7 +97,7 @@ const TABS = [
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan assessment" },
   { id: "inbox", label: "Inbox" },
-  { id: "agent", label: "Agent" },
+  { id: "agent", label: "Agent ARP" },
   { id: "reports", label: "Standard reports" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagements", label: "Engagements" },
@@ -119,7 +119,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: t.id === "taxonomy" ? "#/taxonomy/library" : `#/${t.id}` })), // `#/taxonomy` itself is New theme
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
-  { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
+  { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
 ];
 

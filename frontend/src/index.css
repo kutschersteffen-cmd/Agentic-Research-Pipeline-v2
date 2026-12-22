@@ -1733,7 +1733,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .passage-row .chip { background: none; } /* a hint, not a status: outline only */
 .plan-script { overflow-x: auto; max-width: 100%; }
 
-/* Notes & reports, the Agent page (spec research-workbench, slice 8): the stream and its composer; the threads are the list pane, the stage is the context panel's Thread tab. */
+/* Agent ARP, the Agent page (spec research-workbench, slice 8): the stream and its composer; the threads are the list pane, the stage is the context panel's Thread tab. */
 .page.agent-page { max-width: none; }
 .agent-shell { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 /* Chat layout, on screens tall enough for it (a short one, such as a phone in landscape, keeps the page scroll): the

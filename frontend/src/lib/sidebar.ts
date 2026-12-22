@@ -70,11 +70,11 @@ export const PORTFOLIO_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Notes & reports: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
+/** Agent ARP: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
 export const NOTES_GROUPS: SidebarGroup[] = [
   {
-    title: "Notes & reports",
-    links: [["#/agent", "Notes & reports"]],
+    title: "Agent ARP",
+    links: [["#/agent", "Agent ARP"]],
   },
 ];
 

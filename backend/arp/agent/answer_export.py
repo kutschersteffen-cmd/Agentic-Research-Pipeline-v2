@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from arp.compliance.disclosure_guard import DisclosureScanResult, extract_turn_texts, scan_texts
+from arp.db.strata_dataset import shown_ids
 
 MAX_FIGURES = 8
 MAX_TABLES = 5
@@ -43,7 +44,8 @@ def checked_scan(payload: dict[str, Any], *, allow_blocked: bool = False) -> Dis
 
 
 def xml_safe(text: str) -> str:
-    return _CONTROL_RE.sub("", text)
+    """Text a Word or PowerPoint file can hold, with its field ids as a user reads them."""
+    return shown_ids(_CONTROL_RE.sub("", text))
 
 
 def pretty(key: str) -> str:

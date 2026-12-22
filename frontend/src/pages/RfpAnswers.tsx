@@ -30,7 +30,7 @@ interface Props {
   onSelection: (selection: PanelSelection | null) => void;
 }
 
-/** RFP answers, a mode of Notes & reports (`#/agent?mode=rfp`): the questions of one RFP as a table with a status chip each. A
+/** RFP answers, a mode of Agent ARP (`#/agent?mode=rfp`): the questions of one RFP as a table with a status chip each. A
  * question opens in the panel's `Answer` tab; the `Library` tab holds the RFPs, the answer library and the reference documents. */
 export function RfpAnswers({ projectId, onOpen, onSelection }: Props) {
   const publish = onSelection;

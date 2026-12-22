@@ -46,7 +46,7 @@ test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS);
   assert.deepEqual(RD_LAB_GROUPS[0].links.map(([, l]) => l), ["Themes & Radar", "Match & Universe", "Value Chain & Drivers"]);
   assert.deepEqual(PORTFOLIO_GROUPS[0].links.map(([, l]) => l), ["All portfolios", "Alerts & Rules"]);
-  assert.deepEqual(NOTES_GROUPS[0].links.map(([, l]) => l), ["Notes & reports"]);
+  assert.deepEqual(NOTES_GROUPS[0].links.map(([, l]) => l), ["Agent ARP"]);
 });
 test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDEBAR_ORDER].sort(), WORKSPACES.map((w) => w.id).sort()));
 

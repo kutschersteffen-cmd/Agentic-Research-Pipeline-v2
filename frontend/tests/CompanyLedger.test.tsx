@@ -22,7 +22,7 @@ const LIST = { total: 3, rows: [row("c-lin", "Linde plc", "LIN", 34000), row("c-
 
 const FACT = (id: number, field: string, fy: number, value: number, extra = {}) => ({
   fact_id: id, field_id: field, label: field, fy, period_end: `${fy}-12-31`, value, unit: "USD million", basis: "", source_kind: "provider",
-  source_label: "STRATA SEC XBRL", status: "auto_accepted", marks: [], ...extra,
+  source_label: "SEC XBRL filings", status: "auto_accepted", marks: [], ...extra,
 });
 const HEAD = {
   id: "c-lin", name: "Linde plc", ticker: "LIN", sector: "Materials", country: "Ireland", identifiers: [{ scheme: "ISIN", value: "IE000S9YS762", valid_from: "2026-12-05", valid_to: null }, { scheme: "USER", value: "LIN-OWN", valid_from: "2026-12-05", valid_to: null }, { scheme: "UNIVERSE", value: "LIN-UNIV", valid_from: "2026-12-05", valid_to: null }], parent: null, latest_filing: FILING,
@@ -31,7 +31,7 @@ const HEAD = {
 const CONTENT: Record<string, unknown> = {
   profile: { risks: [{ title: "Energy costs", theme: "Operational" }], risk_count: 12, concentration: { top_segment: { name: "Americas", share_pct: 45 } } },
   activities: {
-    classifications: [{ scheme: "NACE2.1", code: "20.11", share_pct: null, basis: "mapped", source: "strata", marks: ["mapped"] }, { scheme: "GICS", code: "151010", share_pct: 60, basis: "reported", source: "strata", marks: [] }],
+    classifications: [{ scheme: "NACE2.1", code: "20.11", share_pct: null, basis: "mapped", source: "Company filings", marks: ["mapped"] }, { scheme: "GICS", code: "151010", share_pct: 60, basis: "reported", source: "Company filings", marks: [] }],
     themes: [{ run_id: "theme_1", created_at: "2026-12-01T10:00:00Z" }],
     exposures: [
       { taxonomy_id: "tax_e", taxonomy_version: 1, node_id: "n_a1", node_name: "Stack manufacturing", activity_id: "a1", verdict: "include", exposure_estimate: "significant", share: 0.34, share_low: null, share_high: null, basis: "reported", role: null, run_id: "theme_9", evidence_count: 2 },
@@ -57,7 +57,7 @@ const CONTENT: Record<string, unknown> = {
   finances: { years: [2025], series: { operating_income: [FACT(4, "operating_income", 2025, 9000)], net_debt: [null] } },
   segments: { fy: 2025, axes: [{ axis: "segment", items: [{ name: "Americas", value: 15210, share_pct: 45 }, { name: "EMEA", value: 8550, share_pct: null }] }] },
   relations: {
-    out: [{ kind: "supplier_of", company: { id: "c-air", name: "Air Liquide" }, share_pct: 10, source: "strata", quote: "We supply Air.", grounded: true, effective_date: "2025-01-01" }],
+    out: [{ kind: "supplier_of", company: { id: "c-air", name: "Air Liquide" }, share_pct: 10, source: "Company filings", quote: "We supply Air.", grounded: true, effective_date: "2025-01-01" }],
     in: [{ kind: "parent_of", company: { id: "c-grp", name: "Linde Group" }, share_pct: null, source: "gleif", quote: null, grounded: false, effective_date: "2025-01-01" }],
   },
   transition: { rows: [FACT(5, "tp_capex", 2025, 12, { label: "Green capex share", marks: ["pending_review"], status: "pending_review" })] },
@@ -66,7 +66,7 @@ const CONTENT: Record<string, unknown> = {
   sources: {
     documents: [{ doc_id: "d1", doc_type: "10-K", title: "Linde 10-K", published_at: "2026-02-20" }],
     runs: [{ run_id: "run1", run_type: "extraction", status: "done", created_at: "2026-12-01T10:00:00Z" }],
-    provider_loads: [{ source_label: "STRATA SEC XBRL", as_of: "2026-12-05" }],
+    provider_loads: [{ source_label: "SEC XBRL filings", as_of: "2026-12-05" }],
   },
 };
 const EMPTY: Record<string, unknown> = {
@@ -84,7 +84,7 @@ const TRAIL = {
   basis: "", company_id: "c-lin", fact_id: 2, field_id: "prov:strata_sec_xbrl:revenue", period_end: "2025-12-31",
   versions: [{
     fact_id: 2, citations: [{ title: "Linde 10-K", page: 4, role: "primary", grounded: true, quote: "Sales 34,000", source_filename: null, source_url: "https://sec.example/lin", company_id: "c-lin", doc_type: "10-K" }],
-    decisions: [], load: { source_name: "STRATA SEC XBRL", fetched_at: "2026-12-05T08:00:00Z" }, status: "auto_accepted", superseded_by: null,
+    decisions: [], load: { source_name: "SEC XBRL filings", fetched_at: "2026-12-05T08:00:00Z" }, status: "auto_accepted", superseded_by: null,
     observation: { source_kind: "provider", value: 34000, unit: "USD million", run_id: null, confidence: null, route: null }, valid_from: "2026-12-05T08:00:00Z", valid_to: null, value: 34000,
   }],
 };
@@ -172,13 +172,13 @@ describe("company ledger", () => {
     expect(screen.getByRole("link", { name: "Linde Group" }).getAttribute("href")).toBe("#/companies/c-grp");
   });
 
-  it("AC-109: clicking the revenue figure opens the fact trail naming STRATA SEC XBRL", async () => {
+  it("AC-109: clicking the revenue figure opens the fact trail naming SEC XBRL filings", async () => {
     renderAt("/companies/c-lin");
     await screen.findByRole("heading", { name: "Linde plc" });
     fireEvent.click(screen.getByRole("button", { name: "34.0 USD bn" }));
     const panel = await screen.findByRole("complementary");
-    expect(await within(panel).findByText(/STRATA SEC XBRL/)).toBeTruthy();
-    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe(TRAIL.field_id);
+    expect(await within(panel).findByText(/SEC XBRL filings/)).toBeTruthy();
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("prov:sec_xbrl:revenue");
     fireEvent.click(within(panel).getByRole("button", { name: "Linde 10-K, p. 4" }));
     fireEvent.click(within(panel).getByRole("button", { name: "Close source" }));
     expect(screen.queryByRole("complementary")).toBeNull();

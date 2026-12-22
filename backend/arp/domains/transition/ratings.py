@@ -19,6 +19,7 @@ from arp.core.csv_safe import csv_text
 from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
+from arp.db.strata_dataset import shown_ids
 from arp.domains.transition.argus_values import COUNTED, argus_companies, citations, refs_of
 from arp.domains.transition.ratings_engine import Definition2, evaluate, metrics_of, sorted_bands
 from arp.domains.transition.scorecards import (
@@ -113,7 +114,7 @@ def field_types() -> dict[str, str]:
 def _check_rule(number: int, rule: Any, fields_by_id: dict[str, dict], letters: list[str]) -> None:
     entry = fields_by_id.get(rule.field_id)
     if entry is None:
-        raise Invalid(f"rule {number}: unknown field {rule.field_id}")
+        raise Invalid(f"rule {number}: unknown field {shown_ids(rule.field_id)}")
     kind = entry["data_type"]
     if kind in ("boolean", "enum") and rule.op != "=":
         raise Invalid(f'rule {number}: only "=" works for a yes/no or list field')
@@ -140,7 +141,7 @@ def _checked2(raw: dict, *, for_save: bool) -> Definition2:
     seen: set[str] = set()
     for metric in metrics_of(definition):
         if metric.field_id in seen:
-            raise Invalid(f"field {metric.field_id} is used more than once")
+            raise Invalid(f"field {shown_ids(metric.field_id)} is used more than once")
         seen.add(metric.field_id)
     if for_save:
         _check_sums(definition)
@@ -149,7 +150,7 @@ def _checked2(raw: dict, *, for_save: bool) -> Definition2:
         fields_by_id = {f["field_id"]: f for f in fields()}  # one query for the rank and the rule checks
         for field_id in ranked:
             if fields_by_id.get(field_id, {}).get("data_type") in ("boolean", "enum"):
-                raise Invalid(f"field {field_id}: rank needs a number field")
+                raise Invalid(f"field {shown_ids(field_id)}: rank needs a number field")
         letters = [b.letter for b in sorted_bands(definition.rating_scale)]
         for number, rule in enumerate(definition.rules, 1):
             _check_rule(number, rule, fields_by_id, letters)
@@ -310,7 +311,7 @@ def what_if(rating_id: str, version: int, body: dict) -> dict:
         raise NotFound(f"no company {ref} in rating {rating_id}")
     known = {m.field_id for m in metrics_of(definition)} | {r.field_id for r in definition.rules}
     if unknown := next((f for f in values if f not in known), None):
-        raise Invalid(f"field {unknown} is not a metric or rule field of this rating")
+        raise Invalid(f"field {shown_ids(unknown)} is not a metric or rule field of this rating")
     company = covered[ref]
     covered[ref] = {**company, "indicators": {**company["indicators"], **values},
                     "argus": {k: v for k, v in company["argus"].items() if k not in values}}
@@ -441,7 +442,7 @@ def results_csv(rating_id: str, version: int) -> str:
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["company", "issuer_ref", "score", "letter", "calc_letter", "coverage_pct",
                      "provisional", "rating_version", "rating_status",
-                     *(c for sid in ids for c in (sid, f"{sid}_points"))])
+                     *(c for sid in ids for c in (shown_ids(sid), f"{shown_ids(sid)}_points"))])
     for row in result["companies"]:
         head = [row["company"], row["issuer_ref"], row["score"], row["letter"], row["calc_letter"],
                 row["coverage_pct"], row["provisional"], result["version"], result["status"]]

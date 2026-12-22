@@ -120,6 +120,10 @@ def test_a_reopened_facts_table_keeps_the_metric_the_company_and_the_value_in_th
     assert {"period_end", "field_id", "company", "value", "unit"} <= set(first_six)
 
 
+def test_a_provider_field_id_is_shown_without_the_dropped_word():
+    assert format_value("field_id", "prov:strata_jrc:revenue") == "prov:jrc:revenue"
+
+
 def test_a_list_of_scalars_is_joined_and_a_dict_is_still_dotted():  # S2-06
     assert format_value("categories", ["A", "B"]) == "A, B" and format_value("categories", []) == "—"
     assert format_value("x", [{"a": 1}]) == "…"

@@ -27,7 +27,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
           <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
             Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
           </button>
-          <a className="ask-full" href="#/agent" title="Open full-screen Agent workspace">Full</a>
+          <a className="ask-full" href="#/agent" title="Open Agent ARP full screen">Full</a>
         </div>
       </div>
       {view === "chat" ? <ThisChat chat={chat} /> : <Chats chat={chat} threads={threads.data} failed={threads.isError} />}

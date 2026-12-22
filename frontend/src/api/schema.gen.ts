@@ -1900,7 +1900,7 @@ export interface paths {
         };
         /**
          * Get Company List
-         * @description Companies by revenue (STRATA provider facts), largest first, with the figures the Company Ledger list shows.
+         * @description Companies by revenue (provider facts), largest first, with the figures the Company Ledger list shows.
          */
         get: operations["get_company_list_api_company_list_get"];
         put?: never;

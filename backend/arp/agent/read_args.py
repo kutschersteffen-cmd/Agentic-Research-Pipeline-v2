@@ -13,6 +13,7 @@ from arp.config import Settings
 from arp.core.auth import Principal
 from arp.db.postgres_models import PortfolioModel
 from arp.db.session import transaction
+from arp.db.strata_dataset import shown_ids, stored_args
 from arp.platform.agent.catalog import catalog
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import MetricDef, merge_catalog, search_catalog
@@ -86,7 +87,7 @@ def _metric_id(value: str, metrics: list[MetricDef]) -> str:
     if len(found) > 1 and len(builtin) == 1:
         return builtin[0].field_id
     if found:
-        raise ReadArgError(f'Several metrics are called "{value}": {", ".join(m.field_id for m in found)}')
+        raise ReadArgError(f'Several metrics are called "{value}": {", ".join(shown_ids(m.field_id) for m in found)}')
     return value
 
 
@@ -96,7 +97,7 @@ def similar_metrics_suffix(error: str) -> str:
         return ""
     value = error[len(UNKNOWN_METRIC):]
     found = search_metrics(SearchMetricsRequest(query=value.replace("_", " "), limit=SIMILAR_LIMIT)).metrics
-    return ". Metrics with a similar name: " + ", ".join(f"{m.field_id} ({m.name})" for m in found) if found else ""
+    return ". Metrics with a similar name: " + ", ".join(f"{shown_ids(m.field_id)} ({m.name})" for m in found) if found else ""
 
 
 def _entity_id(value: str, kind: str, label: str) -> str:
@@ -144,7 +145,7 @@ def resolve_read_args(capability_id: str, args: dict[str, Any], _principal: Prin
     raises `ReadArgError` when a name matches nothing or several. A value that is already an id is kept."""
     cap = next((c for c in catalog() if c.id == capability_id), None)
     fields = cap.input_model.model_fields if cap else {}
-    out = dict(args)
+    out = stored_args(args)
     if "company_ids" in fields:
         _each(out, "company_ids", _company_id)
     for key in _PORTFOLIO_ID_ARGS:

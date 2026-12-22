@@ -96,7 +96,7 @@ export type Selection = { kind: "plan" | "ask" | "exploration" | "refine" | "pre
 export const sameThread = (a: Selection, b: Selection): boolean =>
   a === null || b === null ? a === null && b === null : a.kind === b.kind && a.id === b.id;
 
-/** The composer's modes as the Notes & reports segment names them (spec research-workbench, slice 8). */
+/** The composer's modes as the Agent ARP segment names them (spec research-workbench, slice 8). */
 export const MODE_LABEL: Record<Mode, string> = { Ask: "Ask", Plan: "Research", Explore: "Explore", Present: "Presentation" };
 
 /** `?mode=` of `#/agent`: the composer's four modes, and the RFP answers page. */
