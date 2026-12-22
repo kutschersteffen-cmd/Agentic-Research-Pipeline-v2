@@ -71,8 +71,8 @@ def _plain(result: Any) -> Any:
 
 
 def shown(result: Any) -> str:
-    """What the model sees of a read: no `provenance`, every top-level list cut to its first items, the JSON cut to a
-    size with a final `(cut)` line, then the provenance warnings."""
+    """What the model sees of a read: no `provenance`, every top-level list cut to its first items (a line in front
+    says so), the JSON cut to a size with a final `(cut)` line, then the provenance warnings."""
     body = result
     if isinstance(result, dict):
         body = {k: (v[:SHOWN_ITEMS] if isinstance(v, list) else v) for k, v in result.items() if k != "provenance"}
@@ -80,6 +80,9 @@ def shown(result: Any) -> str:
     raw = text.encode()
     if len(raw) > SHOWN_BYTES:
         text = raw[:SHOWN_BYTES].decode(errors="ignore") + "\n(cut)"
+    if isinstance(result, dict):
+        text = "".join(f"Only the first {SHOWN_ITEMS} of {len(v)} {k} are shown.\n" for k, v in result.items()
+                       if isinstance(v, list) and len(v) > SHOWN_ITEMS) + text
     provenance = result.get("provenance") if isinstance(result, dict) else None
     warnings = provenance.get("warnings") if isinstance(provenance, dict) else None
     return text + (f"\nWarnings: {json.dumps(warnings, default=str, ensure_ascii=False)}" if warnings else "")

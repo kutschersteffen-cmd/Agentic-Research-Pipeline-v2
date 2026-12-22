@@ -111,7 +111,8 @@ def _scope(n: int) -> list[str]:
 
 
 BUILTIN_METRICS: tuple[MetricDef, ...] = (
-    _b("market_value_eur", "Market value", "portfolio", "EUR", P.SUM, description="holdings.market_value_eur"),
+    _b("market_value_eur", "Market value", "portfolio", "EUR", P.SUM, description="holdings.market_value_eur",
+       synonyms=["holding value", "holding market value", "position value"]),
     _b("portfolio_weight_pct", "Portfolio weight", "portfolio", "%", P.SUM,
        description="A holding's market value as a share of the picked portfolios' total", synonyms=["weight", "weight_pct"]),
     _b("holding_count", "Holding count", "portfolio", None, P.COUNT),

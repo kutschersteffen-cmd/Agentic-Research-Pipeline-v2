@@ -241,6 +241,7 @@ def test_the_models_view_of_a_read_is_cut(client, llm, reads):  # AC-43
     ask(client)
     prompt = llm.calls[1][1]
     assert prompt.count('"n":') == loop.SHOWN_ITEMS and '"provenance"' not in prompt and "Partial data." in prompt
+    assert "Only the first 30 of 100 rows are shown." in prompt
     shown = loop.shown({"rows": [{"text": "x" * 1000}] * 40})
     assert shown.split("\nWarnings:")[0].endswith("\n(cut)") and len(shown.encode()) < loop.SHOWN_BYTES + 100
 

@@ -64,6 +64,7 @@ def test_a_metric_nothing_matches_stays_as_given(metrics):  # AC-4
 def test_a_single_metric_name_takes_the_builtin_and_refuses_a_tie(metrics):  # AC-26, AC-27
     assert resolve_read_args("aggregate_holdings", {"metric_id": "Scope 1 emissions"}, WHO)["metric_id"] == "scope1_emissions"
     assert resolve_read_args("aggregate_holdings", {"metric_id": "waci"}, WHO)["metric_id"] == "waci"
+    assert resolve_read_args("aggregate_holdings", {"metric_id": "holding_value"}, WHO)["metric_id"] == "market_value_eur"
     with pytest.raises(ReadArgError) as tie:
         resolve_read_args("aggregate_holdings", {"metric_id": "capex"}, WHO)
     assert str(tie.value) == 'Several metrics are called "capex": a_capex, b_capex'
