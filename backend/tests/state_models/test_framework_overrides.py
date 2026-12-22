@@ -21,7 +21,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/domains/transition/framework_assessments.py",)
-SYNC = "90d92cfc"
+SYNC = "bceca743"
 
 PEOPLE = ("analyst1", "analyst2", "approver1", "approver2")
 REFS = ("X", "Y")
