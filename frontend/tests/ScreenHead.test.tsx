@@ -34,7 +34,7 @@ describe("Barriers keeps its head while loading and on error", () => {
   it("matrix page: loading", () => {
     pending();
     renderMatrixPage();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Barriers");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
     expect(screen.getByRole("status").textContent).toBe("Loading…");
   });
 
@@ -42,20 +42,21 @@ describe("Barriers keeps its head while loading and on error", () => {
     failing();
     renderMatrixPage();
     await screen.findByRole("alert");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Barriers");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
   });
 
   it("cell page: loading", () => {
     pending();
     render(<TransitionBarrierAssessment params={["cell", "PWR-T1", "European Union"]} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("PWR-T1 — European Union");
-    expect(screen.getByRole("link", { name: "Barriers" }).getAttribute("href")).toBe("#/transitionBarrier");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
+    expect(screen.getByRole("link", { name: "Transition Barriers" }).getAttribute("href")).toBe("#/transitionBarrier");
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toContain("PWR-T1 — European Union");
   });
 
   it("cell page: error", async () => {
     failing();
     render(<TransitionBarrierAssessment params={["cell", "PWR-T1", "European Union"]} />);
     await screen.findByRole("alert");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("PWR-T1 — European Union");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
   });
 });
