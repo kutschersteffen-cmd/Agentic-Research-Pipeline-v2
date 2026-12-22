@@ -6,9 +6,9 @@
   overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .argus-flow .setup-chain a { padding-bottom: 2px; }
 
-.stp { display: grid; grid-template-columns: minmax(0, 1fr); container: stp / inline-size; }
+.stp { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); container: stp / inline-size; }
 .stp-main { display: grid; gap: 14px; min-width: 0; }
-.stp-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; align-items: start; min-width: 0; padding-bottom: 20px; }
+.stp-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; align-items: start; min-width: 0; padding-bottom: 6px; }
 .stp-rail > * { grid-column: 1 / -1; }
 .stp-rail-head { display: flex; align-items: baseline; gap: 8px; }
 .stp-rail-head h2 { margin: 0; color: var(--arp-ink); font-size: 15px; font-weight: 500; }
@@ -43,15 +43,16 @@
 .stp-rail .argus-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 16px; border-top: 1px solid var(--arp-line); }
 .stp-rail .argus-ask-head { margin: 0; color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
 .stp-rail .argus-ask-head .muted { font: inherit; }
-.stp-rail .argus-ask > p { margin: 0; color: var(--arp-ink2); font-size: 13px; }
-.stp-rail .argus-ask .row-actions { margin: 0; }
+/* A list with many unmatched companies names them all, one button each: two lines and two rows, so the table stays in view. */
+.stp-rail .argus-ask > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 0; color: var(--arp-ink2); font-size: 13px; }
+.stp-rail .argus-ask .row-actions { max-height: 92px; margin: 0; overflow-y: auto; }
 .stp-rail .argus-ask .row-actions button.secondary { margin: 0; padding: 7px 12px; border: 1px solid var(--arp-amber); border-radius: 6px; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; }
 .stp-rail .argus-ask .row-actions button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 /* The sources share the band's columns: a saved study, a list, a saved universe; then one company on a row of its own. */
 .stp-rail .argus-add { display: contents; }
 .stp-rail .argus-add > * { margin: 0; }
 .stp-rail > .argus-study-loader, .stp-rail .argus-add > .field-label { grid-row: 2; }
-.stp-rail .argus-add .help-text { grid-row: 3; grid-column: 1 / -1; max-width: none; color: var(--arp-ink3); font: 12px var(--font-mono); }
+.stp-rail .argus-add .help-text { grid-row: 3; grid-column: 1 / -1; max-width: none; color: var(--arp-ink3); font: 13px var(--font-sans); }
 .stp-rail .argus-add input[type="file"] { width: 100%; }
 .stp-rail .argus-one { grid-column: 1 / -1; padding: 8px 0 12px; }
 .stp-rail .argus-one fieldset { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin: 0; padding: 0; border: 0; }
@@ -92,7 +93,7 @@
 .stp-docs .argus-cov-head .mono { font-size: 12px; }
 .stp-docs .argus-cov-ok { color: var(--arp-green); }
 .stp-docs .argus-cov-miss { color: var(--arp-amber); }
-.stp-docs .argus-drop-zone { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px dashed var(--arp-ghostEdge); border-radius: 4px; font-size: 12px; }
+.stp-docs .argus-drop-zone { position: relative; /* holds its hidden file input, which else widens a phone's page */ display: inline-flex; align-items: center; padding: 2px 8px; border: 1px dashed var(--arp-ghostEdge); border-radius: 4px; font-size: 12px; }
 .stp-docs [data-drop-active="true"] { background: var(--arp-sel); }
 .stp-docs .argus-drop-zone[data-drop-active="true"] { border-color: var(--arp-run); color: var(--arp-ink); }
 
@@ -106,7 +107,6 @@
   @media (min-width: 721px) {
     .argus-flow .stp .data-table :is(th:nth-child(4), th:nth-child(5), td[data-label="Sector"], td[data-label="Country"]) { display: none; }
     .argus-flow .stp .data-table th { white-space: normal; }
-    .argus-flow .stp .data-table td[data-label="Company"] { min-width: 7rem; }
     .stp-where { display: block; color: var(--arp-ink2); font-size: 13px; }
     .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { margin: 0; white-space: normal; }
     .argus-flow .stp .data-table td[data-label="Extracted before"] { min-width: 0; }
@@ -119,6 +119,7 @@
   .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { overflow-wrap: anywhere; }
 }
 @container stp (max-width: 460px) {
+  .stp-main { order: -1; } /* a phone shows the companies first: the fields alone fill its screen */
   .stp-rail { grid-template-columns: minmax(0, 1fr); }
   .stp-rail .argus-add > :is(.field-label, .help-text) { grid-row: auto; }
   .stp-rail .argus-one .field-label { flex-basis: 40%; }
