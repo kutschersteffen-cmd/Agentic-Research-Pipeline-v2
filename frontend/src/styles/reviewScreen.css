@@ -78,6 +78,7 @@
 .ctx-unit .rv-checks { padding: 12px; }
 .ctx-foot .rv-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ctx-foot .rv-actions button { padding: 0 4px; }
+.ctx-foot .rv-note { margin-bottom: 10px; }
 .ctx-foot .rv-note textarea { min-height: 34px; }
 @container ctx-unit (max-width: 285px) { .rv-step-page, .rv-zoom-now { display: none; } }
 .ctx-foot .rv-override { flex-wrap: nowrap; }
