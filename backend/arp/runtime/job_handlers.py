@@ -264,7 +264,7 @@ async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
             raise
         await rfp_store.detect_and_fill(
             project_id, data, PurePath(filename).suffix.lower(), llm, verifier, settings,
-            include_live_stewardship=live,
+            include_live_stewardship=live, run_store=run_store, run_id=run_id,
         )
     else:
         try:

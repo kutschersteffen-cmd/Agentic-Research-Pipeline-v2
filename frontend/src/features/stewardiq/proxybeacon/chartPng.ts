@@ -6,7 +6,7 @@ import type { StatsRow } from "./votingStats";
 
 /** The light values of the tokens the charts read (DESIGN.md, Schneeweiß), so an export looks the same whatever theme the screen has. */
 const LIGHT = "--arp-ink:#071426;--arp-ink2:#455B6E;--arp-ink3:#526577;--arp-line:#E6E8EB;--font-mono:ui-monospace,Menlo,Consolas,monospace";
-const WIDTH = 760;
+const WIDTH = 760; // the picture is at least this wide; a drawing that needs more (a heat map of 12 years) gets its own width
 
 function chartCss(): string {
   const rules: string[] = [];
@@ -37,15 +37,17 @@ export async function chartPng(type: ChartType, rows: StatsRow[], measure: Measu
   const root = createRoot(host);
   try {
     flushSync(() => root.render(createElement(Chart, { type, rows, measure })));
+    const width = Math.max(WIDTH, ...Array.from(host.querySelectorAll("svg"), (s) => Math.ceil(Number(s.getAttribute("viewBox")?.split(" ")[2]) || 0)));
+    host.style.width = `${width}px`;
     const height = Math.ceil(host.scrollHeight);
     const body = new XMLSerializer().serializeToString(host.firstElementChild as Element);
     const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}"><foreignObject width="100%" height="100%">` +
-      `<div xmlns="http://www.w3.org/1999/xhtml" style="${LIGHT};background:#fff;color:#071426;font-family:Inter,system-ui,sans-serif;width:${WIDTH}px">` +
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" style="${LIGHT};background:#fff;color:#071426;font-family:Inter,system-ui,sans-serif;width:${width}px">` +
       `<style>${chartCss().replace(/</g, "&lt;")}</style>${body}</div></foreignObject></svg>`;
     const image = await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
     const canvas = document.createElement("canvas");
-    canvas.width = WIDTH * 2;
+    canvas.width = width * 2;
     canvas.height = height * 2;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;

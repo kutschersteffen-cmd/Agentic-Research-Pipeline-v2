@@ -134,10 +134,15 @@ function buildQuery(params: Record<string, string | string[] | undefined | null>
   return qs ? `?${qs}` : "";
 }
 
-async function errorFor(res: Response): Promise<Error> {
+/** A report the release check refused (409): the figures that do not match the data. */
+export type ReportMiss = { where: string; text: string; expected: string; reason: string };
+
+async function errorFor(res: Response): Promise<Error & { misses?: ReportMiss[] }> {
   let detail = res.statusText;
+  let misses: ReportMiss[] | undefined;
   try {
     const body = await res.json();
+    if (Array.isArray(body.misses)) misses = body.misses;
     detail = Array.isArray(body.detail)
       ? formatValidationErrors(body.detail)
       : typeof body.detail === "string"
@@ -146,7 +151,7 @@ async function errorFor(res: Response): Promise<Error> {
   } catch {
     /* ignore parse failure */
   }
-  return new Error(`${res.status}: ${plainDetail(detail)}`);
+  return Object.assign(new Error(`${res.status}: ${plainDetail(detail)}`), { misses });
 }
 
 /** fetch with the bearer token; a 401 drops the token, any non-2xx throws. */

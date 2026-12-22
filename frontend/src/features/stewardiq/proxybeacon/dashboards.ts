@@ -26,8 +26,8 @@ export function widgetRows(w: Widget) {
   const query = {
     group_by: w.group_by,
     then_by: w.then_by ?? undefined,
-    then_limit: 6,
-    limit: w.chart === "table" ? 50 : 12,
+    then_limit: w.chart === "heatmap" ? 12 : 6,
+    limit: w.chart === "table" ? 50 : w.chart === "heatmap" ? 40 : 12, // as on the Overview screen: a heat map draws every category and year
     year: filters.year?.length ? filters.year : undefined,
     company: filters.company?.length ? filters.company : undefined,
     category: filters.category?.length ? filters.category : undefined,
@@ -79,5 +79,7 @@ function widgetFilters(f: Filters): WidgetFilters {
   };
 }
 
-/** A table widget of one group with the filters of a screen. */
-export const tableWidget = (group: Group, f: Filters): Widget => ({ title: `Items by ${GROUP_LABELS[group].toLowerCase()}`, group_by: group, measure: "items", chart: "table", filters: widgetFilters(f) });
+/** A widget of one group with the filters of a screen: a table, or the chart the screen shows by default. */
+export const tableWidget = (group: Group, f: Filters, chart: Widget["chart"] = "table"): Widget => ({
+  title: `Items by ${GROUP_LABELS[group].toLowerCase()}`, group_by: group, measure: "items", chart, ...(chart === "heatmap" ? { then_by: "year" as const } : {}), filters: widgetFilters(f),
+});

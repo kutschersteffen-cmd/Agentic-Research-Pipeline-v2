@@ -171,7 +171,7 @@ describe("VotingStats", () => {
     expect(screen.queryByText(/split.?vote/i)).toBeNull();
   });
 
-  it("copies the tables and filters of a view into a new dashboard and shows it on the Dashboards tab", async () => {
+  it("copies the charts on screen and the filters of a view into a new dashboard and shows it on the Dashboards tab", async () => {
     mockApi();
     const stored: Dashboard[] = [];
     const put = vi.spyOn(dashboardsApi, "put").mockImplementation(async (d) => { stored.push(d); return d; });
@@ -181,10 +181,13 @@ describe("VotingStats", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save as dashboard" }));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     const saved = put.mock.calls[0][0];
-    expect(saved.widgets.map((w) => [w.group_by, w.chart, w.filters.source])).toEqual([["year", "table", ["vds"]], ["category", "table", ["vds"]]]);
+    expect(saved.widgets.map((w) => [w.group_by, w.chart, w.filters.source])).toEqual([["year", "bar", ["vds"]], ["category", "heatmap", ["vds"]]]);
     expect(await screen.findByRole("button", { name: "+ Add widget" })).toBeTruthy();
   });
 });
+
+/** The block (controls and chart or table) a `Show as` select belongs to; Overview has one per grouping. */
+const blockOf = (showAs: HTMLElement) => within(showAs.closest(".pb-bar2")!.parentElement as HTMLElement);
 
 describe("Dashboards tab", () => {
   const widget = (title: string, group_by: Widget["group_by"] = "year"): Widget => ({ title, group_by, measure: "items", chart: "table", filters: { year: [], company: [], category: [], country: [], region: [], sector: [], source: [], proponent: [], fund: [], legal_entity: [], against_only: false, q: null } });
@@ -238,10 +241,10 @@ describe("Dashboards tab", () => {
     renderAt("/proxybeacon/analytics");
     await screen.findByLabelText("Figures");
     const showAs = await screen.findAllByLabelText("Show as");
-    fireEvent.change(showAs[1], { target: { value: "heatmap" } });
+    expect((showAs[1] as HTMLSelectElement).value).toBe("heatmap"); // the category block starts as a heat map
     await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "year", limit: 40, then_limit: 12 })));
     fireEvent.change(showAs[1], { target: { value: "bar" } });
-    fireEvent.change(await screen.findByLabelText("Split by"), { target: { value: "region" } });
+    fireEvent.change(await blockOf(showAs[1]).findByLabelText("Split by"), { target: { value: "region" } });
     await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "region", limit: 12, then_limit: 6 })));
     expect(await screen.findByText("An item with several categories counts in each.")).toBeTruthy();
   });
@@ -251,11 +254,12 @@ describe("Dashboards tab", () => {
     renderAt("/proxybeacon/analytics");
     await screen.findByLabelText("Figures");
     const [showAs] = await screen.findAllByLabelText("Show as");
+    const block = blockOf(showAs);
     fireEvent.change(showAs, { target: { value: "donut" } });
-    const measure = (await screen.findByLabelText("Measure")) as HTMLSelectElement;
+    const measure = (await block.findByLabelText("Measure")) as HTMLSelectElement;
     expect([...measure.options].map((o) => o.text)).toEqual(["Items", "Voted", "Against management"]);
     fireEvent.change(showAs, { target: { value: "treemap" } });
-    expect(screen.queryByLabelText("Measure")).toBeNull();
+    expect(block.queryByLabelText("Measure")).toBeNull();
   });
 
   it("shows an error, not 'Nothing to show', when the split query fails, and keeps the chart choice when a filter changes", async () => {
@@ -269,7 +273,7 @@ describe("Dashboards tab", () => {
       if (extra.then_by) throw new Error("500: boom");
       return base(group, f, extra);
     });
-    fireEvent.change(await screen.findByLabelText("Split by"), { target: { value: "region" } });
+    fireEvent.change(await blockOf(showAs).findByLabelText("Split by"), { target: { value: "region" } });
     expect((await screen.findByRole("alert")).textContent).toContain("boom");
     expect(screen.queryByText("Nothing to show.")).toBeNull();
     fireEvent.change(screen.getByLabelText("Source"), { target: { value: "vds" } });
@@ -293,15 +297,19 @@ describe("StewardIQList", () => {
     expect(screen.getByRole("button", { name: "Expand ProxyDesk views" })).toBeTruthy();
   });
 
-  it("shows tables first and draws a chart of the same rows on request", async () => {
+  it("opens Overview with the year as bars and the category by year as a heat map, and shows the tables on request", async () => {
     mockApi();
     renderAt("/proxybeacon/analytics");
     await screen.findByLabelText("Figures");
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
-    const [byYear] = await screen.findAllByLabelText("Show as");
+    const [byYear, byCategory] = await screen.findAllByLabelText("Show as");
+    expect((byYear as HTMLSelectElement).value).toBe("bar");
+    expect((byCategory as HTMLSelectElement).value).toBe("heatmap");
+    const labels = (await screen.findAllByRole("img")).map((i) => i.getAttribute("aria-label"));
+    expect(labels).toEqual(expect.arrayContaining([expect.stringContaining("Bar chart"), expect.stringContaining("Heat map")]));
+    fireEvent.change(byYear, { target: { value: "table" } });
+    expect(blockOf(byYear).getByRole("table")).toBeTruthy();
     fireEvent.change(byYear, { target: { value: "donut" } });
-    expect((await screen.findAllByRole("img"))[0].getAttribute("aria-label")).toContain("Donut");
-    expect(screen.getAllByText("DIRECTOR ELECTIONS").length).toBeGreaterThan(0); // the category table is still there
+    expect((await screen.findAllByRole("img")).some((i) => i.getAttribute("aria-label")?.includes("Donut"))).toBe(true);
   });
 
   it("asks the stats route for a second grouping when a heat map needs one", async () => {

@@ -168,8 +168,8 @@ recommendation when there is one, else `voting.classify`'s.
 whose proponent is `shareholder` or `security holder`, else false. `contested_election` and `engagement_escalating`
 always have a value. The starter constraint `board.contested` answers `refer` then.
 
-**Validation** (`voting_rules.check(content)`, pure; `PolicyStore.save` refuses content with an error, 422 with the
-first message). Errors: a `rule_id` twice; unknown `issue_id`, `level`, `kind`, role, fact key, operator, result or
+**Validation** (`voting_rules.check(content)`, pure; `PolicyStore.save` refuses content with an error, 422 with up to
+20 messages, joined by "; "). Errors: a `rule_id` twice; unknown `issue_id`, `level`, `kind`, role, fact key, operator, result or
 parameter; an operator that does not fit the fact's type; a `result` on an exception or none on another rule; nesting
 deeper than 3; `overrides` on a rule that is not an exception, or naming an unknown rule, a constraint or another
 exception; `valid_from` after `valid_to`. Warnings (do not block saving): `uncovered: <issue_id>` for a required

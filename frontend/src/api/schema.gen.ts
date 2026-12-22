@@ -6144,6 +6144,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_reports_standard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/standard/{report}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Report */
+        post: operations["post_report_api_reports_standard__report__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/templates": {
         parameters: {
             query?: never;
@@ -6782,6 +6816,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rfp/projects/{project_id}/approve-unchanged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Unchanged
+         * @description Approves the shown questions that are unchanged copies of an approved answer; the others are skipped. One
+         *     transaction, each question locked and checked again, so an answer that arrived later is never approved unseen.
+         */
+        post: operations["approve_unchanged_api_rfp_projects__project_id__approve_unchanged_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rfp/projects/{project_id}/autofill": {
         parameters: {
             query?: never;
@@ -6793,8 +6848,8 @@ export interface paths {
         put?: never;
         /**
          * Autofill Project
-         * @description Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet
-         *     (its detection failed) finds them first.
+         * @description Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not
+         *     all found (its detection failed) finds them first.
          */
         post: operations["autofill_project_api_rfp_projects__project_id__autofill_post"];
         delete?: never;
@@ -9444,6 +9499,66 @@ export interface paths {
         };
         /** Get Rule Check */
         get: operations["get_rule_check_api_stewardship_voting_rule_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/rules/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Rules Check
+         * @description Errors and warnings of the rules in a version's content, and its tests run: 200 even with errors (no tests then).
+         */
+        post: operations["post_rules_check_api_stewardship_voting_rules_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/rules/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rules Facts
+         * @description The fact catalogue a rule may read, without the extraction prompts.
+         */
+        get: operations["get_rules_facts_api_stewardship_voting_rules_facts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/rules/starter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rules Starter
+         * @description The active positions with the bundled starter rules and their tests.
+         */
+        get: operations["get_rules_starter_api_stewardship_voting_rules_starter_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18307,6 +18422,27 @@ export interface components {
             /** Value Text */
             value_text: string | null;
         };
+        /** FactEntry */
+        FactEntry: {
+            /** Key */
+            key: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "company" | "director";
+            /** Period Field */
+            period_field: string | null;
+            /** Sources */
+            sources: string[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "number" | "bool" | "text";
+            /** Unit */
+            unit: string | null;
+        };
         /** FactIn */
         FactIn: {
             /** Director Name */
@@ -24722,6 +24858,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ReportInfo */
+        ReportInfo: {
+            /** Formats */
+            formats: string[];
+            /** Id */
+            id: string;
+            /** Scope */
+            scope: components["schemas"]["ScopeField"][];
+            /** Title */
+            title: string;
+        };
         /**
          * ReportPlan
          * @description The Content Planner's full structured output -- deliberately the
@@ -24802,6 +24949,16 @@ export interface components {
              */
             speaker_notes: string;
             table?: components["schemas"]["TableSpec"] | null;
+        };
+        /** Request */
+        Request: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pptx" | "docx" | "pdf" | "xlsx";
+            /** @default {} */
+            scope: components["schemas"]["Scope"];
         };
         /** RequiresRule */
         RequiresRule: {
@@ -25129,6 +25286,24 @@ export interface components {
             /** Confirmed Flags */
             confirmed_flags?: string[];
         };
+        /** RfpApproveUnchangedIn */
+        RfpApproveUnchangedIn: {
+            /**
+             * Confirm Figures
+             * @default false
+             */
+            confirm_figures: boolean;
+            /** Question Ids */
+            question_ids: number[];
+        };
+        /** RfpApproveUnchangedOut */
+        RfpApproveUnchangedOut: {
+            /** Approved */
+            approved: number;
+            project: components["schemas"]["RfpProjectOut"];
+            /** Skipped */
+            skipped: number;
+        };
         /** RfpAssigneeIn */
         RfpAssigneeIn: {
             /** User Id */
@@ -25303,6 +25478,8 @@ export interface components {
             sources: components["schemas"]["RfpSourceOut"][];
             /** Status */
             status: string;
+            /** Unchanged */
+            unchanged: boolean;
         };
         /** RfpSegment */
         RfpSegment: {
@@ -25572,12 +25749,51 @@ export interface components {
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
         };
+        /** RuleTestResult */
+        RuleTestResult: {
+            /** Expect */
+            expect: string;
+            /** Got */
+            got: string;
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
+            /** Rule Id */
+            rule_id: string;
+        };
         /** RulesBody */
         RulesBody: {
             /** Fields */
             fields: {
                 [key: string]: components["schemas"]["FieldChange"];
             };
+        };
+        /** RulesCheck */
+        RulesCheck: {
+            /** Errors */
+            errors: string[];
+            /** Tests */
+            tests: components["schemas"]["RuleTestResult"][];
+            /** Untested */
+            untested: components["schemas"]["Untested"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** RulesContent */
+        RulesContent: {
+            /** Positions */
+            positions: {
+                [key: string]: unknown;
+            }[];
+            /** Rules */
+            rules: {
+                [key: string]: unknown;
+            }[];
+            /** Tests */
+            tests: {
+                [key: string]: unknown;
+            }[];
         };
         /** RunCompanyProgress */
         RunCompanyProgress: {
@@ -26056,6 +26272,28 @@ export interface components {
             schema_id: string;
             /** Version */
             version: number;
+        };
+        /** Scope */
+        Scope: {
+            /** Addon */
+            addon?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Fund */
+            fund?: string | null;
+            /** Project */
+            project?: string | null;
+            /** Year */
+            year?: number | null;
+        };
+        /** ScopeField */
+        ScopeField: {
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
         };
         /** ScoreChange */
         ScoreChange: {
@@ -29144,6 +29382,13 @@ export interface components {
             reason: "fetch failed" | "no text extracted";
             /** Source Id */
             source_id: string;
+        };
+        /** Untested */
+        Untested: {
+            /** Needs */
+            needs: string[];
+            /** Rule Id */
+            rule_id: string;
         };
         /** UpdateDraftRequest */
         UpdateDraftRequest: {
@@ -42499,6 +42744,61 @@ export interface operations {
             };
         };
     };
+    list_reports_api_reports_standard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInfo"][];
+                };
+            };
+        };
+    };
+    post_report_api_reports_standard__report__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_templates_api_reports_templates_get: {
         parameters: {
             query?: never;
@@ -43732,6 +44032,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RfpProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_unchanged_api_rfp_projects__project_id__approve_unchanged_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfpApproveUnchangedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpApproveUnchangedOut"];
                 };
             };
             /** @description Validation Error */
@@ -48618,6 +48953,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_rules_check_api_stewardship_voting_rules_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rules_facts_api_stewardship_voting_rules_facts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactEntry"][];
+                };
+            };
+        };
+    };
+    get_rules_starter_api_stewardship_voting_rules_starter_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesContent"];
                 };
             };
         };
