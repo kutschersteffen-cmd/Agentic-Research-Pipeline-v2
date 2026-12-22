@@ -212,6 +212,26 @@ describe("ArgusMeridianShell", () => {
   });
 });
 
+describe("the study selector", () => {
+  it.each([
+    ["#/argus/run/ext-run-1", "#/argus/run/ext-run-0"],
+    ["#/argus/run-review/ext-run-1", "#/argus/run-review/ext-run-0"],
+    ["#/argus/review/ext-run-1", "#/argus/review/ext-run-0"],
+    ["#/argus/inspector/ext-run-1", "#/argus/inspector/ext-run-0"],
+    ["#/argus", "#/argus?run=ext-run-0"],
+    ["#/argus/docs", "#/argus/run/ext-run-0"],
+  ])("choosing another study on %s opens %s", async (hash, to) => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
+    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ role: "approver" }), { status: 200 }));
+    wrap(inShell(<ArgusMeridianShell hash={hash} search="" inboxCount={0} onPick={() => {}}><div /></ArgusMeridianShell>));
+    const select = (await screen.findByLabelText("Switch active Argus study or run")) as HTMLSelectElement;
+    await waitFor(() => expect([...select.options].map((o) => o.value)).toContain("run:ext-run-0"));
+    fireEvent.change(select, { target: { value: "run:ext-run-0" } });
+    expect(window.location.hash).toBe(to);
+  });
+});
+
 describe("ArgusGlasbox empty-state pipeline", () => {
   it("renders the 5-stage Flow DAG and Matrix table cleanly even when no extraction runs exist yet", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
