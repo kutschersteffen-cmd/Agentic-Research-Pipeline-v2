@@ -16,10 +16,10 @@ export function useMetricFields(projectId: string | undefined): RatingField[] {
   return useMemo(() => {
     const known = new Map<string, RatingField>((Array.isArray(argus.data) ? argus.data : []).map((f) => [f.field_id, f]));
     for (const i of Array.isArray(project.data) ? project.data : []) {
-      if ((i.status !== "ratified" && i.status !== "bundled") || known.has(i.id)) continue;
-      const enumValues = i.data_type === "enum" ? [] : null;
-      const rule: RatingField["suggested_rule"] = i.data_type === "boolean" ? { type: "yes_no" } : i.data_type === "enum" ? { type: "enum", map: {} } : { type: "rank", better: "higher" };
-      known.set(i.id, { field_id: i.id, name: i.question || i.id, data_type: i.data_type, unit: null, allowed_values: enumValues, companies_with_value: 0, suggested_rule: rule });
+      // A project indicator with listed values has no points to edit here (the rule would be an empty map), so it is not offered.
+      if ((i.status !== "ratified" && i.status !== "bundled") || known.has(i.id) || i.data_type === "enum") continue;
+      const rule: RatingField["suggested_rule"] = i.data_type === "boolean" ? { type: "yes_no" } : { type: "rank", better: "higher" };
+      known.set(i.id, { field_id: i.id, name: i.question || i.id, data_type: i.data_type, unit: null, allowed_values: null, companies_with_value: 0, suggested_rule: rule });
     }
     return [...known.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [argus.data, project.data]);

@@ -126,7 +126,7 @@ export function MetricDetail({ edit, field, fieldId, companies, follow, standalo
 
   return (
     <section className="rb-panel" aria-label={`Metric ${name}`}>
-      <h2 className="rb-h2"><span>{name}</span><span className="rb-dim">{here} · dots are companies</span></h2>
+      <h2 className="rb-h2"><span>{name}</span>{!standalone && <span className="rb-dim">{here} · dots are companies</span>}</h2>
       <div className="rb-row rb-between">
         {numeric ? (
           <Segs label="How it scores" value={rule.type === "rank" ? "rank" : "scale"} disabled={!canEdit}
@@ -136,9 +136,11 @@ export function MetricDetail({ edit, field, fieldId, companies, follow, standalo
         {(rule.type === "scale" || rule.type === "rank") && (
           <Segs label="Which direction is better" value={rule.type === "rank" ? rule.better : betterOf(rule.bands)} disabled={!canEdit} options={BETTER} onPick={pickBetter} />
         )}
-        <select aria-label="Missing value" value={m.missing_policy} disabled={!canEdit} onChange={(e) => patch((x) => ({ ...x, missing_policy: e.target.value as MissingPolicy }))}>
-          {MISSING.map(([k, text]) => <option key={k} value={k}>{text}</option>)}
-        </select>
+        {!standalone && (
+          <select aria-label="Missing value" value={m.missing_policy} disabled={!canEdit} onChange={(e) => patch((x) => ({ ...x, missing_policy: e.target.value as MissingPolicy }))}>
+            {MISSING.map(([k, text]) => <option key={k} value={k}>{text}</option>)}
+          </select>
+        )}
       </div>
 
       {numeric && (rule.type === "scale" || rule.type === "rank") && (
@@ -159,7 +161,7 @@ export function MetricDetail({ edit, field, fieldId, companies, follow, standalo
                   ) : pts} points</div>
                 <div>{cs.map(({ c, ind }) => (
                   <span key={c.issuer_ref} className="rb-cdot" data-shade={shade(ind.points, ind.max_points, false)} data-me={c.issuer_ref === follow ? "" : undefined}>{c.company}</span>
-                ))}{cs.length === 0 && <span className="rb-dim">no company</span>}</div>
+                ))}{cs.length === 0 && !standalone && <span className="rb-dim">no company</span>}</div>
               </div>
             );
           })}

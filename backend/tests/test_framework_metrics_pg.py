@@ -155,11 +155,12 @@ def test_an_argus_enum_field_keeps_its_text(api, facts, live_fw):  # AC-7
     assert components(res.json())["ambition"] == 100.0
 
 
-def test_a_company_with_only_a_non_preset_fact_is_not_a_member(api, facts, live_fw):  # AC-7d
+def test_a_company_with_only_a_non_preset_fact_is_not_a_member(api, facts):  # AC-7d
+    climate = {"framework_id": "fw_climate_transition"}  # the framework whose members are all of its project's companies
     facts("E", "f_bool", True)
     (ref,) = argus_companies(["f_bool"])
-    assert tried(api, live_fw, ref, scoring(metric("f_bool"))).status_code == 404
-    listed = call(api, ANALYST, "get", f"{FW}/{live_fw['framework_id']}/company-refs").json()["refs"]
+    assert tried(api, climate, ref, scoring(metric("f_bool"))).status_code == 404
+    listed = call(api, ANALYST, "get", f"{FW}/{climate['framework_id']}/company-refs").json()["refs"]
     assert ref not in listed
 
 
