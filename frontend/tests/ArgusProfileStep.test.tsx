@@ -73,7 +73,7 @@ describe("the Profile step", () => {
     };
     profileStep(flow(), { ...V1, fields: [...V1.fields, full] } as never);
     const row = (await screen.findByText("Green capex")).closest("tr")!;
-    for (const text of ["Capex for clean assets.", "Find it.", "capex, taxonomy", "green capex 2025", "Annual report", "Investments", "Electricity, gas, steam and air conditioning supply; DE", "Not negative.", "At most 100.", "Part of Total capex."])
+    for (const text of ["Capex for clean assets.", "Find it.", "capex, taxonomy", "green capex 2025", "Annual report", "Investments", "Electricity, gas and heat supply; DE", "Not negative.", "At most 100.", "Part of Total capex."])
       expect(row.textContent).toContain(text);
     const plain = screen.getByText("Total capex", { selector: ".xbrl-name" }).closest("tr")!;
     expect(plain.textContent).toContain("All companies");

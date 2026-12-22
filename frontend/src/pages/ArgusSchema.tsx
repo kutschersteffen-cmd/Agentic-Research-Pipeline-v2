@@ -90,7 +90,7 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
         <dl>
           <Entry label="Document types">{docs?.length ? docs.map((d) => docTypeLabel(String(d))).join(", ") : "All"}</Entry>
           <Entry label="Sections">{f.document_routing?.sections?.join(", ") || "All"}</Entry>
-          <Entry label="Only for">{applies.join("; ") || "All companies"}</Entry>
+          <Entry label="Only for">{applies.length ? <Clamped text={applies.join("; ")} /> : "All companies"}</Entry>
         </dl>
       </td>
       <td data-label="Checks">{checks.length ? <ul>{checks.map((x) => <li key={x}>{x}</li>)}</ul> : "—"}</td>
