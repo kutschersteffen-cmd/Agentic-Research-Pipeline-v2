@@ -3,7 +3,7 @@
 Status: Approved 2026-12-23 by the working thread under the owner's standing overnight rule (spec critic findings resolved)
 Slug: `pdf-raised-digits`
 Risk: `risk:normal`. No new dependency, no schema change, no change to auth.
-Size: `S`, one PR.
+Size: `S`, two PRs. Slice 1 is AC-1 to AC-15, slice 2 (added 2026-12-23) is AC-16 to AC-20.
 
 ## Summary
 
@@ -40,14 +40,23 @@ Measured on the 21 PDFs in `backend/tests` and four larger public reports, again
    does not start because of this change. Documents already stored for the transition barriers keep their text: a fetched
    source gets a new row at its next fetch, an uploaded one stays as it is. No migration.
 
+### Slice 2: the `text` reader and the number check
+
+5. **PyMuPDF.** The `text` reader gets the same rule through `pymupdf_page_text(page)`, and its parser version reads
+   `|raised=1|pdf=text`.
+6. **Number check.** `candidates` in `arp/checks/numeric.py` joins digits over spaces only when they are one number with
+   its thousands set apart: one to three digits, then groups of exactly three, then an optional decimal part. Before, it
+   joined any neighbours, so "2023 89" also counted as 202389. If a PDF breaks a number in another way ("1 4,210" for
+   14,210), the value now goes to a person instead of passing.
+7. **The document's words count.** For transition-barrier facts the number is also looked for in the matched text of the
+   document, not only in the typed or model-given quote.
+
 ## Not in this change
 
-- The `text` reader when PyMuPDF is installed has the same fault (all 22 cases in the repository's PDFs). It needs its own
-  measurement and its own PR.
 - A mark inside a form object that shrinks its text only by the text matrix is not seen. None of the PDFs has one.
-- The number check still accepts 59218 for a quote typed with one space, "592 18", because it joins digits across one
-  space. That is so today for every reader, Docling included. Closing it means checking the number against the matched
-  text of the document instead of the typed quote, in its own PR.
+- Docling sets a mark apart by one space. "EUR 100 114" from Docling can be the number 100 with mark 114 or the number
+  100114, so the number check still accepts both. This needs a number of up to three digits and a mark of three.
+- The hybrid reader asks PyMuPDF for plain text only when PyMuPDF4LLM returns nothing for a page. That path stays as it is.
 - A mark that pypdf already sets apart by one space is left alone.
 
 ## Acceptance
@@ -68,10 +77,16 @@ uploaded one-page PDF (title, publisher, as-of date, `tier=primary`). `592^18` m
 | AC-8 | `eu-com-2024-538-carbon-market-report.pdf`, `us-eia-lcoe-aeo2022.pdf` and `us-doe-saf-grand-challenge-roadmap-2022.pdf` in the golden documents | each page is read with `page_text` | the text holds `EUR 100  114`, `August 2024  13`, `2023  89`, `costs for 2024  2` and `Volume 2  31` | unit |
 | AC-9 | Every PDF under `backend/tests` | each page is read with `page_text` and with pypdf's `extract_text` | the two texts are the same except for the added pairs of spaces, each between two digits | unit |
 | AC-10 | PDFs are read with pypdf | the parser version is read | it ends in `\|raised=1\|pdf=pypdf` (Docling not usable) or `\|raised=1\|pdf=text-pypdf` (text reader without PyMuPDF) | unit |
-| AC-11 | Docling, hybrid or the PyMuPDF text reader is in use | the parser version is read | it has no `raised=` part | unit |
+| AC-11 | Docling or hybrid is in use (the PyMuPDF text reader too, until slice 2) | the parser version is read | it has no `raised=` part | unit |
 | AC-12 | A citation stamped `...\|pdf=text-pypdf` without `raised=` | the re-grounding job picks its reader | it picks the text reader, and the current version differs from the stamped one | unit |
 | AC-13 | The line of AC-1 with the 18 raised by `Ts 4` instead of the text position | posted as in AC-1 | 422, detail `Quote not found in the uploaded document.` | holdout |
 | AC-14 | The PDF of AC-1 | read through `_pypdf_pages`, `pdf_pages`, `extract_pdf_pages` and `_pdf_document` | each text holds `592  18` and not `59218` | unit |
 | AC-15 | A PDF whose first page says `Annual Report 2024^2` | `check_document` reads it | `reporting_year` is 2024 | unit |
+| AC-16 | A cited span with `2023 89`, `592 18`, `7 3,700,000`, `Scope 1 4,210` or `EUR 100  114` (two spaces) | the check `numeric.in_span` runs for 202389, 59218, 73700000, 14210 or 100114 | it fails | unit |
+| AC-17 | A cited span with `3 700 000`, `3 700 000,5` (no-break spaces), `3 700` (narrow space), `(3 700 000)`, `in 2023 3 700 000` or `27 563 529 14` | the check runs for 3700000, 3700000.5, 3700, 3700000, 3700000 or 27563529 | it passes | unit |
+| AC-18 | Every PDF under `backend/tests` | each page is read with `pymupdf_page_text` and with `get_text("text")` | the only differences are 22 added pairs of spaces, each between two digits | unit |
+| AC-19 | A PDF with `EUR 100^114 per tonne` | a fact is entered with a quote that has one space between 100 and 114 | value 100 is accepted; value 100114 is refused with `Number not in quote.` | unit |
+| AC-20 | PyMuPDF is installed and the `text` reader is in use | the parser version is read | it ends in `\|raised=1\|pdf=text` | unit |
 
-Must not change: numbers without a raised mark (AC-7), all other text (AC-9), the keys of the other readers (AC-11).
+Must not change: numbers without a raised mark (AC-7), all other text (AC-9, AC-18), thousands set apart by spaces
+(AC-17), the keys of the other readers (AC-11).
