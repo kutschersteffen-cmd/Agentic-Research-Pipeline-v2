@@ -4,7 +4,7 @@ from arp.portfolio import aggregation, datapoint_mapping
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import AggregationResult, Holding, SecurityRef
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory, AlertRule, AlertStatus, AlertTransition, BreachType
-from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 _COMPARATORS = {
     "gt": lambda value, limit: value > limit,
@@ -44,12 +44,14 @@ def with_company_names(alerts: list[Alert], companies: dict[str, CompanyRef]) ->
     return named
 
 
-def named_alerts(store: PortfolioStore, alerts: list[Alert]) -> list[Alert]:
+def named_alerts(store: PostgresPortfolioStore, alerts: list[Alert]) -> list[Alert]:
     """The one way the API returns alerts, so the list and the status-change answer read the same."""
+    if not any(a.company_id for a in alerts):  # nothing to name: do not read every company for it
+        return list(alerts)
     return with_company_names(alerts, {c.company_id: c for c in store.list_companies()})
 
 
-def _has_open_alert(store: PortfolioStore, scope_id: str, rule_id: str) -> bool:
+def _has_open_alert(store: PostgresPortfolioStore, scope_id: str, rule_id: str) -> bool:
     """Dedup for recurring conditions (threshold rules): a breach that's
     still active never spawns a duplicate, but one that was resolved and
     then recurs opens a fresh alert (mirrors run_trigger_screen)."""
@@ -59,19 +61,19 @@ def _has_open_alert(store: PortfolioStore, scope_id: str, rule_id: str) -> bool:
     )
 
 
-def _already_alerted_flag(store: PortfolioStore, scope_id: str, flag_id: str) -> bool:
+def _already_alerted_flag(store: PostgresPortfolioStore, scope_id: str, flag_id: str) -> bool:
     """Dedup for a one-time event (a specific NewsRiskFlag): once alerted,
     never re-raised regardless of status -- resolving it should stick,
     unlike a threshold breach which can legitimately recur."""
     return any(alert.source_flag_id == flag_id for alert in _fold_scope_alerts(store, scope_id).values())
 
 
-def _raise_alert(store: PortfolioStore, alert: Alert) -> Alert:
+def _raise_alert(store: PostgresPortfolioStore, alert: Alert) -> Alert:
     store.append_alert_event(alert.scope_id, "alert_raised", {"alert": alert.model_dump(mode="json", exclude={"company_name"})})
     return alert
 
 
-def transition_alert(store: PortfolioStore, scope_id: str, alert_id: str, transition: AlertTransition) -> Alert:
+def transition_alert(store: PostgresPortfolioStore, scope_id: str, alert_id: str, transition: AlertTransition) -> Alert:
     """Records a human-decided status change -- `transition.decided_by` is
     required (mirrors engagement_store.set_escalation_stage's human
     checkpoint). Raises ValueError if the alert doesn't exist in that scope."""
@@ -82,11 +84,11 @@ def transition_alert(store: PortfolioStore, scope_id: str, alert_id: str, transi
     return alerts[alert_id].model_copy(update={"status": transition.status, "owner": transition.owner or alerts[alert_id].owner})
 
 
-def live_alerts_of_rule(store: PortfolioStore, rule_id: str) -> list[Alert]:
+def live_alerts_of_rule(store: PostgresPortfolioStore, rule_id: str) -> list[Alert]:
     return [a for a in list_alerts(store) if a.rule_id == rule_id and a.status in _OPEN_STATUSES]
 
 
-def clear_rule_alerts(store: PortfolioStore, rule_id: str, transition: AlertTransition) -> int:
+def clear_rule_alerts(store: PostgresPortfolioStore, rule_id: str, transition: AlertTransition) -> int:
     """Closes every live alert of one rule with the same human decision: one `status_changed` event appended
     per alert, nothing rewritten. Works for a rule that is no longer stored."""
     live = live_alerts_of_rule(store, rule_id)
@@ -95,7 +97,7 @@ def clear_rule_alerts(store: PortfolioStore, rule_id: str, transition: AlertTran
     return len(live)
 
 
-def _resolve_holdings_as_of(store: PortfolioStore, as_of: str | None) -> str | None:
+def _resolve_holdings_as_of(store: PostgresPortfolioStore, as_of: str | None) -> str | None:
     """This never raises --
     a scheduled evaluation pass with no holdings ingested yet should skip
     holdings-dependent rule types silently rather than fail the whole run
@@ -125,12 +127,12 @@ def _classify_aggregate_drift(prior: Alert | None, snapshot_date: str, data_poin
     return BreachType.UNKNOWN
 
 
-def _latest_alert_for(store: PortfolioStore, scope_id: str, rule_id: str) -> Alert | None:
+def _latest_alert_for(store: PostgresPortfolioStore, scope_id: str, rule_id: str) -> Alert | None:
     candidates = [a for a in _fold_scope_alerts(store, scope_id).values() if a.rule_id == rule_id]
     return max(candidates, key=lambda a: a.triggered_at, default=None)
 
 
-def _evaluate_field_threshold(store: PortfolioStore, rule: AlertRule, companies: dict[str, CompanyRef]) -> list[Alert]:
+def _evaluate_field_threshold(store: PostgresPortfolioStore, rule: AlertRule, companies: dict[str, CompanyRef]) -> list[Alert]:
     company_ids = rule.company_ids or list(companies.keys())
     raised: list[Alert] = []
     for company_id in company_ids:
@@ -168,7 +170,7 @@ def _is_cash(security: SecurityRef) -> bool:
 
 
 def _evaluate_concentration_threshold(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     rule: AlertRule,
     securities: dict[str, SecurityRef],
     companies: dict[str, CompanyRef],
@@ -221,7 +223,7 @@ def _evaluate_concentration_threshold(
 
 
 def _evaluate_portfolio_aggregate_threshold(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     rule: AlertRule,
     securities: dict[str, SecurityRef],
     companies: dict[str, CompanyRef],
@@ -272,7 +274,7 @@ def _evaluate_portfolio_aggregate_threshold(
     return raised
 
 
-def evaluate_threshold_rules(store: PortfolioStore, *, as_of: str | None = None) -> list[Alert]:
+def evaluate_threshold_rules(store: PostgresPortfolioStore, *, as_of: str | None = None) -> list[Alert]:
     """Evaluates every enabled AlertRule, opening a new Alert for each
     breaching scope that doesn't already have one open for that
     (rule_id, scope_id) -- see _has_open_alert. Never raises: a rule type
@@ -295,7 +297,7 @@ def evaluate_threshold_rules(store: PortfolioStore, *, as_of: str | None = None)
     return raised
 
 
-def evaluate_news_triggers(store: PortfolioStore, *, min_severity: str = "medium") -> list[Alert]:
+def evaluate_news_triggers(store: PostgresPortfolioStore, *, min_severity: str = "medium") -> list[Alert]:
     """Event-driven triggers (spec item 2): a new NewsRiskFlag at/above
     min_severity becomes a category=news_controversy Alert. Dedup is by
     `source_flag_id`, not (rule_id, scope_id) -- there's no AlertRule

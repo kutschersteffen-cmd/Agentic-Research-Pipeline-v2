@@ -149,10 +149,9 @@ export const WORKSPACES: Workspace[] = [
       ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/transition/scorecard", "Scoring"],
       ["#/transition/rules", "Rules"],
-      ["#/transition/assessments", "Assessments & Rankings"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules", "#/transition/assessments"],
+    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules"],
     more: ["#/argus/new/transition_plan"],
     processes: [
       {

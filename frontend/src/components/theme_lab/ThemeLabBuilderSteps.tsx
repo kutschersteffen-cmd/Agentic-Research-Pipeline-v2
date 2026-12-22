@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { components } from "../../api/schema.gen";
 import { PreFlightCheck } from "../PreFlightCheck";
 import { GovernanceControls } from "../GovernanceControls";
+import { ThemeLabFilingCell } from "./ThemeLabFilingCell";
 import { ThemeLabValueChainSvg } from "./ThemeLabValueChainSvg";
 import { ThemeLabSchemaPanel } from "./ThemeLabSchemaPanel";
 import {
@@ -15,13 +16,19 @@ import {
   type FunnelParams,
   type ProposalDGraphNode,
   type SchemaFieldDef,
-  type ScopeIssuerRow,
+  type ExposureBucket,
+  type ExposureRow,
   type StandardizedDataRule,
   type Step2SchemaConfig,
 } from "./themeLabModel";
+import { handoffRows } from "../../lib/themeLab";
+import type { ThemeExposure, ThemeScope } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
 
-type UniverseSourceOption = { source_id: string; name: string; company_count: number };
+/** Step 3 looks up the stored filings of the first rows only: each lookup reads the whole document registry. */
+const FILING_LOOKUPS = 50;
+
+type UniverseSourceOption = { source_id: string; name: string; company_count: number | null };
 type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
 
 export interface ThemeLabBuilderStepsProps {
@@ -70,10 +77,12 @@ export interface ThemeLabBuilderStepsProps {
   onInspectActivityRule: (rule: ActivityScopeRule) => void;
   // Step 2
   graphNodes: ProposalDGraphNode[];
+  /** The graph's stored, not rejected links between `graphNodes` ids. */
+  graphEdges: Array<{ from: string; to: string }>;
   selectedNodeId: string | null;
   onSelectNode: (node: ProposalDGraphNode) => void;
-  onSynthesizeGraph: () => void;
-  synthesizing: boolean;
+  onStartGraph: () => void;
+  startingGraph: boolean;
   schemaConfig: Step2SchemaConfig;
   selectedSchemaFieldId: string | null;
   onSelectSchemaField: (id: string) => void;
@@ -86,15 +95,17 @@ export interface ThemeLabBuilderStepsProps {
   onRemoveCustomKpi: (id: string) => void;
   onToggleAddonPreset: (presetId: string) => void;
   onReleaseSchema: () => void;
+  /** A save is running or the workspace has not loaded: Release Schema waits, so one click sends one PUT. */
+  releaseBusy: boolean;
   // Step 3 & 4
-  issuers: ScopeIssuerRow[];
-  inScopeIds: Set<string>;
-  excludedReasons: Record<string, string>;
+  scope: ThemeScope;
+  exposure: ThemeExposure;
+  exposureRows: ExposureRow[];
+  /** Opens the audit tab with the override form for one Step 4 row. */
+  onOverrideRow: (row: ExposureRow) => void;
   onToggleScopeOverride: (issuerId: string, currentlyIn: boolean) => void;
-  onToggleDocClass: (issuerId: string) => void;
   onLaunchBatch: (mode: "delta" | "full") => void;
   launchingBatch: boolean;
-  onSelectIssuerForOverride: (issuer: ScopeIssuerRow) => void;
   onInspectCitation: (title: string, passage: string) => void;
 }
 
@@ -144,10 +155,13 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onRemoveActivityRule,
     onInspectActivityRule,
     graphNodes,
+    graphEdges,
     selectedNodeId,
     onSelectNode,
-    onSynthesizeGraph,
-    synthesizing,
+    onStartGraph,
+    startingGraph,
+    onReleaseSchema,
+    releaseBusy,
     schemaConfig,
     selectedSchemaFieldId,
     onSelectSchemaField,
@@ -159,15 +173,13 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onUpdateCustomKpi,
     onRemoveCustomKpi,
     onToggleAddonPreset,
-    onReleaseSchema,
-    issuers,
-    inScopeIds,
-    excludedReasons,
+    scope,
+    exposure,
+    exposureRows,
+    onOverrideRow,
     onToggleScopeOverride,
-    onToggleDocClass,
     onLaunchBatch,
     launchingBatch,
-    onSelectIssuerForOverride,
     onInspectCitation,
   } = props;
 
@@ -192,7 +204,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
 
   // Step 4 local states
   const [step4View, setStep4View] = useState<"table" | "graph">("table");
-  const [bucketFilter, setBucketFilter] = useState<string>("All");
+  const [bucketFilter, setBucketFilter] = useState<"All" | ExposureBucket>("All");
   const [expandedCompanyIds, setExpandedCompanyIds] = useState<Set<string>>(() => new Set());
 
   function toggleExpandNode(id: string) {
@@ -263,7 +275,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                 <option value="">Select stored index, portfolio, or saved universe…</option>
                 {universeSources.map((u) => (
                   <option key={u.source_id} value={u.source_id}>
-                    {u.name} ({u.company_count} issuers)
+                    {u.company_count == null ? u.name : `${u.name} (${u.company_count} issuers)`}
                   </option>
                 ))}
               </select>
@@ -525,7 +537,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                   ref={pdfInputRef}
                   type="file"
                   aria-label="Upload authority PDF"
-                  accept=".pdf,.txt,.md,.html"
+                  accept=".pdf,.txt,.md"
                   style={{ display: "none" }}
                   onChange={(e) => {
                     const f = e.target.files?.[0];
@@ -812,14 +824,11 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
               {step2Tab === "graph" ? (
                 <>
-                  <button
-                    type="button"
-                    className="tl-pd-btn pri"
-                    disabled={readOnly || synthesizing}
-                    onClick={onSynthesizeGraph}
-                  >
-                    {synthesizing ? "Synthesizing…" : "✦ Synthesize Graph"}
-                  </button>
+                  {graphNodes.length === 0 && (
+                    <button type="button" className="tl-pd-btn pri" disabled={readOnly || startingGraph || !activeTheme} onClick={onStartGraph}>
+                      {startingGraph ? "Starting…" : "Start graph"}
+                    </button>
+                  )}
                   {activeTheme && (
                     <a
                       href={`#/taxonomy/graph/${encodeURIComponent(activeTheme.taxonomy_id)}/${activeTheme.version}`}
@@ -832,7 +841,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               ) : (
                 <>
                   {schemaConfig.status !== "Released" && (
-                    <button type="button" className="tl-pd-btn pri" disabled={readOnly} onClick={onReleaseSchema}>
+                    <button type="button" className="tl-pd-btn pri" disabled={readOnly || releaseBusy} onClick={onReleaseSchema}>
                       Release Schema
                     </button>
                   )}
@@ -846,6 +855,12 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               )}
             </div>
           </div>
+
+          {step2Tab === "schema" && (
+            <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>
+              Release Schema marks this workspace only. A run needs the released schema of the taxonomy version, which is released in the Schema Workbench.
+            </p>
+          )}
 
           {step2Tab === "graph" && (
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -889,10 +904,13 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           )}
         </div>
 
-        {step2Tab === "graph" ? (
+        {step2Tab === "graph" && graphNodes.length === 0 ? (
+          <div className="tl-pd-card muted">No graph yet. Synthesize one from Step 1.</div>
+        ) : step2Tab === "graph" ? (
           <ThemeLabValueChainSvg
             nodes={graphNodes}
-            issuers={issuers}
+            edges={graphEdges}
+            companies={exposureRows}
             selectedNodeId={selectedNodeId}
             onSelectNode={onSelectNode}
             companyMode={graphCompanyMode}
@@ -900,7 +918,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             statusFilter={graphStatusFilter}
             expandedNodeIds={expandedNodeIds}
             onToggleExpandNode={toggleExpandNode}
-            onSelectIssuer={(co) => onInspectCitation(`${co.name} · ${co.doc}`, co.evidencePassage)}
+            onSelectCompany={(co) => onInspectCitation(co.name, co.rationale)}
           />
         ) : (
           <ThemeLabSchemaPanel
@@ -924,9 +942,9 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
   }
 
   if (step === 3) {
-    const inScopeList = issuers.filter((c) => inScopeIds.has(c.id));
-    const cachedCount = inScopeList.filter((c) => c.cached && reuseCachedFilings).length;
-    const netNewCount = Math.max(0, inScopeList.length - cachedCount);
+    const inScopeList = scope.rows.filter((c) => scope.inScopeIds.has(c.id));
+    const impact = scope.summary;
+    const netNew = impact && scope.preflightCurrent ? ` (${impact.entering_funnel})` : "";
 
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -934,16 +952,10 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           <div>
             <h3>3. Issuer Scope &amp; Filings</h3>
             <p className="tl-pd-sec-sub">
-              Resolved issuers from Step 1 pre-filters. Override any row In/Out, crawl missing filings, and verify MNPI classification.
+              Issuers of the saved universe that pass the Step 1 pre-filters. Override any row In/Out and verify the pre-flight counts.
             </p>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-              Crawl Missing Filings
-            </button>
-            <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-              Bulk Import
-            </button>
             <button
               type="button"
               className="tl-pd-btn pri"
@@ -953,8 +965,8 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               {launchingBatch
                 ? "Launching…"
                 : scopeLens === "risk"
-                  ? `Run Risk Analysis (${netNewCount}) →`
-                  : `Run Delta Only (${netNewCount}) →`}
+                  ? `Run Risk Analysis${netNew} →`
+                  : `Run Delta Only${netNew} →`}
             </button>
             <button
               type="button"
@@ -967,25 +979,31 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           </div>
         </div>
 
-        {/* Exact Meridian 4-Column Dynamic Impact Summary Banner */}
-        <div className="tl-pd-impact">
-          <div className="tl-pd-impact-cell">
-            <div className="lbl">Base Universe</div>
-            <div className="val">{issuers.length}</div>
+        {scope.status === "no-universe" && <p className="muted">Pick a base index or portfolio in Step 1 to list its issuers.</p>}
+        {scope.status === "loading" && <p className="muted">Loading issuers…</p>}
+        {scope.status === "error" && <p role="alert">Could not load the issuers: {scope.error}</p>}
+
+        {impact && !scope.preflightCurrent && <p className="muted">Save Draft to update the pre-flight counts.</p>}
+        {impact && scope.preflightCurrent && (
+          <div className="tl-pd-impact" aria-label="Pre-flight impact">
+            <div className="tl-pd-impact-cell" data-metric="total_companies">
+              <div className="lbl">Base Universe</div>
+              <div className="val">{impact.total_companies}</div>
+            </div>
+            <div className="tl-pd-impact-cell" data-metric="excluded_pre_funnel">
+              <div className="lbl">Excluded Pre-Funnel</div>
+              <div className="val">{impact.excluded_pre_funnel}</div>
+            </div>
+            <div className="tl-pd-impact-cell" data-metric="db_reused">
+              <div className="lbl">Cached / Reusable</div>
+              <div className="val">{impact.db_reused}</div>
+            </div>
+            <div className="tl-pd-impact-cell" data-metric="entering_funnel">
+              <div className="lbl">Net New to Extract</div>
+              <div className="val">{impact.entering_funnel}</div>
+            </div>
           </div>
-          <div className="tl-pd-impact-cell">
-            <div className="lbl">After $0 Pre-Filters</div>
-            <div className="val">{inScopeList.length}</div>
-          </div>
-          <div className="tl-pd-impact-cell">
-            <div className="lbl">Cached / Reusable</div>
-            <div className="val">{cachedCount}</div>
-          </div>
-          <div className="tl-pd-impact-cell">
-            <div className="lbl">Net New to Extract</div>
-            <div className="val">{netNewCount}</div>
-          </div>
-        </div>
+        )}
 
         <table className="tl-pd-table" aria-label="Issuer Scope and Filings">
           <thead>
@@ -994,18 +1012,18 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               <th>Region / Sector</th>
               <th>Scope</th>
               <th>Filing Document</th>
-              <th>Class</th>
             </tr>
           </thead>
           <tbody>
-            {issuers.map((co) => {
-              const isIn = inScopeIds.has(co.id);
+            {scope.rows.map((co, index) => {
+              const isIn = scope.inScopeIds.has(co.id);
               return (
-                <tr key={co.id} style={{ opacity: isIn ? 1 : 0.6 }}>
+                <tr key={co.id} data-company-id={co.id} style={{ opacity: isIn ? 1 : 0.6 }}>
                   <td>
                     <div style={{ fontWeight: 600 }}>{co.name}</div>
                     <div className="muted" style={{ fontSize: 11 }}>
-                      {co.ticker} · ${co.mcapM.toLocaleString()}M
+                      {co.id}
+                      {co.mcapM != null ? ` · $${co.mcapM.toLocaleString()}M` : ""}
                     </div>
                   </td>
                   <td>
@@ -1019,33 +1037,11 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                       disabled={readOnly}
                       onClick={() => onToggleScopeOverride(co.id, isIn)}
                     >
-                      {isIn ? "In Scope" : `Out (${excludedReasons[co.id] || "Filtered"})`}
+                      {isIn ? "In Scope" : `Out (${scope.excludedReasons[co.id] || "Manual"})`}
                     </button>
                   </td>
                   <td>
-                    {co.doc === "—" ? (
-                      <button
-                        type="button"
-                        className="tl-pd-btn"
-                        disabled
-                        title="Not connected yet: this only changed the screen and was never saved."
-                      >
-                        + Attach PDF
-                      </button>
-                    ) : (
-                      <span>{co.doc}</span>
-                    )}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className={`tl-pd-pill ${co.docClass === "MNPI" ? "warn" : "ok"}`}
-                      style={{ cursor: readOnly ? "default" : "pointer" }}
-                      disabled={readOnly}
-                      onClick={() => onToggleDocClass(co.id)}
-                    >
-                      {co.docClass}
-                    </button>
+                    <ThemeLabFilingCell companyId={co.id} name={co.name} readOnly={readOnly} lookUp={index < FILING_LOOKUPS} />
                   </td>
                 </tr>
               );
@@ -1065,13 +1061,13 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
   }
 
   // Step 4: Analytics & Ratify
-  const buckets = ["All", "Pure Play", "Leader", "Enabler", "Transition", "Excluded"];
-  const visibleIssuers = issuers.filter(
-    (co) => bucketFilter === "All" || co.exposureBucket === bucketFilter,
-  );
+  const buckets = ["All", "High", "Medium", "Low", "None"] as const;
+  const visibleRows = exposureRows.filter((co) => bucketFilter === "All" || co.bucket === bucketFilter);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {exposure.status === "error" && <p role="alert">Could not load the run: {exposure.error}</p>}
+      {exposure.failedCount > 0 && <p role="status">{exposure.failedCount} failed in this run</p>}
       <div
         style={{
           display: "flex",
@@ -1089,7 +1085,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             className={step4View === "table" ? "on" : ""}
             onClick={() => setStep4View("table")}
           >
-            Table ({visibleIssuers.length})
+            Table ({visibleRows.length})
           </button>
           <button
             type="button"
@@ -1117,6 +1113,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
       </div>
 
       {step4View === "table" ? (
+        <div style={{ overflowX: "auto" }}>
         <table className="tl-pd-table" aria-label="Analytics Exposure Table">
           <thead>
             <tr>
@@ -1128,10 +1125,10 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </tr>
           </thead>
           <tbody>
-            {visibleIssuers.map((co) => {
-              const expanded = expandedCompanyIds.has(co.id);
+            {visibleRows.map((co) => {
+              const expanded = expandedCompanyIds.has(co.key);
               return [
-                <tr key={co.id}>
+                <tr key={co.key} data-company-id={co.id} data-bucket={co.bucket ?? ""}>
                   <td>
                     <button
                       type="button"
@@ -1145,31 +1142,33 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                         cursor: "pointer",
                         color: "var(--arp-ink)",
                       }}
-                      onClick={() => toggleExpandCompany(co.id)}
+                      onClick={() => toggleExpandCompany(co.key)}
                     >
                       {expanded ? "▾ " : "▸ "}
                       {co.name}
                     </button>
                   </td>
                   <td>
-                    <span className="tl-pd-pill">{co.exposureBucket}</span>
+                    <span className="tl-pd-pill">{co.bucket ? `${co.bucket}${co.overridden ? " (overridden)" : ""}` : "—"}</span>
                   </td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueSharePct}%</td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{Math.round(co.confidence * 100)}%</td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueLabel}</td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.confidenceLabel}</td>
                   <td>
-                    <div style={{ display: "flex", gap: 6 }}>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       <button
                         type="button"
                         className="tl-pd-btn"
-                        onClick={() => onInspectCitation(`${co.name} · ${co.doc}`, co.evidencePassage)}
+                        disabled={!co.rationale}
+                        onClick={() => onInspectCitation(co.name, co.rationale)}
                       >
                         Source
                       </button>
                       <button
                         type="button"
                         className="tl-pd-btn"
-                        disabled={readOnly}
-                        onClick={() => onSelectIssuerForOverride(co)}
+                        disabled={readOnly || !co.bucket}
+                        title={co.bucket ? undefined : "No run has assessed this issuer yet."}
+                        onClick={() => onOverrideRow(co)}
                       >
                         Override
                       </button>
@@ -1177,9 +1176,9 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                   </td>
                 </tr>,
                 expanded ? (
-                  <tr key={`${co.id}-exp`} style={{ background: "var(--arp-band)" }}>
+                  <tr key={`${co.key}-exp`} style={{ background: "var(--arp-band)" }}>
                     <td colSpan={5} style={{ fontSize: 12, padding: "8px 12px" }}>
-                      <strong>Evidence ({co.doc} · {co.docClass}):</strong> {co.evidencePassage}
+                      <strong>Rationale:</strong> {co.rationale || "No run has assessed this issuer yet."}
                     </td>
                   </tr>
                 ) : null,
@@ -1187,10 +1186,12 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             })}
           </tbody>
         </table>
+        </div>
       ) : (
         <ThemeLabValueChainSvg
           nodes={graphNodes}
-          issuers={visibleIssuers}
+          edges={graphEdges}
+          companies={visibleRows}
           selectedNodeId={selectedNodeId}
           onSelectNode={onSelectNode}
           companyMode="all"
@@ -1198,15 +1199,17 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           statusFilter="All"
           expandedNodeIds={expandedNodeIds}
           onToggleExpandNode={toggleExpandNode}
-          onSelectIssuer={onSelectIssuerForOverride}
+          onSelectCompany={(co) => onInspectCitation(co.name, co.rationale)}
         />
       )}
 
       {activeTheme && workspace && (
         <GovernanceControls
+          key={workspace.version}
           taxonomyId={activeTheme.taxonomy_id}
           initialWorkspace={workspace}
-          companyCount={visibleIssuers.length}
+          companyCount={visibleRows.length}
+          exportRows={handoffRows(visibleRows).filter((r) => r.status === "verified").map((r) => ({ ...r, stale: false }))}
         />
       )}
     </div>

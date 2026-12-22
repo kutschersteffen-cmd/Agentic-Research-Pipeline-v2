@@ -12,10 +12,10 @@ from arp.api.deps import get_registry, get_run_store, get_xbrl_source, settings_
 from arp.api.main import app
 from arp.cli import app as cli
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.extraction.steps import StepSettings
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef
-from arp.storage.run_store import RunStore
 from arp.transition_plan.indicators import load_indicators
 
 RESUME = "Transition-plan runs can no longer be resumed: start a new transition-plan assessment."

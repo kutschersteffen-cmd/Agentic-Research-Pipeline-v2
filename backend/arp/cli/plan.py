@@ -6,10 +6,10 @@ from pathlib import Path
 import typer
 
 from arp.orchestration import plan_spec
-from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan
+from arp.orchestration.plan_planner import PlanRejected, draft_plan
 from arp.orchestration.plan_store import PlanStore
 
-plan_app = typer.Typer(help="Research Orchestrator: draft, check, approve and run plans (JSON steps).")
+plan_app = typer.Typer(help="Research Orchestrator: draft, check and run plans, the plan worker, the demo plans and the plan golden set.")
 
 
 @plan_app.command("check")
@@ -53,16 +53,9 @@ def _llm():
 
 
 def _context() -> str:
-    from arp.config import get_settings
-    from arp.orchestration.plan_planner import planner_context
-    from arp.storage.taxonomy_store import TaxonomyStore
-    from arp.universe import saved_universes
+    from arp.orchestration.plan_planner import current_planner_context
 
-    settings = get_settings()
-    return planner_context(
-        TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
-        saved_universes(settings.runs_dir),
-    )
+    return current_planner_context()
 
 
 def _check_sources(steps: list[dict]) -> list[str]:
@@ -108,28 +101,6 @@ def _current_or_exit(store: PlanStore, plan_id: str) -> dict:
         typer.echo(plan_spec.RETIRED)
         raise typer.Exit(1)
     return plan
-
-
-@plan_app.command("show")
-def show(plan_id: str) -> None:
-    """Show a plan's status, steps, dry run and the calls its run made."""
-    store = _store()
-    plan = _plan_or_exit(store, plan_id)
-    typer.echo(f"{plan['id']}  {plan['status']}" + (f"  approved by {plan['approved_by']}" if plan["approved_by"] else ""))
-    typer.echo(plan["script"])
-    _print_steps(plan["dry_run"])
-    for c in store.calls(plan_id):
-        typer.echo(f"call {c['seq']} {c['kind']} {c['status']} {c['run_id'] or c['result_ref'] or ''}".rstrip())
-
-
-@plan_app.command("approve")
-def approve(plan_id: str, user: str = typer.Option(..., "--user", help="Who approves the plan.")) -> None:
-    store = _store()
-    if _current_or_exit(store, plan_id)["status"] != "draft":
-        typer.echo("only a draft plan can be approved")
-        raise typer.Exit(1)
-    store.approve(plan_id, user)
-    typer.echo("approved")
 
 
 def _runtime():
@@ -196,44 +167,6 @@ def worker(once: bool = typer.Option(False, "--once", help="Scan once and exit."
         if once:
             return
         time.sleep(get_settings().plan_worker_seconds or 5)
-
-
-@plan_app.command("replan")
-def replan(plan_id: str, user: str | None = typer.Option(None, "--user", help="Who asks for the re-plan.")) -> None:
-    """Have the planner write the remaining work of a failed plan; finished steps are kept. Stores it as a draft."""
-    from arp.orchestration.plan_store import PlanNotReplannable
-
-    store = _store()
-    _current_or_exit(store, plan_id)
-    try:
-        asyncio.run(replan_plan(plan_id, _llm(), store, _context(), user, check=_check_sources))
-    except (PlanRejected, PlanNotReplannable) as exc:
-        typer.echo(str(exc))
-        raise typer.Exit(1) from exc
-    plan = store.get(plan_id)
-    typer.echo(f"version {plan['version']}")
-    _print_steps(plan["dry_run"])
-
-
-@plan_app.command("resume")
-def resume(plan_id: str) -> None:
-    """Run a failed plan again; steps that already finished are not repeated."""
-    run(plan_id)
-
-
-@plan_app.command("cancel")
-def cancel(plan_id: str) -> None:
-    """The step in progress finishes; no later step starts."""
-    from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan
-
-    store = _store()
-    _plan_or_exit(store, plan_id)
-    try:
-        cancel_plan(plan_id, store)
-    except PlanNotRunnable as exc:
-        typer.echo(str(exc))
-        raise typer.Exit(1) from exc
-    typer.echo("cancelled")
 
 
 DEMO_BRIEF = "Demo: EU grid storage green capex as a report"

@@ -9,12 +9,12 @@ from sqlalchemy import text
 
 from arp.config import Settings
 from arp.db.engine import get_engine
+from arp.db.runs import RunStore
 from arp.emerging_themes.ingestion.base import MentionSource
 from arp.emerging_themes.pipeline import create_emerging_themes_run, execute_emerging_themes_run
 from arp.emerging_themes.signal_store import SignalStore
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import MentionSourceType, RawMention, SignalSourceType
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 
 T0 = datetime(2000, 1, 1, tzinfo=UTC)
@@ -122,7 +122,7 @@ async def _scan(tmp_path, pg, store, source, *, fetch=True, **settings_kw):
     run_id = create_emerging_themes_run(run_store, companies, "manual")
     await execute_emerging_themes_run(
         run_id, companies, llm=None, sources=[source], settings=settings, run_store=run_store,
-        topic_store=TopicStateStore(tmp_path / "topics"), signal_store=store, fetch=fetch,
+        topic_store=TopicStateStore(pg), signal_store=store, fetch=fetch,
     )
     return [r["mention_id"] for r in run_store.read_jsonl(run_store.run_dir(run_id) / "mentions.jsonl")]
 

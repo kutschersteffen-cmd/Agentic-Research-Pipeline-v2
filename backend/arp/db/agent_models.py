@@ -8,7 +8,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, Numeric, Text, Uuid, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, Numeric, Text, UniqueConstraint, Uuid, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -131,7 +131,10 @@ class OntologyActionLog(Base):
     """Governed ontology write-back proposal and human approval audit trail (`0027_ontology_action_logs`)."""
 
     __tablename__ = "ontology_action_logs"
-    __table_args__ = (Index("ix_ontology_action_logs_status_proposed", "status", "proposed_at"),)
+    __table_args__ = (
+        Index("ix_ontology_action_logs_status_proposed", "status", text("proposed_at DESC")),
+        Index("ix_ontology_action_logs_company", "company_id", postgresql_where=text("company_id IS NOT NULL")),
+    )
 
     action_id: Mapped[str] = mapped_column(Text, primary_key=True)
     action_kind: Mapped[str] = mapped_column(Text)
@@ -151,3 +154,29 @@ class OntologyActionLog(Base):
     decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     execution_result_json: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     execution_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class AgentThreadModel(Base):
+    """An Ask thread (spec run-inputs-in-postgres, slice 3): who asked, and when its last turn was added."""
+
+    __tablename__ = "agent_threads"
+    __table_args__ = (Index("ix_agent_threads_asked_by_updated_at", "asked_by", text("updated_at DESC")),)
+
+    thread_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    asked_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AgentTurnModel(Base):
+    """One turn of an Ask thread, `seq` counting from 0; `body` is the stored turn as the router wrote it."""
+
+    __tablename__ = "agent_turns"
+    __table_args__ = (UniqueConstraint("thread_id", "seq", name="uq_agent_turns_thread_id_seq"),)
+
+    turn_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    thread_id: Mapped[str] = mapped_column(Text, ForeignKey("agent_threads.thread_id", ondelete="CASCADE"))
+    seq: Mapped[int] = mapped_column(Integer)
+    asked_by: Mapped[str] = mapped_column(Text)
+    body: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

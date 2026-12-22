@@ -5,11 +5,11 @@ from types import SimpleNamespace
 from arp import catalog
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 
@@ -24,7 +24,7 @@ class _Reports:
 def test_catalog_lists_every_kind_with_what_uses_it(tmp_path, pg):
     settings = Settings(runs_dir=tmp_path / "runs")
     settings.runs_dir.mkdir()
-    rs, taxonomy = RunStore(pg, settings.runs_dir), TaxonomyStore(tmp_path / "tax")
+    rs, taxonomy = RunStore(pg, settings.runs_dir), TaxonomyStore(pg)
 
     universe = save_universe(settings, [CompanyRef(company_id="c1", name="Acme")], "climate leaders")["path"]
     tax = taxonomy.create("Grid", ThemeDefinition(name="Grid", description="grid"), DerivationMethod.LLM_DRAFT)

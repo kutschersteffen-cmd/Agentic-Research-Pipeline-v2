@@ -1,10 +1,11 @@
-import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
 import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
 import { SignedInAs } from "../components/SignedInAs";
+import { isProjectRun } from "../lib/argusProjects";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
@@ -19,7 +20,7 @@ import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
 import { alsoWaiting } from "../lib/workspaceCard";
-import type { FlowAssist, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
+import type { FlowAssist, Project, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
@@ -63,8 +64,8 @@ interface NeedsYou {
 
 /** #/argus/review[/<run id>[/<item key>]] and #/review[/<kind>/<run id>]: the open items in one table, the chosen one in the context
  * panel. The Argus screen shows the values of Argus runs (newest run first); with `needsYou` the same screen shows the open items of
- * every workspace, lowest confidence first. */
-export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null; itemKey: string | null; needsYou?: NeedsYou }) {
+ * every workspace, lowest confidence first. With a `project` (`#/argus/projects/<id>/review`): only the values of runs started from it. */
+export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: string | null; itemKey: string | null; needsYou?: NeedsYou; project?: Project }) {
   const all = !!needsYou;
   const queryClient = useQueryClient();
   const askPanel = useContext(AskPanelContext);
@@ -82,10 +83,14 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   const focusedOnLoad = useRef(false);
 
   // Without a run id: the review items every screen shares (one request), filtered here. With one: that run's own list.
-  const shared = useQuery({ ...reviewItemsQuery, enabled: !runId, select: all ? undefined : argusItems });
+  const projectRuns = useMemo(() => (project ? new Set((runs ?? []).filter((r) => isProjectRun(r, project.project_id)).map((r) => r.run_id)) : null), [runs, project]);
+  // A stable function: TanStack runs `select` again over every item whenever its identity changes.
+  const pick = useCallback((items: ReviewItem[]) => (all ? items : argusItems(items).filter((i) => !projectRuns || projectRuns.has(i.run_id))), [all, projectRuns]);
+  const shared = useQuery({ ...reviewItemsQuery, enabled: !runId && (!project || runs !== null), select: pick });
   const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
   const list = runId ? own : shared;
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
+  const runNames = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, runLabel(r)])), [runs]);
   const allSorted = useMemo(() => {
     const raw = [...(list.data ?? [])];
     const sorted = all ? raw.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : raw.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
@@ -224,8 +229,8 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
   return (
     <section className="rv" aria-label="Review">
       <header className="rv-head">
-        <h1>{all ? "Needs you" : "Review"} {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>
-        <p className="rv-need">{shown.length} need you</p>
+        {!project && <h1>{all ? "Needs you" : "Review"} {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>}
+        <p className={shown.length > 0 ? "rv-need" : "muted"}>{shown.length} need you</p>
       </header>
       <div className="rv-body">
         <div className="rv-main">
@@ -272,7 +277,7 @@ export function ArgusReview({ runId, itemKey, needsYou }: { runId: string | null
                 {rows.map((r, i) => (
                   <tr key={r.key} className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
                     onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                    <td>{r.company}{!runId && !all && <small>{r.item.run_id.slice(0, 8)}</small>}</td>
+                    <td>{r.company}{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
                     <td className="rv-dim">{r.field}</td>
                     <td className="rv-dim">{r.period}</td>
                     <td className="rv-num">{r.value}</td>

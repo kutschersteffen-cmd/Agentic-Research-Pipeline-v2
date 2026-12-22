@@ -11,12 +11,13 @@ import { CompanyOverview } from "./CompanyOverview";
 import { CompanyTransition } from "./CompanyTransition";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useCompanyRatings, useLedgerTab, useStoredFiles } from "./companyQueries";
-import { filingText, pctText, valueText, webUrl } from "./ledgerFormat";
+import { filingText, pctText, storedText, valueText, webUrl } from "./ledgerFormat";
 
 /** What a page asks the context panel's `Source` tab to show. */
 export type OpenSource = (source: { title: string; detail?: string; node: (close: () => void) => ReactNode }) => void;
 
 const money = (m: S["Money"] | null | undefined) => (m ? valueText(m.value, m.unit) : "");
+const stored = (m: S["Money"] | null | undefined) => (m ? storedText(m.value, m.unit) : undefined);
 
 /** The company's latest filing in the panel: the stored file when there is one, else the link the filing came from. */
 function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () => void }) {
@@ -69,10 +70,11 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       <header className="wb-head wb-head-company">
         <h1>{head.name}</h1>
         <p className="muted mono">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
+        <p><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
       </header>
       <KeyFigures figures={[
-        { label: "Revenue", value: money(head.revenue), onSource },
-        { label: "Capex", value: money(head.capex), onSource },
+        { label: "Revenue", value: money(head.revenue), title: stored(head.revenue), onSource },
+        { label: "Capex", value: money(head.capex), title: stored(head.capex), onSource },
         { label: "Capex %", value: head.capex_pct != null ? pctText(head.capex_pct) : "", onSource },
         { label: "R&D %", value: head.rnd_pct != null ? pctText(head.rnd_pct) : "", onSource },
         { label: "Rating", value: top ? top.letter : "" },

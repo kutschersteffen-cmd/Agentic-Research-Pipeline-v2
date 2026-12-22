@@ -19,7 +19,7 @@ def _activity(name: str) -> dict:
 
 def test_llm_draft_with_a_theme_is_stored_without_a_model_call(pg, tmp_path, monkeypatch):  # AC-36
     settings = Settings(runs_dir=tmp_path / "runs", taxonomies_dir=tmp_path / "tax")
-    store = TaxonomyStore(settings.taxonomies_dir)
+    store = TaxonomyStore(pg)
     app = FastAPI()
     app.include_router(taxonomies_router.router)
     app.dependency_overrides[deps.settings_dep] = lambda: settings

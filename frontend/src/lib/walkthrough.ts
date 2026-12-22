@@ -1,4 +1,4 @@
-import type { RetrievalMethod, WalkthroughCall, WalkthroughGate, WalkthroughRetrieval, WalkthroughScores, Walkthrough, WalkthroughPassage } from "../types";
+import type { RetrievalMethod, WalkthroughCall, WalkthroughGate, WalkthroughRetrieval, WalkthroughScores, Walkthrough } from "../types";
 import { isNumeric } from "./fieldValue.ts";
 
 // The Argus walkthrough screen (#/argus/walkthrough/<run>/<company>/<item>[/<period_end>][?basis=]): its route and
@@ -15,7 +15,7 @@ export interface Step {
   answer: unknown;
 }
 
-export interface WalkthroughParams { runId?: string; companyId?: string; item?: string; periodEnd?: string; basis?: string }
+interface WalkthroughParams { runId?: string; companyId?: string; item?: string; periodEnd?: string; basis?: string }
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
@@ -239,24 +239,6 @@ export function scoreText(s: WalkthroughScores | undefined): string {
     s.rrf != null && `RRF ${s.rrf.toFixed(3)}`,
     s.rerank != null && `rerank ${s.rerank.toFixed(2)}`,
   ].filter(Boolean).join(" · ");
-}
-
-/** "p. 2" / "pp. 2–3", else "" (no pages known). */
-export function pageLabel(p: WalkthroughPassage): string {
-  if (p.page_start == null) return "";
-  return p.page_end != null && p.page_end > p.page_start ? `pp. ${p.page_start}–${p.page_end}` : `p. ${p.page_start}`;
-}
-
-/** The pages that get a thumbnail: each page a document's passages start on, ascending, once. */
-export const startPages = (passages: WalkthroughPassage[], docId: string): number[] =>
-  [...new Set(passages.filter((p) => p.doc_id === docId && p.page_start != null).map((p) => p.page_start as number))].sort((a, b) => a - b);
-
-/** The text to box on the page image: the row's first citation when the passage contains it, else its first 120 characters cut back to a space. */
-export function markText(text: string, quotes: string[]): string {
-  const q = quotes[0];
-  if (q?.trim() && text.includes(q)) return q;
-  const head = text.slice(0, 120);
-  return text.length > 120 && head.includes(" ") ? head.slice(0, head.lastIndexOf(" ")) : head;
 }
 
 /** A recorded field with passages but no retrieval record: its run predates the scores. */

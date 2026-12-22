@@ -4,9 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import settings_dep
+from arp.api.deps import Limit, Offset, settings_dep
 from arp.api.saved_universe import check_schedule_universe, load_saved_universe
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.pipeline import create_discovery_run
@@ -16,7 +17,6 @@ from arp.job_runtime.jobs import enqueue_new_run
 from arp.runtime.schedulers import get_scheduler
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveryScheduleConfig
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/discovery", tags=["discovery"])
 
@@ -53,7 +53,7 @@ def start_discovery_run(
 
 @router.get("/runs/{run_id}/results")
 def get_discovery_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(_run_store)
+    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(_run_store)
 ) -> dict:
     total, rows = run_store.read_results_page(run_id, offset, limit)
     return {"total": total, "results": rows}
@@ -61,7 +61,7 @@ def get_discovery_results(
 
 @router.get("/events")
 def get_discovery_events(
-    since: str | None = None, limit: int = 200, settings: Settings = Depends(settings_dep)
+    since: str | None = None, limit: Limit = 200, settings: Settings = Depends(settings_dep)
 ) -> dict:
     """The 'new document' hook feed: new_document / updated_document events
     from every discovery run (manual or scheduled), pollable by the UI or

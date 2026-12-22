@@ -1,24 +1,21 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { FileLink } from "../../components/FileLink";
+import { useQuery } from "@tanstack/react-query";
 import { ScreenHead } from "../../components/ScreenHead";
-import { ROW_TABS, assessApi, companyScreenHref, oneDecimal, useFrameworkChoice, type CompanyRow, type HandoffResult, type SavedAssessment } from "../../lib/frameworkAssess";
-import { useMe } from "../../lib/reviewer";
+import { ROW_TABS, assessApi, companyScreenHref, oneDecimal, useFrameworkChoice, type CompanyRow } from "../../lib/frameworkAssess";
 import { FrameworkSwitch } from "./FrameworkSwitch";
 import { PillarDots } from "./marks";
 import { PlanChart } from "./PlanChart";
+import { SavedRuns } from "./SavedRuns";
 import "../../styles/planAssessment.css";
 
 /** `#/transition/plans?fw=<framework_id>` (spec design-studio-part2, slice 8): the framework's companies on a credibility
  * against feasibility chart and in one table, with the run, CSV and StewardIQ grade buttons for analysts. */
 export function PlanAnalysis() {
-  const me = useMe();
   const { frameworks, chosen, select } = useFrameworkChoice();
   const q = useQuery({ queryKey: ["framework-companies", chosen], queryFn: () => assessApi.companies(chosen) });
   const [tab, setTab] = useState("all");
   const rows = q.data?.companies ?? [];
   const shown = rows.filter(ROW_TABS.find(([key]) => key === tab)![2]);
-  const canRun = me?.role === "analyst" || me?.role === "approver";
   return (
     <div className="page ti-page scr-page pa-page ds-page">
       <ScreenHead reportTitle
@@ -31,7 +28,7 @@ export function PlanAnalysis() {
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {q.data && (
         <>
-          {canRun && <RunBar key={chosen} frameworkId={chosen} />}
+          <SavedRuns key={chosen} frameworkId={chosen} />
           <PlanChart rows={rows} />
           <div className="sub-nav ti-tabs" role="tablist" aria-label="Companies">
             {ROW_TABS.map(([key, label, test]) => (
@@ -43,30 +40,6 @@ export function PlanAnalysis() {
           {rows.length === 0 ? <p className="muted">No company has plan inputs in this framework yet.</p> : <CompanyTable rows={shown} frameworkId={chosen} />}
         </>
       )}
-    </div>
-  );
-}
-
-function RunBar({ frameworkId }: { frameworkId: string }) {
-  const [saved, setSaved] = useState<SavedAssessment | null>(null);
-  const [sent, setSent] = useState<HandoffResult | null>(null);
-  const run = useMutation({ mutationFn: () => assessApi.run(frameworkId), onSuccess: (a) => { setSaved(a); setSent(null); } });
-  const send = useMutation({ mutationFn: (assessmentId: string) => assessApi.handoff(frameworkId, assessmentId), onSuccess: setSent });
-  const error = run.error ?? send.error;
-  return (
-    <div className="pa-run">
-      <div className="toolbar">
-        <button type="button" className="primary" disabled={run.isPending} onClick={() => run.mutate()}>Run assessment</button>
-        {saved && (
-          <>
-            <span role="status">Assessment {saved.assessment_id} saved.</span>
-            <FileLink className="button-link" url={assessApi.csvUrl(frameworkId, saved.assessment_id)} name={`${saved.assessment_id}.csv`}>Export CSV</FileLink>
-            <button type="button" disabled={send.isPending} onClick={() => send.mutate(saved.assessment_id)}>Send grades to StewardIQ</button>
-          </>
-        )}
-      </div>
-      {sent && <p role="status">{Object.keys(sent.sent).length} grades sent to StewardIQ, {sent.skipped.length} skipped.</p>}
-      {error && <p className="error-text" role="alert">{(error as Error).message}</p>}
     </div>
   );
 }

@@ -23,15 +23,14 @@ SNAP = "2026-06-30"
 
 @pytest.fixture
 def portfolio_store(pg, tmp_path):
-    from arp.storage.portfolio_store import PortfolioStore
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    return PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "portfolios"))
+    return PostgresPortfolioStore(pg)
 
 
 @pytest.fixture
 def engine(pg, portfolio_store):
-    """wire(), with the data point and holdings adapters reading this test's PortfolioStore."""
+    """wire(), with the data point and holdings adapters reading this test's PostgresPortfolioStore."""
     from arp.domains.data_hub.public import PortfolioHoldingsSource, PostgresFactSource
     from arp.platform.semantic.registry import register_semantic_adapters
     from arp.runtime.container import wire
@@ -403,7 +402,7 @@ def test_waci_weights_by_market_value_with_coverage(pg, client, p1):  # AC-8
 
 def test_waci_equals_compute_waci(pg, client, p1, engine):  # AC-68
     from arp.portfolio.climate.metrics import compute_waci
-    from arp.storage.portfolio_store import portfolio_directories
+    from arp.storage.postgres_portfolio_store import portfolio_directories
 
     securities, companies = portfolio_directories(engine)
     holdings = engine.load_holdings_as_of(SNAP, ["p1"])
@@ -852,6 +851,21 @@ def test_weights_are_shares_of_all_picked_portfolios_so_groups_add_up_to_100(pg,
     assert b == pytest.approx(700 / 11)
     # a portfolio_id filter narrows the total like group_by portfolio_id does
     assert _weight(client, portfolio_ids=["P", "Q"], filters={"portfolio_id": "P", "company_id": weights})["value"] == 30.0
+
+
+def test_a_filter_takes_a_list_of_values(pg, client, weights):
+    both = [weights, _company(pg, "comp_b", "B")]
+    assert _weight(client, portfolio_ids=["P"], filters={"company_id": both})["value"] == 100.0
+    body = _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": [weights]}, group_by="company_id")
+    assert [(g["key"], g["value"]) for g in body["groups"]] == [(weights, pytest.approx(400 / 11))]
+    assert _weight(client, filters={"portfolio_id": ["P", "Q"], "company_id": weights})["value"] == pytest.approx(400 / 11)
+    assert _weight(client, filters={"portfolio_id": ["P"], "company_id": weights})["value"] == 30.0
+
+
+@pytest.mark.parametrize("empty", [[], ""])
+def test_an_empty_filter_is_refused(client, weights, empty):
+    r = _post(client, "aggregate-holdings", {"metric_id": "portfolio_weight_pct", "filters": {"company_id": empty}})
+    assert r.status_code == 422 and "filter company_id is empty" in r.text
 
 
 def test_a_weight_with_no_holdings_is_null(client, weights):

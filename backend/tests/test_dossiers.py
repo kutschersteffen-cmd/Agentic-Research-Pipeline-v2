@@ -9,6 +9,8 @@ from arp.api.auth import Principal, authorize, current_user
 from arp.api.deps import get_llm_client, get_run_store, get_taxonomy_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.runs import RunStore
 from arp.emerging_themes.pipeline import create_emerging_themes_run
 from arp.research.pipeline import create_theme_run
 from arp.research.taxonomy_sources.corpus_synthesis import _SynthesizedActivityDraft, _SynthesizedActivityDraftList
@@ -16,7 +18,6 @@ from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.emerging_themes import EmergingThemeCandidate, MentionCitation, MentionSourceType
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.conftest import FakeLLMClient
 
@@ -27,7 +28,7 @@ THEME = ThemeDefinition(name="Grid", description="d")
 def env(tmp_path, pg):
     settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", taxonomies_dir=tmp_path / "tax",
                         cache_dir=tmp_path / "cache")
-    run_store, taxonomies = RunStore(pg, settings.runs_dir), TaxonomyStore(settings.taxonomies_dir)
+    run_store, taxonomies = RunStore(pg, settings.runs_dir), TaxonomyStore(pg)
     app.dependency_overrides[settings_dep] = lambda: settings
     app.dependency_overrides[get_run_store] = lambda: run_store
     app.dependency_overrides[get_taxonomy_store] = lambda: taxonomies
@@ -214,8 +215,7 @@ def test_missing_records_show_as_failed(env):
     (folder / "dos_00000000000c.json").write_text(
         '{"dossier_id": "dos_00000000000c", "name": "n", "created_by": "x", "created_at": "2026-01-01T00:00:00Z",'
         f' "origin": "candidate", "run_id": "nope", "theme_id": "gone", "taxonomy_id": "{tid}"}}')
-    import shutil
-
-    shutil.rmtree(settings.taxonomies_dir / tid)
+    for namespace, key in (("taxonomy_versions", f"{tid}:v1"), ("taxonomy_latest", tid)):
+        JsonDocumentRepo(settings.postgres_dsn, namespace).delete(key)
     steps = _steps(client, "dos_00000000000c")
     assert steps[:2] == [("failed", "candidate not found"), ("failed", "taxonomy not found")]

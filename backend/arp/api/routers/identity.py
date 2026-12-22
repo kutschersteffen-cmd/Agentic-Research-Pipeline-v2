@@ -4,17 +4,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_edgar_source, get_run_store, settings_dep
+from arp.api.deps import Limit, Offset, get_edgar_source, get_run_store, settings_dep
 from arp.api.run_scheduling import schedule_job
 from arp.api.saved_universe import load_saved_universe
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.discovery.identity_pipeline import create_identity_run, enriched_universe
 from arp.discovery.site_finder import WebSearchClient
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.llm.factory import batch_settings
 from arp.runtime.schedulers import get_web_search_client
 from arp.schemas.common import CompanyRef
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/identity", tags=["identity"])
 
@@ -55,7 +55,7 @@ def start_identity_run(
 
 @router.get("/runs/{run_id}/results")
 def get_identity_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
+    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(get_run_store)
 ) -> dict:
     total, rows = run_store.read_results_page(run_id, offset, limit)
     return {"total": total, "results": rows}

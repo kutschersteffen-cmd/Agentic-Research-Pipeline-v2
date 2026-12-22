@@ -107,6 +107,21 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(document.querySelector(".app-shell-start")).toBeNull();
   });
 
+  it("a phone shows the workspace pane even when it was hidden on a wide screen (S8-01)", async () => {
+    localStorage.setItem("arp.leftHidden", "1");
+    vi.stubGlobal("matchMedia", vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(max-width: 759px)", media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    })));
+    try {
+      renderEntry(["/companies"]);
+      await waitFor(() => expect(document.querySelector(".wb-list-wrap")).not.toBeNull());
+      expect(document.querySelector(".app-shell")?.getAttribute("data-phone")).toBe("list");
+    } finally {
+      localStorage.removeItem("arp.leftHidden");
+    }
+  });
+
   it("renders the app shell and Start page on /home and unknown routes", async () => {
     renderEntry(["/home"]);
     expect(screen.getByText("Skip to content")).toBeTruthy();
@@ -242,9 +257,9 @@ describe("Taxonomy routes (theme-catalog slice 6)", () => {
     expect(screen.queryByRole("tablist", { name: "Steps" })).toBeNull(); // slice 6: the steps are the list pane's dot stepper
   });
 
-  it("#/taxonomy/new opens the New taxonomy tab", async () => {
+  it("#/taxonomy/new is New theme (spec workbench-shell AC-24)", async () => {
     renderEntry(["/taxonomy/new"]);
-    expect(await screen.findByText("1. Method & theme")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "New taxonomy" }).getAttribute("aria-pressed")).toBe("true");
+    expect(await screen.findByRole("heading", { level: 1, name: "New theme" })).toBeTruthy();
+    expect(screen.queryByText("1. Method & theme")).toBeNull();
   });
 });

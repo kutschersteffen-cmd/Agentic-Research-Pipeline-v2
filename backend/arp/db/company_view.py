@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from arp.db import models as m
@@ -192,6 +192,12 @@ def search(session: Session, q: str, limit: int = 20) -> list[CompanySearchHit]:
             m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value.ilike(f"%{normalise_identifier('', q)}%")
         )
         query = query.where(or_(m.Company.name.ilike(f"%{q}%"), m.Company.id.in_(alias)))
+        # best match first, so the limit never cuts it off: "RWE" finds RWE AG before NoRWEgian Cruise Line
+        exact = select(m.CompanyIdentifier.company_id).where(
+            m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value == normalise_identifier("", q))
+        rank = case((func.lower(m.Company.name) == q.lower(), 0), (m.Company.id.in_(exact), 0),
+                    (m.Company.name.ilike(f"{q}%"), 1), (m.Company.name.ilike(f"% {q}%"), 2), else_=3)
+        query = query.order_by(None).order_by(rank, m.Company.name)
     companies = session.scalars(query).all()
     ids = _identifiers(session, [c.id for c in companies])
     return [CompanySearchHit(id=c.id, name=c.name, country=c.country, sector=c.sector,
@@ -402,7 +408,8 @@ def trail(session: Session, fact_id: int) -> FactTrail:
 
 
 def _company_of(session: Session, ref: str) -> UUID | None:
-    """`ref` is what the old endpoints took, the universe company id; a UUID or `SCHEME:value` also works."""
+    """`ref` is what the old endpoints took, the universe company id; a UUID or `SCHEME:value` also works. A universe
+    id may itself hold a colon (`ARP:<uuid>`), so it is also tried whole."""
     return resolve_ref(session, ref) or lookup(session, "UNIVERSE", ref)
 
 

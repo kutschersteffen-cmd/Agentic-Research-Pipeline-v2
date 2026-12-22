@@ -25,6 +25,7 @@ from arp.config import Settings
 from arp.core.atomic_io import atomic_write_text
 from arp.core.jsonl_io import append_jsonl, read_jsonl
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.extraction import extractor_agent, verifier_agent
 from arp.extraction.aggregator import build_extracted_fields
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
@@ -54,7 +55,6 @@ from arp.schemas.issuer import issuer_key
 from arp.schemas.review import field_item_key, period_key
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.locks import KeyedLock
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 KNOWN = "known.jsonl"
@@ -194,7 +194,7 @@ async def _record(
             logger.warning("no trace for seeded company %s", company.company_id, exc_info=True)
     h = input_hash(spec, route_documents(spec, [doc]), planned, input_settings(settings))
     fields = [f.model_copy(update={"provenance": provenance, "input_hash": h}) for f in fields]
-    key, scheme = issuer_key(company, IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn))
+    key, scheme = issuer_key(company, IdentifierMapStore(settings.postgres_dsn))
     fields = await check_record(schema, fields, CheckContext(
         company=company, issuer_key=key, schema=schema, documents_by_id={doc.doc_id: doc}, record_fields=fields,
     ))

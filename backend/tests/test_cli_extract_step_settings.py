@@ -7,11 +7,11 @@ import arp.cli.extraction as cli
 import arp.extraction.pipeline as extraction_pipeline
 from arp.cli.extraction import extract_app
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.extraction.steps import StepSettings
 from arp.job_runtime.job_manager import JobManager
 from arp.llm.batching_client import BatchingLLMClient
 from arp.schemas.datapoints import DataPointSchema
-from arp.storage.run_store import RunStore
 from tests.job_helpers import jobs
 from tests.postgres_helpers import pg_dsn
 

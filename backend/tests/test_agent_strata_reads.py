@@ -60,7 +60,7 @@ def docs(pg, client):
         a, b = _company(s, "Company A"), _company(s, "Company B", "DE000B00001")
         for sid, key, heading, path, ordinal in (("sA1", "k_dA1", "Hydrogen", ["Strategy", "Hydrogen"], 1),
                                                  ("sA2", "k_dA1", "Wind", ["Wind"], 2), ("sB1", "k_dB1", "Supply", ["Supply"], 1)):
-            s.add(DocumentSectionModel(section_id=sid, content_key=key, parser_version="p1", ordinal=ordinal,
+            s.add(DocumentSectionModel(section_id=sid, content_key=key, parser_version="p1", chunker_version="2", ordinal=ordinal,
                                        heading=heading, heading_path=path, role=heading.lower(), level=1, kind="text",
                                        char_start=0, char_end=10, page_start=1, page_end=1))
         s.flush()
@@ -102,7 +102,7 @@ def test_search_resolves_company_ids_and_reports_unmapped_ones(client, docs):  #
     assert _ids(client.post(SEARCH, json={"query": "electrolyser", "company_ids": ["ISIN:DE000B00001"]})) == ["c3"]
     for unknown in ("ISIN:XX0000000000", "00000000-0000-0000-0000-000000000001"):
         resp = client.post(SEARCH, json={"query": "electrolyser", "company_ids": [unknown]})
-        assert (resp.status_code, resp.json()) == (200, {"hits": [], "unmapped_ids": [unknown]})
+        assert (resp.status_code, resp.json()) == (200, {"hits": [], "unmapped_ids": [unknown], "match": "all"})
 
 
 def test_search_refuses_bad_requests(client, docs):  # AC-11, AC-13, AC-28, AC-29, AC-38

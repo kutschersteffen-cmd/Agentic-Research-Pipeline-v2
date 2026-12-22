@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { screenMeta, WORKSPACE_DONE_WHEN } from "../../lib/workbenchGuidance";
+import { screenMeta } from "../../lib/workbenchGuidance";
 import { groupsQuery, portfoliosQuery } from "../../pages/portfolios/portfolioQueries";
 import { savedGroups } from "../../pages/portfolios/portfolioRows";
 
@@ -10,7 +10,7 @@ export function PortfolioListPane({ hash, search, onPick }: { hash: string; sear
   const groups = savedGroups(useQuery(groupsQuery).data ?? []);
   const open = new URLSearchParams(search).get("group");
   const root = hash === "#/portfolios"; // else a portfolio's page: "All portfolios" is where it sits
-  const alertsActive = hash.startsWith("#/portfolio-monitoring");
+  const alertsActive = hash === "#/portfolio-monitoring/monitoring";
   const allCurrent = !open && !alertsActive;
   const allMeta = screenMeta("#/portfolios");
   const alertsMeta = screenMeta("#/portfolio-monitoring/monitoring");
@@ -50,10 +50,6 @@ export function PortfolioListPane({ hash, search, onPick }: { hash: string; sear
             </ul>
           </>
         )}
-      </div>
-      <div className="wb-done-when">
-        <strong>Done when</strong>
-        {WORKSPACE_DONE_WHEN.portfolios}
       </div>
     </aside>
   );

@@ -1,28 +1,6 @@
-import type { Citation, ExtractedField, ExtractionRecord, FieldDefinition, FlowFile, FlowProgress, FlowRow, PriorRun, RepeatRow, ReviewItem, RunManifest } from "../types";
-import { valueLabel } from "./fieldValue.ts";
-
-/** The accepted side of a conflict, written like the new value (with its unit); an object value as JSON, never "[object Object]". */
-export const acceptedLabel = (v: unknown, unit?: string | null): string =>
-  v == null ? "—" : valueLabel({ value: typeof v === "object" ? JSON.stringify(v) : (v as string | number | boolean), value_state: "found", unit: unit ?? null });
-import { fieldItemKey } from "./reviewKeys.ts";
-import { rowWalkthroughHref } from "./walkthrough.ts";
+import type { FieldDefinition, FlowFile, FlowRow, PriorRun, RepeatRow, RunManifest } from "../types";
 
 // An Argus flow (#/argus/<flow_id>/<step>): step 1's text, as the spec writes it.
-
-/** The review a kept company's run opens in. */
-export const flowReviewHref = (_choice: { kind: string; profile?: string } | null | undefined, runId: string) =>
-  `#/review/extraction/${encodeURIComponent(runId)}`;
-
-/** Reads every id; one that fails is listed in `failed` and the rest still load. Never rejects. */
-export async function readEach<T>(ids: string[], read: (id: string) => Promise<T>): Promise<{ loaded: { runId: string; value: T }[]; failed: string[] }> {
-  const results = await Promise.allSettled(ids.map(read));
-  const loaded: { runId: string; value: T }[] = [];
-  const failed: string[] = [];
-  results.forEach((r, i) => (r.status === "fulfilled" ? loaded.push({ runId: ids[i], value: r.value }) : failed.push(ids[i])));
-  return { loaded, failed };
-}
-
-export const earlierFailedLine = (runId: string) => `Earlier results of ${runId} could not be loaded.`;
 
 export const flowHref = (flowId: string, step: number) => `#/argus/${flowId}/${step}`;
 export const checkHref = (flowId: string) => `#/argus/${flowId}/check`;
@@ -91,7 +69,8 @@ export const identityPolls = (status: string | null | undefined) => status === "
 
 /** Step 2's document types: the stored code and the label the dropdown and the Type cell show. */
 export const DOC_TYPES: [string, string][] = [
-  ["10-K", "Annual report"],
+  ["annual_report", "Annual report"],
+  ["10-K", "Annual report (SEC 10-K)"],
   ["sustainability_report", "Sustainability report"],
   ["DEF-14A", "Proxy statement"],
   ["transition_plan", "Transition plan"],
@@ -104,7 +83,6 @@ export const docTypeLabel = (code: string) => DOC_TYPES.find(([c]) => c === code
 export const newFieldId = () =>
   `fld_${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 
-export const newSchemaId = () => newFieldId().replace("fld_", "sch_");
 
 /** What Release asks before it releases: a released version cannot be taken back. */
 export const releaseQuestion = (name: string, version: number, companies: number) =>
@@ -155,27 +133,6 @@ export function draftHint(released: boolean, companies: number, canRelease: bool
   return `A draft runs on one company only. ${canRelease ? "Release it" : "An approver releases it"} to extract all ${companies} companies.`;
 }
 
-/** Step 5: the flow's companies this run has no values for; `earlier` is the run a "Skip, keep earlier results" kept. */
-export function notInRun(
-  companies: { company_id: string; name: string }[], inRun: Set<string>, repeat: Record<string, string>,
-  repeatRows: Pick<RepeatRow, "company_id" | "run_id" | "date">[],
-): { name: string; earlier: { run_id: string; date: string } | null }[] {
-  return companies.filter((c) => !inRun.has(c.company_id)).map((c) => {
-    const kept = repeat[c.company_id] === "skip" ? repeatRows.find((r) => r.company_id === c.company_id) : undefined;
-    return { name: c.name, earlier: kept ? { run_id: kept.run_id, date: kept.date } : null };
-  });
-}
-
-/** Step 5: the companies set to "Skip, keep earlier results" that have an earlier run, and that run. */
-export function keptRuns(
-  companies: { company_id: string }[], repeat: Record<string, string>, repeatRows: Pick<RepeatRow, "company_id" | "run_id" | "date">[],
-): { company_id: string; run_id: string; date: string }[] {
-  return companies.flatMap((c) => {
-    const r = repeat[c.company_id] === "skip" ? repeatRows.find((x) => x.company_id === c.company_id) : undefined;
-    return r ? [{ company_id: c.company_id, run_id: r.run_id, date: r.date }] : [];
-  });
-}
-
 /** Step 1's line about the flow's identity run; null when none was started. `status` is null while the run's
  * record cannot be read. `again` says whether "Resolve identities" is offered again (the run ended, companies remain). */
 export function identityStatus(runId: string | null | undefined, status: string | null, unmatched: number): { text: string; again: boolean } | null {
@@ -201,110 +158,6 @@ export function newestVersions<T extends { schema_id: string; version: number; n
   const newest = new Map<string, T>();
   for (const s of all) if ((newest.get(s.schema_id)?.version ?? 0) < s.version) newest.set(s.schema_id, s);
   return [...newest.values()].sort((a, b) => a.name.localeCompare(b.name));
-}
-
-const two = (n: number) => String(n).padStart(2, "0");
-
-/** Step 4's header line; until a company has finished there is nothing to estimate the time left from. */
-export function progressHeader(p: Pick<FlowProgress, "started_at" | "done" | "total" | "minutes_left" | "cost_usd" | "status">): string {
-  const at = new Date(p.started_at);
-  const active = p.status === "pending" || p.status === "running";
-  const left = !active ? "" : p.minutes_left == null ? " · estimating time left" : ` · about ${p.minutes_left} ${p.minutes_left === 1 ? "minute" : "minutes"} left`;
-  return `Started ${two(at.getHours())}:${two(at.getMinutes())} · ${p.done} of ${p.total} done${left} · $${p.cost_usd.toFixed(2)} so far`;
-}
-
-/** Step 4's stage columns, in the order a company passes them. */
-export const STAGE_COLUMNS = ["read", "find", "extract", "check", "combine"] as const;
-export const STAGE_MARK: Record<string, string> = { done: "●", running: "◐", waiting: "○" };
-
-/** The TOKENS · COST tile: millions of tokens with two decimals, then the cost. */
-export const tokensCost = (tokens: number, costUsd: number) => `${(tokens / 1e6).toFixed(2)} M · ${"$"}${costUsd.toFixed(2)}`;
-
-/** A log line as `HH:MM:SS company · text`. */
-export const logLine = (e: { at: string; company: string; text: string }) => {
-  const t = new Date(e.at);
-  return `${two(t.getHours())}:${two(t.getMinutes())}:${two(t.getSeconds())} ${e.company} · ${e.text}`;
-};
-
-export interface ResultRow {
-  key: string;
-  companyId: string;
-  company: string;
-  field: string;
-  /** The value's period end date; null when it has none. */
-  period: string | null;
-  value: string;
-  citation: Citation | null;
-  /** The walkthrough of this value in the run that extracted it; a company-level row has none. */
-  walkthrough?: string;
-  notFound: boolean;
-  /** The open review item for this value; set means it needs a person. */
-  item: ReviewItem | null;
-  /** A whole company waits (a step before extraction stopped it), not one value. */
-  companyLevel?: boolean;
-  /** A conflict: the accepted value the new one (`value`) would replace. */
-  accepted?: string;
-  /** The extraction's own confidence in this value, 0 to 1; a company-level row has none. */
-  confidence?: number;
-}
-
-/** Step 5: one row per extracted value, the ones with an open review item first (in their order), then the rest.
- * An open item that is no value's (a company a pre-step stopped for review) gets a row of its own. */
-export function resultRows(results: ExtractionRecord[], items: ReviewItem[]): ResultRow[] {
-  const open = new Map(items.map((i) => [i.item_key, i]));
-  const rows = results.flatMap((r) =>
-    newestPeriodFirst(r.fields).map((f): ResultRow => {
-      const key = fieldItemKey(r, f);
-      const item = open.get(key) ?? null;
-      const accepted = item?.kind === "conflict" ? (item.payload as { accepted?: { value?: unknown } }).accepted : undefined;
-      return {
-        key, companyId: r.company_id, company: r.name, field: r.field_names?.[f.field_id] ?? f.field_name, period: f.period_end ?? null,
-        value: valueLabel(f), walkthrough: rowWalkthroughHref(r.run_id, r, f),
-        citation: f.citations.find((c) => c.grounded) ?? f.citations[0] ?? null, notFound: f.value_state === "not_found",
-        item, confidence: f.confidence, ...(accepted ? { accepted: acceptedLabel(accepted.value, f.unit) } : {}),
-      };
-    }),
-  );
-  const used = new Set(rows.map((r) => r.key));
-  const companies = items.filter((i) => !used.has(i.item_key)).map((i): ResultRow => {
-    const p = i.payload as { company_id?: string; name?: string; failed_step_label?: string; error?: string };
-    const cid = p.company_id ?? i.item_key;
-    return { key: i.item_key, companyId: cid, company: p.name ?? cid, field: p.failed_step_label ?? "Whole company", period: null,
-      value: p.error ?? "Stopped for review", citation: null, notFound: false, item: i, companyLevel: true };
-  });
-  return [...companies, ...rows.filter((r) => r.item), ...rows.filter((r) => !r.item)];
-}
-
-/** A record's fields in their order, the periods of one field newest first. */
-function newestPeriodFirst<F extends { field_id: string; period_end?: string | null }>(fields: F[]): F[] {
-  const first = new Map<string, number>();
-  fields.forEach((f, i) => first.has(f.field_id) || first.set(f.field_id, i));
-  return [...fields].sort((a, b) => first.get(a.field_id)! - first.get(b.field_id)! || (b.period_end ?? "").localeCompare(a.period_end ?? ""));
-}
-
-/** Step 5's Period cell. */
-export const periodText = (periodEnd: string | null | undefined) => periodEnd || "—";
-
-export const onlyNeedsYou = <R extends ResultRow>(rows: R[]) => rows.filter((r) => r.item);
-
-/** Step 5's rows of one company, with how many are decided and how many wait on a person. */
-export interface ResultGroup<R extends ResultRow> { key: string; companyId: string; company: string; rows: R[]; open: number; approved: number; rejected: number }
-
-/** Step 5's rows grouped per company (a kept company's rows are its own group, from its own run), the companies with something
- * waiting on a person first; each group keeps its rows' order. `approved` counts the rows no person still has to decide and nobody rejected. */
-export function groupByCompany<R extends ResultRow & { runId?: string }>(rows: R[], rejected: (r: R) => boolean): ResultGroup<R>[] {
-  const groups = new Map<string, ResultGroup<R>>();
-  for (const r of rows) {
-    const key = `${r.runId ?? ""}/${r.companyId}`;
-    const g = groups.get(key) ?? { key, companyId: r.companyId, company: r.company, rows: [], open: 0, approved: 0, rejected: 0 };
-    g.rows.push(r);
-    if (r.item) g.open++;
-    else if (rejected(r)) g.rejected++;
-    else g.approved++;
-    groups.set(key, g);
-  }
-  const all = [...groups.values()];
-  return [...all.filter((g) => g.open > 0), ...all.filter((g) => g.open === 0)];
 }
 
 const LIFECYCLE = new Set(["status", "version", "effective_from"]);
@@ -355,26 +208,10 @@ export function lastRunText(runs: RunTimes[]): string {
     : `The last run of this template took ${min} min and $${last.estimated_cost_usd.toFixed(2)} for ${companies}.`;
 }
 
-export const TRANSITION_PLAN_TEMPLATE = "transition_plan_indicators";
+const TRANSITION_PLAN_TEMPLATE = "transition_plan_indicators";
 
 /** Step 3's template line: the transition-plan template counts its indicators apart from its supporting figures. */
 export function presetCountText(p: { preset_id: string; field_count: number }, indicators: number | null): string | null {
   if (p.preset_id !== TRANSITION_PLAN_TEMPLATE) return `${p.field_count} fields`;
   return indicators == null ? null : `${indicators} indicators + ${p.field_count - indicators} supporting figures`;
-}
-
-const isYes = (f: Pick<ExtractedField, "value" | "value_state">) =>
-  f.value_state !== "not_found" && (f.value === true || (typeof f.value === "string" && ["yes", "true"].includes(f.value.toLowerCase())));
-
-/** Step 5, per company of a transition-plan run: indicators answered Yes, in all and by walk and talk. No model call. */
-export function walkTalkLine(
-  record: Pick<ExtractionRecord, "fields" | "field_names">,
-  indicators: { identifier: string; walk_or_talk: string }[],
-): string {
-  const yes = new Set(record.fields.filter(isYes).map((f) => record.field_names?.[f.field_id] ?? f.field_name));
-  const count = (kind?: string) => {
-    const of = indicators.filter((i) => !kind || i.walk_or_talk === kind);
-    return `${of.filter((i) => yes.has(i.identifier)).length} of ${of.length}`;
-  };
-  return `Disclosed ${count()} · Walk ${count("walk")} · Talk ${count("talk")}`;
 }

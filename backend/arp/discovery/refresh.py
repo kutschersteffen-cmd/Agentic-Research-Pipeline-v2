@@ -14,7 +14,7 @@ from arp.schemas.discovery import DocumentEvent, DocumentEventType
 
 if TYPE_CHECKING:
     from arp.config import Settings
-    from arp.storage.run_store import RunStore
+    from arp.db.runs import RunStore
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +109,7 @@ def refresh_hook(settings: Settings, run_store: RunStore | None = None, *, paren
         return None
 
     async def on_events(events: list[DocumentEvent], company: CompanyRef | None = None) -> None:
-        from arp.storage.run_store import RunStore
+        from arp.db.runs import RunStore
 
         store = run_store or RunStore(require_dsn(settings), settings.runs_dir)
         await refresh_on_events(events, settings=settings, run_store=store, parent=parent, company_hint=company)

@@ -2,21 +2,25 @@
 Phase 3), explorations and the plans drafted from them (Phases 4 and 6), and ask threads (Phase 7)."""
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import quant_loop
-from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
-from arp.agent.router import TurnRouting, TurnStore, failed, run_read, system_prompt, try_fast_route, user_prompt
+from arp.agent import loop, quant_loop, turn_run
+from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
+from arp.agent.read_args import stored_portfolios, stored_themes
+from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, resolve, settings_dep
@@ -28,12 +32,14 @@ from arp.core.errors import NotConfigured
 from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
+from arp.job_runtime.jobs import enqueue
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_planner import PlanRejected, draft_plan
 from arp.orchestration.plan_store import PlanStore
 from arp.platform.llm.base import LLMClient
 from arp.platform.semantic.trust import TrustFloor
 from arp.refine.turns import turn_out as refine_turn_out
+from arp.research_desk.uploads import registry_entities
 from arp.schemas.reporting import ReportStatus
 from arp.storage.reporting_store import ReportingStore
 
@@ -169,7 +175,7 @@ class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
     tier: Literal["python"] = "python"  # the only code mode (spec agent-catalog-python-code-mode); "js" answers 422
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
-    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
+    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is a one-turn question
     skill: str | None = None  # optional skill id from `GET /api/agent/skills` (must allow the `code` route)
 
 
@@ -236,10 +242,8 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
     if req.source_ask_id is not None and not await run_in_threadpool(AskStore(store.dsn).exists, req.source_ask_id):
         raise HTTPException(404, "ask not found")
     try:
-        if req.max_turns > 1:
-            return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
-                                            source_ask_id=req.source_ask_id, skill=skill)
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, skill=skill)
+        return await loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
+                                  source_ask_id=req.source_ask_id, skill=skill)
     except NotConfigured:
         raise
     except Exception as exc:  # noqa: BLE001 - RuntimeError, but also a ValidationError or gateway error after the clients' retries
@@ -313,7 +317,7 @@ async def plan_from_exploration(exploration_id: str, req: ExplorationPlanRequest
     brief = req.brief if req and req.brief and req.brief.strip() else found["question"]
     context = await run_in_threadpool(plans._context) + "\n\n" + plan_context(found)
     try:
-        plan_id = await draft_plan(brief, get_llm_client(), plan_store_, context, check=plans._check_sources,
+        plan_id = await draft_plan(brief, get_llm_client(), plan_store_, context, check=plans._check_planned,
                                    source_exploration_id=found["id"])
     except PlanRejected as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -354,6 +358,13 @@ class AgentTurnRequest(BaseModel):
     thinking_level: ThinkingLevel | None = None
 
 
+class EarlierRead(BaseModel):
+    """A read of a turn that went on after it (spec one-ask-loop): the turn's own `capability` and `result` are the last."""
+
+    capability: str
+    result: Any = None
+
+
 class AgentTurn(BaseModel):
     turn_id: str
     thread_id: str
@@ -373,6 +384,7 @@ class AgentTurn(BaseModel):
     skill: str | None = None
     narrative: str | None = None
     narrative_unverified: list[float] = []
+    earlier_reads: list[EarlierRead] = []  # oldest first
 
 
 class LazyLLM:
@@ -400,26 +412,10 @@ def turn_store(settings: Settings = Depends(settings_dep)) -> TurnStore:
     return TurnStore(require_dsn(settings))
 
 
-async def _code(question: str, store: ExplorationStore, settings: Settings, principal: Principal, *,
-                max_turns: int = 1, skill: Skill | None = None) -> dict:
-    try:
-        if max_turns > 1:
-            found = await quant_loop.explore(store, settings, question, principal, max_turns=max_turns, skill=skill)
-        else:
-            found = await explore(store, settings, question, principal, skill=skill)
-    except NotConfigured:
-        raise
-    except Exception as exc:  # noqa: BLE001 - a model error such as ValidationError or a gateway ClientError is a failed turn
-        return failed(f"no code was written for this question: {exc}")
-    if found["status"] != "done":
-        return {**failed(found["error"]), "exploration_id": found["id"]}
-    return {
-        "status": "done",
-        "result": found["result"],
-        "exploration_id": found["id"],
-        "narrative": found.get("narrative"),
-        "narrative_unverified": list(found.get("narrative_unverified") or []),
-    }
+def _desk_key(company_id: str) -> str:
+    """The Research Desk names a company by its key (its UNIVERSE id, e.g. NUE); a company page sends the company UUID."""
+    by_uuid = {str(cid): key for cid, key, _ in registry_entities().values()}
+    return by_uuid.get(company_id.lower(), company_id)
 
 
 async def _documents(question: str, company_id: str | None, user: Principal) -> dict:
@@ -428,7 +424,8 @@ async def _documents(question: str, company_id: str | None, user: Principal) -> 
         return failed("documents needs context.company_id")
     try:
         chat = await run_in_threadpool(desk.create_chat, desk.DeskChatIn(title=question[:80]), user)
-        scope = desk.DeskScopeIn(items=[desk.DeskScopeItemIn(kind="company", ref=company_id)])
+        key = await run_in_threadpool(_desk_key, company_id)
+        scope = desk.DeskScopeIn(items=[desk.DeskScopeItemIn(kind="company", ref=key)])
         await run_in_threadpool(desk.put_scope, chat["id"], scope, user)
         started = await desk.post_turn(chat["id"], desk.DeskTurnIn(question=question, mode="quick"), user)
     except HTTPException as exc:
@@ -446,34 +443,13 @@ def _skill_or_404(skill_id: str | None) -> Skill | None:
 
 
 def _turn_skill(req: AgentTurnRequest) -> Skill | None:
-    """The skill the request names, else the one its question matches. With a document open the question is most
-    likely an edit, which no skill allows, so a matched skill is not applied then."""
+    """The skill the request names, else the one its question matches, as an advisory one: ordinary words such as
+    "engagement" must not refuse a question. With a document open the question is most likely an edit, which no skill
+    allows, so a matched skill is not applied then."""
     if req.skill is not None:
         return _skill_or_404(req.skill)
-    return None if req.context.document is not None else match_skill(req.question)
-
-
-def _steps_outside_skill(steps: list[dict], skill: Skill | None) -> list[str]:
-    if skill is None:
-        return []
-    return [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps if s["kind"] not in skill.capabilities]
-
-
-async def _plan(question: str, llm: LLMClient, store: PlanStore, skill: Skill | None) -> dict:
-    """Drafts a plan; with a skill, the planner sees its instructions and a step the skill does not list is an error."""
-    context = await run_in_threadpool(plans._context)
-    if skill:
-        context += skill.prompt_block()
-    try:
-        plan_id = await draft_plan(question, llm, store, context,
-                                   check=lambda steps: [*plans._check_sources(steps), *_steps_outside_skill(steps, skill)])
-    except PlanRejected as exc:
-        return failed(str(exc))
-    except NotConfigured:
-        raise
-    except Exception as exc:  # noqa: BLE001 - a model error is a failed turn, not a 500
-        return failed(f"the planner model failed: {exc}")
-    return {"status": "draft", "plan_id": plan_id}
+    matched = None if req.context.document is not None else match_skill(req.question)
+    return replace(matched, advisory=True) if matched else None
 
 
 async def _edit(message: str, document: TurnDocument | None, user: Principal, reports: ReportingStore,
@@ -491,8 +467,26 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
+class LaterLLM:
+    """The model of the steps after the first (spec one-ask-loop): the request's own client, rebuilt when the turn picked
+    another Thinking level (injected fakes in tests stay). Built on the first call, so a missing key is that call's error."""
+
+    def __init__(self, llm: LazyLLM | LLMClient, settings: Settings) -> None:
+        self._llm, self._settings, self._client = llm, settings, None
+
+    async def complete_structured(self, **kwargs: Any):
+        from arp.llm.factory import build_llm_client
+        from arp.llm.gemini_client import GeminiClient
+
+        if self._client is None:
+            real = self._llm.get() if isinstance(self._llm, LazyLLM) else self._llm
+            rebuild = isinstance(real, GeminiClient) and real.thinking_level != self._settings.gemini_thinking_level
+            self._client = build_llm_client(self._settings) if rebuild else real
+        return await self._client.complete_structured(**kwargs)
+
+
 def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
-    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `minimal` thinking) in production; keep injected fakes in tests."""
+    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `low` thinking) in production; keep injected fakes in tests."""
     from arp.llm.factory import build_router_llm_client
     from arp.llm.gemini_client import GeminiClient
 
@@ -518,13 +512,37 @@ def _turn_settings(settings: Settings, thinking_level: ThinkingLevel | None) -> 
 async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
                           llm: LazyLLM | LLMClient = Depends(lazy_llm), settings: Settings = Depends(settings_dep),
                           principal: Principal = Depends(current_user),
-                          explorations: ExplorationStore = Depends(exploration_store),
-                          plan_store_: PlanStore = Depends(plan_store), reports: ReportingStore = Depends(get_reporting_store),
+                          reports: ReportingStore = Depends(get_reporting_store),
                           run_store: RunStore = Depends(get_run_store)) -> dict:
     """Routes one question, with what the person is looking at, to a typed read, Python code, the Research Desk, a
-    plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed."""
+    plan draft or an edit of the open document, and answers 200 with the stored turn whether it ran or failed. A code
+    or plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome."""
     from arp.platform import telemetry
 
+    skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
+    with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
+        try:
+            routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
+        except NotConfigured:
+            raise
+        except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
+            raise HTTPException(502, "router model failed") from exc
+    if _runs_as_job(routing, skill):
+        return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
+    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm)
+    turn = _new_turn(req, routing, skill, outcome)
+    await run_in_threadpool(turns.add, turn, principal.user_id, context)
+    return turn
+
+
+def _runs_as_job(routing: TurnRouting, skill: Skill | None) -> bool:
+    """A `code` or `plan` turn the skill allows runs as a job; every other route answers in the request."""
+    return routing.route in JOB_ROUTES and not (skill and skill.refusal(routing.route, routing.capability))
+
+
+async def _prepare(req: AgentTurnRequest, turns: TurnStore, principal: Principal, settings: Settings):
+    """What both turn routes start from: the skill, the thread's history and earlier summary, the context dict and the
+    turn's settings. An unknown thread is 404."""
     skill = _turn_skill(req)
     history: list[str] = []
     earlier: str | None = None
@@ -533,41 +551,45 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         if history is None:
             raise HTTPException(404, "thread not found")
         earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
-    context = req.context.model_dump(exclude_none=True)
-    effective_settings = _turn_settings(settings, req.thinking_level)
-    with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
-        routing = try_fast_route(req.question, context, skill, history)
-        if routing is None:
-            try:
-                router_client = _router_llm(llm, effective_settings, req.thinking_level)
-                routing, _usage = await router_client.complete_structured(
-                    system=system_prompt(req.context.document is not None, skill),
-                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
-                    output_model=TurnRouting)
-            except NotConfigured:
-                raise
-            except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
-                raise HTTPException(502, "router model failed") from exc
-    question = routing.standalone_question
-    refusal = skill.refusal(routing.route, routing.capability) if skill else None
-    if refusal:
-        outcome = failed(refusal)
-    elif routing.route == "read":
-        outcome = await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
-    elif routing.route == "code":
-        outcome = await _code(question, explorations, effective_settings, principal, max_turns=req.max_turns or 1, skill=skill)
-    elif routing.route == "documents":
-        outcome = await _documents(question, req.context.company_id, principal)
-    elif routing.route == "plan":
-        outcome = await _plan(question, llm, plan_store_, skill)
-    else:
-        outcome = await _edit(req.question, req.context.document, principal, reports, run_store, effective_settings)
+    return skill, history, earlier, req.context.model_dump(exclude_none=True), _turn_settings(settings, req.thinking_level)
+
+
+async def _route(req: AgentTurnRequest, skill: Skill | None, history: list[str], earlier: str | None,
+                 context: dict[str, Any], llm: LLMClient | LazyLLM, settings: Settings) -> tuple[TurnRouting, str]:
+    """Step 1: the router model's decision and the prompt it was given; a model failure raises."""
+    router_client = _router_llm(llm, settings, req.thinking_level)
+    portfolios = await run_in_threadpool(stored_portfolios)
+    themes = await run_in_threadpool(stored_themes, settings)
+    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes)
+    routing, _usage = await router_client.complete_structured(
+        system=system_prompt(req.context.document is not None, skill), prompt=prompt, output_model=TurnRouting)
+    return routing, prompt
+
+
+def _new_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, outcome: dict[str, Any]) -> dict:
     turn_id = str(uuid.uuid4())
-    turn = AgentTurn(
-        turn_id=turn_id, thread_id=req.thread_id or turn_id, route=routing.route,
-        capability=routing.capability if routing.route == "read" else None, question=req.question,
-        standalone_question=question, reason=routing.reason, skill=skill.id if skill else None, **outcome).model_dump(mode="json")
+    route = "read" if routing.route == "answer" else routing.route  # an answer before any read is a failed read turn
+    fields = {"capability": routing.capability if route == "read" else None, **outcome}  # a loop outcome names its own
+    return AgentTurn(
+        turn_id=turn_id, thread_id=req.thread_id or turn_id, route=route, question=req.question,
+        standalone_question=routing.standalone_question, reason=routing.reason, skill=skill.id if skill else None,
+        **fields).model_dump(mode="json")
+
+
+async def _queue_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, settings: Settings,
+                      principal: Principal, turns: TurnStore, context: dict[str, Any]) -> dict:
+    """A `code` or `plan` turn: stored `running`, queued as an `agent_turn` job (`arp worker run` runs it) and answered
+    at once; the client reads the outcome from `GET /api/agent/turns/{id}`."""
+    turn = _new_turn(req, routing, skill, {"status": "running"})
     await run_in_threadpool(turns.add, turn, principal.user_id, context)
+    params = turn_run.job_params(routing.route, turn["turn_id"], routing.standalone_question, principal, settings,
+                                 max_turns=req.max_turns or 1, skill=skill)
+    try:
+        await run_in_threadpool(enqueue, turns.dsn, "agent_turn", params)
+    except Exception as exc:  # noqa: BLE001 - nothing would ever end the turn, so it ends here
+        outcome = failed(f"the turn could not be queued: {exc}")
+        await run_in_threadpool(turns.finish, turn["turn_id"], outcome)
+        return {**turn, **outcome}
     return turn
 
 
@@ -597,66 +619,61 @@ def _extract_stream_text(outcome: dict[str, Any]) -> str:
     return ""
 
 
-async def _dispatch_route(
-    routing: TurnRouting,
-    req: AgentTurnRequest,
-    context: dict[str, Any],
-    skill: Skill | None,
-    llm: LLMClient,
-    settings: Settings,
-    principal: Principal,
-    explorations: ExplorationStore,
-    plan_store_: PlanStore,
-    reports: ReportingStore,
-    run_store: RunStore,
-) -> dict[str, Any]:
+async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
+                           settings: Settings, principal: Principal, reports: ReportingStore, run_store: RunStore,
+                           llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
+    """The routes that answer in the request: reads (the loop), the Research Desk and an edit, or a skill's refusal."""
+    if routing.route in ("read", "answer"):
+        ask = loop.Ask(question=req.question, context=context, trust_floor=req.trust_floor, who=principal, settings=settings,
+                       skill=skill, llm=LaterLLM(llm, settings), base_prompt=prompt, has_document=req.context.document is not None,
+                       on_read=on_read)
+        return await loop.run(routing, ask)
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:
         return failed(refusal)
-    if routing.route == "read":
-        return await run_in_threadpool(run_read, routing, context, req.trust_floor, principal)
-    if routing.route == "code":
-        return await _code(routing.standalone_question, explorations, settings, principal, max_turns=req.max_turns or 1, skill=skill)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
-    if routing.route == "plan":
-        return await _plan(routing.standalone_question, llm, plan_store_, skill)
     return await _edit(req.question, req.context.document, principal, reports, run_store, settings)
+
+
+STREAM_POLL_SECONDS = 0.5
+
+
+STREAM_MAX_SECONDS = 5 * 60
+
+
+async def _wait_for_job_turn(turn_id: str, turns: TurnStore, user_id: str, route: str, label: str):
+    """Yields a `status` event every second or so while the stored turn is `running`, for at most
+    `STREAM_MAX_SECONDS` (the client then reads the turn with GET)."""
+    deadline = time.monotonic() + STREAM_MAX_SECONDS
+    ticks = 0
+    while time.monotonic() < deadline:
+        current = await run_in_threadpool(turns.get, turn_id, user_id)
+        if current is None or current["status"] != "running":
+            return
+        await asyncio.sleep(STREAM_POLL_SECONDS)
+        ticks += 1
+        if ticks % 2 == 0:
+            yield _sse("status", {"stage": "executing", "route": route, "label": label})
 
 
 @router.post("/turns/stream")
 async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
                             llm: LazyLLM | LLMClient = Depends(lazy_llm), settings: Settings = Depends(settings_dep),
                             principal: Principal = Depends(current_user),
-                            explorations: ExplorationStore = Depends(exploration_store),
-                            plan_store_: PlanStore = Depends(plan_store), reports: ReportingStore = Depends(get_reporting_store),
+                            reports: ReportingStore = Depends(get_reporting_store),
                             run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
-    """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `delta`, and final `done` events."""
-    skill = _turn_skill(req)
-    history: list[str] = []
-    earlier: str | None = None
-    if req.thread_id is not None:
-        history = await run_in_threadpool(turns.history, req.thread_id, principal.user_id)
-        if history is None:
-            raise HTTPException(404, "thread not found")
-        earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
-    context = req.context.model_dump(exclude_none=True)
-    effective_settings = _turn_settings(settings, req.thinking_level)
+    """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
+    read, while the model still writes), `delta`, and final `done` events."""
+    skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
 
     async def events():
         yield _sse("status", {"stage": "routing", "label": "Routing question…"})
-        routing = try_fast_route(req.question, context, skill, history)
-        if routing is None:
-            try:
-                router_client = _router_llm(llm, effective_settings, req.thinking_level)
-                routing, _usage = await router_client.complete_structured(
-                    system=system_prompt(req.context.document is not None, skill),
-                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier),
-                    output_model=TurnRouting,
-                )
-            except Exception as exc:  # noqa: BLE001
-                yield _sse("error", {"detail": f"router model failed: {exc}"})
-                return
+        try:
+            routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
+        except Exception as exc:  # noqa: BLE001
+            yield _sse("error", {"detail": f"router model failed: {exc}"})
+            return
 
         yield _sse("status", {
             "stage": "executing",
@@ -664,21 +681,35 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
             "capability": routing.capability,
             "label": _stage_label(routing.route, routing.capability),
         })
-        outcome = await _dispatch_route(
-            routing, req, context, skill, llm, effective_settings, principal, explorations, plan_store_, reports, run_store,
-        )
-        text = _extract_stream_text(outcome)
+        if _runs_as_job(routing, skill):
+            turn = await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
+            if turn["status"] == "running":
+                yield _sse("status", {"stage": "queued", "route": routing.route, "label": _stage_label(routing.route, None),
+                                      "turn_id": turn["turn_id"], "thread_id": turn["thread_id"]})
+                label = _stage_label(routing.route, None)
+                async for event in _wait_for_job_turn(turn["turn_id"], turns, principal.user_id, routing.route, label):
+                    yield event
+                settled = await run_in_threadpool(turns.get, turn["turn_id"], principal.user_id)
+                if settled is not None and settled["status"] == "running":
+                    return  # still going: the client reads the turn with GET
+                turn = settled or {**turn, **failed("the turn is gone")}
+        else:
+            reads: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+            work = asyncio.create_task(_dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal,
+                                                        reports, run_store, llm, on_read=reads.put_nowait))
+            work.add_done_callback(lambda _: reads.put_nowait(None))
+            try:
+                while (read := await reads.get()) is not None:
+                    yield _sse("read", read)
+                    yield _sse("status", {"stage": "writing", "route": routing.route, "label": "Writing the answer…"})
+                outcome = await work
+            finally:
+                work.cancel()  # the client left; no effect on a finished task
+            turn = _new_turn(req, routing, skill, outcome)
+            await run_in_threadpool(turns.add, turn, principal.user_id, context)
+        text = _extract_stream_text(turn)
         for i in range(0, len(text), 120):
             yield _sse("delta", {"text": text[i : i + 120]})
-
-        turn_id = str(uuid.uuid4())
-        turn = AgentTurn(
-            turn_id=turn_id, thread_id=req.thread_id or turn_id, route=routing.route,
-            capability=routing.capability if routing.route == "read" else None, question=req.question,
-            standalone_question=routing.standalone_question, reason=routing.reason,
-            skill=skill.id if skill else None, **outcome,
-        ).model_dump(mode="json")
-        await run_in_threadpool(turns.add, turn, principal.user_id, context)
         yield _sse("done", turn)
 
     return StreamingResponse(
@@ -757,26 +788,5 @@ class TurnExportRequest(BaseModel):
     narrative: str | None = None
     narrative_unverified: list[float] = []
     result: Any = None
+    earlier_reads: list[EarlierRead] = []
     allow_blocked: bool = False
-
-
-@router.post("/turns/export-docx")
-def export_turn_docx(req: TurnExportRequest, _principal: Principal = Depends(current_user)) -> Response:
-    """Export an AgentTurn as a cleanly formatted executive Word (.docx) brief."""
-    from arp.agent.export_docx import DisclosureBlockedError, render_turn_docx
-
-    try:
-        data = render_turn_docx(req.model_dump(), allow_blocked=req.allow_blocked)
-    except DisclosureBlockedError as exc:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "message": str(exc),
-                "scan": exc.scan.to_dict(),
-            },
-        ) from exc
-    return Response(
-        data,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": 'attachment; filename="arp-executive-brief.docx"'},
-    )

@@ -4,6 +4,8 @@ import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { activatable } from "../lib/activatable";
+import { isProjectRun, projectHref } from "../lib/argusProjects";
+import type { Project } from "../types";
 import { isTrialRun, resumableFailedRuns, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
 import { dollars } from "../lib/runReview";
 import { runListQuery } from "../lib/sharedQueries";
@@ -11,12 +13,14 @@ import { useResume } from "../lib/useResume";
 
 const ALL = "All"; // the select reads "All" as its text and its value
 
-/** `#/argus/runs[?run=<id>]`: every run in one table, the chosen one with all its details in the panel's `Run` tab (spec research-workbench, slice 5). */
-export function RunHistory({ search }: { search: string }) {
+/** `#/argus/runs[?run=<id>]`: every run in one table, the chosen one with all its details in the panel's `Run` tab (spec research-workbench, slice 5).
+ * With a `project` (`#/argus/projects/<id>/runs`): only the runs started from that project, under the project's own head. */
+export function RunHistory({ search, project }: { search: string; project?: Project }) {
   const [filter, setFilter] = useState<string>(ALL);
   const { busyId, error: resumeError, summary, resumeAll } = useResume();
   const list = useQuery(runListQuery);
-  const all = list.data;
+  const all = useMemo(() => (project ? list.data?.filter((r) => isProjectRun(r, project.project_id)) : list.data), [list.data, project]);
+  const here = project ? projectHref(project.project_id, "runs") : "#/argus/runs";
   const runs = useMemo(() => (filter !== ALL ? (all ?? []).filter((r) => r.run_type === filter) : (all ?? [])), [all, filter]);
   const wanted = new URLSearchParams(search).get("run");
   const chosen = runs.find((r) => r.run_id === wanted) ?? null;
@@ -28,9 +32,11 @@ export function RunHistory({ search }: { search: string }) {
 
   return (
     <section className="scr">
-      <ScreenHead screen="Argus View" crumbs="Run history">
-        <a className="button-link secondary" href="#/backgroundAgents">Background Agents</a>
-      </ScreenHead>
+      {!project && (
+        <ScreenHead screen="Argus View" crumbs="Run history">
+          <a className="button-link secondary" href="#/backgroundAgents">Background Agents</a>
+        </ScreenHead>
+      )}
       <div className="toolbar">
         <label className="field-label inline-label">
           Run type
@@ -61,7 +67,7 @@ export function RunHistory({ search }: { search: string }) {
           </thead>
           <tbody>
             {runs.map((r) => (
-              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
+              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `${here}?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
                 <td className="mono">{r.run_id}</td>
                 <td>{runTypeLabel(r.run_type)}</td>
                 <td>

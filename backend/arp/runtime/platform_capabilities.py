@@ -6,6 +6,7 @@ Plan lane (effect `run`): the step kinds a plan may use (spec agent-panel-code-m
 transition plan read, which only the agent turn router calls (D2)."""
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 
 from pydantic import BaseModel, Field
@@ -46,12 +47,31 @@ class TransitionPlanQuery(BaseModel):
     company: str = Field(min_length=1, max_length=200)
 
 
+def _company_name(company: str) -> str:
+    """A company UUID as the company's name, since assessments are found by name; anything else as it is. The Ask
+    panel of a company page sends its UUID."""
+    from arp.db.models import Company
+    from arp.db.session import transaction
+
+    try:
+        company_uuid = uuid.UUID(company.strip())
+    except ValueError:
+        return company
+    with transaction() as session:
+        found = session.get(Company, company_uuid)
+        return found.name if found else company
+
+
 def _transition_plan(req: TransitionPlanQuery, who: Principal) -> dict:
     """The newest transition plan assessment of a company: the card's fields plus the sentence Ask ARP shows."""
     from arp.ask import newest_transition_plan
     from arp.storage import factories
 
-    card, text = newest_transition_plan(factories.get_run_store(), who, req.company)
+    store = factories.get_run_store()
+    name = _company_name(req.company)
+    card, text = newest_transition_plan(store, who, name)
+    if card is None and name != req.company:  # a run that stored no name is found by the UUID itself
+        card, text = newest_transition_plan(store, who, req.company)
     return {**(card.model_dump(mode="json") if card else {}), "answer_text": text}
 
 
@@ -87,12 +107,8 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           lambda req, _who: qe.driver_impact(req, registry.get("ThemeSource"))),
     _read("query_stewardship", "StewardIQ engagements with objectives, commitments, activities, transitions and portfolio coverage.",
           qe.QueryStewardshipRequest, "QueryStewardshipResponse", qe.query_stewardship),
-    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals.",
+    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`; `governance` covers elections, pay, audit, capital and shareholder rights.",
           qe.QueryVotesRequest, "QueryVotesResponse", qe.query_votes),
-    _read("query_vds_voting", "ProxyDesk DWS ISS VDS voting analytics: overview, aggregations, proposals, repeat offenders/remediation & split votes (by basket, sector, market, entity, fund, E/S/G, guideline).",
-          qe.QueryVdsVotingRequest, "QueryVdsVotingResponse", qe.query_vds_voting),
-    _read("query_vds_benchmarks", "ProxyDesk DWS ISS VDS company multi-year timeline & equity holdings, sector/region peer benchmark, and regional divergence + emerging stewardship topics.",
-          qe.QueryVdsBenchmarksRequest, "QueryVdsBenchmarksResponse", qe.query_vds_benchmarks),
     _read("query_voice_ledger", "FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments.",
           qe.QueryVoiceLedgerRequest, "QueryVoiceLedgerResponse", qe.query_voice_ledger),
     _read("query_stewardship_policy", "Hybrid house stewardship stance: structured programmes, expectations, sector risks and policy passages.",

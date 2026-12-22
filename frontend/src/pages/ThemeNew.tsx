@@ -4,17 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ThemeSetup } from "../components/workbench/ThemeSetup";
 import { RdLabHead } from "../components/RdLabHead";
+import { UniversePicker } from "../components/UniversePicker";
 import { SetupButton } from "../components/workbench/SetupButton";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { CREATABLE_METHODS, METHOD_LABELS } from "../lib/derivationMethods";
 import { flowHref } from "../lib/themeFlow";
 import { latestThemes } from "../lib/themeLab";
 import { useThemeSetup } from "../lib/themeSetup";
 import { errorDetail } from "../lib/themeLayers";
 import { useRadar } from "../lib/useRadar";
-import type { Taxonomy } from "../types";
+import type { DerivationMethod, Taxonomy } from "../types";
 
 type Start = "new" | "promote" | "copy";
-const OPTIONS: [Start, string][] = [["new", "New"], ["promote", "Promote a candidate"], ["copy", "Copy a theme"]];
+const OPTIONS: [Start, string][] = [["new", "New"], ["promote", "Promote candidate"], ["copy", "Copy existing"]];
 
 function initialQueryPrefill(): { candidate: string; name: string } {
   const qIndex = window.location.hash.indexOf("?");
@@ -37,6 +39,10 @@ export function ThemeNew({ initialCandidate, initialName }: { initialCandidate?:
   const [candidateKey, setCandidateKey] = useState(seedCandidate);
   const [reason, setReason] = useState("");
   const [copyId, setCopyId] = useState("");
+  const [method, setMethod] = useState<DerivationMethod>("llm_draft");
+  const [useSampleIo, setUseSampleIo] = useState(false);
+  const [mineNews, setMineNews] = useState(true);
+  const [universePath, setUniversePath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const setup = useThemeSetup(null);
@@ -64,7 +70,15 @@ export function ThemeNew({ initialCandidate, initialName }: { initialCandidate?:
       } else {
         const body = start === "copy"
           ? { name, description, derivation_method: "manual", theme: { ...copied!.theme, name, description }, source_notes: `Copied from ${copied!.name} v${copied!.version}.` }
-          : { name, description, derivation_method: "llm_draft", use_sample_io: false, authority_urls: [], universe_path: null, mine_news: setup.values.sources.includes("News") };
+          : {
+              name,
+              description,
+              derivation_method: method,
+              use_sample_io: method === "industry_anchored" && useSampleIo,
+              authority_urls: [], // still sent, empty: the create request keeps its shape
+              universe_path: method === "news_transcript_mining" ? universePath : null,
+              mine_news: method === "news_transcript_mining" ? mineNews : setup.values.sources.includes("News"),
+            };
         id = ((await api.createTaxonomy(body)) as Taxonomy).taxonomy_id;
       }
       setup.keepAs(id);
@@ -114,6 +128,14 @@ export function ThemeNew({ initialCandidate, initialName }: { initialCandidate?:
                 </select>
               </label>
             )}
+            {start === "new" && (
+              <label className="field-label">
+                Derivation method
+                <select value={method} onChange={(e) => setMethod(e.target.value as DerivationMethod)}>
+                  {CREATABLE_METHODS.map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}</option>)}
+                </select>
+              </label>
+            )}
             <label className="field-label">
               Theme name
               <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -122,6 +144,21 @@ export function ThemeNew({ initialCandidate, initialName }: { initialCandidate?:
               Description
               <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
             </label>
+            {start === "new" && method === "industry_anchored" && (
+              <label className="checkbox-label">
+                <input type="checkbox" checked={useSampleIo} onChange={(e) => setUseSampleIo(e.target.checked)} />
+                Anchor against the bundled sample input-output industry list
+              </label>
+            )}
+            {start === "new" && method === "news_transcript_mining" && (
+              <>
+                <UniversePicker onResolved={(path) => setUniversePath(path)} />
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={mineNews} onChange={(e) => setMineNews(e.target.checked)} />
+                  Also search news for activity mentions (in addition to any selected company universe)
+                </label>
+              </>
+            )}
           </>
         )}
         <div className="toolbar">

@@ -15,11 +15,11 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from arp.core.auth import Principal
+from arp.db.runs import RunStore
 from arp.portfolio.qa_agent import QAAnswer
 from arp.review.items import list_open_items
 from arp.schemas.common import JobStatus, RunManifest
 from arp.smart_search import SearchAnswer
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 

@@ -6,13 +6,13 @@ from fastapi.testclient import TestClient
 from arp.api.auth import Principal, authorize, current_user
 from arp.api.main import app
 from arp.api.routers import emerging_themes as emerging_router
+from arp.db.runs import RunStore
 from arp.emerging_themes import pipeline as pipeline_module
 from arp.emerging_themes.pipeline import create_emerging_themes_run, execute_emerging_themes_run
 from arp.platform.llm.base import LLMUsage
 from arp.runtime import schedulers
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.taxonomy import DerivationMethod
-from arp.storage.run_store import RunStore
 from arp.storage.topic_store import TopicStateStore
 from tests.conftest import FakeLLMClient
 from tests.test_api_authority_taxonomy import BASE, _start, client  # noqa: F401 - client is a fixture
@@ -47,7 +47,7 @@ async def test_emerging_run_records_cost_and_model(tmp_path, monkeypatch, pg):  
     run_id = create_emerging_themes_run(run_store, companies, "manual")
     await execute_emerging_themes_run(run_id, companies, llm=llm, sources=[_FixedMentionSource(_mentions())],
                                       settings=settings, run_store=run_store,
-                                      topic_store=TopicStateStore(tmp_path / "topics"))
+                                      topic_store=TopicStateStore(pg))
     manifest = run_store.load_manifest(run_id)
     assert len(llm.calls) == 7
     assert manifest.estimated_cost_usd == 3.0 * len(llm.calls)

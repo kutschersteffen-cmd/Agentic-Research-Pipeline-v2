@@ -15,11 +15,11 @@ from arp.api.main import app
 from arp.argus.flows import ArgusFlow
 from arp.argus.rows import flow_rows
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import engine
 from arp.schemas.common import CompanyRef, RunManifest
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.run_store import RunStore
 from arp.storage.xbrl_store import XbrlStore
 from tests.conftest import PRINCIPAL
 from tests.postgres_helpers import pg_dsn
@@ -119,7 +119,7 @@ def _flow_row(rs, pg, tmp_path, company):
     flow = ArgusFlow(flow_id="f", created_at="t", updated_at="t", started_by="u", started_by_name="U", companies=[company])
     with Session(engine(pg)) as session:
         [row] = flow_rows(flow, session=session, run_store=rs, content_store=Docs(), xbrl_store=XbrlStore(tmp_path / "xbrl"),
-                          idmap=IdentifierMapStore(tmp_path / "idmap.jsonl"), principal=PRINCIPAL, documents_dir=tmp_path / "d")
+                          idmap=IdentifierMapStore(pg), principal=PRINCIPAL, documents_dir=tmp_path / "d")
     return row.extracted_before
 
 

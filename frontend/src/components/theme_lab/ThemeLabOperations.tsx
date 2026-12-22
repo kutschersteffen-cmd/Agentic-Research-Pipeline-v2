@@ -1,12 +1,34 @@
 import { useState } from "react";
-import { ThemeConcentrationPanel } from "../ThemeConcentrationPanel";
+import { PortfolioConcentration } from "../PortfolioConcentration";
 import { DownstreamHandoffPanel } from "../DownstreamHandoffPanel";
 import {
-  GLASBOX_STAGES,
+  type ExposureRow,
   type ReviewQueueItem,
-  type ScopeIssuerRow,
 } from "./themeLabModel";
+import { GLASBOX_RUN_STAGES, type GlasboxRun } from "../../lib/useGlasboxRun";
+import { handoffRows } from "../../lib/themeLab";
+import type { ThemeExposure } from "../../lib/useThemeLabData";
+import type { components } from "../../api/schema.gen";
 import type { Taxonomy } from "../../types";
+
+type Bom = components["schemas"]["Bom"];
+
+/** BoM intensities per MW: `kg/MW` and `g/kW` are the same number. */
+const KG_PER_MW_UNITS = ["kg/mw", "g/kw"];
+
+/** The kilograms of a material a deployment of `mw` MW needs, from the theme's BoM; says so when there is no BoM, no line for the material or a unit it cannot scale. */
+function materialRequirement(boms: Bom[], material: RegExp, mw: number): string {
+  if (boms.length === 0) return "No BoM";
+  const lines = boms.flatMap((b) => b.lines).filter((l) => l.kind === "material" && material.test(l.component ?? "") && l.status !== "rejected");
+  const line = lines.find((l) => l.status === "approved") ?? lines[0];
+  if (!line) return "Not in the BoM";
+  if (!KG_PER_MW_UNITS.includes(line.unit.trim().toLowerCase())) return "No kg/MW value";
+  const kg = (perMw: number) => Math.round(perMw * mw);
+  if (line.central != null) return `${kg(line.central)} kg`;
+  if (line.low != null && line.high != null) return `${kg(line.low)}–${kg(line.high)} kg`;
+  const one = line.low ?? line.high;
+  return one != null ? `${kg(one)} kg` : "No kg/MW value";
+}
 
 export interface ResearchQuestionItem {
   id: string;
@@ -14,14 +36,6 @@ export interface ResearchQuestionItem {
   title: string;
   readiness: "Supported" | "Partial" | "Missing";
   cost: string;
-}
-
-export interface SavedResearchMemo {
-  id: string;
-  themeName: string;
-  summary: string;
-  caveats: string;
-  savedAt: string;
 }
 
 const RESEARCH_CORE_QUESTIONS: ResearchQuestionItem[] = [
@@ -50,26 +64,34 @@ const RESEARCH_PRESETS: Array<{ id: string; label: string; questionIds: string[]
   { id: "governance", label: "Governance & MNPI", questionIds: ["Q12", "Q13", "Q14", "Q15", "Q16"] },
 ];
 
-export interface ThemeLabResearchPaneProps {
+export interface ResearchStepsPaneProps {
   step: 1 | 2 | 3 | 4 | 5;
   onChangeStep: (step: 1 | 2 | 3 | 4 | 5) => void;
   activeThemeName: string;
   readOnly: boolean;
-  issuers: ScopeIssuerRow[];
+  exposure: ThemeExposure;
+  exposureRows: ExposureRow[];
+  /** The theme's bills of materials; the material cells of step 4 read them. */
+  boms: Bom[];
+  /** The BoMs could not be read: the server's text; the material cells say so instead of "No BoM". */
+  bomError: string | null;
   onInspectCitation: (title: string, passage: string) => void;
   onNotify: (msg: string) => void;
 }
 
 /** Full 5-step Research Workbench embedded inside the 3-pane Proposal D shell. */
-export function ThemeLabResearchPane({
+export function ResearchStepsPane({
   step,
   onChangeStep,
   activeThemeName,
   readOnly,
-  issuers,
+  exposure,
+  exposureRows,
+  boms,
+  bomError,
   onInspectCitation,
   onNotify,
-}: ThemeLabResearchPaneProps) {
+}: ResearchStepsPaneProps) {
   const [questions, setQuestions] = useState<ResearchQuestionItem[]>(RESEARCH_CORE_QUESTIONS);
   const [selectedIds, setSelectedIds] = useState<string[]>(["Q1", "Q5", "Q6", "Q8", "Q9", "Q12", "Q16"]);
   const [customTitle, setCustomTitle] = useState("");
@@ -78,13 +100,10 @@ export function ThemeLabResearchPane({
   const [capexSpreadGate, setCapexSpreadGate] = useState(5);
   const [shockHops, setShockHops] = useState(2);
   const [mwScale, setMwScale] = useState(1000);
-  const [executed, setExecuted] = useState(false);
-  const [auditLog, setAuditLog] = useState<Array<{ id: string; status: string; note: string }>>([]);
   const [memoText, setMemoText] = useState("");
   const [caveatsText, setCaveatsText] = useState(
     "Unquantified holdings remain explicit in the denominator; structural BFS trace does not assume price elasticity.",
   );
-  const [savedMemos, setSavedMemos] = useState<SavedResearchMemo[]>([]);
   const [exportedMd, setExportedMd] = useState<string | null>(null);
 
   function toggleQuestion(id: string) {
@@ -118,40 +137,14 @@ export function ThemeLabResearchPane({
     onNotify("Reset deterministic research parameters to defaults.");
   }
 
-  function executeResearchPlan() {
-    const picked = questions.filter((q) => selectedIds.includes(q.id));
-    setAuditLog(
-      picked.map((q) => ({
-        id: q.id,
-        status: q.readiness === "Missing" ? "Gap flagged (no imputation)" : "Completed ($0)",
-        note: `${q.category}: ${q.title}`,
-      })),
-    );
-    setExecuted(true);
-    onNotify(`Executed ${picked.length} research questions ($0 deterministic replay).`);
-  }
-
-  function saveMemo() {
-    if (!memoText.trim()) return;
-    const entry: SavedResearchMemo = {
-      id: `memo_${savedMemos.length + 1}`,
-      themeName: activeThemeName,
-      summary: memoText.trim(),
-      caveats: caveatsText.trim(),
-      savedAt: new Date().toISOString().slice(0, 19).replace("T", " "),
-    };
-    setSavedMemos((prev) => [entry, ...prev]);
-    onNotify(`Memo ${entry.id} kept on this screen only; it is not stored.`);
-  }
-
   function exportMemo() {
     const md = `# Research Memo — ${activeThemeName}\n\n## Selected Questions (${selectedIds.join(", ")})\nPeriod: ${periodPair} | BtB ≥ ${btbGate}x | CapEx Spread ≥ ${capexSpreadGate}% | MW Scale: ${mwScale} MW\n\n## Thesis & Findings\n${memoText.trim() || "(Draft summary)"}\n\n## Explicit Caveats & Gaps\n${caveatsText.trim()}\n`;
     setExportedMd(md);
     onNotify("Generated Markdown research memo preview.");
   }
 
-  const platinumKg = Math.round(mwScale * 0.45);
-  const iridiumKg = Math.round(mwScale * 0.12);
+  const platinum = bomError ? "BoM could not be loaded" : materialRequirement(boms, /platin/i, mwScale);
+  const iridium = bomError ? "BoM could not be loaded" : materialRequirement(boms, /iridi/i, mwScale);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -318,36 +311,10 @@ export function ThemeLabResearchPane({
                 {selectedIds.length} selected questions · {periodPair} · BtB ≥ {btbGate}x · {mwScale} MW
               </p>
             </div>
-            <button type="button" className="tl-pd-btn pri" onClick={executeResearchPlan}>
-              Execute Research Plan ($0)
-            </button>
           </div>
-          {executed ? (
-            <table className="tl-pd-table" aria-label="Research execution log">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Status</th>
-                  <th>Question</th>
-                </tr>
-              </thead>
-              <tbody>
-                {auditLog.map((e) => (
-                  <tr key={e.id}>
-                    <td>{e.id}</td>
-                    <td>
-                      <span className="tl-pd-pill ok">{e.status}</span>
-                    </td>
-                    <td>{e.note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <div className="tl-pd-card muted">
-              Click &ldquo;Execute Research Plan ($0)&rdquo; to run deterministic gates across {issuers.length} tracked issuers.
-            </div>
-          )}
+          <div className="tl-pd-card muted">
+            Nothing runs here. Step 4 reads the theme&apos;s stored run for {exposureRows.length} tracked issuers; start a run from Builder step 3 to get one.
+          </div>
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button type="button" className="tl-pd-btn pri" onClick={() => onChangeStep(4)}>
               Next: Findings &amp; Evidence →
@@ -364,18 +331,19 @@ export function ThemeLabResearchPane({
               <p className="tl-pd-sec-sub">Deterministic gates, Momentum Pair, and BoM MW Scaler ({mwScale} MW).</p>
             </div>
           </div>
+          {exposure.status === "error" && <p role="alert">Could not load the run: {exposure.error}</p>}
           <div className="tl-pd-impact">
             <div className="tl-pd-impact-cell">
               <div className="lbl">Period Pair</div>
               <div className="val" style={{ fontSize: 14 }}>{periodPair}</div>
             </div>
             <div className="tl-pd-impact-cell">
-              <div className="lbl">Platinum Req. (PEM example, 0.45 kg/MW)</div>
-              <div className="val">{platinumKg} kg</div>
+              <div className="lbl">Platinum Req. (from the BoM)</div>
+              <div className="val">{platinum}</div>
             </div>
             <div className="tl-pd-impact-cell">
-              <div className="lbl">Iridium Req. (PEM example, 0.12 kg/MW)</div>
-              <div className="val">{iridiumKg} kg</div>
+              <div className="lbl">Iridium Req. (from the BoM)</div>
+              <div className="val">{iridium}</div>
             </div>
             <div className="tl-pd-impact-cell">
               <div className="lbl">Shock Hops</div>
@@ -393,17 +361,18 @@ export function ThemeLabResearchPane({
               </tr>
             </thead>
             <tbody>
-              {issuers.slice(0, 5).map((co) => (
-                <tr key={co.id}>
+              {exposureRows.map((co) => (
+                <tr key={co.key} data-company-id={co.id} data-bucket={co.bucket ?? ""}>
                   <td>{co.name}</td>
-                  <td>{co.exposureBucket}</td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueSharePct}%</td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{Math.round(co.confidence * 100)}%</td>
+                  <td>{co.bucket ?? "—"}</td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueLabel}</td>
+                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.confidenceLabel}</td>
                   <td>
                     <button
                       type="button"
                       className="tl-pd-btn"
-                      onClick={() => onInspectCitation(`${co.name} · ${co.doc}`, co.evidencePassage)}
+                      disabled={!co.rationale}
+                      onClick={() => onInspectCitation(co.name, co.rationale)}
                     >
                       Inspect Source
                     </button>
@@ -428,9 +397,6 @@ export function ThemeLabResearchPane({
               <p className="tl-pd-sec-sub">Pin thesis, findings, and explicit data gaps to {activeThemeName}.</p>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={saveMemo}>
-                Save Memo
-              </button>
               <button type="button" className="tl-pd-btn pri" onClick={exportMemo}>
                 Export Markdown
               </button>
@@ -458,36 +424,6 @@ export function ThemeLabResearchPane({
               onChange={(e) => setCaveatsText(e.target.value)}
             />
           </label>
-          {savedMemos.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
-                Saved Memos ({savedMemos.length})
-              </div>
-              {savedMemos.map((m) => (
-                <div
-                  key={m.id}
-                  className="tl-pd-card"
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 12 }}>{m.themeName}</div>
-                    <div className="muted" style={{ fontSize: 11 }}>{m.savedAt}</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="tl-pd-btn"
-                    onClick={() => {
-                      setMemoText(m.summary);
-                      setCaveatsText(m.caveats);
-                      onNotify(`Loaded saved memo ${m.id}.`);
-                    }}
-                  >
-                    Load
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
           {exportedMd && (
             <pre
               className="tl-pd-card"
@@ -502,124 +438,76 @@ export function ThemeLabResearchPane({
   );
 }
 
-export interface ActiveRunBanner {
-  runId: string;
-  mode: "delta" | "full" | "risk";
-  status: string;
-  companyCount?: number;
-  error?: string | null;
-}
-
 export interface ThemeLabGlasboxPaneProps {
-  issuers: ScopeIssuerRow[];
-  activeRun: ActiveRunBanner | null;
+  run: GlasboxRun;
+  /** The mode of the run just started from Step 3, when this screen shows it. */
+  startedMode: "delta" | "full" | "risk" | null;
 }
 
-/** Interactive 6-stage Glasbox Batch execution monitor with live backend run status, Step Stage, and Retry Failed controls. */
-export function ThemeLabGlasboxPane({ issuers, activeRun }: ThemeLabGlasboxPaneProps) {
-  const completedCount = issuers.filter((c) => !c.failed && c.gbStage >= 6).length;
-  const failedCount = issuers.filter((c) => c.failed).length;
-  const activeStage = Math.min(
-    6,
-    Math.max(1, Math.round(issuers.reduce((acc, c) => acc + c.gbStage, 0) / Math.max(1, issuers.length))),
-  );
+const MODE_LABEL = { risk: "Risk", delta: "Delta", full: "Full" } as const;
 
+/** Glasbox: the status of the theme's run and, when the run stored stage events, how many companies finished each stage. */
+export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPaneProps) {
+  if (run.status === "none") {
+    return <div className="tl-pd-card muted">No run for this theme yet. Run one from Step 3.</div>;
+  }
+  if (run.status === "loading") return <div className="tl-pd-card muted">Loading the run…</div>;
+  if (run.status === "error" && !run.runId) return <p role="alert">Could not load the run: {run.error}</p>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {activeRun && (
-        <div
-          className="tl-pd-card"
-          role="status"
-          aria-label="Live backend run status"
-          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
-        >
-          <div>
-            <strong style={{ fontSize: 12.5 }}>
-              Live {activeRun.mode === "risk" ? "Risk" : activeRun.mode === "delta" ? "Delta" : "Full"} Run:{" "}
-              <code>{activeRun.runId}</code>
-            </strong>
-            <div className="muted" style={{ fontSize: 11.5 }}>
-              {activeRun.companyCount != null ? `${activeRun.companyCount} issuers queued · ` : ""}
-              {activeRun.error ? activeRun.error : "Streaming status from /api/runs"}
-            </div>
-          </div>
-          <span className={`tl-pd-pill ${activeRun.status === "completed" ? "ok" : activeRun.status === "failed" ? "warn" : ""}`}>
-            {activeRun.status}
-          </span>
-        </div>
-      )}
-
-      <div className="tl-pd-sec-head">
+      {run.error && <p role="alert">Could not load the run: {run.error}</p>}
+      <div
+        className="tl-pd-card"
+        role="status"
+        aria-label="Live backend run status"
+        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}
+      >
         <div>
-          <h3>6-Stage Glasbox Pipeline ({completedCount}/{issuers.length} verified · {failedCount} failed)</h3>
-          <p className="tl-pd-sec-sub">Inspect per-stage execution progress, advance queued issuers, or retry failed filings.</p>
+          <strong style={{ fontSize: 12.5 }}>
+            {startedMode ? `Live ${MODE_LABEL[startedMode]} Run` : "Latest run"}: <code>{run.runId}</code>
+          </strong>
+          <div className="muted" style={{ fontSize: 11.5 }}>
+            {run.companyCount != null && <span>{run.companyCount} companies</span>}
+            {run.failedCount > 0 && <span>{run.companyCount != null ? " · " : ""}{run.failedCount} failed</span>}
+          </div>
         </div>
-        <button type="button" className="tl-pd-btn pri" disabled title="Not connected yet: this only changed the screen and was never saved.">
-          Advance Stage →
-        </button>
+        <span className={`tl-pd-pill ${run.runStatus === "completed" ? "ok" : run.runStatus === "failed" ? "warn" : ""}`}>
+          {run.runStatus}
+        </span>
       </div>
 
-      <div className="tl-pd-impact" style={{ gridTemplateColumns: "repeat(6, minmax(0, 1fr))" }}>
-        {GLASBOX_STAGES.map((st) => {
-          const isCurrent = st.id === activeStage;
-          return (
-            <div
-              key={st.id}
-              className="tl-pd-impact-cell"
-              style={{
-                borderColor: isCurrent ? "var(--arp-run)" : undefined,
-                background: isCurrent ? "var(--arp-run-wash)" : undefined,
-              }}
-            >
-              <div className="lbl">
-                {st.id}. {st.label}
+      {run.stageCounts ? (
+        <>
+          <div className="tl-pd-impact" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
+            {GLASBOX_RUN_STAGES.map((st, i) => (
+              <div key={st.id} className="tl-pd-impact-cell" data-stage={st.id}>
+                <div className="lbl">{st.label}</div>
+                <div className="val" style={{ fontSize: 14 }}>{run.stageCounts![i]}</div>
               </div>
-              <div className="val" style={{ fontSize: 14 }}>
-                {issuers.filter((c) => c.gbStage >= st.id && !c.failed).length}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <table className="tl-pd-table" aria-label="Glasbox batch issuers">
-        <thead>
-          <tr>
-            <th>Issuer</th>
-            <th>Filing</th>
-            <th>Stage</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {issuers.map((co) => (
-            <tr key={co.id}>
-              <td>{co.name}</td>
-              <td>{co.doc}</td>
-              <td>{GLASBOX_STAGES[Math.min(5, Math.max(0, co.gbStage - 1))].label} ({co.gbStage}/6)</td>
-              <td>
-                {co.failed ? (
-                  <span className="tl-pd-pill warn">Failed</span>
-                ) : co.gbStage >= 6 ? (
-                  <span className="tl-pd-pill ok">Verified</span>
-                ) : (
-                  <span className="tl-pd-pill">Running</span>
-                )}
-              </td>
-              <td>
-                {co.failed ? (
-                  <button type="button" className="tl-pd-btn" disabled title="Not connected yet: this only changed the screen and was never saved.">
-                    Retry Issuer
-                  </button>
-                ) : (
-                  <span className="muted">—</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            ))}
+          </div>
+          <div style={{ overflowX: "auto" }}>
+          <table className="tl-pd-table" aria-label="Glasbox run companies">
+            <thead>
+              <tr>
+                <th>Issuer</th>
+                {GLASBOX_RUN_STAGES.map((st) => <th key={st.id}>{st.label}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {run.companies.map((co) => (
+                <tr key={co.id}>
+                  <td>{co.name}</td>
+                  {co.stages.map((status, i) => <td key={GLASBOX_RUN_STAGES[i].id}>{status}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+        </>
+      ) : (
+        <p className="muted">No stage detail for this run.</p>
+      )}
     </div>
   );
 }
@@ -627,7 +515,13 @@ export function ThemeLabGlasboxPane({ issuers, activeRun }: ThemeLabGlasboxPaneP
 export interface ThemeLabReviewQueuePaneProps {
   items: ReviewQueueItem[];
   readOnly: boolean;
-  onDecide: (id: string, decision: "Approved" | "Overridden" | "Rejected", rationale: string) => void;
+  /** The queue could not be read or a decision was refused: the server's text. */
+  error: string | null;
+  loading: boolean;
+  /** No completed run for this theme yet, so no queue. */
+  noRun: boolean;
+  deciding: boolean;
+  onDecide: (id: string, decision: "approve" | "edit" | "reject", comment: string, editedValue?: string) => void;
   onInspectSource: (title: string, passage: string) => void;
 }
 
@@ -635,12 +529,24 @@ export interface ThemeLabReviewQueuePaneProps {
 export function ThemeLabReviewQueuePane({
   items,
   readOnly,
+  error,
+  loading,
+  noRun,
+  deciding,
   onDecide,
   onInspectSource,
 }: ThemeLabReviewQueuePaneProps) {
-  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rationale, setRationale] = useState("");
-  const current = items[Math.min(selectedIdx, Math.max(0, items.length - 1))] ?? null;
+  const [editedValue, setEditedValue] = useState("");
+  const current = items.find((i) => i.id === selectedId) ?? items[0] ?? null;
+  const pending = current?.status === "Pending";
+  const decide = (decision: "approve" | "edit" | "reject") => {
+    if (!current) return;
+    onDecide(current.id, decision, rationale.trim(), decision === "edit" ? editedValue.trim() : undefined);
+    setRationale("");
+    setEditedValue("");
+  };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -649,19 +555,21 @@ export function ThemeLabReviewQueuePane({
           <h3>Side-by-Side Split Review Queue ({items.filter((i) => i.status === "Pending").length} pending)</h3>
           <p className="tl-pd-sec-sub">Verify extracted claims against warm-paper source passages with mandatory audit rationale.</p>
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          {items.map((item, idx) => (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {items.map((item) => (
             <button
               key={item.id}
               type="button"
-              className={`tl-pd-btn${idx === selectedIdx ? " pri" : ""}`}
-              onClick={() => setSelectedIdx(idx)}
+              className={`tl-pd-btn${item.id === current?.id ? " pri" : ""}`}
+              onClick={() => setSelectedId(item.id)}
             >
-              {item.issuerName.split(" ")[0]} · {item.status}
+              {item.issuerName.split(" ")[0]} · {item.decision ?? "pending"}
             </button>
           ))}
         </div>
       </div>
+
+      {error && <p role="alert">{error}</p>}
 
       {current ? (
         <div className="tl-pd-2col">
@@ -674,53 +582,54 @@ export function ThemeLabReviewQueuePane({
             <div className="muted" style={{ fontSize: 12 }}>
               Extracted: <strong>{current.extractedValue}</strong> · Confidence: {Math.round(current.confidence * 100)}%
             </div>
-            <label className="tl-pd-field-col">
-              <span className="tl-pd-field-label">Mandatory Rationale (Audit Trail)</span>
-              <textarea
-                aria-label="Review rationale"
-                className="tl-pd-textarea"
-                style={{ minHeight: 54 }}
-                placeholder="Explain approval, override, or rejection…"
-                value={rationale}
-                disabled={readOnly}
-                onChange={(e) => setRationale(e.target.value)}
-              />
-            </label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="tl-pd-btn pri"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Approved", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Approve
-              </button>
-              <button
-                type="button"
-                className="tl-pd-btn"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Overridden", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Override
-              </button>
-              <button
-                type="button"
-                className="tl-pd-btn"
-                disabled={readOnly || !rationale.trim()}
-                onClick={() => {
-                  onDecide(current.id, "Rejected", rationale.trim());
-                  setRationale("");
-                }}
-              >
-                Reject
-              </button>
-            </div>
+            {pending ? (
+              <>
+                <label className="tl-pd-field-col">
+                  <span className="tl-pd-field-label">Mandatory Rationale (Audit Trail)</span>
+                  <textarea
+                    aria-label="Review rationale"
+                    className="tl-pd-textarea"
+                    style={{ minHeight: 54 }}
+                    placeholder="Explain approval, override, or rejection…"
+                    value={rationale}
+                    disabled={readOnly}
+                    onChange={(e) => setRationale(e.target.value)}
+                  />
+                </label>
+                <label className="tl-pd-field-col">
+                  <span className="tl-pd-field-label">Edited value (for Override)</span>
+                  <input
+                    aria-label="Edited value"
+                    className="tl-pd-input"
+                    placeholder="High, Medium, Low or None"
+                    value={editedValue}
+                    disabled={readOnly}
+                    onChange={(e) => setEditedValue(e.target.value)}
+                  />
+                </label>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button type="button" className="tl-pd-btn pri" disabled={readOnly || deciding || !rationale.trim()} onClick={() => decide("approve")}>
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="tl-pd-btn"
+                    disabled={readOnly || deciding || !rationale.trim() || !editedValue.trim()}
+                    onClick={() => decide("edit")}
+                  >
+                    Override
+                  </button>
+                  <button type="button" className="tl-pd-btn" disabled={readOnly || deciding || !rationale.trim()} onClick={() => decide("reject")}>
+                    Reject
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div style={{ fontSize: 12.5 }}>
+                Decision: <strong>{current.decision}</strong> · <span className="muted">{current.decidedBy}</span>
+                {current.rationale ? <div className="muted" style={{ marginTop: 4 }}>{current.rationale}</div> : null}
+              </div>
+            )}
           </div>
 
           <div className="tl-pd-paper" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -738,7 +647,9 @@ export function ThemeLabReviewQueuePane({
           </div>
         </div>
       ) : (
-        <div className="tl-pd-card muted">Review queue is empty.</div>
+        <div className="tl-pd-card muted">
+          {loading ? "Loading the review queue…" : noRun ? "No completed run for this theme yet, so nothing to review." : "Review queue is empty."}
+        </div>
       )}
     </div>
   );
@@ -746,10 +657,12 @@ export function ThemeLabReviewQueuePane({
 
 export interface ThemeLabPortfoliosPaneProps {
   activeTheme: Taxonomy | null;
+  /** The theme's tracked issuers with their run results; the StewardIQ cohort is built from them. */
+  exposureRows: ExposureRow[];
 }
 
 /** Portfolios & Export screen wiring live Slice 6 concentration + StewardIQ/MNPI handoff panels. */
-export function ThemeLabPortfoliosPane({ activeTheme }: ThemeLabPortfoliosPaneProps) {
+export function ThemeLabPortfoliosPane({ activeTheme, exposureRows }: ThemeLabPortfoliosPaneProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div className="tl-pd-sec-head">
@@ -763,9 +676,13 @@ export function ThemeLabPortfoliosPane({ activeTheme }: ThemeLabPortfoliosPanePr
           Cross-Theme Value Chain &amp; Shocks →
         </a>
       </div>
-      <ThemeConcentrationPanel />
+      <PortfolioConcentration />
       {activeTheme && (
-        <DownstreamHandoffPanel taxonomyId={activeTheme.taxonomy_id} taxonomyVersion={activeTheme.version} />
+        <DownstreamHandoffPanel
+          taxonomyId={activeTheme.taxonomy_id}
+          taxonomyVersion={activeTheme.version}
+          rows={handoffRows(exposureRows)}
+        />
       )}
     </div>
   );

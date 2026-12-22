@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -13,7 +12,7 @@ from pathlib import Path
 DECISION_LOG_NAMES = {"review_decisions.jsonl", "review_cosigns.jsonl"}
 DECISION_LOG_DIRS = {"snapshots"}
 SIDECARS = {".lock", ".worker"}  # lock files never count towards a run's age
-ACTIVE_STATUSES = {"running", "pending"}
+ACTIVE_STATUSES = ("running", "pending")
 
 
 class RetentionViolation(Exception):
@@ -67,11 +66,14 @@ def _is_decision_log(path: Path, run_dir: Path) -> bool:
     return path.name in DECISION_LOG_NAMES or any(p in DECISION_LOG_DIRS for p in rel.parts[:-1])
 
 
-def _status(run_dir: Path) -> str | None:
-    try:
-        return json.loads((run_dir / "manifest.json").read_text()).get("status")
-    except (OSError, ValueError, AttributeError):
-        return None
+def _active_runs(dsn: str) -> set[str]:
+    """Ids of the runs `runs.status` says are running or pending: their folders are never touched."""
+    from sqlalchemy import text
+
+    from arp.db.engine import get_engine
+
+    with get_engine(dsn).connect() as conn:
+        return set(conn.execute(text("SELECT run_id FROM runs WHERE status::text = ANY(:s)"), {"s": list(ACTIVE_STATUSES)}).scalars())
 
 
 def _prune_empty(root: Path) -> None:
@@ -92,13 +94,14 @@ def _clean_run_dir(
     *,
     apply: bool,
     held_runs: set[str],
+    active_runs: set[str],
     report: CleanupReport,
     expire,
 ) -> None:
     if run_dir.name in held_runs:
         report.held.append(run_dir.name)
         return
-    if _status(run_dir) in ACTIVE_STATUSES:
+    if run_dir.name in active_runs:
         report.kept += 1
         return
     before = len(report.deleted)
@@ -165,8 +168,11 @@ def cleanup(
         if apply:
             delete_expired(path, retention, now=now)
 
-    for run_dir in _children(settings.runs_dir):
-        _clean_run_dir(run_dir, policy, now, apply=apply, held_runs=held_runs, report=report, expire=expire)
+    # Without a DSN a run's status is unknown, so no run folder is cleaned (fail closed); blobs are cleaned as before.
+    if settings.postgres_dsn:
+        active_runs = _active_runs(settings.postgres_dsn)
+        for run_dir in _children(settings.runs_dir):
+            _clean_run_dir(run_dir, policy, now, apply=apply, held_runs=held_runs, active_runs=active_runs, report=report, expire=expire)
 
     for prefix in _children(settings.blob_store_dir):
         _clean_blob_prefix(prefix, policy, now, apply=apply, held_keys=held_keys, report=report, expire=expire)

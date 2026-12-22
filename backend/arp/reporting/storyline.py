@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.reporting.chart_data import datasets_context as _datasets_context
 from arp.reporting.slide_fill import DESIGN_GUIDE, WRITING_GUIDE, add_usage, image_lines
 from arp.schemas.reporting import ReportRequest, Storyline
+
+_log = logging.getLogger(__name__)
 
 _SYSTEM = """\
 You draft the storyline of an investment-research slide deck: a title, an \
@@ -98,7 +102,7 @@ async def draft_storyline(request: ReportRequest, llm: LLMClient) -> tuple[Story
         storyline, u2 = await llm.complete_structured(system=_SYSTEM, prompt=retry, output_model=Storyline)
         usage = add_usage(usage, u2)
         errors = _errors(storyline)
-    if errors:
-        raise ValueError("Storyline: " + "; ".join(errors))
+    if errors:  # the person sees the storyline before anything is built, so a limit miss is kept, not fatal
+        _log.warning("Storyline limits not met: %s", "; ".join(errors))
     storyline.approved = False  # approval is a human action, never the model's
     return storyline, usage

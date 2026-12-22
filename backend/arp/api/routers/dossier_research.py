@@ -11,10 +11,10 @@ from arp.api.dossier_deps import get_dossier_store, get_research_store
 from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import now_iso
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.dossiers import Dossier, DossierStore
 from arp.themes.research import (

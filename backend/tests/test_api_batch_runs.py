@@ -12,6 +12,7 @@ from arp.api.routers import extraction, identity, themes
 from arp.config import Settings, get_settings
 from arp.db.engine import get_engine
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.extraction import pipeline
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import run_now
@@ -21,7 +22,6 @@ from arp.research.taxonomy_schema import build_taxonomy_schema
 from arp.runtime import schedulers
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 COMPANIES = [{"company_id": "c1", "name": "Acme"}]
@@ -29,9 +29,9 @@ SCHEMA = {"schema_id": "s", "name": "s", "fields": []}
 THEME = {"name": "t", "description": "d"}
 
 
-def _released_taxonomy(tmp_path) -> tuple[TaxonomyStore, str]:
+def _released_taxonomy(tmp_path, pg) -> tuple[TaxonomyStore, str]:
     """Theme runs start from a ratified taxonomy version whose schema is released."""
-    store = TaxonomyStore(tmp_path / "taxonomies")
+    store = TaxonomyStore(pg)
     tax = store.create("t", ThemeDefinition.model_validate(THEME), DerivationMethod.MANUAL, "")
     registry = SchemaRegistry(Settings().postgres_dsn)
     saved = registry.save(build_taxonomy_schema(store.ratify(tax.taxonomy_id, 1, "own")))
@@ -93,7 +93,7 @@ def start(tmp_path, monkeypatch, pg):
                     deps.get_engagement_store, deps.get_edgar_source, schedulers.get_web_search_client):
             app.dependency_overrides[dep] = lambda: None
         if name == "themes":
-            taxonomies, taxonomy_id = _released_taxonomy(tmp_path)
+            taxonomies, taxonomy_id = _released_taxonomy(tmp_path, pg)
             app.dependency_overrides[deps.get_taxonomy_store] = lambda: taxonomies
             body = {"taxonomy_id": taxonomy_id}
         app.dependency_overrides[current_user] = lambda: Principal(user_id="u", name="U", role="analyst")

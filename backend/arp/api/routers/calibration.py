@@ -3,13 +3,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 
 from arp.agents.calibration_agent import CalibrationAgentScheduler, create_calibration_run
-from arp.api.deps import settings_dep
+from arp.api.deps import Limit, Offset, settings_dep
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.job_runtime.jobs import enqueue_other
 from arp.runtime.schedulers import get_calibration_scheduler
 from arp.schemas.calibration import CalibrationScheduleConfig
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/calibration", tags=["calibration"])
 
@@ -34,7 +34,7 @@ def start_calibration_run(
 
 @router.get("/runs/{run_id}/results")
 def get_calibration_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(_run_store)
+    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(_run_store)
 ) -> dict:
     total, rows = run_store.read_results_page(run_id, offset, limit)
     return {"total": total, "results": rows}

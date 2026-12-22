@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from arp.argus.profiles import ProfileSettings, ProfileStore, standard_settings
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.db.trace_models import ModelCall, RunAttempt, StageEvent
 from arp.extraction.pipeline import load_run_schema
@@ -22,7 +23,6 @@ from arp.platform.trace import STAGES
 from arp.review.items import run_items
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.review import results_field_key
-from arp.storage.run_store import RunStore
 
 PROMPT_FACTS_LIMIT = 60_000  # characters of fact lines in the prompt
 MAX_NOTES = 20
@@ -100,7 +100,7 @@ def recorded_settings(params: dict, base: ProfileSettings) -> ProfileSettings:
     values = {
         "mode": used.get("mode"), "passages_per_field": used.get("evidence_max_chunks"),
         "batch_size": used.get("extraction_group_size"), "send_below_score": used.get("confidence_review_threshold"),
-        "cost_limit_usd": params.get("cost_limit_usd"), "run_review": params.get("run_review")}
+        "cost_limit_usd": params.get("cost_limit_usd")}
     merged = base.model_dump() | {k: v for k, v in values.items() if v is not None}
     merged["model"] = used.get("llm_model")
     merged["ocr"] = "auto" if vision is None else "always" if vision else "off"

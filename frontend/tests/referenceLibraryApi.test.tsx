@@ -18,9 +18,8 @@ describe("referenceLibraryApi client", () => {
     await referenceLibraryApi.getEuTaxonomy({ objective: "CCM" });
     await referenceLibraryApi.buildEuTaxSchemaDraft(516);
     await referenceLibraryApi.installEuTaxSchema(516);
-    await referenceLibraryApi.listCanvasTemplates();
 
-    expect(typedApi.GET).toHaveBeenCalledTimes(5);
+    expect(typedApi.GET).toHaveBeenCalledTimes(4);
     expect(typedApi.POST).toHaveBeenCalledTimes(2);
     expect(referenceLibraryApi.specMdUrl("fw_1", 2)).toContain("/api/design-studio/frameworks/fw_1/spec.md?version=2");
     expect(referenceLibraryApi.specMdUrl("fw_1")).toContain("/api/design-studio/frameworks/fw_1/spec.md");

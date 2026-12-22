@@ -21,8 +21,8 @@ def _theme(*sectors: str) -> ThemeDefinition:
 
 
 @pytest.fixture
-def store(tmp_path, monkeypatch) -> TaxonomyStore:
-    store = TaxonomyStore(tmp_path)
+def store(tmp_path, monkeypatch, pg) -> TaxonomyStore:
+    store = TaxonomyStore(pg)
     monkeypatch.setattr("arp.db.session.require_postgres", lambda s: None)
     monkeypatch.setattr("arp.db.session.require_cutover", lambda s: None)
     monkeypatch.setattr("arp.cli.theme_catalog._taxonomy_store", lambda: store)

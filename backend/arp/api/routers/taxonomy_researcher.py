@@ -7,13 +7,13 @@ from arp.agents.taxonomy_researcher import (
     TaxonomyResearcherScheduler,
     create_taxonomy_research_run,
 )
-from arp.api.deps import get_taxonomy_store, settings_dep
+from arp.api.deps import Limit, Offset, get_taxonomy_store, settings_dep
 from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.runtime.schedulers import get_taxonomy_researcher_scheduler, get_web_search_client
 from arp.schemas.taxonomy_researcher import TaxonomyResearcherScheduleConfig
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/taxonomy-researcher", tags=["taxonomy-researcher"])
@@ -52,7 +52,7 @@ def start_taxonomy_research_run(
 
 @router.get("/runs/{run_id}/results")
 def get_taxonomy_research_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(_run_store)
+    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(_run_store)
 ) -> dict:
     total, rows = run_store.read_results_page(run_id, offset, limit)
     return {"total": total, "results": rows}

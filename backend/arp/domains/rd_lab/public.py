@@ -47,6 +47,7 @@ from arp.domains.rd_lab.governance import (
     RedactedExportRequest,
     RedactedExportResult,
     SubmitReviewRequest,
+    back_to_draft,
     build_redacted_export,
     fork_draft,
     ratify_workspace,
@@ -110,6 +111,7 @@ from arp.domains.rd_lab.theme_graph import (
     init_graph,
     load_taxonomy,
     read_graph,
+    read_graph_or_empty,
 )
 from arp.domains.rd_lab.theme_graph_check import check_graph
 from arp.domains.rd_lab.theme_graph_codes import (
@@ -160,6 +162,7 @@ from arp.domains.rd_lab.theme_tracking import (
 from arp.domains.rd_lab.theme_tracking import (
     query_groups as tracked_query_groups,
 )
+from arp.domains.rd_lab.universe_companies import UnknownUniverseSource, universe_source_companies
 from arp.domains.rd_lab.workspace_store import (
     ThemeWorkspace,
     ThemeWorkspaceStore,
@@ -207,6 +210,8 @@ __all__ = [
     "CATALOG_STATUSES",
     "CascadeCompany",
     "CascadeStep",
+    "UnknownUniverseSource",
+    "universe_source_companies",
     "DOMAIN_NAME",
     "DataRule",
     "CatalogError",
@@ -274,6 +279,7 @@ __all__ = [
     "ThemeCompanyExposure",
     "ThemeConcentrationBreakdown",
     "add_node",
+    "back_to_draft",
     "build_redacted_export",
     "build_stewardship_cohort",
     "check_graph",
@@ -307,6 +313,7 @@ __all__ = [
     "radar_rows",
     "ratify_workspace",
     "read_graph",
+    "read_graph_or_empty",
     "record_override",
     "review_code",
     "review_item",

@@ -11,6 +11,7 @@ import type { OntologyActionReceipt } from "../lib/inbox";
 import type {
   AgentSkill,
   AgentTurn,
+  EarlierRead,
   TurnThread,
   ArgusDraft,
   ArgusFlow,
@@ -23,26 +24,16 @@ import type {
   ItemAssist,
   ItemPassages,
   RunWalkthrough,
-  RunLogEvent,
-  FlowProgress,
-  RunReview,
   RunReviewSuggestions,
   ReviewSuggestion,
-  Ledger,
-  LedgerSource,
-  LedgerCompany,
-  LedgerGrid,
   CompanyRating,
   WorkbenchResponse,
-  CaseStudy,
   InteractionType,
   OutreachDraft,
   StyleFlag,
-  MonitoringTrigger,
   ResearchDossier,
   StewardPolicyId,
   StewardPolicyInfo,
-  TriggerEvent,
   UnifiedTrigger,
   HolderStatus,
   IntakeResult,
@@ -63,18 +54,12 @@ import type {
   DeskTurn,
   DeskTurnStarted,
   DeskUpload,
-  SelectionConfirmed,
-  StewardNote,
-  StewardNoteList,
-  VoteList,
   PortfolioGroup,
-  PriorityPreview,
   ProgrammeList,
   ProgrammeDetail,
   SelectionList,
   WorkProgramme,
   Worklist,
-  WorklistScopes,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
 import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RiskResults, RunQuality, ThemeLayers } from "../types";
@@ -135,8 +120,6 @@ import type {
 
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
 
-export type GridQuery = { year: number | null; fields: string[] | null };
-
 function buildQuery(params: Record<string, string | string[] | undefined | null>): string {
   const usp = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -151,13 +134,15 @@ function buildQuery(params: Record<string, string | string[] | undefined | null>
   return qs ? `?${qs}` : "";
 }
 
-// the field list keeps its commas readable (`fields=capex,coal`)
-const gridQuery = (q: GridQuery) => buildQuery({ year: q.year === null ? null : String(q.year), fields: q.fields?.join(",") }).replaceAll("%2C", ",");
+/** A report the release check refused (409): the figures that do not match the data. */
+export type ReportMiss = { where: string; text: string; expected: string; reason: string };
 
-async function errorFor(res: Response): Promise<Error> {
+async function errorFor(res: Response): Promise<Error & { misses?: ReportMiss[] }> {
   let detail = res.statusText;
+  let misses: ReportMiss[] | undefined;
   try {
     const body = await res.json();
+    if (Array.isArray(body.misses)) misses = body.misses;
     detail = Array.isArray(body.detail)
       ? formatValidationErrors(body.detail)
       : typeof body.detail === "string"
@@ -166,7 +151,7 @@ async function errorFor(res: Response): Promise<Error> {
   } catch {
     /* ignore parse failure */
   }
-  return new Error(`${res.status}: ${plainDetail(detail)}`);
+  return Object.assign(new Error(`${res.status}: ${plainDetail(detail)}`), { misses });
 }
 
 /** fetch with the bearer token; a 401 drops the token, any non-2xx throws. */
@@ -206,7 +191,7 @@ export async function fetchFile(url: string, body?: unknown): Promise<{ blob: Bl
   return { blob: await res.blob(), filename: filenameFromDisposition(res.headers.get("Content-Disposition"), "") || null };
 }
 
-function saveBlob(blob: Blob, filename: string) {
+export function saveBlob(blob: Blob, filename: string) {
   const href = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = href;
@@ -254,6 +239,11 @@ type FlowPatch = Omit<S["FlowPatch"], "schema_choice"> & {
   schema_choice?: (Omit<S["SchemaChoice"], "pinned"> & { pinned?: boolean }) | null;
 };
 
+/** One agent turn as stored: a code or plan turn is `running` until its job has written the outcome. */
+function getAgentTurn(turnId: string): Promise<AgentTurn> {
+  return typedApi.GET("/api/agent/turns/{turn_id}", { params: { path: { turn_id: turnId } } }).then((r) => unwrap(r) as AgentTurn);
+}
+
 export const api = {
   listPlans: () => request<Plan[]>("/api/plans"),
   getPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}`),
@@ -279,7 +269,8 @@ export const api = {
   streamAgentTurn: async (
     body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
     handlers?: {
-      onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null }) => void;
+      onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null; turn_id?: string }) => void;
+      onRead?: (read: EarlierRead) => void;
       onDelta?: (text: string) => void;
     },
   ): Promise<AgentTurn> => {
@@ -293,6 +284,7 @@ export const api = {
     const decoder = new TextDecoder();
     let buffer = "";
     let doneTurn: AgentTurn | null = null;
+    let queuedTurnId: string | null = null; // a code or plan turn runs as a job: this id survives an API restart
     const handleFrame = (frame: string) => {
       let evName = "message";
       const dataLines: string[] = [];
@@ -303,7 +295,10 @@ export const api = {
       if (!dataLines.length) return;
       const payload = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
       if (evName === "status") {
-        handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null });
+        if (typeof payload.turn_id === "string") queuedTurnId = payload.turn_id;
+        handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null; turn_id?: string });
+      } else if (evName === "read") {
+        handlers?.onRead?.(payload as unknown as EarlierRead);
       } else if (evName === "delta" && typeof payload.text === "string") {
         handlers?.onDelta?.(payload.text);
       } else if (evName === "error") {
@@ -322,9 +317,11 @@ export const api = {
     }
     buffer += decoder.decode(); // a last frame the server closed the stream on, without its blank line
     if (buffer.trim()) handleFrame(buffer);
+    if (!doneTurn && queuedTurnId) return getAgentTurn(queuedTurnId); // the stream broke, the job did not: the caller polls it
     if (!doneTurn) throw new Error("Agent stream ended without a completed turn");
     return doneTurn;
   },
+  getAgentTurn,
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>
@@ -388,8 +385,6 @@ export const api = {
   getRfpProject: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}`),
   autofillRfp: (id: number, includeLiveStewardship = false) =>
     request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", { include_live_stewardship: includeLiveStewardship })),
-  syncDwsStewardshipLibrary: () =>
-    request<{ inserted: number; skipped: number; total: number }>("/api/rfp/library/sync-stewardship", { method: "POST" }),
   editRfpAnswer: (id: number, qid: number, answer: string) => request<RfpProject>(rfpQuestion(id, qid), jsonBody("PUT", { answer })),
   assignRfp: (id: number, qid: number, userId: string | null) =>
     request<RfpProject>(rfpQuestion(id, qid, "/assignee"), jsonBody("PUT", { user_id: userId })),
@@ -564,8 +559,6 @@ export const api = {
   },
 
   // Themes
-  decomposeTheme: (name: string, description: string) =>
-    request("/api/themes/decompose", { method: "POST", body: JSON.stringify({ name, description }) }),
   startThemeRun: (body: unknown) => request<{ run_id: string; company_count: number }>("/api/themes/runs", { method: "POST", body: JSON.stringify(body) }),
   getThemeResults: (runId: string, offset = 0, limit = 500) =>
     request(`/api/themes/runs/${runId}/results?offset=${offset}&limit=${limit}`),
@@ -601,7 +594,7 @@ export const api = {
     ),
   /** How many companies the run has results for and, per field, how many hold a value (counted in SQL). */
   getExtractionResultsSummary: (runId: string) =>
-    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[] }>(
+    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[]; field_names?: Record<string, string> }>(
       `/api/extraction/runs/${encodeURIComponent(runId)}/results/summary`,
     ),
   getExtractionReviewDecisions: (runId: string) => request(`/api/extraction/runs/${runId}/review-decisions`),
@@ -836,7 +829,6 @@ export const api = {
     return request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/upload`, { method: "POST", headers: {}, body: form });
   },
   startArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/start`, { method: "POST" }),
-  getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
   getRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`),
   startRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`, { method: "POST" }),
   setReviewSuggestionState: (runId: string, id: string, state: "applied" | "dismissed") =>
@@ -844,19 +836,7 @@ export const api = {
   /** The request behind a suggestion's button, exactly as the server built it. */
   sendSuggestionAction: (action: ReviewSuggestion["action"]) =>
     request<unknown>(action.path, { method: action.method, body: action.body ? JSON.stringify(action.body) : undefined }),
-  startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
-  getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
-  getLedgerSource: (companyId: string, fieldId: string, year: string) =>
-    request<LedgerSource>(`/api/argus/ledger/${encodeURIComponent(companyId)}/source?field_id=${encodeURIComponent(fieldId)}&year=${encodeURIComponent(year)}`),
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
-  getLedgerGrid: (q: GridQuery) => request<LedgerGrid>(`/api/argus/ledger-grid${gridQuery(q)}`),
-  ledgerGridCsvPath: (q: GridQuery) => `/api/argus/ledger-grid.csv${gridQuery(q)}`,
-  searchArgusLedger: (q: string) => request<LedgerCompany[]>(`/api/argus/ledger?q=${encodeURIComponent(q)}`),
-  getFlowLog: (flowId: string, after: number) =>
-    request<{ events: RunLogEvent[]; next: number }>(`/api/argus/flows/${encodeURIComponent(flowId)}/log?after=${after}`),
-  getFlowProgress: (flowId: string) => request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/progress`),
-  retryFlowCompany: (flowId: string, companyId: string) =>
-    request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}/retry`, { method: "POST" }),
   decideFlowFiles: (flowId: string, body: { keys?: string[]; state?: "kept" | "removed"; all_that_pass?: boolean; all?: boolean }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/files`, { method: "POST", body: JSON.stringify(body) }),
   addFlowCompanies: (flowId: string, body: { universe_path?: string; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
@@ -1053,39 +1033,22 @@ export const api = {
     request<OutreachDraft>(`/api/stewardship/drafts/${encodeURIComponent(draftId)}/sent`, {
       method: "POST",
     }),
-  closeEngagement: (body: { company_id: string; issue_id: string; status: "resolved" | "closed"; outcome: string }) =>
-    request("/api/stewardship/close", { method: "POST", body: JSON.stringify(body) }),
-  getCaseStudy: (companyId: string, issueId: string) =>
-    request<CaseStudy>(`/api/stewardship/case-study/${encodeURIComponent(companyId)}/${encodeURIComponent(issueId)}`),
   // The stewardship workbench (spec stewardship-priority-worklist)
   getWorklist: (scope: string) => request<Worklist>(`/api/stewardship/worklist${buildQuery({ scope })}`),
-  getWorklistScopes: () => request<WorklistScopes>("/api/stewardship/worklist/scopes"),
   getSelection: (scope: string, cycle?: string) => request<SelectionList>(`/api/stewardship/selection${buildQuery({ scope, cycle })}`),
-  changeSelection: (body: { cycle: string; scope: string; add?: string[]; remove?: string[] }) =>
-    request<SelectionList>("/api/stewardship/selection", jsonBody("POST", body)),
-  confirmSelection: (body: { cycle: string; scope: string }) =>
-    request<SelectionConfirmed>("/api/stewardship/selection/confirm", jsonBody("POST", body)),
   listProgrammes: () => request<ProgrammeList>("/api/stewardship/programmes"),
   createProgramme: (name: string) => request<WorkProgramme>("/api/stewardship/programmes", jsonBody("POST", { name })),
   addProgrammeMembers: (programmeId: string, add: string[]) =>
     request<ProgrammeDetail>(`/api/stewardship/programmes/${encodeURIComponent(programmeId)}/members`, jsonBody("POST", { add })),
-  previewPriority: (content: unknown) =>
-    request<PriorityPreview>("/api/stewardship/studio/priority/preview", jsonBody("POST", { content })),
   createPortfolioGroup: (body: { name: string; kind: "portfolios" | "companies"; members: string[] }) =>
     request<PortfolioGroup>("/api/portfolio/groups", jsonBody("POST", body)),
   getSimulatedSchema: () => request<DataPointSchema>("/api/climate/simulated-schema"),
-  getNotes: (companyId: string) => request<StewardNoteList>(`/api/stewardship/notes${buildQuery({ company_id: companyId })}`),
-  addNote: (body: { company_id: string; text: string; scope: string }) => request<StewardNote>("/api/stewardship/notes", jsonBody("POST", body)),
   listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
     request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
   getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
-  getVotes: (companyId: string) => request<VoteList>(`/api/stewardship/votes${buildQuery({ company_id: companyId })}`),
-  getMonitoringTriggers: () => request<{ triggers: MonitoringTrigger[] }>("/api/stewardship/studio/monitoring/triggers"),
   openEngagementFromTrigger: (body: { issuer_id: string; rule: string }) =>
     request<{ issue_id: string }>("/api/stewardship/monitoring/open-engagement", { method: "POST", body: JSON.stringify(body) }),
   listEngagementRecords: () => request<{ records: unknown[] }>("/api/engagement/records"),
-  createEngagementRecord: (body: { company_id: string; name: string; sector?: string | null }) =>
-    request("/api/engagement/records", { method: "POST", body: JSON.stringify(body) }),
   getEngagementRecord: (companyId: string) => request(`/api/engagement/records/${encodeURIComponent(companyId)}`),
   addEngagementContact: (companyId: string, body: unknown) =>
     request(`/api/engagement/records/${encodeURIComponent(companyId)}/contacts`, { method: "POST", body: JSON.stringify(body) }),
@@ -1101,8 +1064,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  triggerScan: (body: { companies: unknown[]; signals: unknown[] }) =>
-    request<{ events: TriggerEvent[]; unlisted_signals: { count: number; company_ids: string[] } }>("/api/engagement/trigger-scan", { method: "POST", body: JSON.stringify(body) }),
   draftDossier: (companyId: string, issueId: string, company: unknown) =>
     request<{ dossier: ResearchDossier; needs_review: boolean }>(
       `/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/dossier`,

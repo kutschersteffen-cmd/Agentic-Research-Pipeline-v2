@@ -221,7 +221,7 @@ def test_the_demo_pack_import_installs_the_builtins(monkeypatch, tmp_path, capsy
     demo_pack, ran = _demo_pack(monkeypatch, tmp_path, ok)
     assert demo_pack.import_pack(Settings(anthropic_api_key="unused", postgres_dsn="postgresql://x/y"), tmp_path / "pack.tgz") == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[-1] == "ok builtins: 7 schemas" and out[-2].startswith("ok companies")
+    assert out[-1] == "ok builtins: 9 schemas" and out[-2].startswith("ok companies")
     assert ["python", "-m", "arp", "extract", "presets", "install-builtins"] in ran
 
 

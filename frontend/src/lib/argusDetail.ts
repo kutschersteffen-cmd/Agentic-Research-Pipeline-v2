@@ -3,26 +3,8 @@ import { fieldItemKey } from "./reviewKeys.ts";
 
 /** The detail of one value in the Argus flow: `#/argus/<flow>/5/<item key>`. */
 export const detailHref = (flowId: string, itemKey: string) => `#/argus/${flowId}/5/${encodeURIComponent(itemKey)}`;
-export const sourceHref = (flowId: string, itemKey: string) => `${detailHref(flowId, itemKey)}/source`;
-
-/** The passage a person picked on the source page, kept until the Detail page opens its correction with it. */
-export interface PickedPassage { item_key: string; doc_id: string; doc_type: string; page: number; quote: string }
-const PICK = "arp.argus.pick";
-export const keepPick = (p: PickedPassage) => {
-  try {
-    sessionStorage.setItem(PICK, JSON.stringify(p));
-  } catch { /* private window: the correction just opens empty */ }
-};
-/** Takes the kept passage if it is for this item. */
-export const takePick = (itemKey: string): PickedPassage | null => {
-  try {
-    const p = JSON.parse(sessionStorage.getItem(PICK) ?? "null") as PickedPassage | null;
-    sessionStorage.removeItem(PICK);
-    return p && p.item_key === itemKey ? p : null;
-  } catch {
-    return null;
-  }
-};
+/** The value's document, in the run the value was found in. */
+export const sourceHref = (flowId: string, itemKey: string, runId: string) => `${detailHref(flowId, itemKey)}/source/${encodeURIComponent(runId)}`;
 
 interface KeyedRow { key: string; companyId: string; company: string; runId: string; item: unknown }
 
@@ -34,7 +16,7 @@ export function neighbourKey<R extends KeyedRow>(rows: R[], key: string, dir: 1 
   return at < 0 ? null : (list[at + dir]?.key ?? null);
 }
 
-export interface RailCompany { id: string; name: string; label: string; open: number; total: number; firstKey: string }
+interface RailCompany { id: string; name: string; label: string; open: number; total: number; firstKey: string }
 
 /** The companies of step 5 in row order, each with the row to open and how many of its values wait on a person. */
 export function railCompanies<R extends KeyedRow>(rows: R[], records: Pick<ExtractionRecord, "company_id" | "ticker">[]): RailCompany[] {

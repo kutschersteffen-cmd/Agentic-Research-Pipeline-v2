@@ -1,11 +1,12 @@
-"""Tests for <3s agent fast-path routing, slim schemas, Gemini Hydrogen router, policy TTL cache, and parallel brief."""
+"""Tests for slim router schemas, the Gemini Hydrogen router, the later-step client, policy TTL cache, and parallel brief."""
 
 from __future__ import annotations
 
+import contextlib
 from types import SimpleNamespace
 
-from arp.agent.router import _compact_schema, system_prompt, try_fast_route
-from arp.api.routers.agent import _router_llm
+from arp.agent.router import _compact_schema, system_prompt
+from arp.api.routers.agent import LaterLLM, _router_llm, _turn_settings
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.llm.gemini_client import GeminiClient
@@ -28,42 +29,6 @@ def test_compact_schema_strips_verbose_metadata() -> None:
     assert "query_stewardship_brief:" in prompt
 
 
-def test_try_fast_route_matches_stewardship_reads_in_zero_ms() -> None:
-    # Composite stance + votes + engagements -> query_stewardship_brief
-    r1 = try_fast_route(
-        "What is our stance on Big Tech governance and how have we voted and engaged? [Output format: Executive Brief]",
-        {"portfolio_id": "pf-1"},
-        None,
-        [],
-    )
-    assert r1 is not None
-    assert r1.route == "read"
-    assert r1.capability == "query_stewardship_brief"
-    assert r1.args["portfolio_id"] == "pf-1"
-    assert "[Output format:" not in r1.standalone_question
-
-    # VOICE ledger -> query_voice_ledger (external)
-    r2 = try_fast_route("Show the FIR VOICE ledger for our portfolio", {}, None, [])
-    assert r2 is not None and r2.capability == "query_voice_ledger" and r2.args["audience"] == "external"
-
-    # Pure votes -> query_votes
-    r3 = try_fast_route("How have we voted against management in 2025?", {}, None, [])
-    assert r3 is not None and r3.capability == "query_votes" and r3.args["summary_only"] is True
-
-    # Pure policy -> query_stewardship_policy
-    r4 = try_fast_route("What is our DWS stewardship policy on dual-class shares?", {}, None, [])
-    assert r4 is not None and r4.capability == "query_stewardship_policy"
-
-    # Pure engagements -> query_stewardship
-    r5 = try_fast_route("Which companies had engagement milestones this year?", {}, None, [])
-    assert r5 is not None and r5.capability == "query_stewardship"
-
-    # Skips fast-path when history or edit document is present, or unrelated question
-    assert try_fast_route("How have we voted?", {}, None, ["Q: earlier -> read: earlier"]) is None
-    assert try_fast_route("How have we voted?", {"document": {"id": "1", "kind": "deck"}}, None, []) is None
-    assert try_fast_route("Compare Q3 revenue vs capex for Siemens", {}, None, []) is None
-
-
 def test_router_llm_upgrades_gemini_client_to_hydrogen_and_preserves_fakes(tmp_path) -> None:
     s = Settings(_env_file=None, anthropic_api_key=None, gemini_api_key="g", cache_dir=tmp_path)
     primary = GeminiClient(api_key="g", model="gemini-3.8-flash", cache_dir=tmp_path)
@@ -73,6 +38,28 @@ def test_router_llm_upgrades_gemini_client_to_hydrogen_and_preserves_fakes(tmp_p
 
     fake = SimpleNamespace(complete_structured=lambda **kw: None)
     assert _router_llm(fake, s) is fake
+
+
+async def test_later_step_client_uses_the_turns_thinking_level_and_preserves_fakes(tmp_path) -> None:
+    s = Settings(_env_file=None, anthropic_api_key=None, gemini_api_key="g", cache_dir=tmp_path, llm_model="gemini-3.8-flash")
+    primary = GeminiClient(api_key="g", model="gemini-3.8-flash", cache_dir=tmp_path, thinking_level=s.gemini_thinking_level)
+
+    async def call(llm, settings) -> object:
+        later = LaterLLM(llm, settings)
+        with contextlib.suppress(Exception):  # the call itself would reach Gemini; only the client it picked matters
+            await later.complete_structured(system="s", prompt="p", output_model=dict)
+        return later._client
+
+    assert await call(primary, s) is primary  # no level picked: the request's client
+    picked = await call(primary, _turn_settings(s, "high"))
+    assert isinstance(picked, GeminiClient) and (picked.model, picked.thinking_level) == ("gemini-3.8-flash", "high")
+
+    fake = SimpleNamespace(complete_structured=_answers)
+    assert await call(fake, _turn_settings(s, "high")) is fake
+
+
+async def _answers(**_kw):
+    return None
 
 
 def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
@@ -85,14 +72,18 @@ def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
             return {
                 "programmes": [{"id": "gov"}],
                 "expectations": [{"title": "One share one vote", "description": "Oppose dual-class structures."}],
-                "rfp_library_entries": [{"question": "Dual-class voting", "answer": "DWS generally opposes unequal voting rights."}],
+                "rfp_library_entries": [{"question": "Dual-class voting", "answer": "AM generally opposes unequal voting rights."}],
                 "document_passages": [],
             }
 
         def votes(self, uuids, **_kw):
             calls["votes"] += 1
             return {
-                "summary": {"total_items": 42, "against_management_count": 18, "override_count": 3},
+                "summary": {
+                    "total_items": 42, "against_management_count": 18, "override_count": 3,
+                    "notable": [{"issuer": "Alphabet Inc.", "meeting_date": "2026-06-01", "description": "Recapitalization",
+                                 "vote": "FOR", "management_recommendation": "for", "categories": []}],
+                },
                 "total_matching": 42,
                 "rows": [
                     {
@@ -146,13 +137,13 @@ def test_user_thinking_level_settings_and_router_override() -> None:
 
     settings = Settings(gemini_api_key="test-key")
     assert settings.gemini_thinking_level == "low"
-    assert settings.gemini_router_thinking_level == "minimal"
+    assert settings.gemini_router_thinking_level == "low"
 
-    # Default router uses minimal thinking; default extractor uses low; verifier stays None (full default)
+    # Default router uses low thinking (the models refuse minimal); default extractor uses low; verifier stays None (full default)
     router_client = build_router_llm_client(settings)
     assert isinstance(router_client, GeminiClient)
     assert router_client.model == "gemini-4-hydrogen"
-    assert router_client.thinking_level == "minimal"
+    assert router_client.thinking_level == "low"
 
     extractor_client = build_llm_client(settings)
     assert isinstance(extractor_client, GeminiClient)
@@ -187,69 +178,3 @@ def test_user_thinking_level_settings_and_router_override() -> None:
         )
 
 
-def test_proxydesk_vds_agent_capabilities_and_routing(monkeypatch) -> None:
-    """Analytical ProxyDesk voting questions must bypass legacy query_votes(summary_only=True)
-    and have full access to query_vds_voting and query_vds_benchmarks."""
-    from arp.agent.skills import load_skills
-
-    # 1. Analytical voting questions must NOT be hijacked by try_fast_route into legacy query_votes
-    analytical_qs = [
-        "In how far was board independence a trigger for votes against Big Tech?",
-        "Which companies did DWS vote against 3+ years in a row for the same guideline?",
-        "Did DWS Investment GmbH and DWS Investment S.A. ever vote differently on the same resolution?",
-        "How does DWS dissent in Europe compare against peer median and emerging topics?",
-        "Which funds hold equity positions in Siemens and what is its voting timeline?",
-    ]
-    for q in analytical_qs:
-        assert try_fast_route(q, {}, None, []) is None, f"Should not fast-route analytical VDS question: {q}"
-
-    # 2. Skill exposes both ProxyDesk VDS capabilities
-    skills = {s.id: s for s in load_skills()}
-    stw_skill = skills["voice-portfolio-stewardship"]
-    assert "query_vds_voting" in stw_skill.capabilities
-    assert "query_vds_benchmarks" in stw_skill.capabilities
-
-    # 3. query_vds_voting and query_vds_benchmarks forward all filters cleanly to StewardshipSource
-    seen: list[tuple[str, dict]] = []
-
-    class _FakeVdsSource:
-        def vds_voting(self, **kw):
-            seen.append(("vds_voting", kw))
-            return {"view": kw["view"], "filters": kw["filters"], "data": {"total": 7}}
-
-        def vds_benchmarks(self, **kw):
-            seen.append(("vds_benchmarks", kw))
-            return {"view": kw["view"], "filters": kw["filters"], "data": {"company_name": kw["company_name"]}}
-
-    monkeypatch.setattr(registry, "get", lambda name: _FakeVdsSource() if name == "StewardshipSource" else None)
-
-    v_res = qe.query_vds_voting(
-        qe.QueryVdsVotingRequest(
-            view="proposals",
-            company_basket="Big Tech (Mag 7)",
-            policy_clauses=["1.2.8"],
-            against_only=True,
-        ),
-        _principal(),
-    )
-    assert v_res.view == "proposals"
-    assert v_res.data["total"] == 7
-    assert seen[-1][0] == "vds_voting"
-    assert seen[-1][1]["filters"]["company_basket"] == "Big Tech (Mag 7)"
-    assert seen[-1][1]["filters"]["policy_clauses"] == ["1.2.8"]
-
-    b_res = qe.query_vds_benchmarks(
-        qe.QueryVdsBenchmarksRequest(view="company_timeline", company_name="Siemens AG"),
-        _principal(),
-    )
-    assert b_res.view == "company_timeline"
-    assert b_res.data["company_name"] == "Siemens AG"
-    assert seen[-1][0] == "vds_benchmarks"
-
-
-
-
-def test_milestone_or_engaged_alone_is_not_a_stewardship_question() -> None:  # B2-C07
-    assert try_fast_route("What milestone did Shell set for its 2030 net zero target?", {}, None, []) is None
-    assert try_fast_route("How engaged is the board of Siemens on climate oversight?", {}, None, []) is None
-    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []).capability == "query_stewardship"

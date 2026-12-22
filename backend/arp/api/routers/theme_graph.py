@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Query
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_run_store, get_taxonomy_store
+from arp.db.runs import RunStore
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
     CodeIn,
@@ -34,7 +35,6 @@ from arp.domains.rd_lab.public import (
     TraceResponse,
 )
 from arp.schemas.taxonomy import Taxonomy
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/theme-graph/{taxonomy_id}/{version}", tags=["theme-graph"])
 
@@ -58,7 +58,8 @@ def synthesize(body: SynthesizeRequest, taxonomy: Taxonomy = Depends(taxonomy_ve
 
 @router.get("", response_model=Graph)
 def read(taxonomy: Taxonomy = Depends(taxonomy_version)) -> Graph:
-    return rd_lab.read_graph(taxonomy)
+    """The graph of a version; one that never had a graph answers 200 with empty lists (the other routes answer 404 `no graph`)."""
+    return rd_lab.read_graph_or_empty(taxonomy)
 
 
 @router.get("/trace", response_model=TraceResponse)

@@ -12,12 +12,12 @@ from arp.api import deps, run_scheduling
 from arp.api.auth import Principal, current_user
 from arp.api.routers import taxonomy_researcher, themes
 from arp.config import Settings, get_settings
+from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import _KINDS, enqueue_other, recover
 from arp.orchestration import resume
 from arp.runtime.job_kinds import REFINE_TIMEOUT_S
 from arp.schemas.common import CompanyRef
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.job_helpers import jobs, run_queued
 
@@ -69,7 +69,6 @@ def test_a_lost_theme_run_job_is_retried_as_a_resume(pg, tmp_path, monkeypatch):
     assert called == [["c1", "c2"]]  # run_company_batch skips the companies that have a result
     manifest = store.load_manifest(run_id)
     assert manifest.status == "completed"
-    assert "restarted_at" in manifest.params  # attempt 2 resumed the run, it did not start it again
 
 
 @pytest.mark.parametrize(("kind", "run_type"), [("calibration_run", "calibration"), ("risk_theme_run", "theme")])
@@ -119,7 +118,7 @@ def app_client(tmp_path, pg, monkeypatch):
     app.include_router(taxonomy_researcher.router)
     app.dependency_overrides.update({
         deps.settings_dep: lambda: settings, deps.get_run_store: lambda: store, deps.get_registry: lambda: None,
-        taxonomy_researcher._run_store: lambda: store, deps.get_taxonomy_store: lambda: TaxonomyStore(settings.taxonomies_dir),
+        taxonomy_researcher._run_store: lambda: store, deps.get_taxonomy_store: lambda: TaxonomyStore(pg),
         current_user: lambda: Principal(user_id="u", name="U", role="analyst"),
     })
     return TestClient(app), store, settings

@@ -15,7 +15,7 @@ from arp.core.auth import Principal
 from arp.db.session import require_dsn, transaction
 from arp.domains.data_hub.public import legacy_keys
 from arp.domains.stewardiq import public as stewardiq
-from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
 
@@ -54,7 +54,7 @@ def _first_known(company_ids: list[str], known, settings: Settings) -> dict[str,
 
 @router.post("/universe", status_code=201, response_model=UniverseResponse)
 def save_company_universe(
-    req: UniverseRequest, settings: Settings = Depends(settings_dep), store: PortfolioStore = Depends(get_portfolio_store),
+    req: UniverseRequest, settings: Settings = Depends(settings_dep), store: PostgresPortfolioStore = Depends(get_portfolio_store),
     _user: Principal = Depends(current_user),
 ) -> UniverseResponse:
     ids = list(dict.fromkeys(req.company_ids))
@@ -84,7 +84,7 @@ def _programme_of(req: HandoffRequest, log) -> dict | None:
 def propose_to_programme(
     req: HandoffRequest, settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user),
 ) -> HandoffResponse:
-    log = stewardiq.ProgrammeLog(dsn=settings.postgres_dsn)
+    log = stewardiq.ProgrammeLog(settings.postgres_dsn)
     programme = _programme_of(req, log)
     ids = list(dict.fromkeys(req.company_ids))
     names = {i["issuer_id"]: i["name"] for i in stewardiq.load_sample()["issuers"]}

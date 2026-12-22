@@ -1,5 +1,7 @@
-"""Theme framework versions (spec design-studio-redesign AC-47, FW1..FW5; design-studio-one-engine FW6): the real FrameworkStore on Postgres, one
-framework per run, created, edited, submitted, returned, ratified, versioned and deleted by four people."""
+"""Theme framework versions (spec design-studio-redesign AC-47, FW1..FW7; FW8, the scale bounds, left with them in one-verdict-engine slice 5): the real FrameworkStore on Postgres, one
+framework per run, created, edited, submitted, returned, ratified, versioned and deleted by four people. Edits include
+the scoring, the indicator list and the ESMA disclosures (design-studio PR 2); FW6 is the
+design-studio-one-engine rule that nothing the engine does not score is submitted or live."""
 
 from __future__ import annotations
 
@@ -22,7 +24,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py")
-SYNC = "6d0765e"
+SYNC = "12e53e7"
 
 PEOPLE = {name: Principal(user_id=name, name=name, role=role) for name, role in
           (("analyst1", "analyst"), ("analyst2", "analyst"), ("approver1", "approver"), ("approver2", "approver"))}
@@ -74,9 +76,23 @@ class FrameworkMachine(RuleBasedStateMachine):
 
     @rule(person=st.sampled_from(sorted(PEOPLE)))
     def new_version(self, person):
+        newest = (self.versions() or [None])[-1]
         self.step(lambda: self.store.new_version(self.framework_id, PEOPLE[person]))
+        created = (self.versions() or [None])[-1]
+        if newest is not None and created is not None and created["version"] == newest["version"] + 1:
+            for key in ("indicators", "esma_disclosures", "scoring"):
+                assert created[key] == newest[key] or "FW7" in KNOWN_BROKEN, f"FW7: version {created['version']} did not carry {key} over"
 
     # Deleting the only version ends the run (nothing left to check), so a delete needs a second version.
+    @rule(person=st.sampled_from(sorted(PEOPLE)), version=st.integers(1, 3), name=st.sampled_from(["Capex share", "Scope 1"]))
+    def edit_indicators(self, person, version, name):
+        indicator = {"key": name.lower().replace(" ", "_"), "name": name, "type": "percentage", "unit": "%", "pass_op": ">=", "pass_value": 30}
+        self.step(lambda: self.store.edit(self.framework_id, version, {"indicators": [indicator]}, PEOPLE[person], _anyone_known))
+
+    @rule(person=st.sampled_from(sorted(PEOPLE)), version=st.integers(1, 3), objective=st.sampled_from(["", "Rate transition credibility"]))
+    def edit_esma(self, person, version, objective):
+        self.step(lambda: self.store.edit(self.framework_id, version, {"esma_disclosures": {"objective": objective}}, PEOPLE[person], _anyone_known))
+
     @precondition(lambda self: len(self.versions()) > 1)
     @rule(person=st.sampled_from(sorted(PEOPLE)), version=st.integers(1, 3))
     def delete(self, person, version):
@@ -93,9 +109,15 @@ class FrameworkMachine(RuleBasedStateMachine):
     def author_edits_newest(self, unit):
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"unit": unit}, who, _anyone_known))
 
-    @rule(scoring=st.sampled_from([default_scoring(), {**default_scoring(), "architecture": "flat"}]))
+    @rule(scoring=st.sampled_from([default_scoring(), {**default_scoring(), "rules": []}]))
     def author_saves_scoring_on_newest(self, scoring):
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))
+
+    @rule(scoring=st.sampled_from([{**default_scoring(), "architecture": "flat"}, {**default_scoring(), "scale_config": {"min": 0, "max": 10, "unit": "%"}}]))
+    def author_saves_unscored_and_submits(self, scoring):
+        """The path FW6 guards, in one step; the stored keys are older versions' (the API no longer saves them), seeded here directly."""
+        self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))
+        self.on_newest(None, lambda fid, version, who: self.store.submit(fid, version, who, SCHEMAS))
 
     @rule()
     def author_submits_newest(self):

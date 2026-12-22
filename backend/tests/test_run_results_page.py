@@ -87,13 +87,14 @@ def test_the_summary_counts_the_companies_that_hold_a_value_per_field_in_first_s
             {"field_id": "f2", "field_name": "Field f2", "found": 3},  # c0 null, c2 absent
             {"field_id": "f0", "field_name": "Field f0", "found": 1},
         ],
+        "field_names": {},  # the run kept no schema
     }
 
 
 def test_the_summary_of_an_unknown_run_is_404_and_of_a_run_without_results_is_empty(run_store):
     assert _get("results/summary").status_code == 404
     run_store.save_manifest(RunManifest(run_id=RUN, run_type="extraction"))
-    assert _get("results/summary").json() == {"companies": 0, "fields": []}
+    assert _get("results/summary").json() == {"companies": 0, "fields": [], "field_names": {}}
 
 
 def test_the_other_run_types_page_in_sql_too(run_store):
@@ -102,3 +103,73 @@ def test_the_other_run_types_page_in_sql_too(run_store):
         run_store.append_result("idn1", {"_key": f"k{i}", "name": f"n{i}"})
     body = TestClient(app).get("/api/identity/runs/idn1/results", params={"offset": 1, "limit": 1}).json()
     assert body["total"] == 3 and [r["name"] for r in body["results"]] == ["n1"]
+
+
+# --- the scans are kept per process and follow new rows (B5-01b) ---
+
+
+def test_a_summary_and_a_filter_kept_while_rows_arrive_equal_a_fresh_read(run_store):
+    from arp.db import runs
+
+    _seed(run_store, 3)
+    assert _get("results/summary").json()["companies"] == 3
+    assert _get("results", missing=True).json()["total"] == 2
+    # later rows: a new field f3, a flagged row, a row that lacks f1 altogether
+    run_store.append_result(RUN, {"_key": "c3", "company_id": "c3", "name": "Company 3", "run_id": RUN, "needs_review": True,
+                                  "fields": [_field("f1", 1), _field("f2", 2), _field("f3", 3)]})
+    run_store.append_result(RUN, {"_key": "c4", "company_id": "c4", "name": "Company 4", "run_id": RUN, "needs_review": False,
+                                  "fields": [_field("f2", 2), _field("f3", 3)]})
+    kept = (_get("results/summary").json(), _get("results", missing=True).json(), _get("results", needs_review=True).json())
+
+    runs.clear_check_rows_kept()  # a fresh read over the same rows
+
+    assert kept == (_get("results/summary").json(), _get("results", missing=True).json(), _get("results", needs_review=True).json())
+    assert [f["field_id"] for f in kept[0]["fields"]] == ["f1", "f2", "f3"]
+    assert [f["found"] for f in kept[0]["fields"]] == [4, 3, 2]
+    assert kept[0]["companies"] == 5
+
+
+def test_not_found_matches_a_row_that_lacks_a_field_of_the_run_altogether(run_store):
+    _seed(run_store, 2)
+    run_store.append_result(RUN, {"_key": "c2", "company_id": "c2", "name": "Company 2", "run_id": RUN, "needs_review": False,
+                                  "fields": [_field("f1", 1)]})  # no f2 at all
+
+    body = _get("results", missing=True).json()
+
+    assert [r["company_id"] for r in body["results"]] == ["c0", "c2"] and body["total"] == 2  # c0: f2 has no value; c2: no f2
+
+
+def test_a_slim_page_shows_what_the_reviewers_decided(run_store):
+    """S1-02: a corrected value shows with its new unit and a mark, a rejected one as no value, an approved one is marked."""
+    from arp.schemas.review import results_field_key
+
+    _seed(run_store, n=3)
+    records = run_store.read_results(RUN)
+    decisions = {0: ("correct", {"value": "1,100", "unit": "kt"}), 1: ("reject", None), 2: ("approve", None)}
+    for i, (kind, corrected) in decisions.items():
+        row = {"item_key": results_field_key(records[i], records[i]["fields"][0]), "decision": kind, "step": "first",
+               "decided_at": "2026-12-21T20:00:00Z", "user_id": "a"}
+        run_store.append_decision_row(RUN, row | ({"corrected_value": corrected} if corrected else {}))
+    first = [r["fields"][0] for r in _get("results", slim=True).json()["results"]]
+    assert [(f["value"], f["unit"], f["review_status"]) for f in first] == [("1,100", "kt", "correct"), (None, "t", "reject"), (102, "t", "approve")]
+    assert "review_status" not in _get("results", slim=True).json()["results"][0]["fields"][1]  # undecided stays as extracted
+    assert _get("results").json()["results"][0]["fields"][0]["value"] == 100  # a full page is the stored row
+
+
+def test_bad_paging_is_a_422(run_store):
+    _seed(run_store)
+    for params in ({"offset": -1}, {"limit": -1}, {"limit": 10_001}, {"limit": 10**20}):
+        assert _get("results", **params).status_code == 422, params
+    assert _get("results", limit=10_000).status_code == 200
+
+
+def test_a_rejected_conflict_shows_the_accepted_value_without_a_rejected_mark():
+    """Review of #816: rejecting the new value of a conflict keeps the accepted one, so the page marks nothing as rejected."""
+    from arp.extraction.run_outputs import page_field
+    from arp.schemas.review import results_field_key
+
+    record = {"company_id": "c", "issuer_key": "k", "run_id": RUN}
+    f = {"field_id": "f", "value": 14, "period_end": "2025-12-31", "route": "review"}
+    key = results_field_key(record, f)
+    shown = page_field(record, f, {key: {"decision": "reject"}}, {key: {"kind": "conflict", "accepted": {"value": 12}}})
+    assert (shown["value"], shown["review_status"]) == (12, "")

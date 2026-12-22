@@ -18,7 +18,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef
 from arp.schemas.taxonomy import DerivationMethod, Taxonomy
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.io_tier_fixture import SECTORS, write_fixture_v
 
@@ -30,9 +30,9 @@ NX_NODES = {"kind": "nodes", "parts": [{"region": "WA", "sector": COPPER, "share
 runner = CliRunner()
 
 
-def _store(root) -> tuple[PortfolioStore, TaxonomyStore]:
+def _store(root, pg) -> tuple[PostgresPortfolioStore, TaxonomyStore]:
     """Store S of the spec's Acceptance."""
-    store = PortfolioStore(root / "portfolios")
+    store = PostgresPortfolioStore(pg)
     # ISIC 27 links through NACE 27 to MACHINERY, the one sector the old ICIO code C27 had in Fixture V
     for cid, country, code in [("cm", "CN", "27"), ("sx", "CN", "27"), ("nx", "DE", None), ("us", "US", "27"), ("dz", "DE", None)]:
         store.save_company(CompanyRef(company_id=cid, name=cid.upper(), country=country, isic_code=code))
@@ -52,7 +52,7 @@ def _store(root) -> tuple[PortfolioStore, TaxonomyStore]:
                 company_id=cid, field_id=field, field_name=field, value=value, period=date[:7], source="internal_api",
                 observed_at=f"{date}T00:00:00Z",
             ))
-    taxonomies = TaxonomyStore(root / "taxonomies")
+    taxonomies = TaxonomyStore(pg)
     activity = ActivityDefinition(activity_id="a1", name="Copper and nickel mining", in_scope_description="x",
                                   out_of_scope_description="y", core_sectors=S("B07"))
     taxonomies._write_new_version(Taxonomy(taxonomy_id="T", name="T", derivation_method=DerivationMethod.MANUAL,
@@ -61,12 +61,12 @@ def _store(root) -> tuple[PortfolioStore, TaxonomyStore]:
 
 
 @pytest.fixture
-def env(tmp_path, monkeypatch):
+def env(tmp_path, monkeypatch, pg):
     out = tmp_path / "vc"
     res = runner.invoke(cli_app, ["io", "build-full", str(write_fixture_v(tmp_path / "src")), "--out", str(out)])
     assert res.exit_code == 0, res.output
     monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(out))
-    store, taxonomies = _store(tmp_path)
+    store, taxonomies = _store(tmp_path, pg)
     app.dependency_overrides[get_portfolio_store] = lambda: store
     app.dependency_overrides[get_taxonomy_store] = lambda: taxonomies
     monkeypatch.setattr("arp.cli._shared._portfolio_store", lambda: store)

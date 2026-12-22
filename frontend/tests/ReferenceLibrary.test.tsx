@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PanelHost } from "./PanelHost";
 import { ReferenceLibrary } from "../src/pages/transition/ReferenceLibrary";
 import { referenceLibraryApi } from "../src/lib/referenceLibrary";
 
@@ -133,13 +134,27 @@ function renderScreen() {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
-        <ReferenceLibrary />
+        <PanelHost><ReferenceLibrary /></PanelHost>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
 describe("Design Studio ReferenceLibrary", () => {
+  afterEach(cleanup);
+
+  it("puts the inspector in the right pane's Inspector tab, not in the page, and names Design Studio once (AC-34, AC-35)", async () => {
+    renderScreen();
+    const tab = await screen.findByRole("tabpanel", { name: "Inspector" });
+    expect(await within(tab).findByLabelText("Activity Inspector")).toBeTruthy();
+    expect(document.querySelector("main .rl-inspector, .rl-split .rl-inspector")).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("tab", { name: /Indicator Bank/i }));
+    expect(await within(await screen.findByRole("tabpanel", { name: "Inspector" })).findByLabelText("Indicator Methodology Inspector")).toBeTruthy();
+    // a row's name is a button, so the keyboard can pick the row
+    expect(within(screen.getByRole("table")).getAllByRole("button").length).toBeGreaterThan(0);
+  });
+
   it("renders EU Taxonomy activities, drafts & installs schema, switches all tabs, and opens/closes Standard Guide modal", async () => {
     renderScreen();
 

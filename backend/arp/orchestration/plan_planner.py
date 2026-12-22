@@ -6,10 +6,11 @@ import asyncio
 import json
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ValidationError
 
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
+from arp.db.fields import SchemaRegistry
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_api import steps
 from arp.orchestration.plan_spec import MAX_STEPS, StepCheck
@@ -25,9 +26,10 @@ class PlanStepDraft(BaseModel):
 
 
 class PlanSteps(BaseModel):
-    """No length, pattern or uniqueness rules here: plan_spec checks them, so its error lines reach the retry."""
+    """No pattern or uniqueness rules here: plan_spec checks them, so its error lines reach the retry. Only an empty list
+    is refused here: the client then asks again, and its cache does not keep the answer for the next try."""
 
-    steps: list[PlanStepDraft]
+    steps: list[PlanStepDraft] = Field(min_length=1)
 
 
 class PlanRejected(ClientInputError):
@@ -65,13 +67,50 @@ listed below.
 Return only the plan."""
 
 
-def planner_context(taxonomies, universes=()) -> str:
-    """What the planner may name: ratified taxonomies (universe_build),
-    saved universes (universe_build source, by file name)."""
+def planner_context(taxonomies, universes=(), schemas=()) -> str:
+    """What the planner may name: ratified taxonomies (universe_build), runnable extraction schemas
+    (`runnable_schemas()` rows, extraction schema_id), saved universes (universe_build source, by file name)."""
     tax = [f"- {t.taxonomy_id}: {t.theme.name}" for t in taxonomies if t.status == "ratified"]
+    sch = [f"- {s['schema_id']}: {s['name']}" for s in schemas]
     return ("Ratified taxonomies (universe_build taxonomy_id):\n" + ("\n".join(tax) or "- none") +
+            "\n\nExtraction schemas (extraction schema_id):\n" + ("\n".join(sch) or "- none") +
             "\n\nSaved universes (universe_build source):\n" + ("\n".join(f"- {u}" for u in universes)
                                                               or "- none saved yet"))
+
+
+def runnable_schemas() -> list[dict]:
+    """Stored schemas an extraction step can run: the step takes the latest version, and a run needs it released."""
+    return [row for row in SchemaRegistry(get_settings().postgres_dsn).overview()
+            if row["latest_version"] == row["latest_released_version"]]
+
+
+def current_planner_context() -> str:
+    """The planner's context for the stored taxonomies, runnable extraction schemas and saved universes (API, CLI and the
+    `agent_turn` job)."""
+    from arp.storage.taxonomy_store import TaxonomyStore
+    from arp.universe import saved_universes
+
+    settings = get_settings()
+    return planner_context(
+        TaxonomyStore(settings.postgres_dsn).list_all(),
+        saved_universes(settings.runs_dir),
+        runnable_schemas(),
+    )
+
+
+def check_sources(steps: list[dict]) -> list[str]:
+    """A plan may only name a saved universe."""
+    from arp.universe import universe_source_errors
+
+    return universe_source_errors(get_settings().runs_dir, steps)
+
+
+def unknown_schemas(steps: list[dict]) -> list[str]:
+    """One line per extraction schema_id that no runnable schema has (a planner's guess, which would fail only when the
+    step runs)."""
+    named = {s["params"].get("schema_id") for s in steps if s["kind"] == "extraction"}
+    known = {row["schema_id"] for row in runnable_schemas()} if named else set()
+    return [f'Unknown extraction schema "{n}". Use one of the listed extraction schemas.' for n in sorted(named - known)]
 
 
 def _cost(usage: LLMUsage) -> float:
@@ -86,6 +125,16 @@ def _retry_prompt(base: str, previous: str, errors: list[str]) -> str:
     return f"{base}\n\nYour previous plan:\n{previous}\n\nIt was rejected:\n" + "\n".join(errors) + "\nFix every error."
 
 
+async def _ask(llm: LLMClient, system: str, prompt: str) -> tuple[PlanSteps, LLMUsage]:
+    """The planner's steps. Raises PlanRejected when the answer still has none after the client's own retries."""
+    try:
+        return await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+    except ValidationError as exc:
+        if any(e["type"] == "too_short" and e["loc"] == ("steps",) for e in exc.errors()):
+            raise PlanRejected("plan has no steps") from exc
+        raise
+
+
 async def draft_plan(brief: str, llm: LLMClient, store: PlanStore, context: str = "",
                      check: StepCheck | None = None, source_ask_id: str | None = None,
                      source_exploration_id: str | None = None) -> str:
@@ -96,7 +145,7 @@ async def draft_plan(brief: str, llm: LLMClient, store: PlanStore, context: str 
     errors: list[str] = []
     cost = 0.0  # every attempt's model call, stored on the plan once one is accepted
     for _ in range(2):
-        out, usage = await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+        out, usage = await _ask(llm, system, prompt)
         cost += _cost(usage)
         try:  # checks the plan, then dry-runs it off the event loop
             return await asyncio.to_thread(store.create, brief, _text(out), check=check, planner_cost_usd=cost,
@@ -136,7 +185,7 @@ async def replan_plan(plan_id: str, llm: LLMClient, store: PlanStore, context: s
     prompt = base
     errors: list[str] = []
     for _ in range(2):
-        out, usage = await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+        out, usage = await _ask(llm, system, prompt)
         await asyncio.to_thread(store.add_planner_cost, plan_id, _cost(usage))
         try:  # checks the whole plan (kept steps first), then dry-runs it, off the event loop
             return await asyncio.to_thread(store.replan, plan_id, _text(out), user, check)

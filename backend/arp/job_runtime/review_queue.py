@@ -15,9 +15,9 @@ from arp.core.review_state import (  # noqa: F401
     item_state,
     same_value,
 )
+from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.review import ReviewDecision
-from arp.storage.run_store import RunStore
 
 if TYPE_CHECKING:  # runtime import would cycle: api.auth -> api.deps -> research.pipeline -> here
     from arp.core.auth import Principal
@@ -81,6 +81,37 @@ def latest_decisions(run_store: RunStore, run_id: str) -> dict[str, dict]:
     for row in rows:
         latest[row["item_key"]] = row  # later rows overwrite earlier ones (JSONL append order)
     return latest
+
+
+ESTIMATE_OF_TIER = {"High": "pure_play", "Medium": "significant", "Low": "minor", "None": "none"}
+
+
+def apply_review(match: dict, decision: dict | None) -> None:
+    """A reviewer's decision on a match: a rejection takes the match out (no exposure), a correction sets the tier the reviewer chose (and the verdict with it: None excludes, any other tier includes)."""
+    if decision is None:
+        return
+    match["review_decision"] = decision["decision"]
+    if decision["decision"] != "escalate":  # an escalation decides nothing: an audited override keeps standing
+        match["decided_at"] = decision.get("decided_at")  # so a later audited override in a workspace can still win
+    if decision["decision"] == "reject":
+        match["exposure_estimate"] = "none"
+        match["verdict"] = "exclude"
+    elif decision["decision"] == "edit":
+        tier = (decision.get("edited_value") or {}).get("value")
+        if tier in ESTIMATE_OF_TIER:
+            match["exposure_estimate"] = ESTIMATE_OF_TIER[tier]
+            match["verdict"] = "exclude" if tier == "None" else "include"  # exposure, layers and the sync key on the verdict
+
+
+def decided_results(run_store: RunStore, run_id: str) -> list[dict]:
+    """A theme run's stored result rows with the reviewers' latest decisions applied to their matches."""
+    rows = run_store.read_results(run_id)
+    decisions = latest_decisions(run_store, run_id)
+    if decisions:
+        for row in rows:
+            for m in row.get("company_matches") or []:
+                apply_review(m, decisions.get(f"{m.get('company_id')}:{m.get('activity_id')}"))
+    return rows
 
 
 def decision_history(run_store: RunStore, run_id: str, item_key: str) -> list[dict]:

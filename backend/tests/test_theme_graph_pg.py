@@ -44,7 +44,7 @@ BODY = {"methodology_version": "sag-v1", "proposer": {"kind": "model", "id": "m1
 @pytest.fixture
 def elec(pg, tmp_path, monkeypatch):
     """ELEC: taxonomy v1 (draft) with a human-approved activity `act_ev` and an unapproved `act_cell`."""
-    store = TaxonomyStore(tmp_path / "tax")
+    store = TaxonomyStore(pg)
     ev = ActivityDefinition(
         activity_id="act_ev", name="EV manufacturing", in_scope_description=SCOPE,
         out_of_scope_description="Making combustion engine vehicles.", human_approved=True,
@@ -190,14 +190,21 @@ def test_a_proposed_edge_is_stored_once(client, graph, elec):
     assert (again.status_code, again.json()["detail"]) == (409, "edge exists")
 
 
-def test_every_call_but_init_needs_a_graph(client, elec):
-    for res in (client.get(_base(elec)), _node(client, elec),
-                _edge(client, elec, from_node_id="tgn_a", to_node_id="tgn_b")):
+def test_every_call_but_init_and_read_needs_a_graph(client, elec):
+    for res in (_node(client, elec), _edge(client, elec, from_node_id="tgn_a", to_node_id="tgn_b")):
         assert (res.status_code, res.json()["detail"]) == (404, "no graph")
 
 
-def test_init_accepts_taxonomy_and_activity_names_longer_than_a_proposal_may_have(client, elec, tmp_path):
-    store = TaxonomyStore(tmp_path / "long")
+def test_reading_a_version_without_a_graph_answers_empty_lists(client, elec):  # spec theme-lab-real-data AC-33
+    res = client.get(_base(elec))
+    assert res.status_code == 200
+    body = res.json()
+    assert (body["taxonomy_id"], body["version"]) == (elec, 1)
+    assert (body["nodes"], body["edges"], body["entries"]) == ([], [], [])
+
+
+def test_init_accepts_taxonomy_and_activity_names_longer_than_a_proposal_may_have(client, elec, tmp_path, pg):
+    store = TaxonomyStore(pg)
     act = ActivityDefinition(activity_id="act_long", name="A" * 300, in_scope_description=SCOPE, out_of_scope_description="y")
     tax = store.create("T" * 300, ThemeDefinition(name="T" * 300, description="d", activities=[act]), DerivationMethod.MANUAL)
     app.dependency_overrides[deps.get_taxonomy_store] = lambda: store
@@ -732,8 +739,8 @@ def test_a_bad_relation_writes_nothing(client, elec, cli, tmp_path):  # AC-35
     _v2(elec)
     res = cli("import", elec, 2, path)
     assert res.exit_code == 1 and "unknown relation" in res.output
-    missing = client.get(_base(elec, 2))
-    assert (missing.status_code, missing.json()["detail"]) == (404, "no graph")
+    missing = client.get(_base(elec, 2))  # a version without a graph reads as empty lists (spec theme-lab-real-data AC-33)
+    assert missing.status_code == 200 and (missing.json()["nodes"], missing.json()["edges"]) == ([], [])
 
 
 def test_a_file_of_another_format_is_refused(client, elec, cli, tmp_path):  # AC-36

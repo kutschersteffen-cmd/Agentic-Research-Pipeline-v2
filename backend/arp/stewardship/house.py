@@ -24,7 +24,7 @@ def house_build() -> HouseBuild:
     def build() -> HouseBuild:
         from arp.storage.portfolio_store_factory import build_portfolio_store
 
-        if HouseUniverseSetting(settings.stewardship_streams_dir).get()["source"] == "sample":
+        if HouseUniverseSetting(settings.postgres_dsn).get()["source"] == "sample":
             return HouseBuild(json.loads(universe.SAMPLE_PATH.read_text()), {}, None)
         store = build_portfolio_store(settings)
         observations, held, holdings = latest_observations(store), {}, []

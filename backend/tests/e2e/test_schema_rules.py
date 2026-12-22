@@ -70,7 +70,6 @@ def open_schema(page, drafted, *responses):
     page.route("**/api/extraction/schemas/suggest-rules", suggest)
     fid = page.request.post(API + "/api/argus/flows").json()["flow_id"]
     page.goto(f"{URL}/#/argus/{fid}/3")
-    page.get_by_role("button", name="Close panel").click()  # below 1600 px it opens with the page and lies over the right of it
     page.get_by_label("What should be extracted?").fill("Transition targets")
     page.get_by_role("button", name="Draft fields").click()
     page.get_by_role("button", name="+ Add a rule").wait_for()

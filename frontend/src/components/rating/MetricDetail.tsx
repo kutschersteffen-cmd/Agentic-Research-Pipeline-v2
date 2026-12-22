@@ -102,7 +102,11 @@ function NumericStrip({ edit, at, m, name, unit, withValue, known, follow }: {
 }
 
 /** The open metric: how it scores, with the companies as dots on a strip (numbers) or in buckets (yes/no and lists). */
-export function MetricDetail({ edit, field, fieldId, companies, follow }: { edit: Edit; field: RatingField | undefined; fieldId: string; companies: CompanyResult[]; follow: string | null }) {
+export function MetricDetail({ edit, field, fieldId, companies, follow, standalone = false }: {
+  edit: Edit; field: RatingField | undefined; fieldId: string; companies: CompanyResult[]; follow: string | null;
+  /** Shown outside a rating (a framework component): there are no company values to wait for or to draw. */
+  standalone?: boolean;
+}) {
   const { edit: canEdit } = useBoard();
   const at = findMetric(edit.draft, fieldId);
   if (!at) return null;
@@ -113,7 +117,7 @@ export function MetricDetail({ edit, field, fieldId, companies, follow }: { edit
   const patch = (fn: (x: Metric) => Metric) => edit.replace((d) => mapMetric(d, at, fn));
   const rows: Row[] = companies.map((c) => ({ c, ind: c.indicators[fieldId] })).filter((x) => x.ind);
   const withValue = rows.filter((x) => x.ind.value != null && !x.ind.missing);
-  const known = rows.length > 0; // the companies' values arrive with the first preview that holds this metric
+  const known = standalone || rows.length > 0; // the companies' values arrive with the first preview that holds this metric
   const missing = rows.filter((x) => x.ind.missing || x.ind.value == null);
   const numeric = field && !["boolean", "enum"].includes(field.data_type);
   const rule = m.rule;
@@ -122,7 +126,7 @@ export function MetricDetail({ edit, field, fieldId, companies, follow }: { edit
 
   return (
     <section className="rb-panel" aria-label={`Metric ${name}`}>
-      <h2 className="rb-h2"><span>{name}</span><span className="rb-dim">{here} · dots are companies</span></h2>
+      <h2 className="rb-h2"><span>{name}</span>{!standalone && <span className="rb-dim">{here} · dots are companies</span>}</h2>
       <div className="rb-row rb-between">
         {numeric ? (
           <Segs label="How it scores" value={rule.type === "rank" ? "rank" : "scale"} disabled={!canEdit}
@@ -132,9 +136,11 @@ export function MetricDetail({ edit, field, fieldId, companies, follow }: { edit
         {(rule.type === "scale" || rule.type === "rank") && (
           <Segs label="Which direction is better" value={rule.type === "rank" ? rule.better : betterOf(rule.bands)} disabled={!canEdit} options={BETTER} onPick={pickBetter} />
         )}
-        <select aria-label="Missing value" value={m.missing_policy} disabled={!canEdit} onChange={(e) => patch((x) => ({ ...x, missing_policy: e.target.value as MissingPolicy }))}>
-          {MISSING.map(([k, text]) => <option key={k} value={k}>{text}</option>)}
-        </select>
+        {!standalone && (
+          <select aria-label="Missing value" value={m.missing_policy} disabled={!canEdit} onChange={(e) => patch((x) => ({ ...x, missing_policy: e.target.value as MissingPolicy }))}>
+            {MISSING.map(([k, text]) => <option key={k} value={k}>{text}</option>)}
+          </select>
+        )}
       </div>
 
       {numeric && (rule.type === "scale" || rule.type === "rank") && (
@@ -155,7 +161,7 @@ export function MetricDetail({ edit, field, fieldId, companies, follow }: { edit
                   ) : pts} points</div>
                 <div>{cs.map(({ c, ind }) => (
                   <span key={c.issuer_ref} className="rb-cdot" data-shade={shade(ind.points, ind.max_points, false)} data-me={c.issuer_ref === follow ? "" : undefined}>{c.company}</span>
-                ))}{cs.length === 0 && <span className="rb-dim">no company</span>}</div>
+                ))}{cs.length === 0 && !standalone && <span className="rb-dim">no company</span>}</div>
               </div>
             );
           })}

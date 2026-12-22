@@ -30,8 +30,11 @@ BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN
     )
 )
 DRIVER_LINKS, DRIVERS = "tests/state_models/test_driver_links.py", "arp/domains/rd_lab/drivers.py"
+WORKSPACE, WS_STORE = "tests/state_models/test_theme_workspace.py", "arp/domains/rd_lab/workspace_store.py"
+ARGUS_FLOW, FLOWS = "tests/state_models/test_argus_flow.py", "arp/argus/flows.py"
 FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
 SR_RULES = "arp/domains/transition/screen_rules.py"
+FA_TEST, FA_STORE = "tests/state_models/test_framework_overrides.py", "arp/domains/transition/framework_assessments.py"
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 JOBM = "tests/state_models/test_jobs.py"
 RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
@@ -40,8 +43,19 @@ GRAPH_CODES, GRAPH_REVIEW = "arp/domains/rd_lab/theme_graph_codes.py", "arp/doma
 VOTE_FLOW = "arp/domains/stewardiq/vote_workflow.py"
 VOTE_SEASON = "arp/domains/stewardiq/vote_season.py"
 DRAFTS = "arp/extraction/schema_drafts.py"
+WORKBENCH_TEST, WORKBENCH = "tests/state_models/test_workbench.py", "arp/domains/argus/projects/workbench.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
+POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
+BACKTEST_TEST, BACKTESTS = "tests/state_models/test_backtests.py", "arp/stewardship/voting_backtest.py"
+TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
+CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
+PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
+COMPUTED_TEST, CANDIDATES, COMPUTED_INPUTS = (
+    "tests/state_models/test_computed_fields.py", "arp/publish/candidates.py", "arp/core/computed_inputs.py")
+RFP_TEST, RFP_STORE, RFP_ROUTER = "tests/state_models/test_rfp_project.py", "arp/rfp/store.py", "arp/api/routers/rfp.py"
+CASE_STUDY, CASE_DOC = "tests/state_models/test_case_study.py", "arp/domains/stewardiq/case_studies/document.py"
+RFP_DETECT = "arp/rfp/detect.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -52,6 +66,7 @@ BUGS: list[dict] = [
     {"id": "B3-1", "file": JOBS, "find": "b.batch_index < j.batch_index", "replace": "b.batch_index > j.batch_index", "test": BATCH},
     {"id": "B4-1", "file": JOB_MANAGER, "find": "if manifest.status == JobStatus.PENDING:", "replace": "if True:", "test": BATCH},
     {"id": "B5-1", "file": JOB_MANAGER, "find": "if manifest.cancel_requested:\n                manifest.status = JobStatus.CANCELLED", "replace": "if manifest.cancel_requested:\n                return", "test": BATCH},
+    {"id": "B7-1", "file": "arp/job_runtime/batches.py", "find": "            jobs.finish_run(m.run_id)  # would ever read the request", "replace": "            pass", "test": BATCH},
     {"id": "B6-1", "file": JOB_MANAGER, "find": "elif manifest.cancel_requested and manifest.completed_count + manifest.failed_count < manifest.company_count:", "replace": "elif False:", "test": BATCH},
     {"id": "J1-1", "file": JOBS, "find": "WHERE j.status = 'queued' AND j.kind", "replace": "WHERE j.status IN ('queued', 'running') AND j.kind", "test": JOBM},
     {"id": "J2-1", "file": JOBS, "find": 'if run_id is not None and "uq_jobs_active_run" in str(exc):', "replace": "if False:", "test": JOBM},
@@ -60,6 +75,7 @@ BUGS: list[dict] = [
     {"id": "J5-1", "file": JOBS, "find": "b.batch_index < j.batch_index", "replace": "false", "test": JOBM},
     {"id": "J6-1", "file": JOBS, "find": "WHERE j.status = 'queued' AND j.kind", "replace": "WHERE j.status NOT IN ('running', 'done', 'failed') AND j.kind", "test": JOBM},
     {"id": "J7-1", "file": JOBS, "find": "WHERE id = :id AND lease_owner = :owner AND status = 'running' RETURNING id", "replace": "WHERE id = :id AND status = 'running' RETURNING id", "test": JOBM},
+    {"id": "J8-1", "file": JOBS, "find": "if kind.sweep is not None] + [sweep_runs]:", "replace": "if kind.sweep is not None] + []:", "test": JOBM},
     {"id": "R1-1", "file": REVIEW_STATE, "find": 's.state, s.effective, s.escalated = "final", row, False', "replace": 's.state, s.effective, s.escalated = "finalised", row, False', "test": REVIEW},
     {"id": "R2-1", "file": DECIDE, "find": 'raise DecisionError(409, "second review must be a different person")', "replace": "pass", "test": REVIEW},
     {"id": "R3-1", "file": REVIEW_STATE, "find": "ok = s.first is not None and agrees(s.first, row)", "replace": "ok = s.first is not None", "test": REVIEW},
@@ -79,6 +95,9 @@ BUGS: list[dict] = [
     {"id": "PT4-2", "file": PROFILE_TEST, "find": 'if cur is not None and ProfileTest.model_validate(cur).status == "running":', "replace": 'if cur is not None and ProfileTest.model_validate(cur).status != "failed":', "test": PROFILE},
     {"id": "PT5-1", "file": PROFILE_TEST, "find": "if test.started_at != started_at:", "replace": "if False:", "test": PROFILE},
     {"id": "PT5-2", "file": PROFILE_TEST, "find": '"status": "failed" if error else "done"', "replace": '"status": "done"', "test": PROFILE},
+    {"id": "PJ1-1", "file": PROJECT_STORE, "find": "        if changed:\n            row.rev += 1", "replace": "        if True:\n            row.rev += 1", "test": PROJECTS},
+    {"id": "PJ1-2", "file": PROJECT_STORE, "find": "            changed |= settings != _project(row).settings.model_dump(mode=\"json\")\n", "replace": "", "test": PROJECTS},
+    {"id": "PJ1-3", "file": PROJECT_STORE, "find": "            changed |= rules != row.review\n", "replace": "", "test": PROJECTS},
     {"id": "P7-1", "file": JOBS, "find": 'if "uq_jobs_active_plan" in str(exc):', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
     {"id": "V1-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "approved":\n        raise VoteRefused(409, FINAL)\n    if direction not in DIRECTIONS:', "replace": "    if direction not in DIRECTIONS:", "test": VOTE},
@@ -98,12 +117,29 @@ BUGS: list[dict] = [
     {"id": "F2-1", "file": VOTE_SEASON, "find": '    if row["decided_class"]:\n        raise VoteRefused(409, "Disagreement class already decided")', "replace": "", "test": SHADOW},
     {"id": "F3-1", "file": VOTE_SEASON, "find": 'authors=[row["proposed_by"]] if row else []', "replace": "authors=[]", "test": SHADOW},
     {"id": "F4-1", "file": VOTE_SEASON, "find": '"version": latest["version"] + 1 if latest else 1,', "replace": '"version": latest["version"] if latest else 1,', "test": SHADOW},
+    {"id": "TW1-1", "file": WS_STORE, "find": "return ThemeWorkspace.model_validate(raw)", "replace": 'return ThemeWorkspace.model_validate({**raw, "thesis_text": ""})', "test": WORKSPACE},
+    {"id": "TW2-1", "file": WS_STORE, "find": "if current_version != update.expected_version:", "replace": "if False:", "test": WORKSPACE},
+    {"id": "TW3-1", "file": WS_STORE, "find": "version=current_version + 1,", "replace": "version=1,", "test": WORKSPACE},
+    {"id": "TW4-1", "file": WS_STORE, "find": "raw = self._repo.get(taxonomy_id)", "replace": 'raw = self._repo.get(taxonomy_id) or self._repo.get(taxonomy_id.replace("tax_b", "tax_a"))', "test": WORKSPACE},
+    {"id": "TW5-1", "file": WS_STORE, "find": 'update.model_dump(exclude={"expected_version"})', "replace": 'update.model_dump(exclude={"expected_version", "scope_overrides"})', "test": WORKSPACE},
+    {"id": "AF1-1", "file": FLOWS, "find": '            return flow.model_dump(mode="json")\n\n        try:', "replace": '            return flow.model_dump(mode="json", exclude={"decisions"})\n\n        try:', "test": ARGUS_FLOW},
+    {"id": "AF2-1", "file": FLOWS, "find": "return not (flow.run_id or in_use)", "replace": "return not in_use", "test": ARGUS_FLOW},
+    {"id": "AF3-1", "file": FLOWS, "find": "in_use = flow.companies or flow.step > 1 if only_empty else is_starting(flow)", "replace": "in_use = False if only_empty else is_starting(flow)", "test": ARGUS_FLOW},
+    {"id": "AF4-1", "file": FLOWS, "find": "return flow.starting and datetime.now(UTC) - began < timedelta(seconds=60)", "replace": "return flow.starting", "test": ARGUS_FLOW},
+    {"id": "AF5-1", "file": FLOWS, "find": "if payload is None:\n                raise _NoSuchFlow", "replace": 'if payload is None:\n                payload = {"flow_id": key, "created_at": now_iso(), "updated_at": now_iso(), "started_by": "x", "started_by_name": "x"}', "test": ARGUS_FLOW},
+    {"id": "AF6-1", "file": FLOWS, "find": "return self._repo.delete_if(key, may_go)", "replace": "return self._repo.exists(key) and may_go(self._repo.get(key))", "test": ARGUS_FLOW},
     {"id": "FW1-1", "file": FW_STORE, "find": 'if other["status"] == "live":', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW2-1", "file": FW_RULES, "find": 'if newest["status"] in ("draft", "to_ratify"):', "replace": "if False:", "test": FRAMEWORKS},
     {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
-    {"id": "FW6-1", "file": FW_RULES, "find": '    check_scored(doc["scoring"])\n    return {**doc, "status": "to_ratify"', "replace": '    return {**doc, "status": "to_ratify"', "test": FRAMEWORKS},
+    {"id": "FW6-1", "file": FW_RULES, "find": '    check_scored(doc["scoring"])\n    if scorecard_groups is not None:', "replace": '    if scorecard_groups is not None:', "test": FRAMEWORKS},
     {"id": "FW5-1", "file": FW_RULES, "find": 'newest["version"] + 1, user.user_id, newest["project_id"])', "replace": 'newest["version"] + 1, user.user_id, "prj_other")', "test": FRAMEWORKS},
+    {"id": "FW7-1", "file": FW_RULES, "find": "fields = {k: copy.deepcopy(newest.get(k, defaults[k])) for k in EDITABLE}",
+     "replace": 'fields = {k: copy.deepcopy(defaults[k] if k == "indicators" else newest.get(k, defaults[k])) for k in EDITABLE}', "test": FRAMEWORKS},
     {"id": "FW4-1", "file": FW_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": FRAMEWORKS},
+    {"id": "FA1-1", "file": FA_STORE, "find": 'o["issuer_ref"] == body.issuer_ref and o["status"] == "proposed"', "replace": "False", "test": FA_TEST},
+    {"id": "FA2-1", "file": FA_STORE, "find": 'if found["status"] != "proposed":', "replace": "if False:", "test": FA_TEST},
+    {"id": "FA3-1", "file": FA_STORE, "find": 'if found["proposed_by"] == by:', "replace": "if False:", "test": FA_TEST},
+    {"id": "FA4-1", "file": FA_STORE, "find": '"computed_grade": company["grade"]', "replace": '"computed_grade": grade', "test": FA_TEST},
     {"id": "RS1-1", "file": RR_STORE, "find": 'if hit.state != "open":', "replace": "if False:", "test": RUN_REVIEW},
     {"id": "RS2-1", "file": RR_AGENT, "find": "MAX_SUGGESTIONS = 5", "replace": "MAX_SUGGESTIONS = 6", "test": RUN_REVIEW},
     {"id": "RS3-1", "file": RR_STORE, "find": 'if current is not None and StoredReview.model_validate(current).status == "running":', "replace": 'if current is not None and StoredReview.model_validate(current).status == "never":', "test": RUN_REVIEW},
@@ -117,7 +153,43 @@ BUGS: list[dict] = [
     {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
     {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
     {"id": "SR1-1", "file": SR_RULES, "find": 'return doc["status"] == "draft"', "replace": "return True", "test": SCREEN},
+    {"id": "PV1-1", "file": POLICIES, "find": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1", "replace": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 0", "test": POLICY_TEST},
+    {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
+    {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
+    {"id": "PV4-1", "file": POLICIES, "find": "voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)", "replace": "voting_backtest.gate_message(self.dsn, version)", "test": POLICY_TEST},
+    {"id": "PV5-1", "file": POLICIES, "find": "voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)", "replace": "voting_rules_tests.gate_message(content)", "test": POLICY_TEST},
+    {"id": "PV5-2", "file": BACKTESTS, "find": 'if doc["status"] == "done" and total.get("items", 0) >= 1 and not total.get("conflicts"):', "replace": 'if doc["status"] == "done" and not total.get("conflicts"):', "test": POLICY_TEST},
+    {"id": "PV5-3", "file": BACKTESTS, "find": 'if doc["status"] == "done" and total.get("items", 0) >= 1 and not total.get("conflicts"):', "replace": 'if doc["status"] == "done" and total.get("items", 0) >= 1:', "test": POLICY_TEST},
+    {"id": "BT1-1", "file": BACKTESTS, "find": 'return _move(dsn, backtest_id, ("running",), {"status": "done", "result": result})', "replace": 'return _move(dsn, backtest_id, ("running", "done"), {"status": "done", "result": result})', "test": BACKTEST_TEST},
+    {"id": "BT2-1", "file": BACKTESTS, "find": '_move(dsn, backtest_id, ("queued", "running"), {"status": "running"})', "replace": '_move(dsn, backtest_id, ("queued", "running", "failed"), {"status": "running"})', "test": BACKTEST_TEST},
     {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
+    {"id": "T1-1", "file": TURN_STORE, "find": ', Turn.body["status"].astext == "running")\n', "replace": ")\n", "test": TURNS},
+    {"id": "T2-1", "file": TURN_STORE, "find": '"AND t.created_at < now() - make_interval(mins => :age) "', "replace": '"AND t.created_at > now() - make_interval(mins => :age) "', "test": TURNS},
+    {"id": "T2-2", "file": TURN_STORE, "find": "t.body->>'route' IN ({routes})", "replace": "t.body->>'route' NOT IN ({routes})", "test": TURNS},
+    {"id": "W1-1", "file": WORKBENCH, "find": '    if _status(doc, run_store) != "done":', "replace": "    if False:", "test": WORKBENCH_TEST},
+    {"id": "W1-2", "file": WORKBENCH, "find": 'if not equals_candidate(p) and p.rev != doc["project_rev"]:', "replace": "if False:", "test": WORKBENCH_TEST},
+    {"id": "W1-3", "file": WORKBENCH, "find": 'if not equals_candidate(p) and p.rev != doc["project_rev"]:', "replace": 'if p.rev != doc["project_rev"]:', "test": WORKBENCH_TEST},
+    {"id": "K2-1", "file": CALIBRATION, "find": '               and not has_active_job(dsn, KIND, "calibration_id", cid))', "replace": "               and True)", "test": CALIBRATION_TEST},
+    {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
+    {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
+    {"id": "C1-1", "file": CANDIDATES, "find": 'if f.get("computed_used") and changed_inputs(_input_key(row["issuer_key"]), f["computed_used"], decisions):', "replace": "if False:", "test": COMPUTED_TEST},
+    {"id": "C1-2", "file": COMPUTED_INPUTS, "find": 'if kind == "reject":', "replace": "if False:", "test": COMPUTED_TEST},
+    {"id": "C1-3", "file": COMPUTED_INPUTS, "find": 'if not same_value(value, u.get("value")):', "replace": "if False:", "test": COMPUTED_TEST},
+    {"id": "C1x-1", "file": COMPUTED_INPUTS, "find": 'if not same_value(value, u.get("value")):', "replace": "if True:", "test": COMPUTED_TEST},
+    {"id": "F1-6", "file": RFP_STORE, "find": "if q is not None and q.status == DRAFTED and (q.answer, q.flags) == read:", "replace": "if q is not None:", "test": RFP_TEST},
+    {"id": "F1-7", "file": RFP_STORE, "find": "for q in s.scalars(_of_project(project_id, NO_SOURCE, only_ids).with_for_update()):", "replace": "for q in s.scalars(select(m.RfpQuestion).where(m.RfpQuestion.project_id == project_id)):", "test": RFP_TEST},
+    {"id": "F2-3", "file": RFP_STORE, "find": "        except Exception:  # noqa: BLE001 - the answer and its flag stay\n            return", "replace": "        except Exception:  # noqa: BLE001\n            found = type(\"Found\", (), {\"unsupported\": [], \"unanswered\": []})()", "test": RFP_TEST},
+    {"id": "F2-4", "file": RFP_ROUTER, "find": "        q.status = LEFT_BLANK\n", "replace": "        q.status = LEFT_BLANK\n        q.flags = []\n", "test": RFP_TEST},
+    {"id": "C1-1", "file": CASE_DOC, "find": '    out["released"][slot_of(anonymous)] = None', "replace": '    out["released"] = dict.fromkeys(SLOTS)', "test": CASE_STUDY},
+    {"id": "C1-2", "file": CASE_DOC, "find": '    out["version"] += 1\n    return out', "replace": '    out["version"] += 1\n    out["released"] = dict.fromkeys(SLOTS)\n    return out', "test": CASE_STUDY},
+    {"id": "C2-1", "file": CASE_DOC, "find": "check_approval(authors=authors(doc),", "replace": "check_approval(authors=[],", "test": CASE_STUDY},
+    {"id": "C2-2", "file": CASE_DOC, "find": '([doc["figure"]["authors"]] if doc["figure"] else [])', "replace": "[]", "test": CASE_STUDY},
+    {"id": "C2-3", "file": CASE_DOC, "find": "return people if user in people else [*people, user]", "replace": "return people if people else [user]", "test": CASE_STUDY},
+    {"id": "F3-2", "file": RFP_DETECT, "find": "            return [q for q in out.questions if q.location in own or q.location not in layout.order]", "replace": "            return list(out.questions)", "test": RFP_TEST},
+    {"id": "F3-3", "file": RFP_DETECT, "find": "if not_read and not_read[-1][1] == a else", "replace": "if not_read else", "test": RFP_TEST},
+    {"id": "F3-4", "file": RFP_DETECT, "find": "if q.location in kept or q.location in taken or q.answer_location in taken:", "replace": "if q.location in kept or q.location in taken:", "test": RFP_TEST},
+    {"id": "F3-5", "file": RFP_STORE, "find": "only_ids=added_ids if only_new else None, notes=notes)", "replace": "only_ids=None, notes=notes)", "test": RFP_TEST},
+    {"id": "F3-6", "file": RFP_STORE, "find": "ranges = [(r[\"first\"], r[\"last\"]) for r in notes.get().get(\"not_checked\", [])] or None", "replace": "ranges = None", "test": RFP_TEST},
 ]
 # fmt: on
 
@@ -137,7 +209,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

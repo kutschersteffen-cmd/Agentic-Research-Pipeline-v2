@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef
 from arp.schemas.issuer import IdentifierMap
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.run_store import RunStore
 from arp.universe_workbench.mapping import MasterIndex
 from arp.xbrl_pipeline.fetch import create_xbrl_run, execute_xbrl_run, load_routing
 from tests.test_xbrl_esef_fetch import LEI
@@ -54,9 +54,9 @@ async def test_auto_run_fetches_each_company_by_its_route(env):
     assert runs.load_manifest(run_id).status.value == "completed"
 
 
-def test_routing_written_and_enriched_companies_stored(env):
+def test_routing_written_and_enriched_companies_stored(env, pg):
     _, runs = env
-    idmap = IdentifierMapStore(env[0].xbrl_dir.parent / "idmap.jsonl")
+    idmap = IdentifierMapStore(pg)
     idmap.add(IdentifierMap(issuer_key="K1", scheme="ISIN", value="XS0000000001"))
     idmap.add(IdentifierMap(issuer_key="K1", scheme="CIK", value="1234567"))
     co = CompanyRef(company_id="x", name="X", isin="XS0000000001")
@@ -80,9 +80,9 @@ class _CikSpy(SecFake):
         return await super().resolve_cik(cik, ticker)
 
 
-async def test_resume_and_retry_keep_the_original_routing(env):
+async def test_resume_and_retry_keep_the_original_routing(env, pg):
     _, runs = env
-    idmap = IdentifierMapStore(env[0].xbrl_dir.parent / "idmap.jsonl")
+    idmap = IdentifierMapStore(pg)
     idmap.add(IdentifierMap(issuer_key="K1", scheme="ISIN", value="XS0000000001"))
     idmap.add(IdentifierMap(issuer_key="K1", scheme="CIK", value="1234567"))
     co = CompanyRef(company_id="x", name="X", isin="XS0000000001")
@@ -97,9 +97,9 @@ async def test_resume_and_retry_keep_the_original_routing(env):
     assert again["x"]["status"] == "ok" and runs.get_input(run_id, "routing") == before
 
 
-async def test_rule_1_row_is_stored_and_fetched_with_the_master_lei(env):
+async def test_rule_1_row_is_stored_and_fetched_with_the_master_lei(env, pg):
     _, runs = env
-    idmap = IdentifierMapStore(env[0].xbrl_dir.parent / "idmap.jsonl")
+    idmap = IdentifierMapStore(pg)
     idmap.add(IdentifierMap(issuer_key="K1", scheme="ISIN", value="DE0007164600"))
     idmap.add(IdentifierMap(issuer_key="K1", scheme="LEI", value=LEI))
     co = CompanyRef(company_id="sap", name="SAP", country="DE", isin="DE0007164600")

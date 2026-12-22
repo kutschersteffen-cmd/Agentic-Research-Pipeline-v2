@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import gc
 import hashlib
-import json
 import logging
 import os
 import threading
@@ -31,9 +30,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from arp.core.atomic_io import atomic_write_text
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.portfolio import DataPointObservation
-from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 SOURCES = ("sample", "portfolio")
 SAMPLE_PATH = Path(__file__).parent / "data" / "examples" / "sample_meetings.json"
@@ -50,14 +49,13 @@ _fill_started = 0.0
 
 
 class HouseUniverseSetting:
-    def __init__(self, root: Path) -> None:
-        # A subfolder: every *.json directly in the streams root is read as a client stream.
-        self.path = root / "house" / "universe.json"
+    """The house's issuer source: one `app_documents` row (namespace `stewardship_house`, key `universe`)."""
+
+    def __init__(self, dsn: str) -> None:
+        self.repo = JsonDocumentRepo(dsn, "stewardship_house")
 
     def get(self) -> dict:
-        if self.path.exists():
-            return json.loads(self.path.read_text())
-        return {"source": "portfolio", "set_by": None, "set_at": None}
+        return self.repo.get("universe") or {"source": "portfolio", "set_by": None, "set_at": None}
 
     def set(self, source: str, set_by: str) -> dict:
         if source not in SOURCES:
@@ -65,12 +63,11 @@ class HouseUniverseSetting:
         if not set_by.strip():
             raise ValueError("Changing the issuer source needs set_by")
         setting = {"source": source, "set_by": set_by.strip(), "set_at": datetime.now(UTC).isoformat()}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_text(self.path, json.dumps(setting))
+        self.repo.put("universe", setting)
         return setting
 
 
-def held_isins(store: PortfolioStore, holdings=None, securities=None, resolutions=None) -> dict[str, str]:
+def held_isins(store: PostgresPortfolioStore, holdings=None, securities=None, resolutions=None) -> dict[str, str]:
     """ISIN -> house issuer id for the securities held in the latest snapshot, resolved as `from_portfolio` resolves
     them, so data keyed by ISIN (the vote ledger) reaches that issuer. The first holding of an ISIN wins.
     `holdings`, `securities`, `resolutions`: the latest snapshot's holdings and the two lookups, when already read."""
@@ -90,7 +87,7 @@ def held_isins(store: PortfolioStore, holdings=None, securities=None, resolution
     return out
 
 
-def company_by_security(store: PortfolioStore, securities=None, resolutions=None) -> dict[str, str]:
+def company_by_security(store: PostgresPortfolioStore, securities=None, resolutions=None) -> dict[str, str]:
     """security_id -> company_id: the security's resolution, else (no resolution at all) the company the security
     itself names, as the showcase import sets it without writing resolutions. `securities`, `resolutions`: when
     already read."""
@@ -119,20 +116,18 @@ def _value_by_security_company(by_security: dict[str, float], companies: dict[st
     return out
 
 
-def fill_observation_cache(store: PortfolioStore) -> None:
-    """Warms the observations. File store: the per-file cache, from `observations_latest.json` first, then every
-    entry is checked against its file and the changed ones read; if any file had to be read, the compact file is
-    written again. Postgres store: runs the one-time import of the old observation files. One
-    thread: on the showcase house 8 threads made the check 3x and a cold read 5x slower (the GIL)."""
-    seeded = store.seed_latest_observations()
+def fill_observation_cache(store: PostgresPortfolioStore) -> None:
+    """The Postgres store keeps no observation cache (seed, warm and save are no-ops), so this runs two queries and
+    caches nothing; the start-up fill, `wait_for_fill` and those three methods can go."""
+    store.seed_latest_observations()
     dates = store.all_snapshot_dates()
     if not dates:
         return
     store.warm_observations(dates[-1])
-    store.save_latest_observations(store.list_observation_keys(), unchanged_from=seeded)
+    store.save_latest_observations(store.list_observation_keys())
 
 
-def start_fill(store: PortfolioStore) -> None:
+def start_fill(store: PostgresPortfolioStore) -> None:
     """`fill_observation_cache` in a background thread; start-up and `latest_observations` wait for it (`wait_for_fill`)
     instead of reading the same files at the same time. Best effort: a failure only leaves the cache cold."""
     global _fill_started
@@ -156,7 +151,7 @@ def wait_for_fill() -> None:
     _filled.wait(max(0.0, _fill_started + FILL_WAIT_S - time.monotonic()))
 
 
-def latest_observations(store: PortfolioStore, as_of: str | None = None) -> dict[str, dict[str, DataPointObservation]]:
+def latest_observations(store: PostgresPortfolioStore, as_of: str | None = None) -> dict[str, dict[str, DataPointObservation]]:
     """company_id -> {field_id: its latest observation as of `as_of` (default: the latest holdings snapshot)}, every
     recorded (company, field) pair read once."""
     wait_for_fill()
@@ -170,7 +165,7 @@ def latest_observations(store: PortfolioStore, as_of: str | None = None) -> dict
 
 
 def from_portfolio(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     as_of: str | None = None,
     observations: dict | None = None,
     held_isins_out: dict | None = None,
@@ -274,10 +269,10 @@ def _identity(path: Path) -> tuple | None:
 def input_version(settings) -> tuple:
     """Everything the house build reads, in a form that compares equal exactly when the build would be the same."""
     start = time.perf_counter()
-    setting = HouseUniverseSetting(settings.stewardship_streams_dir)
-    source = setting.get()["source"]
+    current = HouseUniverseSetting(settings.postgres_dsn).get()
+    source = current["source"]
     paths = (settings.portfolios_dir, settings.stewardship_streams_dir, settings.identifier_map_path, settings.postgres_dsn)
-    version: tuple = (paths, source, _identity(setting.path), _identity(settings.identifier_map_path.with_name("issuer_sectors.json")))
+    version: tuple = (paths, source, current.get("set_at"), _identity(settings.identifier_map_path.with_name("issuer_sectors.json")))
     if source == "sample":
         version += (_identity(SAMPLE_PATH),)
     else:

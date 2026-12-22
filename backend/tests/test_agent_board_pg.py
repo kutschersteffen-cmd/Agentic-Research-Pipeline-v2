@@ -286,8 +286,10 @@ def test_unstorable_body_is_invalid(client, plan, content):
     assert (res.status_code, res.json()) == (422, {"detail": "invalid block"})
 
 
-def test_chart_that_kills_the_renderer(client, plan):
+def test_chart_that_kills_the_renderer(client, plan, monkeypatch):
     """Rendering runs in a child process: a chart that runs V8 out of memory answers 422 and the API stays up."""
+    # Reaching the 1 GiB cap takes longer on a busy runner (four xdist workers); the test is about the cap, not the time
+    monkeypatch.setattr("arp.agent_board.checks.RENDER_TIMEOUT_S", 300)
     src = {"data": {"values": [{"v": 1}]}, "transform": [{"density": "v", "steps": 1000000}], "mark": "line",
            "encoding": {"x": {"field": "value", "type": "quantitative"}, "y": {"field": "density", "type": "quantitative"}}}
     res = client.post(f"{_b(plan)}/blocks", json={"kind": "chart", "title": "C", "source": src})

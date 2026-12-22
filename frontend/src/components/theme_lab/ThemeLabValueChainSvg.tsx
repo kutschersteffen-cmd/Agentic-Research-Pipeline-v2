@@ -1,8 +1,10 @@
-import type { ProposalDGraphNode, ScopeIssuerRow } from "./themeLabModel";
+import type { ExposureRow, ProposalDGraphNode } from "./themeLabModel";
 
 export interface ThemeLabValueChainSvgProps {
   nodes: ProposalDGraphNode[];
-  issuers: ScopeIssuerRow[];
+  /** The graph's stored links; only these are drawn. */
+  edges: Array<{ from: string; to: string }>;
+  companies: ExposureRow[];
   selectedNodeId: string | null;
   onSelectNode: (node: ProposalDGraphNode) => void;
   companyMode: "all" | "selected" | "off";
@@ -10,7 +12,7 @@ export interface ThemeLabValueChainSvgProps {
   statusFilter: "All" | "Approved" | "Proposed";
   expandedNodeIds: Set<string>;
   onToggleExpandNode: (nodeId: string) => void;
-  onSelectIssuer?: (issuer: ScopeIssuerRow) => void;
+  onSelectCompany?: (company: ExposureRow) => void;
 }
 
 const LANE_X: Record<string, number> = {
@@ -33,7 +35,8 @@ function normalizeLane(node: ProposalDGraphNode): "upstream" | "core" | "downstr
 /** Interactive Proposal D SVG Value-Chain Graph with flowchart arrows and expandable connected company nodes. */
 export function ThemeLabValueChainSvg({
   nodes,
-  issuers,
+  edges: storedEdges,
+  companies,
   selectedNodeId,
   onSelectNode,
   companyMode,
@@ -41,7 +44,7 @@ export function ThemeLabValueChainSvg({
   statusFilter,
   expandedNodeIds,
   onToggleExpandNode,
-  onSelectIssuer,
+  onSelectCompany,
 }: ThemeLabValueChainSvgProps) {
   const filtered = nodes.filter((n) => {
     const lane = normalizeLane(n);
@@ -71,24 +74,14 @@ export function ThemeLabValueChainSvg({
   const maxRows = Math.max(lanes.upstream.length, lanes.core.length, lanes.downstream.length, 2);
   const svgHeight = Math.max(290, 96 + maxRows * 102);
 
-  // Connect upstream -> core -> downstream with clean flowchart arrows
-  const edges: Array<{ from: string; to: string }> = [];
-  for (const u of lanes.upstream) {
-    for (const c of lanes.core) {
-      edges.push({ from: u.id, to: c.id });
-    }
-  }
-  for (const c of lanes.core) {
-    for (const d of lanes.downstream) {
-      edges.push({ from: c.id, to: d.id });
-    }
-  }
+  // A link that is not stored is not drawn; a graph without links shows its nodes only.
+  const edges = storedEdges.filter((e) => positions.has(e.from) && positions.has(e.to));
 
   if (filtered.length === 0) {
     return (
       <div className="tl-pd-card" style={{ textAlign: "center", padding: "24px 16px" }}>
         <p className="muted" style={{ margin: 0 }}>
-          No value-chain nodes match the current filter. Synthesize the ThemeGraph or broaden direction/status filters.
+          No value-chain nodes match the current filter. Broaden the direction or status filters.
         </p>
       </div>
     );
@@ -145,17 +138,11 @@ export function ThemeLabValueChainSvg({
         })}
 
         {/* Activity nodes + connected matched company nodes */}
-        {filtered.map((node, idx) => {
+        {filtered.map((node) => {
           const pos = positions.get(node.id);
           if (!pos) return null;
           const isSel = selectedNodeId === node.id;
-          const matchedCos = issuers.filter(
-            (c) =>
-              c.matchedActivityIds.includes(node.id) ||
-              (idx === 0 && c.matchedActivityIds.includes("act_electrolyser")) ||
-              (idx === 1 && c.matchedActivityIds.includes("act_storage")) ||
-              (idx === 2 && c.matchedActivityIds.includes("act_pgm")),
-          );
+          const matchedCos = companies.filter((c) => c.matchedActivityIds.includes(node.id));
           const showCos =
             companyMode === "all" ||
             (companyMode === "selected" && (isSel || expandedNodeIds.has(node.id)));
@@ -211,7 +198,7 @@ export function ThemeLabValueChainSvg({
                       style={{ cursor: "pointer" }}
                       onClick={(ev) => {
                         ev.stopPropagation();
-                        onSelectIssuer?.(co);
+                        onSelectCompany?.(co);
                       }}
                     >
                       <line

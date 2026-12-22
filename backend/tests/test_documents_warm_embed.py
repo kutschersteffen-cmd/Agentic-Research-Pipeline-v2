@@ -10,7 +10,6 @@ from typer.testing import CliRunner
 
 from arp.cli import app
 from arp.cli import documents as documents_cli
-from arp.ingestion.parsing import chunk_document
 from arp.research import funnel
 from arp.schemas.common import DocType, SourceDocument
 
@@ -61,7 +60,7 @@ def test_warm_embed_stores_every_chunk(env):
     store, _, universe = env
     r = _warm(universe, "--embed")
     assert r.exit_code == 0, r.output
-    assert set(store.vectors) == {c.chunk_id for d in DOCS for c in chunk_document(d)}
+    assert set(store.vectors) == {c.chunk_id for c in funnel.chunks_for(DOCS)}  # ids name the parser and the chunker (spec evidence-reindex, D4)
     assert "Embedded 2 new chunks (0 already stored)." in r.output
 
 

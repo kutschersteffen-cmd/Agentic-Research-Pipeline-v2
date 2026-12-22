@@ -18,6 +18,7 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.company_view import risk_factors
 from arp.db.documents import derive_doc_id
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages, parser_version
 from arp.ingestion.outline import text_page_breaks
@@ -32,7 +33,6 @@ from arp.retrieval.evidence import EvidenceRequest, Passage, Profile, find_evide
 from arp.retrieval.index import index_documents
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
-from arp.storage.run_store import RunStore
 from arp.storage.xbrl_models import FactView
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_saved_universe_file
@@ -337,6 +337,26 @@ def _round_robin_passages(lists: list[list]) -> list:
     return list(merged.values())[:THOROUGH_PASSAGES]
 
 
+def _merge_windows(passages: list[Passage]) -> list[Passage]:
+    """Passages whose context windows overlap in one document become one source over all their windows, so the model does
+    not read the same text twice. The best-ranked passage of each group keeps its place, chunk and page."""
+    kept: list[Passage] = []
+    for p in passages:
+        lo, hi, group = p.context_char_start, p.context_char_end, set()
+        while more := {i for i, k in enumerate(kept) if i not in group and k.doc_id == p.doc_id
+                       and lo < k.context_char_end and k.context_char_start < hi}:
+            group |= more  # a widened window can reach a window it did not touch before
+            lo = min([lo, *(kept[i].context_char_start for i in more)])
+            hi = max([hi, *(kept[i].context_char_end for i in more)])
+        if not group:
+            kept.append(p)
+            continue
+        first = min(group)
+        kept[first] = kept[first].model_copy(update={"context_char_start": lo, "context_char_end": hi})
+        kept = [k for i, k in enumerate(kept) if i == first or i not in group]
+    return kept
+
+
 def _build_turn_sources(passages: list[Passage], docs: dict[str, SourceDocument], uploads: dict[str, dict]) -> list[dict]:
     """`uploads` maps the doc_id of an uploaded report to its `upload_id`, `company_id` and `company_name`."""
     names = company_names()
@@ -427,6 +447,7 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         else:
             stages["rank"]["status"] = "skipped"
 
+        passages = _merge_windows(passages)
         sources.extend(_build_turn_sources(passages, docs, upload_labels))
         sources += [{"n": n, **r} for n, r in enumerate(saved, len(sources) + 1)]
 

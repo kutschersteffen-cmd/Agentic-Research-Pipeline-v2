@@ -14,7 +14,7 @@ const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceo
 
 const DEFAULT_SCORING = {
   components: [["ambition", "Ambition", 25], ["levers", "Levers", 25], ["resources", "Resources", 20], ["governance", "Governance", 15], ["delivery", "Delivery", 15]]
-    .map(([id, name, weight]) => ({ id, name, weight, inputs: [] })),
+    .map(([id, name, weight]) => ({ id, name, weight, metrics: [] })),
   rules: [{ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks", action: "cap", amount: 55 }],
   grades: [{ grade: "A", min: 75 }, { grade: "B", min: 55 }, { grade: "C", min: 0 }],
 };
@@ -32,6 +32,11 @@ let stored: Framework[];
 let barrierRows: Record<string, unknown>[] = [];
 const calls: string[] = [];
 const bodies: Record<string, any> = {};
+
+/** A step of the framework draft in Design Studio's left pane (spec workbench-shell 3.6): the item it sits in. */
+async function stepItem(name: string) {
+  return (await within(await screen.findByRole("complementary", { name: "Design Studio" })).findByRole("link", { name })).closest("li")!;
+}
 
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
@@ -160,7 +165,7 @@ describe("Framework builder", () => {
     ]);
     // a second Next creates nothing more
     fireEvent.click(await screen.findByRole("button", { name: "Next: Barriers" }));
-    await screen.findByRole("button", { name: /3 Barriers/ });
+    await screen.findByRole("button", { name: "Next: Scoring" });
     expect(bodies.criteria.length).toBe(4);
   });
 
@@ -179,24 +184,48 @@ describe("Framework builder", () => {
   it("creates a framework from the first step and moves the address to its id", async () => {
     renderAt("/transition/frameworks/new");
     expect(await screen.findByRole("heading", { level: 1, name: "New framework" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /1 Theme/ }).getAttribute("aria-current")).toBe("step");
+    expect((await stepItem("Theme")).getAttribute("aria-current")).toBe("step");
     fireEvent.click(screen.getByRole("button", { name: "From Theme Lab" }));
     fireEvent.click(await screen.findByRole("button", { name: "Use" }));
     fireEvent.change(screen.getByLabelText("Sectors"), { target: { value: "Power, Steel," } });
     fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/transition/frameworks/fw_00000000abcd"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/transition/frameworks/fw_00000000abcd/2"));
     expect(bodies.create).toMatchObject({ name: "Water stress", sectors: ["Power", "Steel"], theme: { source: "theme_lab", taxonomy_id: "tax_water", taxonomy_version: 2 } });
     expect(bodies.create.scoring).toBeUndefined();
     expect(await screen.findByLabelText("Schema")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /2 Schema/ }).getAttribute("aria-current")).toBe("step");
+    expect((await stepItem("Schema")).getAttribute("aria-current")).toBe("step");
+  });
+
+  it("shows the six steps as a dot stepper in the left pane, with the step in the address and no numbered list in the page (AC-33)", async () => {
+    renderAt("/transition/frameworks/fw_000000000001/2");
+    expect(await screen.findByLabelText("Schema")).toBeTruthy();
+    const pane = await screen.findByRole("complementary", { name: "Design Studio" });
+    const items = within(pane).getAllByRole("listitem").filter((li) => li.closest("ol.dot-stepper"));
+    expect(items.map((li) => li.textContent)).toEqual(["Theme", "Schema", "Barriers", "Scoring", "Rules", "Ratify and publish"]);
+    expect(items.map((li) => li.getAttribute("aria-current"))).toEqual([null, "step", null, null, null, null]);
+    expect(within(pane).getByRole("link", { name: "Scoring" }).getAttribute("href")).toBe("#/transition/frameworks/fw_000000000001/4");
+    expect(within(pane).getByRole("link", { name: "Theme" }).getAttribute("href")).toBe("#/transition/frameworks/fw_000000000001");
+    expect(screen.queryByRole("navigation", { name: "Steps" })).toBeNull();
+    expect(document.querySelector("main ol.fw-steps, main .fw-n")).toBeNull();
+  });
+
+  it("names Design Studio once in the breadcrumb, and shows the rating scale on step 4 only (AC-35, AC-36)", async () => {
+    stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
+    renderAt("/transition/frameworks/fw_000000000001/4");
+    expect(await screen.findByRole("heading", { level: 2, name: "Rating Scale" })).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Open What-If" })).toBeTruthy();
+    cleanup();
+    renderAt("/transition/frameworks/fw_000000000001/3");
+    await screen.findByRole("button", { name: "Next: Scoring" });
+    expect(screen.queryByRole("heading", { name: "Rating Scale" })).toBeNull();
   });
 
   it("lists the criteria of the framework's project read-only and links to the Barriers page", async () => {
     // Replaces "saves a criterion typed under Regulation": criteria are edited on the Barriers page now (spec design-studio-part2, decision 18).
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
     barrierRows = [{ code: "CLI-R1", sector: "Power", criterion: "Water permits", pillar: "regulation", status: "ratified", proposed: null }];
-    renderAt("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /3 Barriers/ }));
+    renderAt("/transition/frameworks/fw_000000000001/3");
     const regulation = within(await screen.findByRole("region", { name: "Regulation" }));
     expect(await regulation.findByText("Water permits")).toBeTruthy();
     expect(regulation.getByText("CLI-R1")).toBeTruthy();
@@ -210,8 +239,7 @@ describe("Framework builder", () => {
   it("files a bundled Demand & Economics criterion under a pillar on a Climate transition draft (AC-264)", async () => {
     stored = [doc({ framework_id: "fw_climate_transition", status: "draft", author: "analyst1", ratified_by: null })];
     barrierRows = [{ code: "STL-D1", sector: "Steel", criterion: "Green steel demand", pillar: "demand", status: "bundled", proposed: null }];
-    renderAt("/transition/frameworks/fw_climate_transition");
-    fireEvent.click(await screen.findByRole("button", { name: /3 Barriers/ }));
+    renderAt("/transition/frameworks/fw_climate_transition/3");
     fireEvent.change(await screen.findByRole("combobox", { name: "Pillar" }), { target: { value: "economics" } });
     fireEvent.click(screen.getByRole("button", { name: "Next: Scoring" }));
     await screen.findByText("Total 100");
@@ -220,8 +248,7 @@ describe("Framework builder", () => {
 
   it("adds a rule that reads feasibility", async () => {
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
-    renderAt("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /4 Scoring/ }));
+    renderAt("/transition/frameworks/fw_000000000001/4");
     fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "feasibility" } });
     expect(within(screen.getByLabelText("Field")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Feasibility", "Blocked share"]);
@@ -237,10 +264,10 @@ describe("Framework builder", () => {
 
   it("tries the draft's scoring on a company without saving it (AC-271)", async () => {
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
-    renderAt("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /4 Scoring/ }));
+    renderAt("/transition/frameworks/fw_000000000001/4");
+    fireEvent.click(await screen.findByRole("button", { name: "Open What-If" }));
     await screen.findByRole("option", { name: "F2 Alpha" });
-    fireEvent.change(screen.getByLabelText("Try it on a company"), { target: { value: "f2a" } });
+    fireEvent.change(await screen.findByLabelText("Try it on a company"), { target: { value: "f2a" } });
     const score = await screen.findByRole("list", { name: "Score" });
     expect(score.textContent?.endsWith("Final 60.0")).toBe(true);
     expect(Object.keys((bodies.try as { scoring: object }).scoring)).toEqual(["components", "rules", "grades"]);
@@ -249,14 +276,13 @@ describe("Framework builder", () => {
 
   it("shows the weight total in amber when it is not 100 and adds a rule that can move to the top", async () => {
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
-    renderAt("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /4 Scoring/ }));
+    renderAt("/transition/frameworks/fw_000000000001/4");
     expect((await screen.findByText("Total 100")).getAttribute("data-warn")).toBeNull();
     fireEvent.change(screen.getByLabelText("Ambition weight"), { target: { value: "35" } });
     expect(screen.getByText("Total 110").getAttribute("data-warn")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
-    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "metric" } });
-    await screen.findByRole("option", { name: "Weighted average carbon intensity" });
+    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "indicator" } }); // "metric" is not offered: the engine gives it no value
+    await screen.findByRole("option", { name: "Target scope" });
     fireEvent.change(screen.getByLabelText("Comparator"), { target: { value: "gt" } });
     fireEvent.change(screen.getByLabelText("Then"), { target: { value: "subtract" } });
     const add = screen.getByRole("button", { name: "Add this rule" }) as HTMLButtonElement;
@@ -268,7 +294,7 @@ describe("Framework builder", () => {
     fireEvent.click(add);
     fireEvent.click(screen.getByRole("button", { name: "Move rule 2 up" }));
     const first = within(screen.getByRole("table", { name: "Scoring rules" })).getAllByRole("row")[1];
-    expect(within(first).getByText("Weighted average carbon intensity > 600")).toBeTruthy();
+    expect(within(first).getByText("Target scope > 600")).toBeTruthy();
     expect(within(first).getByText("Subtract 10")).toBeTruthy();
   });
 
@@ -276,7 +302,8 @@ describe("Framework builder", () => {
     renderAt("/transition/frameworks/fw_000000000001");
     const button = await screen.findByRole("button", { name: "Edit as new version" });
     expect(screen.getByLabelText("Name")).toHaveProperty("disabled", true);
-    fireEvent.click(screen.getByRole("button", { name: /4 Scoring/ }));
+    for (const next of ["Schema", "Barriers", "Scoring"]) fireEvent.click(await screen.findByRole("button", { name: `Next: ${next}` }));
+    await screen.findByLabelText("Ambition weight");
     expect(screen.queryByRole("button", { name: "Add rule" })).toBeNull();
     expect(screen.queryByLabelText("Try it on a company")).toBeNull();
     await waitFor(() => expect(button).toHaveProperty("disabled", false));
@@ -287,8 +314,7 @@ describe("Framework builder", () => {
 
   it("submits a draft, then shows the waiting line to its author", async () => {
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null, sectors: ["Power"] })];
-    renderAt("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /6 Ratify and publish/ }));
+    renderAt("/transition/frameworks/fw_000000000001/6");
     expect(await screen.findByText("Climate transition v1: schema Transition plan indicators, 0 barrier criteria, 1 rules.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Submit for ratification" }));
     expect(await screen.findByText("Waiting for a second person to ratify.")).toBeTruthy();
@@ -297,8 +323,7 @@ describe("Framework builder", () => {
   it("lets a second approver ratify and then reads the live line", async () => {
     role = "approver";
     stored = [doc({ status: "to_ratify", author: "analyst1", ratified_by: null })];
-    renderAt("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /6 Ratify and publish/ }));
+    renderAt("/transition/frameworks/fw_000000000001/6");
     expect(await screen.findByRole("button", { name: "Return to author" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ratify" }));
     expect(await screen.findByText("Live since 2026-12-13, ratified by approver1.")).toBeTruthy();
@@ -307,8 +332,7 @@ describe("Framework builder", () => {
   it("does not let an approver ratify their own submission", async () => {
     role = "approver";
     stored = [doc({ status: "to_ratify", author: "approver1", ratified_by: null })];
-    renderAt("/transition/frameworks/fw_000000000001");
-    fireEvent.click(await screen.findByRole("button", { name: /6 Ratify and publish/ }));
+    renderAt("/transition/frameworks/fw_000000000001/6");
     expect(await screen.findByText("Waiting for a second person to ratify.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ratify" })).toBeNull();
   });

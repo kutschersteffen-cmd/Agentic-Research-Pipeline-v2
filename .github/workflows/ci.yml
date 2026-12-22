@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]  # keep in step with BACKEND_SHARDS in the job below
+        part: ["1/4", "2/4", "3/4", "4/4"]  # keep in step with BACKEND_SHARDS in the job below
     defaults:
       run:
         working-directory: backend
@@ -118,19 +118,20 @@ jobs:
 
       # Checks that do not depend on the part run once, in part 1.
       - name: Ruff lint
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/4'
         run: ruff check .
 
       - name: Dead code check (vulture)
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/4'
         run: vulture
 
       - name: API contract snapshot up to date
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/4'
         run: python scripts/export_openapi.py --check
 
       # tests/conftest.py runs part K of the collected node ids (whole modules, balanced by tests/shard_weights.json)
-      # and writes part.txt, collected.txt, ran.txt and seconds.txt here.
+      # and writes part.txt, collected.txt, ran.txt and seconds.txt here. Four xdist workers per part, each on its own
+      # database (arp_test_gw0..3); `loadfile` keeps a module's tests in one worker, in file order.
       - name: Pytest (part ${{ matrix.part }})
         env:
           ARP_TEST_SHARD: ${{ matrix.part }}
@@ -138,7 +139,7 @@ jobs:
           COVERAGE_FILE: ${{ runner.temp }}/shard/coverage.db
         run: |
           mkdir -p "$ARP_TEST_IDS_DIR"
-          pytest -q --cov=arp --cov-report=
+          pytest -q -n 4 --dist loadfile --cov=arp --cov-report=
 
       - name: Hand the part to the aggregate job
         if: ${{ !cancelled() }}
@@ -155,7 +156,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      BACKEND_SHARDS: 6
+      BACKEND_SHARDS: 4
     defaults:
       run:
         working-directory: backend
@@ -270,7 +271,7 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: Pytest
-        run: pytest -q
+        run: pytest -q -n 4 --dist loadfile
 
   frontend:
     name: Frontend (build + lint)
@@ -307,6 +308,10 @@ jobs:
 
       - name: Dead code check (knip)
         run: npm run dead-code:check
+
+      # Production mode, files only: tests are not entry points, so a file that only a test reaches counts as unused; lib/palette.ts is ignored in knip.json because a test pins it.
+      - name: Dead code check (knip, production mode)
+        run: npm run dead-code:production
 
       # schema.gen.ts must match the committed openapi.json; contract.ts then type-checks against it.
       - name: Generated API types up to date
@@ -381,11 +386,16 @@ jobs:
           npm test
           ARP_SANDBOX_BACKEND=node ARP_SANDBOX_PYTHON=/usr/bin/python3 node --test test/node*.test.mjs
 
+      # A few browser tests reuse unit-test fixtures that take the `pg` fixture, which empties its tables for each test;
+      # they get a database of their own, so the running stack's arp_test is not touched.
       - name: Browser tests
         working-directory: backend
         env:
           ARP_E2E_URL: http://localhost:5173
-        run: pytest -q -m e2e tests/e2e
+          ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_e2e_fixtures
+        run: |
+          python -c "import psycopg; c = psycopg.connect('postgresql://arp:arp@localhost:5432/arp_test', autocommit=True); c.execute('CREATE DATABASE arp_e2e_fixtures')"
+          pytest -q -m e2e tests/e2e
 
       - name: Stack logs on failure
         if: failure()

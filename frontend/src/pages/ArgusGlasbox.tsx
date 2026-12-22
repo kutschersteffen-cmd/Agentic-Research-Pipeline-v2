@@ -77,6 +77,38 @@ function durationSec(started: string | null | undefined, ended: string | null | 
   return (e - s) / 1000;
 }
 
+const STAGE_TECH: Record<Stage, string> = {
+  read: "Docling · Hybrid OCR",
+  find: "Vector + BM25 → Rerank",
+  extract: "Gemini · Claude",
+  check: "Cross-Model Verify",
+  combine: "Adjudicate & Commit",
+};
+
+/** Per-stage run totals: done/failed/active counts and the average duration over the companies that started it. */
+function stageTotals(companies: CompanyProgress[]) {
+  const rows = STAGES.map((stage) => {
+    const statuses = companies.map((c) => c.stages[stage]?.status ?? "not_reached");
+    const durations = companies
+      .map((c) => durationSec(c.stages[stage]?.started_at, c.stages[stage]?.ended_at))
+      .filter((d): d is number => d != null);
+    return {
+      stage,
+      total: companies.length,
+      done: statuses.filter((s) => s === "done" || s === "skipped").length,
+      failed: statuses.filter((s) => s === "failed").length,
+      running: statuses.filter((s) => s === "running").length,
+      sec: durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : null,
+    };
+  });
+  const maxSec = Math.max(1, ...rows.map((r) => r.sec ?? 0));
+  return rows.map((r) => ({
+    ...r,
+    pct: r.sec != null ? Math.max(8, Math.round((r.sec / maxSec) * 100)) : r.total > 0 ? Math.round((r.done / r.total) * 100) : 0,
+    tone: r.failed > 0 ? "failed" : r.running > 0 ? "running" : r.total > 0 && r.done === r.total ? "done" : "not_reached",
+  }));
+}
+
 /** `#/argus/glasbox[/<runId>]`: Glasbox v2 live extraction engine room.
  * Switches between LangGraph-style top-down Flow DAG (with live telemetry & pulsing active node/edge)
  * and a scalable GitHub Actions-style Matrix table (Company × 5 stages) with collapsible Engine Stream
@@ -165,15 +197,35 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
   const donePaneContent = useMemo(() => buckets.done.length === 0 ? (
     <p className="muted">Completed companies appear here.</p>
   ) : (
-    <ul className="wb-lines">
-      {buckets.done.map((c) => (
-        <li key={c.company_id}>
-          <button type="button" className="link-button" onClick={() => setSelected({ kind: "company", id: c.company_id })}>{c.name}</button>
-          <span className="mono muted">{c.percent != null ? `${Math.round(c.percent)}%` : "100%"}</span>
+    <>
+      <ul className="wb-lines">
+        {buckets.done.slice(0, 8).map((c) => (
+          <li key={c.company_id}>
+            <button type="button" className="link-button" onClick={() => setSelected({ kind: "company", id: c.company_id })}>{c.name}</button>
+            <span className="mono muted">{c.percent != null ? `${Math.round(c.percent)}%` : "100%"}</span>
+          </li>
+        ))}
+      </ul>
+      {currentRunId && <p><a href={`#/argus/review/${encodeURIComponent(currentRunId)}`}>Open completed in Review →</a></p>}
+    </>
+  ), [buckets.done, currentRunId]);
+
+  const runWaterfall = useMemo(() => (
+    <ul className="gb-waterfall" data-testid="glasbox-waterfall">
+      {stageTotals(companies).map((r) => (
+        <li key={r.stage} className="gb-wf-row">
+          <div className="gb-wf-head">
+            <strong>{STAGE_LABEL[r.stage]}</strong>
+            <span className="mono muted">{r.sec != null ? `${r.sec.toFixed(1)}s` : `${r.done}/${r.total}`}</span>
+          </div>
+          <div className="gb-wf-track"><div className={`gb-wf-bar gb-wf-${r.tone}`} style={{ width: `${r.pct}%` }} /></div>
+          <span className="muted">
+            {STAGE_TECH[r.stage]} · {r.failed > 0 ? `${r.failed} failed` : r.running > 0 ? `${r.running} active` : `${r.done}/${r.total} done`}
+          </span>
         </li>
       ))}
     </ul>
-  ), [buckets.done]);
+  ), [companies]);
 
   const panelSelection = useMemo<PanelSelection | null>(() => {
     if (!currentRunId) return null;
@@ -260,6 +312,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
               </ul>
             ),
           },
+          { id: "waterfall", label: "Waterfall", content: runWaterfall },
           { id: "done", label: `Done (${buckets.done.length})`, content: donePaneContent },
         ],
       };
@@ -268,9 +321,12 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       title: "Glasbox",
       detail: `${buckets.done.length} done · ${activeCompanies.length} running · ${failedCompanies.length} failed`,
       tabs: {},
-      panes: [{ id: "done", label: `Done (${buckets.done.length})`, content: donePaneContent }],
+      panes: [
+        { id: "waterfall", label: "Waterfall", content: runWaterfall },
+        { id: "done", label: `Done (${buckets.done.length})`, content: donePaneContent },
+      ],
     };
-  }, [selected, currentRunId, companies, buckets, activeCompanies.length, failedCompanies.length, busyId, donePaneContent, onRestart]);
+  }, [selected, currentRunId, companies, buckets, activeCompanies.length, failedCompanies.length, busyId, donePaneContent, runWaterfall, onRestart]);
 
   useContextSelection(panelSelection);
 
@@ -347,6 +403,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
                     className={`gb-node gb-node-${st}${isSelected ? " gb-node-selected" : ""}`}
                     data-stage={stage}
                     data-state={st}
+                    data-box="node"
                   >
                     {idx > 0 && <span className={`gb-handle gb-handle-top gb-handle-${st}`} aria-hidden="true" />}
                     <button type="button" className="gb-node-head" onClick={() => openStage(stage)}>

@@ -1,17 +1,6 @@
 import type { RunManifest } from "../types";
-import type { WorkspaceId } from "./processes";
 
 export type ScreenDotState = "done" | "run" | "warn" | "fail" | "active" | "idle";
-
-/** Concise completion criteria pinned at the foot of each workspace's Left Panel (`.wb-done-when`). */
-export const WORKSPACE_DONE_WHEN: Record<WorkspaceId | "portfolios", string> = {
-  argus: "All flagged values are verified against source PDFs and approved in Review.",
-  rdLab: "Theme rules are ratified, company matches audited, and cohort handed off.",
-  stewardiq: "Pending ballots are cast with rationale and engagement tasks logged.",
-  transitionIntel: "Pillar scores, barriers, and calibration weights are signed off.",
-  dataHub: "Source feeds, definitions, and security master records are reconciled.",
-  portfolios: "Holdings, climate attribution, and active alert rules are reviewed.",
-};
 
 /** Quiet mono subtitles for Left Panel screen rows. */
 const SCREEN_META: Record<string, string> = {

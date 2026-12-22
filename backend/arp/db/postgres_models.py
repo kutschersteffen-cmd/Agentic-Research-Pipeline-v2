@@ -532,6 +532,70 @@ class StwEventModel(Base):
 WATCH_TABLES = ("stw_watch_topics", "stw_evidence_suggestions")
 
 
+# House policy versions (spec run-inputs-in-postgres, slice 2). Kept out of STEWARDSHIP_TABLES, whose size a test pins.
+POLICY_TABLES = ("stw_policy_versions", "stw_policy_activations")
+
+
+class StwPolicyVersionModel(Base):
+    __tablename__ = "stw_policy_versions"
+
+    policy_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    note: Mapped[str] = mapped_column(Text, server_default="")
+    created_by: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    content: Mapped[dict] = mapped_column(JSONB)
+
+
+class StwPolicyActivationModel(Base):
+    """The activation log only grows; a policy's active version is its last row."""
+
+    __tablename__ = "stw_policy_activations"
+    __table_args__ = (Index("ix_stw_policy_activations_policy_id_id", "policy_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    policy_id: Mapped[str] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(Integer)
+    approved_by: Mapped[str] = mapped_column(Text)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ProjectModel(Base):
+    """One Argus project (spec argus-projects, slice 1): configuration on top of the standard Argus process. The four rows
+    are inserted by the migration; `rev` rises whenever `settings`, `schema_ref` or `review` change."""
+
+    __tablename__ = "projects"
+
+    project_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    universe: Mapped[list] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))
+    document_kinds: Mapped[list] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))
+    settings: Mapped[dict] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))
+    schema_ref: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    source_schema_ref: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    review: Mapped[dict] = mapped_column(
+        JSONB, server_default=sql_text("""'{"sample_pct": 0, "always_review_fields": []}'::jsonb""")
+    )
+    addons: Mapped[list] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))
+    rev: Mapped[int] = mapped_column(Integer, server_default=sql_text("1"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class AppLogRowModel(Base):
+    """One event of an append-only log (spec run-inputs-in-postgres, slice 3). `log` names the log, `scope` splits one log
+    into streams (the selection log uses `<cycle>/<scope key>`); a log's rows read in `id` order."""
+
+    __tablename__ = "app_log_rows"
+    __table_args__ = (Index("ix_app_log_rows_log_scope_id", "log", "scope", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    log: Mapped[str] = mapped_column(Text)
+    scope: Mapped[str] = mapped_column(Text, server_default="")
+    body: Mapped[dict] = mapped_column(JSONB)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class StwWatchTopicModel(Base):
     __tablename__ = "stw_watch_topics"
     __table_args__ = (_src_unique(__tablename__), Index("ix_stw_watch_topics_engagement_id", "engagement_id"))
@@ -969,6 +1033,29 @@ class VoteMeetingModel(Base):
     record_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # set by an analyst (shadow season, A6)
     cutoff_at: Mapped[datetime | None] = _ts()
     market_tz: Mapped[str | None] = _text()
+    country: Mapped[str | None] = _text()  # ISO code; ISS VDS files carry it (spec one-voting-store)
+
+
+class VoteFundModel(Base):
+    """A fund of an ISS VDS export; `fund_id` is `<customer_id>:<FundID>`, `family_name` the legal entity."""
+
+    __tablename__ = "vote_funds"
+
+    fund_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    source: Mapped[str] = _src()
+    name: Mapped[str] = mapped_column(Text)
+    family_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    family_name: Mapped[str | None] = _text()
+
+
+class VoteMeetingFundModel(Base):
+    """The funds that held a meeting; the house vote of a meeting is the vote of each of them."""
+
+    __tablename__ = "vote_meeting_funds"
+    __table_args__ = (Index("ix_vote_meeting_funds_fund_id", "fund_id"),)
+
+    meeting_id: Mapped[str] = mapped_column(Text, ForeignKey("vote_meetings.meeting_id"), primary_key=True)
+    fund_id: Mapped[str] = mapped_column(Text, ForeignKey("vote_funds.fund_id"), primary_key=True)
 
 
 class VoteItemModel(Base):
@@ -1148,6 +1235,7 @@ class VoteNpxRowModel(Base):
     """One CSV row of an N-PX file, accepted or quarantined with its reason (A7), so rows = accepted + quarantined."""
 
     __tablename__ = "vote_npx_rows"
+    __table_args__ = (Index("ix_vote_npx_rows_decision_id", "decision_id"),)
 
     file: Mapped[str] = mapped_column(Text, primary_key=True)
     line: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -1172,85 +1260,6 @@ class VoteProviderRecommendationModel(Base):
     item_id: Mapped[str | None] = _fk("vote_items", "item_id", nullable=True)
     status: Mapped[str] = mapped_column(Text)
     reason: Mapped[str | None] = _text()
-
-
-class VdsFundModel(Base):
-    """DWS Investment GmbH ISS VDS fund registry (customerID=4585)."""
-
-    __tablename__ = "vds_funds"
-
-    fund_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    fund_name: Mapped[str] = mapped_column(Text, nullable=False)
-    fund_family_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    fund_family_name: Mapped[str | None] = _text()
-    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, default=4585)
-
-
-class VdsMeetingModel(Base):
-    """Deduplicated shareholder meeting from DWS Investment GmbH ISS VDS (2023-2026)."""
-
-    __tablename__ = "vds_meetings"
-    __table_args__ = (
-        Index("ix_vds_meetings_year", "year"),
-        Index("ix_vds_meetings_country", "country"),
-        Index("ix_vds_meetings_date", "meeting_date"),
-        Index("ix_vds_meetings_type", "meeting_type"),
-    )
-
-    meeting_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    year: Mapped[int] = mapped_column(Integer, nullable=False)
-    company_name: Mapped[str] = mapped_column(Text, nullable=False)
-    ticker: Mapped[str | None] = _text()
-    security_id: Mapped[str | None] = _text()
-    country: Mapped[str | None] = _text()
-    sector: Mapped[str | None] = _text()
-    meeting_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    record_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    meeting_type: Mapped[str | None] = _text()
-    voting_policy: Mapped[str | None] = _text()
-    fund_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    customer_id: Mapped[int] = mapped_column(Integer, nullable=False, default=4585)
-
-
-class VdsMeetingFundModel(Base):
-    """Many-to-many link between a VDS meeting and each participating DWS fund."""
-
-    __tablename__ = "vds_meeting_funds"
-    __table_args__ = (Index("ix_vds_meeting_funds_fund_id", "fund_id"),)
-
-    meeting_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    fund_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    year: Mapped[int] = mapped_column(Integer, nullable=False)
-
-
-class VdsBallotItemModel(Base):
-    """Proposal-level vote decision and DWS policy-clause rationale from ISS VDS."""
-
-    __tablename__ = "vds_ballot_items"
-    __table_args__ = (
-        Index("ix_vds_ballot_items_meeting_id", "meeting_id"),
-        Index("ix_vds_ballot_items_year", "year"),
-        Index("ix_vds_ballot_items_vote", "dws_vote"),
-        Index("ix_vds_ballot_items_clause", "policy_clause"),
-        Index("ix_vds_ballot_items_against", "voted_against_mgmt"),
-        Index("ix_vds_ballot_items_esg", "esg_pillar"),
-        Index("ix_vds_ballot_items_sponsor", "sponsor"),
-        Index("ix_vds_ballot_items_category", "proposal_category"),
-    )
-
-    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True)
-    meeting_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    year: Mapped[int] = mapped_column(Integer, nullable=False)
-    item_number: Mapped[str | None] = _text()
-    proposal_text: Mapped[str] = mapped_column(Text, nullable=False)
-    mgmt_rec: Mapped[str | None] = _text()
-    dws_vote: Mapped[str | None] = _text()
-    voted_against_mgmt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    esg_pillar: Mapped[str] = mapped_column(Text, nullable=False, default="G")
-    sponsor: Mapped[str] = mapped_column(Text, nullable=False, default="Management")
-    proposal_category: Mapped[str] = mapped_column(Text, nullable=False, default="Other / Routine")
-    policy_clause: Mapped[str | None] = _text()
-    rationale: Mapped[str | None] = _text()
 
 
 class SignalItemModel(Base):
@@ -1802,13 +1811,15 @@ class ThemeKnowledgeEntryModel(_GraphItemMixin, Base):
 class DocumentSectionModel(Base):
     __tablename__ = "document_sections"
     __table_args__ = (
-        UniqueConstraint("content_key", "parser_version", "ordinal", name="uq_document_sections_ordinal"),
+        UniqueConstraint("content_key", "parser_version", "chunker_version", "ordinal", name="uq_document_sections_ordinal"),
         CheckConstraint("kind IN ('text', 'table')", name="ck_document_sections_kind"),
     )
 
-    section_id: Mapped[str] = mapped_column(String, primary_key=True)  # sec_<content_key>_<parser_version>_<ordinal>
+    # sec_<content_key>_<parser_version>_<chunker_version>_<ordinal>; a row from before the chunker was part of the id keeps its old id
+    section_id: Mapped[str] = mapped_column(String, primary_key=True)
     content_key: Mapped[str] = mapped_column(String, nullable=False)
     parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    chunker_version: Mapped[str] = mapped_column(Text, nullable=False)
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
     heading: Mapped[str] = mapped_column(Text, nullable=False)
     heading_path: Mapped[list] = mapped_column(JSONB, nullable=False)
@@ -1844,6 +1855,16 @@ class DocumentChunkModel(Base):
     token_count: Mapped[int] = mapped_column(Integer, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     tsv = mapped_column(TSVECTOR, Computed("to_tsvector('simple', text)", persisted=True))
+
+
+class DocumentIndexStateModel(Base):
+    """The parser version a document is read under when a reader does not pin one (spec evidence-reindex, D2)."""
+
+    __tablename__ = "document_index_state"
+
+    doc_id: Mapped[str] = mapped_column(String, primary_key=True)
+    parser_version: Mapped[str] = mapped_column(String, nullable=False)
+    indexed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class SectionHitModel(Base):
@@ -1904,3 +1925,16 @@ for _table in Base.metadata.tables.values():
         for _column in _table.columns:
             if not (_column.nullable or _column.primary_key or _column.server_default or _column.default or _column.computed):
                 _column.server_default = FetchedValue()
+
+
+# B4-07: a foreign key that starts no index is a sequential scan for a lookup by it, for a delete of the parent
+# row and for the company merge (which updates every company key). One revision creates them: 0037_fk_indexes.
+Index("ix_securities_company_id", SecurityModel.company_id)
+Index("ix_securities_company_uuid", SecurityModel.company_uuid)
+Index("ix_security_resolutions_company_uuid", SecurityResolutionModel.company_uuid)
+Index("ix_holdings_security_id", HoldingModel.security_id)
+Index("ix_holdings_company_id", HoldingModel.company_id)
+Index("ix_releases_company_id", ReleaseModel.company_id)
+Index("ix_fact_events_company_id", FactEventModel.company_id)
+Index("ix_stw_client_exceptions_company_uuid", StwClientExceptionModel.company_uuid)
+Index("ix_vote_decisions_company_uuid", VoteDecisionModel.company_uuid)

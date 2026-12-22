@@ -17,13 +17,13 @@ THIRTEEN = ["/api/semantic/query/aggregate-holdings", "/api/semantic/query/descr
         "/api/semantic/query/facts", "/api/semantic/query/ontology-context", "/api/semantic/query/operations", "/api/semantic/query/resolve-entities",
         "/api/semantic/query/search-metrics", "/api/semantic/query/search-sections", "/api/semantic/query/stewardship",
         "/api/semantic/query/stewardship-brief", "/api/semantic/query/stewardship-policy", "/api/semantic/query/theme-graph", "/api/semantic/query/themes",
-        "/api/semantic/query/traverse-relations", "/api/semantic/query/vds-benchmarks", "/api/semantic/query/vds-voting",
+        "/api/semantic/query/traverse-relations",
         "/api/semantic/query/voice-ledger", "/api/semantic/query/votes"]
 PAIRS = {"aggregate_holdings": "AggregateHoldings", "describe_ontology": "DescribeOntology", "driver_impact": "DriverImpact", "ontology_context": "OntologyContext", "query_facts": "QueryFacts",
          "query_operations": "QueryOperations", "query_stewardship": "QueryStewardship",
          "query_stewardship_brief": "QueryStewardshipBrief",
          "query_stewardship_policy": "QueryStewardshipPolicy", "query_theme_graph": "QueryThemeGraph",
-         "query_themes": "QueryThemes", "query_vds_benchmarks": "QueryVdsBenchmarks", "query_vds_voting": "QueryVdsVoting",
+         "query_themes": "QueryThemes",
          "query_voice_ledger": "QueryVoiceLedger", "query_votes": "QueryVotes",
          "resolve_entities": "ResolveEntities", "search_metrics": "SearchMetrics", "search_sections": "SearchSections",
          "traverse_relations": "TraverseRelations"}
@@ -106,3 +106,26 @@ def test_local_auth_without_the_sandbox_secret_does_not_start(tmp_path):  # AC-5
     res = _start_api(env)
     assert res.returncode != 0
     assert "ARP_SANDBOX_SHARED_SECRET must be set when ARP_AUTH_MODE=local" in res.stderr
+
+
+def test_the_packaged_subset_builds_the_same_sdk_as_the_whole_schema():  # spec job-engine-completion slice 2
+    import json
+
+    from arp.api.main import app
+
+    whole = openapi_sdk.build_artifacts(app.openapi())
+    assert openapi_sdk.build_artifacts(json.loads(openapi_sdk.PACKAGED.read_text())) == whole
+    assert openapi_sdk.PACKAGED.read_text() == json.dumps(openapi_sdk.agent_semantic_subset(app.openapi()), indent=1,
+                                                         ensure_ascii=False) + "\n"
+
+
+def test_a_process_that_never_imports_the_api_still_has_the_sdk():  # what `arp worker run` does for a code turn
+    import subprocess
+    import sys
+
+    code = ("import sys\nfrom arp.runtime import job_handlers  # noqa: F401\nfrom arp.platform.semantic import openapi_sdk\n"
+            "a = openapi_sdk.artifacts()\nassert 'arp.api.main' not in sys.modules\n"
+            "print(len(a['allowed_paths']), 'def ' in a['am_sdk'])")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-800:]
+    assert out.stdout.split() == [str(len(THIRTEEN)), "True"]

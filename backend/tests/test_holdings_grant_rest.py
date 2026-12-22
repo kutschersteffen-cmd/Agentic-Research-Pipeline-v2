@@ -117,3 +117,16 @@ def test_a_user_without_the_grant_cannot_retype_a_holdings_rule_or_pick_a_rule_i
     assert picked["rule_id"] != "rule_chosen"
     stored = [r["rule_id"] for r in call(client, "GET", "/api/portfolio/monitoring/rules", None, "tv" * 12).json()]
     assert "rule_chosen" not in stored and picked["rule_id"] in stored
+
+
+def test_clear_and_delete_of_a_holdings_rule_need_the_grant(client):
+    rules = "/api/portfolio/monitoring/rules"
+    weight = call(client, "POST", rules, {**RULE, "rule_type": "concentration_threshold"}, "th" * 12).json()["rule_id"]
+    field = call(client, "POST", rules, {**RULE, "rule_type": "field_threshold", "field_id": "climate_carbon_intensity"}, "tv" * 12).json()["rule_id"]
+    for method, path, body in (("POST", f"{rules}/{weight}/clear-alerts", {"status": "resolved"}), ("DELETE", f"{rules}/{weight}", None)):
+        assert call(client, method, path, body, "tv" * 12).status_code == 403
+    assert call(client, "POST", f"{rules}/{field}/clear-alerts", {"status": "resolved"}, "tv" * 12).status_code == 200
+    assert call(client, "DELETE", f"{rules}/{field}", None, "tv" * 12).status_code == 204
+    assert call(client, "POST", f"{rules}/{weight}/clear-alerts", {"status": "resolved"}, "th" * 12).status_code == 200
+    assert call(client, "DELETE", f"{rules}/{weight}", None, "th" * 12).status_code == 204
+    assert call(client, "POST", f"{rules}/{weight}/clear-alerts", {"status": "resolved"}, "tv" * 12).status_code == 200  # gone: nothing to check

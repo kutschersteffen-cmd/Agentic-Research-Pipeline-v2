@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import "../../styles/setupButton.css";
 import { PanelShowContext } from "../../lib/contextPanel";
 
 /** Opens the panel on its `Setup` tab. A page whose settings live in the panel offers this, as the panel stays closed until a pick

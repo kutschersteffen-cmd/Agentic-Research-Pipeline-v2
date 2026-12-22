@@ -57,7 +57,7 @@ export function ThemeLabLeftPane({
   portfolioDot,
 }: Props) {
   return (
-    <aside className="tl-pd-left" aria-label="Theme Lab">
+    <aside className="wb-list tl-pd-left" aria-label="Theme Lab">
       <div className="tl-pd-pane-head">
         <div className="tl-pd-pane-title">
           <span className="tl-pd-pane-sq" aria-hidden="true" />

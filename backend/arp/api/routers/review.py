@@ -10,6 +10,7 @@ from arp.api.deps import get_document_content_store, get_run_store, settings_dep
 from arp.checks.effectiveness import effectiveness
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError
+from arp.db.runs import RunStore
 from arp.review.analytics import MONTH_PATTERN, monthly_totals
 from arp.review.context import build_context, item_source, read_snapshot
 from arp.review.decide import DecisionError, decide
@@ -17,16 +18,16 @@ from arp.review.items import list_open_items, open_item_summary
 from arp.review.quality import reviewer_stats
 from arp.schemas.review import ItemDecisionRequest
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 
 router = APIRouter(prefix="/api/review", tags=["review"])
 
 
 @router.get("/items")
 def list_review_items(
-    run_id: str | None = None, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+    run_id: str | None = None, project: str | None = None, run_store: RunStore = Depends(get_run_store),
+    principal: Principal = Depends(current_user),
 ) -> dict:
-    return {"items": list_open_items(run_store, principal, run_id=run_id)}
+    return {"items": list_open_items(run_store, principal, run_id=run_id, project=project)}
 
 
 @router.get("/items/summary")

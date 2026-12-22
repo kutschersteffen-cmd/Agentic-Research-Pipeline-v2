@@ -16,7 +16,7 @@ pytestmark = [
 ]
 
 STEP_1 = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a hand-over with companies opens step 1
-NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a plain new extraction opens step 1; the settings are the panel's Setup tab (spec research-workbench, slice 5)
+NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a plain new extraction opens step 1; the settings are on the Profile step
 
 
 @pytest.fixture
@@ -95,8 +95,8 @@ def _theme_run() -> str:
     from datetime import UTC, datetime
     from uuid import uuid4
 
+    from arp.db.runs import RunStore
     from arp.schemas.common import JobStatus, RunManifest
-    from arp.storage.run_store import RunStore
 
     store = RunStore(DSN, Settings().runs_dir)
     run_id = f"theme_e2e{uuid4().hex[:8]}"
@@ -176,8 +176,8 @@ OLD_RUNS = [  # run type, results, review items
 def old_runs():
     from uuid import uuid4
 
+    from arp.db.runs import RunStore
     from arp.schemas.common import JobStatus, RunManifest
-    from arp.storage.run_store import RunStore
 
     store = RunStore(DSN, Settings().runs_dir)
     made = []

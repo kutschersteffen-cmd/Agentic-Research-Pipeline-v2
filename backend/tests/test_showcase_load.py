@@ -4,7 +4,6 @@ from them: the import, the simulated history, the simulated ESG observations and
 from __future__ import annotations
 
 import csv
-import json
 
 import pytest
 
@@ -17,7 +16,7 @@ from arp.schemas.portfolio import DataPointObservation
 from arp.schemas.showcase import FIELD_IDS
 from arp.showcase.load import MONTHS, load
 from arp.showcase.simulate import FILE_ORDER, GRADES, read_holdings, simulate, write_dataset
-from arp.storage.portfolio_store import LATEST_FILE, PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.test_constituent_import import _xlsx
 
 pytestmark = pytest.mark.usefixtures("pg")  # run_month needs Postgres
@@ -39,7 +38,7 @@ def _rows(isins, english=False, sector="Informationstechnologie"):
 
 
 @pytest.fixture
-def env(tmp_path):
+def env(tmp_path, pg):
     holdings = tmp_path / "holdings"
     holdings.mkdir()
     for stem in FILE_ORDER:
@@ -51,7 +50,7 @@ def env(tmp_path):
     settings = Settings(
         stewardship_streams_dir=tmp_path / "streams", runs_dir=tmp_path / "runs",
     )
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     with dataset.open(newline="", encoding="utf-8") as fh:
         rows = {r["transition_grade"]: r for r in csv.DictReader(fh)}  # one company per grade
     return store, settings, holdings, dataset, rows
@@ -79,14 +78,6 @@ def test_every_step_reports_ok_and_the_six_months_run(env):
     ]
     assert lines[4].startswith("ok run 2026-06: ") and lines[4].endswith(" triggers") and " alerts, " in lines[4]
     assert {p.portfolio_id for p in store.list_portfolios()} == PORTFOLIOS
-
-
-def test_load_writes_the_compact_latest_observations_file(env):
-    # spec workbench-review-fixes AC-6
-    store = env[0]
-    assert _run(env)[0]
-    entries = json.loads((store.portfolios_dir / LATEST_FILE).read_text())["entries"]
-    assert sorted((e[0], e[1]) for e in entries) == store.list_observation_keys() and entries
 
 
 def test_history_is_five_rescaled_month_ends_labelled_simulated(env):

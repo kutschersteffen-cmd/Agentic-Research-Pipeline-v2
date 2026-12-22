@@ -92,7 +92,7 @@ class StoredFact:
 
 @runtime_checkable
 class FactSource(Protocol):
-    """Company facts from Postgres (`published_facts`, `company_facts`, `field_observations`) and PortfolioStore
+    """Company facts from Postgres (`published_facts`, `company_facts`, `field_observations`) and PostgresPortfolioStore
     data points. Returns every tiered candidate; the engine applies trust floor, entitlements and precedence."""
 
     def facts(
@@ -156,7 +156,7 @@ class StewardshipSource(Protocol):
     def votes(
         self, company_uuids: list[str] | None, *, date_from: str | None = None, date_to: str | None = None,
         category: str | None = None, against_management_only: bool = False, overrides_only: bool = False,
-        summary_only: bool = False, limit: int = 200,
+        summary_only: bool = False, limit: int = 200, name_scopes: list[tuple[str, list[str]]] | None = None,
     ) -> dict[str, Any]: ...
 
     def voice_ledger(

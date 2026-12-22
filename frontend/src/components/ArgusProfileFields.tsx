@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
-import { PARSERS, RERANKERS, SECTIONS, SEARCHES, modePatch } from "../lib/argusProfiles";
+import { MODES, OCR, PARSERS, RERANKERS, SECTIONS, SEARCHES, modePatch } from "../lib/argusProfiles";
 import type { ArgusProfileSettings, StepSettings } from "../types";
 
 type Key = keyof ArgusProfileSettings;
 type Patch = Partial<ArgusProfileSettings>;
-const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
-const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;
 
 /** The element ids, as step 3 had them before profiles (`argus-mode`, `argus-evidence`). */
 const IDS: Record<Key, string> = {
-  mode: "mode", passages_per_field: "evidence", batch_size: "group", send_below_score: "score", model: "model", ocr: "ocr", cost_limit_usd: "cost", run_review: "review",
+  mode: "mode", passages_per_field: "evidence", batch_size: "group", send_below_score: "score", model: "model", ocr: "ocr", cost_limit_usd: "cost",
   parser: "parser", search: "search", reranker: "reranker", rerank_candidates: "rerank-top", verifier_model: "verifier", adjudicator_model: "adjudicator",
 };
 
@@ -170,12 +168,6 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
     ),
     cost_limit_usd: <NumberField key="c" id={id("cost_limit_usd")} label="Stop a run at (USD)" hint="No new company starts once a run has cost this much; those running finish." value={value.cost_limit_usd} min={0.01} max={100000} step={1} disabled={disabled}
       onChange={(n) => onChange({ cost_limit_usd: n })} onBlur={onCommit} />,
-    run_review: (
-      <label className="checkbox-label" key="run_review">
-        <input id={id("run_review")} type="checkbox" checked={value.run_review} disabled={disabled} onChange={(e) => { onChange({ run_review: e.target.checked }, true); }} />
-        Review the run when it ends
-      </label>
-    ),
   };
   return (
     <>

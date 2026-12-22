@@ -38,7 +38,7 @@ def test_opening_arp_lands_on_the_landing_page(page):
 
     assert page.get_by_role("heading", name="Company research and stewardship at scale.").is_visible()
     assert page.locator("nav.wb-rail").count() == 0
-    page.get_by_role("link", name="Open ARP →").click()
+    page.locator("a.landing-open").click()  # the landing's main way in (spec linear-a-brand)
     # The app sets the tab title in an effect after it mounts, so wait for it rather than for the network.
     page.wait_for_function("document.title === 'Start · ARP'", timeout=10_000)
     # Every app page has the rail (spec research-workbench).

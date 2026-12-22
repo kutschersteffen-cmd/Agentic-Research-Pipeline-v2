@@ -20,7 +20,7 @@ from arp.core.atomic_io import read_text_utf8
 from arp.core.auth import Principal
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.schemas.common import CompanyRef, now_iso
+from arp.schemas.common import CompanyRef, DocType, now_iso
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +104,12 @@ class ArgusFlow(BaseModel):
     starting_at: str | None = None  # when that Start began
     problems: dict[str, str] = {}  # company key -> why its ticker gave no identifier (step 1 shows it)
     identity_applied: str | None = None  # the identity run whose result was read back into `companies`
+    # the Argus project the flow was made from (spec argus-projects): its document kinds, and its rev and review rules as they were
+    project_id: str | None = None
+    project_rev: int | None = None
+    project_review: dict | None = None
+    project_addon: str | None = None  # the project's add-on schema the flow extracts with (spec argus-projects-extras)
+    doc_types: list[DocType] = []
 
 
 def is_starting(flow: ArgusFlow) -> bool:

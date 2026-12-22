@@ -1,60 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cardView, heroCaption, needsYouText, runningDetail, workingSentence } from "../src/lib/workspaceCard.ts";
-import { WORKSPACES } from "../src/lib/processes.ts";
 import { DRAWING_IDS, drawing } from "../src/lib/workspaceDrawing.ts";
-import type { RunManifest } from "../src/types.ts";
 
 // Expressive UI Orb, slice 2: the start page (docs/superpowers/specs/2026-11-22-expressive-ui-orb.md).
 const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
-const T = "2026-11-22T10:00:00Z";
-const run = (run_id: string, run_type: string, status: string, review_count = 0) =>
-  ({ run_id, run_type, status, review_count, company_count: 5, completed_count: 5, failed_count: 0, created_at: T, updated_at: T }) as unknown as RunManifest;
-const R1 = [run("r1", "emerging_themes", "running")];
-const R2 = [run("r2", "theme", "completed", 2)];
-const ws = (id: string) => WORKSPACES.find((w) => w.id === id)!;
-const NOW = new Date(T);
-
-test("eo_ac33_36_working_sentence", () => {
-  assert.equal(workingSentence([]), "No agent is working right now.");
-  assert.equal(workingSentence(R1), "1 agent is working for you.");
-  assert.equal(workingSentence([...R1, run("r1b", "emerging_themes", "pending")]), "2 agents are working for you.");
-  assert.equal(workingSentence([...R2, run("r3", "theme", "failed")]), "No agent is working right now.");
-});
-
-test("eo_ac33_36_needs_you", () => {
-  assert.equal(needsYouText(null), null);
-  assert.equal(needsYouText(0), null);
-  assert.equal(needsYouText(1), "1 item needs you.");
-  assert.equal(needsYouText(2), "2 items need you.");
-});
-
-test("eo_ac38_caption", () => {
-  assert.equal(heroCaption(new Date(2026, 10, 22, 22, 15)), "Sunday 22 Nov · 22:15");
-  assert.equal(heroCaption(new Date(2026, 0, 5, 7, 3)), "Monday 5 Jan · 07:03");
-});
-
-test("eo_ac39_40_running_rd_lab", () => {
-  const v = cardView(ws("rdLab"), R1, null, NOW);
-  assert.deepEqual(v.dots, ["now"]);
-  assert.equal(v.status.word, "Running");
-  assert.equal(runningDetail(ws("rdLab"), R1, null), "Spot · step 1 of 5");
-  assert.equal(runningDetail(ws("rdLab"), null, null), null);
-  assert.equal(runningDetail(ws("argus"), R1, null), null);
-});
-
-test("eo_ac41_waiting_argus", () => {
-  const v = cardView(ws("argus"), R2, null, NOW);
-  assert.deepEqual(v.dots, ["wait"]);
-  assert.equal(v.status.word, "Waiting on you");
-});
-
-test("eo_ac85_label_unchanged", () =>
-  assert.equal(
-    cardView(ws("rdLab"), R1, null, NOW).label,
-    "Theme Lab. Build a thematic universe: running",
-  ));
 
 test("eo_ac73_one_accent_on_the_top_face", () => {
   for (const id of DRAWING_IDS) {
@@ -106,12 +56,4 @@ test("eo_ac42_44_rail_motion_css", () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n {2}\.hub-rail \[data-seg\], \.hub-rail \[data-seg\]::before, \.hub-rail \[data-seg\]::after \{ animation: none; \}/);
   assert.match(rule('.hub-rail [data-seg="now"]'), /var\(--run\)/);
   assert.doesNotMatch(rule('.hub-rail [data-seg="now"]'), /var\(--hi/);
-});
-
-test("eo_ac37_greeting_pixel", () => {
-  const i = css.indexOf(".hub-start .hub-hero h1 {");
-  const r = css.slice(i, css.indexOf("}", i));
-  assert.match(r, /font-family: var\(--font-pixel\)/);
-  assert.match(r, /font-weight: 400/);
-  assert.match(r, /font-size: clamp\(52px, 7\.2vw, 104px\)/);
 });

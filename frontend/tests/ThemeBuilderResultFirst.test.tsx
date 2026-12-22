@@ -111,7 +111,7 @@ describe("Theme Builder result first", () => {
     expect(follows(table, quality) && follows(quality, progress) && follows(progress, details)).toBe(true);
     expect(details.open).toBe(false);
     expect(details.querySelector("summary")!.textContent).toBe("Theme definition and run settings");
-    expect(within(details).getByRole("heading", { name: "1. Define the theme" })).toBeTruthy();
+    expect(within(details).getByRole("heading", { name: "1. Choose the theme" })).toBeTruthy();
   });
 
   it("Checks shows revenue, CapEx and structural exposure; Debate and Checks say when nothing is recorded", async () => {
@@ -169,7 +169,7 @@ describe("Theme Builder result first", () => {
   it("AC-34: with no run the page is the form, with no step bar and no details", () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
     render(<ThemeBuilder />);
-    expect(screen.getByRole("heading", { name: "1. Define the theme" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "1. Choose the theme" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Theme Builder steps" })).toBeNull();
     expect(screen.queryByText("Theme definition and run settings")).toBeNull();
   });

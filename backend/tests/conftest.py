@@ -14,6 +14,26 @@ wire()  # the capability catalog is empty until wire() ran
 PRINCIPAL = Principal(user_id="u_test", name="Test", role="approver", roles=["holdings_reader"])  # as the dev sign-in: REST holdings routes need the grant
 
 
+def pytest_configure(config):
+    """Under pytest-xdist each worker runs on its own database (`arp_test_gw0`, ...): the `pg` fixture empties the
+    tables before every test, so workers sharing one database would empty each other's rows. Runs before collection,
+    so a module that reads ARP_TEST_POSTGRES_DSN at import sees the worker's database."""
+    worker, base = os.environ.get("PYTEST_XDIST_WORKER"), os.environ.get("ARP_TEST_POSTGRES_DSN")
+    if not (worker and base):
+        return
+    from sqlalchemy import create_engine, pool, text
+    from sqlalchemy.engine import make_url
+
+    url = make_url(base)
+    name = f"{url.database}_{worker}"
+    admin = create_engine(url, poolclass=pool.NullPool, isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        if not conn.execute(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": name}).scalar():
+            conn.execute(text(f'CREATE DATABASE "{name}"'))
+    admin.dispose()
+    os.environ["ARP_TEST_POSTGRES_DSN"] = url.set(database=name).render_as_string(hide_password=False)
+
+
 _SHARD_WEIGHTS = os.path.join(os.path.dirname(__file__), "shard_weights.json")
 
 
@@ -58,17 +78,30 @@ def pytest_collection_modifyitems(config, items):
 
 
 def pytest_runtest_logfinish(nodeid, location):
-    """Each test this shard ran, skipped ones included, goes to ran.txt."""
-    if out := os.environ.get("ARP_TEST_IDS_DIR"):
+    """Each test this shard ran, skipped ones included, goes to ran.txt. Under xdist the controller process writes it
+    (it sees every worker's reports once); a worker would add each test a second time."""
+    if (out := os.environ.get("ARP_TEST_IDS_DIR")) and not os.environ.get("PYTEST_XDIST_WORKER"):
         with open(os.path.join(out, "ran.txt"), "a") as f:
             f.write(nodeid + "\n")
 
 
 def pytest_runtest_logreport(report):
-    """Setup, call and teardown seconds per module go to seconds.txt, for refreshing tests/shard_weights.json."""
-    if out := os.environ.get("ARP_TEST_IDS_DIR"):
+    """Setup, call and teardown seconds per module go to seconds.txt, for refreshing tests/shard_weights.json (written
+    by the xdist controller only, like ran.txt)."""
+    if (out := os.environ.get("ARP_TEST_IDS_DIR")) and not os.environ.get("PYTEST_XDIST_WORKER"):
         with open(os.path.join(out, "seconds.txt"), "a") as f:
             f.write(f"{report.nodeid.split('::', 1)[0]}\t{report.duration:.3f}\n")
+
+
+@pytest.fixture(autouse=True)
+def _fresh_run_store():
+    """get_run_store caches a store on the DSN of the first test that asked for it; a module that drops its own database
+    (tests/test_stewardship_voting_api.py) would leave the next test of the worker pointing at it."""
+    yield
+    from arp.storage import factories
+
+    if clear := getattr(factories.get_run_store, "cache_clear", None):  # a test may have replaced it with a plain function
+        clear()
 
 
 @pytest.fixture(autouse=True)
@@ -301,13 +334,13 @@ def _signed_in_approver():
 
 
 @pytest.fixture
-def sample_house_universe(tmp_path, monkeypatch):
+def sample_house_universe(pg, tmp_path, monkeypatch):
     """The house stewardship program on the synthetic sample (it defaults to the portfolio holdings)."""
     from arp.config import get_settings
     from arp.stewardship.universe import HouseUniverseSetting
 
     monkeypatch.setenv("ARP_STEWARDSHIP_STREAMS_DIR", str(tmp_path / "house_universe_streams"))
     get_settings.cache_clear()
-    HouseUniverseSetting(get_settings().stewardship_streams_dir).set("sample", "tests")
+    HouseUniverseSetting(get_settings().postgres_dsn).set("sample", "tests")
     yield
     get_settings.cache_clear()

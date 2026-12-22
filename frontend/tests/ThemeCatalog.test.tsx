@@ -263,8 +263,7 @@ describe("catalog states and tabs", () => {
     fireEvent.click(screen.getByRole("button", { name: "Compare & merge" }));
     expect(window.location.hash).toBe("#/taxonomy/compare");
     expect(screen.queryByText("Theme candidates")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "New taxonomy" }));
-    expect(window.location.hash).toBe("#/taxonomy/new");
+    expect(screen.queryByRole("button", { name: "New taxonomy" })).toBeNull(); // a theme starts in New theme only
   });
 
   it("leaving the catalog address (Back) returns to the Library tab", async () => {

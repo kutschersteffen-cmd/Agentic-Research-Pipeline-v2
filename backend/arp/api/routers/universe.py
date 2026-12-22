@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -17,6 +18,13 @@ from arp.universe import UniverseRejected, load_company_universe
 router = APIRouter(prefix="/api/universe", tags=["universe"])
 
 
+def _stored_name(prefix: str, safe_name: str, contents: bytes) -> str:
+    """`<prefix><stem>_<hash of contents><suffix>`: another upload under the same file name is another file, not a
+    replacement of the first (saved schedules keep the path they were given)."""
+    name = Path(safe_name)
+    return f"{prefix}{name.stem}_{hashlib.sha256(contents).hexdigest()[:10]}{name.suffix}"
+
+
 @router.post("/upload")
 async def upload_universe(file: UploadFile, settings: Settings = Depends(settings_dep)) -> dict:
     """Uploads a company universe CSV/JSON (company_id, name, ticker,
@@ -31,10 +39,10 @@ async def upload_universe(file: UploadFile, settings: Settings = Depends(setting
         raise HTTPException(400, str(exc)) from exc
     dest_dir = settings.runs_dir / "_universes"
     dest_dir.mkdir(parents=True, exist_ok=True)
-    dest_path = dest_dir / safe_name
     contents = await read_capped(file, settings)
+    dest_path = dest_dir / _stored_name("", safe_name, contents)
     # Parse a temp copy first, so a rejected upload leaves no file behind.
-    tmp_path = dest_dir / f".{safe_name}.part{dest_path.suffix}"
+    tmp_path = dest_dir / f".{dest_path.name}.part{dest_path.suffix}"
     tmp_path.write_bytes(contents)
     try:
         companies = load_company_universe(tmp_path)
@@ -59,8 +67,9 @@ async def raw_upload(file: UploadFile, settings: Settings = Depends(settings_dep
         raise HTTPException(400, str(exc)) from exc
     dest_dir = settings.runs_dir / "_universes"
     dest_dir.mkdir(parents=True, exist_ok=True)
-    dest_path = dest_dir / f"_raw_{safe_name}"
-    dest_path.write_bytes(await read_capped(file, settings))
+    contents = await read_capped(file, settings)
+    dest_path = dest_dir / _stored_name("_raw_", safe_name, contents)
+    dest_path.write_bytes(contents)
     return {"path": str(dest_path)}
 
 
@@ -81,8 +90,9 @@ async def universe_from_holdings(file: UploadFile, settings: Settings = Depends(
         raise HTTPException(400, str(exc)) from exc
     dest_dir = settings.runs_dir / "_universes"
     dest_dir.mkdir(parents=True, exist_ok=True)
-    raw_path = dest_dir / f"_raw_holdings_{safe_name}"
-    raw_path.write_bytes(await read_capped(file, settings))
+    contents = await read_capped(file, settings)
+    raw_path = dest_dir / _stored_name("_raw_holdings_", safe_name, contents)
+    raw_path.write_bytes(contents)
 
     companies = load_universe_from_holdings(raw_path)
     saved_path = dest_dir / f"{raw_path.stem}_universe.json"

@@ -4,11 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { DecisionPanel } from "../src/components/DecisionPanel";
-import { WorkspaceHead } from "../src/components/WorkspaceHead";
-import { WorkspaceIcon } from "../src/components/WorkspaceIcon";
 import { createQueryClient } from "../src/lib/queryClient";
 import { itemTitle } from "../src/lib/itemTitle";
-import { WORKSPACES } from "../src/lib/processes";
 import type { ReviewItem } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -37,40 +34,6 @@ const panel = (i: ReviewItem, props: { onDecided?: () => void; onClose?: () => v
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("WorkspaceIcon", () => {
-  it("AC-27: the highlighted piece is amber when hot, else a faint copy of the outline", () => {
-    const { container, rerender } = render(<WorkspaceIcon id="argus" hot />);
-    const piece = () => container.querySelector("[data-hot]")!;
-    expect(piece().getAttribute("fill")).toBe("var(--arp-amberDot)");
-    expect(piece().getAttribute("opacity")).toBeNull();
-    rerender(<WorkspaceIcon id="rdLab" hot={false} />);
-    expect(piece().getAttribute("fill")).toBe("currentColor");
-    expect(piece().getAttribute("opacity")).toBe("0.35");
-    expect(container.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
-  });
-  it("draws all five workspaces", () => {
-    for (const w of WORKSPACES) expect(render(<WorkspaceIcon id={w.id} hot />).container.querySelectorAll("path")).toHaveLength(2);
-  });
-});
-
-describe("WorkspaceHead", () => {
-  it("shows the breadcrumb, pill, drawing, name, purpose and buttons", () => {
-    const w = WORKSPACES.find((x) => x.id === "transitionIntel")!;
-    const { container } = render(<WorkspaceHead id="transitionIntel" pill="4 items need you"><button type="button">Run</button></WorkspaceHead>);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(w.name);
-    expect(container.querySelector(".wk-head-crumb")!.textContent).toBe("Design Studio / Overview");
-    expect(screen.getByText(w.purpose)).toBeTruthy();
-    expect(container.querySelector(".wk-head-pill")!.textContent).toBe("4 items need you");
-    expect(container.querySelector(".wk-head-drawing svg")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Run" })).toBeTruthy();
-  });
-  it("leaves out the pill and the button row when there are none", () => {
-    const { container } = render(<WorkspaceHead id="argus" />);
-    expect(container.querySelector(".wk-head-pill")).toBeNull();
-    expect(container.querySelector(".wk-head-actions")).toBeNull();
-  });
 });
 
 describe("DecisionPanel", () => {

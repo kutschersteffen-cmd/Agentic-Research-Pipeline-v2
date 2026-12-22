@@ -15,7 +15,7 @@ A scope decides which companies are rows and what Holdings weight, AUM held and 
 (every issuer of the house universe), one fund, or a saved portfolio group (of funds or of companies). Every other
 column is about the company and is the same in every scope.
 
-The engagement selection is an append-only log per cycle and scope (`selection/<cycle>/<scope file>.jsonl`):
+The engagement selection is an append-only log per cycle and scope (`app_log_rows`, log `stewardship_selection`, scope `<cycle>/<scope file>`):
 `added`, `removed` and `confirmed` events. It stores no score; selecting changes nothing in the rows but the
 `selection`, `held_in` and `selected_elsewhere` fields. Programme memberships (`programmes.py`) and notes
 (`notes.py`) likewise change nothing but the `programmes` and `notes` fields.
@@ -23,14 +23,13 @@ The engagement selection is an append-only log per cycle and scope (`selection/<
 
 from __future__ import annotations
 
-import json
 import re
 from collections import Counter
 from datetime import UTC, date, datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-from arp.core.jsonl_io import complete_rows
+from arp.db.log_rows import LogRows, rows_by_scope
 from arp.platform.hooks import get_transition_grade_provider
 from arp.schemas.engagement import FIR_THEME_LABELS, EngagementRecord, EscalationStage
 from arp.schemas.showcase import FIELD_IDS as SIMULATED_FIELDS
@@ -40,7 +39,6 @@ from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog
 from arp.stewardship.trigger_store import TriggerStore
 from arp.stewardship.universe import company_by_security
-from arp.storage.locks import KeyedLock
 
 POLICY = "priority_weights"
 TIERS = ("bilateral", "letter", "monitor")
@@ -56,9 +54,6 @@ HOUSE = "All house holdings"
 FUND_SCOPE = "Fund scopes need the portfolio universe"
 TOP = 25
 CYCLE = re.compile(r"\d{4}-Q[1-4]")
-# a selection change reads the log, then appends: one at a time per log file, across processes too
-_LOCKS = KeyedLock(lock_path=lambda key: Path(key).with_name(Path(key).name + ".lock"))
-SELECTION_KEYS = ("event", "issuer_id", "by", "at", "weights_version")  # a line without one of them is damaged
 
 
 def cycle_of(today: date) -> str:
@@ -278,7 +273,7 @@ def house_rows(
     """`indicators()` with stored triggers for the house or requested scope issuers."""
     rows = {"issuers": sample["issuers"] if issuers is None else issuers}
     tiers = {i["issuer_id"]: ("monitor", False) for i in rows["issuers"]}
-    return indicators(rows, records, TriggerStore(root, dsn=dsn).list_triggers(), tiers, meetings, observations, today)
+    return indicators(rows, records, TriggerStore(dsn).list_triggers(), tiers, meetings, observations, today)
 
 
 def fund_holdings(store, holdings=None) -> dict[str, dict]:
@@ -390,20 +385,21 @@ def build(
     scope: dict | None = None,
     funds: dict[str, dict] | None = None,
     labels: dict[str, str] | None = None,
-    dsn: str | None = None,
+    *,
+    dsn: str,
 ) -> dict:
     """The worklist of a scope (default: the house). `root` is the stewardship streams dir; `meetings` maps a company
     to its newest vote-ledger meeting date; `observations` maps a company to {field_id: latest observation}; `funds`
     is `fund_holdings()`; `labels` names the other scopes for `selected_elsewhere`."""
     today = today or datetime.now(UTC).date()
-    policies = PolicyStore(root)
+    policies = PolicyStore(dsn)
     version = policies.active_version(POLICY)
     weights = policies.content(POLICY, version)
     activation = policies.activations(POLICY)[-1] if version else {}
     scope, funds, labels, observations = scope or resolve_scope("house", sample, None), funds or {}, labels or {}, observations or {}
     cycle = cycle_of(today)
-    selections = SelectionLog(root).all_rows(cycle)
-    programmes, notes = ProgrammeLog(root, dsn=dsn).memberships(), NoteLog(root, dsn=dsn).summary()
+    selections = SelectionLog(dsn).all_rows(cycle)
+    programmes, notes = ProgrammeLog(dsn).memberships(), NoteLog(dsn).summary()
     rows = house_rows(root, sample, records, meetings or {}, observations, today, scope_issuers(sample, scope, funds), dsn=dsn)
     held = _held(funds, scope["portfolios"])
     held_in: dict[str, list[dict]] = {}
@@ -488,34 +484,38 @@ def _scope_file(scope: str) -> str:
 
 
 class SelectionLog:
-    """The engagement selection per cycle and scope: an append-only log of added, removed and confirmed events."""
+    """The engagement selection per cycle and scope: an append-only log of added, removed and confirmed events, one
+    `app_log_rows` row each, in the log `stewardship_selection` with scope `<cycle>/<scope key>`."""
 
-    def __init__(self, root: Path) -> None:
-        self.root = root / "selection"
+    def __init__(self, dsn: str) -> None:
+        self.dsn = dsn
 
-    def _dir(self, cycle: str) -> Path:
+    def _scope(self, cycle: str, scope: str = "house") -> str:
         if not CYCLE.fullmatch(cycle):
             raise ValueError(f"A cycle looks like 2026-Q4, not {cycle!r}")
-        return self.root / cycle
+        return f"{cycle}/{_scope_file(scope)}"
 
-    def _path(self, cycle: str, scope: str = "house") -> Path:
-        return self._dir(cycle) / f"{_scope_file(scope)}.jsonl"
+    def _log(self, cycle: str, scope: str = "house") -> LogRows:
+        return LogRows(self.dsn, "stewardship_selection", self._scope(cycle, scope))
 
     def all_rows(self, cycle: str) -> dict[str, dict[str, dict]]:
         """scope key -> issuer id -> row, for every scope with a log this cycle."""
+        if not CYCLE.fullmatch(cycle):
+            raise ValueError(f"A cycle looks like 2026-Q4, not {cycle!r}")
+        prefix = f"{cycle}/"
         out = {}
-        for path in sorted(self._dir(cycle).glob("*.jsonl")):
-            kind, _, ref = path.stem.partition("__")
-            out[f"{kind}:{unquote(ref)}" if ref else kind] = {r["issuer_id"]: r for r in self._fold(path)}
+        for stem, events in sorted(rows_by_scope(self.dsn, "stewardship_selection", prefix).items()):
+            kind, _, ref = stem.removeprefix(prefix).partition("__")
+            out[f"{kind}:{unquote(ref)}" if ref else kind] = {r["issuer_id"]: r for r in self._fold(events)}
         return out
 
     def rows(self, cycle: str, scope: str = "house") -> list[dict]:
-        return self._fold(self._path(cycle, scope))
+        return self._fold(self._log(cycle, scope).rows())
 
     @staticmethod
-    def _fold(path: Path) -> list[dict]:
+    def _fold(events: list[dict]) -> list[dict]:
         folded: dict[str, dict] = {}
-        for e in complete_rows(path, lambda e: SELECTION_KEYS):
+        for e in events:
             iid = e["issuer_id"]
             if e["event"] == "added" and iid not in folded:  # a later `added` never overwrites a row
                 folded[iid] = {
@@ -546,11 +546,15 @@ class SelectionLog:
         current = cycle_of(today)
         if cycle != current:
             raise ValueError(f"only {current} can be changed")
-        with _LOCKS.acquire(str(self._path(cycle, scope))):
-            self._change(cycle, scope, names, names.keys() if in_scope is None else in_scope, add, remove, by, weights_version)
 
-    def _change(self, cycle, scope, names, in_scope, add: list[str], remove: list[str], by: str, weights_version: int) -> None:
-        state = {r["issuer_id"]: r["status"] for r in self.rows(cycle, scope)}
+        def decide(events: list[dict]) -> list[dict]:
+            state = {r["issuer_id"]: r["status"] for r in self._fold(events)}
+            return self._stamp(self._events(scope, state, names, names.keys() if in_scope is None else in_scope, add, remove), by, weights_version)
+
+        self._log(cycle, scope).update(decide)
+
+    @staticmethod
+    def _events(scope, state: dict[str, str], names, in_scope, add: list[str], remove: list[str]) -> list[dict]:
         # a company that left the universe (or the scope) can still be removed from this cycle's rows
         if unknown := [i for i in dict.fromkeys(add + remove) if i not in names and (i in add or i not in state)]:
             raise ValueError(f"unknown company: {', '.join(unknown)}")
@@ -560,7 +564,7 @@ class SelectionLog:
             raise ValueError("confirmed selections cannot be removed")
         events = [{"event": "added", "issuer_id": i, "company": names[i]} for i in dict.fromkeys(add) if i not in state]
         events += [{"event": "removed", "issuer_id": i} for i in dict.fromkeys(remove) if state.get(i) == "proposed" and i not in add]
-        self._write(cycle, scope, events, by, weights_version)
+        return events
 
     def confirm(
         self, cycle: str, today: date, by: str, weights_version: int, scope: str = "house", in_scope: set[str] | None = None
@@ -570,24 +574,24 @@ class SelectionLog:
         current = cycle_of(today)
         if cycle != current:
             raise ValueError(f"only {current} can be changed")
-        with _LOCKS.acquire(str(self._path(cycle, scope))):
-            proposed = [r for r in self.rows(cycle, scope) if r["status"] == "proposed"]
+        done: list[tuple[int, list[str]]] = []
+
+        def decide(events: list[dict]) -> list[dict]:
+            proposed = [r for r in self._fold(events) if r["status"] == "proposed"]
             keep = [r["issuer_id"] for r in proposed if in_scope is None or r["issuer_id"] in in_scope]
             drop = [r for r in proposed if in_scope is not None and r["issuer_id"] not in in_scope]
-            events = [{"event": "confirmed", "issuer_id": i} for i in keep] + [{"event": "removed", "issuer_id": r["issuer_id"]} for r in drop]
-            self._write(cycle, scope, events, by, weights_version)
-        return len(keep), sorted(r["company"] for r in drop)
+            done.append((len(keep), sorted(r["company"] for r in drop)))
+            return self._stamp([{"event": "confirmed", "issuer_id": i} for i in keep] + [{"event": "removed", "issuer_id": r["issuer_id"]} for r in drop], by, weights_version)
 
-    def _write(self, cycle: str, scope: str, events: list[dict], by: str, weights_version: int) -> None:
+        self._log(cycle, scope).update(decide)
+        return done[0]
+
+    @staticmethod
+    def _stamp(events: list[dict], by: str, weights_version: int) -> list[dict]:
         if not by.strip():
             raise ValueError("A selection change needs the signed-in user")
-        if not events:
-            return
         at = datetime.now(UTC).isoformat()
-        path = self._path(cycle, scope)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as f:  # one write, so a change lands whole or not at all
-            f.write("".join(json.dumps({**e, "by": by, "at": at, "weights_version": weights_version}, ensure_ascii=False) + "\n" for e in events))
+        return [{**e, "by": by, "at": at, "weights_version": weights_version} for e in events]
 
 
 def last_meetings(dsn: str) -> dict[str, date]:

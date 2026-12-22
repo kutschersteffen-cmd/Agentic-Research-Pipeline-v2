@@ -14,11 +14,11 @@ from typing import Literal
 from arp.config import Settings
 from arp.core.atomic_io import atomic_write_bytes, atomic_write_text
 from arp.core.csv_safe import csv_row
+from arp.db.runs import RunStore
 from arp.job_runtime.review_queue import effective_decisions
 from arp.retrieval.index import EMBED_MODEL, indexed_content_keys
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.review import results_field_key
-from arp.storage.run_store import RunStore
 
 RunOutput = Literal["database", "excel", "csv"]
 
@@ -56,6 +56,18 @@ def _as_corrected(f: dict, decision: dict | None, status: str) -> dict:
         return f
     edit = decision.get("corrected_value") or decision.get("edited_value") or {}
     return {**f, **{k: edit[k] for k in ("unit", "period_end") if edit.get(k) is not None}, "canonical_unit": None}
+
+
+def page_field(record: dict, f: dict, decided: dict[str, dict], queued: dict[str, dict]) -> dict:
+    """A field as the run page shows it: the value an export would give once a person has decided on it (a correction with
+    its unit and period, a rejection as no value), with `review_status` set to the decision. Undecided fields stay as extracted."""
+    key = results_field_key(record, f)
+    if key not in decided:
+        return f
+    value, _, status = reviewed_value(record, f, decided, queued, {key})
+    shown = _as_corrected(f, decided[key], status)
+    status = "" if status == "reject" and value is not None else status  # a rejected conflict keeps the accepted value: nothing to mark
+    return {**shown, "value": value, "value_state": "found" if value is not None else shown.get("value_state"), "review_status": status}
 
 
 def _fields(run_store: RunStore, run_id: str):

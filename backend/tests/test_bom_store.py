@@ -49,7 +49,7 @@ def exported(tmp_path_factory) -> Path:
 @pytest.fixture
 def elec(pg, tmp_path, monkeypatch):
     """A draft taxonomy with no graph; the CLI commands and the API use its store."""
-    store = TaxonomyStore(tmp_path / "tax")
+    store = TaxonomyStore(pg)
     taxonomy = store.create("Electrolysers", ThemeDefinition(name="Electrolysers", description="Water electrolysis.", activities=[]),
                             DerivationMethod.MANUAL)
     app.dependency_overrides.update({deps.get_taxonomy_store: lambda: store, current_user: lambda: PRINCIPAL})

@@ -9,24 +9,30 @@ import logging
 import threading
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePath
 
+from arp.agent import router as agent_turns
+from arp.agent import turn_run
+from arp.agent.explorations import ExplorationStore
 from arp.agent.presentation.gather import PresentationIn, gather
 from arp.agent.presentation.sources import load_source
+from arp.agent.skills import Skill, skills
 from arp.agents.calibration_agent import execute_calibration_run
 from arp.agents.taxonomy_researcher import execute_taxonomy_research_run
 from arp.argus.profiles import ProfileSettings
-from arp.argus.run_review import fail_running as fail_review_running
-from arp.argus.run_review import run_review_job
-from arp.argus.run_review import sweep as argus_review_sweep
 from arp.argus_bench.profile_test import INTERRUPTED as PROFILE_TEST_INTERRUPTED
 from arp.argus_bench.profile_test import ProfileTestStore, run_profile_test
 from arp.config import Settings, get_settings
 from arp.core.auth import Principal
+from arp.core.errors import NotConfigured
 from arp.db import models as m
+from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
+from arp.domains.argus.projects import calibration
+from arp.domains.stewardiq import vote_backtest as vote_backtest_job
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
@@ -34,7 +40,10 @@ from arp.extraction.schema_drafts import sweep as drafts_sweep
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import restore_settings, traceback_tail
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
+from arp.orchestration.plan_planner import PlanRejected, check_sources, current_planner_context, draft_plan, unknown_schemas
+from arp.orchestration.plan_store import PlanStore
 from arp.orchestration.resume import NotResumable
+from arp.platform.llm.base import LLMClient
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.refine.agent import run_turn
@@ -54,8 +63,8 @@ from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_se
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
 from arp.schemas.thematic import ThemeDefinition
+from arp.stewardship import voting_backtest
 from arp.storage.reporting_store import ReportingStore
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.research import (
     ResearchRecord,
@@ -65,6 +74,7 @@ from arp.themes.research import (
     read_sources,
     write_note,
 )
+from arp.transition_barrier.derivation import run_derivation
 from arp.transition_barrier.refresh.pipeline import execute_refresh_run
 
 logger = logging.getLogger(__name__)
@@ -81,7 +91,7 @@ def _reporting_store(settings: Settings) -> ReportingStore:
 
 
 def _taxonomy_store(settings: Settings) -> TaxonomyStore:
-    return TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+    return TaxonomyStore(settings.postgres_dsn)
 
 
 def registry_for(settings: Settings):
@@ -256,11 +266,12 @@ async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
             raise
         await rfp_store.detect_and_fill(
             project_id, data, PurePath(filename).suffix.lower(), llm, verifier, settings,
-            include_live_stewardship=live,
+            include_live_stewardship=live, only_new=bool(params.get("only_new")), notes=rfp_store.RunNotes(run_store, run_id),
         )
     else:
         try:
-            await rfp_store.autofill(project_id, llm, verifier, settings, include_live_stewardship=live)
+            await rfp_store.autofill(project_id, llm, verifier, settings, include_live_stewardship=live,
+                                     notes=rfp_store.RunNotes(run_store, run_id))
             rfp_store.set_run_status(project_id, "done")
         except Exception:
             rfp_store.set_run_status(project_id, "failed")
@@ -308,6 +319,10 @@ async def _transition_refresh(params: dict, settings: Settings, run_store: RunSt
     await execute_refresh_run(params["_run_id"], settings=settings, run_store=run_store)
 
 
+async def _barrier_derivation(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await run_derivation(run_store, params["_run_id"], settings)
+
+
 risk_theme_run = handler(_risk_theme)
 taxonomy_research_run = handler(_taxonomy_research)
 presentation = handler(_presentation)
@@ -318,6 +333,7 @@ authority_taxonomy = handler(_authority_taxonomy)
 calibration_run = handler(_calibration)
 emerging_themes_run = handler(_emerging_themes)
 transition_refresh_run = handler(_transition_refresh)
+barrier_derivation = handler(_barrier_derivation)
 
 
 # --- slice 3: the kinds that used to be closures of the API process and daemon threads. Each ends the row it owns on its own
@@ -382,6 +398,62 @@ def plan_run_gave_up(params: dict, error: str) -> None:
         store.set_status(params["plan_id"], "failed", error=error)
 
 
+def _steps_outside_skill(steps: list[dict], skill: Skill | None) -> list[str]:
+    if skill is None or skill.advisory:
+        return []
+    return [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps if s["kind"] not in skill.capabilities]
+
+
+async def _draft_plan_turn(question: str, llm: LLMClient, store: PlanStore, skill: Skill | None) -> dict:
+    """Drafts a plan; with a skill, the planner sees its instructions and a step the skill does not list is an error."""
+    context = await asyncio.to_thread(current_planner_context)
+    if skill:
+        context += skill.prompt_block()
+    try:
+        plan_id = await draft_plan(question, llm, store, context,
+                                   check=lambda steps: [*check_sources(steps), *unknown_schemas(steps),
+                                                         *_steps_outside_skill(steps, skill)])
+    except PlanRejected as exc:
+        return agent_turns.failed(str(exc))
+    except NotConfigured:
+        raise
+    except Exception as exc:  # noqa: BLE001 - a model error is a failed turn
+        return agent_turns.failed(f"the planner model failed: {exc}")
+    return {"status": "draft", "plan_id": plan_id}
+
+
+async def agent_turn(params: dict) -> None:
+    """Kind `agent_turn`: runs a `code` or `plan` turn and writes its outcome into the stored turn.
+    A handler that raises ends its own turn: `on_fail` runs only on a timeout or a give-up."""
+    try:
+        settings = restore_settings(params["settings"])
+        principal = Principal.model_validate(params["principal"])
+        skill = next((s for s in skills() if s.id == params["skill"]), None) if params["skill"] else None
+        if skill is not None and params.get("skill_advisory"):
+            skill = replace(skill, advisory=True)
+        dsn = require_dsn(settings)
+        try:
+            if params["route"] == "code":
+                outcome = await turn_run.run_code(params["question"], ExplorationStore(dsn), settings, principal,
+                                                  max_turns=params["max_turns"], skill=skill)
+            else:
+                outcome = await _draft_plan_turn(params["question"], build_llm_client(settings), PlanStore(dsn), skill)
+        except NotConfigured as exc:
+            outcome = agent_turns.failed(str(exc))
+        agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+    except Exception as exc:
+        agent_turns.TurnStore(require_dsn(get_settings())).finish(params["turn_id"], agent_turns.failed(f"the turn failed: {exc}"))
+        raise
+
+
+def agent_turn_gave_up(params: dict, error: str) -> None:
+    agent_turns.fail_running(require_dsn(get_settings()), params["turn_id"])
+
+
+def sweep_agent_turns(dsn: str) -> int:
+    return agent_turns.sweep(dsn)
+
+
 async def desk_upload(params: dict) -> None:
     await uploads.read_upload(params["upload_id"])
 
@@ -409,16 +481,6 @@ def schema_draft_gave_up(params: dict, error: str) -> None:
     fail_if_running(settings, run_store_for(settings), params["draft_id"])
 
 
-async def argus_run_review(params: dict) -> None:
-    settings = restore_settings(params.get("settings") or {})
-    await run_review_job(run_store_for(settings), params["run_id"], settings, params["started_at"])
-
-
-def argus_run_review_gave_up(params: dict, error: str) -> None:
-    settings = restore_settings(params.get("settings") or {})
-    fail_review_running(run_store_for(settings), params["run_id"], params["started_at"])
-
-
 async def profile_test(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
     await asyncio.to_thread(run_profile_test, params["name"], ProfileSettings.model_validate(params["profile"]),
@@ -430,6 +492,36 @@ def profile_test_gave_up(params: dict, error: str) -> None:
     ProfileTestStore(require_dsn(settings)).finish(params["name"], params["started_at"], error=PROFILE_TEST_INTERRUPTED)
 
 
+async def vote_backtest(params: dict) -> None:
+    """Kind `vote_backtest`: evaluate the stored request. An error ends the document as failed. The kind has two attempts: the engine
+    repeats a job only after a lost worker, and a job given up after the second attempt ends the document (`vote_backtest_gave_up`)."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    try:
+        await asyncio.to_thread(vote_backtest_job.run_job, dsn, params["backtest_id"])
+    except Exception as exc:
+        voting_backtest.fail(dsn, params["backtest_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_backtest_gave_up(params: dict, error: str) -> None:
+    voting_backtest.fail(require_dsn(restore_settings(params.get("settings") or {})), params["backtest_id"], error)
+
+
+async def project_calibration(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await asyncio.to_thread(calibration.run_job, params["project_id"], params["calibration_id"], settings, run_store_for(settings))
+
+
+def project_calibration_gave_up(params: dict, error: str) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    calibration.finish(require_dsn(settings), params["calibration_id"], error=calibration.INTERRUPTED)
+
+
+def sweep_project_calibrations(dsn: str) -> int:
+    return calibration.sweep(dsn)
+
+
 def sweep_run_reviews(dsn: str) -> int:
     return ReviewStore(dsn).sweep()
 
@@ -437,11 +529,6 @@ def sweep_run_reviews(dsn: str) -> int:
 def sweep_schema_drafts(dsn: str) -> int:
     settings = get_settings()
     return drafts_sweep(settings, run_store_for(settings))
-
-
-def sweep_argus_run_reviews(dsn: str) -> int:
-    settings = get_settings()
-    return argus_review_sweep(settings, run_store_for(settings))
 
 
 def sweep_profile_tests(dsn: str) -> int:

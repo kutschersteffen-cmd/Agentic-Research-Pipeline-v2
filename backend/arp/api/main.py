@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 
 from arp.agent import tool_router
 from arp.api.auth import Principal, authorize, check_token_strength, current_user, load_users, require_role
@@ -20,10 +21,11 @@ from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
     agent,
     agent_board,
-    agents,
+    agent_export,
     argus,
     argus_profiles,
-    argus_review,
+    argus_project_workbench,
+    argus_projects,
     argus_schedules,
     ask,
     audit_package,
@@ -74,7 +76,9 @@ from arp.api.routers import (
     search,
     security_master,
     semantic,
+    standard_reports,
     stewardship,
+    stewardship_case_studies,
     stewardship_intake,
     stewardship_worklist,
     taxonomies,
@@ -96,6 +100,7 @@ from arp.api.routers import (
 from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
+from arp.domains.argus.projects.store import ProjectError
 from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.semantic import openapi_sdk
@@ -112,10 +117,8 @@ logger = logging.getLogger(__name__)
 
 
 def _fill_observations(settings) -> None:
-    """Starts filling the per-file observation cache (PortfolioStore.latest_observation) from
-    `observations_latest.json` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`, so the first
-    Workbench request after a restart is a warm one (spec workbench-review-fixes). Best effort: a failure only leaves
-    the cache cold."""
+    """Starts `universe.fill_observation_cache` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`
+    (spec workbench-review-fixes). Best effort: a failure only leaves the cache cold."""
     from arp.stewardship.universe import start_fill
     from arp.storage.portfolio_store_factory import build_portfolio_store
 
@@ -192,11 +195,11 @@ app.include_router(plans.router, dependencies=[Depends(authorize)])
 app.include_router(plans.templates_router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
-app.include_router(agents.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
 app.include_router(agent.router, dependencies=[Depends(authorize)])
+app.include_router(agent_export.router, dependencies=[Depends(authorize)])
 app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)
 app.include_router(identity.router, dependencies=[Depends(authorize)])
 app.include_router(runs.router, dependencies=[Depends(authorize)])
@@ -209,8 +212,9 @@ app.include_router(design_studio_assess.router, dependencies=[Depends(authorize)
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
-app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
+app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
+app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
@@ -227,6 +231,7 @@ app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_intake.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])
@@ -246,6 +251,7 @@ app.include_router(dossiers.router, dependencies=[Depends(authorize)])
 app.include_router(dossier_research.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomy_researcher.router, dependencies=[Depends(authorize)])
 app.include_router(calibration.router, dependencies=[Depends(authorize)])
+app.include_router(standard_reports.router, dependencies=[Depends(authorize)])  # before the builder's /{report_id} routes
 app.include_router(reporting.router, dependencies=[Depends(authorize)])
 app.include_router(review.router, dependencies=[Depends(authorize)])
 app.include_router(waiting.router, dependencies=[Depends(authorize)])
@@ -271,6 +277,11 @@ async def workbench_error_handler(request: Request, exc: WorkbenchError) -> JSON
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 
+@app.exception_handler(ProjectError)
+async def project_error_handler(request: Request, exc: ProjectError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
 @app.exception_handler(ThemeGraphError)
 async def theme_graph_error_handler(request: Request, exc: ThemeGraphError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
@@ -279,6 +290,13 @@ async def theme_graph_error_handler(request: Request, exc: ThemeGraphError) -> J
 @app.exception_handler(ClientInputError)
 async def client_input_error_handler(request: Request, exc: ClientInputError) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(DataError)
+async def data_error_handler(request: Request, exc: DataError) -> JSONResponse:
+    # The database refused a value the client sent (NUL character, number out of range): a 422, not a server fault.
+    logger.warning("Database refused a value on %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse(status_code=422, content={"detail": "A value in the request is not valid."})
 
 
 @app.exception_handler(ValueError)

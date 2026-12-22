@@ -1021,9 +1021,8 @@ Postgres with `pgvector` is required (`Settings.postgres_dsn`,
 
 Portfolio holdings aggregation (`PostgresPortfolioStore`) runs as one SQL
 join across holdings, securities and companies, and
-`backend/tests/test_portfolio_store_parity.py` holds it to the file store's
-answers. Observations, news, flags and monitoring rules of the portfolio
-store, and engagement records, are still files.
+`backend/tests/test_portfolio_store_contract.py` and
+`backend/tests/test_analytics_sql_parity.py` hold it to the Python path's answers.
 
 `arp db init-postgres` applies the Alembic revisions (the `vector` extension and
 every table come from revision 0001, a frozen SQL file) and links legacy-keyed

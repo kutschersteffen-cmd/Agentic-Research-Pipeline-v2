@@ -1,7 +1,7 @@
 // The StewardIQ cockpit's rules (spec research-workbench, slice 7, AC-58).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inWindow, pipeline, statistics, upcomingEngagements, votingThisYear, windowOf } from "../src/lib/stewardCockpit.ts";
+import { inWindow, pipeline, statistics, upcomingEngagements, windowOf } from "../src/lib/stewardCockpit.ts";
 
 const issue = (over: Record<string, unknown> = {}) => ({
   issue_id: "i1", theme: "board_governance", status: "open", opened_at: "2026-12-01", milestone_stage: "contacted", commitments: [], objectives: [], correspondence: [], milestone_history: [], ...over,
@@ -40,14 +40,4 @@ test("the pipeline counts open issues per milestone stage in order", () => {
   const counts = pipeline([issue(), issue({ milestone_stage: "contacted" }), issue({ milestone_stage: "commitment_made" })] as never);
   assert.deepEqual(counts.map((c) => c.count), [0, 2, 0, 0, 1, 0]);
   assert.equal(counts[0].label, "Identified");
-});
-
-test("this year's votes are the final directions of the meetings dated this year", () => {
-  const rec = (d: string) => ({ recommendation: { final_direction: d } });
-  const t = votingThisYear([
-    { meeting_date: "2026-05-14T00:00:00Z", items: [rec("for"), rec("against"), rec("abstain"), rec("withhold"), { recommendation: null }] },
-    { meeting_date: "2025-05-14T00:00:00Z", items: [rec("for")] },
-    { meeting_date: null, items: [rec("for")] },
-  ], 2026);
-  assert.deepEqual(t, { for: 1, against: 2, abstain: 1 });
 });

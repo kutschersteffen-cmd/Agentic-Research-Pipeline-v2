@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import httpx
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.db.session import retrying
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.crawler import CrawlConfig, HomepageUnreachableError, crawl_for_documents
@@ -24,7 +25,6 @@ from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveredDocument, DiscoveryCompanyResult, DiscoveryRunParams
-from arp.storage.run_store import RunStore
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +45,8 @@ async def _discover_for_company(
     expected_year: int | None = None,
 ) -> DiscoveryCompanyResult:
     today = today or date.today()
+    if doc_types and DocType.ANNUAL_REPORT in doc_types and DocType.ANNUAL_REPORT_10K not in doc_types:
+        doc_types = [*doc_types, DocType.ANNUAL_REPORT_10K]  # the sources label every annual report 10-K
     filings = await _edgar_filings(company, edgar, doc_types) if edgar and company.cik else []
     esef_docs, esef_current = await _esef_documents(company, esef, doc_types, today) if esef else ([], False)
     expected_year = expected_year or today.year - 1

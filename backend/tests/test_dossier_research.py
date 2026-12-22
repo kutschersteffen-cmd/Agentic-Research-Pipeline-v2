@@ -15,9 +15,9 @@ from arp.api.auth import Principal, authorize, current_user
 from arp.api.deps import get_run_store, get_taxonomy_store, settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.job_helpers import run_queued
 
@@ -48,7 +48,7 @@ def env(tmp_path, pg, monkeypatch):
     monkeypatch.setattr(standins, "get_settings", lambda: settings)
     monkeypatch.setattr(deps, "get_settings", lambda: settings)
     monkeypatch.setattr(run_scheduling, "get_settings", lambda: settings)
-    run_store, taxonomies = RunStore(pg, settings.runs_dir), TaxonomyStore(settings.taxonomies_dir, dsn=pg)  # the job reads it the way the app does
+    run_store, taxonomies = RunStore(pg, settings.runs_dir), TaxonomyStore(pg)  # the job reads it the way the app does
     who = {"user": USERS["ana"]}
     app.dependency_overrides.pop(authorize, None)
     app.dependency_overrides[current_user] = lambda: who["user"]

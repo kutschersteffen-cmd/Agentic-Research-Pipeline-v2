@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_run_store
+from arp.api.deps import Limit, Offset, get_run_store
 from arp.api.review_endpoints import (
     ReviewDecisionRequest,
     get_review_decisions,
@@ -11,8 +11,8 @@ from arp.api.review_endpoints import (
     get_review_queue,
     submit_review,
 )
+from arp.db.runs import RunStore
 from arp.schemas.transition_plan import TransitionPlanIndicator
-from arp.storage.run_store import RunStore
 from arp.transition_plan.indicators import load_indicators
 
 router = APIRouter(prefix="/api/transition-plan", tags=["transition-plan"])
@@ -28,7 +28,7 @@ def list_indicators() -> list[TransitionPlanIndicator]:
 
 @router.get("/runs/{run_id}/results")
 def get_transition_plan_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
+    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(get_run_store)
 ) -> dict:
     total, rows = run_store.read_results_page(run_id, offset, limit)
     return {"total": total, "results": rows}

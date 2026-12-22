@@ -1,0 +1,2823 @@
+{
+ "sectors": [
+  {
+   "id": "power",
+   "name": "Power utilities",
+   "codes": [
+    "351"
+   ]
+  },
+  {
+   "id": "oilgas",
+   "name": "Oil and gas",
+   "codes": [
+    "06",
+    "192"
+   ]
+  },
+  {
+   "id": "steel",
+   "name": "Steel",
+   "codes": [
+    "241"
+   ]
+  },
+  {
+   "id": "cement",
+   "name": "Cement",
+   "codes": [
+    "2394"
+   ]
+  },
+  {
+   "id": "chem",
+   "name": "Chemicals",
+   "codes": [
+    "201",
+    "2021",
+    "2022",
+    "2029"
+   ]
+  },
+  {
+   "id": "mining",
+   "name": "Mining and metals",
+   "codes": [
+    "05",
+    "07",
+    "08",
+    "242"
+   ]
+  },
+  {
+   "id": "air",
+   "name": "Aviation",
+   "codes": [
+    "51"
+   ]
+  },
+  {
+   "id": "ship",
+   "name": "Shipping",
+   "codes": [
+    "501",
+    "502"
+   ]
+  },
+  {
+   "id": "auto",
+   "name": "Automobiles",
+   "codes": [
+    "2910"
+   ]
+  },
+  {
+   "id": "road",
+   "name": "Road transport",
+   "codes": [
+    "492"
+   ]
+  },
+  {
+   "id": "realestate",
+   "name": "Real estate",
+   "codes": [
+    "68"
+   ]
+  },
+  {
+   "id": "food",
+   "name": "Agriculture and food",
+   "codes": [
+    "01",
+    "10",
+    "11"
+   ]
+  },
+  {
+   "id": "fin",
+   "name": "Banks and insurers",
+   "codes": [
+    "64",
+    "65"
+   ]
+  },
+  {
+   "id": "tech",
+   "name": "Technology and data centres",
+   "codes": [
+    "61",
+    "62",
+    "631"
+   ]
+  },
+  {
+   "id": "health",
+   "name": "Pharma and health",
+   "codes": [
+    "21",
+    "86"
+   ]
+  },
+  {
+   "id": "consumer",
+   "name": "Consumer goods and retail",
+   "codes": [
+    "13",
+    "14",
+    "15",
+    "2023",
+    "47"
+   ]
+  }
+ ],
+ "fields": [
+  {
+   "id": "tp_h_scope1_emissions",
+   "sector": null,
+   "reuse": "transition_plan_indicators"
+  },
+  {
+   "id": "sk_power_cap_coal",
+   "name": "Capacity coal",
+   "type": "number",
+   "unit": "MW",
+   "sector": "power",
+   "definition": "Installed capacity of coal-fired power plants at year end, own and consolidated plants (GRI G4 electric utilities supplement, EU1).",
+   "not_to_use": "Capacity under construction, planned or mothballed plants, or capacity of unconsolidated stakes.",
+   "keywords": [
+    "installed capacity",
+    "coal-fired capacity",
+    "net capacity by technology",
+    "MW"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_cap_gas",
+   "name": "Capacity gas",
+   "type": "number",
+   "unit": "MW",
+   "sector": "power",
+   "definition": "Installed capacity of gas-fired power plants at year end, including combined-cycle and open-cycle plants.",
+   "not_to_use": "Capacity under construction or planned; gas storage or grid assets.",
+   "keywords": [
+    "installed capacity",
+    "gas-fired capacity",
+    "CCGT",
+    "net capacity by technology"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_cap_nuclear",
+   "name": "Capacity nuclear",
+   "type": "number",
+   "unit": "MW",
+   "sector": "power",
+   "definition": "Installed capacity of nuclear power plants at year end, in the company's share as consolidated.",
+   "not_to_use": "Plants in decommissioning that no longer generate; capacity of minority stakes not consolidated.",
+   "keywords": [
+    "nuclear capacity",
+    "installed capacity",
+    "net capacity by technology"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_cap_renewable",
+   "name": "Capacity renewable, hydro included",
+   "type": "number",
+   "unit": "MW",
+   "sector": "power",
+   "definition": "Installed capacity of wind, solar, hydro, biomass and geothermal plants at year end.",
+   "not_to_use": "Pumped-storage pumping capacity, battery storage, or projects under construction.",
+   "keywords": [
+    "renewable capacity",
+    "installed renewable",
+    "wind solar hydro capacity",
+    "MW"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_cap_other",
+   "name": "Capacity of all other sources, storage included",
+   "type": "number",
+   "unit": "MW",
+   "sector": "power",
+   "definition": "Installed capacity of all sources other than coal, gas, nuclear and renewable, including oil-fired plants and storage.",
+   "not_to_use": "Capacity already counted in the other four sources.",
+   "keywords": [
+    "other capacity",
+    "oil-fired",
+    "storage capacity",
+    "installed capacity"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_cap_total",
+   "name": "Total capacity",
+   "type": "number",
+   "unit": "MW",
+   "sector": "power",
+   "definition": "Total installed generation capacity at year end, all sources.",
+   "not_to_use": "Capacity of the grid or of contracted third parties.",
+   "keywords": [
+    "total installed capacity",
+    "total capacity",
+    "MW"
+   ],
+   "checks": {
+    "non_negative": true,
+    "sum_of": [
+     "sk_power_cap_coal",
+     "sk_power_cap_gas",
+     "sk_power_cap_nuclear",
+     "sk_power_cap_renewable",
+     "sk_power_cap_other"
+    ],
+    "sum_partial": true,
+    "sum_tolerance": 0.02
+   }
+  },
+  {
+   "id": "sk_power_gen_coal",
+   "name": "Generation coal",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "power",
+   "definition": "Electricity generated by coal-fired plants in the year.",
+   "not_to_use": "Capacity figures; electricity bought from third parties.",
+   "keywords": [
+    "generation by fuel",
+    "coal generation",
+    "electricity production",
+    "MWh",
+    "TWh"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_gen_gas",
+   "name": "Generation gas",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "power",
+   "definition": "Electricity generated by gas-fired plants in the year.",
+   "not_to_use": "Gas sold to customers; electricity bought from third parties.",
+   "keywords": [
+    "generation by fuel",
+    "gas generation",
+    "electricity production",
+    "TWh"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_gen_nuclear",
+   "name": "Generation nuclear",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "power",
+   "definition": "Electricity generated by nuclear plants in the year, in the company's share.",
+   "not_to_use": "Capacity figures; shares of output sold under long-term contracts to others.",
+   "keywords": [
+    "nuclear generation",
+    "electricity production",
+    "TWh"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_gen_renewable",
+   "name": "Generation renewable, hydro included",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "power",
+   "definition": "Electricity generated by wind, solar, hydro, biomass and geothermal plants in the year.",
+   "not_to_use": "Renewable electricity bought or certificates (RECs, GOs).",
+   "keywords": [
+    "renewable generation",
+    "hydro generation",
+    "wind and solar output",
+    "TWh"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_gen_other",
+   "name": "Generation of all other sources, storage included",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "power",
+   "definition": "Electricity generated by all other sources in the year, such as oil-fired plants and storage discharge.",
+   "not_to_use": "Generation already counted in the other four sources.",
+   "keywords": [
+    "other generation",
+    "oil-fired generation",
+    "electricity production",
+    "TWh"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_gen_total",
+   "name": "Total generation",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "power",
+   "definition": "Total electricity generated in the year, all sources, own plants as consolidated.",
+   "not_to_use": "Electricity sold, traded or bought from third parties.",
+   "keywords": [
+    "total generation",
+    "electricity production",
+    "net generation",
+    "TWh"
+   ],
+   "checks": {
+    "non_negative": true,
+    "sum_of": [
+     "sk_power_gen_coal",
+     "sk_power_gen_gas",
+     "sk_power_gen_nuclear",
+     "sk_power_gen_renewable",
+     "sk_power_gen_other"
+    ],
+    "sum_partial": true,
+    "sum_tolerance": 0.02
+   }
+  },
+  {
+   "id": "sk_power_co2_intensity",
+   "name": "CO2 intensity of generation",
+   "type": "number",
+   "unit": "tCO2e/MWh",
+   "sector": "power",
+   "definition": "Greenhouse gas emissions per MWh of electricity generated, as the company states it (scope 1 of generation over net generation).",
+   "not_to_use": "Intensity per MWh sold, or lifecycle intensity.",
+   "keywords": [
+    "carbon intensity",
+    "specific emissions",
+    "gCO2/kWh",
+    "tCO2e/MWh"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 1.5
+   }
+  },
+  {
+   "id": "sk_power_coal_exit_year",
+   "name": "Year of coal exit",
+   "type": "number",
+   "unit": null,
+   "sector": "power",
+   "definition": "Year by which the company states it will stop generating electricity from coal, as a firm plan.",
+   "not_to_use": "A year for a single plant, or an aspiration without a stated year.",
+   "keywords": [
+    "coal phase-out",
+    "coal exit",
+    "end of coal"
+   ],
+   "checks": {
+    "min_value": 2000,
+    "max_value": 2060
+   }
+  },
+  {
+   "id": "sk_power_capex_grid",
+   "name": "Grid capex",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "power",
+   "definition": "Capital expenditure on transmission and distribution grids in the year, in the reporting currency.",
+   "not_to_use": "Total capex; capex on generation plants.",
+   "keywords": [
+    "grid investment",
+    "network capex",
+    "distribution capex"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_power_util_pct",
+   "name": "Capacity use",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "power",
+   "definition": "Generation over capacity at full load for the year.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "computed_from": {
+     "formula": "quotient",
+     "inputs": [
+      "sk_power_gen_total",
+      "sk_power_cap_total"
+     ],
+     "factor": 0.011384335154826957
+    }
+   }
+  },
+  {
+   "id": "sk_power_coal_share_pct",
+   "name": "Coal share of generation",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "power",
+   "definition": "Share of coal in total generation.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "computed_from": {
+     "formula": "ratio_pct",
+     "inputs": [
+      "sk_power_gen_coal",
+      "sk_power_gen_total"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sk_power_scope1_per_mwh",
+   "name": "Scope 1 per MWh generated",
+   "type": "number",
+   "unit": "tCO2e/MWh",
+   "sector": "power",
+   "definition": "Scope 1 emissions over total generation.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 1.5,
+    "computed_from": {
+     "formula": "quotient",
+     "inputs": [
+      "tp_h_scope1_emissions",
+      "sk_power_gen_total"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sk_oilgas_prod_oil",
+   "name": "Oil and liquids production",
+   "type": "number",
+   "unit": "boe/d",
+   "sector": "oilgas",
+   "definition": "Average daily net production of crude oil, condensate and natural gas liquids in the year.",
+   "not_to_use": "Gross production of operated assets not owned, or refinery throughput.",
+   "keywords": [
+    "oil production",
+    "liquids production",
+    "boe/d",
+    "net production"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_oilgas_prod_gas",
+   "name": "Gas production",
+   "type": "number",
+   "unit": "boe/d",
+   "sector": "oilgas",
+   "definition": "Average daily net production of natural gas in the year, in barrels of oil equivalent per day.",
+   "not_to_use": "Gas sales or LNG trading volumes.",
+   "keywords": [
+    "gas production",
+    "natural gas production",
+    "boe/d"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_oilgas_prod_total",
+   "name": "Total production",
+   "type": "number",
+   "unit": "boe/d",
+   "sector": "oilgas",
+   "definition": "Average daily net hydrocarbon production in the year, oil and gas.",
+   "not_to_use": "Refinery throughput or sales volumes.",
+   "keywords": [
+    "total production",
+    "net production",
+    "boe/d"
+   ],
+   "checks": {
+    "non_negative": true,
+    "sum_of": [
+     "sk_oilgas_prod_oil",
+     "sk_oilgas_prod_gas"
+    ],
+    "sum_partial": true,
+    "sum_tolerance": 0.02
+   }
+  },
+  {
+   "id": "sk_oilgas_reserves",
+   "name": "Proved reserves",
+   "type": "number",
+   "unit": "boe",
+   "sector": "oilgas",
+   "definition": "Proved (1P) reserves at year end, in barrels of oil equivalent, net to the company.",
+   "not_to_use": "Probable or possible reserves, contingent resources.",
+   "keywords": [
+    "proved reserves",
+    "1P reserves",
+    "boe",
+    "reserves replacement"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_oilgas_methane_t",
+   "name": "Methane emissions",
+   "type": "number",
+   "unit": "t",
+   "sector": "oilgas",
+   "definition": "Methane emitted by the company's operations in the year, in tonnes of methane (not CO2e).",
+   "not_to_use": "A figure converted to CO2e; methane of customers.",
+   "keywords": [
+    "methane emissions",
+    "fugitive emissions",
+    "OGMP"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_oilgas_methane_intensity_pct",
+   "name": "Methane intensity",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "oilgas",
+   "definition": "Methane emissions as a share of gas sold or marketed, as the company states it.",
+   "not_to_use": "Methane per boe or per tonne.",
+   "keywords": [
+    "methane intensity",
+    "OGCI",
+    "% of gas sold"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_oilgas_flaring_m3",
+   "name": "Gas flared",
+   "type": "number",
+   "unit": "m3",
+   "sector": "oilgas",
+   "definition": "Volume of gas flared in the year; routine and non-routine flaring together.",
+   "not_to_use": "Vented gas; volumes in barrels of oil equivalent.",
+   "keywords": [
+    "flaring",
+    "gas flared",
+    "routine flaring"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_oilgas_capex_total",
+   "name": "Total capex",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "oilgas",
+   "definition": "Total capital expenditure in the year, in the reporting currency.",
+   "not_to_use": "A multi-year plan or guidance.",
+   "keywords": [
+    "capital expenditure",
+    "capex",
+    "investments"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_oilgas_capex_low_carbon",
+   "name": "Low-carbon capex",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "oilgas",
+   "definition": "Capital expenditure on low-carbon energy, power and CCS in the year, as the company defines it.",
+   "not_to_use": "Capex on fossil projects labelled as efficiency.",
+   "keywords": [
+    "low-carbon capex",
+    "renewables capex",
+    "transition capex"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_oilgas_capex_total"
+   }
+  },
+  {
+   "id": "sk_oilgas_capex_exploration",
+   "name": "Exploration and new fields capex",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "oilgas",
+   "definition": "Capital expenditure on exploration and on new field developments in the year.",
+   "not_to_use": "Maintenance capex on producing fields.",
+   "keywords": [
+    "exploration capex",
+    "new field development",
+    "upstream capex"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_oilgas_capex_total"
+   }
+  },
+  {
+   "id": "sk_oilgas_reserve_life",
+   "name": "Reserve life in years",
+   "type": "number",
+   "unit": null,
+   "sector": "oilgas",
+   "definition": "Proved reserves over production for the year.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "computed_from": {
+     "formula": "quotient",
+     "inputs": [
+      "sk_oilgas_reserves",
+      "sk_oilgas_prod_total"
+     ],
+     "factor": 0.0027397260273972603
+    }
+   }
+  },
+  {
+   "id": "sk_steel_prod_bof",
+   "name": "Crude steel, blast furnace route",
+   "type": "number",
+   "unit": "t",
+   "sector": "steel",
+   "definition": "Crude steel produced in the year by the blast furnace and basic oxygen furnace route.",
+   "not_to_use": "Rolled or finished products; sales volumes.",
+   "keywords": [
+    "BF-BOF",
+    "blast furnace",
+    "crude steel production"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_steel_prod_eaf",
+   "name": "Crude steel, electric arc furnace",
+   "type": "number",
+   "unit": "t",
+   "sector": "steel",
+   "definition": "Crude steel produced in the year by the electric arc furnace route.",
+   "not_to_use": "Rolled or finished products; sales volumes.",
+   "keywords": [
+    "EAF",
+    "electric arc furnace",
+    "crude steel production"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_steel_prod_total",
+   "name": "Total crude steel",
+   "type": "number",
+   "unit": "t",
+   "sector": "steel",
+   "definition": "Total crude steel produced in the year, all routes.",
+   "not_to_use": "Shipments or sales volumes.",
+   "keywords": [
+    "crude steel production",
+    "total steel output",
+    "Mt"
+   ],
+   "checks": {
+    "non_negative": true,
+    "sum_of": [
+     "sk_steel_prod_bof",
+     "sk_steel_prod_eaf"
+    ],
+    "sum_partial": true,
+    "sum_tolerance": 0.02
+   }
+  },
+  {
+   "id": "sk_steel_prod_dri",
+   "name": "Direct reduced iron made",
+   "type": "number",
+   "unit": "t",
+   "sector": "steel",
+   "definition": "Direct reduced iron (DRI) produced in the year.",
+   "not_to_use": "Hot briquetted iron sold; pig iron.",
+   "keywords": [
+    "DRI",
+    "direct reduced iron",
+    "sponge iron"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_steel_scrap_share_pct",
+   "name": "Scrap share of metallic input",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "steel",
+   "definition": "Share of scrap in the metallic input to steelmaking in the year.",
+   "not_to_use": "Recycled content of products.",
+   "keywords": [
+    "scrap share",
+    "scrap input",
+    "metallic charge"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_steel_co2_intensity",
+   "name": "CO2 intensity of crude steel",
+   "type": "number",
+   "unit": "tCO2e/t",
+   "sector": "steel",
+   "definition": "Emissions per tonne of crude steel as the company states it, with the stated scope boundary.",
+   "not_to_use": "Intensity per tonne of sales or of finished steel.",
+   "keywords": [
+    "CO2 intensity",
+    "emissions per tonne of steel",
+    "tCO2e/t"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 5
+   }
+  },
+  {
+   "id": "sk_steel_hydrogen_capacity_t",
+   "name": "Hydrogen-ready DRI capacity, decided projects",
+   "type": "number",
+   "unit": "t",
+   "sector": "steel",
+   "definition": "Annual capacity of hydrogen-ready DRI plants with a final investment decision.",
+   "not_to_use": "Plants under study or announced without a decision.",
+   "keywords": [
+    "hydrogen DRI",
+    "H2-ready",
+    "final investment decision"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_steel_eaf_share_pct",
+   "name": "Electric arc share",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "steel",
+   "definition": "Share of the electric arc furnace route in crude steel.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "computed_from": {
+     "formula": "ratio_pct",
+     "inputs": [
+      "sk_steel_prod_eaf",
+      "sk_steel_prod_total"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sk_steel_scope1_per_t",
+   "name": "Scope 1 per tonne of steel",
+   "type": "number",
+   "unit": "tCO2e/t",
+   "sector": "steel",
+   "definition": "Scope 1 emissions over crude steel.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 5,
+    "computed_from": {
+     "formula": "quotient",
+     "inputs": [
+      "tp_h_scope1_emissions",
+      "sk_steel_prod_total"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sk_cement_clinker_t",
+   "name": "Clinker produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "cement",
+   "definition": "Clinker produced in the year (GCCA / CSI protocol).",
+   "not_to_use": "Cement sold; clinker bought.",
+   "keywords": [
+    "clinker production",
+    "clinker"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_cement_cementitious_t",
+   "name": "Cementitious material produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "cement",
+   "definition": "Cement and other cementitious products produced in the year, clinker plus additions (GCCA / CSI protocol).",
+   "not_to_use": "Concrete or aggregates.",
+   "keywords": [
+    "cementitious",
+    "cement production",
+    "cement sales"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_cement_clinker_factor_pct",
+   "name": "Clinker factor",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "cement",
+   "definition": "Share of clinker in cement and cementitious material, as the company states it.",
+   "not_to_use": "",
+   "keywords": [
+    "clinker factor",
+    "clinker to cement ratio",
+    "clinker ratio"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "rules": [
+     {
+      "kind": "computed",
+      "rule_id": "sk_cement_clinker_factor_pct_r1",
+      "formula": "ratio_pct",
+      "inputs": [
+       "sk_cement_clinker_t",
+       "sk_cement_cementitious_t"
+      ],
+      "skip_missing": true,
+      "tolerance": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "sk_cement_gross_intensity",
+   "name": "Gross CO2 per tonne cementitious",
+   "type": "number",
+   "unit": "tCO2e/t",
+   "sector": "cement",
+   "definition": "Gross direct CO2 per tonne of cementitious product, before deducting alternative-fuel or capture credits (GCCA).",
+   "not_to_use": "Net figure; per tonne of clinker.",
+   "keywords": [
+    "gross CO2",
+    "specific gross emissions",
+    "kg CO2 per tonne cementitious"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 1.2
+   }
+  },
+  {
+   "id": "sk_cement_net_intensity",
+   "name": "Net CO2 per tonne cementitious",
+   "type": "number",
+   "unit": "tCO2e/t",
+   "sector": "cement",
+   "definition": "Net direct CO2 per tonne of cementitious product (GCCA).",
+   "not_to_use": "Gross figure; per tonne of clinker.",
+   "keywords": [
+    "net CO2",
+    "specific net emissions",
+    "kg CO2 per tonne cementitious"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 1.2,
+    "le_of": [
+     "sk_cement_gross_intensity"
+    ]
+   }
+  },
+  {
+   "id": "sk_cement_captured_t",
+   "name": "CO2 captured and stored",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "cement",
+   "definition": "CO2 captured and permanently stored in the year.",
+   "not_to_use": "Planned capture capacity.",
+   "keywords": [
+    "CO2 captured",
+    "CCS",
+    "carbon capture"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "tc_alt_fuel_share_pct",
+   "sector": "cement",
+   "reuse": "sch_transition_delivery_kpis"
+  },
+  {
+   "id": "sk_chem_ammonia_t",
+   "name": "Ammonia produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "chem",
+   "definition": "Ammonia produced in the year.",
+   "not_to_use": "Sales or capacity.",
+   "keywords": [
+    "ammonia production",
+    "NH3"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_chem_methanol_t",
+   "name": "Methanol produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "chem",
+   "definition": "Methanol produced in the year.",
+   "not_to_use": "Sales or capacity.",
+   "keywords": [
+    "methanol production"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_chem_ethylene_t",
+   "name": "Ethylene produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "chem",
+   "definition": "Ethylene produced in the year.",
+   "not_to_use": "Sales or capacity.",
+   "keywords": [
+    "ethylene production",
+    "steam cracker"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_chem_energy_mwh",
+   "name": "Energy use",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "chem",
+   "definition": "Total energy used by the company's operations in the year.",
+   "not_to_use": "Energy sold.",
+   "keywords": [
+    "energy consumption",
+    "total energy use",
+    "GWh"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_chem_energy_emissions",
+   "name": "Direct emissions from energy",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "chem",
+   "definition": "Direct emissions from combustion of fuels for energy in the year.",
+   "not_to_use": "Process emissions; indirect emissions.",
+   "keywords": [
+    "combustion emissions",
+    "energy-related emissions"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_chem_process_emissions",
+   "name": "Direct process emissions",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "chem",
+   "definition": "Direct emissions from chemical reactions, not from fuel combustion, in the year.",
+   "not_to_use": "Combustion emissions; indirect emissions.",
+   "keywords": [
+    "process emissions",
+    "N2O",
+    "reaction emissions"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_chem_hazardous_revenue",
+   "name": "Revenue with substances of very high concern",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "chem",
+   "definition": "Revenue from products containing substances of very high concern (SVHC) in the year.",
+   "not_to_use": "Revenue of all chemicals.",
+   "keywords": [
+    "substances of very high concern",
+    "SVHC",
+    "hazardous chemicals revenue"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_chem_revenue"
+   }
+  },
+  {
+   "id": "sk_chem_revenue",
+   "name": "Group revenue",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "chem",
+   "definition": "Group revenue in the year, in the reporting currency.",
+   "not_to_use": "Segment revenue.",
+   "keywords": [
+    "revenue",
+    "net sales"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_chem_hydrogen_lc_pct",
+   "name": "Low-carbon share of hydrogen used",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "chem",
+   "definition": "Share of low-carbon hydrogen in all hydrogen the company uses.",
+   "not_to_use": "Capacity plans.",
+   "keywords": [
+    "low-carbon hydrogen",
+    "green hydrogen share"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_chem_direct_sum",
+   "name": "Energy and process emissions",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "chem",
+   "definition": "Sum of direct emissions from energy and from processes.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "non_negative": true,
+    "le_of": [
+     "tp_h_scope1_emissions"
+    ],
+    "computed_from": {
+     "formula": "sum",
+     "inputs": [
+      "sk_chem_energy_emissions",
+      "sk_chem_process_emissions"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sk_mining_iron_ore_t",
+   "name": "Iron ore produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "mining",
+   "definition": "Iron ore produced in the year, company share.",
+   "not_to_use": "Sales; ore processed.",
+   "keywords": [
+    "iron ore production",
+    "Mt"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_mining_copper_t",
+   "name": "Copper produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "mining",
+   "definition": "Copper produced in the year, in tonnes of contained copper, company share.",
+   "not_to_use": "Copper cathode sold; concentrate tonnes.",
+   "keywords": [
+    "copper production",
+    "contained copper"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_mining_coal_thermal_t",
+   "name": "Thermal coal produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "mining",
+   "definition": "Thermal (steam) coal produced in the year.",
+   "not_to_use": "Metallurgical coal.",
+   "keywords": [
+    "thermal coal",
+    "steam coal production"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_mining_coal_met_t",
+   "name": "Metallurgical coal produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "mining",
+   "definition": "Metallurgical (coking) coal produced in the year.",
+   "not_to_use": "Thermal coal.",
+   "keywords": [
+    "metallurgical coal",
+    "coking coal production"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_mining_aluminium_t",
+   "name": "Aluminium produced",
+   "type": "number",
+   "unit": "t",
+   "sector": "mining",
+   "definition": "Primary aluminium produced in the year.",
+   "not_to_use": "Alumina; recycled metal.",
+   "keywords": [
+    "aluminium production",
+    "primary aluminium"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_mining_tailings_sites",
+   "name": "Tailings facilities",
+   "type": "number",
+   "unit": "1",
+   "sector": "mining",
+   "definition": "Number of tailings storage facilities at year end (GISTM disclosure).",
+   "not_to_use": "Waste rock dumps.",
+   "keywords": [
+    "tailings facilities",
+    "tailings storage",
+    "GISTM"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_mining_tailings_high_risk",
+   "name": "Tailings facilities with extreme or very high consequence",
+   "type": "number",
+   "unit": "1",
+   "sector": "mining",
+   "definition": "Tailings facilities classified by consequence as extreme or very high under GISTM.",
+   "not_to_use": "Facilities rated significant or low.",
+   "keywords": [
+    "extreme consequence",
+    "very high consequence",
+    "tailings classification"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_mining_tailings_sites"
+   }
+  },
+  {
+   "id": "sk_mining_land_disturbed",
+   "name": "Land disturbed, not rehabilitated, year end",
+   "type": "number",
+   "unit": "m2",
+   "sector": "mining",
+   "definition": "Total land disturbed and not yet rehabilitated at year end (GRI 304 / ICMM).",
+   "not_to_use": "Annual change.",
+   "keywords": [
+    "land disturbed",
+    "land not rehabilitated",
+    "disturbed area"
+   ],
+   "checks": {
+    "non_negative": true,
+    "rules": [
+     {
+      "kind": "computed",
+      "rule_id": "sk_mining_land_disturbed_r1",
+      "formula": "roll_forward",
+      "inputs": [
+       "sk_mining_land_added",
+       "sk_mining_land_rehabilitated"
+      ],
+      "skip_missing": true,
+      "tolerance_pct": 5
+     }
+    ]
+   }
+  },
+  {
+   "id": "sk_mining_land_added",
+   "name": "Land newly disturbed in the year",
+   "type": "number",
+   "unit": "m2",
+   "sector": "mining",
+   "definition": "Land newly disturbed in the year.",
+   "not_to_use": "Total land disturbed.",
+   "keywords": [
+    "land newly disturbed",
+    "land disturbed in the year"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_mining_land_rehabilitated",
+   "name": "Land rehabilitated in the year",
+   "type": "number",
+   "unit": "m2",
+   "sector": "mining",
+   "definition": "Land rehabilitated in the year.",
+   "not_to_use": "Total land rehabilitated since start.",
+   "keywords": [
+    "land rehabilitated",
+    "rehabilitation"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_mining_fatalities",
+   "name": "Fatalities, contractors included",
+   "type": "number",
+   "unit": "1",
+   "sector": "mining",
+   "definition": "Work-related fatalities in the year, employees and contractors.",
+   "not_to_use": "Injury rates; lost-time injuries.",
+   "keywords": [
+    "fatalities",
+    "fatal incidents",
+    "work-related deaths"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_air_rpk",
+   "name": "Revenue passenger kilometres",
+   "type": "number",
+   "unit": "pkm",
+   "sector": "air",
+   "definition": "Revenue passenger kilometres flown in the year.",
+   "not_to_use": "Available seat kilometres; passenger numbers.",
+   "keywords": [
+    "RPK",
+    "revenue passenger kilometres",
+    "traffic"
+   ],
+   "checks": {
+    "non_negative": true,
+    "le_of": [
+     "sk_air_ask"
+    ]
+   }
+  },
+  {
+   "id": "sk_air_ask",
+   "name": "Available seat kilometres",
+   "type": "number",
+   "unit": "pkm",
+   "sector": "air",
+   "definition": "Available seat kilometres in the year.",
+   "not_to_use": "Revenue passenger kilometres.",
+   "keywords": [
+    "ASK",
+    "available seat kilometres",
+    "capacity"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_air_ftk",
+   "name": "Freight tonne kilometres",
+   "type": "number",
+   "unit": "tkm",
+   "sector": "air",
+   "definition": "Freight tonne kilometres flown in the year.",
+   "not_to_use": "Tonnes carried.",
+   "keywords": [
+    "FTK",
+    "freight tonne kilometres",
+    "cargo traffic"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_air_fuel_t",
+   "name": "Jet fuel used",
+   "type": "number",
+   "unit": "t",
+   "sector": "air",
+   "definition": "Jet fuel used in the year, in tonnes.",
+   "not_to_use": "Litres or gallons without conversion; sustainable aviation fuel share.",
+   "keywords": [
+    "fuel consumption",
+    "jet fuel",
+    "fuel burn"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_air_fleet",
+   "name": "Aircraft in the fleet",
+   "type": "number",
+   "unit": "1",
+   "sector": "air",
+   "definition": "Number of aircraft in the fleet at year end.",
+   "not_to_use": "Aircraft on order.",
+   "keywords": [
+    "fleet size",
+    "aircraft",
+    "fleet"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_air_fleet_age",
+   "name": "Average fleet age in years",
+   "type": "number",
+   "unit": null,
+   "sector": "air",
+   "definition": "Average age of the aircraft in the fleet at year end, in years.",
+   "not_to_use": "Age of the oldest aircraft.",
+   "keywords": [
+    "average fleet age",
+    "fleet age"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 40
+   }
+  },
+  {
+   "id": "sk_air_load_factor_pct",
+   "name": "Passenger load factor",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "air",
+   "definition": "Passenger load factor: revenue passenger kilometres over available seat kilometres.",
+   "not_to_use": "Cargo load factor.",
+   "keywords": [
+    "load factor",
+    "passenger load factor"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "rules": [
+     {
+      "kind": "computed",
+      "rule_id": "sk_air_load_factor_pct_r1",
+      "formula": "ratio_pct",
+      "inputs": [
+       "sk_air_rpk",
+       "sk_air_ask"
+      ],
+      "skip_missing": true,
+      "tolerance": 1.5
+     }
+    ]
+   }
+  },
+  {
+   "id": "sk_air_co2_per_fuel",
+   "name": "Scope 1 per tonne of fuel",
+   "type": "number",
+   "unit": "tCO2e/t",
+   "sector": "air",
+   "definition": "Scope 1 emissions over jet fuel used.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 2.8,
+    "max_value": 3.6,
+    "computed_from": {
+     "formula": "quotient",
+     "inputs": [
+      "tp_h_scope1_emissions",
+      "sk_air_fuel_t"
+     ]
+    }
+   }
+  },
+  {
+   "id": "tc_saf_share_pct",
+   "sector": "air",
+   "reuse": "sch_transition_delivery_kpis"
+  },
+  {
+   "id": "sk_ship_transport_work",
+   "name": "Transport work",
+   "type": "number",
+   "unit": "tkm",
+   "sector": "ship",
+   "definition": "Transport work in the year: cargo tonnes multiplied by distance.",
+   "not_to_use": "Cargo carried in tonnes; TEU.",
+   "keywords": [
+    "transport work",
+    "tonne-nautical miles",
+    "cargo tonne-km"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_ship_fuel_oil_t",
+   "name": "Fuel oil and gas oil used",
+   "type": "number",
+   "unit": "t",
+   "sector": "ship",
+   "definition": "Heavy fuel oil, low-sulphur fuel oil and marine gas oil used in the year.",
+   "not_to_use": "LNG; bunkers bought but not burned.",
+   "keywords": [
+    "fuel oil",
+    "marine gas oil",
+    "bunker consumption"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_ship_fuel_lng_t",
+   "name": "LNG used",
+   "type": "number",
+   "unit": "t",
+   "sector": "ship",
+   "definition": "LNG used as ship fuel in the year, in tonnes.",
+   "not_to_use": "LNG carried as cargo.",
+   "keywords": [
+    "LNG fuel",
+    "LNG consumption"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_ship_fuel_other_t",
+   "name": "Other fuels used",
+   "type": "number",
+   "unit": "t",
+   "sector": "ship",
+   "definition": "Methanol, biofuels, ammonia and other fuels used in the year.",
+   "not_to_use": "Fuel oil and LNG.",
+   "keywords": [
+    "methanol",
+    "biofuel",
+    "alternative fuels"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_ship_fuel_total_t",
+   "name": "Total fuel used",
+   "type": "number",
+   "unit": "t",
+   "sector": "ship",
+   "definition": "Total fuel used by the fleet in the year.",
+   "not_to_use": "Fuel bought.",
+   "keywords": [
+    "total fuel consumption",
+    "bunker fuel"
+   ],
+   "checks": {
+    "non_negative": true,
+    "sum_of": [
+     "sk_ship_fuel_oil_t",
+     "sk_ship_fuel_lng_t",
+     "sk_ship_fuel_other_t"
+    ],
+    "sum_partial": true,
+    "sum_tolerance": 0.02
+   }
+  },
+  {
+   "id": "sk_ship_fleet",
+   "name": "Ships operated",
+   "type": "number",
+   "unit": "1",
+   "sector": "ship",
+   "definition": "Number of ships operated at year end, owned and chartered.",
+   "not_to_use": "Ships on order.",
+   "keywords": [
+    "fleet",
+    "vessels operated"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_ship_cii_de",
+   "name": "Ships rated D or E (CII)",
+   "type": "number",
+   "unit": "1",
+   "sector": "ship",
+   "definition": "Ships with a carbon intensity indicator rating of D or E.",
+   "not_to_use": "Ships rated A to C.",
+   "keywords": [
+    "CII rating",
+    "carbon intensity indicator",
+    "rated D",
+    "rated E"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_ship_fleet"
+   }
+  },
+  {
+   "id": "sk_ship_dual_fuel_orders",
+   "name": "Ships on order with alternative drive",
+   "type": "number",
+   "unit": "1",
+   "sector": "ship",
+   "definition": "Ships on order that can run on LNG, methanol, ammonia or other alternative fuels.",
+   "not_to_use": "Ships in service.",
+   "keywords": [
+    "dual-fuel",
+    "newbuilds",
+    "orderbook"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_ship_co2_per_fuel",
+   "name": "Scope 1 per tonne of fuel",
+   "type": "number",
+   "unit": "tCO2e/t",
+   "sector": "ship",
+   "definition": "Scope 1 emissions over total fuel used.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 1.3,
+    "max_value": 3.4,
+    "computed_from": {
+     "formula": "quotient",
+     "inputs": [
+      "tp_h_scope1_emissions",
+      "sk_ship_fuel_total_t"
+     ]
+    }
+   }
+  },
+  {
+   "id": "tc_ship_lc_fuel_share_pct",
+   "sector": "ship",
+   "reuse": "sch_transition_delivery_kpis"
+  },
+  {
+   "id": "sk_auto_sales_bev",
+   "name": "Battery-electric cars sold",
+   "type": "number",
+   "unit": "1",
+   "sector": "auto",
+   "definition": "Battery-electric passenger cars sold in the year.",
+   "not_to_use": "Plug-in hybrids; trucks.",
+   "keywords": [
+    "BEV sales",
+    "battery electric vehicles",
+    "deliveries"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_auto_sales_phev",
+   "name": "Plug-in hybrids sold",
+   "type": "number",
+   "unit": "1",
+   "sector": "auto",
+   "definition": "Plug-in hybrid passenger cars sold in the year.",
+   "not_to_use": "Mild hybrids; battery-electric cars.",
+   "keywords": [
+    "PHEV",
+    "plug-in hybrid deliveries"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_auto_sales_other",
+   "name": "Other cars sold",
+   "type": "number",
+   "unit": "1",
+   "sector": "auto",
+   "definition": "Passenger cars sold with other drives, such as petrol, diesel and hybrids.",
+   "not_to_use": "Battery-electric and plug-in cars.",
+   "keywords": [
+    "ICE sales",
+    "hybrid sales"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_auto_sales_total",
+   "name": "Total cars sold",
+   "type": "number",
+   "unit": "1",
+   "sector": "auto",
+   "definition": "Total passenger cars sold in the year.",
+   "not_to_use": "Production; trucks.",
+   "keywords": [
+    "total deliveries",
+    "unit sales"
+   ],
+   "checks": {
+    "non_negative": true,
+    "sum_of": [
+     "sk_auto_sales_bev",
+     "sk_auto_sales_phev",
+     "sk_auto_sales_other"
+    ],
+    "sum_partial": true,
+    "sum_tolerance": 0.02
+   }
+  },
+  {
+   "id": "sk_auto_fleet_co2_eu",
+   "name": "EU fleet emissions, WLTP, per km",
+   "type": "number",
+   "unit": "tCO2e/km",
+   "sector": "auto",
+   "definition": "Average CO2 emissions of new cars sold in the EU in the year, WLTP, tonnes per kilometre.",
+   "not_to_use": "NEDC figures.",
+   "keywords": [
+    "fleet emissions",
+    "WLTP",
+    "g CO2/km",
+    "EU fleet target"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 0.0004
+   }
+  },
+  {
+   "id": "sk_auto_capex_ev",
+   "name": "Capex for electric vehicles and batteries",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "auto",
+   "definition": "Capital expenditure on electric vehicles and batteries in the year.",
+   "not_to_use": "R&D expense; total capex.",
+   "keywords": [
+    "EV capex",
+    "battery capex",
+    "electrification investment"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_auto_battery_recycled_pct",
+   "name": "Recycled content of battery metals",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "auto",
+   "definition": "Share of recycled material in the metals used in batteries.",
+   "not_to_use": "Recycling rate of end-of-life vehicles.",
+   "keywords": [
+    "recycled content",
+    "battery recycling",
+    "recycled cobalt nickel lithium"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_auto_bev_share_pct",
+   "name": "Battery-electric share of sales",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "auto",
+   "definition": "Share of battery-electric cars in total cars sold.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "computed_from": {
+     "formula": "ratio_pct",
+     "inputs": [
+      "sk_auto_sales_bev",
+      "sk_auto_sales_total"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sk_road_fleet_total",
+   "name": "Trucks and vans",
+   "type": "number",
+   "unit": "1",
+   "sector": "road",
+   "definition": "Number of trucks and vans in the fleet at year end.",
+   "not_to_use": "Trailers; cars.",
+   "keywords": [
+    "fleet size",
+    "trucks",
+    "vehicles"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_road_fleet_zero",
+   "name": "Zero-emission trucks and vans",
+   "type": "number",
+   "unit": "1",
+   "sector": "road",
+   "definition": "Battery-electric and fuel-cell trucks and vans in the fleet at year end.",
+   "not_to_use": "Hybrids; vehicles on order.",
+   "keywords": [
+    "zero-emission vehicles",
+    "electric trucks"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_road_fleet_total"
+   }
+  },
+  {
+   "id": "sk_road_distance_km",
+   "name": "Distance driven",
+   "type": "number",
+   "unit": "km",
+   "sector": "road",
+   "definition": "Distance driven by the fleet in the year.",
+   "not_to_use": "Distance sold to customers.",
+   "keywords": [
+    "kilometres driven",
+    "distance driven",
+    "fleet mileage"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_road_transport_work",
+   "name": "Transport work",
+   "type": "number",
+   "unit": "tkm",
+   "sector": "road",
+   "definition": "Transport work in the year: cargo tonnes multiplied by distance.",
+   "not_to_use": "Tonnes carried.",
+   "keywords": [
+    "tonne-kilometres",
+    "transport work"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_road_diesel_m3",
+   "name": "Diesel used",
+   "type": "number",
+   "unit": "m3",
+   "sector": "road",
+   "definition": "Diesel used by the fleet in the year, in cubic metres.",
+   "not_to_use": "Other fuels than diesel; biodiesel blends if reported apart.",
+   "keywords": [
+    "diesel consumption",
+    "fuel consumption",
+    "litres of diesel"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_road_co2_per_m3",
+   "name": "Scope 1 per cubic metre of diesel",
+   "type": "number",
+   "unit": "tCO2e/m3",
+   "sector": "road",
+   "definition": "Scope 1 emissions over diesel used.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 2.3,
+    "max_value": 4,
+    "computed_from": {
+     "formula": "quotient",
+     "inputs": [
+      "tp_h_scope1_emissions",
+      "sk_road_diesel_m3"
+     ]
+    }
+   }
+  },
+  {
+   "id": "tc_fleet_lc_share_pct",
+   "sector": "road",
+   "reuse": "sch_transition_delivery_kpis"
+  },
+  {
+   "id": "sk_realestate_floor_area",
+   "name": "Floor area of the portfolio",
+   "type": "number",
+   "unit": "m2",
+   "sector": "realestate",
+   "definition": "Lettable or gross floor area of the portfolio at year end, in square metres.",
+   "not_to_use": "Land area; area under development.",
+   "keywords": [
+    "floor area",
+    "portfolio area",
+    "sqm",
+    "GLA"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_realestate_energy_mwh",
+   "name": "Energy use of the portfolio",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "realestate",
+   "definition": "Final energy used by the portfolio in the year, landlord and tenant supply as the company reports.",
+   "not_to_use": "Primary energy figures unless only they are given.",
+   "keywords": [
+    "energy consumption",
+    "portfolio energy",
+    "kWh"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_realestate_energy_intensity",
+   "name": "Energy use per square metre",
+   "type": "number",
+   "unit": "MWh/m2",
+   "sector": "realestate",
+   "definition": "Energy use per square metre as the company states it.",
+   "not_to_use": "Carbon intensity.",
+   "keywords": [
+    "energy intensity",
+    "kWh/m2",
+    "EPRA"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 1.5,
+    "rules": [
+     {
+      "kind": "computed",
+      "rule_id": "sk_realestate_energy_intensity_r1",
+      "formula": "quotient",
+      "inputs": [
+       "sk_realestate_energy_mwh",
+       "sk_realestate_floor_area"
+      ],
+      "skip_missing": true,
+      "tolerance_pct": 15
+     }
+    ]
+   }
+  },
+  {
+   "id": "sk_realestate_epc_ab_pct",
+   "name": "Area with energy class A or B",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "realestate",
+   "definition": "Share of the portfolio area with an energy performance certificate of class A or B.",
+   "not_to_use": "Share of the number of buildings.",
+   "keywords": [
+    "EPC",
+    "energy class A B",
+    "energy performance certificate"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_realestate_certified_pct",
+   "name": "Area with a green building certificate",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "realestate",
+   "definition": "Share of the portfolio area with a green building certificate such as LEED, BREEAM or DGNB.",
+   "not_to_use": "Certificates under way.",
+   "keywords": [
+    "green building certificate",
+    "BREEAM",
+    "LEED",
+    "DGNB"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_realestate_capex_retrofit",
+   "name": "Capex for energy retrofits",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "realestate",
+   "definition": "Capital expenditure on energy retrofits of buildings in the year.",
+   "not_to_use": "Total capex; maintenance.",
+   "keywords": [
+    "retrofit capex",
+    "energy efficiency capex",
+    "renovation investment"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_realestate_tenant_data_pct",
+   "name": "Area with tenant energy data",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "realestate",
+   "definition": "Share of the portfolio area for which the company has tenant energy consumption data.",
+   "not_to_use": "Share of landlord-controlled area.",
+   "keywords": [
+    "tenant data",
+    "data coverage",
+    "green lease"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_food_palm_t",
+   "name": "Palm oil used",
+   "type": "number",
+   "unit": "t",
+   "sector": "food",
+   "definition": "Palm oil and palm derivatives used in the year, in tonnes.",
+   "not_to_use": "Palm kernel oil if reported apart.",
+   "keywords": [
+    "palm oil volume",
+    "palm oil purchased"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_food_soy_t",
+   "name": "Soy used",
+   "type": "number",
+   "unit": "t",
+   "sector": "food",
+   "definition": "Soy and soy derivatives used or bought in the year, in tonnes.",
+   "not_to_use": "Soy in animal feed if reported apart.",
+   "keywords": [
+    "soy volume",
+    "soy purchased"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_food_cocoa_t",
+   "name": "Cocoa used",
+   "type": "number",
+   "unit": "t",
+   "sector": "food",
+   "definition": "Cocoa beans and derivatives used or bought in the year, in tonnes.",
+   "not_to_use": "Chocolate products sold.",
+   "keywords": [
+    "cocoa volume",
+    "cocoa purchased"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_food_palm_certified_pct",
+   "name": "Certified palm oil",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "food",
+   "definition": "Share of palm oil volume certified (RSPO, any supply chain model, or similar).",
+   "not_to_use": "Share of suppliers.",
+   "keywords": [
+    "certified palm oil",
+    "RSPO",
+    "% certified"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_food_soy_dcf_pct",
+   "name": "Soy verified free of deforestation and conversion",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "food",
+   "definition": "Share of soy volume verified free of deforestation and conversion.",
+   "not_to_use": "Share of suppliers with a policy.",
+   "keywords": [
+    "deforestation-free soy",
+    "deforestation and conversion free",
+    "DCF"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_food_cocoa_traceable_pct",
+   "name": "Cocoa traceable to farm",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "food",
+   "definition": "Share of cocoa volume traceable to the farm.",
+   "not_to_use": "Traceable to cooperative or country only.",
+   "keywords": [
+    "traceable cocoa",
+    "traceability to farm"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_food_flag_emissions",
+   "name": "Land-use emissions (FLAG)",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "food",
+   "definition": "Greenhouse gas emissions of the forest, land and agriculture (FLAG) sector in the year, as the company states them.",
+   "not_to_use": "Non-FLAG emissions; removals.",
+   "keywords": [
+    "FLAG emissions",
+    "land use emissions",
+    "SBTi FLAG"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_food_deforestation_cutoff_year",
+   "name": "Cut-off year of the deforestation pledge",
+   "type": "number",
+   "unit": null,
+   "sector": "food",
+   "definition": "Cut-off date year of the company's no-deforestation pledge.",
+   "not_to_use": "The target year of the pledge.",
+   "keywords": [
+    "cut-off date",
+    "no deforestation",
+    "deforestation pledge"
+   ],
+   "checks": {
+    "min_value": 2000,
+    "max_value": 2030
+   }
+  },
+  {
+   "id": "sk_food_regen_area",
+   "name": "Area under regenerative practice",
+   "type": "number",
+   "unit": "m2",
+   "sector": "food",
+   "definition": "Area farmed with regenerative practices, in square metres, as the company defines it.",
+   "keywords": [
+    "regenerative agriculture",
+    "regenerative practice area"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_fin_financed_total",
+   "name": "Financed emissions, scopes 1 and 2 of clients",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "fin",
+   "definition": "Total financed emissions (PCAF) of the scopes 1 and 2 of clients in the year.",
+   "not_to_use": "Scope 3 of clients; facilitated emissions.",
+   "keywords": [
+    "financed emissions",
+    "PCAF",
+    "portfolio emissions"
+   ],
+   "checks": {
+    "non_negative": true,
+    "sum_of": [
+     "sk_fin_financed_loans",
+     "sk_fin_financed_mortgages",
+     "sk_fin_financed_equity_bonds",
+     "sk_fin_financed_other"
+    ],
+    "sum_partial": true,
+    "sum_tolerance": 0.02
+   }
+  },
+  {
+   "id": "sk_fin_financed_loans",
+   "name": "of which corporate loans",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "fin",
+   "definition": "Financed emissions of business loans and unlisted equity.",
+   "not_to_use": "Mortgages; listed holdings.",
+   "keywords": [
+    "business loans emissions",
+    "corporate loans"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_fin_financed_mortgages",
+   "name": "of which mortgages",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "fin",
+   "definition": "Financed emissions of mortgages.",
+   "not_to_use": "Corporate loans.",
+   "keywords": [
+    "mortgage emissions",
+    "residential mortgages"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_fin_financed_equity_bonds",
+   "name": "of which listed equity and bonds",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "fin",
+   "definition": "Financed emissions of listed equity and corporate bonds.",
+   "not_to_use": "Loans.",
+   "keywords": [
+    "listed equity",
+    "corporate bonds emissions"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_fin_financed_other",
+   "name": "of which other asset classes",
+   "type": "number",
+   "unit": "tCO2e",
+   "sector": "fin",
+   "definition": "Financed emissions of all other asset classes, such as sovereign debt and project finance.",
+   "not_to_use": "Asset classes counted above.",
+   "keywords": [
+    "other asset classes",
+    "project finance"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_fin_coverage_pct",
+   "name": "Share of the portfolio covered",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "fin",
+   "definition": "Share of the portfolio covered by the financed emissions figure.",
+   "not_to_use": "Share of clients with a target.",
+   "keywords": [
+    "portfolio coverage",
+    "share covered"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_fin_data_quality",
+   "name": "PCAF data quality score",
+   "type": "number",
+   "unit": null,
+   "sector": "fin",
+   "definition": "Weighted PCAF data quality score of the financed emissions, 1 (best) to 5 (worst).",
+   "not_to_use": "A score on another scale.",
+   "keywords": [
+    "PCAF data quality",
+    "data quality score"
+   ],
+   "checks": {
+    "min_value": 1,
+    "max_value": 5
+   }
+  },
+  {
+   "id": "sk_fin_fossil_exposure",
+   "name": "Exposure to fossil fuel companies",
+   "type": "currency_amount",
+   "unit": null,
+   "sector": "fin",
+   "definition": "Exposure to companies in fossil fuel extraction and power in the reporting currency.",
+   "not_to_use": "Share of exposure only.",
+   "keywords": [
+    "fossil fuel exposure",
+    "oil and gas exposure"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_fin_sector_targets",
+   "name": "Sectors with a 2030 target",
+   "type": "number",
+   "unit": "1",
+   "sector": "fin",
+   "definition": "Number of sectors with a financed-emission target for 2030.",
+   "not_to_use": "Sectors with a target for a later year only.",
+   "keywords": [
+    "sector targets",
+    "net-zero banking alliance",
+    "2030 targets"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 30
+   }
+  },
+  {
+   "id": "sk_fin_coal_exit_year",
+   "name": "Year of thermal coal exit",
+   "type": "number",
+   "unit": null,
+   "sector": "fin",
+   "definition": "Year by which the company states it will end financing of thermal coal.",
+   "not_to_use": "A restriction without an exit year.",
+   "keywords": [
+    "coal exit",
+    "thermal coal policy",
+    "phase-out"
+   ],
+   "checks": {
+    "min_value": 2000,
+    "max_value": 2050
+   }
+  },
+  {
+   "id": "sk_tech_electricity_mwh",
+   "name": "Electricity used",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "tech",
+   "definition": "Electricity used by the company's operations in the year.",
+   "not_to_use": "Electricity sold.",
+   "keywords": [
+    "electricity consumption",
+    "energy use",
+    "GWh"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_tech_renewable_mwh",
+   "name": "Renewable electricity used, all instruments",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "tech",
+   "definition": "Renewable electricity used in the year, by PPAs, own plants, certificates and green tariffs together.",
+   "not_to_use": "Renewable capacity.",
+   "keywords": [
+    "renewable electricity",
+    "100% renewable",
+    "RECs"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_tech_electricity_mwh"
+   }
+  },
+  {
+   "id": "sk_tech_ppa_mwh",
+   "name": "of which own plants and PPAs",
+   "type": "number",
+   "unit": "MWh",
+   "sector": "tech",
+   "definition": "Renewable electricity from own plants and power purchase agreements.",
+   "not_to_use": "Certificates only.",
+   "keywords": [
+    "PPA",
+    "power purchase agreement",
+    "own generation"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_tech_renewable_mwh"
+   }
+  },
+  {
+   "id": "sk_tech_pue",
+   "name": "Power usage effectiveness",
+   "type": "number",
+   "unit": null,
+   "sector": "tech",
+   "definition": "Power usage effectiveness of data centres: total facility power over IT power.",
+   "not_to_use": "A target value.",
+   "keywords": [
+    "PUE",
+    "power usage effectiveness"
+   ],
+   "checks": {
+    "min_value": 1,
+    "max_value": 3
+   }
+  },
+  {
+   "id": "sk_tech_water_m3",
+   "name": "Water withdrawn",
+   "type": "number",
+   "unit": "m3",
+   "sector": "tech",
+   "definition": "Water withdrawn in the year, in cubic metres.",
+   "not_to_use": "Water consumed only.",
+   "keywords": [
+    "water withdrawal",
+    "water use",
+    "megalitres"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_tech_dc_capacity_mw",
+   "name": "Data-centre capacity",
+   "type": "number",
+   "unit": "MW",
+   "sector": "tech",
+   "definition": "Installed IT power capacity of data centres at year end.",
+   "not_to_use": "Capacity under construction.",
+   "keywords": [
+    "data centre capacity",
+    "MW",
+    "critical IT load"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_tech_ewaste_recycled_pct",
+   "name": "E-waste reused or recycled",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "tech",
+   "definition": "Share of e-waste reused or recycled.",
+   "not_to_use": "Share of waste in general.",
+   "keywords": [
+    "e-waste",
+    "electronic waste recycled"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_tech_renewable_share_pct",
+   "name": "Renewable share of electricity",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "tech",
+   "definition": "Share of renewable electricity in all electricity used.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "computed_from": {
+     "formula": "ratio_pct",
+     "inputs": [
+      "sk_tech_renewable_mwh",
+      "sk_tech_electricity_mwh"
+     ]
+    }
+   }
+  },
+  {
+   "id": "sk_health_solvent_t",
+   "name": "Solvents used",
+   "type": "number",
+   "unit": "t",
+   "sector": "health",
+   "definition": "Solvents used in the year, in tonnes.",
+   "not_to_use": "Solvent emissions.",
+   "keywords": [
+    "solvents",
+    "solvent use"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_health_solvent_recovered_t",
+   "name": "Solvents recovered",
+   "type": "number",
+   "unit": "t",
+   "sector": "health",
+   "definition": "Solvents recovered and reused in the year, in tonnes.",
+   "not_to_use": "Solvents burned for energy.",
+   "keywords": [
+    "solvent recovery",
+    "solvents recycled"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_health_solvent_t"
+   }
+  },
+  {
+   "id": "sk_health_api_sites_ok_pct",
+   "name": "Sites within safe discharge limits for active ingredients",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "health",
+   "definition": "Share of manufacturing sites whose discharge of active pharmaceutical ingredients stays within predicted no-effect limits (AMR Industry Alliance).",
+   "not_to_use": "Share of suppliers.",
+   "keywords": [
+    "API discharge",
+    "AMR Alliance",
+    "PNEC",
+    "antibiotic manufacturing"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_health_recalls",
+   "name": "Product recalls",
+   "type": "number",
+   "unit": "1",
+   "sector": "health",
+   "definition": "Product recalls in the year.",
+   "not_to_use": "Withdrawals for commercial reasons.",
+   "keywords": [
+    "product recalls",
+    "market withdrawals"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_health_trials",
+   "name": "Clinical trials running",
+   "type": "number",
+   "unit": "1",
+   "sector": "health",
+   "definition": "Clinical trials running at year end.",
+   "not_to_use": "Planned trials.",
+   "keywords": [
+    "clinical trials",
+    "ongoing trials"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_health_trials_reported_pct",
+   "name": "Finished trials with published results",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "health",
+   "definition": "Share of finished trials with published results.",
+   "not_to_use": "Registered trials.",
+   "keywords": [
+    "trial results",
+    "results disclosure",
+    "transparency"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_health_access_people",
+   "name": "People reached by access programmes",
+   "type": "number",
+   "unit": "1",
+   "sector": "health",
+   "definition": "People reached by access-to-medicine programmes in the year.",
+   "not_to_use": "Donations in money; doses.",
+   "keywords": [
+    "access to medicine",
+    "patients reached",
+    "access programmes"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_consumer_packaging_total_t",
+   "name": "Packaging used",
+   "type": "number",
+   "unit": "t",
+   "sector": "consumer",
+   "definition": "Total packaging used in the year, in tonnes.",
+   "not_to_use": "Packaging recycled.",
+   "keywords": [
+    "packaging",
+    "packaging weight",
+    "packaging used"
+   ],
+   "checks": {
+    "non_negative": true,
+    "sum_of": [
+     "sk_consumer_packaging_plastic_t",
+     "sk_consumer_packaging_paper_t",
+     "sk_consumer_packaging_other_t"
+    ],
+    "sum_partial": true,
+    "sum_tolerance": 0.02
+   }
+  },
+  {
+   "id": "sk_consumer_packaging_plastic_t",
+   "name": "of which plastic",
+   "type": "number",
+   "unit": "t",
+   "sector": "consumer",
+   "definition": "Plastic packaging used in the year.",
+   "not_to_use": "Plastics outside packaging.",
+   "keywords": [
+    "plastic packaging"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_consumer_packaging_paper_t",
+   "name": "of which paper and board",
+   "type": "number",
+   "unit": "t",
+   "sector": "consumer",
+   "definition": "Paper and board packaging used in the year.",
+   "not_to_use": "Paper in products.",
+   "keywords": [
+    "paper packaging",
+    "board"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_consumer_packaging_other_t",
+   "name": "of which other",
+   "type": "number",
+   "unit": "t",
+   "sector": "consumer",
+   "definition": "Glass, metal and other packaging used in the year.",
+   "not_to_use": "Plastic and paper packaging.",
+   "keywords": [
+    "glass packaging",
+    "metal packaging"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_consumer_plastic_recycled_pct",
+   "name": "Recycled content of plastic packaging",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "consumer",
+   "definition": "Share of recycled content in plastic packaging.",
+   "not_to_use": "Recyclability of packaging.",
+   "keywords": [
+    "recycled plastic",
+    "post-consumer recycled"
+   ],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100
+   }
+  },
+  {
+   "id": "sk_consumer_suppliers",
+   "name": "Direct suppliers",
+   "type": "number",
+   "unit": "1",
+   "sector": "consumer",
+   "definition": "Direct (tier 1) suppliers at year end.",
+   "not_to_use": "Indirect suppliers.",
+   "keywords": [
+    "tier 1 suppliers",
+    "direct suppliers",
+    "supplier base"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_consumer_suppliers_audited",
+   "name": "Suppliers with a social audit in the year",
+   "type": "number",
+   "unit": "1",
+   "sector": "consumer",
+   "definition": "Direct suppliers with a social audit in the year.",
+   "not_to_use": "Self-assessments.",
+   "keywords": [
+    "supplier audits",
+    "social audits"
+   ],
+   "checks": {
+    "non_negative": true,
+    "part_of": "sk_consumer_suppliers"
+   }
+  },
+  {
+   "id": "sk_consumer_food_waste_t",
+   "name": "Food waste",
+   "type": "number",
+   "unit": "t",
+   "sector": "consumer",
+   "definition": "Food waste in the company's own operations in the year.",
+   "not_to_use": "Food donated.",
+   "keywords": [
+    "food waste",
+    "food loss"
+   ],
+   "checks": {
+    "non_negative": true
+   }
+  },
+  {
+   "id": "sk_consumer_audit_pct",
+   "name": "Audited share of suppliers",
+   "type": "percentage",
+   "unit": "%",
+   "sector": "consumer",
+   "definition": "Share of direct suppliers with a social audit.",
+   "not_to_use": "",
+   "keywords": [],
+   "checks": {
+    "min_value": 0,
+    "max_value": 100,
+    "computed_from": {
+     "formula": "ratio_pct",
+     "inputs": [
+      "sk_consumer_suppliers_audited",
+      "sk_consumer_suppliers"
+     ]
+    }
+   }
+  }
+ ]
+}

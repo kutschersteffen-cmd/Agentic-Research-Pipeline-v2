@@ -256,10 +256,7 @@ describe("Policies & Pathways", () => {
 });
 
 describe("Later screens and helpers", () => {
-  it("shows the next-in-plan card and a not-found card", async () => {
-    renderAt("/transition/scorecard?tab=builder");
-    expect(await screen.findByRole("heading", { name: "Scorecard" })).toBeTruthy();
-    cleanup();
+  it("shows a not-found card", async () => {
     renderAt("/transition/nope");
     expect(await screen.findByText("This Design Studio screen does not exist.")).toBeTruthy();
   });

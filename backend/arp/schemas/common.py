@@ -31,6 +31,7 @@ class JobStatus(StrEnum):
 
 class DocType(StrEnum):
     ANNUAL_REPORT_10K = "10-K"
+    ANNUAL_REPORT = "annual_report"
     PROXY_DEF14A = "DEF-14A"
     SUSTAINABILITY_REPORT = "sustainability_report"
     EARNINGS_TRANSCRIPT = "earnings_transcript"
@@ -56,6 +57,9 @@ class CompanyRef(BaseModel):
     sector: str | None = None
     isic_code: str | None = Field(
         default=None, description="ISIC Rev.4 industry code, if known (enables indirect/structural exposure scoring)."
+    )
+    activity_codes: list[str] = Field(
+        default_factory=list, description="ISIC Rev.4 codes of activities with a large revenue share, from published segment facts."
     )
     nace_code: str | None = Field(default=None, description="NACE code (division or class), validated on universe load.")
     nace_rev: Literal["2", "2.1"] = "2"

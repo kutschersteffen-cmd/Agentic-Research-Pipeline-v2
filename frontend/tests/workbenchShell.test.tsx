@@ -41,11 +41,13 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     expect(screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")).toEqual([]);
   });
 
-  it("draws the logo at 40 x 12 px with the apex square", () => {
+  it("draws the logo as the flat Orb mark and the name ARP", () => {
     rail("#/home");
-    const svg = screen.getByRole("link", { name: "ARP home" }).querySelector("svg")!;
-    expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual(["40", "12"]);
-    expect(svg.querySelector("rect")?.getAttribute("fill")).toBe("var(--brand-apex)");
+    const link = screen.getByRole("link", { name: "ARP home" });
+    const svg = link.querySelector("svg")!;
+    expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual(["16", "16"]);
+    expect(svg.getAttribute("class")).toBe("arp-mark");
+    expect(link.textContent).toBe("ARP");
   });
 
   it("shows the Inbox count from 1 up, and the Panel button toggles with aria-expanded", () => {
@@ -115,33 +117,23 @@ describe("the list pane (AC-3)", () => {
 });
 
 describe("the palette's list (AC-6, AC-7)", () => {
-  const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], [], new Set([1, 2]));
-  it("lists the four actions first, going where slice 1 leaves them", () => {
+  const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], []);
+  it("lists the four actions first, going to their new pages", () => {
     expect(items.slice(0, 4)).toEqual([
-      { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/taxonomy" },
-      { label: "Match companies", href: "#/theme" }, { label: "New note", href: "#/agent" }]);
+      { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/rdLab/new" },
+      { label: "Match companies", href: "#/rdLab/match" }, { label: "New note", href: "#/agent" }]);
   });
-  it("sends New theme and Match companies to Theme Lab once slice 6 is on main", () => {
-    expect(paletteItems([], [], new Set([1, 6])).slice(1, 3)).toEqual([{ label: "New theme", href: "#/rdLab/new" }, { label: "Match companies", href: "#/rdLab/match" }]);
-  });
-  it("sends each old name to its 'until then' address until its slice is on main, and then to the new one", () => {
+  it("sends each old name to the page that does its job now", () => {
     const href = (list: typeof items, label: string) => list.filter((i) => i.label === label).map((i) => i.href);
     expect(href(items, "Needs you")).toEqual(["#/inbox"]);
-    expect(href(items, "Company ledger")).toEqual(["#/argus/ledger"]);
-    expect(href(items, "Walkthrough")).toEqual(["#/argus/walkthrough"]);
+    expect(href(items, "Company ledger")).toEqual(["#/companies"]);
+    expect(href(items, "Portfolio analytics")).toEqual(["#/portfolios"]);
+    expect(href(items, "Walkthrough")).toEqual(["#/argus/inspector"]);
     expect(href(items, "Inspector")).toEqual(["#/argus/inspector"]);
-    expect(href(items, "Presentations & Reports")).toEqual(["#/reporting"]);
+    expect(href(items, "Define theme")).toEqual(["#/rdLab/new"]);
+    expect(href(items, "Presentations & Reports")).toEqual(["#/agent?mode=presentation"]);
+    expect(href(items, "RFP Answers")).toEqual(["#/agent?mode=rfp"]);
     expect(href(items, "Feeds")).toEqual(["#/feeds"]);
-    const later = paletteItems([], [], new Set([1, 2, 3, 5, 6, 8]));
-    expect(href(later, "Needs you")).toEqual(["#/inbox"]);
-    expect(href(later, "Company ledger")).toEqual(["#/companies"]);
-    expect(href(later, "Portfolio analytics")).toEqual(["#/portfolio-monitoring"]);
-    expect(href(later, "Walkthrough")).toEqual(["#/argus/inspector"]);
-    expect(href(later, "Define theme")).toEqual(["#/rdLab/new"]);
-    expect(later.slice(0, 4).map((i) => i.href)).toEqual(["#/argus/new", "#/rdLab/new", "#/rdLab/match", "#/agent"]);
-    expect(href(later, "Presentations & Reports")).toEqual(["#/agent?mode=presentation"]);
-    expect(href(later, "RFP Answers")).toEqual(["#/agent?mode=rfp"]);
-    expect(href(paletteItems([], []), "RFP Answers")).toEqual(["#/agent?mode=rfp"]); // slice 8 is on main
   });
 });
 

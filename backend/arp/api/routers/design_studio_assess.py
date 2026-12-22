@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 
-from arp.api.auth import Principal, current_user
+from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import settings_dep
 from arp.api.routers.design_studio import frameworks_dep
 from arp.config import Settings
@@ -19,6 +19,10 @@ from arp.domains.transition.framework_assessments import (
     FrameworkAssessmentList,
     FrameworkHandoffRequest,
     FrameworkHandoffResult,
+    FrameworkOverride,
+    FrameworkOverrideRequest,
+    FrameworkProgrammeRequest,
+    FrameworkProgrammeResult,
     export_csv,
     send_grades,
 )
@@ -34,9 +38,11 @@ from arp.domains.transition.framework_companies import (
 )
 from arp.domains.transition.framework_engine import FrameworkCompanyDetail, FrameworkCompanyRow
 from arp.domains.transition.framework_exports import render_company_report_md
+from arp.domains.transition.framework_metrics import check_metrics
 from arp.domains.transition.framework_store import FrameworkStore
 from arp.domains.transition.framework_templates import TEMPLATES, FrameworkTemplateList
 from arp.domains.transition.frameworks import FrameworkScoring, check_scored, check_scoring
+from arp.domains.transition.handoffs import framework_programme
 from arp.domains.transition.store import Invalid, NotFound
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
@@ -109,6 +115,7 @@ def try_scoring(framework_id: str, ref: str, req: FrameworkTryRequest, store: Fr
     scoring = req.scoring.model_dump()
     check_scoring(scoring)
     check_scored(scoring)
+    check_metrics(scoring, live["project_id"])
     scores = _scores(req.scores, scoring)
     found = company_details({**live, "scoring": scoring}, ref, scores).get(ref)
     if found is None:
@@ -146,6 +153,29 @@ def hand_off_grades(framework_id: str, assessment_id: str, req: FrameworkHandoff
                     assessments: AssessmentStore = Depends(assessments_dep), user: Principal = Depends(current_user)) -> dict:
     framework = store.get(framework_id)
     return send_grades(assessments.get(framework_id, assessment_id), framework["project_id"], req.issuer_refs, user.user_id)
+
+
+@router.post(F + "/assessments/{assessment_id}/overrides", status_code=201, response_model=FrameworkOverride)
+def propose_assessment_override(framework_id: str, assessment_id: str, req: FrameworkOverrideRequest, store: FrameworkStore = Depends(frameworks_dep),
+                                assessments: AssessmentStore = Depends(assessments_dep), user: Principal = Depends(current_user)) -> dict:
+    run = assessments.get(framework_id, assessment_id)
+    letters = {g["grade"] for g in store.get(framework_id, run["version"])["scoring"]["grades"]}
+    run = assessments.propose_override(framework_id, assessment_id, req, letters, user.user_id)
+    return next(c for c in run["companies"] if c["issuer_ref"] == req.issuer_ref)["overrides"][-1]
+
+
+@router.post(F + "/assessments/{assessment_id}/overrides/{override_id}/ratify", response_model=FrameworkOverride)
+def ratify_assessment_override(framework_id: str, assessment_id: str, override_id: str, assessments: AssessmentStore = Depends(assessments_dep),
+                               user: Principal = Depends(require_role("approver"))) -> dict:
+    run = assessments.ratify_override(framework_id, assessment_id, override_id, user.user_id)
+    return next(o for c in run["companies"] for o in c["overrides"] if o["override_id"] == override_id)
+
+
+@router.post(F + "/assessments/{assessment_id}/programme", status_code=201, response_model=FrameworkProgrammeResult)
+def hand_off_programme(framework_id: str, assessment_id: str, req: FrameworkProgrammeRequest, store: FrameworkStore = Depends(frameworks_dep),
+                       assessments: AssessmentStore = Depends(assessments_dep), user: Principal = Depends(current_user)) -> dict:
+    framework = store.get(framework_id)
+    return framework_programme(framework["project_id"], assessments.get(framework_id, assessment_id), req.model_dump(), user.user_id)
 
 
 @router.get(F + "/barriers", response_model=FrameworkBarriers)

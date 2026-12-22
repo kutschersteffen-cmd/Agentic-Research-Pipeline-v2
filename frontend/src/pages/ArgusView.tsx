@@ -3,11 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
 import { ARGUS_RUN_TYPES } from "../lib/argusStart";
-import { listedRuns } from "../components/workbench/RunsList";
 import { useShowPanel } from "../lib/contextPanel";
 import { activatable } from "../lib/activatable";
 import { runTypeLabel, when } from "../lib/runs";
-import { isActive, runPercent } from "../lib/runTrace";
+import { isActive, listedRuns, runPercent } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 
 type StatusFilter = "all" | "running" | "failed" | "completed";
@@ -35,7 +34,6 @@ export function ArgusView({ search }: { search: string }) {
       <ScreenHead screen="Argus View" crumbs="Runs">
         <a className="button-link" href="#/argus/new">Start extraction</a>
         <a className="btn-ghost" href="#/argus/glasbox">Glasbox</a>
-        <a className="btn-ghost" href="#/argus/settings">Settings</a>
         <a className="btn-ghost" href="#/backgroundAgents">Background Agents</a>
       </ScreenHead>
       <div className="ag-pd-intro">

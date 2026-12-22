@@ -154,6 +154,16 @@ describe("the list pane", () => {
     expect(within(pane).getByRole("heading", { name: "Saved groups" })).toBeTruthy();
   });
 
+  it("marks Alerts & Rules only on its own address; Holdings Intake sits under All portfolios", async () => {
+    stub();
+    const { unmount } = wrap(<PortfolioListPane hash="#/portfolio-monitoring/holdings" search="" onPick={() => {}} />);
+    expect((await screen.findByRole("link", { name: /All portfolios/ })).getAttribute("aria-current")).toBe("true");
+    expect(screen.getByRole("link", { name: "Alerts & Rules" }).getAttribute("aria-current")).toBeNull();
+    unmount();
+    wrap(<PortfolioListPane hash="#/portfolio-monitoring/monitoring" search="" onPick={() => {}} />);
+    expect((await screen.findByRole("link", { name: "Alerts & Rules" })).getAttribute("aria-current")).toBe("page");
+  });
+
   it("marks All portfolios as where a portfolio's page sits", async () => {
     stub();
     wrap(<PortfolioListPane hash="#/portfolios/p1/holdings" search="" onPick={() => {}} />);
@@ -172,6 +182,36 @@ describe("the page (AC-35)", () => {
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
     fireEvent.click(screen.getByText("RWE").closest("tr")!);
     expect(window.location.hash).toBe("#/companies/rwe/overview");
+  });
+
+  it("shows a dash, not 0, for financed emissions nobody measured", async () => {  // S5-01
+    stub();
+    api.GET.mockImplementation((path: string) => Promise.resolve({
+      data: path === "/api/portfolio/groups" ? [] : {
+        ...monitor,
+        kpis: { ...monitor.kpis, financed_emissions_ktco2e: null },
+        issuers: monitor.issuers.map((i) => ({ ...i, financed_emissions_ktco2e: null })),
+      },
+    }));
+    wrap(<PortfolioPage portfolioId="p1" tab="holdings" />);
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
+    expect(document.querySelector(".key-figures")!.textContent).not.toContain("ktCO2e");
+    expect(screen.getByText("RWE").closest("tr")!.textContent).not.toContain("kt");
+  });
+
+  it("says Simulated next to figures built on simulated data, and shows small issuers in tonnes", async () => {  // review of R5
+    stub();
+    api.GET.mockImplementation((path: string) => Promise.resolve({
+      data: path === "/api/portfolio/groups" ? [] : {
+        ...monitor,
+        kpis: { ...monitor.kpis, waci_tco2e_per_eur_m: 49.1, simulated: true },
+        issuers: monitor.issuers.map((i) => ({ ...i, financed_emissions_ktco2e: 0.826, simulated: true })),
+      },
+    }));
+    wrap(<PortfolioPage portfolioId="p1" tab="holdings" />);
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
+    expect(document.querySelector(".key-figures")!.textContent).toContain("49.1 tCO2e/EUR m · Simulated");
+    expect(screen.getByText("RWE").closest("tr")!.textContent).toContain("826 t · Simulated");
   });
 
   it("keeps the Holdings h2 when there are no holdings, and right-aligns only the number columns of Alerts", async () => {

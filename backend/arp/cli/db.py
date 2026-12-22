@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import typer
+from sqlalchemy.exc import DBAPIError
 
 from arp.config import get_settings
 from arp.db.session import require_dsn
@@ -15,7 +16,7 @@ db_app = typer.Typer(
 
 
 def _upgrade_or_exit(dsn: str) -> None:
-    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) as a plain error line."""
+    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) or by a revision as a plain error line."""
     from arp.db.migrations import upgrade_head
 
     try:
@@ -23,6 +24,21 @@ def _upgrade_or_exit(dsn: str) -> None:
     except RuntimeError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+    except DBAPIError as exc:  # a revision that refuses with its own message (0044 while vds_* rows are not in vote_*)
+        typer.echo(str(exc.orig), err=True)
+        raise typer.Exit(1) from exc
+
+
+@db_app.command("repair-edited-facts")
+def db_repair_edited_facts(apply: bool = typer.Option(False, "--apply", help="Write the changes; without it nothing is written.")) -> None:
+    """Gives corrected values that were stored as text, without a canonical value, the number and canonical value a correction gets now."""
+    from arp.db.observations import repair_edited_facts
+    from arp.db.session import transaction
+
+    with transaction(require_dsn(get_settings())) as session:
+        n, left = repair_edited_facts(session, apply=apply)
+    typer.echo(f"{'repaired' if apply else 'would repair'} {n} facts, {left} left as they are (no canonical value to make, or another period)"
+               + ("" if apply else " (dry run: nothing written)"))
 
 
 @db_app.command("init-postgres")
@@ -39,8 +55,8 @@ def db_init_postgres() -> None:
 
     from arp.cli._shared import _run_store
     from arp.db.company_rekey import rekey_company_ids
+    from arp.db.engine import get_engine
     from arp.db.migrations import current_revision
-    from arp.db.postgres import get_engine
 
     _upgrade_or_exit(settings.postgres_dsn)
     with get_engine(settings.postgres_dsn).begin() as conn:  # rows whose company was registered since
@@ -48,9 +64,15 @@ def db_init_postgres() -> None:
     from arp.db.run_files_import import import_run_files
 
     counts = import_run_files(settings.postgres_dsn, settings.runs_dir)  # runs made before their inputs were rows: idempotent
+    from arp.stewardship.files_import import import_stewardship_files
+
+    policies = import_stewardship_files(settings.postgres_dsn, settings.stewardship_streams_dir)  # policy versions, drafts, house setting
     exposures = sync_all_exposures(_run_store(), quiet=True)  # fills what runs made before the table existed
     typer.echo(f"Postgres schema ready at {make_url(settings.postgres_dsn).render_as_string(hide_password=True)}.")
     typer.echo(f"  Run files: {counts.summary()}")
+    typer.echo(f"  Stewardship files: {policies.summary()}")
+    for line in policies.skipped:
+        typer.echo(f"    {line}")
     typer.echo(f"  Theme exposures: {exposures}")
     typer.echo(f"  Alembic revision: {current_revision(settings.postgres_dsn)}")
 

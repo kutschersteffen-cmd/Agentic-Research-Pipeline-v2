@@ -9,9 +9,11 @@ import json
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from arp.agent import sandbox
 from arp.agent.presentation.sources import Source, SourceKind
+from arp.agent.read_args import ReadArgError, portfolios_line, resolve_read_args
 from arp.core.auth import Principal
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.reporting.datasets import _build_dataset
@@ -64,9 +66,10 @@ class GatherPlan(BaseModel):
 _SYSTEM = f"""You help draft a presentation from ARP's own data. Given a deck brief and the data already gathered for
 it, name the read calls that would add figures the deck needs, or none. You may only use these capabilities, at most
 {MAX_READS} calls in all:
-- aggregate_holdings, args {{"metric_id": "<metric id>", "group_by": null | "sector" | "country" | "company_id" | ...}}
+- aggregate_holdings, args {{"metric_id": "<metric id>", "portfolio_ids": ["<portfolio id or name>", ...] | null, "group_by": null | "sector" | "country" | "company_id" | ...}}
 - query_facts, args {{"field_ids": ["<field id>", ...], "company_ids": ["<company id>", ...] | null}}
 - query_operations, args {{"target": "issues" | "outputs" | "feeds", "contains": "<text>" | null}}
+Companies, portfolios and metrics may be given by name.
 Answer {{"reads": []}} when the gathered data already covers the brief."""
 
 
@@ -80,16 +83,25 @@ def _cell(v: Any) -> Any:
 
 
 def _dataset(dataset_id: str, rows: list[dict]) -> QuantitativeDataset:
-    header = list(dict.fromkeys(k for r in rows for k in r))
+    header = list(dict.fromkeys(k for r in rows for k in r if k != "provenance"))  # raw JSON, not a deck column
     ds = _build_dataset(dataset_id, header, [[_cell(r.get(h)) for h in header] for r in rows])
     ds.dataset_id = dataset_id
     return ds
 
 
-def _rows(value: Any) -> list[dict] | None:
-    """`value["rows"]` when it is a list of 1 or more dicts, else None."""
-    rows = value.get("rows") if isinstance(value, dict) else None
-    return rows if isinstance(rows, list) and rows and all(isinstance(r, dict) for r in rows) else None
+def _is_rows(v: Any) -> bool:
+    return isinstance(v, list) and bool(v) and all(isinstance(r, dict) for r in v)
+
+
+def _rows(value: Any) -> tuple[list[dict], dict] | None:
+    """The table in `value` and the dict it came from ({} for a bare list): the value itself, else `value["rows"]`,
+    else the first key whose value is a list of 1 or more dicts."""
+    if _is_rows(value):
+        return value, {}
+    if not isinstance(value, dict):
+        return None
+    key = "rows" if _is_rows(value.get("rows")) else next((k for k, v in value.items() if _is_rows(v)), None)
+    return (value[key], {k: v for k, v in value.items() if k != key}) if key is not None else None
 
 
 def _text(head: str, value: Any) -> str:
@@ -103,11 +115,15 @@ class _Gathered:
         self.run_refs = list(body.run_refs)
 
     def add_value(self, dataset_id: str, head: str, value: Any) -> None:
-        rows = _rows(value)
-        if rows is not None:
-            self.datasets.append(_dataset(dataset_id, rows))
-        else:
+        found = _rows(value)
+        if found is None:
             self.notes.append(_text(head, value))
+            return
+        rows, rest = found
+        self.datasets.append(_dataset(dataset_id, rows))
+        scalars = [f"{k}: {v}" for k, v in rest.items() if isinstance(v, (str, int, float, bool))]
+        if scalars:
+            self.notes.append("\n".join([head, *scalars]))
 
     def add_block(self, block: dict) -> None:
         bid, kind, source = block["id"], block["kind"], block["source"]
@@ -142,8 +158,11 @@ def _chart_values(source: Any) -> list[dict] | None:
 
 async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
     try:
-        model = sandbox.sandbox_capabilities()[capability_id].input_model.model_validate(args)
+        named = await run_in_threadpool(resolve_read_args, capability_id, args, principal)
+        model = sandbox.sandbox_capabilities()[capability_id].input_model.model_validate(named)
         return await sandbox.call_capability(capability_id, model, principal)
+    except ReadArgError as exc:
+        return f"(read not run: {exc})"
     except ValidationError as exc:
         return f"(read not run: {exc.errors(include_input=False)[0]['msg']})"
     except Exception as exc:  # noqa: BLE001 -- the deck names the failed read instead of losing the whole brief
@@ -152,7 +171,9 @@ async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
 
 async def _plan_reads(body: PresentationIn, g: _Gathered, llm: LLMClient, principal: Principal) -> LLMUsage:
     have = ", ".join(d.dataset_id for d in g.datasets) or "none"
-    prompt = f"Deck brief:\n{body.prompt}\n\nDatasets gathered: {have}\nRuns referenced: {len(g.run_refs)}"
+    portfolios = await run_in_threadpool(portfolios_line)
+    prompt = (f"Deck brief:\n{body.prompt}\n\nDatasets gathered: {have}\nRuns referenced: {len(g.run_refs)}"
+              + (f"\n{portfolios}" if portfolios else ""))
     plan, usage = await llm.complete_structured(system=_SYSTEM, prompt=prompt, output_model=GatherPlan)
     counts: dict[str, int] = {}
     for read in [r for r in plan.reads if r.capability_id in READS][:MAX_READS]:

@@ -1,7 +1,8 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { copyTurnToClipboard, downloadTurnDocx, printTurnBrief } from "../lib/turnExport";
-import type { AgentTurn } from "../types";
+import { copyTurnToClipboard, downloadTurnFile, tableColumns } from "../lib/turnExport";
+import type { TurnFileFormat } from "../lib/turnExport";
+import type { AgentTurn, EarlierRead } from "../types";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
@@ -11,7 +12,7 @@ const KPI_LIMIT = 4;
 const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
 const isRowList = (v: unknown): v is Row[] => Array.isArray(v) && v.every(isRow);
 const isScalar = (v: unknown) => v === null || ["string", "number", "boolean"].includes(typeof v);
-const cell = (v: unknown) => (!isScalar(v) ? "…" : v === null ? "—" : String(v));
+const cell = (v: unknown) => (!isScalar(v) ? "…" : v === null ? "—" : String(v).replace(/T00:00:00(\+00:00|Z)$/, "")); // a day, not midnight
 const prettyKey = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 function rowsToCsv(columns: string[], rows: Row[]): string {
@@ -103,6 +104,57 @@ function SummaryStrip({ found }: { found: Row }) {
   );
 }
 
+const VOTE_TILES: [string, string][] = [
+  ["total_items", "Total Items"], ["meetings_count", "Meetings"], ["against_management_count", "Against management"], ["override_count", "Overrides"],
+];
+
+/** The tiles of a `query_votes` answer: fixed labels and order (spec ask-voting-answers item 8). */
+function VoteTiles({ found }: { found: Row }) {
+  const summary = isRow(found.summary) ? found.summary : {};
+  return (
+    <div className="ask-kpis" aria-label="Summary metrics">
+      {VOTE_TILES.map(([key, label]) => (
+        <div key={key} className="ask-kpi">
+          <span>{label}</span>
+          <strong className="mono">{cell(summary[key] ?? 0)}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** `Scope: <companies> · <from> to <to>[ · <category>][ · votes of <whom>]`: what a `query_votes` answer covered. */
+function VoteScope({ found }: { found: Row }) {
+  const scope = isRow(found.scope) ? found.scope : {};
+  const companies = (Array.isArray(scope.companies) ? scope.companies : []).filter(isRow).map((c) => {
+    const issuers = Array.isArray(c.matched_issuers) ? c.matched_issuers.map(String) : [];
+    return issuers.length > 0 ? issuers.join(", ") : `${String(c.query)} (no match)`;
+  });
+  const dates = `${typeof scope.date_from === "string" ? scope.date_from : "all dates"} to ${typeof scope.date_to === "string" ? scope.date_to : "today"}`;
+  const category = typeof scope.category === "string" && scope.category ? ` · ${scope.category}` : "";
+  const by = Array.isArray(found.voted_by) && found.voted_by.length > 0 ? ` · votes of ${found.voted_by.join(" and ")}` : "";
+  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"} · ${dates}${category}${by}`}</p>;
+}
+
+function Warnings({ found }: { found: Row }) {
+  const warnings = isRow(found.provenance) && Array.isArray(found.provenance.warnings) ? found.provenance.warnings : [];
+  return <>{warnings.map((w, i) => <p key={i} className="ask-warning muted">{String(w)}</p>)}</>;
+}
+
+function Narrative({ turn: t }: { turn: AgentTurn }) {
+  const text = typeof t.narrative === "string" && t.narrative.trim() ? t.narrative : null;
+  if (!text) return null;
+  const unverified = t.narrative_unverified ?? [];
+  return (
+    <>
+      <div className="ask-verify-row">
+        {unverified.length === 0 ? <span className="ask-pill-ok">Numbers verified</span> : <span className="ask-pill-warn">{`Check figures: ${unverified.join(", ")}`}</span>}
+      </div>
+      <RichText text={text} />
+    </>
+  );
+}
+
 function ComplianceFootnote({ found }: { found: Row }) {
   const masked = typeof found.masked_l3_count === "number" ? found.masked_l3_count : null;
   const excluded = typeof found.excluded_dialogues_count === "number" ? found.excluded_dialogues_count : null;
@@ -119,7 +171,7 @@ function ComplianceFootnote({ found }: { found: Row }) {
 
 function RowTable({ rows, csvName }: { rows: Row[]; csvName: string }) {
   if (rows.length === 0) return <p className="muted">No rows.</p>;
-  const columns = Object.keys(rows[0]).slice(0, COLUMNS_SHOWN);
+  const columns = tableColumns(rows, COLUMNS_SHOWN);
   return (
     <>
       <div className="table-wrap">
@@ -142,14 +194,28 @@ function RowTable({ rows, csvName }: { rows: Row[]; csvName: string }) {
   );
 }
 
-/** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars. */
-function ReadResult({ result, csvName }: { result: unknown; csvName: string }) {
+/** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars.
+ * A model-written `narrative` comes first; a `query_votes` read shows its scope and four fixed tiles (spec ask-voting-answers). */
+function ReadResult({ result, csvName, turn, capability, quiet }: {
+  result: unknown; csvName: string; turn?: AgentTurn; capability?: string; quiet?: boolean;
+}) {
   const found = isRow(result) ? result : {};
+  const votes = (capability ?? turn?.capability) === "query_votes";
+  const head = (
+    <>
+      {votes && <VoteScope found={found} />}
+      {turn && !quiet && <Narrative turn={turn} />}
+    </>
+  );
+  const hasNarrative = typeof turn?.narrative === "string" && turn.narrative.trim() !== "";
+  const tiles = votes ? <VoteTiles found={found} /> : <SummaryStrip found={found} />;
   if (typeof found.answer_text === "string") {
     return (
       <>
-        <SummaryStrip found={found} />
-        <RichText text={found.answer_text} />
+        {head}
+        {tiles}
+        <Warnings found={found} />
+        {!hasNarrative && <RichText text={found.answer_text} />}
         <ComplianceFootnote found={found} />
       </>
     );
@@ -158,7 +224,9 @@ function ReadResult({ result, csvName }: { result: unknown; csvName: string }) {
   if (key === undefined) {
     return (
       <>
-        <SummaryStrip found={found} />
+        {head}
+        {tiles}
+        <Warnings found={found} />
         <dl className="ask-facts">
           {Object.entries(found).filter(([, v]) => isScalar(v)).map(([k, v]) => (
             <div key={k}><dt>{k}</dt><dd className="mono">{cell(v)}</dd></div>
@@ -171,8 +239,10 @@ function ReadResult({ result, csvName }: { result: unknown; csvName: string }) {
   const rows = found[key] as Row[];
   return (
     <>
-      <SummaryStrip found={found} />
-      <RowTable rows={rows} csvName={csvName} />
+      {head}
+      {tiles}
+      <Warnings found={found} />
+      {!(votes && rows.length === 0) && <RowTable rows={rows} csvName={csvName} />}
       <ComplianceFootnote found={found} />
     </>
   );
@@ -211,6 +281,16 @@ function CodeResult({ turn: t, exploration }: { turn: AgentTurn; exploration: Re
   );
 }
 
+/** One read under its capability name: an earlier read of a turn, or the data shown while the answer is still written. */
+export function ReadSection({ read: r }: { read: EarlierRead }) {
+  return (
+    <section className="ask-earlier-read" aria-label={r.capability}>
+      <h4 className="ask-read-caption">{r.capability}</h4>
+      <ReadResult result={r.result} csvName={`${r.capability}.csv`} capability={r.capability} />
+    </section>
+  );
+}
+
 function TurnBody({ turn: t }: { turn: AgentTurn }) {
   const exploration = t.exploration_id ? <a href={`#/agent/exploration/${encodeURIComponent(t.exploration_id)}`}>Open exploration</a> : null;
   if (t.status === "failed") {
@@ -221,16 +301,40 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
       </>
     );
   }
-  if (t.route === "read") return <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} />;
+  if (t.status === "running" && (t.route === "code" || t.route === "plan")) {
+    return <p className="ask-working" role="status">{t.route === "code" ? "Running analysis…" : "Drafting plan…"}</p>;
+  }
+  if (t.route === "read") {
+    const earlier = t.earlier_reads ?? [];
+    // With several reads the written answer comes first, then each read under its capability name.
+    return (
+      <>
+        {earlier.length > 0 && <Narrative turn={t} />}
+        {earlier.map((r, i) => (
+          <ReadSection key={`${r.capability}-${i}`} read={r} />
+        ))}
+        {earlier.length > 0 && <h4 className="ask-read-caption">{t.capability}</h4>}
+        <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} turn={t}
+          quiet={earlier.length > 0} />
+      </>
+    );
+  }
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;
   return null;
 }
 
+const FILE_BUTTONS: { fmt: TurnFileFormat; label: string }[] = [
+  { fmt: "docx", label: "Word (.docx)" },
+  { fmt: "pptx", label: "PowerPoint (.pptx)" },
+  { fmt: "xlsx", label: "Excel (.xlsx)" },
+  { fmt: "pdf", label: "PDF (.pdf)" },
+];
+
 function ShareBar({ turn }: { turn: AgentTurn }) {
   const [copied, setCopied] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<TurnFileFormat | null>(null);
   const [exportErr, setExportErr] = useState<string | null>(null);
 
   const hasContent = (typeof turn.narrative === "string" && turn.narrative.trim().length > 0)
@@ -245,15 +349,15 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function onDocx() {
+  async function onFile(fmt: TurnFileFormat) {
     setExportErr(null);
-    setExporting(true);
+    setExporting(fmt);
     try {
-      await downloadTurnDocx(turn);
+      await downloadTurnFile(turn, fmt);
     } catch (e) {
       setExportErr((e as Error).message);
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   }
 
@@ -280,12 +384,11 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
         <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => void onCopy()} title={blocked ? "Rewrite blocked disclosure wording before copying" : undefined}>
           {copied ? "Copied!" : "Copy brief"}
         </button>
-        <button type="button" className="ask-csv-btn" disabled={exporting || blocked} onClick={() => void onDocx()} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
-          {exporting ? "Exporting…" : "Word (.docx)"}
-        </button>
-        <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => printTurnBrief(turn)} title={blocked ? "Rewrite blocked disclosure wording before printing" : undefined}>
-          Print / PDF
-        </button>
+        {FILE_BUTTONS.map(({ fmt, label }) => (
+          <button key={fmt} type="button" className="ask-csv-btn" disabled={exporting !== null || blocked} onClick={() => void onFile(fmt)} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
+            {exporting === fmt ? "Exporting…" : label}
+          </button>
+        ))}
         <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">
           Deck ↗
         </a>

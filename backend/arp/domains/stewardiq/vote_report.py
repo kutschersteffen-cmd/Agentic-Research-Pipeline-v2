@@ -18,8 +18,8 @@ from arp.db.postgres_models import (
     VoteRecommendationEventModel,
     VoteRecommendationModel,
 )
-from arp.domains.stewardiq.vote_store import _escalating, _facts, _item_sort, _meeting, _row
-from arp.stewardship import voting
+from arp.domains.stewardiq.vote_store import _facts, _item_sort, _meeting, _row, item_text, meeting_context
+from arp.stewardship import voting_rules
 from arp.stewardship.style import load
 
 # position -> (parameter, the value fires when it is `above` or `below` the limit; the responsiveness check compares 100 - value)
@@ -72,7 +72,8 @@ def catalogue() -> dict:
 
 
 def _outcomes(trace: list[dict]) -> dict[str, str]:
-    return {t["issue_id"]: t["outcome"] for t in trace}
+    """Outcome per rule (per position for a trace without rules)."""
+    return {t.get("rule_id") or t["issue_id"]: t["outcome"] for t in trace}
 
 
 def company_name(s: Session, meeting: VoteMeetingModel) -> str | None:
@@ -80,32 +81,30 @@ def company_name(s: Session, meeting: VoteMeetingModel) -> str | None:
     return company.name if company else meeting.issuer_name
 
 
-def _meeting_inputs(s: Session, meeting_id: str) -> tuple[str | None, list[dict], bool]:
-    """(company name, facts, whether the company is escalating) of one meeting; looked up once per meeting."""
+def _meeting_inputs(s: Session, meeting_id: str) -> tuple[str | None, list[dict], voting_rules.MeetingContext]:
+    """(company name, facts, context) of one meeting; looked up once per meeting."""
     meeting = _meeting(s, meeting_id)
-    return company_name(s, meeting), _facts(s, meeting_id), _escalating(s, meeting.company_id)
+    return company_name(s, meeting), _facts(s, meeting_id), meeting_context(s, meeting)
 
 
-def preview(s: Session, active: list[dict], content: dict) -> dict:
+def preview(s: Session, active: dict, content: dict) -> dict:
     """Re-run the engine on the current facts of every recommendation that is not approved, under the active
-    positions and under `content`; the items whose direction differs are `changed`."""
-    new_positions = content["positions"]
+    guidelines and under `content` (both full version contents); the items whose direction differs are `changed`."""
     changed, unchanged = [], 0
     q = (select(VoteRecommendationModel.meeting_id, VoteItemModel).join(VoteItemModel, VoteItemModel.item_id == VoteRecommendationModel.item_id)
          .where(VoteRecommendationModel.status != "approved").order_by(VoteRecommendationModel.item_id))  # fmt: skip
-    inputs: dict[str, tuple[str | None, list[dict], bool]] = {}
+    inputs: dict[str, tuple[str | None, list[dict], voting_rules.MeetingContext]] = {}
     for meeting_id, item in s.execute(q).all():
         if meeting_id not in inputs:
             inputs[meeting_id] = _meeting_inputs(s, meeting_id)
-        company, facts, escalating = inputs[meeting_id]
-        kind, director = voting.classify(item.description, item.categories or [], item.proponent)
-        before = voting.evaluate(kind, director, facts, active, escalating)
-        after = voting.evaluate(kind, director, facts, new_positions, escalating)
+        company, facts, context = inputs[meeting_id]
+        before = voting_rules.evaluate_item(active, item_text(item), facts, context).evaluation
+        after = voting_rules.evaluate_item(content, item_text(item), facts, context).evaluation
         if before.direction == after.direction:
             unchanged += 1
             continue
         old, new = _outcomes(before.trace), _outcomes(after.trace)
-        ids = [t["issue_id"] for t in after.trace if old.get(t["issue_id"]) != new[t["issue_id"]]]
+        ids = [t["issue_id"] for t in after.trace if t["outcome"] != "decided" and old.get(t.get("rule_id") or t["issue_id"]) != new[t.get("rule_id") or t["issue_id"]]]
         changed.append({"item_id": item.item_id, "company_name": company, "item_number": item.item_number, "description": item.description,
                         "from": before.direction, "to": after.direction, "issue_ids": ids})  # fmt: skip
     return {"changed": changed, "unchanged": unchanged}
@@ -122,7 +121,7 @@ def providers(s: Session) -> list[str]:
 
 
 def _positions(rec: dict) -> list[str]:
-    return [t["issue_id"] for t in rec["trace"] if t["outcome"] == "fired"]
+    return voting_rules.deciding_issue_ids(rec["trace"], rec["policy_direction"])
 
 
 def export_csv(s: Session, meeting_id: str) -> str:

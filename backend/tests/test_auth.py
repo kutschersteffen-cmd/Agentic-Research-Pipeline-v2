@@ -10,7 +10,7 @@ from arp.api.auth import GRANTS, Principal, authorize, load_users, require_grant
 from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app as real_app
 from arp.config import Settings
-from arp.storage.run_store import RunStore
+from arp.db.runs import RunStore
 
 USERS = [
     {"token": "tv", "user_id": "u_v", "name": "V", "role": "viewer"},
@@ -337,4 +337,5 @@ def test_e2e_users_file_maps_the_test_tokens():
         "t_viewer1": ("viewer1", "viewer"),
         "t_monitor1": ("monitor1", "analyst"),  # design-studio-redesign slice 3: holds the holdings_reader grant
     }
-    assert users["t_monitor1"].roles == ["holdings_reader"]
+    # The demo presenter signs in as an approver and opens the portfolio screens; analyst1 stays without the grant (AC-56, AC-73).
+    assert {t for t, u in users.items() if u.roles == ["holdings_reader"]} == {"t_approver1", "t_approver2", "t_monitor1"}

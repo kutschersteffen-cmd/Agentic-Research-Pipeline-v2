@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from arp.api.routers import calibration as router
 from arp.config import get_settings
-from arp.storage.run_store import RunStore
+from arp.db.runs import RunStore
 from tests.job_helpers import jobs
 
 

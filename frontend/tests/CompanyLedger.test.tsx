@@ -6,7 +6,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 import { CompanyLedger } from "../src/features/data_hub/companies/CompanyLedger";
-import { ledgerTab, relationText, valueText, webUrl } from "../src/features/data_hub/companies/ledgerFormat";
+import { inBillions, ledgerTab, relationText, shownAmount, storedText, valueText, webUrl } from "../src/features/data_hub/companies/ledgerFormat";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
@@ -66,7 +66,7 @@ const CONTENT: Record<string, unknown> = {
   sources: {
     documents: [{ doc_id: "d1", doc_type: "10-K", title: "Linde 10-K", published_at: "2026-02-20" }],
     runs: [{ run_id: "run1", run_type: "extraction", status: "done", created_at: "2026-12-01T10:00:00Z" }],
-    provider_loads: [{ source_label: "STRATA SEC XBRL", as_of: "2026-12-05" }], argus_ledger: "LIN",
+    provider_loads: [{ source_label: "STRATA SEC XBRL", as_of: "2026-12-05" }],
   },
 };
 const EMPTY: Record<string, unknown> = {
@@ -74,7 +74,7 @@ const EMPTY: Record<string, unknown> = {
   trends: { years: [], series: {}, cagr_pct: null }, finances: { years: [], series: {} }, segments: { fy: null, axes: [] },
   relations: { out: [], in: [] }, transition: { rows: [] }, stewardship: { engagements: [], votes: [] },
   holdings: { holders: [], holders_available: false },
-  sources: { documents: [], runs: [], provider_loads: [], argus_ledger: null },
+  sources: { documents: [], runs: [], provider_loads: [] },
 };
 
 let content = CONTENT;
@@ -148,7 +148,7 @@ describe("company ledger", () => {
     expect(await screen.findByRole("heading", { name: "Linde plc", level: 1 })).toBeTruthy();
     expect(screen.getByText("LIN · Materials · Ireland · 10-K FY2025")).toBeTruthy();
     const head = screen.getByText("Revenue").closest("dl")!;
-    expect(head.textContent).toContain("34,000 USD m");
+    expect(head.textContent).toContain("34.0 USD bn");
     expect(head.textContent).toContain("15.5%");
     expect(head.textContent).toContain("0.4%");
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
@@ -175,7 +175,7 @@ describe("company ledger", () => {
   it("AC-109: clicking the revenue figure opens the fact trail naming STRATA SEC XBRL", async () => {
     renderAt("/companies/c-lin");
     await screen.findByRole("heading", { name: "Linde plc" });
-    fireEvent.click(screen.getByRole("button", { name: "34,000 USD m" }));
+    fireEvent.click(screen.getByRole("button", { name: "34.0 USD bn" }));
     const panel = await screen.findByRole("complementary");
     expect(await within(panel).findByText(/STRATA SEC XBRL/)).toBeTruthy();
     expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe(TRAIL.field_id);
@@ -198,7 +198,7 @@ describe("company ledger", () => {
       urlOf(i).includes("tab=trends") ? Promise.resolve(json({ detail: "trends down" }, 500)) : (ok as typeof fetch)(i)));
     renderAt("/companies/c-lin");
     await screen.findByRole("heading", { name: "Linde plc" });
-    fireEvent.click(screen.getByRole("button", { name: "34,000 USD m" }));
+    fireEvent.click(screen.getByRole("button", { name: "34.0 USD bn" }));
     expect((await screen.findByRole("alert")).textContent).toContain("trends down");
   });
 
@@ -208,7 +208,7 @@ describe("company ledger", () => {
     renderAt("/companies/c-lin?tab=trends");
     let loads = 0;
     const openTrail = async () => {
-      fireEvent.click((await screen.findAllByRole("button", { name: "34,000 USD m" }))[0]);
+      fireEvent.click((await screen.findAllByRole("button", { name: "34.0 USD bn" }))[0]);
       loads += 1;
       await waitFor(() => expect(calls.filter((c) => c.includes("/trail")).length).toBe(loads));
       fireEvent.click(await screen.findByRole("button", { name: "Linde 10-K, p. 4" }));
@@ -322,10 +322,18 @@ describe("company ledger", () => {
 
   it.each([
     ["finances", /Operating income/], ["segments", /Americas/], ["relations", /Supplies/], ["transition", /Green capex share/],
-    ["stewardship", /Climate/], ["holdings", /portfolio_msci_world/], ["sources", /Open the Argus ledger/],
+    ["stewardship", /Climate/], ["holdings", /portfolio_msci_world/], ["sources", /Provider data/],
   ])("tab %s shows its content", async (tab, text) => {
     renderAt(`/companies/c-lin?tab=${tab}`);
     expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+  });
+
+  it("the segments tab shows a published segment in the unit it was printed in, not as USD million", async () => {
+    content = { ...CONTENT, segments: { fy: 2025, axes: [{ axis: "segment", items: [
+      { name: "Grid", value: 6060000000, share_pct: 55, unit: "USD" }, { name: "Generation", value: 5000, share_pct: 45, unit: "EUR million" }] }] } };
+    renderAt("/companies/c-lin?tab=segments");
+    expect(await screen.findByText("6,060,000,000 USD")).toBeTruthy();
+    expect(screen.getByText("5.00 EUR bn")).toBeTruthy();
   });
 
   it("relations: outgoing and incoming rows, evidence and not-verified mark; transition: pending_review mark", async () => {
@@ -339,10 +347,7 @@ describe("company ledger", () => {
     expect(await screen.findByText("pending review")).toBeTruthy();
   });
 
-  it("sources link the Argus ledger by its key; stewardship and segments show placeholders for gaps", async () => {
-    renderAt("/companies/c-lin?tab=sources");
-    expect((await screen.findByRole("link", { name: "Open the Argus ledger" })).getAttribute("href")).toBe("#/argus/ledger/LIN");
-    cleanup();
+  it("segments show a placeholder for gaps", async () => {
     renderAt("/companies/c-lin?tab=segments");
     expect((await screen.findByText("EMEA")).closest("tr")!.textContent).toContain("—");
   });
@@ -370,7 +375,7 @@ describe("format helpers", () => {
   it("reads units, tabs, urls and relation kinds", () => {
     expect(valueText(null, null)).toBe("—");
     expect(valueText("text", "USD")).toBe("text");
-    expect(valueText(1234.567, "USD million")).toBe("1,234.57 USD m");
+    expect(valueText(1234.567, "USD million")).toBe("1.23 USD bn");
     expect(valueText(5, null)).toBe("5");
     expect(ledgerTab("trends")).toBe("trends");
     expect(ledgerTab("nope")).toBe("profile");
@@ -380,5 +385,43 @@ describe("format helpers", () => {
     expect(webUrl(null)).toBeNull();
     expect(relationText("supplier_of", "out")).toBe("Supplies");
     expect(relationText("new_kind", "in")).toBe("new kind");
+  });
+
+  it("shows an amount of a billion or more in billions and a smaller one in millions, always with its unit", () => {
+    expect(valueText(716924, "USD million")).toBe("716.9 USD bn");
+    expect(valueText(-5300, "USD million")).toBe("-5.30 USD bn");
+    expect(valueText(999.5, "USD million")).toBe("999.5 USD m");
+    expect(valueText(1000, "USD million")).toBe("1.00 USD bn");
+    expect(valueText(20.5, "EUR billion")).toBe("20.5 EUR bn");
+    expect(valueText(0.5, "€ billions")).toBe("500 EUR m");
+    expect(valueText(1596, "million €")).toBe("1.60 EUR bn");
+    expect(valueText(1596, "Million €")).toBe("1.60 EUR bn");
+    expect(valueText(264.5, "in €m")).toBe("264.5 EUR m");
+    expect(valueText(1200, "$m")).toBe("1.20 $ bn");
+    expect(valueText(1200, "€ in millions")).toBe("1.20 EUR bn");
+    expect(valueText(12280, "in millions")).toBe("12.3 bn");
+    expect(valueText(3, "months")).toBe("3 months");
+    expect(valueText(12.5, "%")).toBe("12.5 %");
+    expect(valueText(4200, "GWh")).toBe("4,200 GWh");
+  });
+
+  it("amounts side by side share one unit; a small one among them never reads 0.00", () => {
+    expect(inBillions([null, 512, 1200], "USD million")).toBe(true);
+    expect(inBillions([512, "n/a"], "USD million")).toBe(false);
+    expect(inBillions([5000], "GWh")).toBe(false);
+    expect(valueText(512, "USD million", true)).toBe("0.51 USD bn");
+    expect(valueText(3.4, "USD million", true)).toBe("0.0034 USD bn");
+    expect(valueText(13.4, "USD million", true)).toBe("0.013 USD bn");
+    expect(valueText(0, "USD million", true)).toBe("0.00 USD bn");
+  });
+
+  it("keeps the stored amount for the tooltip, and rereads an amount sent as text", () => {
+    expect(storedText(716924, "USD million")).toBe("716,924 USD million");
+    expect(storedText(12.5, "%")).toBeUndefined();
+    expect(storedText("yes", "USD million")).toBeUndefined();
+    expect(shownAmount("9576 EUR million")).toBe("9.58 EUR bn");
+    expect(shownAmount("120 EUR million")).toBe("120 EUR m");
+    expect(shownAmount("61 %")).toBe("61 %");
+    expect(shownAmount("not disclosed")).toBe("not disclosed");
   });
 });

@@ -6,7 +6,8 @@ import io
 from docx import Document
 
 from arp.agent.export_docx import render_turn_docx
-from arp.api.routers.agent import TurnExportRequest, export_turn_docx
+from arp.api.routers.agent import TurnExportRequest
+from arp.api.routers.agent_export import export_turn
 from arp.core.auth import Principal
 
 
@@ -17,7 +18,7 @@ def test_render_turn_docx_builds_complete_executive_brief():
         "skill": "voice-portfolio-stewardship",
         "capability": "query_votes",
         "reason": "Synthesized policy, votes, and engagements.",
-        "narrative": "## Bottom Line\nDWS cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
+        "narrative": "## Bottom Line\nAM cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
         "narrative_unverified": [],
         "result": {
             "audience": "external",
@@ -38,7 +39,7 @@ def test_render_turn_docx_builds_complete_executive_brief():
     assert "Numbers Verified" in full_text
     assert "External-Safe (audience=external)" in full_text
     assert "Bottom Line" in full_text
-    assert "DWS cast 18 AGAINST votes (MTG-2026)." in full_text
+    assert "AM cast 18 AGAINST votes (MTG-2026)." in full_text
     assert "14 informational dialogues excluded" in full_text
     assert "2 unvalidated L3+ claims withheld" in full_text
     assert len(doc.tables) == 2  # KPI strip + data table
@@ -52,8 +53,8 @@ def test_export_turn_docx_route_returns_docx_attachment():
         skill="voice-portfolio-stewardship",
         result={"answer_text": "Apple Inc. is at milestone M2."},
     )
-    resp = export_turn_docx(req, Principal(user_id="u1", name="Analyst", role="analyst"))
+    resp = export_turn("docx", req, Principal(user_id="u1", name="Analyst", role="analyst"))
     assert resp.media_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    assert "arp-executive-brief.docx" in resp.headers["Content-Disposition"]
+    assert "arp-answer.docx" in resp.headers["Content-Disposition"]
     doc = Document(io.BytesIO(resp.body))
     assert any("Apple Inc. is at milestone M2." in p.text for p in doc.paragraphs)

@@ -6,16 +6,15 @@ exact: an identifier the master holds resolves to its issuer, anything else is u
 from __future__ import annotations
 
 import hashlib
-import shutil
 from datetime import date
 
 from arp.core.errors import ClientInputError
 from arp.db.source_loads import LoadRecord, record_load
 from arp.holdings.file_source import Mapping, read_rows
 from arp.holdings.validate import RowError, isin_is_valid, iso_date
-from arp.schemas.common import CompanyRef, now_iso
+from arp.schemas.common import CompanyRef
 from arp.schemas.issuer import IdentifierMap, lei_is_valid, normalise_lei
-from arp.storage.identifier_map import IdentifierMapStore, normalise_identifier
+from arp.storage.identifier_map import IdentifierIndex, IdentifierMapStore, normalise_identifier
 from arp.storage.issuer_sectors import IssuerSectorStore
 from arp.universe import UniverseRejected, check_sector_codes
 
@@ -140,18 +139,15 @@ def _conflicts(rows: list[IdentifierMap]) -> list[RowError]:
 
 def load(store, idmap: IdentifierMapStore, data: bytes, filename: str) -> dict:
     """Replaces the identifier map with the file's rows, or changes nothing and raises ValueError listing the
-    problems. The previous master is kept next to it, named by load time."""
+    problems."""
     rows, errors, sectors = parse_with_sectors(data, filename)
     digest = hashlib.sha256(data).hexdigest()
     if errors or not rows:
         record_load(store, LoadRecord(kind="security_master", source_id="file", month=date.today().isoformat()[:7],
                                       status="failed", content_hash=digest, detail=f"{len(errors)} errors"))
         raise MasterRejected(errors or [RowError(None, None, "the file has no rows")])
-    if idmap.path is not None and idmap.path.exists():
-        shutil.copy2(idmap.path, idmap.path.with_name(f"{idmap.path.stem}.{now_iso().replace(':', '')}.jsonl"))
     idmap.replace(rows)
-    sector_path = idmap.path.with_name("issuer_sectors.json") if idmap.path is not None else None
-    IssuerSectorStore(sector_path, dsn=idmap.dsn).replace(sectors)
+    IssuerSectorStore(idmap.dsn).replace(sectors)
     issuers = len({m.issuer_key for m in rows})
     record_load(store, LoadRecord(kind="security_master", source_id="file", month=date.today().isoformat()[:7], status="ok",
                                   content_hash=digest, detail=f"{len(rows)} identifiers, {issuers} issuers"))
@@ -179,11 +175,15 @@ def unmatched(store, idmap: IdentifierMapStore) -> list[dict]:
     """Securities held in a latest snapshot that the current master does not map to exactly one issuer, per holder.
     Fixed by correcting the master, then reloading the holdings."""
     out = []
+    indexes: dict[str, IdentifierIndex] = {}  # one read of the master per snapshot date
     for h in store.list_holders():
         if not h.as_of:
             continue
+        if h.as_of not in indexes:
+            indexes[h.as_of] = idmap.index(h.as_of)
+        index = indexes[h.as_of]
         for row in store.load_snapshot(h.holder_id, h.as_of, kind=h.kind):
-            keys = idmap.resolve("ISIN", row.isin, on=h.as_of) if row.isin else []
+            keys = index.resolve("ISIN", row.isin) if row.isin else []
             if len(keys) != 1:
                 out.append({"holder_id": h.holder_id, "kind": h.kind, "as_of": h.as_of, "isin": row.isin,
                             "security_id": row.security_id, "reason": "ambiguous" if keys else "not in security master",

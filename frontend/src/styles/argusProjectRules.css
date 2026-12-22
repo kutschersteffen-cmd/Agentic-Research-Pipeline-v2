@@ -1,0 +1,106 @@
+/* Argus projects, slice 4 (spec argus-projects): the Rules page. Hairlines only, no framed cards; the rule list keeps the schema editor's markup. */
+
+.aprj-rules input[type="number"] {
+  width: 4.5rem;
+  padding-inline: 6px;
+}
+
+.aprj-rules input[type="checkbox"] {
+  margin: 0;
+}
+
+.aprj-rules td:not(:first-child) {
+  white-space: nowrap;
+}
+
+/* Long column heads wrap, so the table fits a desktop screen. */
+.ag-pd-main .aprj-rules thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* A long field name wraps instead of widening the table. */
+.ag-pd-main .aprj .aprj-rules th[scope="row"] {
+  min-width: 8rem;
+  white-space: normal;
+}
+
+.aprj-version {
+  margin-left: 12px;
+  color: var(--arp-ink3);
+  font-size: 12px;
+}
+
+.aprj .rules-list {
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--arp-line);
+}
+
+.aprj .rules-item:not(.proposed) {
+  border: 0;
+  border-bottom: 1px solid var(--arp-line);
+  border-radius: 0;
+  background: none;
+  padding-inline: 0;
+}
+
+.aprj .rules > h3 {
+  margin: 0 0 4px;
+  font: 500 10.5px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--arp-ink3);
+}
+
+.aprj .rules .status-text:empty {
+  display: none;
+}
+
+.aprj-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 14px;
+}
+
+.aprj-sample-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aprj-sample-box input[type="number"] {
+  width: 5.5rem;
+}
+
+/* A button that cannot be used yet reads as such (the Argus primary-button rule outranks `button:disabled`). */
+.ag-pd-main .aprj button.primary-button:disabled {
+  border-color: var(--panel-border);
+  background: var(--well);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.aprj-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.ag-pd-main .aprj-rules :is(th, td):not(:first-child) {
+  padding-inline: 8px;
+}
+
+/* Add-on schemas: each add-on is a hairline-separated block under the main schema's rules. */
+.aprj-addon {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--arp-line);
+}
+
+.aprj-addon .aprj-sub {
+  margin-top: 0;
+}

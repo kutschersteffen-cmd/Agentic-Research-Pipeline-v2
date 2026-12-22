@@ -36,6 +36,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from arp.db.postgres_models import Base
+from arp.schemas.common import JobStatus
+from arp.schemas.datapoints import ValueState
 
 
 class IdScheme(StrEnum):
@@ -61,13 +63,6 @@ class SourceKind(StrEnum):
     PROVIDER = "provider"
     XBRL = "xbrl"
     MANUAL = "manual"
-
-
-class ValueState(StrEnum):
-    FOUND = "found"
-    ZERO = "zero"
-    NOT_FOUND = "not_found"
-    NOT_APPLICABLE = "not_applicable"
 
 
 class Route(StrEnum):
@@ -123,13 +118,7 @@ class LoadStatus(StrEnum):
     FAILED = "failed"
 
 
-class RunStatus(StrEnum):
-    PENDING = "pending"
-    RUNNING = "running"
-    COMPLETED = "completed"
-    PARTIALLY_COMPLETED = "partially_completed"
-    FAILED = "failed"
-    CANCELLED = "cancelled"
+RunStatus = JobStatus  # old name, kept for tests and hidden tests that still import it; code uses JobStatus
 
 
 def _enum(cls: type[StrEnum], name: str) -> Enum:
@@ -416,7 +405,7 @@ class Run(Base):
 
     run_id: Mapped[str] = mapped_column(Text, primary_key=True)
     run_type: Mapped[str] = mapped_column(Text)
-    status: Mapped[RunStatus] = mapped_column(_enum(RunStatus, "run_status"))
+    status: Mapped[JobStatus] = mapped_column(_enum(JobStatus, "run_status"))
     params: Mapped[dict | None] = mapped_column(JSONB)
     company_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     completed_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
@@ -919,6 +908,7 @@ class DeskUpload(Base):
     saved_company_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     saved_doc_type: Mapped[str | None] = mapped_column(Text, nullable=True)
     saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    parser_version: Mapped[str | None] = mapped_column(Text, nullable=True)  # the label the upload was read with; null: before this column
     created_at: Mapped[datetime] = _ts()
 
 
@@ -957,6 +947,28 @@ class SemanticMetricOverlay(Base):
     domain: Mapped[str | None] = mapped_column(Text)
     description_override: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
+
+
+# B4-07: a foreign key that starts no index is a sequential scan for a lookup by it, for a delete of the parent
+# row and for the company merge (which updates every company key). One revision creates them: 0037_fk_indexes.
+Index("ix_company_relations_object_id", CompanyRelation.object_id)
+Index("ix_run_companies_company_id", RunCompany.company_id)
+Index("ix_run_results_company_id", RunResult.company_id)
+Index("ix_run_errors_company_id", RunError.company_id)
+Index("ix_run_errors_run_id", RunError.run_id)
+Index("ix_run_held_documents_company_id", RunHeldDocument.company_id)
+Index("ix_field_observations_run_id", FieldObservation.run_id)
+Index("ix_value_citations_doc_id", ValueCitation.doc_id)
+Index("ix_review_items_company_id", ReviewItem.company_id)
+Index("ix_review_items_observation_id", ReviewItem.observation_id)
+Index("ix_review_item_observations_observation_id", ReviewItemObservation.observation_id)
+Index("ix_review_decisions_review_item_id", ReviewDecision.review_item_id)
+Index("ix_review_decisions_run_id", ReviewDecision.run_id)
+Index("ix_review_cosigns_review_item_id", ReviewCosign.review_item_id)
+Index("ix_review_cosigns_run_id", ReviewCosign.run_id)
+Index("ix_company_facts_field_id", CompanyFact.field_id)
+Index("ix_company_facts_observation_id", CompanyFact.observation_id)
+Index("ix_company_facts_decision_id", CompanyFact.decision_id)
 
 
 import arp.db.agent_models  # noqa: E402,F401  (registers the explorations and agent board tables on Base)

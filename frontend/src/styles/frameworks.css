@@ -5,12 +5,7 @@
 .fw-version[data-state="to_ratify"] { color: var(--arp-amber); }
 .fw-version[data-state="retired"] { color: var(--arp-ink3); }
 
-.fw-builder { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; align-items: start; }
-.fw-steps ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.scr-page.fw-page .fw-steps button { justify-content: flex-start; width: 100%; gap: 8px; background: transparent; border-color: transparent; color: var(--arp-ink2); font-weight: 400; }
-.scr-page.fw-page .fw-steps button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
-.scr-page.fw-page .fw-steps button[aria-current="step"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
-.fw-n { color: var(--arp-ink3); font-variant-numeric: tabular-nums; }
+.fw-builder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 
 .fw-step { display: grid; gap: 20px; min-width: 0; max-width: 960px; }
 .fw-step p { margin: 0; }
@@ -46,6 +41,14 @@
 .fw-scroll table { width: 100%; }
 .fw-scroll input { min-width: 0; max-width: 100%; }
 .fw-scroll input[type="number"] { width: 90px; }
+/* A component's metric editor sits in a table cell: it takes the table's width and never widens the table. */
+.fw-metrics { display: grid; gap: 12px; width: 0; min-width: 100%; }
+.fw-metric-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fw-metric-row, .fw-metric-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fw-metric-row b { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.fw-metric-row select, .fw-metric-add select { max-width: 100%; min-width: 0; }
+.fw-metric-row select { width: 13rem; }
+.fw-metric-add select { width: 22rem; }
 .fw-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .fw-rule-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 
@@ -53,8 +56,4 @@
 .fw-decision p { margin: 0; }
 .fw-actions, .fw-nav { display: flex; flex-wrap: wrap; gap: 8px; }
 
-@media (max-width: 760px) {
-  .fw-builder { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .fw-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 .fw-pick-note { display: block; }

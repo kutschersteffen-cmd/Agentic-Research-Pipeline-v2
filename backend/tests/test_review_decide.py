@@ -12,6 +12,7 @@ from arp.api.review_endpoints import submit_review
 from arp.cli.identity import identity_app
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.db.trace_models import RunInput
 from arp.job_runtime.history import PriorValue, RunHistory
@@ -21,7 +22,6 @@ from arp.review.decide import sampled, second_review_reasons
 from arp.review.items import get_item, list_open_items
 from arp.schemas.common import RunManifest
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 from tests.conftest import PRINCIPAL
 from tests.postgres_helpers import pg_dsn, replace_results
 from tests.test_review_context import DOC, FIELD, KEY, START, TEXT, _schema
@@ -95,6 +95,19 @@ def test_correction_without_citation_is_422(env):
     body = {**CORRECT, "correction_citation": None}
     r = decide(ALICE, body)
     assert r.status_code == 422 and "citation" in r.text
+    assert rows(env[0]) == []
+
+
+def test_a_correction_with_a_period_end_that_is_not_an_iso_date_is_422(env):  # revision 0036 refuses it at publish
+    r = decide(ALICE, {**CORRECT, "corrected_value": {"value": 1100, "period_end": "31.12.2025"}})
+    assert r.status_code == 422 and "ISO date" in r.text
+    assert rows(env[0]) == []
+
+
+def test_a_correction_with_an_impossible_date_is_422(env):  # S1-12: 2025-02-30 matched the pattern and was approved
+    for bad in ("2025-02-30", "2025-13-01", "20250115"):
+        r = decide(ALICE, {**CORRECT, "corrected_value": {"value": 1100, "period_end": bad}})
+        assert r.status_code == 422 and "ISO date" in r.text, bad
     assert rows(env[0]) == []
 
 

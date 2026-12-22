@@ -21,7 +21,7 @@ function stub(viewer = false, named = false) {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
     if (url.pathname === "/api/runs") return json({ runs: [run] });
     if (url.pathname === "/api/runs/R/calls") return json(calls);
-    if (named && url.pathname === "/api/extraction/runs/R/results") return json({ total: 1, results: [{ company_id: "C", name: "Acme", fields: [], field_names: { F: "Scope 1 emissions" } }] });
+    if (named && url.pathname === "/api/extraction/runs/R/results/summary") return json({ companies: 0, fields: [], field_names: { F: "Scope 1 emissions" } }); // before the first row is stored
     if (url.pathname === "/api/runs/R/progress") return json({ companies: [{ company_id: "C", name: "Acme", percent: 100, stages: {} }] });
     const m = /^\/api\/model-calls\/(\d+)$/.exec(url.pathname);
     if (m) return json({ ...calls[Number(m[1]) - 1], system: null, prompt: viewer ? null : `PROMPT-${m[1]}`, answer: viewer ? null : { v: Number(m[1]) }, redacted: viewer });
@@ -40,6 +40,14 @@ function mount(ids: [string | null, string | null, string | null]) {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Inspector page (research-workbench AC-45)", () => {
+  it("without a run lists the extraction runs with their schema, each linking to its inspector", async () => {
+    stub();
+    mount([null, null, null]);
+    const table = within(await screen.findByRole("region", { name: "Runs" })).getByRole("table");
+    expect(within(table).getByRole("link", { name: "S" }).getAttribute("href")).toBe("#/argus/inspector/R");
+    expect(table.textContent).toContain("completed");
+  });
+
   it("has the h2s Inspector then Walkthrough, a stage row per company and one row per call in time order", async () => {
     stub();
     mount(["R", null, null]);

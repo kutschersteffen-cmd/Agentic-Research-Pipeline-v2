@@ -28,7 +28,7 @@ def env(tmp_path):
         identifier_map_path=tmp_path / "idmap.jsonl",
     )
     (settings.runs_dir / "_universes").mkdir(parents=True)
-    IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn).add(
+    IdentifierMapStore(settings.postgres_dsn).add(
         IdentifierMap(issuer_key="INTERNAL:1", scheme="CIK", value="0000320193")
     )
     app = FastAPI()
@@ -112,7 +112,7 @@ def test_empty_saved_universe_is_400(env):
 def test_availability_can_be_skipped(env, monkeypatch):
     client, _ = env
     monkeypatch.setattr(wb, "availability", lambda *a, **k: (_ for _ in ()).throw(AssertionError("scanned")))
-    from arp.storage.run_store import RunStore
+    from arp.db.runs import RunStore
 
     monkeypatch.setattr(RunStore, "read_jsonl", staticmethod(lambda p: (_ for _ in ()).throw(AssertionError(p))))
     r = client.post("/api/universe/workbench", json={"availability": False, "companies": [

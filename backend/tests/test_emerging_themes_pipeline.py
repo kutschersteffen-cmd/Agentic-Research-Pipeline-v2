@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.emerging_themes import pipeline as pipeline_module
 from arp.emerging_themes.company_role import CompanyRoleAssessment
 from arp.emerging_themes.ingestion.base import MentionSource
@@ -17,7 +18,6 @@ from arp.research.taxonomy_sources.corpus_synthesis import _SynthesizedActivityD
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import ActionType, CandidateStatus, CompanyRole, MentionSourceType, RawMention, TopicCluster
 from arp.schemas.taxonomy import TaxonomyStatus
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.storage.topic_store import TopicStateStore
 
@@ -75,7 +75,7 @@ async def test_execute_run_produces_one_candidate_from_five_corroborating_mentio
 
     settings = _settings(tmp_path)
     run_store = RunStore(pg, settings.runs_dir)
-    topic_store = TopicStateStore(settings.emerging_themes_state_dir / "topics")
+    topic_store = TopicStateStore(pg)
     companies = [CompanyRef(company_id="acme", name="Acme Battery Co")]
 
     tag_draft = _TagDraftList(
@@ -133,7 +133,7 @@ async def test_execute_run_produces_one_candidate_from_five_corroborating_mentio
 async def test_promote_candidate_creates_draft_taxonomy_and_folds_status(tmp_path, fake_llm, pg):
     settings = _settings(tmp_path)
     run_store = RunStore(pg, settings.runs_dir)
-    taxonomy_store = TaxonomyStore(settings.taxonomies_dir)
+    taxonomy_store = TaxonomyStore(pg)
     run_id = create_emerging_themes_run(run_store, [CompanyRef(company_id="acme", name="Acme Battery Co")], "manual")
 
     from arp.schemas.emerging_themes import EmergingThemeCandidate, MentionCitation
@@ -243,7 +243,7 @@ def test_reject_candidate_requires_a_reason(tmp_path, pg):
 async def test_promote_candidate_requires_a_reason(tmp_path, fake_llm, pg):
     settings = _settings(tmp_path)
     run_store = RunStore(pg, settings.runs_dir)
-    taxonomy_store = TaxonomyStore(settings.taxonomies_dir)
+    taxonomy_store = TaxonomyStore(pg)
     run_id = create_emerging_themes_run(run_store, [], "manual")
     llm = fake_llm({})
 
@@ -264,7 +264,7 @@ async def test_growing_theme_without_candidate_is_synthesized_with_birth(tmp_pat
 
     settings = _settings(tmp_path)
     run_store = RunStore(pg, settings.runs_dir)
-    topic_store = TopicStateStore(settings.emerging_themes_state_dir / "topics")
+    topic_store = TopicStateStore(pg)
     for week in ("2026-W01", "2026-W02"):
         topic_store.save_period(week, [
             TopicCluster(cluster_id=f"g{week[-2:]}", period=week, representative_label="g", mention_count=1),

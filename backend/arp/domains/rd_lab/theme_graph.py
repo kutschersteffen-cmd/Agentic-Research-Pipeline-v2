@@ -243,6 +243,15 @@ def read_graph(taxonomy: Taxonomy) -> Graph:
             entries=[GraphEntry.model_validate(e) for e in _rows(session, ThemeKnowledgeEntryModel, taxonomy, ThemeKnowledgeEntryModel.entry_id)])
 
 
+def read_graph_or_empty(taxonomy: Taxonomy) -> Graph:
+    """`read_graph`, but a version that never had a graph reads as an empty one."""
+    try:
+        return read_graph(taxonomy)
+    except NotFound:
+        return Graph(taxonomy_id=taxonomy.taxonomy_id, version=taxonomy.version, taxonomy_status=taxonomy.status.value,
+                     nodes=[], edges=[], entries=[])
+
+
 def _proposal_columns(taxonomy: Taxonomy) -> dict:
     """What the server adds to a proposal: the graph key, status `proposed` and the time."""
     return {"taxonomy_id": taxonomy.taxonomy_id, "taxonomy_version": taxonomy.version, "status": "proposed",

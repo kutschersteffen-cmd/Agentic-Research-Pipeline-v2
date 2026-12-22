@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
@@ -16,6 +16,7 @@ function makeChat(overrides: Partial<AskChatState> = {}): AskChatState {
     turns: [],
     asking: null,
     streamStatus: null,
+    streamReads: [],
     streamText: "",
     error: null,
     loadError: null,
@@ -116,13 +117,34 @@ describe("Agent SSE Streaming (frontend)", () => {
           chat={makeChat({
             asking: "What is our stance on Big Tech?",
             streamStatus: "Reading query stewardship brief…",
-            streamText: "## Bottom Line\nDWS cast 18 against votes.",
+            streamText: "## Bottom Line\nAM cast 18 against votes.",
           })}
         />
       </QueryClientProvider>,
     );
     expect(screen.getByRole("status").textContent).toBe("Reading query stewardship brief…");
-    expect(screen.getByText(/DWS cast 18 against votes/)).toBeTruthy();
+    expect(screen.getByText(/AM cast 18 against votes/)).toBeTruthy();
+  });
+
+  it("shows a read's data while the answer is still written", async () => {
+    const read = { capability: "query_votes", result: { summary: { total_items: 94 }, rows: [{ meeting_date: "2025-05-28T00:00:00+00:00", vote: "against" }] } };
+    const turn = { turn_id: "t-read", question: "Q", route: "read", status: "done" };
+    const body = `event: read\ndata: ${JSON.stringify(read)}\n\nevent: done\ndata: ${JSON.stringify(turn)}\n\n`;
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }));
+    const onRead = vi.fn();
+    await api.streamAgentTurn({ question: "Q", context: { workspace: "stewardiq" } }, { onRead });
+    expect(onRead).toHaveBeenCalledWith(read);
+
+    vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
+    vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AskTab chat={makeChat({ asking: "Q", streamStatus: "Writing the answer…", streamReads: [read] })} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Writing the answer…");
+    expect(screen.getByRole("region", { name: "query_votes" }).textContent).toContain("Total Items94");
+    expect(screen.getByRole("cell", { name: "2025-05-28" })).toBeTruthy(); // a day, not midnight
   });
 
   it("lets the user pick Thinking: Minimal (fastest) or Auto in AskTab", () => {
@@ -183,5 +205,32 @@ describe("Agent SSE Streaming (frontend)", () => {
       await captured!.ask("What is our stance?");
     });
     expect(postSpy).toHaveBeenCalledWith(expect.objectContaining({ thinking_level: "minimal" }));
+  });
+  it("reads the stored turn when a code turn's stream ends after the job was queued but before its answer", async () => {  // AC-17b
+    const queued = `event: status\ndata: ${JSON.stringify({ stage: "queued", label: "Running analysis…", turn_id: "t-job-1" })}\n\n`;
+    const stored = { turn_id: "t-job-1", thread_id: "t-job-1", route: "code", status: "running", question: "Q", result: null };
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(queued, { status: 200, headers: { "Content-Type": "text/event-stream" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(stored), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const result = await api.streamAgentTurn({ question: "Q", context: { workspace: "home" } });
+    expect(result).toMatchObject({ turn_id: "t-job-1", status: "running" });
+  });
+
+  it("polls a running code turn of an opened chat until its job has written the answer", async () => {  // AC-17
+    const turn = { turn_id: "t-job-2", thread_id: "th-2", route: "code", status: "running", question: "Q", result: null } as unknown as AgentTurn;
+    vi.spyOn(api, "getTurnThread").mockResolvedValue([turn]);
+    const get = vi.spyOn(api, "getAgentTurn").mockResolvedValue({ ...turn, status: "done", result: { answer_text: "42" } } as AgentTurn);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let captured: AskChatState | null = null;
+    function Harness() {
+      captured = useAskChat(true, "#/home", "Home", vi.fn());
+      return <p>{captured.turns.map((t) => t.status).join(",")}</p>;
+    }
+    render(<QueryClientProvider client={qc}><Harness /></QueryClientProvider>);
+    await act(async () => {
+      await captured!.openThread("th-2");
+    });
+    await waitFor(() => expect(captured!.turns[0].status).toBe("done"));
+    expect(get).toHaveBeenCalledWith("t-job-2");
   });
 });

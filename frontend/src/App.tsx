@@ -6,9 +6,8 @@ import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
 import { ProcessBar } from "./pages/ProcessHub";
 import { WorkbenchOverview } from "./pages/WorkbenchOverview";
-import { WorkspacePage } from "./pages/WorkspacePage";
 import { singleFlight } from "./lib/argusFlow";
-import { WORKSPACES, workspaceOfProcess, type WorkspaceId } from "./lib/processes";
+import { workspaceOfProcess } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
 import { SUB_TABS as RISK_TABS } from "./lib/subTabs";
 import { CommandPalette } from "./components/CommandPalette";
@@ -18,13 +17,13 @@ import { dropRadar } from "./lib/useRadar";
 import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
-import { RunsList } from "./components/workbench/RunsList";
-import { FlowStepList } from "./components/workbench/FlowStepList";
+import { DesignStudioList } from "./components/workbench/DesignStudioList";
 import { StewardIQList } from "./components/workbench/StewardIQList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { ArgusMeridianShell } from "./components/argus_workbench/ArgusMeridianShell";
 import { PaneGrip } from "./components/workbench/PaneGrip";
+import { WorkbenchShell } from "./components/workbench/WorkbenchShell";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
@@ -43,12 +42,13 @@ import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusLedger, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
   ProxyBeacon,
   WhatIf,
+  StandardReports,
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
@@ -69,7 +69,6 @@ import {
   MatchRun,
   ThemeLab,
   ThemeNew,
-  ThemeLabResearch,
 } from "./features/rd_lab";
 import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
@@ -99,6 +98,7 @@ const TABS = [
   { id: "transition", label: "Plan assessment" },
   { id: "inbox", label: "Inbox" },
   { id: "agent", label: "Agent" },
+  { id: "reports", label: "Standard reports" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagements", label: "Engagements" },
   { id: "valueChain", label: "Value Chain Explorer" },
@@ -114,11 +114,9 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
-
 // The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and Portfolio analytics tabs.
 const PALETTE_ITEMS: PaletteItem[] = [
-  ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
+  ...TABS.map((t) => ({ label: t.label, href: t.id === "taxonomy" ? "#/taxonomy/library" : `#/${t.id}` })), // `#/taxonomy` itself is New theme
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
@@ -239,9 +237,12 @@ function App() {
   const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
   const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
-  const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
+  const list = listOf(areaOf(`#${location.pathname}`));
   const [picked, setPicked] = useState(false);
-  useEffect(() => setPicked(false), [location.pathname]);
+  // On a phone the rail's "Workspace pane" button brings the left pane back over the page.
+  const phone = useNarrow("(max-width: 759px)");
+  const [phoneList, setPhoneList] = useState(false);
+  useEffect(() => { setPicked(false); setPhoneList(false); }, [location.pathname]);
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
   const { closeForRoute } = panel;
   useLayoutEffect(() => closeForRoute(), [location.pathname, closeForRoute]);
@@ -318,11 +319,26 @@ function App() {
     setListW(clamped);
     try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
   };
-  const proposalDWorkbench = active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && route.params[0] !== "research";
-  const argusMeridianWorkbench = active === "argus";
+  // Argus and Theme Lab's own page keep their left pane's state: they render it into the shell's left column (`LeftPane`).
+  const pageOwnsLeftPane = active === "argus" || active === "backgroundAgents" || (active === "rdLab" && !["new", "match"].includes(route.params[0]));
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
-  const listShown = !!list && !leftHidden && !autoHideLeft && !proposalDWorkbench && !argusMeridianWorkbench;
+  const listShown = !!list && (phone || (!leftHidden && !autoHideLeft)); // a phone always has the pane to show: the hide switch is for wide screens
   const statusDots = useMemo(() => computeStatusDots(recentRuns, inboxCount), [recentRuns, inboxCount]);
+
+  // The workspace's own list pane, for every screen that is not a page of Argus or Theme Lab with its own left pane state.
+  const leftPaneNode = !list ? null : (
+    <>
+      {!list.workspace && (list.root === "#/companies"
+        ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
+        : list.name
+          ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
+          : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
+      {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace === "transitionIntel" && <DesignStudioList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "transitionIntel" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+    </>
+  );
 
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
@@ -333,7 +349,7 @@ function App() {
     <ScreenTitleContext.Provider value={setScreenTitle}>
     <div
       className={`app-shell app-shell-linear${compactNow ? " app-shell-compact" : ""}${listShown ? " app-shell-list" : ""}${panel.shown && panel.docked ? " app-shell-ctx" : ""}${autoHideLeft ? " app-shell-tl-ctx" : ""}`}
-      data-phone={showList && !proposalDWorkbench && !argusMeridianWorkbench ? "list" : "page"}
+      data-phone={showList || phoneList ? "list" : "page"}
       style={{ "--ctx-w": `${panel.width}px`, "--nav-w": compactNow ? "56px" : `${navW}px`, "--list-w": `${listW}px` } as CSSProperties}
     >
       {/* Routing lives in the hash, so the skip link focuses <main> instead of
@@ -359,28 +375,13 @@ function App() {
           askShown={panel.shown && panel.chosen === "ask"}
           panelShown={panel.shown}
           onPanel={() => (panel.shown ? panel.hide() : panel.show())}
-          leftShown={listShown || (argusMeridianWorkbench && !leftHidden)}
-          onToggleLeft={list ? toggleLeft : undefined}
+          leftShown={phone ? showList || phoneList : listShown}
+          onToggleLeft={list ? (phone ? () => setPhoneList((v) => !v) : toggleLeft) : undefined}
           compact={compactNow}
           onToggleCompact={toggleCompact}
         />
         {!compactNow && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} onReset={() => updateNavW(196)} />}
       </div>
-      {listShown && (
-        <div className="wb-list-wrap">
-          {!list.workspace && (list.root === "#/companies"
-            ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
-            : list.name
-              ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
-              : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
-          {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
-          {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
-          <PaneGrip label="Resize workspace pane" value={listW} min={168} max={360} onChange={updateListW} onReset={() => updateListW(228)} />
-        </div>
-      )}
       {paletteOpen && (
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
@@ -389,48 +390,51 @@ function App() {
           keys={[...(active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), ASK_KEY]}
         />
       )}
-      <main className="app-main" id="main" tabIndex={-1}>
-        {list && !argusMeridianWorkbench && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
+      <WorkbenchShell
+        leftPane={listShown ? (pageOwnsLeftPane ? "page" : leftPaneNode) : null}
+        listW={listW}
+        onListW={updateListW}
+        onPick={() => setPicked(true)}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={areaOf(`#${location.pathname}`) !== "argus"} />}
+      >
+        {list && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
         {active === "inbox" && <Inbox search={location.search} />}
-        {active === "argus" && (
+        {(active === "argus" || active === "backgroundAgents") && (
           <ArgusMeridianShell
             hash={`#${location.pathname}`}
             search={location.search}
-            inboxCount={inboxCount}
-            leftHidden={leftHidden}
-            contextPanelShown={panel.shown}
-            onSearch={() => setPaletteOpen(true)}
+            inboxCount={inbox.failed ? 0 : inbox.openValues}
             onPick={() => setPicked(true)}
           >
+            {active === "backgroundAgents" ? <BackgroundAgents /> : <>
             {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
             {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
             {route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
-            {route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
-            {route.params[0] === "settings" && <ArgusSettings />}
+            {route.params[0] === "settings" && <ArgusSettings flowId={new URLSearchParams(location.search).get("flow")} />}
+            {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "runs" && <RunHistory search={location.search} />}
             {route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}
             {route.params[0] === "run-review" && route.params[1] && <ArgusRunSuggestions key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "review" && <ArgusReview key={route.params[1] ?? "all"} runId={route.params[1] ?? null} itemKey={route.params[2] ?? null} />}
-            {!ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} /> : <ArgusView search={location.search} />)}
+            {!ARGUS_SCREENS.has(route.params[0]) && (route.params[0] ? <ArgusFlow key={route.params[0]} flowId={route.params[0]} param={route.params[1]} itemKey={route.params[2]} view={route.params[3]} run={route.params[4]} /> : <ArgusView search={location.search} />)}
+            </>}
           </ArgusMeridianShell>
         )}
-        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && route.params[0] !== "research" && <ThemeLab canAsk={canAsk} />}
+        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab canAsk={canAsk} />}
         {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
-        {active === "rdLab" && route.params[0] === "research" && <ThemeLabResearch />}
         {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && !route.params[2] && <MatchRun key={route.params[1]} runId={route.params[1]} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "review" && <MatchReview key={route.params[1]} runId={route.params[1]} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "results" && <ThemeBuilder key={route.params[1]} initialRunId={route.params[1]} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={null} onPendingTaxonomyTaken={() => undefined} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && <StewardCockpit />}
-        {isWorkspace(active) && active !== "argus" && active !== "stewardiq" && active !== "rdLab" && active !== "transitionIntel" && active !== "dataHub" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
         {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
@@ -441,11 +445,10 @@ function App() {
         {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
         {active === "taxonomy" && route.params[0] === "graph" && Number.isInteger(Number(route.params[2])) && <ThemeGraph key={`${route.params[1]}/${route.params[2]}`} taxonomyId={route.params[1]} version={Number(route.params[2])} nodeId={route.params[3]} />}
         {active === "taxonomy" && route.params[0] === "theme" && route.params[1] && <TaxonomyStepper key={route.params[1]} taxonomyId={route.params[1]} step={route.params[2]} onUseInTheme={sendToTheme} />}
-        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary catalog={route.params[0] === "catalog"} creating={route.params[0] === "new"} tab={route.params[0]} />}
+        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary catalog={route.params[0] === "catalog"} tab={route.params[0]} />}
         {active === "emergingThemes" && <EmergingThemesDetector onNavigate={(tab) => (tab === "theme" ? navigate("rdLab", "match") : go(tab))} radarId={route.params[0] ?? null} />}
         {active === "designStrategy" && <DesignStrategy />}
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}
-        {active === "backgroundAgents" && <BackgroundAgents />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && (route.params[0] ? <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} /> : <Portfolios group={new URLSearchParams(location.search).get("group")} />)}
@@ -455,8 +458,9 @@ function App() {
             onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
+        {active === "reports" && <StandardReports />}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
-        {active === "engagements" && <Engagements sub={route.params[0]} />}
+        {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "library" && <DataLibrary />}
@@ -466,8 +470,7 @@ function App() {
         {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>
-      </main>
-      {panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={areaOf(`#${location.pathname}`) !== "argus"} />}
+      </WorkbenchShell>
     </div>
     </ScreenTitleContext.Provider>
     </PanelHideContext.Provider>

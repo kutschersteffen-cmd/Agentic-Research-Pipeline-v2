@@ -9,7 +9,7 @@ from arp.portfolio.monitoring.evaluator import evaluate_threshold_rules
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory, AlertRule, BreachType
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 ALERTS = "/api/portfolio/monitoring/alerts"
 DB = "isin_DE0005140008"
@@ -18,8 +18,8 @@ NEW = "Single name > 0.5%: DEUTSCHE BANK AG = 60.00% of NAV gt 0.50%"
 
 
 @pytest.fixture
-def env(tmp_path):
-    store = PortfolioStore(tmp_path)
+def env(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     for cid, name in ((DB, "DEUTSCHE BANK AG"), ("isin__CURRENCYUSD", "US Dollar"), ("cash_eur", "Euro Cash")):
         store.save_company(CompanyRef(company_id=cid, name=name))
     for sid, cls, cid in (("DE0005140008", "equity", DB), ("_CURRENCYUSD", "other", "isin__CURRENCYUSD"), ("CASHEUR", "cash", "cash_eur")):
@@ -132,3 +132,17 @@ def test_status_change_unknown_company_and_field_threshold_unchanged(env):  # AC
 def test_status_change_unknown_alert_is_404(env):  # AC-19
     response = _transition(env, DB, "nope")
     assert (response.status_code, response.json()["detail"]) == (404, f"No alert 'nope' in scope '{DB}'")
+
+
+def test_alerts_with_no_company_do_not_read_the_company_directory(env):
+    """H12 B5-14: naming alerts used to load every company even when no alert names one."""
+    from arp.portfolio.monitoring.evaluator import named_alerts
+
+    class Directory:
+        def list_companies(self):
+            raise AssertionError("the company directory was read")
+
+    portfolio_wide = Alert(category=AlertCategory.THRESHOLD_BREACH, scope_id="portfolio__p1", rationale="r")
+
+    assert named_alerts(Directory(), [portfolio_wide]) == [portfolio_wide]
+    assert named_alerts(Directory(), []) == []

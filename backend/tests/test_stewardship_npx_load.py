@@ -146,6 +146,7 @@ def test_registry_match_isin_under_other_universe_id(run, pg):
 
 
 # --- spec vote-abstain-and-seed-fixes: against_management follows the vote-intake rule ------------------------------
+# The CSV's management_recommendation is the filed "voted FOR or AGAINST management's recommendation" (Form N-PX 1(l)).
 
 ABSTAIN = [("ABSTAIN", "AGAINST", "AGAINST"), ("ABSTAIN", "FOR", "AGAINST"), ("ABSTAIN", "NONE", "")]
 WITHHOLD = [("WITHHOLD", "AGAINST", "AGAINST"), ("WITHHOLD", "FOR", "AGAINST")]
@@ -171,8 +172,8 @@ def _flags(dsn):
 
 @pytest.mark.parametrize(("records", "flags"), [
     (ABSTAIN, [None, None, None]),
-    (WITHHOLD, [None, True]),
-    ([("AGAINST", "FOR", "AGAINST"), ("FOR", "AGAINST", "AGAINST"), ("FOR", "FOR", "FOR")], [True, True, False]),
+    (WITHHOLD, [True, False]),
+    ([("AGAINST", "FOR", "AGAINST"), ("FOR", "AGAINST", "AGAINST"), ("FOR", "FOR", "FOR")], [False, True, False]),
 ])  # fmt: skip
 def test_against_management_follows_intake_rule_vote_abstain_ac1_ac2_ac3(run, pg, tmp_path, records, flags):
     _csv(tmp_path / "npx", "a", records)
@@ -191,7 +192,7 @@ def test_rerun_refreshes_stored_flag_of_npx_rows_only_vote_abstain_ac4_ac5_ac6_a
         s.execute(update(VoteDecisionModel).values(against_management=True))
     res = run(tmp_path / "npx")
     assert (res.exit_code, res.output.strip()) == (0, "meetings 0, items 0, decisions 0 created")
-    assert _flags(pg) == [None, None, None, None, True]
+    assert _flags(pg) == [None, None, None, True, False]
     assert _counts(pg)[2] == 5
     with transaction(pg) as s:
         assert s.scalar(select(VoteDecisionModel.against_management).where(VoteDecisionModel.source == "api")) is True
@@ -202,5 +203,49 @@ def test_committed_csvs_against_management_vote_abstain_ac7_ac8(run, pg):
     assert run(COMMITTED).exit_code == 0
     with transaction(pg) as s:
         npx = select(func.count()).select_from(VoteDecisionModel).where(VoteDecisionModel.source == "npx_urth_demo")
-        assert s.scalar(npx.where(VoteDecisionModel.against_management.is_(True))) == 1894
+        assert s.scalar(npx.where(VoteDecisionModel.against_management.is_(True))) == 2011
         assert s.scalar(npx.where(VoteDecisionModel.vote == "abstain", VoteDecisionModel.against_management.is_not(None))) == 0
+
+
+def test_edited_csv_rewrites_decisions_whose_line_shifted(run, pg, tmp_path):  # audit B2-G11
+    src = (FIXTURE / "fixture.csv").read_text(encoding="utf-8").splitlines(keepends=True)
+    (tmp_path / "fixture.csv").write_text("".join(src), encoding="utf-8")
+    assert run(tmp_path).exit_code == 0
+    # drop line 3 (the Say-on-Pay AGAINST vote): every later line moves up by one
+    (tmp_path / "fixture.csv").write_text("".join(src[:2] + src[3:]), encoding="utf-8")
+    res = run(tmp_path)
+    assert res.exit_code == 0, res.output
+    with transaction(pg) as s:
+        by_ext = {d.external_id: (d.vote_label, d.shares_voted) for d in s.scalars(select(VoteDecisionModel))}
+    assert by_ext["fixture.csv:3"] == ("FOR", 600)  # was the AGAINST row; line 3 is now the first Bini Smaghi row
+
+
+# --- the filed column says how the vote stood to management's recommendation, not what management recommended ---------
+
+
+def _items(dsn):
+    return {i.description: i.management_recommendation for i in _all(dsn, VoteItemModel)}
+
+
+def test_filed_column_is_turned_into_managements_recommendation(run, pg, tmp_path):
+    _csv(tmp_path / "npx", "a", [("AGAINST", "FOR", ""), ("AGAINST", "AGAINST", ""), ("FOR", "FOR", ""), ("FOR", "AGAINST", ""),
+                                 ("WITHHOLD", "AGAINST", ""), ("ABSTAIN", "AGAINST", ""), ("ONE YEAR", "FOR", ""), ("FOR", "NONE", "")])  # fmt: skip
+    assert run(tmp_path / "npx").exit_code == 0
+    assert [_items(pg)[f"a item {i}"] for i in range(8)] == ["against", "for", "for", "against", "for", None, None, None]
+
+
+def test_split_vote_takes_the_recommendation_from_the_part_that_tells_it(run, pg, tmp_path):
+    _csv(tmp_path / "npx", "a", [("ABSTAIN", "AGAINST", ""), ("FOR", "FOR", "")])
+    path = tmp_path / "npx" / "a.csv"
+    path.write_text(path.read_text(encoding="utf-8").replace("a item 1", "a item 0"), encoding="utf-8")
+    assert run(tmp_path / "npx").exit_code == 0
+    assert _items(pg) == {"a item 0": "for"}
+
+
+def test_rerun_corrects_the_stored_recommendation_of_npx_items(run, pg, tmp_path):
+    _csv(tmp_path / "npx", "a", [("AGAINST", "FOR", "")])
+    run(tmp_path / "npx")
+    with transaction(pg) as s:
+        s.execute(update(VoteItemModel).values(management_recommendation="for"))
+    assert run(tmp_path / "npx").output.strip() == "meetings 0, items 0, decisions 0 created"
+    assert _items(pg) == {"a item 0": "against"}

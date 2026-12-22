@@ -49,3 +49,75 @@ tCO2eq,tCO2e,1,emissions,0
 t CO2eq,tCO2e,1,emissions,0
 tCO2-eq,tCO2e,1,emissions,0
 tonnes CO2eq,tCO2e,1,emissions,0
+MW,MW,1,power,0
+kW,MW,0.001,power,0
+GW,MW,1000,power,0
+PJ,MWh,277777.8,energy,0
+boe,boe,1,oil_equivalent,0
+bbl,boe,1,oil_equivalent,0
+barrel,boe,1,oil_equivalent,0
+kboe,boe,1000,oil_equivalent,0
+mboe,boe,1000,oil_equivalent,1
+mmboe,boe,1000000,oil_equivalent,0
+boe/d,boe/d,1,oil_rate,0
+bbl/d,boe/d,1,oil_rate,0
+b/d,boe/d,1,oil_rate,0
+barrels per day,boe/d,1,oil_rate,0
+boe per day,boe/d,1,oil_rate,0
+kb/d,boe/d,1000,oil_rate,0
+kbbl/d,boe/d,1000,oil_rate,0
+kboe/d,boe/d,1000,oil_rate,0
+mboe/d,boe/d,1000,oil_rate,1
+mmboe/d,boe/d,1000000,oil_rate,0
+m3,m3,1,volume,0
+litre,m3,0.001,volume,0
+ML,m3,1000,volume,0
+megalitre,m3,1000,volume,0
+US gallon,m3,0.003785412,volume,0
+m2,m2,1,area,0
+sq ft,m2,0.09290304,area,0
+ha,m2,10000,area,0
+km2,m2,1000000,area,0
+acre,m2,4046.856,area,0
+pkm,pkm,1,passenger_distance,0
+passenger mile,pkm,1.609344,passenger_distance,0
+tkm,tkm,1,freight_distance,0
+tonne nautical mile,tkm,1.852,freight_distance,0
+ton mile,tkm,1.459972,freight_distance,1
+km,km,1,distance,0
+mile,km,1.609344,distance,0
+tCO2,tCO2e,1,emissions,0
+t CO2,tCO2e,1,emissions,0
+tonnes CO2,tCO2e,1,emissions,0
+tonnes of CO2,tCO2e,1,emissions,0
+kg CO2,tCO2e,0.001,emissions,0
+kg CO2e,tCO2e,0.001,emissions,0
+g CO2,tCO2e,0.000001,emissions,0
+g CO2e,tCO2e,0.000001,emissions,0
+kt CO2,tCO2e,1000,emissions,0
+kt CO2e,tCO2e,1000,emissions,0
+ktCO2,tCO2e,1000,emissions,0
+Mt CO2,tCO2e,1000000,emissions,0
+Mt CO2e,tCO2e,1000000,emissions,0
+MtCO2,tCO2e,1000000,emissions,0
+1,1,1,count,0
+vehicles,1,1,count,0
+cars,1,1,count,0
+trucks,1,1,count,0
+units,1,1,count,0
+aircraft,1,1,count,0
+ships,1,1,count,0
+sites,1,1,count,0
+facilities,1,1,count,0
+people,1,1,count,0
+employees,1,1,count,0
+suppliers,1,1,count,0
+trials,1,1,count,0
+recalls,1,1,count,0
+litres,m3,0.001,volume,0
+liter,m3,0.001,volume,0
+liters,m3,0.001,volume,0
+hectare,m2,10000,area,0
+hectares,m2,10000,area,0
+gCO2,tCO2e,0.000001,emissions,0
+gCO2e,tCO2e,0.000001,emissions,0

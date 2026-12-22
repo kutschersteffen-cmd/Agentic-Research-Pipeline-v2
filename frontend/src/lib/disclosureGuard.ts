@@ -55,9 +55,9 @@ const RULES: readonly Rule[] = [
     ruleId: "group_independence_conflict",
     category: "Group Independence / Conflict of Interest",
     severity: "BLOCK",
-    pattern: /\b(voted\s+in\s+line\s+with\s+(?:Deutsche\s+Bank|our\s+parent)|aligned\s+(?:our\s+vote|voting)\s+with\s+(?:Deutsche\s+Bank|our\s+parent)|supported\s+our\s+parent\s+(?:bank|company|group)|voted\s+on\s+DWS\s+shares)\b/gi,
-    reason: "Conflicts with DWS voting independence and conflict-of-interest walls.",
-    suggestion: "State that DWS exercises voting rights independently under its Corporate Governance & Proxy Voting Policy.",
+    pattern: /\b(voted\s+in\s+line\s+with\s+our\s+parent|aligned\s+(?:our\s+vote|voting)\s+with\s+our\s+parent|supported\s+our\s+parent\s+(?:bank|company|group)|voted\s+on\s+(?:our\s+)?parent(?:'s)?\s+shares)\b/gi,
+    reason: "Conflicts with voting independence and conflict-of-interest walls.",
+    suggestion: "State that the firm exercises voting rights independently under its Corporate Governance & Proxy Voting Policy.",
   },
   {
     ruleId: "guarantee_or_absolute",
@@ -123,10 +123,7 @@ export function scanDisclosureText(text: string): DisclosureScanResult {
   };
 }
 
-function collectTurnStrings(turn: AgentTurn): string[] {
-  const texts: string[] = [];
-  if (typeof turn.narrative === "string" && turn.narrative.trim()) texts.push(turn.narrative);
-  const res = turn.result;
+function collectResultStrings(res: unknown, texts: string[]): void {
   if (typeof res === "string" && res.trim()) {
     texts.push(res);
   } else if (Array.isArray(res)) {
@@ -141,17 +138,17 @@ function collectTurnStrings(turn: AgentTurn): string[] {
     const obj = res as Record<string, unknown>;
     if (typeof obj.answer_text === "string" && obj.answer_text.trim()) texts.push(obj.answer_text);
     for (const val of Object.values(obj)) {
-      if (Array.isArray(val)) {
-        for (const row of val.slice(0, 100)) {
-          if (row && typeof row === "object" && !Array.isArray(row)) {
-            for (const v of Object.values(row as Record<string, unknown>)) {
-              if (typeof v === "string" && v.trim()) texts.push(v);
-            }
-          }
-        }
-      }
+      if (Array.isArray(val)) collectResultStrings(val, texts);
     }
   }
+}
+
+/** Every text the person can read or export: the narrative, the result and the results of the earlier reads. */
+function collectTurnStrings(turn: AgentTurn): string[] {
+  const texts: string[] = [];
+  if (typeof turn.narrative === "string" && turn.narrative.trim()) texts.push(turn.narrative);
+  collectResultStrings(turn.result, texts);
+  for (const read of turn.earlier_reads ?? []) collectResultStrings(read.result, texts);
   return texts;
 }
 

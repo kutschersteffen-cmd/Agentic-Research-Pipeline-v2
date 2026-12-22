@@ -32,7 +32,7 @@ test("p2_ac10_design_md", () => {
 
 // Final review: titles under 20px keep the 600 weight they had through `.card h2`.
 test("p2_small_card_titles_keep_600", () => {
-  for (const sel of [".decision-kpis h2", ".argus-schema-pick h2, .argus-schema-fields h2, .argus-run-list h2", ".cockpit-card-head h2"]) {
+  for (const sel of [".decision-kpis h2", ".argus-schema-pick h2, .argus-schema-fields h2, .argus-run-list h2"]) {
     const i = css.indexOf(`${sel} {`);
     assert.ok(i >= 0, sel);
     assert.match(css.slice(i, css.indexOf("}", i)), /font-weight: 600/, sel);
@@ -51,7 +51,7 @@ test("p2_ac17_design_md", () => {
   const design = readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8");
   for (const e of ["**Tile strip:**", "**Filter chips:**", "**Phone tables:**"]) assert.ok(design.includes(e), e); // DESIGN.md entries are "**Name:**"
   const phone = design.slice(design.indexOf("**Phone tables:**"));
-  assert.match(phone.slice(0, phone.indexOf("\n")), /card/);
+  assert.match(phone.slice(0, phone.indexOf("\n")), /hairline/); // flat-panes: stacked rows are hairline rows, not cards
 });
 test("p2_ac18_no_new_important", async (t) => {
   const { execSync } = await import("node:child_process");

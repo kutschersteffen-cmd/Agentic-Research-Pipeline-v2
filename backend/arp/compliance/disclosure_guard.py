@@ -154,14 +154,14 @@ _RULES: tuple[_Rule, ...] = (
         severity="BLOCK",
         pattern=_rx(
             r"\b("
-            r"voted\s+in\s+line\s+with\s+(?:Deutsche\s+Bank|our\s+parent)|"
-            r"aligned\s+(?:our\s+vote|voting)\s+with\s+(?:Deutsche\s+Bank|our\s+parent)|"
+            r"voted\s+in\s+line\s+with\s+our\s+parent|"
+            r"aligned\s+(?:our\s+vote|voting)\s+with\s+our\s+parent|"
             r"supported\s+our\s+parent\s+(?:bank|company|group)|"
-            r"voted\s+on\s+DWS\s+shares"
+            r"voted\s+on\s+(?:our\s+)?parent(?:'s)?\s+shares"
             r")\b"
         ),
-        reason="Conflicts with DWS voting independence and conflict-of-interest walls.",
-        suggestion="State that DWS exercises voting rights independently under its Corporate Governance & Proxy Voting Policy and conflict-of-interest controls.",
+        reason="Conflicts with voting independence and conflict-of-interest walls.",
+        suggestion="State that the firm exercises voting rights independently under its Corporate Governance & Proxy Voting Policy and conflict-of-interest controls.",
     ),
     # --- WARN rules ---
     _Rule(
@@ -313,4 +313,6 @@ def extract_turn_texts(payload: dict[str, Any]) -> list[str]:
     if isinstance(narrative, str) and narrative.strip():
         texts.append(narrative)
     _collect_result_strings(payload.get("result"), texts)
+    for read in payload.get("earlier_reads") or []:
+        _collect_result_strings(read.get("result"), texts)
     return texts

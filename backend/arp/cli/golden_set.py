@@ -609,15 +609,17 @@ def _theme_golden_set(set_name: str):
     return golden, set_dir
 
 
-def _theme_taxonomy(golden, set_dir: Path, taxonomy_id: str | None, taxonomy_version: int | None, taxonomies_dir: Path):
+def _theme_taxonomy(golden, set_dir: Path, taxonomy_id: str | None, taxonomy_version: int | None, taxonomies_dir: Path | None):
     """The set's own taxonomy (tax_<set_id>, latest) when no id is given, else `taxonomy_id` from the store; or exit 1."""
-    from arp.storage.taxonomy_store import TaxonomyStore
+    from arp.storage.taxonomy_store import TaxonomyStore, read_taxonomy_files
 
     if taxonomy_id is None:
         taxonomy_id = f"tax_{golden.set_id}"
-        taxonomy = TaxonomyStore(set_dir / "taxonomies").get(taxonomy_id)
+        taxonomy = read_taxonomy_files(set_dir / "taxonomies", taxonomy_id)
+    elif taxonomies_dir is not None:  # a folder of version files, read only
+        taxonomy = read_taxonomy_files(taxonomies_dir, taxonomy_id, taxonomy_version)
     else:
-        taxonomy = TaxonomyStore(taxonomies_dir).get(taxonomy_id, taxonomy_version)
+        taxonomy = TaxonomyStore(get_settings().postgres_dsn).get(taxonomy_id, taxonomy_version)
     if taxonomy is None:
         typer.echo(f"Taxonomy not found: {taxonomy_id}", err=True)
         raise typer.Exit(1)
@@ -653,7 +655,7 @@ def _theme_set(set_name: str, taxonomy_id: str | None, taxonomy_version: int | N
     if golden.kind == "risk":
         typer.echo(f"Risk sets can't be scored yet: {golden.set_id}", err=True)
         raise typer.Exit(1)
-    taxonomy = _theme_taxonomy(golden, set_dir, taxonomy_id, taxonomy_version, taxonomies_dir or get_settings().taxonomies_dir)
+    taxonomy = _theme_taxonomy(golden, set_dir, taxonomy_id, taxonomy_version, taxonomies_dir)
     return golden, taxonomy
 
 
@@ -663,7 +665,7 @@ def golden_set_theme(
     documents_dir: Path = typer.Option(None, "--documents-dir", help="Holds <case_id>/<doc_type>/<file> per case (default: the app's document sources)."),
     taxonomy_id: str = typer.Option(None, "--taxonomy", help="Default: tax_<set_id>, latest, from <set dir>/taxonomies."),
     taxonomy_version: int = typer.Option(None, "--taxonomy-version", help="Defaults to the latest version."),
-    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="Taxonomy store directory for --taxonomy (default: configured)."),
+    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="A folder of taxonomy version files for --taxonomy, read only (default: the taxonomy library in Postgres)."),
     split: str = typer.Option("both", "--split", help="tune, holdout or both."),
     min_precision: float = typer.Option(None, "--min-precision", help="Exit 1 if holdout precision is below x."),
     min_recall_core: float = typer.Option(None, "--min-recall-core", help="Exit 1 if holdout core recall is below x."),
@@ -692,7 +694,7 @@ def golden_set_theme(
         typer.echo("The gate needs the holdout split.", err=True)
         raise typer.Exit(1)
     settings = get_settings()
-    taxonomy = _theme_taxonomy(golden, set_dir, taxonomy_id, taxonomy_version, taxonomies_dir or settings.taxonomies_dir)
+    taxonomy = _theme_taxonomy(golden, set_dir, taxonomy_id, taxonomy_version, taxonomies_dir)
 
     splits = ["tune", "holdout"] if split == "both" else [split]
     registry = DocumentSourceRegistry([_CaseFiles(documents_dir)]) if documents_dir is not None else _registry()
@@ -755,7 +757,7 @@ def golden_set_funnel_tune(
     documents_dir: Path = typer.Option(None, "--documents-dir", help="Holds <case_id>/<doc_type>/<file> per case (default: the app's document sources)."),
     taxonomy_id: str = typer.Option(None, "--taxonomy", help="Default: tax_<set_id>, latest, from <set dir>/taxonomies."),
     taxonomy_version: int = typer.Option(None, "--taxonomy-version", help="Defaults to the latest version."),
-    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="Taxonomy store directory for --taxonomy (default: configured)."),
+    taxonomies_dir: Path = typer.Option(None, "--taxonomies-dir", help="A folder of taxonomy version files for --taxonomy, read only (default: the taxonomy library in Postgres)."),
     min_recall: float = typer.Option(0.95, "--min-recall", help="Share of assessed positives the funnel must keep."),
 ) -> None:
     """Fits the theme funnel's t_rerank and t_entail on the set's tune half, checks them on its holdout half and,

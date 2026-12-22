@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from arp.schemas.portfolio import DataPointObservation
-from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 pytestmark = pytest.mark.usefixtures("pg")
@@ -16,7 +15,7 @@ def _obs(company, field, source, value, at="2026-01-01") -> DataPointObservation
 
 
 def test_ac31_the_latest_real_value_per_pair_wins_limited_by_as_of_and_field_ids(pg, tmp_path):
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"))
+    store = PostgresPortfolioStore(pg)
     a, b, c, d, e = (
         _obs("C1", "f1", "internal_api", 1),
         _obs("C1", "f1", "simulated", 2),

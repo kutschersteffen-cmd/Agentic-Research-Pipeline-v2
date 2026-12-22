@@ -13,12 +13,12 @@ from arp.api import deps
 from arp.api.main import app
 from arp.cli import theme as cli_theme
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.research.pipeline import create_theme_run
 from arp.schemas.common import CompanyRef
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE as M8
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.run_store import RunStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from tests.taxonomy_schema_helpers import registered_schema
 
@@ -33,10 +33,12 @@ def _oldify_input(store, run_id, name) -> None:
     store.put_input(run_id, name, json.loads(text))
 
 
-def _oldify(path) -> None:
-    """Rewrites a stored theme/taxonomy JSON so its activity carries core_isic_codes instead of core_sectors."""
-    path.write_text(path.read_text().replace('"core_sectors": []', '"core_isic_codes": ["B07"]'))
-    assert "core_isic_codes" in path.read_text()
+def _oldify(store, taxonomy_id) -> None:
+    """Rewrites a stored taxonomy version so its activity carries core_isic_codes instead of core_sectors."""
+    key = store._version_key(taxonomy_id, 1)
+    text = json.dumps(store._versions_repo.get(key)).replace('"core_sectors": []', '"core_isic_codes": ["B07"]')
+    store._versions_repo.put(key, json.loads(text))
+    assert "core_isic_codes" in text
 
 
 def test_model_rejects():
@@ -46,9 +48,9 @@ def test_model_rejects():
 
 
 @pytest.fixture
-def api(tmp_path):
+def api(tmp_path, pg):
     """The real app (its ValueError handler decides the status), with the taxonomy store on tmp_path."""
-    store = TaxonomyStore(tmp_path / "taxonomies")
+    store = TaxonomyStore(pg)
     overrides = {
         deps.get_taxonomy_store: lambda: store,
         deps.settings_dep: lambda: Settings(anthropic_api_key="unused", cache_dir=tmp_path / "cache"),
@@ -73,7 +75,7 @@ def test_get_unmigrated_422(api, tmp_path):  # AC-17
     client, store = api
     theme = ThemeDefinition(name="T", description="", activities=[ActivityDefinition(name="n", in_scope_description="i", out_of_scope_description="o")])
     tid = store.create("t", theme, DerivationMethod.MANUAL).taxonomy_id
-    _oldify(tmp_path / "taxonomies" / tid / "v1.json")
+    _oldify(store, tid)
     res = client.get(f"/api/taxonomies/{tid}")
     assert res.status_code == 422 and M8 in res.text
     for path in ("/api/taxonomies", f"/api/taxonomies/{tid}/versions"):  # the list reads too
@@ -85,7 +87,7 @@ def test_post_versions_and_ratify_unmigrated_422_and_missing_404(api, tmp_path):
     client, store = api
     theme = ThemeDefinition(name="T", description="", activities=[ActivityDefinition(name="n", in_scope_description="i", out_of_scope_description="o")])
     tid = store.create("t", theme, DerivationMethod.MANUAL).taxonomy_id
-    _oldify(tmp_path / "taxonomies" / tid / "v1.json")
+    _oldify(store, tid)
     valid_theme = theme.model_dump(mode="json")
 
     res = client.post(f"/api/taxonomies/{tid}/versions", json={"theme": valid_theme})
@@ -127,10 +129,10 @@ def test_promote_unmigrated_taxonomy_422_and_bad_input_400(api, monkeypatch):
             app.dependency_overrides.pop(dep, None)
 
 
-def test_cli_taxonomy_new_version_rejects(tmp_path, monkeypatch):
+def test_cli_taxonomy_new_version_rejects(tmp_path, monkeypatch, pg):
     from arp.cli import taxonomy as cli_taxonomy
 
-    store = TaxonomyStore(tmp_path / "taxonomies")
+    store = TaxonomyStore(pg)
     tid = store.create("t", ThemeDefinition(name="T", description=""), DerivationMethod.MANUAL).taxonomy_id
     monkeypatch.setattr(cli_taxonomy, "_taxonomy_store", lambda: store)
     theme_file = tmp_path / "old.json"
@@ -168,17 +170,17 @@ def test_resume_rejects(tmp_path, pg, monkeypatch):  # AC-62
     assert M8 in res.stderr
 
 
-def test_cli_root_prints_m8_without_traceback(tmp_path, monkeypatch):  # any command, via the root app
+def test_cli_root_prints_m8_without_traceback(tmp_path, monkeypatch, pg):  # any command, via the root app
     from arp.cli import app as root_app
     from arp.cli import taxonomy as cli_taxonomy
 
     monkeypatch.setattr("arp.db.session.require_postgres", lambda s: None)
     monkeypatch.setattr("arp.db.session.require_cutover", lambda s: None)
     monkeypatch.setattr("arp.config.get_settings", lambda: object())
-    store = TaxonomyStore(tmp_path / "taxonomies")
+    store = TaxonomyStore(pg)
     theme = ThemeDefinition(name="T", description="", activities=[ActivityDefinition(name="n", in_scope_description="i", out_of_scope_description="o")])
     tid = store.create("t", theme, DerivationMethod.MANUAL).taxonomy_id
-    _oldify(tmp_path / "taxonomies" / tid / "v1.json")
+    _oldify(store, tid)
     monkeypatch.setattr(cli_taxonomy, "_taxonomy_store", lambda: store)
     res = CliRunner().invoke(root_app, ["taxonomy", "show", tid])
     assert res.exit_code == 1

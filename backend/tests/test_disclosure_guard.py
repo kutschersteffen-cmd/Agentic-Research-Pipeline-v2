@@ -10,7 +10,8 @@ from docx import Document
 from fastapi import HTTPException
 
 from arp.agent.export_docx import DisclosureBlockedError, render_turn_docx
-from arp.api.routers.agent import TurnExportRequest, export_turn_docx
+from arp.api.routers.agent import TurnExportRequest
+from arp.api.routers.agent_export import export_turn
 from arp.compliance.disclosure_guard import (
     PROMPT_GUARD_RULES,
     extract_turn_texts,
@@ -50,7 +51,7 @@ class TestDisclosureScanner:
             ("Our engagement led to a 20% reduction in emissions.", "sole_or_implied_causality"),
             ("The chair privately told us ahead of the public announcement.", "mnpi_or_confidential"),
             ("Off-the-record board feedback indicated a divestment.", "mnpi_or_confidential"),
-            ("We voted in line with Deutsche Bank on the resolution.", "group_independence_conflict"),
+            ("We voted in line with our parent on the resolution.", "group_independence_conflict"),
         ],
     )
     def test_block_rules_detected(self, text: str, expected_rule: str) -> None:
@@ -115,7 +116,7 @@ class TestRfpSurface:
     def test_flags_for_omits_disclosure_wording_on_clean_answer(self) -> None:
         today = date(2026, 6, 1)
         clean = flags_for(
-            "DWS exercises voting rights independently under its Corporate Governance & Proxy Voting Policy.",
+            "The firm exercises voting rights independently under its Corporate Governance & Proxy Voting Policy.",
             [date(2027, 1, 1)],
             today,
         )
@@ -166,7 +167,7 @@ class TestAgentExportSurface:
             narrative="We coordinated our voting with other investors before the AGM.",
         )
         with pytest.raises(HTTPException) as exc_info:
-            export_turn_docx(blocked_req, principal)
+            export_turn("docx", blocked_req, principal)
         assert exc_info.value.status_code == 422
         assert exc_info.value.detail["scan"]["has_block"] is True
 
@@ -176,7 +177,7 @@ class TestAgentExportSurface:
             narrative="We coordinated our voting with other investors before the AGM.",
             allow_blocked=True,
         )
-        ok = export_turn_docx(ok_req, principal)
+        ok = export_turn("docx", ok_req, principal)
         assert ok.media_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 

@@ -7,11 +7,11 @@ import pytest
 from arp.api.auth import Principal
 from arp.api.routers import argus, extraction
 from arp.config import Settings, get_settings
+from arp.db.runs import RunStore
 from arp.extraction import pipeline
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import work
 from arp.schemas.common import CompanyRef, JobStatus
-from arp.storage.run_store import RunStore
 from tests.job_helpers import jobs as job_rows
 
 SCHEMA = {"schema_id": "s", "name": "S", "fields": []}
@@ -75,7 +75,6 @@ def env(pg, tmp_path, monkeypatch):
 
     monkeypatch.setattr(extraction, "create_extraction_run", create)
     monkeypatch.setattr(pipeline, "execute_extraction_run", e.execute)  # what a job runs (arp.orchestration.resume)
-    monkeypatch.setattr("arp.runtime.job_kinds.review_after_run", lambda *_a: None)
     return e
 
 

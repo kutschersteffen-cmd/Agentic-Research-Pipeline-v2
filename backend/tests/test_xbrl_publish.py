@@ -11,6 +11,7 @@ import pytest
 
 import arp.orchestration.reground as R
 from arp.config import Settings
+from arp.db.runs import RunStore
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource, freeze_company_facts
 from arp.platform.storage.document_blob_store import LocalBlobStore
@@ -21,7 +22,6 @@ from arp.publish.release import split_by_gate
 from arp.schemas.common import Citation, RunManifest
 from arp.schemas.datapoints import ExtractedField, FieldQuality
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.run_store import RunStore
 from tests.postgres_helpers import pg_dsn
 from tests.test_tagged_first import _facts, _FakeXbrl, _field, _run
 

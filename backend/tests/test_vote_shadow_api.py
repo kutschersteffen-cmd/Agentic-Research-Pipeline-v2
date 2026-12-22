@@ -392,7 +392,7 @@ def test_provider_file_is_loaded_and_replaced(db, provider):  # AC-150, AC-151
     for _ in range(2):
         out = run_provider(provider)
         assert (out.exit_code, out.output.strip()) == (0, line)
-        assert one(db, "SELECT count(*) FROM vote_provider_recommendations WHERE file = 'provider_test.csv'") == 7
+        assert one(db, "SELECT count(*) FROM vote_provider_recommendations WHERE file = 'ISS/provider_test.csv'") == 7
     assert one(db, "SELECT item_id FROM vote_provider_recommendations WHERE proposal_text = 'approve reverse stock split'") == "M1-6"
 
 

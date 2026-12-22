@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import { DEFAULT_SCOPE_ISSUERS } from "./fixtures/themeLabIssuers";
 import { ThemeLab } from "../src/pages/ThemeLab";
+import { PanelHost } from "./PanelHost";
+import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import {
   DEFAULT_STD_FIELDS,
   DEFAULT_FUNNEL_PARAMS,
-  computeSequentialCascade,
   deriveSchemaStats,
 } from "../src/components/theme_lab/themeLabModel";
 
@@ -55,6 +55,8 @@ vi.mock("../src/api/client", () => ({
     rejectEmergingThemeCandidate: vi.fn().mockResolvedValue({ ok: true }),
     uploadAuthorityDocument: vi.fn().mockResolvedValue({ path: "/uploads/eu_h2_act.pdf" }),
     startThemeRun: vi.fn().mockResolvedValue({ run_id: "run_theme_42", company_count: 6 }),
+    listRuns: vi.fn().mockResolvedValue({ runs: [] }),
+    getThemeResults: vi.fn().mockResolvedValue({ total: 0, results: [] }),
     getRun: vi.fn().mockResolvedValue({ run_id: "run_theme_42", status: "completed" }),
     getThemeGraph: vi.fn().mockResolvedValue({
       nodes: [
@@ -90,6 +92,9 @@ beforeEach(() => {
   mockGet.mockImplementation(async (path: string) => {
     if (path === "/api/rd-lab/universe-sources") {
       return { data: { sources: [{ source_id: "msci_acwi", name: "MSCI ACWI IMI", company_count: 2500, as_of: "2026-12-01" }] } };
+    }
+    if (path === "/api/rd-lab/universe-sources/{source_id}/companies") {
+      return { data: [{ company_id: "c_nel", name: "Nel ASA", region: "Europe", sector: "Industrials" }] };
     }
     if (path.includes("/api/theme-graph/")) {
       return {
@@ -151,6 +156,12 @@ beforeEach(() => {
     if (path.includes("risk-runs")) {
       return { data: { run_id: "run_risk_99", company_count: 6 } };
     }
+    if (path.endsWith("/prefilter-cascade")) {
+      return { data: { remaining_company_ids: ["c_nel"], steps: [{ step_id: "universe", label: "Universe pool", removed_count: 0, remaining_count: 1 }] } };
+    }
+    if (path.endsWith("/preflight")) {
+      return { data: { total_companies: 1, excluded_pre_funnel: 0, db_reused: 0, entering_funnel: 1, impacts: [] } };
+    }
     return { data: {} };
   });
 });
@@ -159,39 +170,30 @@ afterEach(() => {
   cleanup();
 });
 
-function renderWorkbench() {
+/** The header's one menu button: opens it and returns the item. */
+function menuItem(name: string | RegExp) {
+  if (!screen.queryByRole("menu")) fireEvent.click(screen.getByRole("button", { name: "Save / Publish" }));
+  return screen.getByRole("menuitem", { name }) as HTMLButtonElement;
+}
+const pick = (name: string | RegExp) => fireEvent.click(menuItem(name));
+
+function renderWorkbench(entry = "/rdLab") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={["/rdLab"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <QueryClientProvider client={qc}>
-        <ThemeLab canAsk />
+        <PanelHost>
+          <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
+            <ThemeLab canAsk />
+          </WorkbenchShell>
+        </PanelHost>
       </QueryClientProvider>
     </MemoryRouter>,
   );
 }
 
 describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
-  it("computes sequential reduced-universe cascade and schema stats deterministically", () => {
-    const res = computeSequentialCascade({
-      issuers: DEFAULT_SCOPE_ISSUERS,
-      excludedRegions: ["North America"],
-      excludedSectors: ["Energy"],
-      mcapMin: "600",
-      mcapMax: "150000",
-      dataRules: [
-        { id: "r1", field: "Revenue ($M)", op: ">=", value: 100, unit: "$M", enabled: true, missingPolicy: "keep" },
-        { id: "r2", field: "CapEx ($M)", op: "<=", value: 5000, unit: "$M", enabled: true, missingPolicy: "keep" },
-        { id: "r3", field: "Green Revenue Share (%)", op: ">", value: 5, unit: "%", enabled: true, missingPolicy: "keep" },
-        { id: "r4", field: "R&D Intensity (%)", op: "<", value: 10, unit: "%", enabled: true, missingPolicy: "exclude" },
-      ],
-      granularGraphRuleActive: true,
-      graphReady: true,
-      scopeOverrides: { co_nel: "in", co_itm: "out" },
-    });
-    expect(res.steps.length).toBeGreaterThanOrEqual(5);
-    expect(res.inScopeIds.has("co_nel")).toBe(true);
-    expect(res.inScopeIds.has("co_itm")).toBe(false);
-
+  it("derives the schema field counts deterministically", () => {
     const stats = deriveSchemaStats(
       { funnelParams: DEFAULT_FUNNEL_PARAMS, stdFields: DEFAULT_STD_FIELDS, customKpis: [], addonPresets: ["eu_tax_dnsh"], status: "Draft" },
       3,
@@ -204,7 +206,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
 
     // Overview (Themes & Radar) + Phase 1 Radar actions & deep-links
     expect(await screen.findByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Library & Compare →" }).getAttribute("href")).toBe("#/taxonomy");
+    expect(screen.getByRole("link", { name: "Library & Compare →" }).getAttribute("href")).toBe("#/taxonomy/library");
     expect(screen.getByRole("link", { name: "Schedules & Signal Health →" }).getAttribute("href")).toBe("#/emergingThemes");
     fireEvent.click(screen.getByRole("button", { name: "Run Radar Scan" }));
     const candCell = await screen.findByText("Solid-state batteries");
@@ -212,7 +214,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Promote" }));
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     fireEvent.click(candCell);
-    expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel", { name: "Source" })).toBeTruthy();
 
     // Topbar actions: Keyboard Ctrl+K + Escape, Cmd+K button, Role switch, Ask, Save Draft
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
@@ -224,7 +226,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Builder Step 1: Define & Pre-Screen" }));
     expect(screen.getByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    pick("Save draft");
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Dismiss notification" }));
 
@@ -291,9 +293,8 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approved" }));
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     fireEvent.click(screen.getByRole("button", { name: "Activity node PGM Catalyst Coating" }));
-    expect(screen.getByRole("tab", { name: "Node" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tabpanel", { name: "Node" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Approve Node" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
 
     fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
     expect(screen.getByText(/2A\. Embedding, Reranker/)).toBeTruthy();
@@ -319,22 +320,23 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove H2 GW Backlog" }));
     fireEvent.click(screen.getByLabelText(/Carbon Intensity/));
     fireEvent.click(screen.getByRole("button", { name: "Release Schema" }));
-    expect(screen.getByText("Schema: Released")).toBeTruthy();
+    await waitFor(() => expect(mockPut).toHaveBeenCalled()); // the schema is released through the workspace save
+    expect(mockPut.mock.calls.at(-1)![1].body.schema_config.status).toBe("released");
 
     // Step 3: Issuer Scope & Filings (no sample issuers, unsaved actions off, launch Delta -> Glasbox)
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "In Scope" })).toBeNull();
-    expect(screen.queryByText(/Nel ASA/)).toBeNull();
-    expect((screen.getByRole("button", { name: "Bulk Import" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Crawl Missing Filings" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByText("Nel ASA")).toBeTruthy(); // the saved universe's issuer, from the API
+    expect(screen.getByRole("button", { name: "In Scope" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Bulk Import" })).toBeNull(); // no route behind them yet
+    expect(screen.queryByRole("button", { name: "Crawl Missing Filings" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Run Risk Analysis|Run Delta Only/ }));
     await waitFor(() => expect(screen.getByLabelText("Live backend run status")).toBeTruthy());
 
     // Back to Step 4: Analytics & Ratify (Table expand, Source inspect, Override -> Audit tab, Bucket filter, Value-Chain Graph)
     fireEvent.click(screen.getByRole("button", { name: /Analytics & Ratify/ }));
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
-    expect(screen.queryByText(/Nel ASA/)).toBeNull();
+    expect(screen.getByText("Not Yet Run")).toBeTruthy(); // no completed run: the scoped issuer waits for one
     fireEvent.click(screen.getByRole("tab", { name: "Value-Chain Graph" }));
 
     // Research 5-step workflow
@@ -351,26 +353,24 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset Formula" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Execute Research →" })[0]);
     expect(screen.getByRole("heading", { name: "3. Execute Research", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Execute Research Plan ($0)" }));
+    expect(screen.queryByRole("button", { name: /Execute Research Plan/ })).toBeNull(); // nothing runs here, so nothing reports success
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Findings & Evidence →" })[0]);
     expect(screen.getByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
-    expect(screen.getByText("450 kg")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Inspect Source" })).toBeNull();
+    expect(screen.getAllByText("No BoM")).toHaveLength(2); // platinum and iridium: this theme has no BoM
+    expect(screen.queryByText(/ kg$/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Inspect Source" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Memo & Hypothesis →" })[0]);
     expect(screen.getByRole("heading", { name: "5. Memo & Hypothesis", level: 1 })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("IC thesis summary"), { target: { value: "High conviction in European PEM OEMs." } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Memo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+    expect(screen.queryByRole("button", { name: "Save Memo" })).toBeNull(); // nothing stores it, so the button is gone
     fireEvent.click(screen.getByRole("button", { name: "Export Markdown" }));
     expect(screen.getByText(/# Research Memo/)).toBeTruthy();
 
-    // Glasbox Batch + Pipeline Waterfall & Done Right Pane tabs
+    // Glasbox Batch: the run's own status, no made-up stage panes
     fireEvent.click(screen.getByRole("button", { name: "Glasbox Batch" }));
-    expect(screen.getByText("PIPELINE")).toBeTruthy();
-    expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: /Done \(/ }));
-    fireEvent.click(screen.getByRole("tab", { name: "Waterfall" }));
-    expect((screen.getByRole("button", { name: "Advance Stage →" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByText("STAGE WATERFALL")).toBeNull();
+    expect(screen.queryByRole("tabpanel", { name: "Waterfall" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Advance Stage →" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry Issuer" })).toBeNull();
 
     // Review & Overrides: no sample queue, so nothing to approve
@@ -382,24 +382,56 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Portfolios & Export" }));
     expect(screen.getByRole("heading", { name: "Portfolios & Export", level: 1 })).toBeTruthy();
 
-    // Role switch cycle + Publish Theme + Builder ← Back + Brand mark return to Overview
-    fireEvent.click(screen.getByRole("button", { name: "Publish Theme" }));
+    // No role switcher + Publish Theme + Builder ← Back + Brand mark return to Overview
+    pick("Publish theme");
     expect(screen.getByRole("heading", { name: "4. Analytics & Ratify", level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "← Back" }));
     expect(screen.getByRole("heading", { name: "3. Issuer Scope & Filings", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Role:/ }));
-    expect(screen.getByRole("button", { name: /^Role:/ }).textContent).toContain("Approver");
-    fireEvent.click(screen.getByRole("button", { name: "Publish Theme" }));
-    fireEvent.click(screen.getByRole("button", { name: /THEME LAB/ }));
+    if (!screen.queryByRole("menu")) fireEvent.click(screen.getByRole("button", { name: "Save / Publish" }));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /^Role:/ })).toBeNull(); // the role comes from the signed-in user, not a switcher
+    fireEvent.keyDown(document, { key: "Escape" });
+    pick("Publish theme");
+    fireEvent.click(screen.getByRole("button", { name: /Themes & Radar/ }));
     expect(screen.getByRole("heading", { name: "Themes & Radar", level: 1 })).toBeTruthy();
   }, 15_000);
+
+  it("takes the screen and the step from the address (spec workbench-shell, AC-21, AC-22)", async () => {
+    renderWorkbench("/rdLab/builder/2");
+    expect(await screen.findByRole("heading", { name: "2. ThemeGraph", level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "← Back" }));
+    expect(await screen.findByRole("heading", { name: "1. Define & Pre-Screen", level: 1 })).toBeTruthy();
+    cleanup();
+    renderWorkbench("/rdLab/research/4");
+    expect(await screen.findByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
+    cleanup();
+    renderWorkbench("/rdLab/review");
+    expect(await screen.findByRole("heading", { name: "Review & Overrides", level: 1 })).toBeTruthy();
+  });
+
+  it("the command palette goes to a screen and a step by their addresses (AC-21)", async () => {
+    renderWorkbench();
+    const go = async (command: string, heading: RegExp | string) => {
+      fireEvent.click(await screen.findByRole("button", { name: /^Jump to/ }));
+      fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: command } });
+      fireEvent.click(screen.getByRole("button", { name: command }));
+      expect(await screen.findByRole("heading", { name: heading, level: 1 })).toBeTruthy();
+    };
+    await go("Builder Step 3: Issuer Scope & Filings", "3. Issuer Scope & Filings");
+    await go("Builder Step 4: Analytics & Ratify", "4. Analytics & Ratify");
+    await go("Research Step 1: Select Questions", "1. Select Questions");
+    await go("Research Step 4: Findings & Evidence", "4. Findings & Evidence");
+    await go("Operations: Glasbox Batch", "Glasbox Batch");
+    await go("Operations: Review & Overrides", "Review & Overrides");
+    await go("Go to Themes & Radar", "Themes & Radar");
+  });
 
   it("reads the stored authority sources and schema back, so Save Draft cannot overwrite them with defaults", async () => {
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
     expect(await screen.findByText(/EU Taxonomy Delegated Act/)).toBeTruthy();
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
+    pick("Save draft");
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
     const body = mockPut.mock.calls[0][1].body;
     expect(body.authority_sources.map((a: { title: string }) => a.title)).toEqual(["EU Taxonomy Delegated Act"]);
@@ -415,10 +447,10 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     });
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
+    pick("Save draft");
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
-    expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("Released");
+    expect(mockPut.mock.calls[0][1].body.schema_config.status).toBe("released"); // stored lower case
   });
 
   it("keeps Save Draft off until the workspace has loaded", async () => {
@@ -431,34 +463,32 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     });
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
-    expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(menuItem("Save draft").disabled).toBe(true);
     release();
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
   });
 
-  it("says so when a save, a graph synthesis or a run fails", async () => {
+  it("says so when a save fails", async () => {
     mockPut.mockRejectedValue(new Error("version conflict"));
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
-    await waitFor(() => expect((screen.getByRole("button", { name: "Save Draft" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Draft not saved"));
+    await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
+    pick("Save draft");
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Save failed: version conflict"));
     expect(screen.getByRole("status").textContent).not.toContain("saved locally");
   });
 
-  it("names the failure when discovery, graph synthesis or a run start is refused", async () => {
+  it("names the failure when discovery or a run start is refused", async () => {
     mockPost.mockRejectedValue(new Error("gateway down"));
     vi.mocked(api.startThemeRun).mockRejectedValueOnce(new Error("no workers"));
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
     fireEvent.click(await screen.findByRole("button", { name: "✦ Discover Sources" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Could not reach discovery service"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Discovery failed: gateway down"));
     fireEvent.click(screen.getByRole("button", { name: "Next: ThemeGraph →" }));
-    fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Graph synthesis failed"));
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     fireEvent.click(screen.getByRole("button", { name: "Run Full Re-Extract" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run not started: no workers"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run start failed: no workers"));
     expect(screen.queryByLabelText("Live backend run status")).toBeNull();
   });
 

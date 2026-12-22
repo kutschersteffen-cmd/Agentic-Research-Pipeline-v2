@@ -5,11 +5,6 @@ import { renderWithQuery as render } from "./withQuery";
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { centreStep } from "../src/pages/ProcessHub";
-import { WorkspacePage } from "../src/pages/WorkspacePage";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { createQueryClient } from "../src/lib/queryClient";
-import { AskPanelContext } from "../src/lib/useAskChat";
-import { WORKSPACES, type WorkspaceId } from "../src/lib/processes";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
 import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { Agent } from "../src/pages/Agent";
@@ -41,85 +36,6 @@ describe("Argus flow head (F1, app-layout-linear slice 5)", () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(null) as never);
     render(<ArgusFlow flowId="f1" param="1" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/^New extraction\s*\/\s*f1/);
-  });
-});
-
-// app-layout-linear slice 4 replaced the workspace overview (flow viewer, pinned ask box, status line): these cover the new page.
-function stubWorkspace(runs: unknown[] = [], items: unknown[] = []) {
-  vi.spyOn(api, "listRuns").mockResolvedValue({ runs } as never);
-  vi.spyOn(api, "listReviewItems").mockResolvedValue({ items } as never);
-  vi.spyOn(api, "listDrafts").mockResolvedValue({ drafts: [] } as never);
-  vi.spyOn(api, "listFeeds").mockResolvedValue({ feeds: [] } as never);
-  vi.spyOn(api, "lastMonthlyRun").mockResolvedValue(null as never);
-  vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
-}
-const renderWorkspace = (id: WorkspaceId, canAsk = false) => render(<QueryClientProvider client={createQueryClient()}><WorkspacePage id={id} canAsk={canAsk} /></QueryClientProvider>);
-
-describe("Workspace page (slice 4)", () => {
-  it("has four pills with the first pressed, and one band per process with a card per step", async () => {
-    stubWorkspace();
-    const { container } = renderWorkspace("stewardiq");
-    const pills = await screen.findAllByRole("button", { pressed: true });
-    expect(pills.map((b) => b.textContent)).toEqual(["Needs you 0"]);
-    expect(screen.getAllByRole("button", { pressed: false }).map((b) => b.textContent)).toEqual(["Running 0", "Runs this month 0", "Last run —"]);
-    const w = WORKSPACES.find((x) => x.id === "stewardiq")!;
-    expect(container.querySelectorAll(".wsp-band")).toHaveLength(w.processes.length);
-    expect(container.querySelectorAll(".wsp-step")).toHaveLength(w.processes.reduce((n, p) => n + p.steps.length, 0));
-    expect(container.querySelector(".hub-step")).toBeNull();
-  });
-
-  it("asks from a head button that opens the Ask tab, and has no button without the right to ask", async () => {
-    stubWorkspace();
-    const show = vi.fn();
-    const withPanel = (canAsk: boolean) => render(<QueryClientProvider client={createQueryClient()}><AskPanelContext.Provider value={{ show, about: vi.fn() }}><WorkspacePage id="stewardiq" canAsk={canAsk} /></AskPanelContext.Provider></QueryClientProvider>);
-    const { unmount } = withPanel(true);
-    expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Ask about StewardIQ" }));
-    expect(show).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("complementary", { name: "Ask ARP" })).toBeNull(); // no popover any more (app-a1b-layout AC-55)
-    unmount();
-    withPanel(false);
-    await screen.findByRole("heading", { level: 1, name: "StewardIQ" });
-    expect(screen.queryByRole("button", { name: /^Ask about/ })).toBeNull();
-  });
-
-  it("says so when the backend does not answer", async () => {
-    stubWorkspace();
-    vi.spyOn(api, "listRuns").mockRejectedValue(new Error("runs down"));
-    renderWorkspace("stewardiq");
-    expect(await screen.findByText(/Runs could not be loaded: runs down/)).toBeTruthy();
-  });
-
-  it("lists a failed run under Activity with Resume", async () => {
-    stubWorkspace([{ run_id: "r1", run_type: "theme", status: "failed", created_at: "2026-11-30T08:00:00Z", company_count: 0, completed_count: 0, failed_count: 0 }]);
-    const resume = vi.spyOn(api, "resumeRun").mockResolvedValue({} as never);
-    renderWorkspace("rdLab");
-    fireEvent.click(await screen.findByRole("button", { name: "Resume" }));
-    await waitFor(() => expect(resume).toHaveBeenCalledWith("r1"));
-  });
-});
-
-describe("Workspace page with data (slice 4)", () => {
-  const item = (key: string, kind: string) => ({ run_id: "r1", item_key: key, kind, run_type: "theme", payload: {}, state: "pending", escalated: false, high_risk: false, decision: null });
-  const running = { run_id: "r1", run_type: "theme", status: "running", created_at: "2026-11-30T08:00:00Z", company_count: 8, completed_count: 2, failed_count: 0 };
-
-  it("lists the items under Needs you with kind pills, and the rows of a pressed KPI", async () => {
-    stubWorkspace([running], [item("k1", "value"), item("k2", "conflict"), item("k3", "conflict")]);
-    renderWorkspace("rdLab");
-    expect((await screen.findAllByText("Showing 3 of 3")).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: /^Conflict/ }));
-    expect(screen.getAllByText("Showing 2 of 2").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: /^Running/ }));
-    expect(screen.getAllByText("25 %").length).toBeGreaterThan(0);
-  });
-
-  it("remembers the step that was opened", async () => {
-    stubWorkspace();
-    const { container } = renderWorkspace("rdLab");
-    await screen.findByRole("heading", { level: 1 });
-    const link = container.querySelector("a.wsp-step") as HTMLAnchorElement;
-    fireEvent.click(link);
-    expect(link.getAttribute("href")).toMatch(/^#\//);
   });
 });
 
@@ -181,8 +97,8 @@ describe("Review controls (F2, F11, F12)", () => {
     const quiet = container.querySelector(".review-quiet")!;
     expect(Array.from(quiet.children).map((c) => c.textContent)).toEqual(["Review", "History", "Add a comment", "How was this found?"]);
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    await waitFor(() => expect(screen.getByText(/"q"/).textContent).toContain("[Annual report]"));
-    expect(screen.getByRole("option", { name: /RWE report \[Annual report\]/ })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/"q"/).textContent).toContain("[Annual report (SEC 10-K)]"));
+    expect(screen.getByRole("option", { name: /RWE report \[Annual report \(SEC 10-K\)\]/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     expect(await screen.findByText(/29 Nov 2026, 09:05/)).toBeTruthy();
   });

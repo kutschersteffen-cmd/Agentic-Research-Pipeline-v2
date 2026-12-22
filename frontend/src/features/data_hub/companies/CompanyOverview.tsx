@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { S } from "../../../types";
 import { useCompanyGroups } from "./useCompanyGroups";
 import { useCompanyRatings, useLedgerTab } from "./companyQueries";
-import { SERIES_LABEL, valueText } from "./ledgerFormat";
+import { SERIES_LABEL, storedText, valueText } from "./ledgerFormat";
 
 type Row = S["ValueRow"];
 const CLOSED = /closed|complete|done|withdrawn/i;
@@ -47,7 +47,7 @@ function Values({ company }: { company: string }) {
         {rows.map(({ key, label, latest, values }) => (
           <tr key={key}>
             <td>{label}</td>
-            <td className="mono">{valueText(latest.value, latest.unit)}</td>
+            <td className="mono" title={storedText(latest.value, latest.unit)}>{valueText(latest.value, latest.unit)}</td>
             <td className="mono">{latest.fy != null ? `FY${latest.fy}` : "—"}</td>
             <td><Sparkline values={values} /></td>
           </tr>
@@ -85,7 +85,7 @@ export function CompanyOverview({ head }: { head: S["LedgerHead"] }) {
         {ratings.data?.length ? (
           <ul className="wb-lines">
             {ratings.data.map((r) => (
-              <li key={r.rating_id}><a href={`#/argus/ratings/${encodeURIComponent(r.rating_id)}`}>{r.name}</a><span className="mono">{r.letter}</span><span className="muted">version {r.version}{r.provisional ? " · provisional" : ""}</span></li>
+              <li key={r.rating_id}><a href={`#/argus/ratings/${encodeURIComponent(r.rating_id)}/v/${r.version}`}>{r.name}</a><span className="mono">{r.letter}</span><span className="muted">version {r.version}{r.provisional ? " · provisional" : ""}</span></li>
             ))}
           </ul>
         ) : <p className="muted">{ratings.isPending ? "Loading…" : "No ratified rating covers this company."}</p>}

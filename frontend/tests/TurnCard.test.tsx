@@ -117,7 +117,7 @@ describe("Wave 3 — inline rich code narratives, KPIs, compliance footnotes, an
       skill: "voice-portfolio-stewardship",
       exploration_id: "exp_42",
       capability: null,
-      narrative: "## Bottom Line\nDWS cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
+      narrative: "## Bottom Line\nAM cast **18 AGAINST** votes (`MTG-2026`).\n- Alphabet: Dual-class\n- Meta: Chair split",
       narrative_unverified: [],
       result: [{ issuer: "Alphabet", vote: "FOR" }, { issuer: "Meta", vote: "FOR" }],
     });
@@ -172,3 +172,103 @@ describe("Wave 3 — inline rich code narratives, KPIs, compliance footnotes, an
   });
 });
 
+
+describe("proxy-vote answers (spec ask-voting-answers)", () => {
+  const votes = (over: Record<string, unknown> = {}, scope: Record<string, unknown> = {}) => ({
+    summary: { total_items: 65, meetings_count: 3, for_count: 44, against_count: 21, abstain_count: 0, against_management_count: 21, override_count: 0 },
+    total_matching: 65, rows: [], provenance: { warnings: [] },
+    scope: { companies: [], date_from: null, date_to: null, category: null, ...scope }, ...over,
+  });
+  const vote = (result: unknown, over: Parameters<typeof turn>[0] = {}) => show({ capability: "query_votes", result: result as never, ...over });
+  const tiles = (c: HTMLElement) => [...c.querySelectorAll(".ask-kpi")].map((k) => [k.querySelector("span")!.textContent, k.querySelector("strong")!.textContent]);
+
+  it("leads the table with date, issuer, item and vote even when the stored row comes back in JSONB key order", () => {
+    // JSONB orders keys by length, so a reopened turn's row starts with "vote", "item_id", ... (AC-40 evaluator note)
+    const row = { vote: "AGAINST", item_id: "i1", proponent: "shareholder", rationale: "r", categories: ["X"], company_id: "c",
+      meeting_id: "m1", issuer_name: "Tesla, Inc.", description: "Elect director", meeting_date: "2025-06-12",
+      against_management: true, management_recommendation: "FOR" };
+    const { container } = vote({ ...votes({}), rows: [row] });
+    expect([...container.querySelectorAll("th")].map((h) => h.textContent)).toEqual(
+      ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management"]);
+  });
+
+  it("shows the scope line, four fixed tiles and no No rows. for a summary-only read", () => {
+    const { container } = vote(votes({}, { companies: [{ query: "Microsoft", matched_issuers: ["MICROSOFT CORPORATION", "Microsoft Corporation"], meetings: 3 }] }));
+    expect(screen.getByText("Scope: MICROSOFT CORPORATION, Microsoft Corporation · all dates to today")).toBeTruthy();
+    expect(tiles(container)).toEqual([["Total Items", "65"], ["Meetings", "3"], ["Against management", "21"], ["Overrides", "0"]]);
+    expect(screen.queryByText("No rows.")).toBeNull();
+  });
+
+  it("names all companies, a name without a match, the dates and the category", () => {
+    vote(votes({}, { companies: [] }));
+    expect(screen.getByText("Scope: all companies · all dates to today")).toBeTruthy();
+    cleanup();
+    vote(votes({}, { companies: [{ query: "Zzyzx", matched_issuers: [], meetings: 0 }] }));
+    expect(screen.getByText("Scope: Zzyzx (no match) · all dates to today")).toBeTruthy();
+    cleanup();
+    vote(votes({}, { date_from: "2026-01-01", date_to: "2026-12-31", category: "SAY-ON-PAY" }));
+    expect(screen.getByText("Scope: all companies · 2026-01-01 to 2026-12-31 · SAY-ON-PAY")).toBeTruthy();
+    cleanup();
+    vote(votes({ voted_by: ["our own funds"] }));
+    expect(screen.getByText("Scope: all companies · all dates to today · votes of our own funds")).toBeTruthy();
+  });
+
+  it("shows the narrative above the first tile, and every warning as one line", () => {
+    const { container } = vote(votes({ provenance: { warnings: ['No votes found for "Zzyzx".', "Second."] } }), { narrative: "## Bottom line\nText.", narrative_unverified: [] });
+    const heading = screen.getByText("Bottom line");
+    expect(heading.compareDocumentPosition(container.querySelector(".ask-kpi")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Numbers verified")).toBeTruthy();
+    expect(screen.getByText('No votes found for "Zzyzx".')).toBeTruthy();
+    expect(container.querySelectorAll(".ask-warning")).toHaveLength(2);
+  });
+
+  it("puts the scope line before the narrative and hides the fixed brief text when there is a narrative", () => {
+    const { container } = vote(votes({ answer_text: "Fixed English brief text." }, { companies: [{ query: "Tesla", matched_issuers: ["Tesla, Inc."], meetings: 1 }] }), { narrative: "## Bottom line\nText.", narrative_unverified: [] });
+    const scope = screen.getByText(/^Scope:/);
+    expect(scope.compareDocumentPosition(screen.getByText("Bottom line")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.textContent).not.toContain("Fixed English brief text.");
+    cleanup();
+    vote(votes({ answer_text: "Fixed English brief text." }));
+    expect(screen.getByText("Fixed English brief text.")).toBeTruthy();
+  });
+
+  it("flags figures the narrative states but the result lacks", () => {
+    vote(votes(), { narrative: "12345 votes.", narrative_unverified: [12345] });
+    expect(screen.getByText("Check figures: 12345")).toBeTruthy();
+  });
+
+  it("still shows the rows of a vote read that has some", () => {
+    const { container } = vote(votes({ rows: [{ issuer_name: "Acme", vote: "for" }] }));
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+  });
+});
+
+describe("a turn that read more than once (spec one-ask-loop)", () => {
+  const two = (over: Parameters<typeof turn>[0] = {}) => turn({
+    capability: "query_stewardship", narrative: "Both read.", narrative_unverified: [],
+    result: { rows: [{ company_name: "RWE AG" }] },
+    earlier_reads: [{ capability: "query_facts", result: { rows: [{ field_id: "scope1", value: 1 }, { field_id: "scope1", value: 2 }, { field_id: "scope1", value: 3 }] } }],
+    ...over,
+  });
+
+  it("shows the earlier read's table above the last one, with the narrative text", () => {
+    const { container } = render(<TurnCard turn={two()} />);
+    const tables = container.querySelectorAll("table");
+    expect(tables).toHaveLength(2);
+    expect(tables[0].querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(tables[1].textContent).toContain("RWE AG");
+    expect(screen.getByText("Both read.")).toBeTruthy();
+  });
+
+  it("puts the written answer first and names each read", () => {
+    const { container } = render(<TurnCard turn={two()} />);
+    const text = container.textContent ?? "";
+    expect(text.indexOf("Both read.")).toBeLessThan(text.indexOf("query_facts"));
+    expect(text.indexOf("query_facts")).toBeLessThan(text.indexOf("query_stewardship"));
+  });
+
+  it("shows one table for a turn with no earlier reads", () => {
+    const { container } = render(<TurnCard turn={two({ earlier_reads: [] })} />);
+    expect(container.querySelectorAll("table")).toHaveLength(1);
+  });
+});

@@ -12,7 +12,9 @@ from arp.checks.prior_period import open_restatement_candidates
 from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry, UnreleasedFieldError
+from arp.db.runs import RunStore
 from arp.extraction.aggregator import no_evidence_field
+from arp.extraction.computed import add_computed_rows
 from arp.extraction.corrections import apply_corrections
 from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
@@ -21,8 +23,10 @@ from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_o
 from arp.extraction.model_roles import effective_models
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
+from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.routing import route
 from arp.extraction.run_outputs import write_documents, write_outputs
+from arp.extraction.segment_extraction import extract_segments
 from arp.extraction.steps import StepSettings
 from arp.ingestion.esef import esef_fact_sources
 from arp.ingestion.registry import DocumentSourceRegistry
@@ -55,8 +59,9 @@ from arp.schemas.datapoints import (
 )
 from arp.schemas.issuer import issuer_key
 from arp.schemas.review import field_item_key, period_key
+from arp.schemas.segment_fields import canonical_id as segment_field
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.run_store import RunStore
+from arp.storage.xbrl_store import XbrlStore
 from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
 
 logger = logging.getLogger(__name__)
@@ -217,14 +222,15 @@ def _plan_company_fields(
     to_extract, fields = plan_fields(schema, company)
     for f in fields:  # an all-held company's entries below replace these
         _record_skipped(traces, f.field_id, "not_applicable")
-    to_extract = [f for f in to_extract if not f.derived_rule]  # derived fields never reach the LLM graph
+    to_extract = [f for f in to_extract if not f.derived_rule and not f.computed_from]  # derived and computed fields never reach the LLM graph
     if all_held:  # nothing left to extract from: every field is a held no-evidence row
-        fields = [no_evidence_field(f)[0].model_copy(update={"not_found_reason": None if f.derived_rule else "held"})
+        fields = [no_evidence_field(f)[0].model_copy(update={"not_found_reason": None if f.derived_rule or f.computed_from else "held"})
                   for f in schema.fields]
         to_extract = []
         for f in schema.fields:  # no facts are fetched for an all-held company, so none is tagged
             _record_skipped(
-                traces, f.field_id, "derived" if f.derived_rule else "documents_held", None if f.derived_rule else "held"
+                traces, f.field_id, "derived" if f.derived_rule or f.computed_from else "documents_held",
+                None if f.derived_rule or f.computed_from else "held",
             )
     return to_extract, fields
 
@@ -345,6 +351,30 @@ async def _extract_transition_plans(
     return out
 
 
+async def _extract_segment_rows(
+    defs: dict[str, FieldDefinition],
+    slots: dict[str, list[ExtractedField]],
+    *,
+    company: CompanyRef,
+    schema: DataPointSchema,
+    kept: list[SourceDocument],
+    llm: LLMClient,
+    settings: Settings,
+    limit: asyncio.Semaphore,
+) -> list[LLMUsage]:
+    """Revenue by segment and critical activity: tagged rows from the XBRL store or one model call, then one
+    classification call (`arp/extraction/segment_extraction.py`); no reuse or history."""
+    async with limit:
+        rows, usages = await extract_segments(
+            company, defs, kept, llm, settings, schema_version=f"{schema.schema_id}:v{schema.version}",
+            store=XbrlStore(settings.xbrl_dir))
+    for usage in usages:
+        record_call_cost(estimate_cost_usd(usage.model or settings.llm_model, usage))
+    for r in rows:
+        slots[r.field_id].append(r)
+    return usages
+
+
 async def _restore_checkpoints(
     company_key: str, todo: list[tuple[FieldDefinition, str | None, list[ExtractedField]]]
 ) -> list[tuple[FieldDefinition, str | None, list[ExtractedField]]]:
@@ -387,8 +417,8 @@ def _schedule_field_slots(
     input_hashes: dict[str, str | None] = {}
 
     for field in to_extract:
-        if schema_id == plan_preset.SCHEMA_ID and field.field_id not in plan_preset.OPERATES_FIELDS:
-            slots.append(plan_slots.setdefault(field.field_id, []))
+        if (schema_id == plan_preset.SCHEMA_ID and field.field_id not in plan_preset.OPERATES_FIELDS) or segment_field(field):
+            slots.append(plan_slots.setdefault(field.field_id, []))  # list fields: their rows come from one call per company or document
             continue
         h = input_hashes[field.field_id] = input_hash(field, route_documents(field, kept), planned_periods, run_settings)
         prior = history.last_rows(company_id, field.field_id) if reuse and h else []
@@ -472,6 +502,8 @@ async def _extract_company(
     field_limit: asyncio.Semaphore | None = None,
     corrections: bool = False,
     traces: dict | None = None,
+    project_review: dict | None = None,
+    run_id: str = "",
 ) -> ExtractionRecordResult:
     """`documents`, when supplied, skips the registry fetch -- for callers
     (like the revenue-exposure resolver) that already fetched a company's
@@ -494,6 +526,9 @@ async def _extract_company(
 
     Fields are extracted concurrently. `field_limit` caps field graphs in flight; a run shares
     one across its companies so the cap is run-wide. Defaults to max_concurrent_llm_calls per call.
+
+    `project_review` (a project run's `{"sample_pct", "always_review_fields"}`) sends some auto-accepted values to review
+    after routing; `run_id` seeds its sample.
 
     `traces`, when supplied, is filled with the company's walkthrough trace: `fields` (an entry per field processed
     this run; reused fields add none) and `plans` (per plan document). Built from values already held: no extra call."""
@@ -568,12 +603,18 @@ async def _extract_company(
         for i in range(0, len(groupable), size or 1)
     ]  # schema order
     if plan_slots:
-        pending.append(
-            _extract_transition_plans(
-                [f for f in to_extract if f.field_id in plan_slots], plan_slots,
-                company=company, schema=schema, kept=kept, llm=llm, settings=settings, limit=limit, traces=traces,
+        plan_defs = [f for f in to_extract if f.field_id in plan_slots and not segment_field(f)]
+        segment_defs = {segment_field(f): f for f in to_extract if f.field_id in plan_slots and segment_field(f)}
+        if plan_defs:
+            pending.append(
+                _extract_transition_plans(
+                    plan_defs, plan_slots,
+                    company=company, schema=schema, kept=kept, llm=llm, settings=settings, limit=limit, traces=traces,
+                )
             )
-        )
+        if segment_defs:
+            pending.append(_extract_segment_rows(segment_defs, plan_slots, company=company, schema=schema, kept=kept, llm=llm,
+                                                 settings=settings, limit=limit))
     for field_usages in await _gather_all(*pending):
         usages.extend(field_usages)
     combine_started = run_trace.now()
@@ -588,25 +629,31 @@ async def _extract_company(
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.
     published = await asyncio.to_thread(_published_values, settings, key)
-    fields = await check_record(
-        schema,
-        fields,
-        CheckContext(
-            company=company,
-            issuer_key=key,
-            schema=schema,
-            documents_by_id=documents_by_id,
-            record_fields=fields,
-            history=history,
-            references=build_references(
-                fields, facts=facts, history=history, published=published,
-                company_id=company.company_id, issuer_key=key, specs={f.field_id: f for f in schema.fields},
-                table_values=_ghg_table_values(kept) if any(f.field_id in _GHG_TABLE_KEYS for f in schema.fields) else None,
-            ),
+    check_ctx = CheckContext(
+        company=company,
+        issuer_key=key,
+        schema=schema,
+        documents_by_id=documents_by_id,
+        record_fields=fields,
+        history=history,
+        references=build_references(
+            fields, facts=facts, history=history, published=published,
+            company_id=company.company_id, issuer_key=key, specs={f.field_id: f for f in schema.fields},
+            table_values=_ghg_table_values(kept) if any(f.field_id in _GHG_TABLE_KEYS for f in schema.fields) else None,
         ),
     )
+    fields = await check_record(schema, fields, check_ctx)
 
     fields = _route_and_derive(schema, fields, qualities=qualities, all_held=all_held, trial=trial, traces=traces)
+    fields = apply_project_review_rows(fields, project_review, run_id=run_id, company_id=company.company_id)
+    # Computed rows come last: from the routed rows, then through the project's always-review and sample rules.
+    before = {f.field_id for f in fields}
+    fields = await add_computed_rows(
+        schema, fields, check_ctx, trial=trial, project_review=project_review, run_id=run_id, company_id=company.company_id,
+    )
+    for f in fields:
+        if f.field_id not in before:
+            _record_skipped(traces, f.field_id, "derived")
     await run_trace.company_stage_done("combine", combine_started)
 
     confidences = [f.confidence for f in fields if f.value is not None]
@@ -732,9 +779,10 @@ async def execute_extraction_run(
     history = RunHistory.load(run_store, exclude_run_id=run_id)
     registry_store = SchemaRegistry(settings.postgres_dsn)
     qualities = {(f.field_id, f.version): registry_store.quality(f.field_id, f.version) for f in schema.fields}
-    identifier_map = IdentifierMapStore(settings.identifier_map_path, dsn=settings.postgres_dsn)
+    identifier_map = IdentifierMapStore(settings.postgres_dsn)
     manifest = run_store.load_manifest(run_id)
     trial = bool(manifest and manifest.params.get("trial"))
+    project_review = manifest.params.get("project_review") if manifest else None
     field_limit = asyncio.Semaphore(settings.max_concurrent_llm_calls)
     verifier_llm = run_trace.recording(verifier_llm or llm, "verifier", settings.llm_verifier_model)
     llm = run_trace.recording(llm, "extractor", settings.llm_model)
@@ -747,8 +795,9 @@ async def execute_extraction_run(
         result = await _extract_company(
             company, schema, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings,
             history=history, identifier_map=identifier_map, qualities=qualities, trial=trial, xbrl_source=xbrl_source,
-            field_limit=field_limit,
-            corrections=schema.schema_id not in {TRANSITION_PLAN_SCHEMA_ID, plan_preset.SCHEMA_ID}, traces=traces,
+            field_limit=field_limit, project_review=project_review, run_id=run_id,
+            corrections=schema.schema_id not in {TRANSITION_PLAN_SCHEMA_ID, plan_preset.SCHEMA_ID} and not any(map(segment_field, schema.fields)),
+            traces=traces,
         )
         trace.write_trace(run_store, run_id, company.company_id, traces)
         result.record.run_id = run_id

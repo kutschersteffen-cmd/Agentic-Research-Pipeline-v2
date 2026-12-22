@@ -19,6 +19,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -88,16 +89,14 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
     if pyodide is not None and not pyodide.is_file():
         print(f"FAIL pyodide: {pyodide} is not a file")
         return 1
-    from arp.storage.portfolio_store_factory import build_portfolio_store
 
-    build_portfolio_store(settings).import_files()  # old portfolio files into the database first: the dump carries them
     with tempfile.TemporaryDirectory() as tmp:
         pack = Path(tmp) / "demo-pack"
         (pack / "folders").mkdir(parents=True)
         if pyodide is not None:
             (pack / "pyodide").mkdir()
             shutil.copy2(pyodide, pack / "pyodide" / pyodide.name)
-        dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", _libpq(dsn)],
+        dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", "--exclude-table=schema_migrations", _libpq(dsn)],
                               capture_output=True, text=True)
         if dump.returncode:
             print(f"FAIL pg_dump: {dump.stderr.strip()}")
@@ -107,7 +106,7 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
         for field in FOLDERS:
             src = Path(getattr(settings, field)).resolve()
             if src.is_dir() and any(src.iterdir()):
-                skip = shutil.ignore_patterns(*OBSERVATION_FILES) if field == "portfolios_dir" else None
+                skip = {"portfolios_dir": shutil.ignore_patterns(*OBSERVATION_FILES), "runs_dir": shutil.ignore_patterns("snapshots")}.get(field)  # run snapshots are rows of `run_snapshots`
                 shutil.copytree(src, pack / "folders" / field, ignore=skip)
                 folders[field] = str(src)
         blob_copies = _leave_out_blob_copies(pack)
@@ -195,6 +194,16 @@ def _index_stale(settings: Settings) -> bool:
     return True
 
 
+def _link_votes() -> None:
+    """Links the pack's N-PX meetings to registry companies; prints one `ok|FAIL vote links` line."""
+    link = subprocess.run([sys.executable, "-m", "arp", "stewardship", "link-meetings", "--apply"], capture_output=True, text=True)
+    linked = re.match(r"linked (\d+) of", link.stdout)
+    if link.returncode == 0 and linked:
+        print(f"ok vote links: {linked.group(1)} meetings linked")
+    else:
+        print(f"FAIL vote links: {(link.stdout + link.stderr).strip().splitlines()[-1:]}")
+
+
 def import_pack(settings: Settings, archive: Path) -> int:
     dsn = settings.postgres_dsn
     if shutil.which("psql") is None:
@@ -226,6 +235,7 @@ def import_pack(settings: Settings, archive: Path) -> int:
         stopped = _psql(dsn, f"with u as (update runs set status = 'failed', error = '{INTERRUPTED}', updated_at = now() "
                              "where status in ('running', 'pending') returning 1) select count(*) from u")
         print(f"ok interrupted runs: {stopped} marked failed")
+        _link_votes()
         for field in manifest["folders"]:
             src, dest = pack / "folders" / field, Path(getattr(settings, field))
             for f in src.rglob("*"):
@@ -236,6 +246,9 @@ def import_pack(settings: Settings, archive: Path) -> int:
             print(f"ok folder {field}: {dest}")
         files = subprocess.run([sys.executable, "-m", "arp", "runs", "import-files", "--runs-dir", str(settings.runs_dir)], capture_output=True, text=True)
         print(f"{'ok' if files.returncode == 0 else 'FAIL'} run files: {(files.stdout + files.stderr).strip().splitlines()[-1:]}")
+        policies = subprocess.run([sys.executable, "-m", "arp", "stewardship", "import-files", "--streams-dir", str(settings.stewardship_streams_dir)], capture_output=True, text=True)
+        lines = [ln for ln in policies.stdout.splitlines() if ln.startswith("imported")] if policies.returncode == 0 else (policies.stdout + policies.stderr).strip().splitlines()
+        print(f"{'ok' if policies.returncode == 0 else 'FAIL'} stewardship files: {lines[-1:]}")
         sync = subprocess.run([sys.executable, "-m", "arp", "db", "exposures", "sync", "--all"], capture_output=True, text=True)
         print(f"{'ok' if sync.returncode == 0 else 'FAIL'} theme exposures: {(sync.stdout + sync.stderr).strip().splitlines()[-1:]}")
         for rel, sha in manifest.get("documents_from_blobs", {}).items():

@@ -21,8 +21,6 @@ export const COMPANY_TABS = [
 ] as const;
 export type CompanyTab = (typeof COMPANY_TABS)[number][0];
 export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "overview");
-export const companyHref = (ref: string, tab?: CompanyTab) =>
-  `#/transition/company/${encodeURIComponent(ref)}${tab ? `?tab=${tab}` : ""}`;
 
 /** D20: the label a person reads for an overlay's status. */
 export function statusLabel(status: OverlayStatus, hasBundled = true): string {
@@ -215,6 +213,9 @@ export const workbench = {
     typedApi.POST("/api/transition-projects/{project_id}/pathways/{sector}/ratify", { params: { path: { ...pid, sector } } })
       .then((r) => unwrap(r) as unknown as Pathway),
   indicators: () => typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Indicator[]),
+  /** The indicators of any project (a framework reads its own project's). */
+  indicatorsOf: (project_id: string) =>
+    typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: { project_id } } }).then((r) => unwrap(r) as unknown as Indicator[]),
   addIndicator: (body: Partial<IndicatorFields> & { id: string }) =>
     typedApi.POST("/api/transition-projects/{project_id}/indicators", { params: { path: pid }, body: body as never })
       .then((r) => unwrap(r) as unknown as Indicator),
