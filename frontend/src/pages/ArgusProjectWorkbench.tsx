@@ -125,8 +125,10 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
     staleTime: Infinity,
   }).data;
   const [draft, setDraft] = useState<DataPointSchema | null>(saved?.draft ?? null);
-  useEffect(() => { if (stored && !draft) setDraft(stored); }, [stored, draft]);
-  const rules = stored && draft ? rulesChange(stored, draft) : {};
+  // A draft of an older version (rules saved or adopted since) starts over from the stored one, so it never reverts them.
+  const current = !!stored && !!draft && draft.version === stored.version;
+  useEffect(() => { if (stored && !current) setDraft(stored); }, [stored, current]);
+  const rules = current ? rulesChange(stored, draft) : {};
   const rulesChanged = Object.keys(rules).length > 0;
   const [wid, setWid] = useState<string | null>(saved?.wid ?? null);
   const [started, setStarted] = useState<string | null>(saved?.wid ? JSON.stringify(saved) : null);
@@ -144,6 +146,7 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
   const variant: DryRunVariantBody = {
     settings: settingsChanged ? change : null,
     review: reviewChanged ? { sample_pct: pct ?? project.review.sample_pct, always_review_fields: always } : null,
+    // The cast: the generated body types `check_config` loosely and requires every key of a series rule; the server validates it as it does for the Rules page.
     rules: rulesChanged ? ({ fields: rules } as NonNullable<DryRunVariantBody>["rules"]) : null,
   };
 
@@ -235,6 +238,7 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
         <section aria-labelledby="aprj-wb-rules">
           <h2 id="aprj-wb-rules" className="aprj-sub">Field rules</h2>
           <p className="muted">Change checks, thresholds or rules for the candidate only. The project keeps its own until you adopt.</p>
+          {rulesChanged && <p role="status">Candidate changes rules for {Object.keys(rules).length} {Object.keys(rules).length === 1 ? "field" : "fields"}: {Object.keys(rules).map((fid) => draft.fields.find((f) => f.field_id === fid)?.name ?? fid).join(", ")}.</p>}
           <FieldsTable schema={draft} disabled={!canEdit || working}
             onField={(fid, next) => setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === fid ? next(f) : f)) })} />
           <RulesList schema={draft} waiting={[]} busy={false} disabled={!canEdit || working} onChange={(c) => setDraft(c.schema)} />
