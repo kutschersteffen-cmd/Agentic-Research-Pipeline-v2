@@ -107,7 +107,7 @@ function stepIntro(screen: WorkbenchScreen, builderStep: BuilderStep, researchSt
     }
     return builderStep === 3
       ? "These companies pass the filters of Define & Pre-Screen. Check the list, switch single companies in or out, then start the run that reads their filings."
-      : "The result of the latest run: how much each company does in this theme. Check the ratings, correct what is wrong with Override, then submit the theme for approval at the bottom.";
+      : `The result of the latest run: how much each company does in this theme. Check the ratings, correct what is wrong with Override, then submit ${ratified ? "the ratings" : "the theme"} for approval at the bottom.`;
   }
   if (screen === "research") {
     return [
@@ -169,17 +169,22 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const lastStep = useRef({ builder: 1, research: 1 });
   if (screen === "builder") lastStep.current.builder = builderStep;
   if (screen === "research") lastStep.current.research = researchStep;
-  const goTo = useStableCallback((to: WorkbenchScreen, step?: number, theme?: string) => {
+  const goTo = useStableCallback((to: WorkbenchScreen, step?: number, theme?: string, view?: "schema") => {
     const n = step ?? (to === "builder" ? lastStep.current.builder : to === "research" ? lastStep.current.research : undefined);
     const query = new URLSearchParams();
     const id = theme ?? activeTheme?.taxonomy_id;
     if (id) query.set("theme", id);
     query.set("screen", to);
     if (n !== undefined) query.set("step", String(n));
+    if (view) query.set("view", view);
     navigate(`/rdLab?${query}`);
   });
   const setScreen = (to: WorkbenchScreen) => goTo(to);
   const setBuilderStep = (n: number) => goTo("builder", n);
+  // The second step has two views, also in the address: the graph (its start) and the schema.
+  const onSchema = screen === "builder" && builderStep === 2 && new URLSearchParams(location.search).get("view") === "schema";
+  const step2Tab = onSchema ? "schema" : "graph";
+  const setStep2Tab = (tab: "graph" | "schema") => goTo("builder", 2, undefined, tab === "schema" ? tab : undefined);
   const setResearchStep = (n: number) => goTo("research", n);
   const [builderOpen, setBuilderOpen] = useState(true);
   const [researchOpen, setResearchOpen] = useState(false);
@@ -237,8 +242,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const [activityRules, setActivityRules] = useState<ActivityScopeRule[]>([]);
 
   // Step 2 graph & schema state
-  const [step2Tab, setStep2Tab] = useState<"graph" | "schema">("graph");
-  const onSchema = screen === "builder" && builderStep === 2 && step2Tab === "schema";
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [schemaConfig, setSchemaConfig] = useState<Step2SchemaConfig>(DEFAULT_SCHEMA_CONFIG);
   const [selectedSchemaFieldId, setSelectedSchemaFieldId] = useState<string | null>(null);
@@ -622,9 +625,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const screenSubtitle =
     screen === "builder"
-      ? `Theme Builder · Step ${builderStep} of 4`
+      ? "Theme Builder"
       : screen === "research"
-        ? `Research · Step ${researchStep} of 5`
+        ? "Research"
         : screen === "overview"
           ? ""
           : "Operations";
@@ -632,12 +635,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const cmdkActions = [
     { label: "Go to Themes & Radar", run: () => setScreen("overview") },
-    { label: "Builder Step 1: Define & Pre-Screen", run: () => { goTo("builder", 1); } },
-    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { goTo("builder", 2); } },
-    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { goTo("builder", 3); } },
-    { label: "Builder Step 4: Analytics & Ratify", run: () => { goTo("builder", 4); } },
-    { label: "Research Step 1: Select Questions", run: () => { goTo("research", 1); } },
-    { label: "Research Step 4: Findings & Evidence", run: () => { goTo("research", 4); } },
+    { label: "Theme Builder: Define & Pre-Screen", run: () => { goTo("builder", 1); } },
+    { label: "Theme Builder: Theme Graph & Schema", run: () => { goTo("builder", 2); } },
+    { label: "Theme Builder: Issuer Scope & Filings", run: () => { goTo("builder", 3); } },
+    { label: "Theme Builder: Analytics & Ratify", run: () => { goTo("builder", 4); } },
+    { label: "Research: Select Questions", run: () => { goTo("research", 1); } },
+    { label: "Research: Findings & Evidence", run: () => { goTo("research", 4); } },
     { label: "Operations: Glasbox Batch", run: () => setScreen("glasbox") },
     { label: "Operations: Review & Overrides", run: () => setScreen("review") },
     { label: "Operations: Portfolios & Export", run: () => setScreen("portfolio") },
@@ -749,8 +752,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       goTo("builder", 4);
                       showToast(
                         role === "approver"
-                          ? "Ready to ratify and publish theme in Step 4."
-                          : "Opened Step 4 Analytics & Ratify. Publishing needs the approver role.",
+                          ? "Submit or ratify the theme at the bottom of Analytics & Ratify."
+                          : "Opened Analytics & Ratify. Publishing needs the approver role.",
                       );
                     },
                   },
@@ -772,7 +775,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                 <button
                   type="button"
                   className="tl-pd-btn"
-                  onClick={() => (onSchema ? setStep2Tab("graph") : setBuilderStep((builderStep - 1) as 1 | 2 | 3))}
+                  onClick={() => (onSchema ? setStep2Tab("graph") : builderStep === 3 ? setStep2Tab("schema") : setBuilderStep(builderStep - 1))}
                 >
                   Back
                 </button>

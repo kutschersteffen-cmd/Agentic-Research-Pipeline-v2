@@ -64,7 +64,7 @@ export function SummaryPane({
     <div className="tl-pd-kv">
       <span>Market cap limits</span>
       <span className="val">
-        {mcapMin || mcapMax ? `$${mcapMin || "0"}M – $${mcapMax || "∞"}M` : "No limit"}
+        {mcapMin || mcapMax ? `USD ${Number(mcapMin || 0) / 1000} – ${mcapMax ? Number(mcapMax) / 1000 : "∞"} bn` : "No limit"}
       </span>
     </div>
 
@@ -166,7 +166,7 @@ export function NodePane({
         )}
       </div>
     ) : (
-      <p className="muted">Click any activity node in Step 2 or Step 4 Value-Chain Graph to inspect its BoM and approve it.</p>
+      <p className="muted">Click an activity in the Theme Graph, or in the Value-Chain Graph of Analytics &amp; Ratify, to see its bill of materials and approve it.</p>
     )}
   </div>
   );

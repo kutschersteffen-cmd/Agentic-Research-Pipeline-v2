@@ -1171,6 +1171,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
       {activeTheme && workspace && (
         <GovernanceControls
           key={workspace.version}
+          themeRatified={activeTheme.status === "ratified"}
           taxonomyId={activeTheme.taxonomy_id}
           initialWorkspace={workspace}
           companyCount={visibleRows.length}

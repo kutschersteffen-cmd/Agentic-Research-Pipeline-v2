@@ -222,8 +222,8 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Ask about Theme Lab" }));
     fireEvent.click(screen.getByRole("button", { name: /^Jump to/ }));
-    fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: "Builder Step 1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Builder Step 1: Define & Pre-Screen" }));
+    fireEvent.change(screen.getByLabelText("Search commands"), { target: { value: "Define & Pre" } });
+    fireEvent.click(screen.getByRole("button", { name: "Theme Builder: Define & Pre-Screen" }));
     expect(screen.getByRole("heading", { name: "Define & Pre-Screen", level: 1 })).toBeTruthy();
 
     pick("Save draft");
@@ -414,10 +414,10 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
       fireEvent.click(screen.getByRole("button", { name: command }));
       expect(await screen.findByRole("heading", { name: heading, level: 1 })).toBeTruthy();
     };
-    await go("Builder Step 3: Issuer Scope & Filings", "Issuer Scope & Filings");
-    await go("Builder Step 4: Analytics & Ratify", "Analytics & Ratify");
-    await go("Research Step 1: Select Questions", "Select Questions");
-    await go("Research Step 4: Findings & Evidence", "Findings & Evidence");
+    await go("Theme Builder: Issuer Scope & Filings", "Issuer Scope & Filings");
+    await go("Theme Builder: Analytics & Ratify", "Analytics & Ratify");
+    await go("Research: Select Questions", "Select Questions");
+    await go("Research: Findings & Evidence", "Findings & Evidence");
     await go("Operations: Glasbox Batch", "Glasbox Batch");
     await go("Operations: Review & Overrides", "Review & Overrides");
     await go("Go to Themes & Radar", "Themes & Radar");

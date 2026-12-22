@@ -18,13 +18,13 @@ describe("Theme Lab inspector panes (spec workbench-shell 3.1)", () => {
     expect(screen.getByText("7 / 10")).toBeTruthy();
     cleanup();
     render(<SummaryPane {...props} mcapMin="100" mcapMax="900" />);
-    expect(screen.getByText("$100M – $900M")).toBeTruthy();
+    expect(screen.getByText("USD 0.1 – 0.9 bn")).toBeTruthy();
     expect(screen.getByText("READY")).toBeTruthy();
   });
 
   it("Node: a picked node with and without cited BoM lines, and the hint with none", () => {
     render(<NodePane {...nodeProps} selectedNode={null} />);
-    expect(screen.getByText(/Click any activity node/)).toBeTruthy();
+    expect(screen.getByText(/Click an activity in the Theme Graph/)).toBeTruthy();
     cleanup();
     render(<NodePane {...nodeProps} selectedNode={{ id: "n1", label: "Stack", status: "Approved", bom_lines: [{ component: "Platinum", share_pct: 12, source_ref: "IEA" }, { component: "Iridium" }] } as never} />);
     expect(screen.getByText("Platinum")).toBeTruthy();

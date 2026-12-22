@@ -108,6 +108,19 @@ async function save() {
 }
 
 describe("the address", () => {
+  it("keeps the graph and the schema apart: Theme Graph always opens the graph, and Back from the schema returns to it", async () => {
+    renderLab("/rdLab?theme=tax_a&screen=builder&step=1");
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Theme Graph" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
+    expect(address()).toContain("view=schema");
+    fireEvent.click(screen.getByRole("button", { name: "history back" }));
+    expect(await screen.findByRole("button", { name: "Next: Schema" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_b" } });
+    expect(await screen.findByRole("button", { name: "Next: Schema" })).toBeTruthy();
+    expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=2");
+  });
+
   it("holds the theme, screen and step, and Back goes to the step before", async () => {
     renderLab();
     fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[1]);

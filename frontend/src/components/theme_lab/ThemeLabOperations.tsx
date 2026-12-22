@@ -303,7 +303,7 @@ export function ResearchStepsPane({
             </div>
           </div>
           <div className="tl-pd-card muted">
-            Nothing runs here. Step 4 reads the theme&apos;s stored run for {exposureRows.length} tracked issuers; start a run under Issuer Scope &amp; Filings to get one.
+            Nothing runs here. Findings &amp; Evidence reads the theme&apos;s stored run for {exposureRows.length} tracked issuers; start a run under Issuer Scope &amp; Filings to get one.
           </div>
         </section>
       )}
@@ -429,7 +429,7 @@ const MODE_LABEL = { risk: "Risk", delta: "Delta", full: "Full" } as const;
 /** Glasbox: the status of the theme's run and, when the run stored stage events, how many companies finished each stage. */
 export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPaneProps) {
   if (run.status === "none") {
-    return <div className="tl-pd-card muted">No run for this theme yet. Run one from Step 3.</div>;
+    return <div className="tl-pd-card muted">No run for this theme yet. Start one under Issuer Scope &amp; Filings.</div>;
   }
   if (run.status === "loading") return <div className="tl-pd-card muted">Loading the run…</div>;
   if (run.status === "error" && !run.runId) return <p role="alert">Could not load the run: {run.error}</p>;

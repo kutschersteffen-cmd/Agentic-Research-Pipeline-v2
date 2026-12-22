@@ -671,14 +671,15 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
 .tl-pd-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Approval and export at the end of Analytics & Ratify: the shared form in this page's sizes. */
-.tl-pd-body section[aria-label="Workspace governance"] { display: grid; gap: 10px; justify-items: start; }
-.tl-pd-body section[aria-label="Workspace governance"] :is(h3, p) { margin: 0; }
-.tl-pd-body section[aria-label="Workspace governance"] .toolbar { align-items: end; margin: 0; }
-.tl-pd-body section[aria-label="Workspace governance"] :is(.field-label, .checkbox-label) { margin: 0; font-size: 12px; }
-.tl-pd-body section[aria-label="Workspace governance"] :is(input:not([type="checkbox"]), select) { height: 28px; padding: 0 8px; font-size: 12px; }
-.tl-pd-body section[aria-label="Workspace governance"] button { height: 28px; padding: 0 10px; border-radius: var(--r-sm); font-size: 12px; }
-.tl-pd-body section[aria-label="Workspace governance"] fieldset { display: grid; gap: 10px; width: 100%; box-sizing: border-box; justify-items: start; margin: 0; padding: 12px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); }
-.tl-pd-body section[aria-label="Workspace governance"] fieldset > .field-label { width: 100%; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) { display: grid; gap: 10px; justify-items: start; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) :is(h3, p) { margin: 0; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) .toolbar { align-items: end; margin: 0; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) :is(.field-label, .checkbox-label) { margin: 0; font-size: 12px; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) .toolbar .checkbox-label { min-height: 28px; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) :is(input:not([type="checkbox"]), select) { height: 28px; padding: 0 8px; font-size: 12px; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) button { height: 28px; padding: 0 10px; border-radius: var(--r-sm); font-size: 12px; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) fieldset { display: grid; gap: 10px; width: 100%; box-sizing: border-box; justify-items: start; margin: 0; padding: 12px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) fieldset > .field-label { width: 100%; }
 
 /* A phone: the rail is a fixed 56 px bar at the bottom; the flush page leaves room for it, so the last controls (Prepare StewardIQ cohort) are not under it. */
 @media (max-width: 759px) {
