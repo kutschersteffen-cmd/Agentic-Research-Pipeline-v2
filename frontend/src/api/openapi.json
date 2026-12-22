@@ -18585,6 +18585,63 @@
     "title": "Fact",
     "type": "object"
    },
+   "FactCheck": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "verdict": {
+      "enum": [
+       "right",
+       "wrong"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "verdict",
+     "by",
+     "at"
+    ],
+    "title": "FactCheck",
+    "type": "object"
+   },
+   "FactCheckIn": {
+    "properties": {
+     "verdict": {
+      "anyOf": [
+       {
+        "enum": [
+         "right",
+         "wrong"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verdict"
+     }
+    },
+    "required": [
+     "verdict"
+    ],
+    "title": "FactCheckIn",
+    "type": "object"
+   },
    "FactEntry": {
     "properties": {
      "key": {
@@ -29995,6 +30052,154 @@
     "title": "PassageSummary",
     "type": "object"
    },
+   "PastVoteRating": {
+    "additionalProperties": false,
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "cause": {
+      "anyOf": [
+       {
+        "enum": [
+         "fact_wrong",
+         "fact_missing",
+         "rule_misfit",
+         "rule_missing",
+         "judgement"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cause"
+     },
+     "confirmed": {
+      "title": "Confirmed",
+      "type": "boolean"
+     },
+     "direction": {
+      "enum": [
+       "for",
+       "against",
+       "abstain",
+       "withhold",
+       "refer"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "fact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Id"
+     },
+     "fact_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Key"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "policy_direction": {
+      "title": "Policy Direction",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "maxLength": 5000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "enum": [
+         "new",
+         "sent_to_argus",
+         "in_draft"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "required": [
+     "direction",
+     "item_id",
+     "meeting_id",
+     "confirmed",
+     "status",
+     "policy_version",
+     "policy_direction",
+     "by",
+     "at"
+    ],
+    "title": "PastVoteRating",
+    "type": "object"
+   },
    "PathwayProposal": {
     "properties": {
      "delivery_kpis": {
@@ -37985,6 +38190,95 @@
      "rounds"
     ],
     "title": "ResearchView",
+    "type": "object"
+   },
+   "ResearchedMeeting": {
+    "properties": {
+     "abstain_items": {
+      "title": "Abstain Items",
+      "type": "integer"
+     },
+     "against_items": {
+      "title": "Against Items",
+      "type": "integer"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "for_items": {
+      "title": "For Items",
+      "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "rated": {
+      "title": "Rated",
+      "type": "integer"
+     },
+     "refer_items": {
+      "title": "Refer Items",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company_name",
+     "meeting_date",
+     "items",
+     "for_items",
+     "against_items",
+     "abstain_items",
+     "refer_items",
+     "rated"
+    ],
+    "title": "ResearchedMeeting",
+    "type": "object"
+   },
+   "ResearchedMeetings": {
+    "properties": {
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/ResearchedMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     },
+     "total_meetings": {
+      "title": "Total Meetings",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "meetings",
+     "total_meetings"
+    ],
+    "title": "ResearchedMeetings",
     "type": "object"
    },
    "ResolveEntitiesRequest": {
@@ -50875,6 +51169,303 @@
     "title": "ViewIn",
     "type": "object"
    },
+   "VoteCorrection": {
+    "additionalProperties": false,
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "cause": {
+      "anyOf": [
+       {
+        "enum": [
+         "fact_wrong",
+         "fact_missing",
+         "rule_misfit",
+         "rule_missing",
+         "judgement"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cause"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/VoteCorrectionChange"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "confirmed": {
+      "title": "Confirmed",
+      "type": "boolean"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "direction": {
+      "enum": [
+       "for",
+       "against",
+       "abstain",
+       "withhold",
+       "refer"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "fact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Id"
+     },
+     "fact_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Key"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now"
+     },
+     "policy_direction": {
+      "title": "Policy Direction",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "maxLength": 5000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "enum": [
+         "new",
+         "sent_to_argus",
+         "in_draft"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "would_change": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Would Change"
+     }
+    },
+    "required": [
+     "direction",
+     "item_id",
+     "meeting_id",
+     "confirmed",
+     "status",
+     "policy_version",
+     "policy_direction",
+     "by",
+     "at",
+     "item_number",
+     "description",
+     "company_name",
+     "meeting_date",
+     "now",
+     "would_change",
+     "changes"
+    ],
+    "title": "VoteCorrection",
+    "type": "object"
+   },
+   "VoteCorrectionChange": {
+    "properties": {
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "from": {
+      "title": "From",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "meeting_id",
+     "description",
+     "company_name",
+     "from",
+     "to"
+    ],
+    "title": "VoteCorrectionChange",
+    "type": "object"
+   },
+   "VoteCorrections": {
+    "properties": {
+     "corrections": {
+      "items": {
+       "$ref": "#/components/schemas/VoteCorrection"
+      },
+      "title": "Corrections",
+      "type": "array"
+     }
+    },
+    "required": [
+     "corrections"
+    ],
+    "title": "VoteCorrections",
+    "type": "object"
+   },
    "VoteLine": {
     "properties": {
      "against_management": {
@@ -51061,6 +51652,281 @@
      "items"
     ],
     "title": "VoteMeetingLine",
+    "type": "object"
+   },
+   "VoteRating": {
+    "additionalProperties": false,
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "cause": {
+      "anyOf": [
+       {
+        "enum": [
+         "fact_wrong",
+         "fact_missing",
+         "rule_misfit",
+         "rule_missing",
+         "judgement"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cause"
+     },
+     "confirmed": {
+      "title": "Confirmed",
+      "type": "boolean"
+     },
+     "direction": {
+      "enum": [
+       "for",
+       "against",
+       "abstain",
+       "withhold",
+       "refer"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "fact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Id"
+     },
+     "fact_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Key"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/PastVoteRating"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "policy_direction": {
+      "title": "Policy Direction",
+      "type": "string"
+     },
+     "policy_version": {
+      "title": "Policy Version",
+      "type": "integer"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "maxLength": 5000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "enum": [
+         "new",
+         "sent_to_argus",
+         "in_draft"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "required": [
+     "direction",
+     "item_id",
+     "meeting_id",
+     "confirmed",
+     "status",
+     "policy_version",
+     "policy_direction",
+     "by",
+     "at",
+     "history"
+    ],
+    "title": "VoteRating",
+    "type": "object"
+   },
+   "VoteRatingIn": {
+    "additionalProperties": false,
+    "properties": {
+     "cause": {
+      "anyOf": [
+       {
+        "enum": [
+         "fact_wrong",
+         "fact_missing",
+         "rule_misfit",
+         "rule_missing",
+         "judgement"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cause"
+     },
+     "direction": {
+      "enum": [
+       "for",
+       "against",
+       "abstain",
+       "withhold",
+       "refer"
+      ],
+      "title": "Direction",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "fact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Id"
+     },
+     "fact_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fact Key"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "maxLength": 5000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     }
+    },
+    "required": [
+     "direction"
+    ],
+    "title": "VoteRatingIn",
+    "type": "object"
+   },
+   "VoteReviews": {
+    "properties": {
+     "fact_checks": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FactCheck"
+      },
+      "title": "Fact Checks",
+      "type": "object"
+     },
+     "ratings": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/VoteRating"
+      },
+      "title": "Ratings",
+      "type": "object"
+     }
+    },
+    "required": [
+     "ratings",
+     "fact_checks"
+    ],
+    "title": "VoteReviews",
     "type": "object"
    },
    "VoteRow": {
@@ -78361,6 +79227,70 @@
     ]
    }
   },
+  "/api/stewardship/voting/corrections": {
+   "get": {
+    "operationId": "get_corrections_api_stewardship_voting_corrections_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoteCorrections"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Corrections",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/corrections/{item_id}/send": {
+   "post": {
+    "description": "Send a wrong or missing fact back to Argus: the search for missing facts of the meeting starts.",
+    "operationId": "post_send_api_stewardship_voting_corrections__item_id__send_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PastVoteRating"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Send",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/disagreements": {
    "post": {
     "operationId": "post_disagreement_api_stewardship_voting_disagreements_post",
@@ -78496,6 +79426,65 @@
     ]
    }
   },
+  "/api/stewardship/voting/documents/{document_id}/original": {
+   "get": {
+    "description": "The stored filing with an anchor per page (`page-<n>`) and the fact's quote marked (`quote`).",
+    "operationId": "get_original_api_stewardship_voting_documents__document_id__original_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "document_id",
+      "required": true,
+      "schema": {
+       "title": "Document Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fact_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fact Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Original",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/export-split.csv": {
    "get": {
     "operationId": "get_export_split_csv_api_stewardship_voting_export_split_csv_get",
@@ -78571,6 +79560,136 @@
      }
     },
     "summary": "Get Export Csv",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/facts/{fact_id}/check": {
+   "put": {
+    "operationId": "put_fact_check_api_stewardship_voting_facts__fact_id__check_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fact_id",
+      "required": true,
+      "schema": {
+       "title": "Fact Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FactCheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Fact Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/items/{item_id}/rating": {
+   "delete": {
+    "operationId": "delete_rating_api_stewardship_voting_items__item_id__rating_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Rating",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "put": {
+    "operationId": "put_rating_api_stewardship_voting_items__item_id__rating_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VoteRatingIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PastVoteRating"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Rating",
     "tags": [
      "stewardship"
     ]
@@ -79122,6 +80241,48 @@
     ]
    }
   },
+  "/api/stewardship/voting/meetings/{meeting_id}/reviews": {
+   "get": {
+    "operationId": "get_reviews_api_stewardship_voting_meetings__meeting_id__reviews_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoteReviews"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Reviews",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/meetings/{meeting_id}/split": {
    "get": {
     "operationId": "get_split_api_stewardship_voting_meetings__meeting_id__split_get",
@@ -79403,6 +80564,27 @@
      }
     },
     "summary": "Post Reject Override",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/researched-meetings": {
+   "get": {
+    "operationId": "get_researched_meetings_api_stewardship_voting_researched_meetings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResearchedMeetings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Researched Meetings",
     "tags": [
      "stewardship"
     ]
