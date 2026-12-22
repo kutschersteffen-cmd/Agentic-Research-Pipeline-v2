@@ -326,15 +326,15 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 **Source Font:** Source Serif 4 (Georgia fallback), for quoted source text only
 All three are self-hosted (`frontend/src/assets/fonts`); no page loads a font from another host.
 
-**Character:** a report voice in one engineered sans. Titles and big figures are Geist with tight tracking; running text and controls are Geist; a monospace carries IDs, counts, step labels, state and the workspace titles, so data never shifts width. The serif is kept for text that comes from a document, so a quotation looks quoted.
+**Character:** a report voice in one engineered sans. Titles and big figures are Geist with tight tracking; running text and controls are Geist; a monospace carries IDs, counts, step labels and state, so data never shifts width. The serif is kept for text that comes from a document, so a quotation looks quoted.
 
 ### Hierarchy
 The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (15px), `--text-md` (16px), `--text-lg` (22px) and `--text-xl` (24px).
 
 - **Landing headline** (Geist 600, clamp(40px → 64px), 1.02, −0.03em).
-- **Home greeting** (Geist 600, 36px): "Good morning, <name>."
-- **Workspace and screen titles** (Geist Mono 600, 40px, line-height 1, −0.02em), beside the workspace drawing.
-- **Section titles** (Geist 600, 17px); card names 18px.
+- **Page title** (Geist 600, 14.5px, −0.015em) in the page bar, the same on every page (see The Page Bar Rule).
+- **Section titles** (Geist 600, 16px); sub-titles 14px. Key figures 20px.
+- **Tables:** cells Geist 14px with tabular numbers, column heads Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`. Argus states the whole scale once in `styles/argusType.css`.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): all running text and controls; keep help text to about 70ch.
 - **Sidebar** rows Geist 14px; group titles Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`.
 - **Label** (mono 500, 13px): counts, run IDs, step labels, chips, table meta. 13px is the floor for text people must read; the sidebar's 11px group titles and 12px run line are the only exceptions.
@@ -342,9 +342,11 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
 
 ### Named Rules
+**The Page Bar Rule.** Every page starts with one 44px bar (`.page-bar`, `--topbar-h`) that holds its title and its actions and stays put while the page scrolls. The title sits at the same place on every page. A lead, a scope or filters belong to the content below the bar, so nothing that loads later can move the title; while a page loads, its empty bar is already there.
+
 **The Serif Means Source Rule.** The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.
 
-**The Mono Means Data Rule.** Mono is for IDs, labels, counts, state and the workspace titles. Never set a sentence of prose in mono for a "technical" feel.
+**The Mono Means Data Rule.** Mono is for IDs, labels, counts and state. Never set a sentence of prose in mono for a "technical" feel.
 
 **No pixel type.** Geist Pixel Square (`--font-pixel`) is no longer used by any screen; don't bring it back without a spec.
 
