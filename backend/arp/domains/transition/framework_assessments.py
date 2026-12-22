@@ -69,6 +69,12 @@ class FrameworkProgrammeRequest(BaseModel):
     programme_id: str | None = None
 
 
+class FrameworkProgrammeResult(BaseModel):
+    programme_id: str
+    issuer_ids: list[str]
+    asks: dict[str, list[dict]]
+
+
 class FrameworkAssessmentSummary(BaseModel):
     assessment_id: str
     version: int

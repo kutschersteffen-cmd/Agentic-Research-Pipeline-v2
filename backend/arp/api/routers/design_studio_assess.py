@@ -21,6 +21,7 @@ from arp.domains.transition.framework_assessments import (
     FrameworkHandoffResult,
     FrameworkOverrideRequest,
     FrameworkProgrammeRequest,
+    FrameworkProgrammeResult,
     export_csv,
     send_grades,
 )
@@ -167,7 +168,7 @@ def ratify_assessment_override(framework_id: str, assessment_id: str, override_i
     return assessments.ratify_override(framework_id, assessment_id, override_id, user.user_id)
 
 
-@router.post(F + "/assessments/{assessment_id}/programme", status_code=201)
+@router.post(F + "/assessments/{assessment_id}/programme", status_code=201, response_model=FrameworkProgrammeResult)
 def hand_off_programme(framework_id: str, assessment_id: str, req: FrameworkProgrammeRequest, store: FrameworkStore = Depends(frameworks_dep),
                        assessments: AssessmentStore = Depends(assessments_dep), user: Principal = Depends(current_user)) -> dict:
     framework = store.get(framework_id)
