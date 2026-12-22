@@ -679,46 +679,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/argus/ledger-grid": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Ledger Grid
-         * @description One year of extracted values for many companies, each cell with the status of the value that wins it (newest decision or run).
-         */
-        get: operations["get_ledger_grid_api_argus_ledger_grid_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/argus/ledger-grid.csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Ledger Grid Csv
-         * @description The same cells as CSV, for every company (the JSON caps at 200).
-         */
-        get: operations["get_ledger_grid_csv_api_argus_ledger_grid_csv_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/argus/model-roles": {
         parameters: {
             query?: never;
@@ -20700,42 +20660,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** GridCell */
-        GridCell: {
-            /** Company Id */
-            company_id: string;
-            /** Field Id */
-            field_id: string;
-            /** Item Key */
-            item_key: string;
-            /** Run Id */
-            run_id: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "approved" | "needs_you" | "calculated" | "not_disclosed" | "unreviewed";
-            /** Unit */
-            unit: string | null;
-            /** Value */
-            value: number | string | boolean | null;
-            /** Year */
-            year: number;
-        };
-        /** GridCompany */
-        GridCompany: {
-            /** Company Id */
-            company_id: string;
-            /** Name */
-            name: string;
-        };
-        /** GridField */
-        GridField: {
-            /** Field Id */
-            field_id: string;
-            /** Name */
-            name: string;
-        };
         /** GroupRequest */
         GroupRequest: {
             /**
@@ -21503,21 +21427,6 @@ export interface components {
              * @enum {string}
              */
             theme: "light" | "dark";
-        };
-        /** LedgerGrid */
-        LedgerGrid: {
-            /** Cells */
-            cells: components["schemas"]["GridCell"][];
-            /** Companies */
-            companies: components["schemas"]["GridCompany"][];
-            /** Companies Total */
-            companies_total: number;
-            /** Fields */
-            fields: components["schemas"]["GridField"][];
-            /** Year */
-            year: number | null;
-            /** Years */
-            years: number[];
         };
         /** LedgerHead */
         LedgerHead: {
@@ -33287,72 +33196,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArgusFlowView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_ledger_grid_api_argus_ledger_grid_get: {
-        parameters: {
-            query?: {
-                year?: number | null;
-                fields?: string | null;
-                companies?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LedgerGrid"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_ledger_grid_csv_api_argus_ledger_grid_csv_get: {
-        parameters: {
-            query?: {
-                year?: number | null;
-                fields?: string | null;
-                companies?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

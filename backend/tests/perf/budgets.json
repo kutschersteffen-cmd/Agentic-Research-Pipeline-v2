@@ -30,15 +30,6 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/argus/ledger-grid": {
-    "flat": true,
-    "max_sql": 6
-  },
-  "GET /api/argus/ledger-grid.csv": {
-    "class": "export",
-    "flat": true,
-    "max_sql": 6
-  },
   "GET /api/argus/model-roles": {
     "flat": true,
     "max_sql": 0

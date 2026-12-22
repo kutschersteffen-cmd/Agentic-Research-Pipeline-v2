@@ -314,6 +314,19 @@ def test_adopting_b_makes_its_settings_review_rules_and_released_rules_the_proje
     assert released.release_flag and released.fields[0].status == FieldStatus.RELEASED
 
 
+def test_a_dry_run_stored_before_run_review_was_removed_can_still_be_adopted(env):
+    """Review of #861: a stored candidate still carries `settings.run_review`; adopting it must not trip the project settings model."""
+    from arp.db.json_document_repo import JsonDocumentRepo
+    from arp.domains.argus.projects.workbench import NAMESPACE
+
+    wid, _ = _finished(env, settings={"mode": "max"})
+    repo = JsonDocumentRepo(env.dsn, NAMESPACE)
+    repo.update(wid, lambda doc: {**doc, "candidate": {**doc["candidate"], "settings": {**doc["candidate"]["settings"], "run_review": None}}})
+    assert "run_review" in repo.get(wid)["candidate"]["settings"]
+    r = env.client.post(f"{URL}/{wid}/adopt", json={"variant": "B"})
+    assert (r.status_code, r.json()["settings"]["mode"]) == (200, "max")
+
+
 def test_a_dry_run_that_has_not_finished_cannot_be_adopted(env):  # AC-71
     ids = env.project("c1", "c2", "c3")
     wid = env.start(ids, settings={"mode": "max"})["workbench_id"]

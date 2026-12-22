@@ -9,7 +9,7 @@ from arp.core.errors import ClientInputError
 from arp.db.runs import RunStore
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.retrieval.registry_factory import _xbrl_source, registry_for_run
-from arp.schemas.common import JobStatus, RunManifest, now_iso
+from arp.schemas.common import JobStatus, RunManifest
 
 if TYPE_CHECKING:
     from arp.config import Settings
@@ -70,8 +70,6 @@ def restart_run(run_store: RunStore, run_id: str) -> None:
         current = run_store.load_manifest(run_id)
         current.completed_count = len(run_store.done_keys(run_id))
         current.failed_count = 0
-        # when this restart began and how much was done by then: time left counts from here (Argus step 4)
-        current.params = {**current.params, "restarted_at": now_iso(), "done_at_restart": current.completed_count}
         current.cancel_requested = False
         current.status = JobStatus.RUNNING
         current.error = None

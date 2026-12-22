@@ -10,7 +10,6 @@ from typing import Literal
 from anyio import from_thread
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
@@ -34,7 +33,6 @@ from arp.argus.assist_text import assist_message
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, DeskOrigin, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
-from arp.argus.ledger_grid import MAX_GRID_COMPANIES, LedgerGrid, build_grid, grid_csv
 from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
 from arp.argus.repeat import RepeatRow, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
@@ -74,9 +72,6 @@ from arp.walkthrough.view import build_walkthrough
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/argus", tags=["argus"])
-
-
-CONFLICT_IN_RUN = "Identifiers match more than one company. Correct them in a new extraction."
 
 
 class DiscoveryStatus(BaseModel):
@@ -916,30 +911,3 @@ def add_flow_companies(
 def list_model_roles(settings: Settings = Depends(settings_dep)) -> list[ModelRole]:
     """The model roles of an extraction run and the model each would use now."""
     return model_roles(settings)
-
-
-@router.get("/ledger-grid", dependencies=[Depends(current_user)])
-def get_ledger_grid(
-    year: int | None = None, fields: str | None = None, companies: str | None = None,
-    run_store: RunStore = Depends(get_run_store), flows: FlowStore = Depends(get_flow_store),
-) -> LedgerGrid:
-    """One year of extracted values for many companies, each cell with the status of the value that wins it (newest decision or run)."""
-    return _ledger_grid(run_store, flows, year, fields, companies, MAX_GRID_COMPANIES)
-
-
-@router.get("/ledger-grid.csv", dependencies=[Depends(current_user)])
-def get_ledger_grid_csv(
-    year: int | None = None, fields: str | None = None, companies: str | None = None,
-    run_store: RunStore = Depends(get_run_store), flows: FlowStore = Depends(get_flow_store),
-) -> Response:
-    """The same cells as CSV, for every company (the JSON caps at 200)."""
-    grid = _ledger_grid(run_store, flows, year, fields, companies, None)
-    return Response(grid_csv(grid), media_type="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="company-ledger-{grid.year}.csv"'})
-
-
-def _ledger_grid(run_store: RunStore, flows: FlowStore, year: int | None, fields: str | None, companies: str | None,
-                 limit: int | None) -> LedgerGrid:
-    # run (or batch) id -> the reporting year of the flow that started it
-    flow_years = {f.run_id: f.reporting_year for f in flows.list() if f.run_id and f.reporting_year}
-    return build_grid(run_store, flow_years, year=year, fields=fields, companies=companies, limit=limit)
