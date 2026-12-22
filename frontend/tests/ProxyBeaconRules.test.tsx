@@ -1,4 +1,5 @@
 // voting-rules-engine slice 2: the Rules view of the policy screen, against a mocked API.
+import { cloneElement, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -8,6 +9,8 @@ import * as reviewer from "../src/lib/reviewer";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { checkedByRules, conditionText, usedParameters } from "../src/features/stewardiq/proxybeacon/guidelines";
 import { votesApi, type Guidelines, type Rule } from "../src/features/stewardiq/proxybeacon/votes";
+import { canLeave } from "../src/lib/leaveGuard";
+import { PanelShowContext, PanelShownContext } from "../src/lib/contextPanel";
 import { WithPanel } from "./panelHarness";
 
 const ATTENDANCE: Rule = {
@@ -45,7 +48,7 @@ const CHECK = {
   tests: STARTER.tests!.map((t) => ({ rule_id: t.rule_id, name: t.name, expect: t.expect, got: t.expect, ok: true })),
 };
 
-function mount(stored: object = NONE, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, withRules = false) {
+function mount(stored: object = NONE, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, withRules = false, shell?: ReactElement) {
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
   vi.spyOn(votesApi, "meetings").mockResolvedValue([]);
   vi.spyOn(votesApi, "check").mockResolvedValue({ source: "npx", frozen_meetings: 0, reopened_meetings: 0, policy_versions: [], checked: 0, agreement_pct: null, not_checkable: 0, disagreements: [], by_class: {} } as never);
@@ -60,7 +63,8 @@ function mount(stored: object = NONE, as: { user_id: string; name: string; role:
   vi.spyOn(votesApi, "version").mockResolvedValue(STARTER);
   vi.spyOn(votesApi, "rulesStarter").mockResolvedValue(STARTER);
   vi.spyOn(votesApi, "rulesCheck").mockResolvedValue(CHECK as never);
-  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub="policy" search="" /></WithPanel></MemoryRouter></QueryClientProvider>);
+  const page = <WithPanel><ProxyBeacon sub="policy" search="" /></WithPanel>;
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter>{shell ? cloneElement(shell, {}, page) : page}</MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();
@@ -114,6 +118,7 @@ describe("Rules view", () => {
     fireEvent.click(within(panel()).getByRole("button", { name: "Copy rule" }));
     expect(await screen.findByRole("button", { name: "board.attendance.copy" })).toBeTruthy();
     fireEvent.change(within(panel()).getByLabelText("Rule id"), { target: { value: "board.attendance.two" } });
+    fireEvent.blur(within(panel()).getByLabelText("Rule id"));
     expect(await screen.findByRole("button", { name: "board.attendance.two" })).toBeTruthy();
     expect(within(panel()).getAllByLabelText("Test name")).toHaveLength(3);
     fireEvent.click(within(panel()).getByRole("button", { name: "Delete rule" }));
@@ -176,7 +181,144 @@ describe("Rules view", () => {
   });
 });
 
+describe("Rules view, editing", () => {
+  it("opens the form of a picked rule when the panel is closed, also for a new rule", async () => {
+    const show = vi.fn();
+    mount(WITH, ME, true, <PanelShowContext.Provider value={show}><PanelShownContext.Provider value={false} /></PanelShowContext.Provider>);
+    await open();
+    await pickRule("board.attendance");
+    expect(show).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "New rule" }));
+    expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps what is typed: lists with spaces, a minus sign, text in the middle", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.overboarding");
+    const markets = within(panel()).getByLabelText("Markets (ISO codes or EU)") as HTMLInputElement;
+    fireEvent.change(markets, { target: { value: "DE," } });
+    expect(markets.value).toBe("DE,");
+    fireEvent.change(markets, { target: { value: "DE, FR" } });
+    expect(markets.value).toBe("DE, FR");
+    expect(await screen.findByText("markets DE, FR", { exact: false })).toBeTruthy();
+    const sectors = within(panel()).getByLabelText("Sectors") as HTMLInputElement;
+    fireEvent.change(sectors, { target: { value: "Consumer Staples" } });
+    expect(sectors.value).toBe("Consumer Staples");
+    const why = within(panel()).getByLabelText("Rationale") as HTMLTextAreaElement;
+    fireEvent.change(why, { target: { value: "ABC Directors must attend" } });
+    expect(why.value).toBe("ABC Directors must attend");
+    const fires = within(panel()).getByLabelText("Fires when");
+    const value = within(fires).getAllByLabelText("Value")[0] as HTMLInputElement;
+    fireEvent.change(value, { target: { value: "" } });
+    expect(value.value).toBe("");
+    fireEvent.change(value, { target: { value: "-15.5" } });
+    expect(value.value).toBe("-15.5");
+    expect(await screen.findByText("mandates is above -15.5", { selector: "td", exact: false })).toBeTruthy();
+  });
+
+  it("renames a rule only when the field is left and the id is free", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.attendance");
+    const id = within(panel()).getByLabelText("Rule id") as HTMLInputElement;
+    fireEvent.change(id, { target: { value: "board.overboarding" } });
+    fireEvent.blur(id);
+    expect(await within(panel()).findByText("A rule with the id board.overboarding exists already.")).toBeTruthy();
+    expect(id.value).toBe("board.attendance");
+    expect(screen.getAllByRole("button", { name: "board.overboarding" })).toHaveLength(1);
+    fireEvent.change(id, { target: { value: "  " } });
+    fireEvent.blur(id);
+    expect(await within(panel()).findByText("A rule needs an id.")).toBeTruthy();
+    fireEvent.change(id, { target: { value: "board.attendance" } });
+    fireEvent.blur(id);
+    expect(id.value).toBe("board.attendance");
+  });
+
+  it("writes market, sector and roles into a test, names new tests apart and offers no excepted outcome", async () => {
+    const check = vi.spyOn(votesApi, "rulesCheck");
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.attendance");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Add test" }));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Add test" }));
+    const names = within(panel()).getAllByLabelText("Test name").map((n) => (n as HTMLInputElement).value);
+    expect(names.slice(-2)).toEqual(["new test", "new test 2"]);
+    const last = (label: string) => within(panel()).getAllByLabelText(label).at(-1)!;
+    fireEvent.change(last("Test market"), { target: { value: "DE" } });
+    fireEvent.change(last("Test sector"), { target: { value: "Financials" } });
+    fireEvent.change(last("Test roles"), { target: { value: "audit_committee_chair, chair" } });
+    fireEvent.change(last("Test facts (JSON)"), { target: { value: "5" } });
+    expect(last("Test facts (JSON)").getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(last("Test facts (JSON)"), { target: { value: "{\"attendance_pct\": 70}" } });
+    expect(last("Test facts (JSON)").getAttribute("aria-invalid")).toBe("false");
+    expect([...(last("Expected outcome") as HTMLSelectElement).options].map((o) => o.value)).not.toContain("excepted");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Run tests" }));
+    await waitFor(() => expect(check).toHaveBeenCalled());
+    expect(check.mock.calls[0][0].tests!.at(-1)).toMatchObject({ market: "DE", sector: "Financials", roles: ["audit_committee_chair", "chair"], facts: { attendance_pct: 70 } });
+    fireEvent.change(last("Test market"), { target: { value: "" } });
+    fireEvent.click(within(panel()).getByRole("button", { name: "Run tests" }));
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(2));
+    expect(check.mock.calls[1][0].tests!.at(-1)!.market).toBeUndefined();
+  });
+
+  it("starts a condition and changes an operator to suit the fact", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.attendance");
+    const fires = within(panel()).getByLabelText("Fires when");
+    fireEvent.click(within(fires).getByRole("button", { name: "Add condition" }));
+    fireEvent.change(within(fires).getAllByLabelText("Fact")[1], { target: { value: "item_text" } });
+    fireEvent.change(within(fires).getAllByLabelText("Operator")[1], { target: { value: "contains_any" } });
+    fireEvent.change(within(fires).getAllByLabelText("Value")[0], { target: { value: "a, b" } });
+    expect(await screen.findByText("item_text contains any of a, b", { selector: "td", exact: false })).toBeTruthy();
+    fireEvent.change(within(fires).getAllByLabelText("Operator")[1], { target: { value: "==" } });
+    expect((within(fires).getAllByLabelText("Value")[0] as HTMLInputElement).value).toBe("a, b");
+    expect(await screen.findByText("item_text is a, b", { selector: "td", exact: false })).toBeTruthy();
+    fireEvent.click(within(fires).getByRole("button", { name: "Add condition" }));
+    fireEvent.change(within(fires).getAllByLabelText("Fact")[2], { target: { value: "is_executive" } });
+    expect((within(fires).getAllByLabelText("Value")[1] as HTMLSelectElement).value).toBe("true");
+  });
+
+  it("drops a check that finishes after an edit, and holds the screen back with unsaved changes", async () => {
+    let finish: (c: typeof CHECK) => void = () => undefined;
+    mount(WITH, ME, true);
+    vi.spyOn(votesApi, "rulesCheck").mockReturnValue(new Promise((resolve) => { finish = resolve as never; }));
+    await open();
+    await pickRule("board.attendance");
+    expect(canLeave()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Run all tests" }));
+    fireEvent.change(within(panel()).getByLabelText("On missing"), { target: { value: "against" } });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    expect(canLeave()).toBe(false);
+    expect(canLeave()).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    finish(CHECK);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryAllByText(/tests pass/)).toHaveLength(0);
+  });
+
+  it("offers the draft rules when the picked version has none", async () => {
+    mount({ ...NONE, active_version: 1, versions: VERSIONS, activations: [] });
+    await open();
+    expect(await screen.findByRole("button", { name: "Start from the draft rules" })).toBeTruthy();
+    expect((screen.getByLabelText("Version") as HTMLSelectElement).value).toBe("");
+    vi.spyOn(votesApi, "version").mockResolvedValue({ positions: STARTER.positions });
+    fireEvent.change(screen.getByLabelText("Version"), { target: { value: "1" } });
+    expect(await screen.findByText(/Version 1 has no rules\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start from the draft rules" })).toBeTruthy();
+  });
+});
+
 describe("Guidelines with rules", () => {
+  it("does not mark a parameter that a rule reads inside, such as one market's threshold", async () => {
+    const nested = { ...STARTER, positions: [{ ...STARTER.positions[0], parameters: { markets_with_higher_threshold: { EU: 40 }, other: { EU: 1 } } }],
+      rules: [{ ...ATTENDANCE, fires_if: { fact: "attendance_pct", op: "<", value: { param: "markets_with_higher_threshold.EU" } } }] };
+    mount({ ...WITH, active: nested }, ME, true);
+    expect(await screen.findByText(/other \{"EU":1\} \(Not used by a rule\)/)).toBeTruthy();
+    expect(screen.queryByText(/markets_with_higher_threshold \{"EU":40\} \(Not used/)).toBeNull();
+  });
+
   it("marks parameters no rule reads, counts positions with a rule and hides the live check", async () => {
     mount(WITH, ME, true);
     expect(await screen.findByText(/max_mandates_non_executive 5 \(Not used by a rule\)/)).toBeTruthy();

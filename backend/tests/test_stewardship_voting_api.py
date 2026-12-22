@@ -572,6 +572,20 @@ def test_rules_check_endpoint_runs_the_tests(db):  # AC-25, AC-26, AC-26a
     assert _as("viewer1").post(f"{BASE}/rules/check", json={"content": {}}).status_code == 403
 
 
+def test_malformed_tests_are_errors_not_a_crash(db):
+    from arp.stewardship import voting_rules
+
+    good = voting_rules.starter()["tests"][0]
+    for broken in ({"facts": 5}, {"facts": ["a"]}, {"rule_id": ["a"]}, {"name": 3}, {"sector": 5}, {"market": ["EU"]}, {"roles": 5}, {"roles": [1]}):
+        content = {**voting_rules.starter(), "tests": [{**good, **broken}]}
+        body = _as("analyst1").post(f"{BASE}/rules/check", json={"content": content})
+        assert body.status_code == 200 and body.json()["errors"] and body.json()["tests"] == [], broken
+        assert _as("analyst1").post("/api/stewardship/policies/voting_guidelines/versions", json={"content": content, "note": ""}).status_code == 422, broken
+    for tests in (5, "x", {"a": 1}):
+        body = _as("analyst1").post(f"{BASE}/rules/check", json={"content": {**voting_rules.starter(), "tests": tests}}).json()
+        assert body["errors"] == ["tests must be a list of tests"]
+
+
 def test_starter_and_fact_catalogue_endpoints(db):
     starter = _as("viewer1").get(f"{BASE}/rules/starter").json()
     assert len(starter["positions"]) == 46 and starter["rules"] and starter["tests"]

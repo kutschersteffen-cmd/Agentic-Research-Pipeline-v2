@@ -2,11 +2,14 @@ import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
-import { actionText, CHECKED, checkedByRules, NUMERIC, usedParameters, withParameters } from "./guidelines";
+import { actionText, CHECKED, LEAVE, checkedByRules, NUMERIC, usedParameters, withParameters } from "./guidelines";
 import { Mandates } from "./Mandates";
 import { RulesView } from "./Rules";
 import { WhatIfBody } from "./WhatIf";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Position } from "./votes";
+
+/** Whether a rule reads the parameter, or one inside it (`markets_with_higher_threshold.EU`). */
+const isUsed = (used: Set<string>, issue: string, name: string) => [...used].some((u) => u === `${issue}.${name}` || u.startsWith(`${issue}.${name}.`));
 
 type PolicyView = "guidelines" | "rules" | "whatif";
 
@@ -26,9 +29,8 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const [view, setView] = useState<PolicyView>("guidelines");
   const [rulesSelection, setRulesSelection] = useState<PanelSelection | null>(null);
   const [rulesDirty, setRulesDirty] = useState(false);
-  const subView = view;
   const setSubView = (next: PolicyView) => {
-    if (view === "rules" && rulesDirty && !window.confirm("Leave the Rules view? The changes are not saved as a version.")) return;
+    if (view === "rules" && rulesDirty && !window.confirm(LEAVE)) return;
     setRulesDirty(false);
     setView(next);
   };
@@ -56,7 +58,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const activating = activate.isPending;
   const activateError = activate.error;
   const selection = useMemo<PanelSelection | null>(() => {
-    if (!p || subView === "whatif" || subView === "rules") return null;
+    if (!p || view === "whatif" || view === "rules") return null;
     const onChange = (name: string, value: unknown) => position && setChanges((c) => ({ ...c, [position.issue_id]: { ...c[position.issue_id], [name]: value } }));
     const title = position ? (titles.get(position.issue_id)?.title ?? position.issue_id) : "House voting guidelines";
     const content = (
@@ -66,9 +68,9 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
       />
     );
     return { title, detail: position ? position.issue_id : `Version ${p.active_version}`, panes: [{ id: "position", label: "Position", content }], tabs: {} };
-  }, [p, subView, position, base, titles, canWrite, previewData, activateError, activating, mayActivateFor, onActivate]);
-  useContextSelection(subView === "rules" ? rulesSelection : selection);
-  if (subView === "whatif") {
+  }, [p, view, position, base, titles, canWrite, previewData, activateError, activating, mayActivateFor, onActivate]);
+  useContextSelection(view === "rules" ? rulesSelection : selection);
+  if (view === "whatif") {
     return (
       <div className="pb-policy">
         <ViewToggle view="whatif" onPick={setSubView} />
@@ -76,7 +78,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
       </div>
     );
   }
-  if (subView === "rules" && p) {
+  if (view === "rules" && p) {
     return (
       <div className="pb-policy">
         <ViewToggle view="rules" onPick={setSubView} />
@@ -117,7 +119,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
               <td className="muted">{category}</td>
               <td>{actionText(x.action)}</td>
               <td className="muted">{x.vote_target}</td>
-              <td className="muted pb-key">{Object.entries(x.parameters).map(([k, v]) => `${k} ${v === null ? "not set" : typeof v === "object" ? JSON.stringify(v) : String(v)}${used && !used.has(`${x.issue_id}.${k}`) ? " (Not used by a rule)" : ""}`).join(" · ")}</td>
+              <td className="muted pb-key">{Object.entries(x.parameters).map(([k, v]) => `${k} ${v === null ? "not set" : typeof v === "object" ? JSON.stringify(v) : String(v)}${used && !isUsed(used, x.issue_id, k) ? " (Not used by a rule)" : ""}`).join(" · ")}</td>
               <td>{checkedIds.has(x.issue_id) && <span className="pb-checked">Checked</span>}</td>
             </tr>
           )))}

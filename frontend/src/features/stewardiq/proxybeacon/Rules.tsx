@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PanelSelection } from "../../../lib/contextPanel";
-import { conditionText } from "./guidelines";
+import { setLeaveGuard } from "../../../lib/leaveGuard";
+import { useRowPick, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
+import { conditionText, LEAVE } from "./guidelines";
 import { RuleForm } from "./RuleForm";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Rule, type RuleTest, type RulesCheck } from "./votes";
-
-const LEAVE = "Leave the Rules view? The changes are not saved as a version.";
 
 /** What a rule applies to, in words: kinds, roles, markets, sectors and dates. */
 const appliesTo = (r: Rule): string =>
@@ -60,7 +59,7 @@ export function RulesView({ policy, canWrite, categories, categoryOf, onSelectio
           <div className="pb-field">
             <label htmlFor="pb-rules-version">Version</label>
             <select id="pb-rules-version" value={version ?? ""} onChange={(e) => pickVersion(Number(e.target.value))}>
-              {starter && <option value="">Draft rules, not saved</option>}
+              {version == null && <option value="">{starter ? "Draft rules, not saved" : "Pick a version"}</option>}
               {[...versions].reverse().map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? " · active" : ""}</option>)}
             </select>
           </div>
@@ -71,9 +70,9 @@ export function RulesView({ policy, canWrite, categories, categoryOf, onSelectio
           key={starter ? "starter" : String(version)} initial={content} version={version} startsDirty={starter != null} canWrite={canWrite} factMap={factMap}
           categories={categories} categoryOf={categoryOf} onSaved={saved} onDirty={onDirty} onSelection={onSelection}
         />
-      ) : content ? <p className="muted">Version {picked} has no rules.</p> : (
+      ) : (
         <section aria-label="No rules yet">
-          <p>No version has rules yet. The draft rules cover all 46 draft positions, each with tests, and are not an approved house policy.</p>
+          <p>{content ? `Version ${picked} has no rules.` : "No version has rules yet."} The draft rules cover all 46 draft positions, each with tests, and are not an approved house policy.</p>
           {canWrite
             ? <button type="button" disabled={loadStarter.isPending} onClick={() => loadStarter.mutate()}>Start from the draft rules</button>
             : <p className="muted">An analyst can start from the draft rules.</p>}
@@ -95,7 +94,13 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
   const [dirty, setDirty] = useState(startsDirty);
   const [selected, setSelected] = useState<string | null>(null);
   const [check, setCheck] = useState<RulesCheck | null>(null);
-  const run = useMutation({ mutationFn: (d: Guidelines) => votesApi.rulesCheck(d), onSuccess: setCheck });
+  const edits = useRef(0); // counts the edits: a check that was started before the last edit is out of date
+  const run = useMutation({
+    mutationFn: async ({ doc: d, at }: { doc: Guidelines; at: number }) => ({ check: await votesApi.rulesCheck(d), at }),
+    onSuccess: ({ check: done, at }) => { if (at === edits.current) setCheck(done); },
+  });
+  const pick = useRowPick();
+  const showPanel = useShowPanel();
   const save = useMutation({ mutationFn: (d: Guidelines) => votesApi.saveVersion(d), onSuccess: ({ version: v }) => { setDirty(false); onDirty(false); onSaved(v); } });
   const rules = useMemo(() => doc.rules ?? [], [doc.rules]);
   const tests = useMemo(() => doc.tests ?? [], [doc.tests]);
@@ -108,24 +113,27 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    setLeaveGuard(() => window.confirm(LEAVE)); // the app asks before it shows another screen (the sidebar, the palette, back)
+    return () => { window.removeEventListener("beforeunload", warn); setLeaveGuard(null); };
   }, [dirty]);
 
-  const { mutate: runCheck, isPending: running } = run;
-  const edit = useCallback((next: Guidelines) => { setDoc(next); setDirty(true); onDirty(true); setCheck(null); }, [onDirty]);
+  const { mutate, isPending: running } = run;
+  const runCheck = useCallback((d: Guidelines) => mutate({ doc: d, at: edits.current }), [mutate]);
+  const edit = useCallback((next: Guidelines) => { edits.current += 1; setDoc(next); setDirty(true); onDirty(true); setCheck(null); }, [onDirty]);
   const setRule = useCallback((id: string, patch: Partial<Rule>) => {
     const renamed = patch.rule_id !== undefined && patch.rule_id !== id;
     edit({ ...doc, rules: rules.map((r) => (r.rule_id === id ? { ...r, ...patch } : r)), tests: renamed ? tests.map((t) => (t.rule_id === id ? { ...t, rule_id: patch.rule_id as string } : t)) : tests });
     if (renamed) setSelected(patch.rule_id as string);
   }, [doc, rules, tests, edit]);
   const setTests = useCallback((id: string, own: RuleTest[]) => edit({ ...doc, tests: [...tests.filter((t) => t.rule_id !== id), ...own] }), [doc, tests, edit]);
-  const addRule = (r: Rule, own: RuleTest[]) => { edit({ ...doc, rules: [...rules, r], tests: [...tests, ...own] }); setSelected(r.rule_id); };
+  const addRule = (r: Rule, own: RuleTest[]) => { edit({ ...doc, rules: [...rules, r], tests: [...tests, ...own] }); setSelected(r.rule_id); showPanel(); };
   const newRule = () => addRule({ rule_id: uniqueId(rules, "new.rule"), issue_id: doc.positions[0]?.issue_id ?? "", level: "house", kinds: ["director_election"], fires_if: null, result: "against", on_missing: "refer", rationale: "" }, []);
   const copyRule = useCallback((r: Rule) => {
     const id = uniqueId(rules, `${r.rule_id}.copy`);
     edit({ ...doc, rules: [...rules, { ...r, rule_id: id }], tests: [...tests, ...tests.filter((t) => t.rule_id === r.rule_id).map((t) => ({ ...t, rule_id: id }))] });
     setSelected(id);
-  }, [doc, rules, tests, edit]);
+    showPanel();
+  }, [doc, rules, tests, edit, showPanel]);
   const deleteRule = useCallback((r: Rule) => { edit({ ...doc, rules: rules.filter((x) => x !== r), tests: tests.filter((t) => t.rule_id !== r.rule_id) }); setSelected(null); }, [doc, rules, tests, edit]);
 
   const position = doc.positions.find((p) => p.issue_id === rule?.issue_id);
@@ -136,13 +144,14 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
       content: rule ? (
         <RuleForm
           rule={rule} position={position} positions={doc.positions} facts={factMap} tests={tests} check={check} canEdit={canWrite}
+          takenIds={new Set(rules.filter((r) => r !== rule).map((r) => r.rule_id))}
           onRule={(patch) => setRule(rule.rule_id, patch)} onTests={(own) => setTests(rule.rule_id, own.filter((t) => t.rule_id === rule.rule_id))}
           onRun={() => runCheck(doc)} running={running} onCopy={() => copyRule(rule)} onDelete={() => deleteRule(rule)}
         />
       ) : <p className="muted">Pick a rule to see its form.</p>,
     }],
     tabs: {},
-  }), [rule, position, doc, tests, factMap, check, canWrite, running, version, setRule, setTests, copyRule, deleteRule, runCheck]);
+  }), [rule, rules, position, doc, tests, factMap, check, canWrite, running, version, setRule, setTests, copyRule, deleteRule, runCheck]);
   useEffect(() => { onSelection(selection); return () => onSelection(null); }, [selection, onSelection]);
 
   const results = (id: string) => {
@@ -162,13 +171,13 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
       </div>
       {check && check.untested.length > 0 && <p className="muted">Not tested yet: {check.untested.map((u) => `${u.rule_id} (${u.needs.join(", ")})`).join("; ")}</p>}
       <div className="pb-tablewrap">
-        <table className="pb-positions" aria-label="Rules">
+        <table className="pb-positions pb-rules-table" aria-label="Rules">
           <thead><tr><th>Rule</th><th>Level</th><th>Applies to</th><th>Condition</th><th>Result</th><th>Tests</th></tr></thead>
           <tbody>
             {byCategory.flatMap(([category, list]) => [
               <tr key={`c-${category}`}><th colSpan={6} scope="colgroup" className="pb-cat">{category || "Other"}</th></tr>,
               ...list.map((r) => (
-                <tr key={r.rule_id} data-row aria-selected={selected === r.rule_id} onClick={() => setSelected(selected === r.rule_id ? null : r.rule_id)}>
+                <tr key={r.rule_id} data-row aria-selected={selected === r.rule_id} onClick={() => pick(selected === r.rule_id, () => setSelected(r.rule_id), () => setSelected(null))}>
                   <td><button type="button" className="pb-item" aria-expanded={selected === r.rule_id}>{r.rule_id}</button></td>
                   <td className="muted">{r.level}</td>
                   <td className="muted">{appliesTo(r)}</td>

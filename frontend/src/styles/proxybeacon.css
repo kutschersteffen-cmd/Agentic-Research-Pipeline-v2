@@ -226,3 +226,6 @@
 .pb-test { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pb-test input[aria-label="Test facts (JSON)"] { flex: 1 1 140px; min-width: 0; }
 .pb-test input[aria-invalid="true"] { border-color: var(--arp-amber, currentColor); }
+.pb-rules-table { min-width: 760px; }
+.pb-test { align-items: flex-start; }
+.pb-test input[aria-label="Test market"], .pb-test input[aria-label="Test sector"], .pb-test input[aria-label="Test roles"] { flex: 1 1 110px; min-width: 0; }

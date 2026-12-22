@@ -208,10 +208,22 @@ def _fact_value_ok(key: str, value: Any) -> bool:
     return {"number": is_number(value), "bool": isinstance(value, bool), "text": isinstance(value, str)}[kind]
 
 
+def _test_shape_errors(case: dict, name: str) -> list[str]:
+    errors = [f"{name}: {key} must be text" for key in ("rule_id", "name", "market", "sector") if case.get(key) is not None and not isinstance(case[key], str)]
+    if not isinstance(case.get("facts") or {}, dict):
+        errors.append(f"{name}: facts must be an object")
+    roles = case.get("roles")
+    if roles is not None and not (isinstance(roles, list) and all(isinstance(r, str) for r in roles)):
+        errors.append(f"{name}: roles must be a list of texts")
+    return errors
+
+
 def _test_errors(case: Any, rule_ids: set[str]) -> list[str]:
     if not isinstance(case, dict):
         return ["a test must be an object"]
     name = f"Test {case.get('rule_id')} / {case.get('name')}"
+    if shape := _test_shape_errors(case, name):
+        return shape
     errors = []
     if case.get("rule_id") not in rule_ids:
         errors.append(f"{name}: unknown rule")
@@ -240,6 +252,10 @@ def check(content: dict) -> Checked:
     errors += ["every rule needs a rule_id" for r in rules if not isinstance(r.get("rule_id"), str) or not r["rule_id"]]
     for rule in rules:
         errors += [f"Rule {rule.get('rule_id')}: {e}" for e in _rule_errors(rule, positions, by_id)]
-    errors += [e for case in content.get("tests") or [] for e in _test_errors(case, set(by_id))]
+    tests = content.get("tests") or []
+    if not isinstance(tests, list):
+        errors.append("tests must be a list of tests")
+        tests = []
+    errors += [e for case in tests for e in _test_errors(case, set(by_id))]
     errors += [f"Position {i}: required must be true or false" for i, p in positions.items() if not isinstance(p.get("required", True), bool)]
     return Checked(errors=errors, warnings=[] if errors else _warnings(content.get("positions") or [], rules))

@@ -69,3 +69,6 @@ export function usedParameters(rules: Rule[]): Set<string> {
 
 /** Positions with a rule that checks them (level house or default). */
 export const checkedByRules = (rules: Rule[]): Set<string> => new Set(rules.filter((r) => r.level === "house" || r.level === "default").map((r) => r.issue_id));
+
+/** Asked before the Rules view is left with changes that are not saved as a version. */
+export const LEAVE = "Leave the Rules view? The changes are not saved as a version.";
