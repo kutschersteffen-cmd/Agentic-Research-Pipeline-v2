@@ -334,11 +334,11 @@ facts are `context`; ballot facts have no stage (`basis` null when a rule uses n
 1. **Other documents.** "Find missing facts" on a meeting: `POST /api/stewardship/voting/meetings/{id}/gaps` (analyst) →
    202, job kind `vote_gap_fill` (timeout 30 min, 1 attempt). It takes the fact keys of all `missing` and `undisclosed` entries under
    the active version (results of keys not searched again stay in the log, also while a search is queued or running), fetches the filings their `sources` name (DEF 14A, 10-K; the 8-K with item 5.07 of the previous annual meeting is not fetched yet, the EDGAR source does not support it), all filed on or before the meeting date, stores them as
-   `vote_documents`, asks the model for these fields only (`request_fields`), twelve fact keys at a time, and stores the grounded facts of each batch at once. For a computed key (`tsr_gap_pct`, `plan_dilution_pct`, `board_tenure_years`, `prior_say_on_pay_dissent_pct`, the fee ratio, the pay percentile) it asks for the facts the key is worked out from. Then it
+   `vote_documents`, asks the model for these fields only (`request_fields`), twelve fact keys at a time, six batches at the same time (each reads the whole filing), and stores the grounded facts of each batch at once. For a computed key (`tsr_gap_pct`, `plan_dilution_pct`, `board_tenure_years`, `prior_say_on_pay_dissent_pct`, the fee ratio, the pay percentile) it asks for the facts the key is worked out from. Then it
    evaluates the meeting as the user who started it. The log (`app_documents`, namespace `vote_gaps`, key = meeting id)
    has `status` (`queued`, `running`, `done`, `failed`) and per fact key and director `found`, `not_found` or `error`
    with the documents searched. `not_found` only when every listed source was loaded, belongs to the meeting (the DEF 14A filed up to 180 days
-   before it, the 10-K up to 450 days), was read without an error and the model gave no value for the key. A filing that is not
+   before it with a period of report within 3 days of it, the 10-K up to 450 days), was read without an error and the model gave no value for the key. A filing that is not
    there, is last year's, whose download fails or whose reading fails, and a value that gives no grounded fact (its quote is not
    in the filing, no fiscal period, no number, a director spelled otherwise than on the ballot) give `error` for the keys
    affected, never `not_found`, and nothing is stored from a filing that is not the meeting's. One filing that fails gives `error` for its keys and the search
