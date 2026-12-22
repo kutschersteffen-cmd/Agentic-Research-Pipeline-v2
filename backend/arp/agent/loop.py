@@ -213,6 +213,10 @@ async def run_code(settings: Settings, question: str, principal: Principal, eid:
             end["result"] = None
             break
         total += cost
+        if action.action == "finish" and single:  # not part of a one-turn question: it ends on the last run's error, with no narrative
+            end = end_stopped(("failed", turns[-1]["error"] if turns else "the model ended without running code", None),
+                              turns, artifacts, outputs)
+            break
         if action.action == "finish":
             end = end_finished(action, turns, artifacts, outputs)
             end, rewrite_cost = await _maybe_rewrite_disclosure(settings, end, artifacts, total, cap, llm)

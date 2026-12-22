@@ -175,7 +175,7 @@ class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
     tier: Literal["python"] = "python"  # the only code mode (spec agent-catalog-python-code-mode); "js" answers 422
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
-    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
+    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is a one-turn question
     skill: str | None = None  # optional skill id from `GET /api/agent/skills` (must allow the `code` route)
 
 

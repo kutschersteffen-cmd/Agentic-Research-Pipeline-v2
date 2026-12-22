@@ -69,8 +69,16 @@ full output; the output is stored as an artifact under the `artifact_id` in that
 
 - `run_code`: `code` is Python that reads ARP's data only through the `am_sdk` module and assigns its output to
   `RESULT`. It has no network, files or secrets.
-- Prefer a table: a list of flat objects, one per row. Each turn may make at most 25 tool calls, the whole
-  exploration 50; each output is at most 2 MB.
+- The code runs in Pyodide with numpy, pandas, scipy, statsmodels and pydantic available. At most 500 lines; a run
+  stops after 60 seconds. Do not import socket, subprocess, ssl, http, urllib, requests, httpx, ctypes, cffi,
+  multiprocessing, js or pyodide.ffi.
+- `RESULT` may be a list of flat objects (one per row), a pandas DataFrame (it becomes a list of records), or a plain
+  value; numpy values become numbers, dates ISO strings and NaN or Inf null. Prefer a table. Each output is at most
+  2 MB. Each turn may make at most 25 tool calls, the whole exploration 50.
+- A function returns None when ARP has nothing for the arguments; handle None. The functions compute nothing with a
+  model: pass canonical company UUIDs or typed ids (`ISIN:...`) to the analytical functions, and call
+  `resolve_entities` first to turn a name into one. A refused call raises with the rule it broke.
+- Never invent figures: every number in `RESULT` comes from an `am_sdk` result or a computation on one.
 - If a run failed, read its error and fix the code. When an artifact answers the question, `finish` with its
   `final_artifact_id` and a short `narrative`; every number in the narrative must appear in that artifact.
 
@@ -94,7 +102,7 @@ def build_prompt(question: str, turns: list[dict], max_turns: int, *, single: bo
     with tool-result clearing applied to turns older than the most recent `RECENT_FULL_TURNS`."""
     am_sdk = openapi_sdk.artifacts().get("am_sdk")
     parts = [f"The `am_sdk` module:\n```python\n{am_sdk}\n```"] if am_sdk else []
-    note = " The first run that works is the answer: do not `finish`." if single else ""
+    note = " The first run that works is the answer: do not `finish`. This run may make at most 50 tool calls." if single else ""
     parts.append(f"Question: {question}\nTurns left, this one included: {max_turns - len(turns)}.{note}")
     cutoff = max(0, len(turns) - RECENT_FULL_TURNS)
     for pos, t in enumerate(turns):
@@ -256,7 +264,7 @@ async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID | No
     """Runs one `run_code` turn: (turn, artifact or None, raw output, stop or None). `stop` is (status, error, breach)
     when the exploration ends here: an unlisted operation, or the exploration's 50th call refused."""
     limit = min(turn_limit, SESSION_CALL_LIMIT - used)
-    with telemetry.span("quant_loop.turn", exploration_id=str(eid), turn_index=index, user_id=principal.user_id):
+    with telemetry.span("quant_loop.turn", exploration_id=str(eid) if eid else "", turn_index=index, user_id=principal.user_id):
         run = await sandbox.execute(code, principal, settings, exploration_id=eid, call_limit=limit,
                                     max_result_bytes=ARTIFACT_BYTES, allowed_capabilities=allowed_capabilities)
     turn = new_turn(index, code, run["status"], cost, error=run["error"], tool_calls=run["tool_calls"])

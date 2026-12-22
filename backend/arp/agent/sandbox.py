@@ -221,7 +221,7 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
     """Runs the Python `code` in the sandbox with a fresh token for the sandbox lane. Returns
     {status, result, error, tool_calls, warnings, breach}; the code gets the generated `am_sdk.py` with it.
     `breach` is the proxy's (an unlisted operation) or null; a call-limit breach fails the run but is not reported
-    there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a multi-turn turn's 2 MB)
+    there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a turn's 2 MB)
     replaces the sandbox's 256 KB result cap. When `allowed_capabilities` is given (e.g. from a Skill), the minted
     token is narrowed to the intersection with `sandbox_capabilities()` (strict non-escalation)."""
     settings = settings or get_settings()

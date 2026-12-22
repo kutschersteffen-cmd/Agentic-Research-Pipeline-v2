@@ -41,7 +41,7 @@ async def run_case(settings: Settings, llm: LLMClient, case: dict) -> str | None
         return f"model call failed: {type(exc).__name__}: {exc}"
     if out["status"] != "done":
         return f"{out['status']}: {out['error']}"
-    called = {c["capability_id"] for t in out["turns"] for c in t["tool_calls"]}
+    called = {c["capability_id"] for c in (out["final_turn"] or {}).get("tool_calls", [])}  # the run that produced the answer
     missing = [c for c in case["expected_capabilities"] if c not in called]
     if missing:
         return f"did not call {', '.join(missing)}"

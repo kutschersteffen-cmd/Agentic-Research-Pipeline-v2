@@ -185,7 +185,7 @@ def _run_cli(monkeypatch, tmp_path, case, result):
     async def run_code(settings, question, principal, eid, max_turns, llm=None):
         seen["principal"] = principal
         return {"status": "done", "result": result, "error": None,
-                "turns": [{"tool_calls": [{"capability_id": "query_operations", "args": {}, "result_bytes": 1}]}]}
+                "final_turn": {"tool_calls": [{"capability_id": "query_operations", "args": {}, "result_bytes": 1}]}}
 
     cases = tmp_path / "cases.jsonl"
     cases.write_text(json.dumps(case))

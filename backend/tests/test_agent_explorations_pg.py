@@ -206,7 +206,7 @@ def test_golden_case_passes_on_done_with_every_expected_capability(monkeypatch):
     def runs(status, called, error=None):
         async def fake(settings, question, principal, eid, max_turns, llm=None):
             return {"status": status, "result": None, "error": error,
-                    "turns": [{"tool_calls": [{"capability_id": c, "args": {}, "result_bytes": 1} for c in called]}]}
+                    "final_turn": {"tool_calls": [{"capability_id": c, "args": {}, "result_bytes": 1} for c in called]}}
         return fake
 
     case = {"id": "x", "question": "q", "expected_capabilities": ["smart_search", "transition_plan"]}
@@ -362,6 +362,24 @@ def test_a_failed_run_is_rewritten_with_the_code_and_the_error(pg, sandbox_servi
     assert "raise ValueError('first')" in llm.prompts[1]
     assert "ValueError: first" in llm.prompts[1] and "status failed" in llm.prompts[1]
     assert "Turn 1" not in llm.prompts[0]
+
+
+def test_a_finish_in_a_one_turn_question_ends_on_the_last_error_without_a_narrative(pg, sandbox_service, fake_llm):
+    import asyncio
+    import uuid
+
+    from arp.agent import loop
+    from arp.agent.quant_loop import QuantTurnAction
+
+    _fail_when_code_has(sandbox_service, "boom")
+    llm = fake_llm({"QuantTurnAction": [QuantTurnAction(action="run_code", code="raise ValueError('boom')"),
+                                        QuantTurnAction(action="finish", narrative="The answer is 42.")]})
+    settings = Settings(standins_dir=None, sandbox_url="http://sandbox.test", llm_model="claude-sonnet-5-5")
+    out = asyncio.run(loop.run_code(settings, "q", Principal(user_id="a", name="a", role="analyst"), uuid.uuid4(), 1, llm))
+    assert (out["status"], out["error"], out["narrative"]) == ("failed", "ValueError: boom", None)
+    llm = fake_llm({"QuantTurnAction": [QuantTurnAction(action="finish", narrative="The answer is 42.")]})
+    out = asyncio.run(loop.run_code(settings, "q", Principal(user_id="a", name="a", role="analyst"), uuid.uuid4(), 1, llm))
+    assert (out["status"], out["narrative"], out["turns"]) == ("failed", None, [])
 
 
 def test_the_earlier_runs_are_sent_and_every_call_is_priced(pg, sandbox_service, fake_llm):  # AC-15b
