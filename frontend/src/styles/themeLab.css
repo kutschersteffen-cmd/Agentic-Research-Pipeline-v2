@@ -72,7 +72,6 @@
 }
 
 /* Flush horizontal hairline sections (no outer card frames or drop shadows). */
-.wb-page > section,
 .tl-page > section,
 .tl-section {
   margin-top: 0;
@@ -81,9 +80,7 @@
   background: transparent;
 }
 .tl-page > section:first-of-type { border-top: 0; padding-top: 8px; }
-.wb-page h2,
 .tl-page h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--arp-ink); }
-.wb-page h2 .muted,
 .tl-page h2 .muted { margin-left: 6px; font: 400 12px var(--font-mono); font-variant-numeric: tabular-nums; }
 .tl-page h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: var(--arp-ink); }
 .tl-page h4 { margin: 12px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--arp-ink); }

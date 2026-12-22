@@ -1,3 +1,4 @@
+import { shownAmount } from "../../features/data_hub/companies/ledgerFormat";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import { FileLink } from "../../components/FileLink";
@@ -172,7 +173,7 @@ export function TransitionSection({ data, error, onOpenFact, heading }: { data: 
   const ry = c?.reporting_year;
   const H = heading ? "h4" : "h3"; // embedded under an h3, the parts are h4
   return (
-    <section className="page-body" aria-labelledby="transition-heading">
+    <section className="page-body transition-check" aria-labelledby="transition-heading">
       {heading ? <h3 id="transition-heading">{heading}</h3> : <h2 id="transition-heading">Transition</h2>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {!data && !error && <p className="muted" role="status">Loading…</p>}
@@ -222,7 +223,7 @@ export function TransitionSection({ data, error, onOpenFact, heading }: { data: 
                     <tr key={`${a.field_id}:${a.year}`}>
                       <td data-label="Figure" className="mono">{a.field_id}</td>
                       <td data-label="Year" className="mono">{a.year}</td>
-                      <td data-label="Amount"><FactButton factId={a.fact_id} onOpenFact={onOpenFact}>{a.shown}</FactButton></td>
+                      <td data-label="Amount"><FactButton factId={a.fact_id} onOpenFact={onOpenFact}>{shownAmount(a.shown)}</FactButton></td>
                       <td data-label="Source">{a.citation ?? "—"}</td>
                     </tr>
                   ))}
