@@ -163,7 +163,7 @@ def _evaluate_field_threshold(store: PostgresPortfolioStore, rule: AlertRule, co
     return raised
 
 
-def _is_cash(security: SecurityRef) -> bool:
+def is_cash(security: SecurityRef) -> bool:
     return security.asset_class == "cash" or any(
         (code or "").startswith("_CURRENCY") for code in (security.security_id, security.isin)
     )
@@ -191,7 +191,7 @@ def _evaluate_concentration_threshold(
         return []
     # A company's weight sums only its non-cash lines over a NAV of all lines, so a company held only through
     # cash/currency lines never alerts (owner, 15 Nov 2026: "Only non-cash lines").
-    result = by_company([h for h in holdings if not (h.security_id in securities and _is_cash(securities[h.security_id]))])
+    result = by_company([h for h in holdings if not (h.security_id in securities and is_cash(securities[h.security_id]))])
     raised: list[Alert] = []
     for row in result.rows:
         company_id = row.group_value

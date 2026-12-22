@@ -25,7 +25,8 @@ from arp.core.csv_safe import csv_text
 from arp.core.errors import NotConfigured
 from arp.domains.stewardiq.vote_dashboards import MAX_WIDGETS, Name, clean
 
-MAX_ROWS = 1000
+MAX_ROWS, MAX_COLUMNS = 1000, 12
+XLSX_MAX_ROWS, XLSX_MAX_COLUMNS = 5000, 24  # a sheet scrolls; a page or a slide does not
 MAX_BODY_BYTES = 25 * 1024 * 1024
 MEDIA = {
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -50,8 +51,8 @@ class ExportWidget(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: Name
     subtitle: Annotated[Text, StringConstraints(max_length=500)] | None = None
-    columns: Annotated[list[Annotated[Text, StringConstraints(max_length=100)]], Field(min_length=1, max_length=12)]
-    rows: Annotated[list[list[Cell]], Field(max_length=MAX_ROWS)]
+    columns: Annotated[list[Annotated[Text, StringConstraints(max_length=100)]], Field(min_length=1, max_length=XLSX_MAX_COLUMNS)]
+    rows: Annotated[list[list[Cell]], Field(max_length=XLSX_MAX_ROWS)]
     png: str | None = None  # base64
 
     @model_validator(mode="after")
@@ -344,6 +345,9 @@ def render(body: ExportBody, fmt: Literal["xlsx", "pptx", "docx", "pdf"]) -> byt
     dashboard = len(body.widgets) > 1
     if fmt == "xlsx":
         return to_xlsx(body)
+    for widget in body.widgets:
+        if len(widget.rows) > MAX_ROWS or len(widget.columns) > MAX_COLUMNS:
+            raise ValueError(f"Widget '{widget.title}': a {fmt} file takes at most {MAX_ROWS:,} rows and {MAX_COLUMNS} columns")
     if fmt == "pptx":
         return to_pptx(body, title_slide=dashboard)
     if fmt == "docx":

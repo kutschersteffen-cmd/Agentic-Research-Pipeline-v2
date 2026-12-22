@@ -10,6 +10,7 @@ from typing import Any
 from pydantic import BaseModel
 from sqlalchemy import bindparam, text
 
+from arp.core.gics import sector_name
 from arp.db.session import transaction
 from arp.domains.data_hub.public import ClimateFactors, climate_factors
 from arp.domains.stewardiq.portfolio_monitor.chart_spec import CHART_TYPES, ChartRow, PortfolioChartSpec
@@ -209,11 +210,6 @@ def _programme_scores(session) -> dict[str, dict[str, float]]:
     return out
 
 
-# The classification of the older company list names some GICS sectors differently from the rest.
-_SECTOR_ALIASES = {"tech": "Information Technology", "technology": "Information Technology",
-                   "telecommunications": "Communication Services"}
-
-
 def _combine(rows: list[dict[str, Any]], climate: dict[str, ClimateFactors]) -> list[dict[str, Any]]:
     """One row per issuer from its (company, universe key) rows: exposures add up, financed emissions add up over the
     keys that have data (None when none has), WACI is the exposure-weighted mean over them."""
@@ -249,7 +245,7 @@ def _issuer(raw: dict[str, Any], scores: dict[str, float], programme_ids: list[s
     return Issuer(
         company_id=str(raw["company_id"]),
         issuer_name=str(raw["issuer_name"]),
-        sector=_SECTOR_ALIASES.get((raw["sector"] or "").lower(), raw["sector"]) or "Unclassified",
+        sector=sector_name(raw["sector"]),
         region=raw["region"] or "Unclassified",
         exposure_eur=exposure,
         equity_eur=round(float(raw["equity_eur"] or 0), 2),
