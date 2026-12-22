@@ -91,6 +91,7 @@ function XLabel({ x, text, slot }: { x: number; text: string; slot: number }) {
   return (
     <text x={x} y={y} textAnchor={slanted ? "end" : "middle"} fontSize={11} fill="var(--arp-ink3)" transform={slanted ? `rotate(-35 ${x} ${y})` : undefined}>
       {short(text, 10)}
+      {text.length > 10 && <title>{text}</title>}
     </text>
   );
 }
@@ -367,7 +368,7 @@ function Scatter({ d }: { d: Data }) {
   );
 }
 
-const HEAT = { label: 150, cell: 56, head: 50, row: 26 };
+const HEAT = { label: 150, cell: 56, head: 50, slantedHead: 74, row: 26 };
 
 /** Groups as rows and the second grouping as columns; the longer of the two runs down so the headers never overprint. */
 function Heatmap({ d }: { d: Data }) {
@@ -377,19 +378,20 @@ function Heatmap({ d }: { d: Data }) {
   const colKeys = flip ? g.xs : g.series;
   const value = (r: string, c: string) => (flip ? g.at(c, r) : g.at(r, c));
   const max = maxOf(rowKeys.flatMap((r) => colKeys.map((c) => value(r, c))));
-  const { label: L, cell, head, row } = HEAT;
+  const { label: L, cell, row } = HEAT;
   const cw = Math.max(cell, Math.min(70, (W - L) / Math.max(colKeys.length, 1)));
   const width = Math.max(W, L + colKeys.length * cw + 8);
   const slanted = cw < 64;
+  const head = slanted ? HEAT.slantedHead : HEAT.head; // slanted headers rise about 50 px above their anchor
   return (
     <Svg name={`Heat map of ${label(d.measure)}`} width={width} height={rowKeys.length * row + head + 6}>
       {colKeys.map((c, j) => {
         const x = L + j * cw + cw / 2;
-        return <text key={c} x={x} y={head - 8} textAnchor={slanted ? "start" : "middle"} fontSize={10.5} fill="var(--arp-ink3)" transform={slanted ? `rotate(-35 ${x} ${head - 8})` : undefined}>{short(c, slanted ? 14 : 9)}</text>;
+        return <text key={c} x={x} y={head - 8} textAnchor={slanted ? "start" : "middle"} fontSize={10.5} fill="var(--arp-ink3)" transform={slanted ? `rotate(-35 ${x} ${head - 8})` : undefined}>{short(c, slanted ? 14 : 9)}{c.length > (slanted ? 14 : 9) && <title>{c}</title>}</text>;
       })}
       {rowKeys.map((r, i) => (
         <g key={r}>
-          <text x={0} y={head + i * row + 17} fontSize={11.5} fill="var(--arp-ink)">{short(r, 22)}</text>
+          <text x={0} y={head + i * row + 17} fontSize={11.5} fill="var(--arp-ink)">{short(r, 22)}{r.length > 22 && <title>{r}</title>}</text>
           {colKeys.map((c, j) => {
             const v = value(r, c);
             const alpha = 0.08 + 0.6 * (v / max); // never so strong that the theme's text colour loses contrast

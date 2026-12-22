@@ -39,6 +39,16 @@ describe("Chart", () => {
     expect(Math.max(...[...container.querySelectorAll("rect")].map((r) => Number(r.getAttribute("x")) + Number(r.getAttribute("width"))))).toBeLessThanOrEqual(width);
   });
 
+  it("leaves room above slanted heat map headers and names truncated labels in full", () => {
+    const names = Array.from({ length: 12 }, (_, i) => `Company number ${i + 1} Holdings`);
+    const rows: StatsRow[] = Array.from({ length: 13 }, (_, k) => `Category ${k + 1}`).flatMap((r) => names.map((n, i) => ({ key: r, key2: n, ...fig(10 + i, 1) })));
+    const { container } = render(<Chart type="heatmap" rows={rows} measure="items" />);
+    const heads = [...container.querySelectorAll("text")].filter((t) => t.getAttribute("transform")?.startsWith("rotate"));
+    expect(heads.length).toBe(12);
+    expect(Math.min(...heads.map((t) => Number(t.getAttribute("y"))))).toBeGreaterThanOrEqual(64); // 14 characters rise about 50 px
+    expect(heads[0].querySelector("title")?.textContent).toBe("Company number 1 Holdings");
+  });
+
   it("keeps the first point of a line chart inside the drawing", () => {
     const { container } = render(<Chart type="line" rows={ONE} measure="items" />);
     const xs = [...container.querySelectorAll("circle")].map((c) => Number(c.getAttribute("cx")));
