@@ -1,10 +1,12 @@
-"""An RFP project's answers (spec fast-rfp-and-reports F1, F2): the real auto-fill job (copies by code, the second model's
+"""An RFP project's answers (spec fast-rfp-and-reports F1, F2, F3): the real auto-fill job (copies by code, the second model's
 check of similar answers, drafting) on Postgres, with people editing, approving and leaving answers blank in any order,
-also while the second model is checking."""
+also while the second model is checking; and the finding job reading the file in batches that fail, "Read the rest" and
+auto-fill again in any order."""
 
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import date
 
 from fastapi import HTTPException
@@ -17,12 +19,15 @@ from arp.api.auth import Principal
 from arp.api.routers import rfp as router
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMUsage
 from arp.rfp import store
-from arp.rfp.detect import Known
+from arp.rfp.detect import DetectedQuestions, Known, ReportedQuestion
 from arp.rfp.draft import Cited, DraftOut, Entry, FactCheck
+from arp.rfp.locations import Layout
 from arp.rfp.match import SAME, SIMILAR, Match
 from arp.schemas.rfp import RfpAnswerIn, RfpApproveIn
+from arp.storage.factories import get_run_store
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
@@ -30,7 +35,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # The production files this model checks (from backend/) and the commit they were last read against.
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
-COVERS = ("arp/rfp/store.py", "arp/api/routers/rfp.py")
+COVERS = ("arp/rfp/store.py", "arp/rfp/detect.py", "arp/api/routers/rfp.py")
 SYNC = "89d8a956"
 
 ALICE, BOB = Principal(user_id="alice", name="alice", role="analyst"), Principal(user_id="bob", name="bob", role="approver")
@@ -38,7 +43,6 @@ SAME_Q, SIM_Q, SIM_ASKED, OPEN_Q = "Do you vote at all meetings?", "Do you publi
     "Do you publish a stewardship report every year for all clients?", "Do you sign the PRI?"
 ANSWERS = {SAME_Q: "We vote at all meetings.", SIM_Q: "We publish a stewardship report every year."}
 FOUND = FactCheck(unanswered=["the part about all clients"])
-
 
 class StandIn:
     """The model: the check of the similar answer gives `check` ("pass", "find" or "error"), other checks pass; a draft
@@ -60,6 +64,64 @@ class StandIn:
         return DraftOut(answer="We sign the PRI.", citations=[Cited(entry_id=self.entry_id, quote="vote at all meetings")]), LLMUsage()
 
 
+# The file the finding job reads: A1..A330 as notes (three batches of 150 lines), the three known questions in A2..A4 with a
+# placeholder each in column B, and these the model may report: the last line of the first batch (A147, its placeholder the
+# first line of the second), one near the start of a batch (A152), one in the middle (A200), the last line of the second batch
+# (A293) and one whose answer place is the one of a question that is there already (A250, "RFP!B2"; the first keeps it).
+ASKS = {147: "RFP!B147", 152: "RFP!B152", 200: "RFP!B200", 250: "RFP!B2", 293: "RFP!B293"}
+
+
+def _file() -> bytes:
+    import io
+
+    from openpyxl import Workbook
+
+    ws = Workbook().active
+    ws.title = "RFP"
+    for r in range(1, 331):
+        ws[f"A{r}"] = f"Note {r}"
+    ws["A2"], ws["A3"], ws["A4"] = SAME_Q, SIM_ASKED, OPEN_Q
+    for r in (2, 3, 4, *ASKS):
+        ws[f"B{r}"] = "[Response]"
+    for r in ASKS:
+        ws[f"A{r}"] = f"Question {r}: how do you handle topic {r}?"
+    out = io.BytesIO()
+    ws.parent.save(out)
+    return out.getvalue()
+
+
+DATA = _file()
+LAYOUT = Layout(DATA, ".xlsx")
+BATCH_FIRSTS = [LAYOUT.items[i][0] for i in range(0, len(LAYOUT.items), 150)]
+
+
+def covered_by(ranges: list[dict]) -> set[str]:
+    return {loc for loc, _ in LAYOUT.items for r in ranges if LAYOUT.order[r["first"]] <= LAYOUT.order[loc] <= LAYOUT.order[r["last"]]}
+
+
+class Finder(StandIn):
+    """The finding model: reports the `ASKS` of the lines it is asked to check, and of the context too when `sloppy`; a
+    batch whose first line is in `fail` raises."""
+
+    def __init__(self, fail: set[str], sloppy: bool, draft: str, entry_id: int) -> None:
+        super().__init__("pass", draft, None, entry_id)
+        self.fail, self.sloppy = fail, sloppy
+        self.batches: list[list[str]] = []  # the lines to check of every finding call
+
+    async def complete_structured(self, *, system, prompt, output_model, **kw):
+        if output_model is not DetectedQuestions:
+            return await super().complete_structured(system=system, prompt=prompt, output_model=output_model, **kw)
+        block = prompt.split("Lines to check:\n", 1)[1].split("\n\n", 1)[0]
+        own = dict(re.match(r"\[([^\]]+)\] (.*)", line).groups() for line in block.splitlines())
+        self.batches.append(list(own))
+        if next(iter(own)) in self.fail:
+            raise RuntimeError("the model is down")
+        every = {loc: text for loc, text in LAYOUT.items}
+        shown = every if self.sloppy else own
+        return DetectedQuestions(questions=[ReportedQuestion(location=f"RFP!A{r}", question=every[f"RFP!A{r}"], answer_location=a)
+                                            for r, a in ASKS.items() if f"RFP!A{r}" in shown]), LLMUsage()
+
+
 class RfpProjectMachine(RuleBasedStateMachine):
     def __init__(self) -> None:
         super().__init__()
@@ -68,7 +130,9 @@ class RfpProjectMachine(RuleBasedStateMachine):
             same, sim = (m.RfpLibraryEntry(question=q, answer=a, tags=[], written_by="seed", approved_on=date(2026, 6, 10),
                                            review_by=date(2099, 1, 1), has_figures=False, status="active") for q, a in ANSWERS.items())
             s.add_all([same, sim])
-            p = m.RfpProject(investor="X", filename="x.xlsx", content_key="k", run_status="done", created_by="alice")
+            self.run_id = JobManager(get_run_store()).create_run("rfp", {"finding_done": False, "not_checked": []}, 0).run_id
+            p = m.RfpProject(investor="X", filename="x.xlsx", content_key="k", run_status="done", created_by="alice",
+                             run_id=self.run_id)
             s.add(p)
             s.flush()
             entry = lambda e: Entry(e.id, e.question, e.answer, e.review_by, e.approved_on)  # noqa: E731
@@ -82,7 +146,8 @@ class RfpProjectMachine(RuleBasedStateMachine):
 
     def rows(self) -> list[dict]:
         with transaction() as s:
-            return [{"id": q.id, "status": q.status, "answer": q.answer, "flags": list(q.flags)}
+            return [{"id": q.id, "status": q.status, "answer": q.answer, "flags": list(q.flags), "location": q.location,
+                     "answer_location": q.answer_location}
                     for q in sorted(store.questions_of(s, self.project), key=lambda q: q.id)]
 
     def person(self, i: int, action) -> None:
@@ -140,6 +205,41 @@ class RfpProjectMachine(RuleBasedStateMachine):
         for b, a in zip(before, after, strict=True):
             if "similar question" in b["flags"] and "similar question" not in a["flags"] and b["id"] not in self.locked:
                 assert check != "error", "F2: the check failed and the flag `similar question` still went"
+
+    @rule(fail=st.sets(st.sampled_from(BATCH_FIRSTS)), rest=st.booleans(), sloppy=st.booleans(), draft=st.sampled_from(["none", "some"]))
+    def job_finds(self, fail, rest, sloppy, draft):
+        """The finding job: "Auto-fill again" (`rest` False) or "Read the rest" (True), as the route would start it, with
+        some of the batches failing. A location is stored as a question once (F3)."""
+        notes = store.RunNotes(get_run_store(), self.run_id)
+        left = notes.get().get("not_checked", [])
+        if (rest and not left) or (not rest and notes.get().get("finding_done") and not left):
+            return  # the route starts no finding job then
+        before, params = self.rows(), notes.get()
+        llm = Finder(fail, sloppy, draft, self.entry_id)
+        try:
+            asyncio.run(store.detect_and_fill(self.project, DATA, ".xlsx", llm, llm, None, only_new=rest, notes=notes))
+        except RuntimeError:
+            assert all(b[0] in fail for b in llm.batches), "the finding failed although a batch was read"
+            assert (self.rows(), notes.get()) == (before, params), "a run that read nothing changed the project"
+            return
+        self.ids = [r["id"] for r in self.rows()]
+        after = self.rows()
+        places = [r["location"] for r in after]
+        answers = [r["answer_location"] for r in after]
+        assert len(set(places)) == len(places), f"F3: a location was stored as a question twice: {places}"
+        assert len(set(answers)) == len(answers), f"F3: an answer place was given to two questions: {answers}"
+        read, unread = ({loc for b in llm.batches if b[0] not in fail for loc in b}, {loc for b in llm.batches if b[0] in fail for loc in b})
+        covered = covered_by(notes.get()["not_checked"])
+        assert not left or {loc for b in llm.batches for loc in b} <= covered_by(left), "F3: lines that were read are sent again"
+        assert unread <= covered and not read & covered, "F3: not_checked does not name exactly the lines the model did not read"
+        have = {r["location"] for r in before}
+        assert {r["location"] for r in after if r["location"] not in have} <= read, "F3: a question came from a line that was not read"
+        if rest:
+            old = {r["id"]: r for r in before}
+            assert all(r == old[r["id"]] for r in after if r["id"] in old), "F3: Read the rest changed a question that was there"
+        for row in after:
+            if row["id"] in self.locked:
+                assert (row["status"], row["answer"]) == self.locked[row["id"]], "F1: the finding job changed a decided answer"
 
 
 def test_rfp_project(pg):

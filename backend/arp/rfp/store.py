@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import date
 
 from sqlalchemy import select, update
@@ -12,15 +13,17 @@ from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMClient
 from arp.rfp.compare import compare
-from arp.rfp.detect import Known, detect_questions, known_questions
+from arp.rfp.detect import Known, find_questions, known_questions
 from arp.rfp.documents import active as active_documents
 from arp.rfp.draft import APPROVED, DRAFTED, NO_SOURCE, STALE_SOURCE, Draft, Entry, draft_answer, fact_check, flags_for
 from arp.rfp.library import extract_pairs
 from arp.rfp.locations import Layout
 from arp.rfp.match import SAME, SIMILAR, Match, Matcher
 from arp.rfp.text import CHECK_FIGURE, SEVERAL_ANSWERS, SIMILAR_QUESTION, has_figures, normalise, plus_12_months
-from arp.schemas.rfp import RfpLibraryEntryOut, RfpProjectOut, RfpProjectSummary, RfpQuestionOut, RfpSourceOut
+from arp.schemas.rfp import RfpLibraryEntryOut, RfpProjectOut, RfpProjectSummary, RfpQuestionOut, RfpRange, RfpSourceOut
+from arp.storage.factories import get_run_store
 
+logger = logging.getLogger(__name__)
 KNOWN_STEP_SECONDS = 5  # the upload waits this long for the questions found by code; later, the job does everything
 
 
@@ -110,12 +113,17 @@ def add_known(s, project_id: int, found: list[Known]) -> None:
               for i, k in enumerate(found))
 
 
-def fill_same(s, project_id: int, entries: list[Entry]) -> None:
+def _of_project(project_id: int, status: str, only_ids: set[int] | None):
+    """The select of the project's questions with `status`, only `only_ids` when given."""
+    query = select(m.RfpQuestion).where(m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == status)
+    return query if only_ids is None else query.where(m.RfpQuestion.id.in_(only_ids))
+
+
+def fill_same(s, project_id: int, entries: list[Entry], only_ids: set[int] | None = None) -> None:
     """A `no source` question whose text equals an active entry's gets that entry's answer, without a model."""
     matcher = Matcher(entries)
     # FOR UPDATE: a person's edit saved while this runs waits for it and then wins, or is read here as no longer `no source`
-    for q in s.scalars(select(m.RfpQuestion).where(
-            m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == NO_SOURCE).with_for_update()):
+    for q in s.scalars(_of_project(project_id, NO_SOURCE, only_ids).with_for_update()):
         match = matcher.match(q.question, similar=False)
         if match is not None:
             for name, value in drafted_from(s, match).items():
@@ -131,13 +139,13 @@ def _write_if_unchanged(qid: int, read: tuple[str, list[str]], **values) -> None
                 setattr(q, name, value)
 
 
-async def check_similar(project_id: int, verifier: LLMClient, limit: asyncio.Semaphore) -> None:
+async def check_similar(project_id: int, verifier: LLMClient, limit: asyncio.Semaphore, only_ids: set[int] | None = None) -> None:
     """The second model checks each drafted answer copied for a similar question. Nothing found: the flag goes. Something
     found: the answer is cleared and the question is drafted as any other. A model error leaves it as it is."""
     with transaction() as s:
-        todo = [(q.id, q.question, q.answer, list(q.flags), list(q.sources)) for q in s.scalars(
-            select(m.RfpQuestion).where(m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == DRAFTED)
-            .order_by(m.RfpQuestion.position)) if SIMILAR_QUESTION in q.flags and q.sources]
+        todo = [(q.id, q.question, q.answer, list(q.flags), list(q.sources))
+                for q in s.scalars(_of_project(project_id, DRAFTED, only_ids).order_by(m.RfpQuestion.position))
+                if SIMILAR_QUESTION in q.flags and q.sources]
 
     async def one(qid: int, question: str, answer: str, flags: list[str], sources: list[dict]) -> None:
         try:
@@ -155,71 +163,101 @@ async def check_similar(project_id: int, verifier: LLMClient, limit: asyncio.Sem
     await asyncio.gather(*(one(*row) for row in todo))
 
 
+class RunNotes:
+    """What the RFP job keeps in the parameters of its run: `finding_done`, `not_checked` (ranges of the file the model has
+    not read) and `open_ids` (questions this run has not finished). Without a run store nothing is kept."""
+
+    def __init__(self, run_store=None, run_id: str | None = None) -> None:
+        self.run_store, self.run_id = run_store, run_id
+
+    def get(self) -> dict:
+        manifest = self.run_store.load_manifest(self.run_id) if self.run_store is not None and self.run_id else None
+        return manifest.params if manifest is not None else {}
+
+    def update(self, change) -> None:
+        if self.run_store is not None and self.run_id:
+            JobManager(self.run_store)._update(self.run_id, lambda manifest: change(manifest.params))
+
+
+def _store_draft(qid: int, d: Draft) -> None:
+    """One answer, in its own transaction, as soon as it is ready."""
+    with transaction() as s:
+        # WHERE status: a colleague may have edited the question while its draft was being written
+        s.execute(update(m.RfpQuestion).where(m.RfpQuestion.id == qid, m.RfpQuestion.status == NO_SOURCE)
+                  # flags again here: a cited document may have been retired while the draft was written
+                  .values(status=d.status, answer=d.answer, sources=d.sources,
+                          flags=source_flags(s, d.sources, d.answer) if d.sources else d.flags,
+                          base_entry_id=d.base_entry_id, document_priority=d.document_priority))
+
+
 async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, settings=None, *,
-                   include_live_stewardship: bool = False) -> None:
+                   include_live_stewardship: bool = False, only_ids: set[int] | None = None,
+                   notes: RunNotes | None = None) -> None:
     """Fills `no source` questions from identical library questions by code, checks the answers copied for similar
-    ones, then drafts every `no source` question again from the active library and reference documents; never touches
-    edited, approved, left blank."""
-    limit = asyncio.Semaphore(settings.max_concurrent_llm_calls if settings is not None else 4)
+    ones, then drafts every `no source` question again from the active library and reference documents, each answer
+    stored when it is ready; never touches edited, approved, left blank. A question whose draft fails stays `no source`.
+    `only_ids`: only these questions."""
+    notes = notes or RunNotes()
+    limit = asyncio.Semaphore(settings.rfp_max_concurrent_llm_calls if settings is not None else 4)
     with transaction() as s:
         entries = _active_entries(s)
-        fill_same(s, project_id, entries)
-    await check_similar(project_id, verifier, limit)
+        fill_same(s, project_id, entries, only_ids)
+    await check_similar(project_id, verifier, limit, only_ids)
     with transaction() as s:
         docs = active_documents(s)
-        todo = [(q.id, q.question) for q in s.scalars(
-            select(m.RfpQuestion).where(m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == NO_SOURCE)
-            .order_by(m.RfpQuestion.position)
-        )]
+        todo = [(q.id, q.question) for q in s.scalars(_of_project(project_id, NO_SOURCE, only_ids).order_by(m.RfpQuestion.position))]
+    notes.update(lambda params: params.__setitem__("open_ids", [qid for qid, _ in todo]))
     day = today()
 
-    async def one(question: str) -> Draft:
-        async with limit:
-            return await draft_answer(
-                question, entries, llm, verifier, today=day, settings=settings, documents=docs,
-                include_live_stewardship=include_live_stewardship,
-            )
+    async def one(qid: int, question: str) -> None:
+        try:
+            async with limit:
+                d = await draft_answer(question, entries, llm, verifier, today=day, settings=settings, documents=docs,
+                                       include_live_stewardship=include_live_stewardship)
+            _store_draft(qid, d)
+        except Exception:  # noqa: BLE001 - this question stays `no source`, the others go on
+            logger.exception("RFP question %s could not be drafted", qid)
+        finally:
+            notes.update(lambda params: params["open_ids"].remove(qid) if qid in params.get("open_ids", []) else None)
 
-    drafts: list[Draft] = await asyncio.gather(*(one(question) for _, question in todo))
-    with transaction() as s:
-        for (qid, _), d in zip(todo, drafts, strict=True):
-            # WHERE status: a colleague may have edited the question while its draft was being written
-            s.execute(update(m.RfpQuestion).where(m.RfpQuestion.id == qid, m.RfpQuestion.status == NO_SOURCE)
-                      # flags again here: a cited document may have been retired while the draft was written
-                      .values(status=d.status, answer=d.answer, sources=d.sources,
-                              flags=source_flags(s, d.sources, d.answer) if d.sources else d.flags,
-                              base_entry_id=d.base_entry_id, document_priority=d.document_priority))
+    try:
+        await asyncio.gather(*(one(qid, question) for qid, question in todo))
+    finally:
+        notes.update(lambda params: params.__setitem__("open_ids", []))
 
 
-def finding_done(run_store, run_id: str | None, has_questions: bool) -> bool:
-    """Whether the questions of the file were all found: the run's `finding_done`; a run without the key (older
-    project) counts as done when the project has questions."""
-    manifest = run_store.load_manifest(run_id) if run_id else None
-    return manifest.params["finding_done"] if manifest is not None and "finding_done" in manifest.params else has_questions
+def run_params(run_store, run_id: str | None) -> dict:
+    return RunNotes(run_store, run_id).get()
 
 
 async def detect_and_fill(project_id: int, data: bytes, suffix: str, llm: LLMClient, verifier: LLMClient,
-                          settings=None, *, include_live_stewardship: bool = False, run_store=None,
-                          run_id: str | None = None) -> None:
+                          settings=None, *, include_live_stewardship: bool = False, only_new: bool = False,
+                          notes: RunNotes | None = None) -> None:
+    """Finds the questions the file still holds (the ranges not read before, else the whole file), then drafts. `only_new`:
+    only the questions this step adds. Batches that fail twice stay in `not_checked` and the run still ends `done`."""
+    notes = notes or RunNotes()
     try:
         layout = Layout(data, suffix)
         with transaction() as s:
             taken = {loc for q in questions_of(s, project_id) for loc in (q.location, q.answer_location)}
-        found, not_located = await detect_questions(layout, llm, taken)
+        ranges = [(r["first"], r["last"]) for r in notes.get().get("not_checked", [])] or None
+        limit = asyncio.Semaphore(settings.rfp_max_concurrent_llm_calls if settings is not None else 4)
+        found = await find_questions(layout, llm, taken, ranges=ranges, limit=limit)
         with transaction() as s:
             have = {q.location for q in questions_of(s, project_id)}
-            s.add_all(
-                m.RfpQuestion(project_id=project_id, position=0, location=d.location, answer_location=d.answer_location,
-                              question=d.question, answer="", status=NO_SOURCE, flags=[], sources=[])
-                for d in found if d.location not in have
-            )
+            added = [m.RfpQuestion(project_id=project_id, position=0, location=d.location, answer_location=d.answer_location,
+                                   question=d.question, answer="", status=NO_SOURCE, flags=[], sources=[])
+                     for d in found.questions if d.location not in have]
+            s.add_all(added)
             s.flush()
             for i, q in enumerate(sorted(questions_of(s, project_id), key=lambda q: layout.order.get(q.location, 0))):
                 q.position = i
-        if run_store is not None and run_id:
-            JobManager(run_store)._update(run_id, lambda manifest: manifest.params.__setitem__("finding_done", True))
-        set_run_status(project_id, "drafting", not_located=not_located)
-        await autofill(project_id, llm, verifier, settings, include_live_stewardship=include_live_stewardship)
+            added_ids = {q.id for q in added}
+        notes.update(lambda params: params.update(finding_done=not found.not_read,
+                                                  not_checked=[{"first": a, "last": b} for a, b in found.not_read]))
+        set_run_status(project_id, "drafting", not_located=found.not_located)
+        await autofill(project_id, llm, verifier, settings, include_live_stewardship=include_live_stewardship,
+                       only_ids=added_ids if only_new else None, notes=notes)
         set_run_status(project_id, "done")
     except Exception:
         set_run_status(project_id, "failed")
@@ -311,4 +349,8 @@ def project_out(s, p: m.RfpProject) -> RfpProjectOut:
                               document_priority=q.document_priority, base_entry_id=q.base_entry_id,
                               kept_share=kept_share, segments=segments, unchanged=is_unchanged(q, base))
 
-    return RfpProjectOut(**_summary(p, questions), questions=[question(q) for q in questions])
+    params = run_params(get_run_store(), p.run_id)
+    return RfpProjectOut(**_summary(p, questions), questions=[question(q) for q in questions],
+                         answered_count=sum(q.status != NO_SOURCE for q in questions),
+                         open_count=len(params.get("open_ids", [])),
+                         not_checked=[RfpRange(**r) for r in params.get("not_checked", [])])

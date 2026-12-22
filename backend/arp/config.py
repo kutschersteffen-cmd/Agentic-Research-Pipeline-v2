@@ -198,6 +198,7 @@ class Settings(BaseSettings):
 
     # Batch / concurrency
     max_concurrent_llm_calls: int = Field(default=8)
+    rfp_max_concurrent_llm_calls: int = Field(default=16, description="Model calls at once while an RFP file is read and answered.")
     llm_batch: bool = Field(
         default=False,
         description="Send LLM calls through the Message Batches API (50% cheaper, slower). Set per run (arp.llm.factory.batch_settings), never globally: ARP_LLM_BATCH=true is rejected.",

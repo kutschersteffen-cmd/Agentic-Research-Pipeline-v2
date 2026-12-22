@@ -267,11 +267,12 @@ async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
             raise
         await rfp_store.detect_and_fill(
             project_id, data, PurePath(filename).suffix.lower(), llm, verifier, settings,
-            include_live_stewardship=live, run_store=run_store, run_id=run_id,
+            include_live_stewardship=live, only_new=bool(params.get("only_new")), notes=rfp_store.RunNotes(run_store, run_id),
         )
     else:
         try:
-            await rfp_store.autofill(project_id, llm, verifier, settings, include_live_stewardship=live)
+            await rfp_store.autofill(project_id, llm, verifier, settings, include_live_stewardship=live,
+                                     notes=rfp_store.RunNotes(run_store, run_id))
             rfp_store.set_run_status(project_id, "done")
         except Exception:
             rfp_store.set_run_status(project_id, "failed")

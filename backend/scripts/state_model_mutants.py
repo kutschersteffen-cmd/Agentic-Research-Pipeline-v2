@@ -52,6 +52,7 @@ CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/d
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
 RFP_TEST, RFP_STORE, RFP_ROUTER = "tests/state_models/test_rfp_project.py", "arp/rfp/store.py", "arp/api/routers/rfp.py"
 CASE_STUDY, CASE_DOC = "tests/state_models/test_case_study.py", "arp/domains/stewardiq/case_studies/document.py"
+RFP_DETECT = "arp/rfp/detect.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -163,7 +164,7 @@ BUGS: list[dict] = [
     {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
     {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
     {"id": "F1-6", "file": RFP_STORE, "find": "if q is not None and q.status == DRAFTED and (q.answer, q.flags) == read:", "replace": "if q is not None:", "test": RFP_TEST},
-    {"id": "F1-7", "file": RFP_STORE, "find": "m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == NO_SOURCE).with_for_update()):", "replace": "m.RfpQuestion.project_id == project_id).with_for_update()):", "test": RFP_TEST},
+    {"id": "F1-7", "file": RFP_STORE, "find": "for q in s.scalars(_of_project(project_id, NO_SOURCE, only_ids).with_for_update()):", "replace": "for q in s.scalars(select(m.RfpQuestion).where(m.RfpQuestion.project_id == project_id)):", "test": RFP_TEST},
     {"id": "F2-3", "file": RFP_STORE, "find": "        except Exception:  # noqa: BLE001 - the answer and its flag stay\n            return", "replace": "        except Exception:  # noqa: BLE001\n            found = type(\"Found\", (), {\"unsupported\": [], \"unanswered\": []})()", "test": RFP_TEST},
     {"id": "F2-4", "file": RFP_ROUTER, "find": "        q.status = LEFT_BLANK\n", "replace": "        q.status = LEFT_BLANK\n        q.flags = []\n", "test": RFP_TEST},
     {"id": "C1-1", "file": CASE_DOC, "find": '    out["released"][slot_of(anonymous)] = None', "replace": '    out["released"] = dict.fromkeys(SLOTS)', "test": CASE_STUDY},
@@ -171,6 +172,11 @@ BUGS: list[dict] = [
     {"id": "C2-1", "file": CASE_DOC, "find": "check_approval(authors=authors(doc),", "replace": "check_approval(authors=[],", "test": CASE_STUDY},
     {"id": "C2-2", "file": CASE_DOC, "find": '([doc["figure"]["authors"]] if doc["figure"] else [])', "replace": "[]", "test": CASE_STUDY},
     {"id": "C2-3", "file": CASE_DOC, "find": "return people if user in people else [*people, user]", "replace": "return people if people else [user]", "test": CASE_STUDY},
+    {"id": "F3-2", "file": RFP_DETECT, "find": "            return [q for q in out.questions if q.location in own or q.location not in layout.order]", "replace": "            return list(out.questions)", "test": RFP_TEST},
+    {"id": "F3-3", "file": RFP_DETECT, "find": "if not_read and not_read[-1][1] == a else", "replace": "if not_read else", "test": RFP_TEST},
+    {"id": "F3-4", "file": RFP_DETECT, "find": "if q.location in kept or q.location in taken or q.answer_location in taken:", "replace": "if q.location in kept or q.location in taken:", "test": RFP_TEST},
+    {"id": "F3-5", "file": RFP_STORE, "find": "only_ids=added_ids if only_new else None, notes=notes)", "replace": "only_ids=None, notes=notes)", "test": RFP_TEST},
+    {"id": "F3-6", "file": RFP_STORE, "find": "ranges = [(r[\"first\"], r[\"last\"]) for r in notes.get().get(\"not_checked\", [])] or None", "replace": "ranges = None", "test": RFP_TEST},
 ]
 # fmt: on
 

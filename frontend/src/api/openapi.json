@@ -38620,6 +38620,11 @@
       "default": false,
       "title": "Include Live Stewardship",
       "type": "boolean"
+     },
+     "only_not_checked": {
+      "default": false,
+      "title": "Only Not Checked",
+      "type": "boolean"
      }
     },
     "title": "RfpAutofillIn",
@@ -38925,6 +38930,10 @@
    },
    "RfpProjectOut": {
     "properties": {
+     "answered_count": {
+      "title": "Answered Count",
+      "type": "integer"
+     },
      "approved_count": {
       "title": "Approved Count",
       "type": "integer"
@@ -38953,8 +38962,19 @@
       "title": "Investor",
       "type": "string"
      },
+     "not_checked": {
+      "items": {
+       "$ref": "#/components/schemas/RfpRange"
+      },
+      "title": "Not Checked",
+      "type": "array"
+     },
      "not_located": {
       "title": "Not Located",
+      "type": "integer"
+     },
+     "open_count": {
+      "title": "Open Count",
       "type": "integer"
      },
      "question_count": {
@@ -38982,7 +39002,10 @@
      "not_located",
      "question_count",
      "approved_count",
-     "questions"
+     "questions",
+     "answered_count",
+     "open_count",
+     "not_checked"
     ],
     "title": "RfpProjectOut",
     "type": "object"
@@ -39168,6 +39191,24 @@
      "unchanged"
     ],
     "title": "RfpQuestionOut",
+    "type": "object"
+   },
+   "RfpRange": {
+    "properties": {
+     "first": {
+      "title": "First",
+      "type": "string"
+     },
+     "last": {
+      "title": "Last",
+      "type": "string"
+     }
+    },
+    "required": [
+     "first",
+     "last"
+    ],
+    "title": "RfpRange",
     "type": "object"
    },
    "RfpSegment": {
@@ -74796,7 +74837,7 @@
   },
   "/api/rfp/projects/{project_id}/autofill": {
    "post": {
-    "description": "Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not\nall found (its detection failed) finds them first.",
+    "description": "Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not\nall found (its detection failed, or parts of the file were not read) finds them first; `only_not_checked` reads only\nthose parts and drafts only the questions that adds.",
     "operationId": "autofill_project_api_rfp_projects__project_id__autofill_post",
     "parameters": [
      {
