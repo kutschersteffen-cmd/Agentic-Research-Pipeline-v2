@@ -163,7 +163,7 @@ describe("the four tabs (AC-27)", () => {
     expect(rows[0].querySelector("svg")).toBeTruthy();
     expect(rows[1].querySelector("svg")).toBeNull(); // one year only
     expect(rows[0].textContent).toContain("28,000 USD m");
-    expect(screen.getByRole("link", { name: "Transition rating" }).getAttribute("href")).toBe("#/argus/ratings/rt1");
+    expect(screen.getByRole("link", { name: "Transition rating" }).getAttribute("href")).toBe("#/argus/ratings/rt1/v/2");
     await screen.findByText("pf_1");
     expect(screen.getByRole("link", { name: "Utilities watch" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Coal exit" })).toBeTruthy();

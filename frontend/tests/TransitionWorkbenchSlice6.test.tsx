@@ -290,7 +290,7 @@ describe("helpers", () => {
     expect(distribution(["AAA", "AA"], ["AA", "AA", null])).toEqual([{ letter: "AAA", count: 0 }, { letter: "AA", count: 2 }]);
     expect(templateDefinition([]).groups).toEqual([]);
     const t = templateDefinition([...INDICATORS, { ...INDICATORS[0], id: "x", category: "strategy" }, { ...INDICATORS[0], id: "y", category: "tracking", data_type: "percentage" }]);
-    expect(t.groups.map((g) => [g.id, g.weight, g.indicators.length])).toEqual([["G1", 33.33, 1], ["G2", 33.33, 1], ["G3", 33.34, 1]]);
+    expect(t.groups.map((g) => [g.id, g.weight, g.indicators.length])).toEqual([["ambition", 33.33, 1], ["governance", 33.33, 1], ["levers", 33.34, 1]]);
   });
 
   it("validates a schema as DataPointSchema does", () => {
@@ -414,7 +414,7 @@ describe("editing every part", () => {
     fireEvent.click(screen.getByLabelText(/consistency flag/));
     fireEvent.change(screen.getAllByLabelText("Weight %")[2], { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Reset to template" }));
-    expect(screen.getAllByLabelText("Group id").map((i) => (i as HTMLInputElement).value)).toEqual(["G1", "G2"]);
+    expect(screen.getAllByLabelText("Group id").map((i) => (i as HTMLInputElement).value)).toEqual(["ambition", "governance"]);
     fireEvent.change(await screen.findByLabelText("Company"), { target: { value: "iss_a" } });
     await waitFor(() => expect(screen.getByTestId("trace-letter").textContent).toBe("AA"));
     fireEvent.click(screen.getByRole("button", { name: /G1 · Targets/ }));

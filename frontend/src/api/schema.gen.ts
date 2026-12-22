@@ -1101,6 +1101,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Calibration
+         * @description Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`.
+         */
+        post: operations["start_calibration_api_argus_projects__project_id__calibration_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calibration/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Calibration */
+        get: operations["latest_calibration_api_argus_projects__project_id__calibration_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calibration/{calibration_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calibration */
+        get: operations["get_calibration_api_argus_projects__project_id__calibration__calibration_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/flows": {
         parameters: {
             query?: never;
@@ -14763,6 +14817,32 @@ export interface components {
             /** Item Key */
             item_key: string;
         };
+        /** Calibration */
+        Calibration: {
+            /** Calibration Id */
+            calibration_id: string;
+            /** Error */
+            error?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Proposals
+             * @default []
+             */
+            proposals: components["schemas"]["Proposal"][];
+            /**
+             * Runs Read
+             * @default 0
+             */
+            runs_read: number;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+        };
         /**
          * CalibrationScheduleConfig
          * @description Persisted to <calibration_agent_state_dir>/schedule.json -- same
@@ -14781,6 +14861,17 @@ export interface components {
             interval_hours: number;
             /** Last Run Id */
             last_run_id?: string | null;
+        };
+        /** CalibrationStarted */
+        CalibrationStarted: {
+            /** Calibration Id */
+            calibration_id: string;
+            /**
+             * Status
+             * @default running
+             * @constant
+             */
+            status: "running";
         };
         /** CallChunk */
         CallChunk: {
@@ -18283,7 +18374,12 @@ export interface components {
              * @description Registry company ids of the project's universe.
              */
             companies: string[];
-            variant: components["schemas"]["Variant"];
+            /**
+             * From Proposal
+             * @description A proposal of the project's latest finished calibration, used as the variant.
+             */
+            from_proposal?: string | null;
+            variant?: components["schemas"]["Variant"] | null;
         };
         /** DuplicateDashboardIn */
         DuplicateDashboardIn: {
@@ -24177,6 +24273,26 @@ export interface components {
             reason: string;
             /** Taxonomy Id */
             taxonomy_id?: string | null;
+        };
+        /** Proposal */
+        Proposal: {
+            /** Change */
+            change: {
+                [key: string]: unknown;
+            };
+            /** Evidence */
+            evidence: string[];
+            /** Field Id */
+            field_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "widen_check" | "always_review" | "verifier_disagrees";
+            /** Proposal Id */
+            proposal_id: string;
+            /** Sentence */
+            sentence: string;
         };
         /** ProposalRowOut */
         ProposalRowOut: {
@@ -34109,6 +34225,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_calibration_api_argus_projects__project_id__calibration_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_calibration_api_argus_projects__project_id__calibration_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calibration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calibration_api_argus_projects__project_id__calibration__calibration_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calibration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calibration"];
                 };
             };
             /** @description Validation Error */

@@ -39,6 +39,14 @@ describe("Design Studio slice 1", () => {
     expect((screen.getByLabelText("Grade 3") as HTMLInputElement).value).toBe("C");
   });
 
+  it("leaves the grade minimums as typed while the scale max is retyped (S6-04)", () => {
+    render(<ScaleHarness />);
+    fireEvent.change(screen.getByLabelText("Scale max"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Scale max"), { target: { value: "100" } });
+    expect((screen.getByLabelText("Minimum of grade A") as HTMLInputElement).value).toBe("75");
+    expect((screen.getByLabelText("Minimum of grade B") as HTMLInputElement).value).toBe("55");
+  });
+
   it("says a scale other than 0 to 100 is not scored yet, and stays quiet on 0 to 100", () => {
     const { rerender } = render(<RatingScaleEditor scoring={{ ...BLANK_FIELDS.scoring, scale_config: { min: 0, max: 100, unit: "%" } }} change={() => {}} locked={false} />);
     expect(screen.queryByText(/Not scored yet: rating scale/)).toBeNull();

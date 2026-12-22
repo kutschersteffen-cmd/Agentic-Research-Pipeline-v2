@@ -161,8 +161,13 @@ class FrameworkStore:
 
         return self._change(framework_id, version, change)
 
-    def submit(self, framework_id: str, version: int, user: Principal, known_schemas: set[str]) -> dict:
-        return self._change(framework_id, version, lambda doc: rules.submit(doc, user, known_schemas))
+    def submit(self, framework_id: str, version: int, user: Principal, known_schemas: set[str],
+               scorecard_groups_of: Callable[[str | None], set[str] | None] | None = None) -> dict:
+        def change(doc: dict) -> dict:
+            groups = scorecard_groups_of(doc["project_id"]) if scorecard_groups_of else None
+            return rules.submit(doc, user, known_schemas, groups)
+
+        return self._change(framework_id, version, change)
 
     def send_back(self, framework_id: str, version: int, user: Principal) -> dict:
         return self._change(framework_id, version, lambda doc: rules.send_back(doc, user))
