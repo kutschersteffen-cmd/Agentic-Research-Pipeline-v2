@@ -113,7 +113,9 @@ def add_known(s, project_id: int, found: list[Known]) -> None:
 def fill_same(s, project_id: int, entries: list[Entry]) -> None:
     """A `no source` question whose text equals an active entry's gets that entry's answer, without a model."""
     matcher = Matcher(entries)
-    for q in s.scalars(select(m.RfpQuestion).where(m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == NO_SOURCE)):
+    # FOR UPDATE: a person's edit saved while this runs waits for it and then wins, or is read here as no longer `no source`
+    for q in s.scalars(select(m.RfpQuestion).where(
+            m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == NO_SOURCE).with_for_update()):
         match = matcher.match(q.question, similar=False)
         if match is not None:
             for name, value in drafted_from(s, match).items():

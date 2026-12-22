@@ -312,7 +312,7 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   const [liveStewardship, setLiveStewardship] = useState(false);
   const [confirmExport, setConfirmExport] = useState(false);
   const [selected, setSelected] = useState<number | null>(null); // the question open in the panel's Answer tab
-  const [figuresChecked, setFiguresChecked] = useState(false);
+  const [ticked, setTicked] = useState<string | null>(null); // the answers with figures the approver has checked, as ids
 
   const running = project !== null && RUNNING.has(project.run_status);
   useEffect(() => {
@@ -356,14 +356,16 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   const shown = mine ? project.questions.filter((q) => q.assignee === me?.user_id) : project.questions;
   // "Approve all unchanged" sends the questions the table shows, so an answer that arrived later is never approved unseen
   const unchanged = shown.filter((q) => q.unchanged);
-  const withFigures = unchanged.filter((q) => q.flags.includes("check figure")).length;
+  const figureIds = unchanged.filter((q) => q.flags.includes("check figure")).map((q) => q.id);
+  const withFigures = figureIds.length;
+  const figuresChecked = ticked === figureIds.join(","); // another answer with figures arriving clears the tick
   const approveUnchanged = () =>
     act(async () => {
       const done = unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/approve-unchanged", {
         params: { path: { project_id: id } },
         body: { question_ids: unchanged.map((q) => q.id), confirm_figures: figuresChecked },
       }));
-      setFiguresChecked(false);
+      setTicked(null);
       announce(`${done.approved} approved, ${done.skipped} skipped`);
       return done.project as RfpProject; // the typed client's optional fields read as the served type
     });
@@ -407,8 +409,8 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
         <div className="toolbar rfp-approve-unchanged">
           {withFigures > 0 && (
             <label className="field-label checkbox-label">
-              <input id="rfp-figures-checked" type="checkbox" checked={figuresChecked} onChange={(e) => setFiguresChecked(e.target.checked)} />{" "}
-              {withFigures} of them {withFigures === 1 ? "contains" : "contain"} figures. I have checked them.
+              <input id="rfp-figures-checked" type="checkbox" checked={figuresChecked} onChange={(e) => setTicked(e.target.checked ? figureIds.join(",") : null)} />{" "}
+              {withFigures} of these {withFigures === 1 ? "answers contains" : "answers contain"} figures. I have checked them.
             </label>
           )}
           <button disabled={withFigures > 0 && !figuresChecked} onClick={() => void approveUnchanged()}>

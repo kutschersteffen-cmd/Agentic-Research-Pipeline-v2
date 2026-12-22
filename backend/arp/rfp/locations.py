@@ -17,6 +17,13 @@ _TABLE_CELL = re.compile(r"^T(\d+)R(\d+)C(\d+)$")
 _MAX_ROW, _MAX_COL = 1_048_576, 16_384
 
 
+def _bounds(ref: str) -> tuple[int, int, int, int]:
+    """(first column, first row, last column, last row) of `A1:C3` (or `A1`)."""
+    from openpyxl.utils.cell import range_boundaries
+
+    return range_boundaries(ref)
+
+
 def split_cell(location: str) -> tuple[str, str] | None:
     """(sheet, coordinate) for a well-formed Excel location, else None. The sheet is not checked."""
     from openpyxl.utils import column_index_from_string
@@ -56,7 +63,7 @@ class Layout:
     def __init__(self, data: bytes, suffix: str) -> None:
         self.suffix = suffix.lower()
         self._data = data
-        self._merged: set[str] | None = None  # Word: filled below; Excel: filled on first use
+        self._merged: set[str] | dict | None = None  # Word: places sharing a cell, filled below; Excel: merged ranges, on first use
         self._table_cols: dict[int, int] = {}
         self._used: dict[str, tuple[int, int]] = {}
         if self.suffix == ".xlsx":
@@ -77,7 +84,7 @@ class Layout:
 
             doc = Document(io.BytesIO(data))
             self.items = []
-            self._merged, cell_places = set(), {}  # places of one cell object: a merged cell has several
+            self._merged, cell_places = set(), {}  # places of one cell element (kept alive here): a merged cell has several
             p = t = 0
             for child in doc.element.body.iterchildren():
                 if child.tag == qn("w:p"):
@@ -87,7 +94,7 @@ class Layout:
                     for r, row in enumerate(doc.tables[t].rows):
                         self.items += [(f"T{t}R{r}C{c}", cell.text) for c, cell in enumerate(row.cells)]
                         for c, cell in enumerate(row.cells):
-                            cell_places.setdefault(id(cell._tc), []).append(f"T{t}R{r}C{c}")
+                            cell_places.setdefault(cell._tc, []).append(f"T{t}R{r}C{c}")
                         self._table_cols[t] = max(self._table_cols.get(t, 0), len(row.cells))
                     t += 1
             for places in cell_places.values():
@@ -108,19 +115,37 @@ class Layout:
 
     # --- where an answer certainly goes (spec fast-rfp-and-reports, slice 1) ---------------------------------------
 
-    def _merged_cells(self) -> set[str]:
-        """Excel: every cell inside a merged range."""
+    def _merged_ranges(self) -> dict[str, list[tuple[int, int, int, int]]]:
+        """Excel: per sheet the merged ranges as (first column, first row, last column, last row), read from the sheet XML
+        without loading the workbook (a small file can merge millions of cells)."""
         if self._merged is None:
-            from openpyxl import load_workbook
-            from openpyxl.utils import get_column_letter
-
-            self._merged = set()
-            wb = load_workbook(io.BytesIO(self._data), read_only=False)
-            for ws in wb.worksheets:
-                for rng in ws.merged_cells.ranges:
-                    self._merged.update(f"{ws.title}!{get_column_letter(c)}{r}"
-                                        for r in range(rng.min_row, rng.max_row + 1) for c in range(rng.min_col, rng.max_col + 1))
+            self._merged = {}
+            with zipfile.ZipFile(io.BytesIO(self._data)) as z:
+                book = ElementTree.fromstring(z.read("xl/workbook.xml"))
+                rels = {r.get("Id"): r.get("Target") for r in ElementTree.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+                for sheet in book.iterfind(".//{*}sheet"):
+                    target = rels.get(sheet.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"), "")
+                    path = target.lstrip("/") if target.startswith("/") else f"xl/{target}"
+                    ranges = self._merged.setdefault(sheet.get("name"), [])
+                    with z.open(path) as xml:
+                        for _, el in ElementTree.iterparse(xml):
+                            if el.tag.endswith("}mergeCell"):
+                                ranges.append(_bounds(el.get("ref", "")))
+                            el.clear()
         return self._merged
+
+    def _is_merged(self, location: str) -> bool:
+        """Whether a cell lies in a merged range (Excel) or shares its cell with another place (Word)."""
+        if self.suffix == ".docx":
+            return location in self._merged
+        sheet, _, coord = location.rpartition("!")
+        m = _CELL.match(coord)
+        if not m:
+            return False
+        from openpyxl.utils import column_index_from_string
+
+        col, row = column_index_from_string(m.group(1)), int(m.group(2))
+        return any(c1 <= col <= c2 and r1 <= row <= r2 for c1, r1, c2, r2 in self._merged_ranges().get(sheet, ()))
 
     def _empty(self, location: str) -> bool:
         return not (self.text(location) or "").strip()
@@ -136,12 +161,11 @@ class Layout:
         if grid is None:
             return None
         right, below, row_cells, left, above = grid
-        merged = self._merged_cells() if self.suffix == ".xlsx" else self._merged
-        if any(c in merged for c in (location, right, left, above, below) if c):
+        if any(self._is_merged(c) for c in (location, right, left, above, below) if c):
             return None
         for place in (right, below):
             text = self.text(place) if place else None
-            if text and is_placeholder(text):
+            if text and text.strip() and is_placeholder(text):
                 return place
         if right and self._empty(right) and [c for c in row_cells if self._empty(c)] == [right]:
             return right

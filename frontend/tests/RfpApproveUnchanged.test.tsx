@@ -58,7 +58,7 @@ describe("RFP answers: approve all unchanged", () => {
     render(<Harness />);
     const button = await screen.findByRole("button", { name: "Approve 3 unchanged answers" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText("1 of them contains figures. I have checked them."));
+    fireEvent.click(screen.getByLabelText("1 of these answers contains figures. I have checked them."));
     expect((button as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(button);
     await waitFor(() => expect(sent).toEqual([{ question_ids: [1, 2, 3], confirm_figures: true }]));
@@ -79,5 +79,26 @@ describe("RFP answers: approve all unchanged", () => {
     render(<Harness />);
     await screen.findByText(/Question 1\?/);
     expect(screen.queryByRole("button", { name: /unchanged answer/ })).toBeNull();
+  });
+
+  it("clears the tick when another answer with figures arrives while the run works", async () => {
+    signIn("approver");
+    const working = (rows: RfpQuestion[]) => ({ ...project(rows), run_status: "drafting" as const });
+    const first = [question(1, { flags: ["check figure"] })];
+    const second = [...first, question(2, { flags: ["check figure"] })];
+    vi.spyOn(api, "getRfpProject").mockResolvedValueOnce(working(first)).mockResolvedValue(working(second));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<Harness />);
+      const tick = await screen.findByLabelText("1 of these answers contains figures. I have checked them.");
+      fireEvent.click(tick);
+      expect((tick as HTMLInputElement).checked).toBe(true);
+      await vi.advanceTimersByTimeAsync(4000);
+      const again = await screen.findByLabelText("2 of these answers contain figures. I have checked them.");
+      expect((again as HTMLInputElement).checked).toBe(false);
+      expect((screen.getByRole("button", { name: "Approve 2 unchanged answers" }) as HTMLButtonElement).disabled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

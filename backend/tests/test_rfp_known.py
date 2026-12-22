@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
+import threading
 import time
 from collections import Counter
 from datetime import date
@@ -174,6 +176,71 @@ def test_word_paragraph_and_table_cell(env):  # AC-8
     assert [(q["location"], q["answer_location"]) for q in body["questions"]] == [("P0", "P0"), ("T0R0C0", "T0R0C1")]
 
 
+def docx_bytes(build) -> bytes:
+    doc = Document()
+    build(doc)
+    out = io.BytesIO()
+    doc.save(out)
+    return out.getvalue()
+
+
+def test_word_table_with_several_rows(env):  # AC-8
+    add_entry()
+
+    def build(doc):
+        table = doc.add_table(rows=5, cols=2)
+        for row in table.rows:
+            row.cells[0].text = E_Q
+
+    body = upload(env, docx_bytes(build), Scripted(), "rfp.docx")
+    assert [(q["location"], q["answer_location"]) for q in body["questions"]] == [(f"T0R{r}C0", f"T0R{r}C1") for r in range(5)]
+
+
+def test_word_merged_cells_are_left_to_the_model(env):  # AC-6
+    add_entry()
+
+    def build(doc):
+        table = doc.add_table(rows=4, cols=2)
+        for row in table.rows:
+            row.cells[0].text = E_Q
+        table.cell(3, 0).merge(table.cell(3, 1))
+
+    body = upload(env, docx_bytes(build), Scripted(), "rfp.docx")
+    # the merged row, and the row above it (its neighbour below is merged), are left to the model
+    assert [q["location"] for q in body["questions"]] == ["T0R0C0", "T0R1C0"]
+
+
+def test_word_cell_with_blank_paragraphs_is_not_a_placeholder(env):  # AC-5
+    add_entry()
+
+    def build(doc):
+        table = doc.add_table(rows=1, cols=3)
+        table.rows[0].cells[0].text = E_Q
+        table.rows[0].cells[1].add_paragraph("")  # two blank paragraphs: the cell reads "\n"
+
+    assert upload(env, docx_bytes(build), Scripted(), "rfp.docx")["questions"] == []  # two empty cells in the row
+
+
+def test_a_huge_merged_range_is_read_without_loading_its_cells():  # AC-6
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    from arp.rfp.locations import Layout
+
+    src = ZipFile(io.BytesIO(xlsx({"A2": E_Q})))
+    out = io.BytesIO()
+    with ZipFile(out, "w", ZIP_DEFLATED) as dst:
+        for info in src.infolist():
+            data = src.read(info)
+            if info.filename == "xl/worksheets/sheet1.xml":
+                data = data.replace(b"</sheetData>", b'</sheetData><mergeCells count="1"><mergeCell ref="D1:M1048576"/></mergeCells>')
+            dst.writestr(info, data)
+    layout = Layout(out.getvalue(), ".xlsx")
+    start = time.perf_counter()
+    assert layout._is_merged("RFP!D1") and layout._is_merged("RFP!M1048576") and layout._is_merged("RFP!E500")
+    assert not layout._is_merged("RFP!C5") and not layout._is_merged("RFP!N5") and not layout._is_merged("Other!E5")
+    assert time.perf_counter() - start < 1
+
+
 def test_stale_and_several_answers(env):  # AC-9, AC-10, AC-11
     eid = add_entry(review_by=PAST)
     (q,) = upload(env, xlsx({"A2": E_Q, "B2": None}), Scripted())["questions"]
@@ -230,6 +297,35 @@ def test_finding_is_not_repeated_when_done(env):  # AC-22, AC-23
 def project_run_id(pid):
     with transaction() as s:
         return s.get(m.RfpProject, pid).run_id
+
+
+def test_a_person_editing_while_same_questions_are_filled_wins(env):  # AC-39
+    add_entry()
+    pid = seed_project([dict(question=E_Q, status="no source")])
+    qid = next(q["id"] for q in project(env, pid)["questions"])
+    started, put = threading.Event(), []
+
+    def edit():
+        started.set()
+        put.append(env.as_("alice").put(f"/api/rfp/projects/{pid}/questions/{qid}", json={"answer": "Mine."}).status_code)
+
+    real, thread = store.drafted_from, threading.Thread(target=edit)
+
+    def slow(*a, **kw):  # the edit starts while the job holds the question
+        if not thread.is_alive() and not put:
+            thread.start()
+            started.wait(5)
+            time.sleep(0.5)
+        return real(*a, **kw)
+
+    store.drafted_from = slow
+    try:
+        asyncio.run(store.autofill(pid, Scripted(), Scripted()))
+    finally:
+        store.drafted_from = real
+    thread.join(10)
+    (q,) = project(env, pid)["questions"]
+    assert put == [200] and (q["status"], q["answer"]) == ("edited", "Mine.")
 
 
 # --- similar questions -------------------------------------------------------------------------------
@@ -303,15 +399,22 @@ def test_approved_similar_answer_is_not_checked_again(env):  # AC-18
     assert (q["status"], q["answer"]) == ("approved", SIM_A)
 
 
-@pytest.mark.parametrize("asked", [
-    "Do you publish a stewardship report every year for clients in 2025?",  # a number only on one side
-    "Do you not publish a stewardship report every year for clients?",  # a negation only on one side
-    "Do you publish a report?",  # four words... (and too far apart)
+LONG = "Do you publish a stewardship report every year for all of your institutional clients and describe how you review it"
+
+
+@pytest.mark.parametrize(("base", "asked"), [
+    (f"{LONG} in 2024?", f"{LONG} in 2025?"),  # 21 of 23 words alike, but the number differs
+    (f"{LONG}?", f"{LONG} in 2025?"),  # a number only on one side
+    (f"{LONG}?", LONG.replace("Do you publish", "Do you not publish") + "?"),  # a negation only on one side
+    ("Do you vote yearly?", "Yearly: do you vote?"),  # the same four words, in another order: fewer than 5 words
 ])
-def test_pairs_that_are_not_similar(asked):  # AC-19
-    base = Entry(1, "Do you publish a stewardship report every year for clients in 2024?", "A", FUTURE)
-    assert Matcher([base]).match(asked) is None
-    assert Matcher([Entry(1, "Do you publish a stewardship report every year for clients?", "A", FUTURE)]).match(asked) is None
+def test_pairs_that_are_not_similar(base, asked):  # AC-19
+    assert Matcher([Entry(1, base, "A", FUTURE)]).match(asked) is None
+
+
+def test_pairs_that_are_similar():  # AC-19: the controls of the pairs above
+    assert Matcher([Entry(1, f"{LONG} in 2024?", "A", FUTURE)]).match(f"{LONG} in 2024 again?").kind == SIMILAR
+    assert Matcher([Entry(1, f"{LONG}?", "A", FUTURE)]).match(f"{LONG} please?").kind == SIMILAR
 
 
 def test_match_kinds():
