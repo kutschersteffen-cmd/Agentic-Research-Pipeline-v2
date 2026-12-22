@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
-import { canStart, draftHint, flowHref } from "../../lib/argusFlow";
+import { canStart, companiesLocked, draftHint, flowHref } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusProfiles";
 import { SETTING_ROWS, settingText } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, ArgusProfile, DataPointSchema } from "../../types";
@@ -34,6 +34,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: 
   }));
   const read = rows.filter((r) => r.documents > 0 && !r.skipped);
   const without = rows.filter((r) => r.documents === 0);
+  const started = companiesLocked(flow); // a second start would replace the run this study points to
   const missing = [
     !flow.schema_choice && "choose what to extract",
     read.length === 0 && "keep a document for at least one company",
@@ -81,7 +82,12 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: 
       </div>
       <div className="flow-start" role="group" aria-label="Start the run">
         <div role="status">
-          {missing.length === 0 ? (
+          {started ? (
+            <>
+              <strong>This extraction has started</strong>
+              <span>Make a new study to run it with other companies or settings.</span>
+            </>
+          ) : missing.length === 0 ? (
             <>
               <strong>Ready to start</strong>
               <span>{counted(read.length, "company", "companies")}, {counted(kept.filter((f) => read.some((r) => r.id === f.company_id)).length, "document", "documents")}{without.length > 0 && <span className="await-text"> · {counted(without.length, "company has no document", "companies have no document")} and {without.length === 1 ? "is" : "are"} left out</span>}</span>
@@ -95,7 +101,8 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: 
             </>
           )}
         </div>
-        <button type="button" disabled={busy || missing.length > 0} onClick={onStart}>Start</button>
+        {!started ? <button type="button" disabled={busy || missing.length > 0} onClick={onStart}>Start</button>
+          : flow.run_id && <a className="button-link secondary" href={`#/argus/glasbox/${encodeURIComponent(flow.run_id)}`}>Open progress</a>}
       </div>
     </section>
   );

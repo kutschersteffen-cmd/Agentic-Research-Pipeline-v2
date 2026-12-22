@@ -38,7 +38,7 @@ export function ArgusView({ search }: { search: string }) {
       <div className="ag-pd-intro">
         <div>
           <h2>Extraction Runs &amp; Active Studies</h2>
-          <p>Monitor live pipelines, inspect Glasbox telemetry, or launch a new evidence-grounded extraction.</p>
+          <p>Monitor live pipelines, follow their progress, or launch a new evidence-grounded extraction.</p>
         </div>
       </div>
       <div className="wb-chips" role="group" aria-label="Filter runs by status">
