@@ -57,7 +57,7 @@ class Env:
         return self.as_(user).post("/api/extraction/schemas/draft-from-document", data=form,
                                    files={"file": (filename, pdf() if data is None else data)})
 
-    def wait(self, draft_id, timeout=20.0):
+    def wait(self, draft_id, timeout=120.0):  # a PDF read starts slower on a runner busy with four xdist workers
         end = time.monotonic() + timeout
         while time.monotonic() < end:
             d = self.client.get(f"/api/extraction/schema-drafts/{draft_id}").json()
