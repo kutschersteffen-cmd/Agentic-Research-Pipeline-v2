@@ -133,7 +133,7 @@ class Settings(BaseSettings):
     )
 
     # Paths (all file-based storage lives under these)
-    auth_mode: Literal["local", "dev"] = Field(default="dev", description="'local': bearer token looked up in users_file. 'dev' (default for now): requests from loopback or dev_trusted_networks are signed in as dev_user (approver); everyone else still needs a token.")
+    auth_mode: Literal["local", "dev"] = Field(default="local", description="'local' (default): bearer token looked up in users_file. 'dev': requests from loopback or dev_trusted_networks are signed in as dev_user (approver); everyone else still needs a token.")
     users_file: Path = Field(default=REPO_ROOT / "config" / "users.json", description="JSON file mapping bearer tokens to users and roles; see config/users.example.json.")
     dev_user: str = Field(default="dev", description="user_id/name used for the loopback dev bypass when auth_mode is 'dev'.")
     dev_trusted_networks: list[IPvAnyNetwork] = Field(

@@ -202,8 +202,8 @@ def test_bearer_with_nothing_is_401_even_if_lookup_would_match(tmp_path, monkeyp
         assert client.post("/approve", headers={"Authorization": header}).status_code == 401
 
 
-def test_default_auth_mode_is_dev():
-    assert Settings.model_fields["auth_mode"].default == "dev"
+def test_default_auth_mode_is_local():
+    assert Settings.model_fields["auth_mode"].default == "local"
 
 
 def test_dev_bypass_accepts_trusted_networks_only(users_file, tmp_path):
