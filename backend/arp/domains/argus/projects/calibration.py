@@ -71,6 +71,7 @@ class Value:
     failed_bound: str | None
     number: float | None
     verifier_disagreed: bool
+    found: bool = True  # the row holds a value (`found` or `zero`), not a miss
 
 
 # --- reading the runs ------------------------------------------------------------------------------------------------
@@ -92,10 +93,10 @@ def _failed_bound(f: dict) -> str | None:
     return None
 
 
-def project_runs(project_id: str, run_store: RunStore) -> list[str]:
-    """Run ids that count: not trials, not dry runs, not on an add-on schema."""
+def project_runs(project_id: str, run_store: RunStore, addon_id: str | None = None) -> list[str]:
+    """Run ids that count: not trials, not dry runs, and only those of the main schema or of add-on `addon_id`."""
     return [m.run_id for m in run_store.extraction_runs()
-            if m.params.get("project_id") == project_id and not m.params.get("workbench_id") and not m.params.get("project_addon")]
+            if m.params.get("project_id") == project_id and not m.params.get("workbench_id") and (m.params.get("project_addon") or None) == addon_id]
 
 
 def read_values(run_ids: list[str], field_ids: set[str], run_store: RunStore) -> list[Value]:
@@ -112,7 +113,7 @@ def read_values(run_ids: list[str], field_ids: set[str], run_store: RunStore) ->
                     continue
                 seen.add(key)
                 kind = "correct" if decision.get("decision") == "edit" else str(decision.get("decision"))
-                values.append(Value(f["field_id"], kind, _failed_bound(f), _number(f), ReasonCode.VERIFIER_DISAGREES in (f.get("review_reasons") or [])))
+                values.append(Value(f["field_id"], kind, _failed_bound(f), _number(f), ReasonCode.VERIFIER_DISAGREES in (f.get("review_reasons") or []), f.get("value") is not None))
     return values
 
 
@@ -163,7 +164,7 @@ def _always_review(project: Project, field_id: str, values: list[Value]) -> dict
         kind = kind or "verifier_disagrees"
     if kind is None:
         return None
-    review = {"sample_pct": project.review.sample_pct, "always_review_fields": [*project.review.always_review_fields, field_id]}
+    review = project.review.model_copy(update={"always_review_fields": [*project.review.always_review_fields, field_id]}).model_dump()
     return {"kind": kind, "sentence": "Always send this field to review", "evidence": evidence, "change": {"review": review}}
 
 

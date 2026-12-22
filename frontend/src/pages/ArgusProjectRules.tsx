@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
-import { CHECK_KEYS, MAX_ADDONS, PROJECT_IDS, projectApi, projectKeys, rulesChange, type CheckKey } from "../lib/argusProjects";
+import { CHECK_KEYS, MAX_ADDONS, PROJECT_IDS, projectApi, projectKeys, projectResultsQuery, rulesChange, type CheckKey } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
 import type { Addon, DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
 
@@ -89,6 +89,59 @@ function ReviewSection({ fields, review, disabled, onChange }: { fields: FieldDe
             onClick={() => onChange({ ...review, always_review_fields: picked.includes(f.field_id) ? picked.filter((x) => x !== f.field_id) : [...picked, f.field_id] })}>{f.name}</button>
         ))}
       </div>
+    </section>
+  );
+}
+
+const READY_WORDS = { needs_checks: "Needs checks", ready: "Ready", below_target: "Below target" } as const;
+
+/** `Readiness`: which fields may be accepted without a person, and the switch that sends every value to review until they are. */
+function ReadinessSection({ project, review, disabled, onChange }: { project: Project; review: ReviewRules; disabled: boolean; onChange: (r: ReviewRules) => void }) {
+  const ready = useQuery({ queryKey: projectKeys.readiness(project.project_id), queryFn: () => projectApi.readiness(project.project_id), staleTime: 0 });
+  const names = useQuery(projectResultsQuery(project.project_id)).data?.sectors ?? [];
+  const [sector, setSector] = useState("");
+  const all = ready.data?.fields ?? [];
+  const sectors = [...new Set(all.map((f) => f.sector).filter((s): s is string => !!s))];
+  const shown = sector ? all.filter((f) => f.sector === sector) : all;
+  const { require_ready: _on, ...rest } = review;
+  return (
+    <section aria-labelledby="aprj-readiness">
+      <h2 id="aprj-readiness" className="aprj-sub">Readiness</h2>
+      <label className="aprj-switch">
+        <input type="checkbox" disabled={disabled} checked={!!review.require_ready} onChange={(e) => onChange(e.target.checked ? { ...rest, require_ready: true } : rest)} />
+        Review every value until a field is ready
+      </label>
+      {ready.isPending && <p className="muted" role="status">Loading…</p>}
+      {ready.isError && <p className="error-text" role="alert">The readiness could not be loaded: {errorDetail(ready.error)}</p>}
+      {ready.data && !all.some((f) => f.decided > 0) && <p className="scr-empty">No decided values yet</p>}
+      {ready.data && all.some((f) => f.decided > 0) && (
+        <>
+          <p>
+            {sectors.length > 0 && (
+              <select aria-label="Sector" value={sector} onChange={(e) => setSector(e.target.value)}>
+                <option value="">All fields</option>
+                {sectors.map((s) => <option key={s} value={s}>{names.find((n) => n.id === s)?.name ?? s}</option>)}
+              </select>
+            )}{" "}
+            <span className="muted">{shown.filter((f) => f.status === "ready").length} of {shown.length} fields ready · needs {ready.data.min_decided} decided values and {ready.data.min_right_pct} % approved</span>
+          </p>
+          <div className="wb-scroll" role="region" aria-label="Readiness per field" tabIndex={0}>
+            <table className="plain-table aprj-rules">
+              <thead><tr><th scope="col">Field</th><th scope="col">Decided</th><th scope="col">Approved</th><th scope="col">Status</th></tr></thead>
+              <tbody>
+                {shown.map((f) => (
+                  <tr key={f.field_id}>
+                    <th scope="row">{f.name}</th>
+                    <td className="mono">{f.decided}</td>
+                    <td className="mono">{f.right_pct === null ? "–" : `${f.right_pct.toFixed(1)} %`}</td>
+                    <td>{READY_WORDS[f.status]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -274,6 +327,7 @@ function OwnRules({ project, schemaRef: ref, disabled }: { project: Project; sch
       </section>
       <RulesList schema={draft} waiting={[]} busy={false} disabled={disabled} onChange={(c) => { touch(); setDraft(c.schema); }} />
       <ReviewSection fields={draft.fields} review={review} disabled={disabled} onChange={(r) => { touch(); setReview(r); }} />
+      <ReadinessSection project={project} review={review} disabled={disabled} onChange={(r) => { touch(); setReview(r); }} />
       <div className="row-actions aprj-save">
         <button type="button" className="primary-button" disabled={disabled || !(rulesDirty || reviewDirty) || save.isPending} onClick={() => save.mutate()}>Save rules</button>
         {saved && !rulesDirty && !reviewDirty && <span className="muted" role="status">Saved.</span>}

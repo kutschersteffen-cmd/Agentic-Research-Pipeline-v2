@@ -215,7 +215,7 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
     registry = SchemaRegistry(settings.postgres_dsn)
     profiles = ProfileStore(settings.postgres_dsn)
     candidate_settings = merged_settings(project.settings, variant.settings)
-    candidate_review = variant.review or project.review
+    candidate_review = (variant.review or project.review).model_copy(update={"require_ready": project.review.require_ready})  # the workbench never changes it
     try:
         for overrides in (project.settings, candidate_settings):
             resolve(profiles, profiles.default().name, overrides)  # a settings combination a run would refuse is refused now

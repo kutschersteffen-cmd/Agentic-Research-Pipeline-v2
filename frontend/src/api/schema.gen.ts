@@ -978,6 +978,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Readiness
+         * @description Per field of the project's schema (or an add-on's): how many values people decided, how many were right, and whether
+         *     the field may be accepted without a person.
+         */
+        get: operations["get_readiness_api_argus_projects__project_id__readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/results": {
         parameters: {
             query?: never;
@@ -22965,6 +22986,26 @@ export interface components {
              */
             universe?: string[];
         };
+        /** ProjectFieldReadiness */
+        ProjectFieldReadiness: {
+            /** Decided */
+            decided: number;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Right */
+            right: number;
+            /** Right Pct */
+            right_pct: number | null;
+            /** Sector */
+            sector: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "needs_checks" | "ready" | "below_target";
+        };
         /** ProjectList */
         ProjectList: {
             /** Projects */
@@ -23002,6 +23043,21 @@ export interface components {
             settings?: components["schemas"]["ProjectSettings"] | null;
             /** Universe */
             universe?: string[] | null;
+        };
+        /** ProjectReadiness */
+        ProjectReadiness: {
+            /** Fields */
+            fields: components["schemas"]["ProjectFieldReadiness"][];
+            /**
+             * Min Decided
+             * @default 20
+             */
+            min_decided: number;
+            /**
+             * Min Right Pct
+             * @default 95
+             */
+            min_right_pct: number;
         };
         /** ProjectResults */
         ProjectResults: {
@@ -25065,6 +25121,12 @@ export interface components {
         ReviewRules: {
             /** Always Review Fields */
             always_review_fields?: string[];
+            /**
+             * Require Ready
+             * @description Every found or zero value of a field that was not `ready` when the run started goes to review (spec sector-schemas, slice 5).
+             * @default false
+             */
+            require_ready: boolean;
             /**
              * Sample Pct
              * @default 0
@@ -32181,6 +32243,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArgusFlow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_readiness_api_argus_projects__project_id__readiness_get: {
+        parameters: {
+            query?: {
+                addon?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReadiness"];
                 };
             };
             /** @description Validation Error */
