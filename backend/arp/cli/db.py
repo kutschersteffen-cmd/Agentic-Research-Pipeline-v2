@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import typer
+from sqlalchemy.exc import DBAPIError
 
 from arp.config import get_settings
 from arp.db.session import require_dsn
@@ -15,13 +16,16 @@ db_app = typer.Typer(
 
 
 def _upgrade_or_exit(dsn: str) -> None:
-    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) as a plain error line."""
+    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) or by a revision as a plain error line."""
     from arp.db.migrations import upgrade_head
 
     try:
         upgrade_head(dsn)
     except RuntimeError as exc:
         typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    except DBAPIError as exc:  # a revision that refuses with its own message (0041 while vds_* rows are not in vote_*)
+        typer.echo(str(exc.orig), err=True)
         raise typer.Exit(1) from exc
 
 
