@@ -1,0 +1,61 @@
+import { API_BASE } from "../../../api/client";
+import { typedApi, unwrap } from "../../../api/typedClient";
+import type { S } from "../../../types";
+
+export type Stats = S["Stats"];
+export type StatsRow = S["StatsRow"];
+export type Group = "year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent";
+
+/** What the screen filters by; every value is one text, as it is in the address. */
+export type Filters = {
+  year?: string;
+  source?: string;
+  q?: string;
+  againstOnly?: boolean;
+  company?: string;
+  category?: string;
+  region?: string;
+  sector?: string;
+};
+
+const one = (v: string | undefined) => (v ? [v] : undefined);
+
+function query(f: Filters) {
+  return {
+    year: f.year ? [Number(f.year)] : undefined,
+    source: one(f.source),
+    company: one(f.company),
+    category: one(f.category),
+    region: one(f.region),
+    sector: one(f.sector),
+    q: f.q || undefined,
+    against_only: f.againstOnly || undefined,
+  };
+}
+
+export const PAGE = 100;
+
+export const votingStatsKeys = {
+  stats: (group: Group, f: Filters, extra: object = {}) => ["stewardiq", "vote-stats", group, f, extra] as const,
+  lines: (f: Filters, page: number) => ["stewardiq", "vote-lines", f, page] as const,
+};
+
+export const votingStatsApi = {
+  stats: (group: Group, f: Filters, extra: { sort?: "items" | "against_pct"; limit?: number; name?: string } = {}) =>
+    typedApi
+      .GET("/api/stewardship/voting/votes/stats", { params: { query: { group_by: group, ...query(f), ...extra } } })
+      .then((r) => unwrap(r)),
+  lines: (f: Filters, page: number) =>
+    typedApi
+      .GET("/api/stewardship/voting/votes", { params: { query: { ...query(f), limit: PAGE, offset: page * PAGE } } })
+      .then((r) => unwrap(r)),
+  /** The address of the download of the filtered vote lines. */
+  exportUrl: (format: "csv" | "xlsx", f: Filters) => {
+    const usp = new URLSearchParams({ format });
+    for (const [key, values] of Object.entries(query(f))) {
+      if (Array.isArray(values)) for (const v of values) usp.append(key, String(v));
+      else if (values !== undefined) usp.append(key, String(values));
+    }
+    return `${API_BASE}/api/stewardship/voting/votes/export?${usp}`;
+  },
+};

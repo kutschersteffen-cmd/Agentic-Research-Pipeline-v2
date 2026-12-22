@@ -1,0 +1,182 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, useNavigate } from "react-router-dom";
+import { createQueryClient } from "../src/lib/queryClient";
+import { downloadFile } from "../src/api/client";
+import { StewardIQList } from "../src/components/workbench/StewardIQList";
+import { VotingStats } from "../src/features/stewardiq/proxybeacon/VotingStats";
+import { votingStatsApi, type Stats } from "../src/features/stewardiq/proxybeacon/votingStats";
+
+vi.mock("../src/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/api/client")>()), downloadFile: vi.fn().mockResolvedValue(undefined) }));
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.mocked(downloadFile).mockClear();
+});
+
+const figures = (items: number, against: number) => ({ meetings: 2, items, voted: items, against_management: against, against_pct: items ? Math.round((against / items) * 10000) / 100 : 0 });
+const row = (key: string, items: number, against: number) => ({ key, ...figures(items, against) });
+const LINE = {
+  meeting_id: "m1", meeting_date: "2025-05-01", company: "Alpha AG", country: "DE", item_id: "i1", item_number: "2",
+  description: "Approve remuneration report", categories: ["SECTION 14A SAY-ON-PAY VOTES"], proponent: "issuer",
+  management_recommendation: "for", vote: "against", against_management: true, rationale: "3.2.8 clawback missing", source: "vds",
+};
+
+function mockApi(loaded = true) {
+  const stats = vi.spyOn(votingStatsApi, "stats").mockImplementation(async (group, f, extra = {}): Promise<Stats> => {
+    if (!loaded) return { totals: figures(0, 0), rows: [] };
+    const named = f.company ? 4 : 6;
+    const rows: Record<string, ReturnType<typeof row>[]> = {
+      year: [row("2024", 1, 1), row("2025", 5, 2)],
+      source: [row("npx_urth_demo", 4, 1), row("vds", 6, 3)],
+      category: [row("DIRECTOR ELECTIONS", 2, 1), row("ENVIRONMENT OR CLIMATE", 1, 1)],
+      region: [row("Europe (ex-UK)", 4, 3), row("North America", 2, 0)],
+      sector: [row("Unknown", 6, 3)],
+      company: [row("Alpha AG", 4, 3), row("Beta Inc", 2, 0)].filter((r) => !extra.name || r.key.toLowerCase().includes(extra.name.toLowerCase())).filter((r) => !f.company || r.key === f.company),
+    };
+    return { totals: figures(named, 3), rows: rows[group] ?? [] };
+  });
+  const lines = vi.spyOn(votingStatsApi, "lines").mockResolvedValue({ total: 1, items: [LINE] });
+  return { stats, lines };
+}
+
+function renderAt(url: string) {
+  return render(
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={[url]}>
+        <VotingStats />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("VotingStats", () => {
+  it.each(["overview", "company", "benchmark", "categories"])("says no voting data is loaded, with no figures, on the %s view", async (view) => {
+    mockApi(false);
+    renderAt(`/proxybeacon/analytics?view=${view}`);
+    expect(await screen.findByText("No voting data is loaded.")).toBeTruthy();
+    expect(screen.queryByLabelText("Figures")).toBeNull();
+  });
+
+  it("shows the five figures, the tables and the vote lines, and narrows them by the filters", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics");
+    expect((await screen.findByLabelText("Figures")).textContent).toContain("6Items");
+    expect(await screen.findByText("Vote lines (1)")).toBeTruthy();
+    expect(screen.getByText("3.2.8 clawback missing")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "vds" } });
+    fireEvent.click(screen.getByLabelText("Against management only"));
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("year", expect.objectContaining({ source: "vds", againstOnly: true }), {}));
+  });
+
+  it("asks for a company first, then shows that company's figures; the company is in the address", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics?view=company&source=vds");
+    expect(await screen.findByText("Pick a company.")).toBeTruthy();
+    expect(screen.queryByLabelText("Figures")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Search company"), { target: { value: "Alp" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Alpha AG/ }));
+    expect(await screen.findByText("Change company")).toBeTruthy();
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("year", expect.objectContaining({ company: "Alpha AG", source: "vds" }), {}));
+    expect(await screen.findByLabelText("Figures")).toBeTruthy();
+  });
+
+  it("puts a company name that matches no company into the search box", async () => {
+    mockApi();
+    renderAt("/proxybeacon/analytics?view=company&company=Gamma");
+    const box = (await screen.findByLabelText("Search company")) as HTMLInputElement;
+    await waitFor(() => expect(box.value).toBe("Gamma"));
+    expect(screen.queryByLabelText("Figures")).toBeNull();
+  });
+
+  it("ranks the benchmark by against % and narrows a company table by region", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics?view=benchmark");
+    expect(await screen.findByText("Europe (ex-UK)")).toBeTruthy();
+    expect(stats).toHaveBeenCalledWith("region", expect.anything(), { sort: "against_pct" });
+    fireEvent.click(within(screen.getByRole("group", { name: "Group by" })).getByRole("button", { name: "Company" }));
+    fireEvent.change(await screen.findByLabelText("Region"), { target: { value: "North America" } });
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("company", expect.objectContaining({ region: "North America" }), { sort: "against_pct" }));
+  });
+
+  it("filters the vote lines to a clicked category", async () => {
+    const { lines } = mockApi();
+    renderAt("/proxybeacon/analytics?view=categories");
+    fireEvent.click(await screen.findByRole("button", { name: "ENVIRONMENT OR CLIMATE" }));
+    await waitFor(() => expect(lines).toHaveBeenCalledWith(expect.objectContaining({ category: "ENVIRONMENT OR CLIMATE" }), 0));
+    expect(await screen.findByText("Clear category")).toBeTruthy();
+  });
+
+  it("downloads the filtered lines as CSV and Excel", async () => {
+    mockApi();
+    renderAt("/proxybeacon/analytics?source=vds&against=1");
+    fireEvent.click(await screen.findByRole("button", { name: "Download CSV" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download Excel" }));
+    expect(downloadFile).toHaveBeenNthCalledWith(1, expect.stringMatching(/votes\/export\?format=csv&source=vds&against_only=true$/), "votes.csv");
+    expect(downloadFile).toHaveBeenNthCalledWith(2, expect.stringContaining("format=xlsx"), "votes.xlsx");
+  });
+
+  it("takes q from the address when a link changes it while the screen is open", async () => {
+    const { lines } = mockApi();
+    function Jump() {
+      const go = useNavigate();
+      return <button type="button" onClick={() => go("/proxybeacon/analytics?q=climate")}>jump</button>;
+    }
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={["/proxybeacon/analytics?q=old"]}>
+          <Jump />
+          <VotingStats />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(((await screen.findByLabelText("Search")) as HTMLInputElement).value).toBe("old");
+    fireEvent.click(screen.getByRole("button", { name: "jump" }));
+    await waitFor(() => expect((screen.getByLabelText("Search") as HTMLInputElement).value).toBe("climate"));
+    await waitFor(() => expect(lines).toHaveBeenCalledWith(expect.objectContaining({ q: "climate" }), 0));
+  });
+
+  it("moves a page beyond the end back to the last page", async () => {
+    const { lines } = mockApi();
+    lines.mockResolvedValue({ total: 150, items: [LINE] });
+    renderAt("/proxybeacon/analytics?page=200");
+    await waitFor(() => expect(lines).toHaveBeenCalledWith(expect.anything(), 1));
+    expect(await screen.findByText("Page 2 of 2")).toBeTruthy();
+  });
+
+  it("shows an alert when a stats table fails to load", async () => {
+    const { stats } = mockApi();
+    const ok = stats.getMockImplementation()!;
+    stats.mockImplementation(async (group, f, extra) => {
+      if (group === "region") throw new Error("boom");
+      return ok(group, f, extra);
+    });
+    renderAt("/proxybeacon/analytics?view=benchmark");
+    expect((await screen.findByRole("alert")).textContent).toBe("boom");
+  });
+
+  it("has no dashboard, fund-group, PowerPoint, Word, PDF or split-vote controls", async () => {
+    mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByText("Vote lines (1)");
+    expect(screen.queryByText(/dashboard|widget|fund group|PowerPoint|Word|PDF|split/i)).toBeNull();
+  });
+});
+
+describe("StewardIQList", () => {
+  it("lists the ProxyDesk views and picks Voting Analytics", () => {
+    const onPick = vi.fn();
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <StewardIQList hash="#/proxybeacon/analytics" search="" onPick={onPick} />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByText("Dashboards")).toBeNull();
+    fireEvent.click(screen.getByText("Voting Analytics"));
+    expect(onPick).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse ProxyDesk views" }));
+    expect(screen.getByRole("button", { name: "Expand ProxyDesk views" })).toBeTruthy();
+  });
+});

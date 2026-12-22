@@ -91,7 +91,8 @@ export const identityPolls = (status: string | null | undefined) => status === "
 
 /** Step 2's document types: the stored code and the label the dropdown and the Type cell show. */
 export const DOC_TYPES: [string, string][] = [
-  ["10-K", "Annual report"],
+  ["annual_report", "Annual report"],
+  ["10-K", "Annual report (SEC 10-K)"],
   ["sustainability_report", "Sustainability report"],
   ["DEF-14A", "Proxy statement"],
   ["transition_plan", "Transition plan"],

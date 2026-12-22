@@ -7,8 +7,8 @@ format and can be converted. The owner then runs `arp db verdict-migrate --apply
 person ratifies the drafts. What `verdict-migrate` cannot convert does not block: the same rules are read here (the helpers are imported inside the
 functions). The downgrade does nothing.
 
-Revision ID: 0041_one_verdict_guard
-Revises: 0040_vote_meeting_country
+Revision ID: 0042_one_verdict_guard
+Revises: 0041_argus_default_kinds
 Create Date: 2026-12-22
 """
 
@@ -19,8 +19,8 @@ from collections.abc import Sequence
 from alembic import context, op
 from sqlalchemy import text
 
-revision: str = "0041_one_verdict_guard"
-down_revision: str | Sequence[str] | None = "0040_vote_meeting_country"
+revision: str = "0042_one_verdict_guard"
+down_revision: str | Sequence[str] | None = "0041_argus_default_kinds"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

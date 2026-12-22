@@ -18,9 +18,7 @@ beforeEach(() => {
   window.location.hash = "";
   sessionStorage.clear();
   vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "a", name: "a", role: "approver" as const });
-  vi.spyOn(api, "getExtractionResults").mockResolvedValue({ total: 1, results: RECORDS } as never);
-  vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [{ item_key: KEY, kind: "value", run_id: "run1", run_type: "extraction", payload: {}, state: "pending", escalated: false, high_risk: false, decision: null }] } as never);
-  vi.spyOn(api, "getExtractionReviewDecisions").mockResolvedValue({ decisions: {} } as never);
+  vi.spyOn(api, "getItemContext").mockResolvedValue({ item: { item_key: KEY, kind: "value", run_id: "run1", payload: { company_id: "c1" } }, value: RECORDS[0].fields[0] } as never);
   vi.spyOn(api, "getItemPassages").mockResolvedValue(found as never);
   vi.spyOn(api, "getItemSource").mockImplementation(async (_r, _k, _d, page) => ({ doc_id: "d1", page, pages: 309, page_start: 0, page_text: `Page ${page}: capex here, capex there, CAPEX again.` }) as never);
 });

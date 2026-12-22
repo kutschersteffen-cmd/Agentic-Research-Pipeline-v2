@@ -25,6 +25,18 @@ def _upgrade_or_exit(dsn: str) -> None:
         raise typer.Exit(1) from exc
 
 
+@db_app.command("repair-edited-facts")
+def db_repair_edited_facts(apply: bool = typer.Option(False, "--apply", help="Write the changes; without it nothing is written.")) -> None:
+    """Gives corrected values that were stored as text, without a canonical value, the number and canonical value a correction gets now."""
+    from arp.db.observations import repair_edited_facts
+    from arp.db.session import transaction
+
+    with transaction(require_dsn(get_settings())) as session:
+        n, left = repair_edited_facts(session, apply=apply)
+    typer.echo(f"{'repaired' if apply else 'would repair'} {n} facts, {left} left as they are (no canonical value to make, or another period)"
+               + ("" if apply else " (dry run: nothing written)"))
+
+
 @db_app.command("init-postgres")
 def db_init_postgres() -> None:
     """Brings the database to the Alembic head (`arp db upgrade`), copies the run files of runs made before
