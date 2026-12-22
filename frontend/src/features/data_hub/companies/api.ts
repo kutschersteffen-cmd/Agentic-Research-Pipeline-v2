@@ -15,6 +15,13 @@ export const companyLedger = async (ref: string, tab: LedgerTab) =>
 export const companyRiskFactors = async (ref: string) =>
   unwrap(await typedApi.GET("/api/companies/{ref}/risk-factors", { params: { path: { ref } } }));
 
+const issuer = (company_uuid: string) => ({ params: { path: { company_uuid } } });
+export const warRoom = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/warroom", issuer(id)));
+export const issuerMeetings = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/meetings", issuer(id))).meetings;
+/** The logged contacts of every engagement with the company. */
+export const issuerDialogue = async (id: string) =>
+  unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/history", { params: { path: { company_uuid: id }, query: { kind: "dialogue" } } })).items;
+
 /** The saved groups (spec research-workbench, slices 3 and 4): `GET /api/portfolio/groups`. */
 export const portfolioGroups = async () => unwrap(await typedApi.GET("/api/portfolio/groups"));
 

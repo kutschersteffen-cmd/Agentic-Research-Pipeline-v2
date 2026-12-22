@@ -26414,6 +26414,157 @@
     "title": "Issuer",
     "type": "object"
    },
+   "IssuerMeeting": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IssuerMeetingItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "meeting_date",
+     "meeting_type",
+     "source",
+     "items"
+    ],
+    "title": "IssuerMeeting",
+    "type": "object"
+   },
+   "IssuerMeetingItem": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "boolean"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "proponent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proponent"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "required": [
+     "item_number",
+     "description",
+     "proponent",
+     "management_recommendation",
+     "vote",
+     "against_management",
+     "rationale"
+    ],
+    "title": "IssuerMeetingItem",
+    "type": "object"
+   },
+   "IssuerMeetings": {
+    "properties": {
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/IssuerMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meetings"
+    ],
+    "title": "IssuerMeetings",
+    "type": "object"
+   },
    "ItemAssistOut": {
     "properties": {
      "definition": {
@@ -54530,6 +54681,39 @@
       "title": "Max Allowed Influence",
       "type": "integer"
      },
+     "priority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Priority"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
      "started_at": {
       "anyOf": [
        {
@@ -54594,6 +54778,17 @@
        }
       ],
       "title": "Actor"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "id": {
       "title": "Id",
@@ -79779,6 +79974,48 @@
      }
     },
     "summary": "Get History",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/meetings": {
+   "get": {
+    "operationId": "get_meetings_api_stewardship_issuers__company_uuid__meetings_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IssuerMeetings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Meetings",
     "tags": [
      "stewardship"
     ]
