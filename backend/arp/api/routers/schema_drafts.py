@@ -103,6 +103,7 @@ class Draft(BaseModel):
     message: str | None
     progress: DraftProgress | None
     document: DraftDocument | None = Field(description="None for a draft from a description.")
+    file_name: str | None = Field(description="The document's name as it was uploaded.")
     text: str | None = Field(default=None, description="The description it was drafted from.")
     kind: str
     focus: str | None
@@ -130,6 +131,11 @@ def _draft(drafts: DraftStore, draft_id: str) -> dict:
     if record is None:
         raise HTTPException(404, "Draft not found.")
     return record
+
+
+def _answer(record: dict) -> Draft:
+    document = record["document"]
+    return Draft.model_validate({**record, "file_name": document and document["title"] + document["suffix"]})
 
 
 def _page_count(data: bytes) -> int:
@@ -244,7 +250,7 @@ def list_drafts(drafts: DraftStore = Depends(_drafts), principal: Principal = De
 
 @router.get("/schema-drafts/{draft_id}", response_model=Draft)
 def get_draft(draft_id: str, drafts: DraftStore = Depends(_drafts)) -> Draft:
-    return Draft.model_validate(_draft(drafts, draft_id))
+    return _answer(_draft(drafts, draft_id))
 
 
 @router.get("/schema-drafts/{draft_id}/document")
@@ -272,7 +278,7 @@ def cancel_draft(
         stop(settings, run_store, draft_id)
     except DraftStateError:
         raise HTTPException(409, "Only a running draft can be stopped.") from None
-    return Draft.model_validate(_draft(drafts, draft_id))
+    return _answer(_draft(drafts, draft_id))
 
 
 @router.post("/schema-drafts/{draft_id}/saved", response_model=DraftSavedAnswer)

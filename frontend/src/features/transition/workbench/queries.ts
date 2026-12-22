@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
-import type { DataPointSchema, S, Served } from "../../../types";
+import { referenceLibraryApi } from "../../../lib/referenceLibrary";
+import type { DataPointSchema, S, SchemaDraft, Served } from "../../../types";
 
 // What the Schema Workbench reads and writes on the server.
 
@@ -23,4 +24,57 @@ export const useVersions = (schemaId: string) =>
 export async function saveDraft(base: DataPointSchema, schema: DataPointSchema): Promise<DataPointSchema> {
   const body = { base, schema } as S["SchemaDraftSave"]; // both are read from this API, whose request type asks for its defaults too
   return unwrap(await typedApi.PUT("/api/extraction/schemas/{schema_id}/draft", { ...at(base.schema_id), body })) as Served<S["DataPointSchema"]>;
+}
+
+const DAY = 86_400_000;
+
+/** The caller's drafts that are being written or ready, and the ones that failed in the last day: nobody can remove a failed one, and
+ * older ones would fill the schema window. Read again while one is being written. */
+export const useDrafts = () =>
+  useQuery({
+    queryKey: ["schema-drafts"], queryFn: () => api.listSchemaDrafts(), retry: false,
+    refetchInterval: (q) => (q.state.data?.drafts.some((d) => d.status === "running") ? 3000 : false),
+    select: ({ drafts }) => drafts.filter((d) => d.status !== "failed" || Date.now() - Date.parse(d.created_at) < DAY),
+  });
+
+export const describeSchema = async (body: S["DescriptionDraft"]) => unwrap(await typedApi.POST("/api/extraction/schemas/draft-from-text", { body }));
+
+export const stopDraft = async (draft_id: string) => unwrap(await typedApi.POST("/api/extraction/schema-drafts/{draft_id}/cancel", { params: { path: { draft_id } } }));
+
+/** Registers a finished draft as v1 and marks it saved. Safe to repeat: a draft that is registered already is only marked. */
+export async function openDraft(draft: SchemaDraft): Promise<void> {
+  const schema = draft.schema!;
+  const there = (await api.schemasOverview()).some((s) => s.schema_id === draft.schema_id) && await api.getSchema(draft.schema_id);
+  if (there && there.fields[0]?.field_id !== schema.fields[0]?.field_id) {
+    throw new Error(`A schema with id ${draft.schema_id} was made meanwhile. Start the draft again under another name.`);
+  }
+  if (!there) await api.registerSchema(schema);
+  await api.markSchemaDraftSaved(draft.draft_id, draft.schema_id);
+}
+
+// The Reference Library is part of the app's release, so it is read once.
+export const useLibrary = () => useQuery({ queryKey: ["design-studio", "reference-library"], queryFn: () => referenceLibraryApi.getLibrary(), staleTime: Infinity });
+export const useActivities = (enabled: boolean) =>
+  useQuery({ queryKey: ["design-studio", "eu-taxonomy", "all"], queryFn: () => referenceLibraryApi.getEuTaxonomy(), staleTime: Infinity, enabled });
+
+/** The fields ARP builds for one EU Taxonomy activity, as a schema to copy. */
+export const activitySchema = (activity_id: number) =>
+  queryOptions({
+    queryKey: ["design-studio", "eu-taxonomy", "schema", activity_id], staleTime: Infinity,
+    queryFn: async () => {
+      const { schema_id, name, description, fields } = unwrap(
+        await typedApi.POST("/api/design-studio/reference-library/eu-taxonomy/{activity_id}/schema-draft", { params: { path: { activity_id } } }));
+      return { schema_id, name, description, fields } as DataPointSchema;
+    },
+  });
+
+/** An unregistered schema with one field per picked indicator. */
+export const indicatorSchema = async (body: S["IndicatorSchemaDraft"]) =>
+  unwrap(await typedApi.POST("/api/design-studio/reference-library/schema-draft", { body })) as Served<S["DataPointSchema"]>;
+
+/** The name of the theme a person comes from (`?theme=<id>`): the one of its latest version. */
+export function useThemeName(themeId: string | null): string | null {
+  const theme = useQuery({ queryKey: ["taxonomy-versions", themeId], queryFn: () => api.listTaxonomyVersions(themeId!), enabled: !!themeId, retry: false });
+  const versions = theme.data?.versions ?? [];
+  return versions.length ? versions.reduce((a, v) => (v.version > a.version ? v : a)).name : null;
 }

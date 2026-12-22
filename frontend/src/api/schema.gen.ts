@@ -17193,6 +17193,11 @@ export interface components {
             document: components["schemas"]["DraftDocument"] | null;
             /** Draft Id */
             draft_id: string;
+            /**
+             * File Name
+             * @description The document's name as it was uploaded.
+             */
+            file_name: string | null;
             /** Focus */
             focus: string | null;
             /** Framework Id */

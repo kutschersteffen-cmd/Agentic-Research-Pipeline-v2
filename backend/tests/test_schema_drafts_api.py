@@ -102,6 +102,7 @@ def test_a_pdf_becomes_a_draft_with_sourced_fields(env):  # AC-1, 2, 2b, 4, 4b, 
     d = env.wait(body["draft_id"])
     assert d["status"] == "done" and d["kind"] == "disclosures" and d["message"] is None
     assert d["document"] == {"document_id": "srcdoc_" + hashlib.sha256(data).hexdigest()[:12], "title": "fixture", "pages": 3}
+    assert d["file_name"] == "fixture.pdf"
     assert d["progress"] == {"windows_done": 1, "windows_total": 1}
     assert d["report"] == {"windows": 1, "proposed": 1, "dropped_unverified": 0, "merged": 0, "cut": 0, "truncated": False, "fields": 1}
     (field,) = d["schema"]["fields"]

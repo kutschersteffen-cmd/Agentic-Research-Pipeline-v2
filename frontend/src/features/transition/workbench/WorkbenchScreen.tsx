@@ -1,30 +1,38 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
+import { DraftScreen } from "./DraftScreen";
+import { NewSchema } from "./NewSchema";
+import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
-import { matching } from "./tables";
+import { draftKey, draftRow, HOME, matching, schemaRow } from "./tables";
 import "./workbench.css";
 
-const HOME = "/transition/workbench";
-
-/** `#/transition/workbench[/<schema id>[/versions]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a). */
+/** `#/transition/workbench[/<schema id>[/versions]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
+ * `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
 export function WorkbenchScreen({ params: [address, part] }: { params: string[] }) {
   const me = useMe();
   const navigate = useNavigate();
+  const query = new URLSearchParams(useLocation().search);
   const [search, setSearch] = useState("");
   const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
-  if (address === "new") return <Navigate to="/definitions/extraction" replace />; // its own screen follows with slice 2
+  const drafts = useDrafts().data ?? [];
+  const themeId = query.get("theme");
+  const themeName = useThemeName(themeId);
 
   const all = overview.data ?? [];
-  const rows = matching(all, search);
-  const chosen = address ?? all[0]?.schema_id ?? null;
-  const noMatch = all.length > 0 && !rows.length;
-  const newSchema = !!me && me.role !== "viewer" && <button type="button" onClick={() => void navigate(`${HOME}/new`)}>New schema</button>;
+  const isNew = address === "new";
+  const draftId = isNew ? query.get("draft") : null;
+  const schemaId = isNew ? null : address ?? all[0]?.schema_id ?? null;
+  const rows = [...matching(drafts, search).map(draftRow), ...matching(all, search).map(schemaRow)];
+  const noMatch = !!search.trim() && overview.isSuccess && !rows.length;
+  const mayEdit = !!me && me.role !== "viewer";
+  const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${HOME}/new`)}>New schema</button>;
   return (
     <div className="page ti-page scr-page ds-page swb">
       <ScreenHead reportTitle title="Schema Workbench" />
@@ -33,7 +41,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
         {newSchema}
       </div>
       <SchemaWindow
-        rows={rows} chosen={chosen} onChoose={(id) => void navigate(`${HOME}/${encodeURIComponent(id)}`)}
+        rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={(row) => void navigate(row.to)}
         empty={overview.isPending ? "Loading…" : search.trim() ? "No match" : "No schemas yet"}
       />
       <div className="swb-below">
@@ -50,7 +58,11 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
         )}
         {/* Hidden, not removed: it may hold changes that are not saved. */}
         <div className="swb-chosen" hidden={noMatch}>
-          {chosen && <SchemaView key={chosen} schemaId={chosen} part={part} row={all.find((r) => r.schema_id === chosen)} />}
+          {isNew && (draftId ? <DraftScreen key={draftId} draftId={draftId} />
+            : mayEdit ? overview.isSuccess && <NewSchema key={String(query)} schemas={all} drafts={drafts} />
+            : <p className="muted">Your role can read schemas, not create them.</p>)}
+          {themeId && address && !isNew && <p><a href={`#/taxonomy/theme/${encodeURIComponent(themeId)}/schema`}>Use this schema</a> for {themeName ?? "the theme"} and go back to its steps.</p>}
+          {schemaId && <SchemaView key={schemaId} schemaId={schemaId} part={part} row={all.find((r) => r.schema_id === schemaId)} />}
         </div>
       </div>
     </div>
