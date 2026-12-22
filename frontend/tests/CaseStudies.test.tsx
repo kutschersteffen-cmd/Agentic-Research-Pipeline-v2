@@ -221,6 +221,20 @@ describe("the rest of the page", () => {
     expect(screen.queryByRole("button", { name: "Save figure" })).toBeNull();
   });
 
+  it("a figure save the server refuses keeps the form open", async () => {
+    const calls = stub({ role: "analyst", one: state({}, { figure: null }), stale: true });
+    show("case-studies", ["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Choose figure" }));
+    fireEvent.change(screen.getByLabelText("Ledger field"), { target: { value: "scope1" } });
+    fireEvent.change(screen.getByLabelText("Year before"), { target: { value: "2024" } });
+    fireEvent.change(screen.getByLabelText("Year after"), { target: { value: "2026" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save figure" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByRole("button", { name: "Save figure" })).toBeTruthy();
+    expect((screen.getByLabelText("Ledger field") as HTMLInputElement).value).toBe("scope1");
+  });
+
   it("a chosen figure can be changed or removed", async () => {
     const calls = stub({ role: "analyst" });
     show("case-studies", ["alpha", "iss_1"]);
@@ -277,6 +291,15 @@ describe("when something fails", () => {
     show("case-studies", ["alpha", "iss_1"]);
     fireEvent.click(await screen.findByRole("button", { name: "PowerPoint" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/restricted/);
+  });
+
+  it("an open theme form closes when the version switches to Anonymous", async () => {
+    stub({ role: "analyst" });
+    show("case-studies", ["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: /Edit Theme|Edit theme/ }));
+    expect(screen.getByLabelText("Theme")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Anonymous" }));
+    expect(screen.queryByLabelText("Theme")).toBeNull();
   });
 
   it("a release refused as stale reads the case study again", async () => {

@@ -169,7 +169,7 @@ export function CaseStudyPage({ companyId, issueId }: { companyId: string; issue
       <header className="cs-head">
         <h2 id="cs-title">{c.header.company}</h2>
         <p className="muted">{c.header.status}, {c.header.period}</p>
-        <TextPart part="theme" label="Theme" text={c.header.theme} overridden={state.overridden.includes("theme")} canEdit={canEdit} saving={save.isPending} gapHref={gapHref} onSave={saveText("theme")} />
+        <TextPart key={String(anonymous)} part="theme" label="Theme" text={c.header.theme} overridden={state.overridden.includes("theme")} canEdit={canEdit} saving={save.isPending} gapHref={gapHref} onSave={saveText("theme")} />
       </header>
       <div className="st-seg cs-mode" role="group" aria-label="Version">
         <button type="button" aria-pressed={!anonymous} onClick={() => setAnonymous(false)}>Named</button>

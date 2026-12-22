@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { EngagementIssuePanel } from "../../../components/EngagementIssuePanel";
 import { DotStepper } from "../../../components/workbench/DotStepper";
-import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useRowPick, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import type { EngagementRecord, WorklistRow } from "../../../types";
 import { errorDetail } from "../proxybeacon/votes";
@@ -19,6 +19,9 @@ export function Objectives({ records, focus }: { records: EngagementRecord[]; fo
     return companyId && issueId ? { companyId, issueId } : null;
   });
   const pick = useRowPick();
+  const showPanel = useShowPanel();
+  const focusIssue = focus?.get("issue");
+  useEffect(() => { if (focusIssue) showPanel(); }, [focusIssue, showPanel]); // a link to an issue opens its panel, which starts closed
   const open = useMemo(() => openIssues(records), [records]); // stable: the panel selection below depends on it
   const closed = useMemo(() => closedIssues(records), [records]);
   const calls = recentCalls(records);
