@@ -24,13 +24,15 @@ _DIGIT = re.compile(r"\d")
 
 @dataclass(frozen=True)
 class Num:
-    """`value` is what is stored; `fmt` says how it is shown. `parts` makes it a sum: `value` must equal their total."""
+    """`value` is what is stored; `fmt` says how it is shown. `parts` makes it a sum: `value` must equal their total.
+    `of` makes it a change in percent: `value` must equal (b - a) / a * 100 of the two values."""
 
     value: float
     fmt: Fmt
     source: str
     unit: str = ""
     parts: tuple[Num, ...] = ()
+    of: tuple[Num, Num] | None = None
 
 
 @dataclass(frozen=True)
