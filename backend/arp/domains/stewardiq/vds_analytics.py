@@ -185,11 +185,32 @@ def _ballot_item_conds(flt: VotingFilter) -> list[Any]:
     return conds
 
 
+def _search_match(flt: VotingFilter) -> tuple[Any, Any]:
+    """The search box: (the issuer matches by name, ticker, id or country, a ballot line matches by proposal or rationale)."""
+    pat = f"%{flt.search}%"
+    issuer = or_(
+        VdsMeetingModel.company_name.ilike(pat),
+        VdsMeetingModel.ticker.ilike(pat),
+        VdsMeetingModel.security_id.ilike(pat),
+        VdsMeetingModel.country.ilike(pat),
+    )
+    line = or_(VdsBallotItemModel.proposal_text.ilike(pat), VdsBallotItemModel.rationale.ilike(pat))
+    return issuer, line
+
+
 def _meeting_where(flt: VotingFilter) -> list[Any]:
     conds: list[Any] = []
     item_conds = _ballot_item_conds(flt)
-    if item_conds:
+    issuer, line = _search_match(flt) if flt.search else (None, None)
+    if item_conds and flt.search:
+        # the ballot filters and the search hold on the same line, as `_ballot_where` requires
+        issuer_meetings = select(VdsMeetingModel.meeting_id).where(issuer).correlate(None)
+        on_line = or_(line, VdsBallotItemModel.meeting_id.in_(issuer_meetings))
+        conds.append(VdsMeetingModel.meeting_id.in_(select(VdsBallotItemModel.meeting_id).where(*item_conds, on_line)))
+    elif item_conds:
         conds.append(VdsMeetingModel.meeting_id.in_(select(VdsBallotItemModel.meeting_id).where(*item_conds)))
+    elif flt.search:
+        conds.append(or_(issuer, VdsMeetingModel.meeting_id.in_(select(VdsBallotItemModel.meeting_id).where(line))))
     if flt.years:
         conds.append(VdsMeetingModel.year.in_(flt.years))
     if flt.countries:
@@ -209,16 +230,6 @@ def _meeting_where(flt: VotingFilter) -> list[Any]:
     if flt.fund_ids:
         sub_f = select(VdsMeetingFundModel.meeting_id).where(VdsMeetingFundModel.fund_id.in_(flt.fund_ids))
         conds.append(VdsMeetingModel.meeting_id.in_(sub_f))
-    if flt.search:
-        pat = f"%{flt.search}%"
-        conds.append(
-            or_(
-                VdsMeetingModel.company_name.ilike(pat),
-                VdsMeetingModel.ticker.ilike(pat),
-                VdsMeetingModel.security_id.ilike(pat),
-                VdsMeetingModel.country.ilike(pat),
-            )
-        )
     return conds
 
 
@@ -245,14 +256,8 @@ def _ballot_where(flt: VotingFilter) -> list[Any]:
         conds.append(VdsBallotItemModel.meeting_id.in_(sub_f))
     conds.extend(_sector_or_basket_conds(flt))
     if flt.search:
-        pat = f"%{flt.search}%"
-        conds.append(
-            or_(
-                VdsMeetingModel.company_name.ilike(pat),
-                VdsBallotItemModel.proposal_text.ilike(pat),
-                VdsBallotItemModel.rationale.ilike(pat),
-            )
-        )
+        issuer, line = _search_match(flt)
+        conds.append(or_(issuer, line))
     return conds
 
 
@@ -816,15 +821,16 @@ def _query_company_equity_holdings(
 
 def query_company_timeline(session: Session, flt: VotingFilter, *, limit: int = 24) -> dict[str, Any]:
     """Return chronological multi-year shareholder meeting voting timeline with profile, holdings & recurring dissent tags."""
-    m_conds = _meeting_where(flt)
-    meetings = list(
-        session.scalars(
+    # A timeline is one company's: with none or several picked it is empty rather than a mix under the first name.
+    meetings: list[VdsMeetingModel] = []
+    if len(flt.companies) == 1:
+        newest_first = session.scalars(
             select(VdsMeetingModel)
-            .where(*m_conds)
-            .order_by(VdsMeetingModel.meeting_date.asc(), VdsMeetingModel.meeting_id.asc())
+            .where(*_meeting_where(flt))
+            .order_by(VdsMeetingModel.meeting_date.desc(), VdsMeetingModel.meeting_id.desc())
             .limit(max(1, min(limit, 60)))
         )
-    )
+        meetings = list(newest_first)[::-1]
     if not meetings:
         return {
             "company_name": flt.companies[0] if flt.companies else "",
@@ -865,7 +871,7 @@ def query_company_timeline(session: Session, flt: VotingFilter, *, limit: int = 
             **summary,
         })
     _tag_recurring_dissents(events)
-    co_name = flt.companies[0] if flt.companies else meetings[0].company_name
+    co_name = flt.companies[0]
     latest_m = meetings[-1]
     profile = _lookup_company_profile(session, co_name, latest_m.country or "", latest_m.ticker or "")
     legal_entity_holdings, fund_holdings = _query_company_equity_holdings(session, mids)
@@ -1352,69 +1358,4 @@ def query_repeat_offenders(
         "remediation_rate_pct": remediation_rate,
         "total_repeat_offenders": len(offenders),
         "items": offenders[: max(1, min(limit, 100))],
-    }
-
-
-def query_split_votes(
-    session: Session,
-    flt: VotingFilter,
-    *,
-    limit: int = 30,
-) -> dict[str, Any]:
-    """Find agenda items of one meeting that carry two different real votes.
-
-    VDS stores one vote per ballot line, not one per legal entity or fund, so a split only shows when a meeting
-    lists the same item (number and text) twice with different votes. `votes_by_entity` maps each vote to its number
-    of ballot lines.
-    """
-    rows = session.execute(
-        select(
-            VdsBallotItemModel.meeting_id,
-            VdsMeetingModel.company_name,
-            VdsMeetingModel.country,
-            VdsMeetingModel.meeting_date,
-            VdsBallotItemModel.item_number,
-            VdsBallotItemModel.proposal_text,
-            VdsBallotItemModel.house_vote,
-            VdsBallotItemModel.policy_clause,
-            VdsBallotItemModel.rationale,
-        )
-        .join(VdsMeetingModel, VdsMeetingModel.meeting_id == VdsBallotItemModel.meeting_id)
-        .where(*_ballot_where(flt), VdsBallotItemModel.house_vote.is_not(None))
-    ).all()
-
-    grouped: dict[tuple[int, str, str], dict[str, Any]] = {}
-    for mid, cname, country, mdate, item_no, ptext, vote, clause, rationale in rows:
-        v_norm = str(vote or "").strip()
-        if not _is_votable(v_norm):
-            continue
-        # the same number with different proposal text is two resolutions (e.g. a proxy contest's two cards)
-        rec = grouped.setdefault(
-            (int(mid), str(item_no or "").strip(), str(ptext or "").strip().lower()),
-            {
-                "company_name": str(cname or ""),
-                "country": str(country or ""),
-                "meeting_date": mdate.isoformat() if mdate else "",
-                "item_number": str(item_no or ""),
-                "proposal_text": str(ptext or ""),
-                "policy_clause": str(clause or ""),
-                "rationale": str(rationale or ""),
-                "votes_by_entity": {},
-            },
-        )
-        votes = rec["votes_by_entity"]
-        votes[v_norm] = votes.get(v_norm, 0) + 1
-
-    total_checked = len(grouped)
-    splits: list[dict[str, Any]] = []
-    for rec in grouped.values():
-        if len({v.lower() for v in rec["votes_by_entity"]}) >= 2:
-            splits.append({**rec, "votes_by_entity": {v: f"{n} ballot line(s)" for v, n in rec["votes_by_entity"].items()}})
-    splits.sort(key=lambda r: (r["meeting_date"], r["company_name"]), reverse=True)
-    alignment_pct = round(((total_checked - len(splits)) / total_checked) * 100.0, 2) if total_checked else 100.0
-    return {
-        "total_resolutions_checked": total_checked,
-        "split_count": len(splits),
-        "alignment_pct": alignment_pct,
-        "items": splits[: max(1, min(limit, 100))],
     }

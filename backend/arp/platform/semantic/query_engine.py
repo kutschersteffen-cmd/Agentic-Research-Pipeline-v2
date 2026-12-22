@@ -246,7 +246,7 @@ class QueryVotesRequest(BaseModel):
 class QueryVdsVotingRequest(BaseModel):
     """ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record)."""
 
-    view: Literal["overview", "widget", "proposals", "repeat_offenders", "split_votes"] = "overview"
+    view: Literal["overview", "widget", "proposals", "repeat_offenders"] = "overview"
     years: list[int] = Field(default_factory=list)
     countries: list[str] = Field(default_factory=list)
     sectors: list[str] = Field(default_factory=list)

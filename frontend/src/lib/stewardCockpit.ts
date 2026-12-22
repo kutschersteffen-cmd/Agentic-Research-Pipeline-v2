@@ -75,18 +75,3 @@ export function keyFigures(records: EngagementRecord[], meetings: { items: numbe
     againstShare: items > 0 ? Math.round((against / items) * 100) : null,
   };
 }
-
-/** Votes this year: the recommendations' final directions of the meetings dated in `year`. */
-export function votingThisYear(meetings: { meeting_date: string | null; items: { recommendation: { final_direction: string } | null }[] }[], year: number): { for: number; against: number; abstain: number } {
-  const t = { for: 0, against: 0, abstain: 0 };
-  for (const m of meetings) {
-    if (!m.meeting_date?.startsWith(String(year))) continue;
-    for (const i of m.items) {
-      const d = i.recommendation?.final_direction;
-      if (d === "for") t.for += 1;
-      else if (d === "against" || d === "withhold") t.against += 1;
-      else if (d === "abstain") t.abstain += 1;
-    }
-  }
-  return t;
-}

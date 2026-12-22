@@ -16,8 +16,6 @@ export type CompanyPeerRowOut = S["CompanyPeerRowOut"];
 export type CompanyPeerBenchmarkOut = S["CompanyPeerBenchmarkOut"];
 export type RepeatOffenderItemOut = S["RepeatOffenderItemOut"];
 export type RepeatOffendersOut = S["RepeatOffendersOut"];
-export type SplitVoteItemOut = S["SplitVoteItemOut"];
-export type SplitVotesOut = S["SplitVotesOut"];
 export type ExportFormat = "xlsx" | "pptx" | "docx" | "pdf";
 
 export const analyticsKeys = {
@@ -31,7 +29,6 @@ export const analyticsKeys = {
   companyPeers: (company: string | null, sector: string | null, region: string | null, f: FilterPayload) =>
     ["stewardiq", "vds", "company-peers", company, sector, region, f] as const,
   repeatOffenders: (f: FilterPayload) => ["stewardiq", "vds", "repeat-offenders", f] as const,
-  splitVotes: (f: FilterPayload) => ["stewardiq", "vds", "split-votes", f] as const,
   widget: (w: WidgetSpec, f: FilterPayload) =>
     ["stewardiq", "vds", "widget", w.dimension, w.metric, w.metrics ?? [], w.limit, w.sort_dir, f] as const,
   proposals: (f: FilterPayload, offset: number) => ["stewardiq", "vds", "proposals", f, offset] as const,
@@ -58,8 +55,6 @@ export const analyticsApi = {
       .then((r) => unwrap(r)),
   repeatOffenders: (body: FilterPayload) =>
     typedApi.POST("/api/stewardship/voting/analytics/repeat-offenders", { body }).then((r) => unwrap(r)),
-  splitVotes: (body: FilterPayload) =>
-    typedApi.POST("/api/stewardship/voting/analytics/split-votes", { body }).then((r) => unwrap(r)),
   queryWidget: (widget: WidgetSpec, filters: FilterPayload) =>
     typedApi
       .POST("/api/stewardship/voting/analytics/query", {
