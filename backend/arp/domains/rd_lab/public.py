@@ -110,6 +110,7 @@ from arp.domains.rd_lab.theme_graph import (
     init_graph,
     load_taxonomy,
     read_graph,
+    read_graph_or_empty,
 )
 from arp.domains.rd_lab.theme_graph_check import check_graph
 from arp.domains.rd_lab.theme_graph_codes import (
@@ -310,6 +311,7 @@ __all__ = [
     "radar_rows",
     "ratify_workspace",
     "read_graph",
+    "read_graph_or_empty",
     "record_override",
     "review_code",
     "review_item",

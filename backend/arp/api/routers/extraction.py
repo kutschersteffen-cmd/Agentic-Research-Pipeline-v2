@@ -234,7 +234,7 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
     if schema is None:
         raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
 
-    params = req.profile_params.model_dump() if req.profile_params else {}
+    params = req.profile_params.manifest_params() if req.profile_params else {}
     params["outputs"] = req.outputs
     build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: a missing key answers 503 before any run exists
     run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
