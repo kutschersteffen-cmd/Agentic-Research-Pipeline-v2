@@ -79,7 +79,7 @@ describe("ArgusMeridianLeftPane", () => {
     expect(linksOf("Active study")).toEqual([
       ["New", "#/argus/new"],
       ["Companies", "#/argus/F1/1"],
-      ["Profile", "#/argus/F1/3"],
+      ["Extraction Profile", "#/argus/F1/3"],
       ["Check", "#/argus/F1/check"],
       ["Progress", "#/argus/glasbox/ext-run-1"],
       ["Review 2", "#/argus/review/ext-run-1"],
@@ -105,8 +105,8 @@ describe("ArgusMeridianLeftPane", () => {
 
   it.each([
     ["#/argus/run/ext-run-1", "Results"], ["#/argus/run-review/ext-run-1", "Results"], ["#/argus/glasbox/ext-run-1", "Progress"], ["#/argus/glasbox", "Progress"],
-    ["#/argus/review/ext-run-1", "Review"], ["#/argus/inspector/ext-run-1", "Inspector"], ["#/argus/F1/3", "Profile"], ["#/argus/F1/check", "Check"],
-    ["#/argus/settings", "Profile"], ["#/argus/review", "Open reviews"], ["#/argus/inspector", "Run history"], ["#/argus", "Overview"], ["#/argus/projects/esg/results", "ESG"],
+    ["#/argus/review/ext-run-1", "Review"], ["#/argus/inspector/ext-run-1", "Inspector"], ["#/argus/F1/3", "Extraction Profile"], ["#/argus/F1/check", "Check"],
+    ["#/argus/settings", "Extraction Profile"], ["#/argus/review", "Open reviews"], ["#/argus/inspector", "Run history"], ["#/argus", "Overview"], ["#/argus/projects/esg/results", "ESG"],
   ])("marks one entry: %s is %s", (hash, name) => {
     pane({ hash, flowId: "F1" });
     expect(screen.getByRole("complementary", { name: "Argus View" }).querySelectorAll('[aria-current="page"]')).toHaveLength(1);
@@ -201,7 +201,7 @@ describe("the study selector", () => {
     await waitFor(() => expect(select.value).toBe("run:ext-run-0"));
     view.rerender(<QueryClientProvider client={client}>{shell("#/argus/runs")}</QueryClientProvider>);
     expect((screen.getByLabelText("Switch active Argus study or run") as HTMLSelectElement).value).toBe("run:ext-run-0"); // not the newest, ext-run-1
-    await waitFor(() => expect(screen.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("#/argus/F0/3"));
+    await waitFor(() => expect(screen.getByRole("link", { name: "Extraction Profile" }).getAttribute("href")).toBe("#/argus/F0/3"));
   });
 
   it.each([

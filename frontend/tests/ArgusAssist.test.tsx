@@ -60,33 +60,28 @@ describe("Argus step 1", () => {
 });
 
 describe("Argus step 2", () => {
-  const two = { ...base, step: 2, rows: [row("eon", "E.ON SE", null), row("nuc", "Nucor Corp", null)],
+  const two = { ...base, step: 2, companies_confirmed: true, rows: [row("eon", "E.ON SE", null), row("nuc", "Nucor Corp", null)],
     files: [file("eon", "E.ON SE"), file("eon", "E.ON SE", { key: "eon:b", filename: "b.pdf", pages: 10, scanned_pages: 0 }), file("x", "X", { key: "x", filename: "x.xlsx", pages: null, scanned_pages: null })] };
 
-  it("reads each file's pages, offers the Research Desk and finds documents for one company", async () => {
+  it("says how each file will be read and finds documents for one company", async () => {
     const assist = { message: "Nucor Corp has no document yet.", template: "t", issues: 1, actions: [{ kind: "find_documents", label: "Find documents for Nucor Corp", company_id: "nuc" }] };
     stub(two, (step) => (step === 2 ? assist : { message: "", template: "", issues: 0, actions: [] }));
     render(<ArgusFlow flowId="f1" param="1" />);
     const table = await screen.findByRole("table", { name: "Files" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toContain("How it will be read");
-    expect(within(table).getByText("scanned, 34 pages need OCR")).toBeTruthy();
-    expect(within(table).getByText("born-digital")).toBeTruthy();
-    expect(within(table).getByText("—")).toBeTruthy();
-    const box = screen.getByRole("region", { name: "Ask these documents first" });
-    expect(box.textContent).toContain("3 documents · 2 companies");
-    expect(within(box).getByRole("link", { name: "Open in Research Desk →" }).getAttribute("href")).toBe("#/argus/desk?flow=f1");
+    expect(within(table).getByText("Uploaded · scanned, 34 pages need OCR")).toBeTruthy();
+    expect(within(table).getByText("Uploaded · born-digital")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Ask these documents first" })).toBeNull(); // no reference to the Research Desk on this page
     fireEvent.click(await screen.findByRole("button", { name: "Find documents for Nucor Corp" }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith("/documents/find"))?.body).toBe(JSON.stringify({ company_id: "nuc" })));
   });
 
-  it("says 1 page needs OCR for a single scanned page, and has no box without files", async () => {
+  it("says 1 page needs OCR for a single scanned page, and lists the companies without files", async () => {
     stub({ ...two, files: [file("eon", "E.ON SE", { scanned_pages: 1 })] }, { message: "", template: "", issues: 0, actions: [] });
     const { unmount } = render(<ArgusFlow flowId="f1" param="1" />);
-    expect(await screen.findByText("scanned, 1 page needs OCR")).toBeTruthy();
+    expect(await screen.findByText("Uploaded · scanned, 1 page needs OCR")).toBeTruthy();
     unmount();
     stub({ ...two, files: [] }, { message: "", template: "", issues: 0, actions: [] });
     render(<ArgusFlow flowId="f1" param="1" />);
-    await screen.findByText(/No documents yet/);
-    expect(screen.queryByRole("region", { name: "Ask these documents first" })).toBeNull();
+    expect(await screen.findAllByText("No document yet")).toHaveLength(2);
   });
 });

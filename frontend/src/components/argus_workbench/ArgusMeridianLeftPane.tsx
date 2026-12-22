@@ -37,7 +37,7 @@ const RUN_PAGES: Record<string, string> = { glasbox: "Progress", review: "Review
 function studyPage(parts: string[], selectValue: string): string | null {
   const [area, second, third] = parts;
   if (area !== "argus" || !second) return null;
-  if (second === "settings") return "Profile";
+  if (second === "settings") return SETUP_PAGES[1];
   if (second === "new" || !ARGUS_SCREENS.has(second)) return SETUP_PAGES[flowStepOf(third)];
   if (second === "glasbox" && !third) return "Progress";
   return third && selectValue === `run:${decodeURIComponent(third)}` ? RUN_PAGES[second] ?? null : null;

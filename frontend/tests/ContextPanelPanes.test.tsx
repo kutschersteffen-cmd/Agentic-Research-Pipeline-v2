@@ -47,15 +47,17 @@ describe("the context panel's named tabs", () => {
     expect(screen.getByText("Pick something on the page to see its details here.")).toBeTruthy();
   });
 
-  it("puts actions that decide on the content in one frame with it, below the content, and in the head on Ask", () => {
+  it("puts actions that decide on the content below its frame, and in the head on Ask", () => {
     const deciding = { ...selection("Row 1"), actions: <button type="button">Approve</button>, actionsAtFoot: true };
     const { container, rerender } = render(<ContextPanel panel={panelState({ selection: deciding, chosen: "source" })} chat={{} as never} title="Page" />);
     const frame = container.querySelector(".ctx-unit")!;
     expect(frame.textContent).toContain("source content");
-    expect(frame.lastElementChild!.textContent).toBe("Approve");
+    expect(frame.textContent).not.toContain("Approve");
+    expect(frame.nextElementSibling!.className).toBe("ctx-foot");
+    expect(frame.nextElementSibling!.textContent).toBe("Approve");
     expect(container.querySelector(".ctx-head")!.textContent).not.toContain("Approve");
     rerender(<ContextPanel panel={panelState({ selection: deciding, chosen: "ask" })} chat={{} as never} title="Page" />);
-    expect(container.querySelector(".ctx-unit")).toBeNull();
+    expect(container.querySelector(":is(.ctx-unit, .ctx-foot)")).toBeNull();
     expect(container.querySelector(".ctx-head")!.textContent).toContain("Approve");
   });
 

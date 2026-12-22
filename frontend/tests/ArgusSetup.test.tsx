@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { PanelHost } from "./PanelHost";
-import { setupTarget } from "../src/lib/argusFlow";
+import { companiesConfirmed, companyOfFile, docTypeOfFile, setupTarget } from "../src/lib/argusFlow";
 
 const base = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25 };
 const PROFILES = [{ name: "Standard", default: true, settings: base }];
@@ -47,6 +47,34 @@ describe("setupTarget", () => {
   });
 });
 
+describe("companiesConfirmed", () => {
+  it("follows the user's confirmation; an extraction from before it counts once it got past step 1", () => {
+    expect(companiesConfirmed({ step: 1 })).toBe(false);
+    expect(companiesConfirmed({ step: 3 })).toBe(true);
+    expect(companiesConfirmed({ step: 3, companies_confirmed: false })).toBe(false);
+    expect(companiesConfirmed({ step: 1, companies_confirmed: true })).toBe(true);
+  });
+});
+
+describe("a dropped file's company and type", () => {
+  const companies = [
+    { name: "E.ON SE", ticker: "EOAN", isin: "DE000ENAG999" }, { name: "RWE AG", ticker: "RWE", isin: null },
+    { name: "Siemens AG", ticker: "SIE", isin: null }, { name: "Siemens Energy AG", ticker: "ENR", isin: null },
+  ];
+  it("reads the company from its name, ticker or ISIN, the longest match first", () => {
+    expect(companyOfFile("RWE_annual-report_2025.pdf", companies)?.name).toBe("RWE AG");
+    expect(companyOfFile("DE000ENAG999.pdf", companies)?.name).toBe("E.ON SE");
+    expect(companyOfFile("siemens-energy-2025.pdf", companies)?.name).toBe("Siemens Energy AG");
+    expect(companyOfFile("Siemens 2025.pdf", companies)?.name).toBe("Siemens AG");
+    expect(companyOfFile("prwerk.pdf", companies)).toBeNull(); // part of a word is no match
+    expect(companyOfFile("RWE.pdf", [companies[1], { ...companies[1], name: "RWE SE" }])).toBeNull(); // two fit equally well
+  });
+  it("reads the type, and takes the annual report when the name says nothing", () => {
+    expect(["x-10k.pdf", "x proxy 2025.pdf", "Transition_Plan.pdf", "ESG-Report.pdf", "Annual Report.pdf", "x.pdf"].map(docTypeOfFile))
+      .toEqual(["10-K", "DEF-14A", "transition_plan", "sustainability_report", "annual_report", "10-K"]);
+  });
+});
+
 describe("ArgusFlow source page", () => {
   const withRun = flow({ run_id: "R", step: 5 });
   it("AC-27b: /5/<item>/source shows the source page of the item, not Review", async () => {
@@ -85,7 +113,7 @@ describe("New extraction setup", () => {
     mount("3");
     await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
     const settings = await screen.findByRole("complementary", { name: "Settings" });
-    expect(screen.getByRole("heading", { name: "Saved schemas" })).toBeTruthy(); // schema and settings on one page
+    expect(screen.getByRole("heading", { name: "Schema" })).toBeTruthy(); // schema and settings on one page
     const mode = (await within(settings).findByLabelText("Mode")) as HTMLSelectElement;
     await new Promise((r) => setTimeout(r, 0));
     fireEvent.change(mode, { target: { value: "max" } });
@@ -179,14 +207,14 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
   });
 
-  it("5.3: Companies has its Continue in the head and Selected <n> in the right column; the head button moves to the profile", async () => {
+  it("5.3: Companies has its Continue in the head and its count beside the table; the head button moves to the profile", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
     vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
-    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows: [{ company_id: "c1", name: "Acme", problem: null, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }], files: [{ key: "a", company_id: "c1", company_name: "Acme", filename: "a.pdf", doc_type: "10-K", year: 2025, source: "upload", state: "kept", passes: true, check: "ok", content_key: "a" }] }) as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ companies_confirmed: true, rows: [{ company_id: "c1", name: "Acme", problem: null, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }], files: [{ key: "a", company_id: "c1", company_name: "Acme", filename: "a.pdf", doc_type: "10-K", year: 2025, source: "upload", state: "kept", passes: true, check: "ok", content_key: "a" }] }) as never);
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ step: 3 }) as never);
     mount("1");
-    const rail = await screen.findByRole("complementary", { name: "Selected companies" });
-    expect(within(rail).getByRole("heading", { name: "Selected" }).nextElementSibling?.textContent).toBe("2");
+    const rail = await screen.findByRole("complementary", { name: "Companies of this study" });
+    expect(within(rail).getByRole("heading", { name: "Companies" }).nextElementSibling?.textContent).toBe("2");
     await waitFor(() => expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Continue to extraction profile" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { step: 3 }));
@@ -196,13 +224,13 @@ describe("New extraction setup", () => {
   it("5.4: the Documents under the companies count their files in a strip, and Continue to extraction profile waits for a kept file", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
     const file = (key: string, state: string | null, passes: boolean) => ({ key, company_id: "c1", company_name: "Acme", filename: `${key}.pdf`, doc_type: "10-K", year: 2025, source: "upload", state, passes, check: "ok", content_key: key });
-    const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ step: 2, source: "upload", files: [file("a", null, false)] }) as never);
+    const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ step: 2, companies_confirmed: true, source: "upload", files: [file("a", null, false)] }) as never);
     mount("1");
     const strip = await screen.findByLabelText("Documents of this run");
     expect(strip.textContent).toMatch(/1 document.*0 kept.*1 needs a look.*1 company without a file.*Continue with 0 files for 0 companies/);
     expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
-    get.mockResolvedValue(flow({ step: 2, source: "upload", files: [file("a", "kept", true)] }) as never);
+    get.mockResolvedValue(flow({ step: 2, companies_confirmed: true, source: "upload", files: [file("a", "kept", true)] }) as never);
     mount("1");
     await waitFor(() => expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(false));
   });
@@ -220,7 +248,7 @@ describe("New extraction setup", () => {
     const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue(f as never);
     const upload = vi.spyOn(api, "uploadFlowCompanies").mockResolvedValue(f as never);
     mount("1");
-    const rail = await screen.findByRole("complementary", { name: "Selected companies" });
+    const rail = await screen.findByRole("complementary", { name: "Companies of this study" });
     fireEvent.click(await within(rail).findByRole("button", { name: "Edit Beta" })); // Ask ARP's fix opens the row's form
     fireEvent.change(within(await screen.findByRole("form", { name: "Edit Beta" })).getByLabelText("ISIN"), { target: { value: "XS0000000001" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -239,6 +267,30 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(upload).toHaveBeenCalled());
   });
 
+  it("the companies are confirmed first: then the documents open and the list is closed; Change companies opens it again", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    const rows = [{ company_id: "c1", name: "Acme", problem: null, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }];
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows, files: READY.files }) as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockImplementation(async (_id, body) => flow({ rows, files: READY.files.map((f) => ({ ...f, key: "a", company_name: "Acme", filename: "a.pdf", doc_type: "10-K", source: "upload", passes: true, check: "ok" })), ...body }) as never);
+    mount("1");
+    const bar = within(await screen.findByRole("group", { name: "Confirm the companies" }));
+    expect(screen.queryByRole("table", { name: "Files" })).toBeNull();
+    expect(screen.getByText(/Confirm the companies first/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(bar.getByRole("button", { name: "Confirm 2 companies" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { companies_confirmed: true }));
+    expect(await screen.findByRole("table", { name: "Files" })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Documents"));
+    expect(bar.getByText("✓ 2 companies confirmed")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit Acme" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Add companies" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(bar.getByRole("button", { name: "Change companies" }));
+    await waitFor(() => expect(patch).toHaveBeenLastCalledWith("F", { companies_confirmed: false }));
+    expect(await screen.findByRole("button", { name: "Edit Acme" })).toBeTruthy();
+    expect(screen.queryByRole("table", { name: "Files" })).toBeNull();
+  });
+
   it("an identity run that left a company unmatched can be tried again", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
     const rows = [{ company_id: "c2", name: "Beta", problem: "No identifier", identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }];
@@ -253,10 +305,10 @@ describe("New extraction setup", () => {
     const rows = [{ company_id: "c2", name: "Beta", problem: "No identifier", identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }];
     const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows, run_id: "R" }) as never);
     mount("1");
-    const band = await screen.findByRole("complementary", { name: "Selected companies" });
+    const band = await screen.findByRole("complementary", { name: "Companies of this study" });
     expect(within(band).queryByRole("region", { name: "Add companies" })).toBeNull();
     expect(within(band).queryByRole("button", { name: "Resolve identities" })).toBeNull();
-    expect(within(band).getByText("This extraction has started. Make a new one to change its companies.")).toBeTruthy();
+    expect(screen.getByText("This extraction has started. Make a new one to change its companies.")).toBeTruthy();
     cleanup();
     get.mockResolvedValue(flow({ rows }) as never);
     mount("1");

@@ -173,8 +173,8 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
   });
 });
 
-describe("Wave 3 ArgusDocuments coverage matrix & per-company PDF dropzone", () => {
-  it("shows coverage counts per company and uploads a PDF dropped onto a company row", () => {
+describe("Wave 3 ArgusDocuments: documents by company & per-company PDF dropzone", () => {
+  it("lists each company and uploads a PDF dropped onto it", () => {
     const flow = makeFlow();
     const uploadSpy = vi.spyOn(api, "uploadFlowDocument").mockResolvedValue(flow);
     const act = vi.fn((fn: () => Promise<Flow | void>) => {
@@ -183,20 +183,17 @@ describe("Wave 3 ArgusDocuments coverage matrix & per-company PDF dropzone", () 
 
     render(<ArgusDocuments flow={flow} busy={false} act={act} refresh={() => {}} />);
 
-    const table = screen.getByRole("table", { name: "Document coverage by company" });
-    const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows).toHaveLength(2);
-    expect(rows[0].textContent).toContain("Acme Corp");
-    expect(rows[1].textContent).toContain("Beta AG");
-    expect(rows[1].textContent).toContain("Missing");
+    expect(screen.getByRole("rowgroup", { name: "Documents of Acme Corp" })).toBeTruthy();
+    const beta = screen.getByRole("rowgroup", { name: "Documents of Beta AG" });
+    expect(beta.textContent).toContain("No document yet");
 
-    // Drag over highlights the row, drop uploads the PDF for Beta AG
-    fireEvent.dragOver(rows[1]);
-    expect(rows[1].getAttribute("data-drop-active")).toBe("true");
+    // Drag over highlights the company, drop uploads the PDF for Beta AG
+    fireEvent.dragOver(beta);
+    expect(beta.getAttribute("data-drop-active")).toBe("true");
     const pdf = new File(["%PDF-1.4"], "beta-2025.pdf", { type: "application/pdf" });
-    fireEvent.drop(rows[1], { dataTransfer: { files: [pdf] } });
+    fireEvent.drop(beta, { dataTransfer: { files: [pdf] } });
 
-    expect(rows[1].getAttribute("data-drop-active")).toBeNull();
+    expect(beta.getAttribute("data-drop-active")).toBeNull();
     expect(uploadSpy).toHaveBeenCalledWith("flow-1", "c2", "10-K", pdf);
   });
 });

@@ -189,7 +189,7 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, sourceFi
             {canEdit && !draft && <button type="button" onClick={() => openDraft(schema)} disabled={busy || !field}>Edit fields</button>}
             {draft && canEdit && (
               <>
-                <button type="button" disabled={busy || rules.suggesting || rules.waiting > 0} onClick={() => void run(() => api.registerSchema(prepareSave(draft, latest ?? null, leftOut), base), afterSave)}>
+                <button type="button" disabled={busy || rules.waiting > 0} onClick={() => void run(() => api.registerSchema(prepareSave(draft, latest ?? null, leftOut), base), afterSave)}>
                   {rules.waiting > 0 ? `${rules.waiting} rule ${rules.waiting === 1 ? "suggestion" : "suggestions"} waiting` : "Save new draft version"}
                 </button>
                 <button type="button" className="secondary" disabled={busy || !!unsaved} onClick={() => setDraft(null)}>Cancel</button>
