@@ -213,7 +213,7 @@ test("explorations join the thread list, newest first, with their label as chip"
 test("Explore mode sends the question to the sandbox lane, never with source_ask_id", () => {
   assert.deepEqual(composerRequest("Explore", "q", { kind: "ask", id: "T" }), { path: "/api/agent/explorations", body: { question: "q" } });
   const { label, submit, sending, help } = COMPOSER_COPY.Explore;
-  assert.deepEqual({ label, submit, sending, help }, { label: "Question", submit: "Explore", sending: "Exploring…", help: "Enter runs an exploration; Shift+Enter adds a line." });
+  assert.deepEqual({ label, submit, sending, help }, { label: "Question", submit: "Explore", sending: "Exploring…", help: "Runs code; unreviewed until you accept it. Enter explores, Shift+Enter adds a line." });
 });
 
 test("an exploration shows the badge Exploratory: not reviewed until accepted (AC-49)", () => {
