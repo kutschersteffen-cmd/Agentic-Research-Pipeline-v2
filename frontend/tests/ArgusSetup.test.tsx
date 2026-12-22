@@ -187,24 +187,24 @@ describe("New extraction setup", () => {
     mount("1");
     const rail = await screen.findByRole("complementary", { name: "Selected companies" });
     expect(within(rail).getByRole("heading", { name: "Selected" }).nextElementSibling?.textContent).toBe("2");
-    await waitFor(() => expect((screen.getByRole("button", { name: "Continue to profile" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole("button", { name: "Continue to profile" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Continue to extraction profile" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { step: 3 }));
     await waitFor(() => expect(window.location.hash).toBe("#/argus/F/3"));
   });
 
-  it("5.4: the Documents under the companies count their files in a strip, and Continue to profile waits for a kept file", async () => {
+  it("5.4: the Documents under the companies count their files in a strip, and Continue to extraction profile waits for a kept file", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
     const file = (key: string, state: string | null, passes: boolean) => ({ key, company_id: "c1", company_name: "Acme", filename: `${key}.pdf`, doc_type: "10-K", year: 2025, source: "upload", state, passes, check: "ok", content_key: key });
     const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ step: 2, source: "upload", files: [file("a", null, false)] }) as never);
     mount("1");
     const strip = await screen.findByLabelText("Documents of this run");
     expect(strip.textContent).toMatch(/1 document.*0 kept.*1 needs a look.*1 company without a file.*Continue with 0 files for 0 companies/);
-    expect((screen.getByRole("button", { name: "Continue to profile" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     get.mockResolvedValue(flow({ step: 2, source: "upload", files: [file("a", "kept", true)] }) as never);
     mount("1");
-    await waitFor(() => expect((screen.getByRole("button", { name: "Continue to profile" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it("5.3: the rows keep Edit and Remove, the rail keeps Ask ARP's fixes, Resolve identities and the ways to add companies", async () => {

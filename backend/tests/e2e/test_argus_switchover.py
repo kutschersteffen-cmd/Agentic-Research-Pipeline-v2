@@ -46,7 +46,7 @@ def _lands_on_a_new_flow(page, route: str) -> str:
     before = _flow_count(page)
     page.goto(f"{URL}/#/{route}")
     page.wait_for_url(NEW_FLOW)
-    page.get_by_role("group", name="Active study").locator("a[aria-current=page]", has_text="Companies and documents").wait_for()
+    page.get_by_role("group", name="Active study").locator("a[aria-current=page]", has_text="Companies").wait_for()
     # An untouched draft is reused, so a visit makes at most one flow, never one per visit (audit F2-05, PR 725).
     assert before <= _flow_count(page) <= before + 1, f"{route} must create at most one flow"
     return NEW_FLOW.search(page.url).group(1)
@@ -114,7 +114,7 @@ def _theme_run() -> str:
 
 def _shows_handed_over(page, names):
     page.wait_for_url(STEP_1)
-    page.get_by_role("group", name="Active study").locator("a[aria-current=page]", has_text="Companies and documents").wait_for()
+    page.get_by_role("group", name="Active study").locator("a[aria-current=page]", has_text="Companies").wait_for()
     for name in names:
         page.get_by_text(name).first.wait_for()
         assert page.get_by_text(name).count() >= 1
@@ -137,7 +137,7 @@ def test_portfolio_selection_hands_over_to_step_1(page, sub):  # AC-65
     fid = STEP_1.search(page.url).group(1)
     rows = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["companies"]
     assert len(rows) >= 1  # the seeded demo holdings
-    page.get_by_role("group", name="Active study").locator("a[aria-current=page]", has_text="Companies and documents").wait_for()
+    page.get_by_role("group", name="Active study").locator("a[aria-current=page]", has_text="Companies").wait_for()
     page.get_by_text(rows[0]["name"]).first.wait_for()
     assert page.get_by_text(rows[0]["name"]).count() >= 1
 

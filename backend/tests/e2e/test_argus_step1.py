@@ -80,7 +80,7 @@ def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
     # the study's pages are a group in the list pane: the setup pages, then the ones it reaches after the start
     bar = page.get_by_role("group", name="Active study").locator("li")
-    assert [i.inner_text() for i in bar.all()] == ["Companies and documents", "Profile", "Check", "Progress", "Review", "Results", "Inspector"]
+    assert [i.inner_text() for i in bar.all()] == ["Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]
     assert bar.nth(0).locator("a").get_attribute("aria-current") == "page"
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0
@@ -115,7 +115,7 @@ def test_upload_shows_rows_and_survives_reload(page, tmp_path):
     assert "ISIN US0378331005" in rows.nth(0).inner_text() and "LEI HWUPKR0MPOU8FGXBT394" in rows.nth(0).inner_text()
     assert "argus-row-await" in rows.nth(3).get_attribute("class")
     assert "No identifier: add an ISIN, LEI or CIK" in rows.nth(3).inner_text()
-    assert page.get_by_role("button", name="Continue to profile").is_disabled()  # the profile step needs a kept file, and none is uploaded yet
+    assert page.get_by_role("button", name="Continue to extraction profile").is_disabled()  # the profile step needs a kept file, and none is uploaded yet
     page.reload()
     table.get_by_text("Acme").wait_for()
     assert _names(page) == ["Apple", "Microsoft", "SAP", "Acme"]

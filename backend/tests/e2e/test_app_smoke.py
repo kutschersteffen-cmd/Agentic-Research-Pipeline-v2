@@ -128,7 +128,7 @@ def test_list_pane_on_argus(page):
     # what belongs to the active study is in its own group, each page named once
     study = pane.get_by_role("group", name="Active study")
     assert study.locator("li").evaluate_all("els => els.map(e => e.innerText.split('\\n')[0].trim())") == [
-        "Companies and documents", "Profile", "Check", "Progress", "Review", "Results", "Inspector"]
+        "Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]
     assert "Walkthrough" not in got
     assert pane.get_by_role("link", name="Research Desk", exact=True).get_attribute("aria-current") == "page"
     assert page.get_by_role("link", name="Argus View", exact=True).first.get_attribute("aria-current") == "page"

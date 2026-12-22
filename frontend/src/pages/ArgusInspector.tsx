@@ -90,11 +90,10 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
 
   return (
     <section className="scr">
-      <ScreenHead screen="Argus View" crumbs={<><span className="mono scr-run">{runId}</span> <span className="scr-sep">/</span> Inspector</>}>
+      <ScreenHead screen="Inspector" crumbs={<span className="mono scr-run">{runId}</span>}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Run</a>
         <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
       </ScreenHead>
-      <h2>Inspector</h2>
       {progress.isError && <p className="muted" role="status">The stages of this run are not available.</p>}
       <div className="wb-scroll" role="region" aria-label="Stages per company" tabIndex={0}>
         <table className="plain-table">

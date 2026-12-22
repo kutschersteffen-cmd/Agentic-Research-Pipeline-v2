@@ -61,7 +61,7 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     assert "Company not found in document" in other.inner_text() and "argus-row-await" in other.get_attribute("class")
     page.get_by_role("button", name="Keep all that pass").click()
     page.get_by_text("Continue with 1 file for 1 company").wait_for()  # the strip says what moves on; the head button is enabled
-    expect(page.get_by_role("button", name="Continue to profile")).to_be_enabled()
+    expect(page.get_by_role("button", name="Continue to extraction profile")).to_be_enabled()
     assert "Kept" in files.locator("tr", has_text="apple-2025.pdf").inner_text()
     page.get_by_role("button", name="apple-2025.pdf").hover()
     page.get_by_role("img", name="First page of apple-2025.pdf").wait_for()
@@ -71,5 +71,5 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     page.get_by_text("Continue with 1 file for 1 company").wait_for()
     assert page.locator('[role="tablist"]').count() == 0
     bar = page.get_by_role("group", name="Active study").locator("li a")
-    assert bar.nth(0).get_attribute("aria-current") == "page" and bar.nth(0).inner_text() == "Companies and documents"
+    assert bar.nth(0).get_attribute("aria-current") == "page" and bar.nth(0).inner_text() == "Companies"
     assert page.console_errors == []

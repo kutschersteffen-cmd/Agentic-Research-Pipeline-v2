@@ -265,7 +265,7 @@ def test_step_2_keeps_a_passing_upload_and_labels_type_and_state(page, tmp_path)
         page.get_by_label(name, exact=True).set_input_files(str(pdf))
         files.get_by_text(pdf.name).wait_for()
     page.get_by_text("Continue with 2 files for 2 companies").wait_for()  # AC-81: nothing else was clicked
-    go = page.get_by_role("button", name="Continue to profile")
+    go = page.get_by_role("button", name="Continue to extraction profile")
     go.wait_for()
     assert go.is_enabled()
     assert files.locator("tr", has_text="a-2025.pdf").locator('td[data-label="Type"]').inner_text() == "Annual report (SEC 10-K)"  # AC-83 (label of 10-K changed by spec argus-annual-report)

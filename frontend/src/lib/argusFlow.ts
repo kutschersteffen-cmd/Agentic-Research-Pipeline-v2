@@ -5,7 +5,7 @@ import type { FieldDefinition, FlowFile, FlowRow, PriorRun, RepeatRow, RunManife
 export const flowHref = (flowId: string, step: number) => `#/argus/${flowId}/${step}`;
 export const checkHref = (flowId: string) => `#/argus/${flowId}/check`;
 
-/** The setup steps (spec research-workbench, slice 5): 1 Companies and documents, 3 Profile (the schema), then Check. */
+/** The setup steps (spec research-workbench, slice 5): 1 Companies, 3 Extraction Profile (the schema and the settings), then Check. */
 export type SetupStep = 1 | 3 | "check";
 
 /** Where a step's address stands in the three setup steps (the list pane's stepper): 0, 1 or 2. */

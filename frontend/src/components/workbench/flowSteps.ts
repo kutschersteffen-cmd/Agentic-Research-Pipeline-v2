@@ -10,7 +10,7 @@ export interface StudyPage {
   href: string | null;
 }
 
-export const SETUP_PAGES = ["Companies and documents", "Profile", "Check"] as const;
+export const SETUP_PAGES = ["Companies", "Extraction Profile", "Check"] as const;
 
 /** The pages of one Argus study in the order of the work: its extraction's three setup steps, then what its run shows. */
 export function studyPages(flowId: string | null, runId: string | null): StudyPage[] {

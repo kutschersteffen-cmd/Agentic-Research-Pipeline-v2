@@ -8,6 +8,7 @@ import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFiles
 import { companiesSummary } from "../lib/argusStart";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
+import { SETUP_PAGES } from "../components/workbench/flowSteps";
 import { useStableCallback } from "../lib/useStableCallback";
 import { useMe } from "../lib/reviewer";
 import { neighbour, useRowFocus } from "../lib/rowFocus";
@@ -52,7 +53,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
   );
 }
 
-/** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies and documents, step 3 Profile (the schema and the settings),
+/** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies, step 3 Extraction Profile (the schema and the settings),
  * `check` (an overview of both, and Start). The flow lives on the server, so a reload or a teammate's link shows the same step and data.
  * The retired steps 2, 4 and 5 and /review send you to where the flow is now (step 1, the run, Review). */
 export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: string; param: string | undefined; itemKey?: string; view?: string; run?: string }) {
@@ -221,9 +222,9 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
 
   return (
     <div className="page argus-flow">
-      <ScreenHead screen="New extraction" crumbs={<><span className="mono scr-run" title={flow.flow_id}>{flow.flow_id.slice(0, 8)}</span>{n > 0 && <> · {companiesSummary(flow.companies.map((c) => c.name))}</>}</>}>
+      <ScreenHead screen={SETUP_PAGES[step === "check" ? 2 : step === 3 ? 1 : 0]} crumbs={<span title={flow.flow_id}>{n > 0 ? companiesSummary(flow.companies.map((c) => c.name)) : "New extraction"}</span>}>
         {step === 1 && (
-          <button type="button" disabled={busy || n === 0 || !confirmed || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
+          <button type="button" disabled={busy || n === 0 || !confirmed || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to extraction profile</button>
         )}
         {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
       </ScreenHead>

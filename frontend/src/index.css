@@ -606,6 +606,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 :is(.page, .page-body) > .table-wrap { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: 0 var(--s-2); margin-bottom: var(--s-6); }
 .data-table td > :is(input:not([type="checkbox"]), select) { min-width: 8rem; }
 .data-table td:first-child { white-space: nowrap; }
+#main :is(.table-wrap, .radar-table-wrap) > .data-table { margin-top: 0; } /* the head sticks where it stands: no jump on the first scroll */
 
 .data-table {
   width: 100%;

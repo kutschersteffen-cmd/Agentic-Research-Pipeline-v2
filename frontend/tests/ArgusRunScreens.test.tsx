@@ -305,7 +305,7 @@ describe("Run History (AC-44)", () => {
 describe("the list panes (AC-39)", () => {
   it("studyPages: three setup pages with links, then Progress, Review, Results and Inspector once the study has a run", () => {
     const before = studyPages("F1", null);
-    expect(before.map((s) => s.label)).toEqual(["Companies and documents", "Profile", "Check", "Progress", "Review", "Results", "Inspector"]);
+    expect(before.map((s) => s.label)).toEqual(["Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]);
     expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", null, null, null, null]);
     const after = studyPages("F1", "rA");
     expect(after.slice(0, 3).map((s) => s.href)).toEqual(before.slice(0, 3).map((s) => s.href));

@@ -78,7 +78,7 @@ describe("ArgusMeridianLeftPane", () => {
     await screen.findByRole("link", { name: "Review 2" }); // the study's own open values, beside the 3 of all studies
     expect(linksOf("Active study")).toEqual([
       ["New", "#/argus/new"],
-      ["Companies and documents", "#/argus/F1/1"],
+      ["Companies", "#/argus/F1/1"],
       ["Profile", "#/argus/F1/3"],
       ["Check", "#/argus/F1/check"],
       ["Progress", "#/argus/glasbox/ext-run-1"],
@@ -98,9 +98,9 @@ describe("ArgusMeridianLeftPane", () => {
 
   it("shows the pages a draft has not reached without a link", () => {
     pane({ hash: "#/argus/draft-1/1", flowId: "draft-1", selectValue: "flow:draft-1" });
-    expect(linksOf("Active study").map(([name]) => name)).toEqual(["New", "Companies and documents", "Profile", "Check"]);
+    expect(linksOf("Active study").map(([name]) => name)).toEqual(["New", "Companies", "Extraction Profile", "Check"]);
     for (const name of ["Progress", "Review", "Results", "Inspector"]) expect(screen.getByText(name).closest("a")).toBeNull();
-    expect(current()).toBe("Companies and documents");
+    expect(current()).toBe("Companies");
   });
 
   it.each([

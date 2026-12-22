@@ -443,12 +443,12 @@ def _prepare_extraction(w):
     def _():
         w.reload()
         w.close_panel()
-        assert page.get_by_role("button", name="Continue to profile").is_enabled(), "Continue to profile is disabled after the reload"
-        return "Continue to profile is enabled"
+        assert page.get_by_role("button", name="Continue to extraction profile").is_enabled(), "Continue to extraction profile is disabled after the reload"
+        return "Continue to extraction profile is enabled"
 
     @w.step("profile: pick the saved schema")
     def _():
-        page.get_by_role("button", name="Continue to profile").click()
+        page.get_by_role("button", name="Continue to extraction profile").click()
         page.wait_for_url(re.compile(r"/3$"))
         page.wait_for_timeout(1200)
         select = page.locator("#argus-saved-schema")
