@@ -14,7 +14,7 @@ const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceo
 
 const DEFAULT_SCORING = {
   components: [["ambition", "Ambition", 25], ["levers", "Levers", 25], ["resources", "Resources", 20], ["governance", "Governance", 15], ["delivery", "Delivery", 15]]
-    .map(([id, name, weight]) => ({ id, name, weight, inputs: [] })),
+    .map(([id, name, weight]) => ({ id, name, weight, metrics: [] })),
   rules: [{ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks", action: "cap", amount: 55 }],
   grades: [{ grade: "A", min: 75 }, { grade: "B", min: 55 }, { grade: "C", min: 0 }],
 };

@@ -9864,6 +9864,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Votes */
+        get: operations["get_votes_api_stewardship_voting_votes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export */
+        get: operations["get_export_api_stewardship_voting_votes_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_stewardship_voting_votes_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/worklist": {
         parameters: {
             query?: never;
@@ -18656,6 +18707,18 @@ export interface components {
              */
             sources: components["schemas"]["Source"][];
         };
+        /** EnumRule */
+        EnumRule: {
+            /** Map */
+            map: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "enum";
+        };
         /** EscalateRequest */
         EscalateRequest: {
             /**
@@ -19521,6 +19584,19 @@ export interface components {
             label: string;
             /** Value */
             value: string;
+        };
+        /** Figures */
+        Figures: {
+            /** Against Management */
+            against_management: number;
+            /** Against Pct */
+            against_pct: number;
+            /** Items */
+            items: number;
+            /** Meetings */
+            meetings: number;
+            /** Voted */
+            voted: number;
         };
         /** FileDecision */
         FileDecision: {
@@ -22156,6 +22232,24 @@ export interface components {
             /** Source Notes */
             source_notes: string;
             theme: components["schemas"]["ThemeDefinition"];
+        };
+        /** Metric */
+        Metric: {
+            /** Field Id */
+            field_id: string;
+            /**
+             * Missing Policy
+             * @default reweight
+             * @enum {string}
+             */
+            missing_policy: "score_0" | "reweight" | "exclude";
+            /** Rule */
+            rule: components["schemas"]["YesNoRule"] | components["schemas"]["ScaleRule"] | components["schemas"]["EnumRule"] | components["schemas"]["RankRule"];
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
         };
         /** MetricDef */
         MetricDef: {
@@ -25278,6 +25372,19 @@ export interface components {
             /** Rank Candidate */
             rank_candidate: number;
         };
+        /** RankRule */
+        RankRule: {
+            /**
+             * Better
+             * @enum {string}
+             */
+            better: "higher" | "lower";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rank";
+        };
         /** RatifyRequest */
         RatifyRequest: {
             /** Version */
@@ -27436,6 +27543,18 @@ export interface components {
             markdown: string;
             toggles?: components["schemas"]["LayerBToggles"];
         };
+        /** ScaleBand */
+        ScaleBand: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: ">=" | ">" | "=" | "<=" | "<";
+            /** Score */
+            score: number;
+            /** Value */
+            value: number;
+        };
         /** ScaleConfig */
         ScaleConfig: {
             /**
@@ -27453,6 +27572,16 @@ export interface components {
              * @default %
              */
             unit: string;
+        };
+        /** ScaleRule */
+        ScaleRule: {
+            /** Bands */
+            bands: components["schemas"]["ScaleBand"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "scale";
         };
         /** ScenarioGroupOut */
         ScenarioGroupOut: {
@@ -27619,12 +27748,16 @@ export interface components {
             /** Weight */
             weight: number;
         };
-        /** ScoringComponent */
+        /**
+         * ScoringComponent
+         * @description One component of the credibility score: its points are the weighted score of its `metrics` (the rating
+         *     engine's metric, spec one-verdict-engine). A component with no metric reads the scorecard group with its id.
+         */
         ScoringComponent: {
             /** Id */
             id: string;
-            /** Inputs */
-            inputs?: string[];
+            /** Metrics */
+            metrics?: components["schemas"]["Metric"][];
             /** Name */
             name: string;
             /** Weight */
@@ -28963,6 +29096,27 @@ export interface components {
             status: "running";
             /** Workbench Id */
             workbench_id: string;
+        };
+        /** Stats */
+        Stats: {
+            /** Rows */
+            rows: components["schemas"]["StatsRow"][];
+            totals: components["schemas"]["Figures"];
+        };
+        /** StatsRow */
+        StatsRow: {
+            /** Against Management */
+            against_management: number;
+            /** Against Pct */
+            against_pct: number;
+            /** Items */
+            items: number;
+            /** Key */
+            key: string;
+            /** Meetings */
+            meetings: number;
+            /** Voted */
+            voted: number;
         };
         /**
          * StepSettings
@@ -31306,6 +31460,44 @@ export interface components {
             /** Vote Label */
             vote_label: string | null;
         };
+        /** VoteLine */
+        VoteLine: {
+            /** Against Management */
+            against_management: boolean;
+            /** Categories */
+            categories: string[];
+            /** Company */
+            company: string;
+            /** Country */
+            country: string;
+            /** Description */
+            description: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Item Number */
+            item_number: string | null;
+            /** Management Recommendation */
+            management_recommendation: string | null;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Proponent */
+            proponent: string;
+            /** Rationale */
+            rationale: string | null;
+            /** Source */
+            source: string;
+            /** Vote */
+            vote: string | null;
+        };
+        /** VoteLines */
+        VoteLines: {
+            /** Items */
+            items: components["schemas"]["VoteLine"][];
+            /** Total */
+            total: number;
+        };
         /** VoteList */
         VoteList: {
             /** Total */
@@ -32021,6 +32213,14 @@ export interface components {
         WorklistScopes: {
             /** Scopes */
             scopes: components["schemas"]["WorklistScope"][];
+        };
+        /** YesNoRule */
+        YesNoRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "yes_no";
         };
         /** RunRequest */
         arp__api__routers__benchmarks__RunRequest: {
@@ -50817,6 +51017,133 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SplitSummary"];
+                };
+            };
+        };
+    };
+    get_votes_api_stewardship_voting_votes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                year?: number[];
+                company?: string[];
+                category?: string[];
+                country?: string[];
+                region?: string[];
+                sector?: string[];
+                source?: string[];
+                proponent?: string[];
+                against_only?: boolean;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoteLines"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_api_stewardship_voting_votes_export_get: {
+        parameters: {
+            query: {
+                format: "csv" | "xlsx";
+                year?: number[];
+                company?: string[];
+                category?: string[];
+                country?: string[];
+                region?: string[];
+                sector?: string[];
+                source?: string[];
+                proponent?: string[];
+                against_only?: boolean;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stats_api_stewardship_voting_votes_stats_get: {
+        parameters: {
+            query: {
+                group_by: "year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent";
+                sort?: "items" | "against_pct";
+                limit?: number;
+                name?: string | null;
+                year?: number[];
+                company?: string[];
+                category?: string[];
+                country?: string[];
+                region?: string[];
+                sector?: string[];
+                source?: string[];
+                proponent?: string[];
+                against_only?: boolean;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -134,6 +134,18 @@ def _check_sums(definition: Definition2) -> None:
             raise Invalid(f"theme weights in pillar {p.id} sum to {total:g}, must be 100")
 
 
+def field_types() -> dict[str, str]:
+    """Every live field of the field registry, with or without values: field id -> data type (a released definition
+    wins over a draft one)."""
+    definition = m.FieldDefinition
+    with tx() as s:
+        live = select(m.Field.field_id).where(m.Field.retired_at.is_(None))
+        latest = {d.field_id: d.data_type for d in s.scalars(
+            select(definition).where(definition.field_id.in_(live))
+            .order_by(definition.field_id, definition.released_at.is_not(None), definition.version))}
+    return latest
+
+
 def _check_rule(number: int, rule: Any, fields_by_id: dict[str, dict], letters: list[str]) -> None:
     entry = fields_by_id.get(rule.field_id)
     if entry is None:

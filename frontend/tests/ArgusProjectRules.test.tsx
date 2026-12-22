@@ -18,7 +18,7 @@ const field = (id: string, name: string, over: Partial<FieldDefinition> = {}): F
   auto_accept_min: 0.9, rules: [], ...over,
 });
 const schema = (version: number, fields: FieldDefinition[]): DataPointSchema => ({ schema_id: "esg__s", name: "ESG: Climate", description: "", fields, created_at: "2026-12-21T10:00:00Z", version, release_flag: true });
-const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: [], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, rev: 1, ...over });
+const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: [], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1, ...over });
 
 interface World { project: Project; schemas: Record<number, DataPointSchema>; calls: { method: string; path: string; body?: any }[]; fail?: string; role?: string }
 function stub(w: World) {
