@@ -194,13 +194,13 @@ describe("the page (AC-35)", () => {
     api.GET.mockImplementation((path: string) => Promise.resolve({
       data: path === "/api/portfolio/groups" ? [] : {
         ...monitor,
-        kpis: { ...monitor.kpis, simulated: true },
+        kpis: { ...monitor.kpis, waci_tco2e_per_eur_m: 49.1, simulated: true },
         issuers: monitor.issuers.map((i) => ({ ...i, financed_emissions_ktco2e: 0.826, simulated: true })),
       },
     }));
     wrap(<PortfolioPage portfolioId="p1" tab="holdings" />);
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
-    expect(document.querySelector(".key-figures")!.textContent).toContain("Simulated");
+    expect(document.querySelector(".key-figures")!.textContent).toContain("49.1 tCO2e/EUR m · Simulated");
     expect(screen.getByText("RWE").closest("tr")!.textContent).toContain("826 t · Simulated");
   });
 
