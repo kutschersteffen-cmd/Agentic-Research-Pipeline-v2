@@ -736,6 +736,18 @@ def decide_files(
                                                         all_that_pass=req.all_that_pass, every=req.all)))
 
 
+def _claim_start(store: FlowStore, flow: ArgusFlow) -> None:
+    """Marks the flow as starting, unless another Start did or its companies are no longer those of `flow`."""
+    def claim(f: ArgusFlow) -> None:  # under the flow's lock: a second Start meanwhile gets a 409
+        if is_starting(f):
+            raise HTTPException(409, "This extraction is already starting.")
+        if f.companies != flow.companies:  # the run's request was built from the list read above
+            raise HTTPException(409, "The companies changed while the extraction was starting. Press Start again.")
+        f.starting, f.starting_at = True, now_iso()
+
+    store.update(flow.flow_id, claim)
+
+
 @router.post("/flows/{flow_id}/start")
 async def start_flow(
     flow_id: str, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
@@ -779,12 +791,7 @@ async def start_flow(
         body["profile_params"]["project"] = {"project_id": flow.project_id, "project_rev": flow.project_rev,
                                              "project_review": flow.project_review, "project_addon": flow.project_addon}
 
-    def claim(f: ArgusFlow) -> None:  # under the flow's lock: a second Start meanwhile gets a 409
-        if is_starting(f):
-            raise HTTPException(409, "This extraction is already starting.")
-        f.starting, f.starting_at = True, now_iso()
-
-    store.update(flow_id, claim)
+    _claim_start(store, flow)
     try:
         started = await extraction.start_with_files(  # the kept files are in the run's folder before its job is queued
             extraction.StartRequest(**body), settings, run_store, principal,
@@ -927,8 +934,7 @@ def kept_names(files: list[FlowFile]) -> dict[str, str]:
 
 def _add(flow_id: str, rows: list[dict], ticker_problems: dict[int, str], store: FlowStore, settings: Settings,
          view: Viewer, started_from: Literal["Saved universe", "Upload", "Typed"] = "Typed") -> ArgusFlowView:
-    if store.get(flow_id) is None:
-        raise HTTPException(404, "Extraction not found")
+    _unstarted(store.get(flow_id))
     if len(rows) > MAX_COMPANIES:
         raise HTTPException(400, f"At most {MAX_COMPANIES} companies per list.")
     with transaction(require_dsn(settings)) as session:
@@ -936,6 +942,7 @@ def _add(flow_id: str, rows: list[dict], ticker_problems: dict[int, str], store:
     companies = [c for c, _ in registered if c is not None]
 
     def apply(f: ArgusFlow) -> None:
+        _unstarted(f)
         if not f.companies:
             f.started_from = started_from
         add_companies(f, companies)
@@ -944,13 +951,13 @@ def _add(flow_id: str, rows: list[dict], ticker_problems: dict[int, str], store:
     return view(store.update(flow_id, apply))
 
 
-def _unstarted(flow: ArgusFlow | None, company_id: str) -> ArgusFlow:
-    """The flow, if its company list may still change and holds this company."""
+def _unstarted(flow: ArgusFlow | None, company_id: str | None = None) -> ArgusFlow:
+    """The flow, if its company list may still change and holds `company_id` (when one is given)."""
     if flow is None:
         raise HTTPException(404, "Extraction not found")
     if flow.run_id or is_starting(flow):
         raise HTTPException(409, "Companies cannot be changed once the extraction has started.")
-    if company_id not in {c.company_id for c in flow.companies}:
+    if company_id is not None and company_id not in {c.company_id for c in flow.companies}:
         raise HTTPException(400, "That company is not in this extraction.")
     return flow
 

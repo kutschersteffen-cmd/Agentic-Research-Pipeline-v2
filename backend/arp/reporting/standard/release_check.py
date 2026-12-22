@@ -107,14 +107,20 @@ def _stray(where: str, texts: list[str], content: ReportContent, pages: int) -> 
 
 
 def _totals(content: ReportContent) -> list[Miss]:
+    """Sums add up and changes follow from their two values, both within a relative 1e-9."""
     out, seen = [], set()
     for num in all_nums(content):
-        if not num.parts or num.source in seen:
+        if num.source in seen:
+            continue
+        if num.parts:
+            expected = sum(p.value for p in num.parts)
+        elif num.of and num.of[0].value:
+            expected = (num.of[1].value - num.of[0].value) / num.of[0].value * 100
+        else:
             continue
         seen.add(num.source)
-        total = sum(p.value for p in num.parts)
-        if abs(num.value - total) > _SUM_TOLERANCE * max(abs(num.value), abs(total), 1e-300):
-            out.append(Miss(num.source, display(num), display(replace(num, value=total)), "total"))
+        if abs(num.value - expected) > _SUM_TOLERANCE * max(abs(num.value), abs(expected), 1e-300):
+            out.append(Miss(num.source, display(num), display(replace(num, value=expected)), "total"))
     return out
 
 

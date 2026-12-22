@@ -9589,6 +9589,50 @@
     "title": "CohortRow",
     "type": "object"
    },
+   "Collection": {
+    "properties": {
+     "format": {
+      "enum": [
+       "pptx",
+       "docx",
+       "pdf"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CollectionItem"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items",
+     "format"
+    ],
+    "title": "Collection",
+    "type": "object"
+   },
+   "CollectionItem": {
+    "properties": {
+     "anonymous": {
+      "default": false,
+      "title": "Anonymous",
+      "type": "boolean"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issue_id"
+    ],
+    "title": "CollectionItem",
+    "type": "object"
+   },
    "ColumnKind": {
     "enum": [
      "category",
@@ -78298,6 +78342,45 @@
     ]
    }
   },
+  "/api/stewardship/case-studies/collection": {
+   "post": {
+    "operationId": "download_collection_api_stewardship_case_studies_collection_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Collection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.presentationml.presentation": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Download Collection",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/case-studies/{company_id}/{issue_id}": {
    "get": {
     "operationId": "get_case_study_api_stewardship_case_studies__company_id___issue_id__get",
@@ -78407,6 +78490,89 @@
      }
     },
     "summary": "Edit Case Study",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/case-studies/{company_id}/{issue_id}/file": {
+   "get": {
+    "operationId": "download_case_study_api_stewardship_case_studies__company_id___issue_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issue_id",
+      "required": true,
+      "schema": {
+       "title": "Issue Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": true,
+      "schema": {
+       "enum": [
+        "pptx",
+        "docx",
+        "pdf"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "anonymous",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Anonymous",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "draft",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Draft",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.presentationml.presentation": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Download Case Study",
     "tags": [
      "stewardship"
     ]

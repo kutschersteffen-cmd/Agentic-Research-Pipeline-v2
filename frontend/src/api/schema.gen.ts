@@ -8078,6 +8078,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/case-studies/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download Collection */
+        post: operations["download_collection_api_stewardship_case_studies_collection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/case-studies/{company_id}/{issue_id}": {
         parameters: {
             query?: never;
@@ -8089,6 +8106,23 @@ export interface paths {
         get: operations["get_case_study_api_stewardship_case_studies__company_id___issue_id__get"];
         /** Edit Case Study */
         put: operations["edit_case_study_api_stewardship_case_studies__company_id___issue_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/case-studies/{company_id}/{issue_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Case Study */
+        get: operations["download_case_study_api_stewardship_case_studies__company_id___issue_id__file_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -15737,6 +15771,26 @@ export interface components {
              * @enum {string}
              */
             status: "verified" | "not_disclosed" | "not_yet_run" | "failed";
+        };
+        /** Collection */
+        Collection: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pptx" | "docx" | "pdf";
+            /** Items */
+            items: components["schemas"]["CollectionItem"][];
+        };
+        /** CollectionItem */
+        CollectionItem: {
+            /**
+             * Anonymous
+             * @default false
+             */
+            anonymous: boolean;
+            /** Issue Id */
+            issue_id: string;
         };
         /**
          * ColumnKind
@@ -46902,6 +46956,41 @@ export interface operations {
             };
         };
     };
+    download_collection_api_stewardship_case_studies_collection_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Collection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_case_study_api_stewardship_case_studies__company_id___issue_id__get: {
         parameters: {
             query?: never;
@@ -46961,6 +47050,44 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_case_study_api_stewardship_case_studies__company_id___issue_id__file_get: {
+        parameters: {
+            query: {
+                format: "pptx" | "docx" | "pdf";
+                anonymous?: boolean;
+                draft?: boolean;
+            };
+            header?: never;
+            path: {
+                company_id: string;
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
                 };
             };
             /** @description Validation Error */

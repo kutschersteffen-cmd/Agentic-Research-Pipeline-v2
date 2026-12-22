@@ -74,6 +74,7 @@ class Inputs:
     closed_on: str | None = None  # day of the last status event to resolved or closed
     register_sector: str | None = None
     linked: bool = False
+    company_key: str = ""  # the register company (one for every stewardship id that points to it), else the stewardship id
     restricted: bool = False
     levels: dict[str, str] = field(default_factory=dict)  # objective_id -> reportable influence level, when shown
     names: tuple[str, ...] = ()  # every name of the company, merged ones included
@@ -381,6 +382,12 @@ def _name_problems(texts: dict[str, str], inp: Inputs, sector: str | None) -> li
             problems += [_problem("name", part, m) for m in pattern.findall(text)]
         problems += [_problem("name", part, w) for w in _words(text) if w.lower() in name_words]
     return problems
+
+
+def names_in(text: str, inp: Inputs) -> list[str]:
+    """What of the company's names and identifiers still stands in `text` (a file's text, for instance)."""
+    found = [p["value"] for p in _name_problems({"file": text}, inp, sector_of(inp))]
+    return found + (["name"] if not found and _anonymiser(inp)(text) != text else [])
 
 
 # ---- the version ----------------------------------------------------------------------------------------------------
