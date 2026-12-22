@@ -627,7 +627,9 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
           ) : shownExploration ? (
             <ExplorationCard key={shownExploration.id} exploration={shownExploration} busy={busy} onAccept={() => act(() => api.acceptExploration(shownExploration.id))}
               onMiniapp={async () => {
+                const from = current.current;
                 const made = await act(() => api.createMiniapp(shownExploration.id));
+                if (!sameThread(current.current, from)) return; // the reader moved on: the panel stays as it is
                 // The button was disabled while it ran, so focus fell to <body>: it goes back to the button (where the panel,
                 // closed again, returns it), and on success on to the Mini-app tab.
                 await focusSoon("#agent-show-miniapp");

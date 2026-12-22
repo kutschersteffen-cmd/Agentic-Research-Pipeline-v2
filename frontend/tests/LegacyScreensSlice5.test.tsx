@@ -36,6 +36,7 @@ function Screen({ initial, show = () => undefined }: { initial: Selection; show?
     <PanelShowContext.Provider value={show}>
       <PanelHost>
         <SlotListPane name="Agent ARP" onPick={() => undefined} />
+        <button onClick={() => setSelected(null)}>Leave the thread</button>{/* the router's part of "New thread" */}
         <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />
       </PanelHost>
     </PanelShowContext.Provider>
@@ -135,5 +136,30 @@ describe("Agent stage in the panel", () => {
     fireEvent.click(button);
     await waitFor(() => expect(focused).toEqual(["agent-show-miniapp"]));
     expect(disabledAtFrame[0]).toBe(true);
+  });
+
+  it("a mini-app that is ready after the reader left its thread does not open the panel", async () => {
+    routeExploration();
+    const answer = globalThis.fetch;
+    let ready = () => {};
+    const made = new Promise<void>((resolve) => { ready = resolve; });
+    let answered = false;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const making = (input instanceof Request ? input.url : String(input)).endsWith("/miniapp");
+      if (making) await made;
+      const response = await answer(input, init);
+      answered ||= making;
+      return response;
+    });
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { setTimeout(() => cb(0), 1); return 0; });
+    const show = vi.fn();
+    render(<Screen initial={{ kind: "exploration", id: "e1" }} show={show} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Show as mini-app" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave the thread" }));
+    await waitFor(() => expect(document.getElementById("agent-show-miniapp")).toBeNull());
+    ready();
+    await waitFor(() => expect(answered).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 200)); // longer than all the frames the focus is tried in
+    expect(show).not.toHaveBeenCalled();
   });
 });
