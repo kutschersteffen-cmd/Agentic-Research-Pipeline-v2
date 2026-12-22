@@ -15,10 +15,11 @@ afterEach(() => {
 });
 
 describe("ScreenHead", () => {
-  it("holds the title and its control, nothing else; the id and the lead come under the bar", () => {
+  it("holds the title, nothing else; the id, the lead and the control come under the bar", () => {
     const { container } = render(<ScreenHead title="Page" id="PWR" lead="What it is for" aside={<button>Go</button>} />);
     const bar = container.querySelector(".page-bar")!;
-    expect([...bar.children].map((e) => e.textContent)).toEqual(["Page", "Go"]);
+    expect([...bar.children].map((e) => e.textContent)).toEqual(["Page"]);
+    expect(screen.getByRole("button", { name: "Go" }).closest(".page-sub")).not.toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(bar.nextElementSibling?.textContent).toBe("PWR");
     expect(screen.getByText("What it is for").closest(".page-bar")).toBeNull();

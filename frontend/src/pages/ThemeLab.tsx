@@ -690,12 +690,64 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       </LeftPane>
 
       <div className="tl-pd-body">
-        {screen !== "overview" && (
-        <div className="tl-pd-screen-head page-bar">
-          <div className="tl-pd-head-l">
-            <h1>{screenTitle}</h1>
-          </div>
-          <div className="page-bar-end">
+        <header className="tl-pd-screen-head page-bar"><h1>{screenTitle}</h1></header>
+        <div className="tl-pd-topbar">
+          {screen !== "overview" && (
+            <div className="tl-pd-brand">
+              <select
+                aria-label="Active theme"
+                className="tl-pd-select"
+                value={activeTheme?.taxonomy_id ?? ""}
+                onChange={(e) => goTo(screen, undefined, e.target.value)}
+              >
+                {themes.length === 0 ? (
+                  <option value="">Clean Hydrogen Economy (v1)</option>
+                ) : (
+                  themes.map((t) => (
+                    <option key={t.taxonomy_id} value={t.taxonomy_id}>
+                      {t.name} (v{t.version})
+                    </option>
+                  ))
+                )}
+              </select>
+              <span className="tl-pd-pill">{activeTheme?.status?.toUpperCase() ?? "DRAFT"}</span>
+            </div>
+          )}
+          <div className="tl-pd-top-actions">
+            <button type="button" className="tl-pd-btn tl-pd-top-extra" title="Open command palette" onClick={() => setCmdkOpen(true)}>
+              Jump to… ⌘K
+            </button>
+            {canAsk && (
+              <button type="button" className="tl-pd-btn tl-pd-top-extra" onClick={ask.show}>
+                Ask about Theme Lab
+              </button>
+            )}
+            <button type="button" className={`tl-pd-btn ${screen === "overview" ? "pri" : "tl-pd-top-extra"}`} onClick={() => { window.location.hash = "#/rdLab/new"; }}>
+              New theme
+            </button>
+            {screen !== "overview" && (
+              <ThemeLabSaveMenu
+                items={[
+                  {
+                    label: saveMut.isPending ? "Saving…" : "Save draft",
+                    disabled: readOnly || saveMut.isPending || workspaceQ.isPending,
+                    onSelect: () => saveMut.mutate(),
+                  },
+                  {
+                    label: "Publish theme",
+                    disabled: readOnly,
+                    onSelect: () => {
+                      goTo("builder", 4);
+                      showToast(
+                        role === "approver"
+                          ? "Submit or ratify the theme at the bottom of Analytics & Ratify."
+                          : "Opened Analytics & Ratify. Publishing needs the approver role.",
+                      );
+                    },
+                  },
+                ]}
+              />
+            )}
             {screen === "builder" && builderStep > 1 && (
               <button
                 type="button"
@@ -757,71 +809,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             )}
           </div>
         </div>
-        )}
-        {/* Themes & Radar is about all themes: its title takes the place of the theme picker, and there is nothing to save. */}
-        <header className={screen === "overview" ? "tl-pd-topbar tl-pd-screen-head page-bar" : "tl-pd-topbar"}>
-          {screen === "overview" ? (
-            <div className="tl-pd-head-l">
-              <h1>{screenTitle}</h1>
-            </div>
-          ) : (
-            <div className="tl-pd-brand">
-              <select
-                aria-label="Active theme"
-                className="tl-pd-select"
-                value={activeTheme?.taxonomy_id ?? ""}
-                onChange={(e) => goTo(screen, undefined, e.target.value)}
-              >
-                {themes.length === 0 ? (
-                  <option value="">Clean Hydrogen Economy (v1)</option>
-                ) : (
-                  themes.map((t) => (
-                    <option key={t.taxonomy_id} value={t.taxonomy_id}>
-                      {t.name} (v{t.version})
-                    </option>
-                  ))
-                )}
-              </select>
-              <span className="tl-pd-pill">{activeTheme?.status?.toUpperCase() ?? "DRAFT"}</span>
-            </div>
-          )}
-          <div className="tl-pd-top-actions">
-            <button type="button" className="tl-pd-btn tl-pd-top-extra" title="Open command palette" onClick={() => setCmdkOpen(true)}>
-              Jump to… ⌘K
-            </button>
-            {canAsk && (
-              <button type="button" className="tl-pd-btn tl-pd-top-extra" onClick={ask.show}>
-                Ask about Theme Lab
-              </button>
-            )}
-            <button type="button" className={`tl-pd-btn ${screen === "overview" ? "pri" : "tl-pd-top-extra"}`} onClick={() => { window.location.hash = "#/rdLab/new"; }}>
-              New theme
-            </button>
-            {screen !== "overview" && (
-              <ThemeLabSaveMenu
-                items={[
-                  {
-                    label: saveMut.isPending ? "Saving…" : "Save draft",
-                    disabled: readOnly || saveMut.isPending || workspaceQ.isPending,
-                    onSelect: () => saveMut.mutate(),
-                  },
-                  {
-                    label: "Publish theme",
-                    disabled: readOnly,
-                    onSelect: () => {
-                      goTo("builder", 4);
-                      showToast(
-                        role === "approver"
-                          ? "Submit or ratify the theme at the bottom of Analytics & Ratify."
-                          : "Opened Analytics & Ratify. Publishing needs the approver role.",
-                      );
-                    },
-                  },
-                ]}
-              />
-            )}
-          </div>
-        </header>
 
         <section className="tl-pd-center" aria-label="Theme Lab workspace">
 

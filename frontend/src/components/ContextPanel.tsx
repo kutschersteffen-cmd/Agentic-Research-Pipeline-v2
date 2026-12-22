@@ -24,6 +24,7 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
       <PaneGrip label="Resize panel" side="left" value={panel.width} min={PANEL_MIN} max={PANEL_MAX} onChange={panel.setWidth} onReset={panel.resetWidth} />
       <header className="ctx-head">
         <h2 title={selection?.title ?? title}>{selection?.title ?? title}</h2>
+        {selection?.detail && <p>{selection.detail}</p>}
         <button
           type="button"
           className="ctx-close"
@@ -39,7 +40,6 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
         <button type="button" className="ctx-close" aria-label="Close panel" onClick={panel.hide}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
-        {selection?.detail && <p>{selection.detail}</p>}
         {selection?.actions && !atFoot && <div className="ctx-actions">{selection.actions}</div>}
         {selection?.chart && <div className="ctx-chart">{selection.chart}</div>}
       </header>

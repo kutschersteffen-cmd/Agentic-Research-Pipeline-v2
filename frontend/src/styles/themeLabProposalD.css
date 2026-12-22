@@ -205,8 +205,6 @@
   min-height: 0;
   background: var(--arp-ground);
 }
-.tl-pd-head-l { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
-.tl-pd-head-l > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-pd-head-r { display: flex; align-items: center; gap: 6px; flex: none; }
 
 /* Flush horizontal hairline sections (zero outer card boxes) */
@@ -460,7 +458,7 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
 
 /* ---- Proposal D Extended Parity Utilities ---- */
 .tl-pd-top-actions button { margin: 0; }
-.tl-pd-top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.tl-pd-top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 .tl-pd-center-body { padding: 0; overflow-y: auto; flex: 1; min-height: 0; }
 .tl-pd-center-body > .tl-pd-pad { padding: 18px 20px 28px; }
 .tl-pd-sec { padding: 18px 20px; border-bottom: 1px solid var(--arp-line); }
@@ -647,6 +645,7 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
 .tl-pd-left.wb-list .tl-pd-pane-head h2 { padding: 0; }
 .tl-pd-pane { color: var(--arp-ink); font: 400 12.5px/1.5 var(--font-sans); }
 .tl-pd-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+#main .tl-pd-body > .page-bar { margin-bottom: 0; }
 .tl-pd-menu { position: relative; }
 .tl-pd-menu-list { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; display: grid; min-width: 200px; padding: 4px; border: 1px solid var(--arp-line); border-radius: var(--r-md); background: var(--arp-ground); }
 .tl-pd-menu-item { height: 30px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink); font: 500 12px/1 var(--font-sans); text-align: left; cursor: pointer; }

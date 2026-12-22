@@ -10,8 +10,8 @@
   background: linear-gradient(var(--arp-line), var(--arp-line)) 0 calc(var(--topbar-h) - 1px) / 100% 1px no-repeat; }
 .ctx-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font: 600 14.5px/var(--topbar-h) var(--font-sans); letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; }
 .ctx-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
-.ctx-head > :is(p, .ctx-actions, .ctx-chart) { flex: 1 1 100%; min-width: 0; padding: 10px 0 0; }
-.ctx-head > :is(p, .ctx-actions, .ctx-chart):last-child { padding-bottom: 10px; }
+.ctx-head > :is(p, .ctx-actions, .ctx-chart) { order: 1; flex: 1 1 100%; min-width: 0; padding: 10px 0 0; }
+.ctx-head:has(> :is(p, .ctx-actions, .ctx-chart)) { padding-bottom: 10px; }
 .ctx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ctx-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
 .ctx-close:hover { background: var(--arp-hover); color: var(--text); }
