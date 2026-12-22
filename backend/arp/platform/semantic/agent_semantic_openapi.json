@@ -2069,6 +2069,17 @@
       "type": "string",
       "title": "Field Id"
      },
+     "field_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Name"
+     },
      "stored_field_id": {
       "type": "string",
       "title": "Stored Field Id"

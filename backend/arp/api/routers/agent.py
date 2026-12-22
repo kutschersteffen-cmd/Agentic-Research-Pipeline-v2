@@ -620,16 +620,19 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, default=str)}\n\n"
 
 
+# what a person reads while a data read runs, where the capability's name does not say it
+_READING = {
+    "aggregate_holdings": "holdings", "query_facts": "company values", "query_operations": "runs and reviews",
+    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports",
+    "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
+}
+_STAGES = {"code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
+
+
 def _stage_label(route: str, capability: str | None) -> str:
     if route == "read" and capability:
-        return f"Reading {capability.replace('_', ' ')}…"
-    if route == "code":
-        return "Running analysis…"
-    if route == "documents":
-        return "Searching documents…"
-    if route == "plan":
-        return "Drafting plan…"
-    return "Applying edit…"
+        return f"Reading the {_READING.get(capability) or capability.removeprefix('query_').replace('_', ' ')}…"
+    return _STAGES.get(route, "Applying the edit…")
 
 
 def _extract_stream_text(outcome: dict[str, Any]) -> str:
@@ -691,7 +694,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
 
     async def events():
-        yield _sse("status", {"stage": "routing", "label": "Routing question…"})
+        yield _sse("status", {"stage": "routing", "label": "Reading the question…"})
         try:
             routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
         except Exception as exc:  # noqa: BLE001

@@ -244,7 +244,8 @@ function App() {
   // On a phone the rail's "Workspace pane" button brings the left pane back over the page.
   const phone = useNarrow("(max-width: 759px)");
   const [phoneList, setPhoneList] = useState(false);
-  useEffect(() => { setPicked(false); setPhoneList(false); }, [location.pathname]);
+  useEffect(() => setPicked(false), [location.pathname]);
+  useEffect(() => setPhoneList(false), [location.pathname, location.search]);
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
   // The Agent page has its steps and sources open while the panel is a column; one the person closed there stays closed until they come back.
   const { closeForRoute, openForRoute } = panel;

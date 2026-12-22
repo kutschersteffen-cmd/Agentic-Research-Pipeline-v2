@@ -132,6 +132,7 @@ class FactRow(BaseModel):
     company_id: str
     company_name: str | None = None
     field_id: str  # as requested (a built-in metric id or a stored field id)
+    field_name: str | None = None
     stored_field_id: str
     period_end: str | None
     basis: str
@@ -615,13 +616,14 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
     facts = _gather(uuids, mapping.values(), period_end=req.period_end, as_of=req.as_of,
                     include_citations=req.include_citations, limit=req.limit)
     picked = _Picked(facts, req.trust_floor, principal)
+    field_names = {m.field_id: m.name for m in catalog}
     requested_for: dict[str, list[str]] = defaultdict(list)
     for fid, stored in mapping.items():
         requested_for[stored].append(fid)
     rows = [
         FactRow(
-            company_id=sf.company_uuid, field_id=fid, stored_field_id=sf.field_id, period_end=sf.period_end,
-            basis=sf.basis, value=sf.value, unit=sf.unit, canonical_value=sf.canonical_value,
+            company_id=sf.company_uuid, field_id=fid, field_name=field_names.get(fid), stored_field_id=sf.field_id,
+            period_end=sf.period_end, basis=sf.basis, value=sf.value, unit=sf.unit, canonical_value=sf.canonical_value,
             canonical_unit=sf.canonical_unit, tier=TrustTier(sf.tier), source=sf.source, valid_from=_ts(sf),
             citations=list(sf.citations),
         )

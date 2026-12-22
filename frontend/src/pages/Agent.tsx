@@ -235,7 +235,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const actions = { canAsk, onCite: cite, onNext: next, onRetry: (q: string) => void (isChat ? chat.retry(q) : (askNew(q), onSelect(null))) };
 
   const empty = isChat && turnCount === 0 && chatId === null;
-  const title = document === "rfp" ? "RFP answers" : document ? "Presentations"
+  const title = opened ? opened.title : document === "rfp" ? "RFP answers" : document ? "Presentations"
     : refineId !== null ? (refineId ? refine.title ?? "Document" : "Refine a document")
     : presentId !== null ? present.manifest?.title || "Presentation"
     : shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
@@ -334,7 +334,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
 
   const boxError = refine.doc ? refine.error : presentId !== null ? present.error : null;
   return (
-    <div className="page agent-page ag-page scr-page scr-flat">
+    <div className="page agent-page ag-page">
       <ScreenHead title={title} aside={(phone && onList) || !panelShown ? (
         <>
           {phone && onList && <button type="button" className="secondary" onClick={onList}>Chats</button>}
@@ -342,7 +342,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
         </>
       ) : undefined} />
       <section className={`ag-conv${scroll.edge.less ? " less" : ""}${scroll.edge.more ? " more" : ""}`} ref={scroll.scroller} onScroll={scroll.onScroll} tabIndex={0} aria-label="Conversation">
-        <div ref={scroll.content} className={document ? "ag-doc" : "ag-col"}>
+        <div ref={scroll.content} className={document ? "ag-doc scr-page scr-flat" : "ag-col"}>
           <Suspense fallback={<p className="ag-lead" role="status">Loading…</p>}>{conversation}</Suspense>
           {making !== null && <article className="ag-turn"><Question text={making} /><p className="ag-work" role="status">{mode === "Plan" ? "ARP is drafting the plan." : "ARP is drafting the storyline."}</p></article>}
           {error && <p className="error-text" role="alert">{error}</p>}

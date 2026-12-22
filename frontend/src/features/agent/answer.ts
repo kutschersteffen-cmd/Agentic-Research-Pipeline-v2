@@ -12,6 +12,9 @@ const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ?
 const words = (key: string): string => key.replace(/^query_/, "").replace(/_/g, " ");
 const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** `annual_report` reads `annual report`, `Showcase_companies.json` reads `Showcase companies`; a text of more than one word stays as it is. */
+const plainValue = (v: unknown): string => (typeof v === "string" && !/\s/.test(v) ? words(v.replace(/\.(json|csv|xlsx|pdf|html?)$/, "")) : String(v));
+
 export { cleanQuestion };
 
 /** `2026-11-02` reads `2 November 2026`; anything else as it is. */
@@ -29,22 +32,29 @@ export const readsOf = (t: Pick<AgentTurn, "route" | "capability" | "result" | "
 /** One series of named values: what the bars and the two-column table draw. */
 export type Figure = { title: string; unit: string; columns: [string, string]; rows: { name: string; value: number }[] };
 
-/** At most 2 decimals, thousands separated. */
-export const figureNumber = (n: number): string => n.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
+/** Thousands separated; two decimals only where they say something, so not from a thousand up. */
+export const figureNumber = (n: number): string => {
+  const digits = Number.isInteger(n) || Math.abs(n) >= 1000 ? 0 : 2;
+  return n.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+};
 export const figureValue = (n: number, unit: string): string => (unit === "%" ? `${figureNumber(n)} %` : figureNumber(n));
 
 /** Bars compare lengths from zero, so a series with a negative value is shown as a table only. */
 export const hasChart = (f: Figure): boolean => f.rows.every((r) => r.value >= 0) && f.rows.some((r) => r.value > 0);
+
+/** `DAX (public ETF holdings, 2026-11-02)` reads `DAX`: the date stands in the steps and the sources. */
+const portfolioName = (name: string): string => name.replace(/\s*\([^)]*\)$/, "") || name;
 
 function holdingsFigure(found: Row): Figure | null {
   const groups = rowsOf(found.groups);
   if (groups.length < 2) return null;
   const rows = groups.flatMap((g) => (typeof g.value === "number" ? [{ name: text(g.label) ?? String(g.key), value: g.value }] : []));
   if (rows.length < 2) return null;
+  rows.sort((a, b) => b.value - a.value);
   const metric = text(found.metric_name) ?? sentence(words(String(found.metric_id ?? "value")));
   const unit = text(found.unit) ?? "";
   const portfolios = Array.isArray(found.portfolio_names) ? found.portfolio_names.map(String) : [];
-  return { title: [`${metric}${portfolios.length === 1 ? `, ${portfolios[0]}` : ""}`, unit].filter(Boolean).join(", "), unit,
+  return { title: [`${metric}${portfolios.length === 1 ? `, ${portfolioName(portfolios[0])}` : ""}`, unit].filter(Boolean).join(", "), unit,
     columns: ["Name", metric], rows };
 }
 
@@ -66,7 +76,7 @@ function factsFigure(found: Row): Figure | null {
   if (rows.size < 2) return null;
   const list = [...rows].map(([n, value]) => ({ name: n, value }));
   if (companies === 1) list.sort((a, b) => a.name.localeCompare(b.name));
-  const field = sentence(words(String(first.field_id)));
+  const field = text(first.field_name) ?? sentence(words(String(first.field_id)));
   return { title: [companies === 1 ? `${company(first)}: ${field}` : field, unit].filter(Boolean).join(", "), unit,
     columns: [companies === 1 ? "Year" : "Company", field], rows: list };
 }
@@ -94,8 +104,8 @@ export function figureOf(capability: string | null, result: unknown): Figure | n
 
 // ---- Sources
 
-/** One source of an answer: a cited page of a document (`page`, `quote`), or stored data (`rows`). */
-export type Source = { key: string; title: string; detail: string; quote?: string; page?: number; rawUrl?: string; rows?: Row[] };
+/** One source of an answer: a cited page of a document (`page`, `quote`), or stored data (`figure` when it is one series, `rows`). */
+export type Source = { key: string; title: string; detail: string; quote?: string; page?: number; rawUrl?: string; figure?: Figure; rows?: Row[] };
 
 const DATA_SOURCE: Record<string, string> = {
   query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",
@@ -110,25 +120,28 @@ const dataRows = (found: Row): Row[] => {
   return key ? plainRows(rowsOf(found[key])) : [];
 };
 
+/** ARP files every annual report under the SEC form's name. */
+const docType = (type: string): string => (/^(10-K|20-F|40-F)$/i.test(type) ? "Annual report" : sentence(words(type)));
+
 function citedPages(found: Row): Source[] {
   return rowsOf(found.rows).flatMap((r) => rowsOf(r.citations)).flatMap((c) => {
     if (typeof c.page !== "number") return [];
-    const title = text(c.title) ?? "Document";
+    const title = plainValue(text(c.title) ?? "Document");
     const quote = text(c.quote) ?? undefined;
     const citation = factCitation(c as unknown as Parameters<typeof factCitation>[0]);
-    return [{ key: `${String(c.doc_id)}:${c.page}`, title: `${title}, page ${c.page}`, detail: sentence(words(text(c.doc_type) ?? "document")), quote, page: c.page, rawUrl: citation?.url ?? undefined }];
+    return [{ key: `${String(c.doc_id)}:${c.page}`, title: `${title}, page ${c.page}`, detail: docType(text(c.doc_type) ?? "document"), quote, page: c.page, rawUrl: citation?.url ?? undefined }];
   });
 }
 
 function dataSource(read: EarlierRead): Source {
   const found = isRow(read.result) ? read.result : {};
   const provenance = isRow(found.provenance) ? found.provenance : {};
-  const portfolios = Array.isArray(found.portfolio_names) ? found.portfolio_names.map(String) : [];
+  const portfolios = Array.isArray(found.portfolio_names) ? found.portfolio_names.map((n) => portfolioName(String(n))) : [];
   const title = portfolios.length > 0 ? portfolios.join(", ") : dataSourceName(read.capability);
   const asOf = text(provenance.as_of);
   const rows = dataRows(found);
   const detail = [read.capability === "aggregate_holdings" ? "Holdings" : "Stored data", asOf ? `of ${longDate(asOf)}` : ""].filter(Boolean).join(" ");
-  return { key: `${read.capability}:${title}`, title, detail, rows };
+  return { key: `${read.capability}:${title}`, title, detail, rows, figure: figureOf(read.capability, read.result) ?? undefined };
 }
 
 /** The sources of an answer in the order it read them: the cited pages of a read, else the stored data it read. */
@@ -158,7 +171,7 @@ const stepText = (capability: string): string => STEP_TEXT[capability] ?? `Read 
 /** What a read covered, for the line under its step: the companies or portfolios it names, else its date. */
 function readDetail(result: unknown): string | undefined {
   const found = isRow(result) ? result : {};
-  const names = Array.isArray(found.portfolio_names) ? found.portfolio_names.map(String) : [...new Set(rowsOf(found.rows).flatMap((r) => text(r.company_name) ?? []))];
+  const names = Array.isArray(found.portfolio_names) ? found.portfolio_names.map((n) => portfolioName(String(n))) : [...new Set(rowsOf(found.rows).flatMap((r) => text(r.company_name) ?? []))];
   const asOf = text(isRow(found.provenance) ? found.provenance.as_of : null);
   const shown = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
   return [shown, asOf && longDate(asOf)].filter(Boolean).join(", ") || undefined;
@@ -204,14 +217,16 @@ const PLAN_STEP: Record<string, string> = {
 export const planStepText = (kind: string): string => PLAN_STEP[kind] ?? sentence(words(kind));
 
 const DETAIL_MAX = 200;
+/** Settings for the writer of the report, which say nothing about what the step does. */
+const WRITER_SETTINGS = new Set(["detail", "profile", "purpose"]);
 
 /** A step's settings as one line: its texts and lists of texts. Ids of earlier steps and nested settings say nothing to a reader. */
 export function planStepDetail(step: Pick<DryRunStep, "params">): string {
   const parts = Object.entries(step.params).flatMap(([k, v]) => {
-    if (/(^|_)(id|ids|ref|path)$/.test(k)) return [];
+    if (/(^|_)(id|ids|ref|path)$/.test(k) || WRITER_SETTINGS.has(k)) return [];
     const list = (Array.isArray(v) ? v : [v]).filter((x) => ["string", "number"].includes(typeof x) && x !== "");
-    return list.length > 0 ? [`${sentence(words(k))}: ${list.join(", ")}`] : [];
+    return list.length > 0 ? [`${sentence(words(k).replace(/^doc /, "document "))}: ${list.map(plainValue).join(", ")}`] : [];
   });
-  const line = parts.join(". ");
+  const line = parts.map((p) => p.replace(/\.$/, "")).join(". ");
   return line.length > DETAIL_MAX ? `${line.slice(0, DETAIL_MAX - 1).trimEnd()}…` : line;
 }

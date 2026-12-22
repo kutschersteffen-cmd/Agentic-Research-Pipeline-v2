@@ -42,7 +42,8 @@ export function plainRows(rows: Row[]): Row[] {
   if (rows.every((r) => "key" in r && "value" in r && "label" in r)) return rows.map((r) => ({ name: r.label ?? r.key, value: r.value }));
   const keys = Object.keys(rows[0]);
   if (!keys.some((k) => /name|title|label/.test(k))) return rows;
-  const ids = keys.filter((k) => rows.some((r) => typeof r[k] === "string") && rows.every((r) => r[k] == null || (typeof r[k] === "string" && UUID.test(r[k]))));
+  const named = (k: string) => k.endsWith("_id") && keys.includes(k.replace(/^stored_/, "").replace(/_id$/, "_name"));
+  const ids = keys.filter((k) => named(k) || rows.some((r) => typeof r[k] === "string") && rows.every((r) => r[k] == null || (typeof r[k] === "string" && UUID.test(r[k]))));
   return ids.length === 0 ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !ids.includes(k))));
 }
 

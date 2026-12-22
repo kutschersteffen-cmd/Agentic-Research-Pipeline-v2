@@ -1,6 +1,15 @@
 import { useId, useState, type ReactNode } from "react";
 import { figureValue, hasChart, type Figure } from "./answer";
 
+export function FigureTable({ figure: f }: { figure: Figure }) {
+  return (
+    <table className="ag-table">
+      <thead><tr>{f.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+      <tbody>{f.rows.map((r, i) => <tr key={i}><td>{r.name}</td><td className="ag-num">{figureValue(r.value, f.unit)}</td></tr>)}</tbody>
+    </table>
+  );
+}
+
 /** An answer's figure: bars by default, the same rows as a table one click away. Both have the same height, so switching moves nothing. */
 export function AnswerFigure({ figure: f, actions }: { figure: Figure; actions?: ReactNode }) {
   const chartable = hasChart(f);
@@ -21,10 +30,7 @@ export function AnswerFigure({ figure: f, actions }: { figure: Figure; actions?:
       </div>
       <div className="ag-fig-body" tabIndex={0} role="group" aria-labelledby={title}>
         {asTable ? (
-          <table>
-            <thead><tr>{f.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
-            <tbody>{f.rows.map((r, i) => <tr key={i}><td>{r.name}</td><td>{figureValue(r.value, f.unit)}</td></tr>)}</tbody>
-          </table>
+          <FigureTable figure={f} />
         ) : (
           <ul className="ag-bars">
             {f.rows.map((r, i) => (

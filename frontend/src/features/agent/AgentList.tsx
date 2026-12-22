@@ -67,7 +67,6 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
         {link("#/agent?mode=presentation", "Presentations", selected === null && page === "Present")}
         {link("#/agent?mode=rfp", "RFP answers", selected === null && page === "rfp")}
         {link("#/reports", "Standard reports", tab === "reports")}
-        {link("#/agent/refine", "Refine a document", selected?.kind === "refine" && selected.id === "")}
       </ul>
     </aside>
   );
