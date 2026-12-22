@@ -1032,6 +1032,7 @@ class VoteMeetingModel(Base):
     record_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # set by an analyst (shadow season, A6)
     cutoff_at: Mapped[datetime | None] = _ts()
     market_tz: Mapped[str | None] = _text()
+    country: Mapped[str | None] = _text()  # ISO code; ISS VDS files carry it (spec one-voting-store)
 
 
 class VoteItemModel(Base):

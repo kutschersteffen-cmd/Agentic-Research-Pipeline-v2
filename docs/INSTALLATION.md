@@ -304,6 +304,13 @@ arp db init-postgres                  # Alembic upgrade to head, then re-keys le
 arp db check-postgres                 # read-only; non-zero exit when not current
 ```
 
+ISS Vote Disclosure Service files (`meetings_<year>.json`, `ballots_<year>.jsonl`) load into the voting store
+(`vote_*`, source `vds`) with `python backend/scripts/ingest_vds.py --data-dir <dir> --customer-id <id>`
+(`--years` defaults to 2023 to 2026; the id can also come from `ARP_VDS_CUSTOMER_ID`). It is idempotent, never deletes a
+row, and prints per table how many rows it created, updated or left unchanged, plus `stale_items` (stored items the
+files no longer contain). It stops without storing anything when a meeting id is in the files of two years or a ballot
+line names a meeting no meetings file holds. Revision `0039_vote_meeting_country` adds `vote_meetings.country`.
+
 Re-run `arp db init-postgres` after every upgrade. It applies the pending Alembic
 revisions (the same as `arp db upgrade`) and links holdings, securities and
 published facts to companies registered since (idempotent), and stores the
