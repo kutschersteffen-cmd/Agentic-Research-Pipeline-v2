@@ -42509,6 +42509,17 @@
       ],
       "title": "Project"
      },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
      "year": {
       "anyOf": [
        {

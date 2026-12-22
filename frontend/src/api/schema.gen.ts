@@ -27012,6 +27012,8 @@ export interface components {
             fund?: string | null;
             /** Project */
             project?: string | null;
+            /** Sector */
+            sector?: string | null;
             /** Year */
             year?: number | null;
         };

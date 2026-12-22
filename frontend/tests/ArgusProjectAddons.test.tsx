@@ -192,6 +192,20 @@ describe("results and start", () => {
     expect(window.location.hash).toBe("#/argus/projects/esg/results");
   });
 
+  it("a link to a removed add-on drops its sector too, so the main schema is not asked for a sector it does not have", async () => {
+    const w = world({ sectors: [{ id: "cement", name: "Cement" }] });
+    mount(w, "results", "?addon=gone&sector=cement");
+    await screen.findByRole("region", { name: "Results" });
+    expect(w.calls.filter((c) => c.path === "/api/argus/projects/esg/results").map((c) => c.search)).toEqual([""]);
+  });
+
+  it("Export report carries the chosen add-on and sector", async () => {
+    const w = world({ project: project({ addons: [addon("a1", "Sector KPIs")] }), sectors: [{ id: "cement", name: "Cement" }] });
+    mount(w, "results", "?addon=a1&sector=cement");
+    const link = await screen.findByRole("link", { name: "Export report" });
+    expect(link.getAttribute("href")).toBe("#/reports?report=project-results&project=esg&addon=a1&sector=cement");
+  });
+
   it("without sector fields there is no Sector select", async () => {
     mount(world(), "results");
     await screen.findByRole("region", { name: "Results" });

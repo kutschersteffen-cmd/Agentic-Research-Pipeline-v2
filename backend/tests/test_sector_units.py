@@ -145,3 +145,11 @@ def test_ac25_the_existing_presets_keep_their_content(preset_id):
         for f in fields
     }
     assert hashlib.sha256(json.dumps(per_field, sort_keys=True).encode()).hexdigest()[:16] == _HASHES[preset_id]
+
+
+@pytest.mark.parametrize("value, src, dst, want", [
+    (300, "gCO2/kWh", "tCO2e/MWh", 0.3), (95, "gCO2/km", "tCO2e/km", 0.000095), (5000, "litres", "m3", 5), (3, "hectares", "m2", 30000),
+])
+def test_unit_spellings_of_the_sector_reports(value, src, dst, want):
+    got = convert(value, src, dst)
+    assert got.value == pytest.approx(want) and got.reason is None

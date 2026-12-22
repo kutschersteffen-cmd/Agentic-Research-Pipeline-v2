@@ -43,11 +43,11 @@ def release_schema(schema_id: str, version: int, released_by: str | None = None)
     return SchemaRegistry(get_settings().postgres_dsn).release(schema_id, version, released_by=released_by)
 
 
-def project_results(project_id: str, run_store, flows, addon_id: str | None = None) -> tuple[str, ProjectResults]:
+def project_results(project_id: str, run_store, flows, addon_id: str | None = None, sector: str | None = None) -> tuple[str, ProjectResults]:
     """The project's name and the results table it shows (the main schema, or the add-on's). `ProjectError` (404) for an
     unknown project or add-on."""
     project = _get_project(project_id)
-    return project.name, _project_results(project, run_store, flows, addon_id)
+    return project.name, _project_results(project, run_store, flows, addon_id, sector)
 
 
 __all__ = [

@@ -1,0 +1,252 @@
+"""Revenue by segment and critical activity (spec sector-schemas, slice 3): the list rows of `sch_segment_revenue`.
+
+Amounts come from the XBRL store when the latest financial year's segments add up to the group's revenue (`tagged`, no model
+call); otherwise one model call reads the segment note. NACE shares and critical activities always come from one second call
+that sees the segment names and the report's passages. Built like `plan_extraction.py`, whose row builder it uses."""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from arp.config import Settings
+from arp.core.nace import nace_known, normalise_nace
+from arp.extraction.extractor_agent import PeriodValue, format_evidence
+from arp.extraction.plan_extraction import Cited, _row, plan_evidence
+from arp.normalise.value import typed_value
+from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.schemas.common import Citation, CompanyRef, DocType, DocumentChunk, ProvenanceInfo, SourceDocument
+from arp.schemas.datapoints import ExtractedField, FieldDefinition
+from arp.schemas.segment_fields import ACT_HIGH, ACT_LOW, ACTIVITIES, EXTERNAL, GROUP, INTERNAL, NACE_SHARE, OTHER
+from arp.storage.xbrl_store import XbrlStore
+
+REPORTS = (DocType.ANNUAL_REPORT, DocType.ANNUAL_REPORT_10K)
+Activity = Literal[ACTIVITIES]  # type: ignore[valid-type]
+
+
+class SegmentLine(BaseModel):
+    name: Cited
+    external: Cited
+    internal: Cited | None = None
+
+
+class AmountsDraft(BaseModel):
+    segments: list[SegmentLine] = Field(default_factory=list)
+    other: Cited | None = None
+    group: Cited | None = None
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+class ShareDraft(BaseModel):
+    segment: str
+    nace: str
+    share_pct: float
+    estimated: bool = False  # true when the report does not split the segment and this is the model's estimate
+    quote: str = ""
+    page: int | None = None
+
+
+class ActivityDraft(BaseModel):
+    activity: Activity
+    low: Cited | None = None  # an amount, or
+    high: Cited | None = None
+    share_low_pct: Cited | None = None  # a share of group revenue
+    share_high_pct: Cited | None = None
+
+
+class ClassifyDraft(BaseModel):
+    shares: list[ShareDraft] = Field(default_factory=list)
+    activities: list[ActivityDraft] = Field(default_factory=list)
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+_AMOUNTS = """\
+You read the segment note of a company's annual report and list its reportable segments with their revenue.
+Rules:
+- One entry per reportable segment, in the order the note states them. name: the segment name exactly as printed.
+- external: the segment's revenue with third parties; internal: its revenue with other segments, if the note states it.
+- other: the consolidation, elimination and 'other' amount that links the segments to group revenue, with its sign.
+- group: the group's revenue. For every value give the number as printed, its unit (the ISO currency code and the scale
+  word, e.g. "EUR million"; never convert), the page and a `quote` that is an EXACT, VERBATIM substring of the evidence.
+- Leave a value out when the report does not state it. NEVER estimate, infer or compute a value."""
+
+_CLASSIFY = f"""\
+You classify a company's segments by industry and find the revenue of critical activities.
+Rules:
+- shares: for each segment, the NACE Rev. 2 classes (four digits with a dot, e.g. 35.11) its external revenue falls into,
+  with each class's share of the segment's revenue in percent; the shares of one segment add up to 100. When the report
+  states the split, give a verbatim `quote`; when it does not, give your best estimate and set estimated true.
+- activities: only an activity the report states an amount or a share of group revenue for, from: {", ".join(ACTIVITIES)}.
+  Give an amount as `low` (and `high` for a range), or a share of group revenue as `share_low_pct` (and `share_high_pct`),
+  each with its verbatim `quote`. One stated figure goes in both the low and the high field.
+- Never estimate an activity."""
+
+
+def segment_basis(name: str) -> str:
+    """`segment:<name>`: `/`, `:` and `|` in the name become a space (they separate parts of an item key)."""
+    return "segment:" + " ".join(re.sub(r"[/:|]", " ", name).split())
+
+
+@dataclass
+class Tagged:
+    period_end: str
+    unit: str | None
+    segments: list[tuple[str, float]]
+    reconciling: float
+    accession: str | None
+    cik: str
+
+
+def tagged_segments(company: CompanyRef, store: XbrlStore) -> Tagged | None:
+    """The newest financial year of the company's XBRL segment rows whose segments add up to the group's revenue."""
+    keys = store.ciks()
+    cik = company.cik.zfill(10) if company.cik and company.cik.zfill(10) in keys else None
+    cik = cik or next((k for k in keys if company.company_id in store.company_ids(k)), None)
+    if cik is None:
+        return None
+    rows = [r for r in store.read_segments(cik) if r.metric == "revenue" and r.axis_kind == "segment" and r.level is None and r.sum_matches_total]
+    if not rows:
+        return None
+    year = max(r.fiscal_year for r in rows)
+    latest = [r for r in rows if r.fiscal_year == year]
+    return Tagged(latest[0].period_end, latest[0].unit, [(r.segment, r.value) for r in latest], latest[0].reconciling or 0.0,
+                  latest[0].accession, cik)
+
+
+def _tagged_row(field: FieldDefinition, value: float, tagged: Tagged, label: str, basis: str, provenance: ProvenanceInfo,
+                qualifiers: list[str]) -> ExtractedField:
+    tv = typed_value(field, PeriodValue(value=value, unit_text=tagged.unit), fiscal_year_end=None)
+    cite = Citation(doc_id=f"xbrl:{tagged.cik}:{tagged.accession or 'segments'}", doc_type=DocType.OTHER,
+                    quote=f"{label}: {value:g} {tagged.unit or ''}".strip(), location="XBRL segment information", grounded=True)
+    return ExtractedField(
+        field_id=field.field_id, field_name=field.name, value=tv.value, citations=[cite], confidence=1.0, extractor_confidence=1.0,
+        grounded=True, verifier_notes=" ".join(tv.notes) or None, review_reasons=tv.reasons, value_state=tv.value_state,
+        unit=tv.unit, canonical_value=tv.canonical_value, canonical_unit=tv.canonical_unit, scale_applied=tv.scale_applied,
+        period_end=tagged.period_end, basis=basis, qualifiers=qualifiers, provenance=provenance, method="tagged")
+
+
+def tagged_rows(defs: dict[str, FieldDefinition], tagged: Tagged, schema_version: str) -> list[ExtractedField]:
+    def prov(field_id: str) -> ProvenanceInfo:
+        return ProvenanceInfo(schema_version=schema_version, field_version=defs[field_id].version)
+
+    qualifiers = ["may_include_internal"] if tagged.reconciling else []
+    out = [_tagged_row(defs[EXTERNAL], v, tagged, name, segment_basis(name), prov(EXTERNAL), qualifiers) for name, v in tagged.segments]
+    if tagged.reconciling:
+        out.append(_tagged_row(defs[OTHER], tagged.reconciling, tagged, "Consolidation and other", "", prov(OTHER), []))
+    group = sum(v for _, v in tagged.segments) + tagged.reconciling
+    return [*out, _tagged_row(defs[GROUP], group, tagged, "Group revenue", "", prov(GROUP), [])]
+
+
+def report_of(kept: list[SourceDocument]) -> SourceDocument | None:
+    """The newest annual report among the documents."""
+    reports = [d for d in kept if d.doc_type in REPORTS]
+    return max(reports, key=lambda d: (d.published_at or "", d.fetched_at), default=None)
+
+
+async def read_amounts(
+    company: CompanyRef, document: SourceDocument, chunks: list[DocumentChunk], llm: LLMClient,
+) -> tuple[AmountsDraft, LLMUsage]:
+    prompt = f"Company: {company.name}\n\nEvidence:\n{format_evidence(chunks)}"
+    return await llm.complete_structured(system=_AMOUNTS, prompt=prompt, output_model=AmountsDraft)
+
+
+async def classify(
+    company: CompanyRef, segments: list[str], chunks: list[DocumentChunk], llm: LLMClient,
+) -> tuple[ClassifyDraft, LLMUsage]:
+    prompt = (f"Company: {company.name}\nSegments: {'; '.join(segments) or 'none stated'}\n\nEvidence:\n{format_evidence(chunks)}")
+    return await llm.complete_structured(system=_CLASSIFY, prompt=prompt, output_model=ClassifyDraft)
+
+
+def amount_rows(
+    draft: AmountsDraft, defs: dict[str, FieldDefinition], document: SourceDocument, passages: dict, fuzzy: float,
+    period_end: str | None, provenance: dict[str, ProvenanceInfo],
+) -> list[ExtractedField]:
+    def row(field_id: str, c: Cited, basis: str) -> ExtractedField:
+        return _row(defs[field_id], c, document, passages, fuzzy, draft.confidence, basis=basis, period_end=period_end,
+                    provenance=provenance[field_id])
+
+    out: list[ExtractedField] = []
+    for s in draft.segments:
+        if s.name.value is None or s.external.value is None:
+            continue
+        basis = segment_basis(str(s.name.value))
+        out.append(row(EXTERNAL, s.external, basis))
+        if s.internal is not None and s.internal.value is not None:
+            out.append(row(INTERNAL, s.internal, basis))
+    if draft.other is not None and draft.other.value is not None:
+        out.append(row(OTHER, draft.other, ""))
+    if draft.group is not None and draft.group.value is not None:
+        out.append(row(GROUP, draft.group, ""))
+    return out
+
+
+def classification_rows(
+    draft: ClassifyDraft, defs: dict[str, FieldDefinition], document: SourceDocument, passages: dict, fuzzy: float,
+    period_end: str | None, provenance: dict[str, ProvenanceInfo], group: ExtractedField | None,
+) -> list[ExtractedField]:
+    def row(field_id: str, c: Cited, basis: str) -> ExtractedField:
+        return _row(defs[field_id], c, document, passages, fuzzy, draft.confidence, basis=basis, period_end=period_end,
+                    provenance=provenance[field_id])
+
+    out: list[ExtractedField] = []
+    for s in draft.shares:
+        nace = normalise_nace(s.nace)
+        if not nace_known(nace, "2"):  # a class Rev. 2 does not know is dropped
+            continue
+        r = row(NACE_SHARE, Cited(value=s.share_pct, unit="%", quote=s.quote, page=s.page), f"{segment_basis(s.segment)} nace:{nace}")
+        out.append(r.model_copy(update={"qualifiers": ["estimated"]}) if s.estimated else r)
+    for a in draft.activities:
+        low, high = _activity_amounts(a, group)
+        if low is None or high is None:
+            continue
+        out += [row(ACT_LOW, low, f"activity:{a.activity}"), row(ACT_HIGH, high, f"activity:{a.activity}")]
+    return out
+
+
+def _activity_amounts(a: ActivityDraft, group: ExtractedField | None) -> tuple[Cited | None, Cited | None]:
+    """A stated amount as it is; a stated share multiplied by group revenue (in the group row's unit)."""
+    low, high = a.low or a.high, a.high or a.low
+    if low is not None and low.value is not None:
+        return low, high
+    low_s, high_s = a.share_low_pct or a.share_high_pct, a.share_high_pct or a.share_low_pct
+    if low_s is None or low_s.value is None or high_s is None or high_s.value is None or group is None or not isinstance(group.value, int | float):
+        return None, None
+    return tuple(Cited(value=round(group.value * float(s.value) / 100, 6), unit=group.unit, quote=s.quote, page=s.page)  # type: ignore[return-value]
+                 for s in (low_s, high_s))
+
+
+
+async def extract_segments(
+    company: CompanyRef, defs: dict[str, FieldDefinition], kept: list[SourceDocument], llm: LLMClient, settings: Settings,
+    *, schema_version: str, store: XbrlStore | None,
+) -> tuple[list[ExtractedField], list[LLMUsage]]:
+    """All rows of the schema's fields for one company (`defs`: schema field id -> its definition here) and the model calls made.
+    No annual report: no amounts from a note and no classification, as the model would see no segment description."""
+    usages: list[LLMUsage] = []
+    tagged = await asyncio.to_thread(tagged_segments, company, store) if store is not None else None
+    document = report_of(kept)
+    chunks = await asyncio.to_thread(plan_evidence, list(defs.values()), document, settings) if document else []
+    passages = {c.chunk_id: c for c in chunks}
+    fuzzy = settings.grounding_fuzzy_threshold
+    period_end = tagged.period_end if tagged else (document.period_plan.current if document and document.period_plan else None)
+
+    def provenance(usage: LLMUsage) -> dict[str, ProvenanceInfo]:
+        return {fid: ProvenanceInfo(provider=usage.provider, extractor_model=usage.model, extractor_prompt_version=usage.prompt_version,
+                                    schema_version=schema_version, field_version=f.version) for fid, f in defs.items()}
+
+    rows: list[ExtractedField] = tagged_rows(defs, tagged, schema_version) if tagged else []
+    if tagged is None and document and chunks:
+        draft, usage = await read_amounts(company, document, chunks, llm)
+        usages.append(usage)
+        rows = amount_rows(draft, defs, document, passages, fuzzy, period_end, provenance(usage))
+    if document and chunks:
+        names = list(dict.fromkeys(r.basis.removeprefix("segment:") for r in rows if r.field_id == defs[EXTERNAL].field_id and r.basis))
+        classes, usage = await classify(company, names, chunks, llm)
+        usages.append(usage)
+        group = next((r for r in rows if r.field_id == defs[GROUP].field_id), None)
+        rows += classification_rows(classes, defs, document, passages, fuzzy, period_end, provenance(usage), group)
+    return rows, usages
