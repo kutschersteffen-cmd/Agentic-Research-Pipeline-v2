@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { parseList } from "../../../lib/draftInput";
 
-/** A list of words as tags: each can be removed, `+ Add` opens an input that takes one word (Enter) or a comma-separated list. */
-export function KeywordInput({ label, words, onChange }: { label: string; words: string[]; onChange: (words: string[]) => void }) {
+/** A list of words as tags: each can be removed, `+ Add` opens an input that takes one word (Enter) or a
+ * comma-separated list; with `whole` a comma belongs to the entry. */
+export function KeywordInput({ label, words, whole, onChange }: { label: string; words: string[]; whole?: boolean; onChange: (words: string[]) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
   const add = (then: string | null) => {
-    const added = parseList(typed ?? "");
+    const text = typed ?? "";
+    const added = whole ? [text.trim()].filter(Boolean) : parseList(text);
     if (added.length) onChange([...new Set([...words, ...added])]);
     setTyped(then);
   };

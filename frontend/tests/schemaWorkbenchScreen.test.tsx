@@ -1,6 +1,6 @@
 // The Schema Workbench screen (spec schema-workbench-a, slice 1): read, search, edit a draft, a next version, versions, roles.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
@@ -69,8 +69,10 @@ function At() {
   return <><output data-testid="path">{path}</output><WorkbenchScreen params={path.split("/").slice(3).map(decodeURIComponent)} /></>;
 }
 const open = async (path = "/sch_s") => {
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[`/transition/workbench${path}`]}><At /></MemoryRouter></QueryClientProvider>);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/transition/workbench${path}`]}><At /></MemoryRouter></QueryClientProvider>);
   await screen.findByRole("region", { name: "Schemas" });
+  return client;
 };
 const click = (name: string | RegExp, at = 0) => fireEvent.click(screen.getAllByRole("button", { name })[at]);
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -168,6 +170,55 @@ describe("Schema Workbench: edit a draft", () => {
     expect(screen.getByRole("alert").textContent).toBe("A schema needs at least one field.");
   });
 
+  it("keeps what was typed when the field is not deleted after all", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    click("Edit field");
+    type("Extraction instructions", "Mine");
+    click("Delete field");
+    pick("Green capex");
+    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    click("Keep editing");
+    click("Keep it");
+    expect((screen.getByLabelText("Extraction instructions") as HTMLTextAreaElement).value).toBe("Mine");
+  });
+
+  it("takes no input while it saves, then puts the focus on the field", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    click("Edit field");
+    type("Extraction instructions", "Mine");
+    click("Save");
+    expect(screen.getByLabelText("Extraction instructions").matches(":disabled")).toBe(true);
+    await screen.findByText("Saved.");
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Field" }));
+  });
+
+  it("clears the message about an empty input when it is filled, and keeps a comma in a choice", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    click("Add field");
+    type("Type", "enum");
+    click("Add field", 1);
+    type("Field name", "Plan");
+    expect(screen.queryByText("Fill in Field name.")).toBeNull();
+    click("Add to Choices");
+    type("New entry in Choices", "Yes, partly");
+    fireEvent.keyDown(screen.getByLabelText("New entry in Choices"), { key: "Enter" });
+    expect(screen.getByRole("button", { name: "Remove Yes, partly" })).toBeTruthy();
+  });
+
+  it("shows the chosen field where it stands below the list", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    expect(scrolled).not.toHaveBeenCalled();
+    pick("Total capex");
+    expect(scrolled).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the input when somebody else saved first", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
@@ -198,6 +249,17 @@ describe("Schema Workbench: the next version of a released schema", () => {
     expect(await screen.findByText("Saved. Changed fields are marked.")).toBeTruthy();
     expect(screen.getByText("v2 · draft · 2 fields")).toBeTruthy();
     expect(await screen.findByText("changed")).toBeTruthy();
+  });
+
+  it("saves against the version the work started from, also when a newer one arrives meanwhile", async () => {
+    const client = await open();
+    await screen.findByText(/^v1 · released/);
+    click("Edit");
+    type("Unit", "USD");
+    act(() => client.setQueryData(["schema", "sch_s", "latest"], schema(2, { release_flag: true, fields: [{ ...A, name: "Renamed" }, B] })));
+    expect(screen.queryByText("Renamed")).toBeNull();
+    click("Save draft");
+    await waitFor(() => expect(puts[0]?.base).toEqual(schema(1, { release_flag: true })));
   });
 
   it("Save draft takes the open form with it", async () => {
