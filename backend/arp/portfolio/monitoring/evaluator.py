@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from collections import defaultdict
+
 from arp.portfolio import aggregation, datapoint_mapping
+from arp.portfolio.climate.factors import financed_per_eur_m
+from arp.portfolio.climate.schemas import FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import AggregationResult, Holding, SecurityRef
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory, AlertRule, AlertStatus, AlertTransition, BreachType
@@ -12,6 +16,9 @@ _COMPARATORS = {
     "lt": lambda value, limit: value < limit,
     "lte": lambda value, limit: value <= limit,
 }
+
+FINANCED_EMISSIONS = "financed_emissions_tco2e"  # rule field computed per portfolio, not an observed field of a company
+_FINANCED_FIELDS = (FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2)
 
 _OPEN_STATUSES = (AlertStatus.OPEN, AlertStatus.ACKNOWLEDGED, AlertStatus.ESCALATED)
 """RESOLVED and FALSE_POSITIVE are the only two states a breach that's
@@ -222,6 +229,23 @@ def _evaluate_concentration_threshold(
     return raised
 
 
+def _financed_emissions(
+    store: PostgresPortfolioStore, holdings: list[Holding], securities: dict[str, SecurityRef], company_ids: list[str], as_of: str
+) -> tuple[dict[str, float], dict[str, float]]:
+    """PCAF, Scope 1 + 2: the tCO2e per portfolio, and the tCO2e per EUR m of each company behind it. A portfolio
+    without any covered company is absent."""
+    evic, scope1, scope2 = (
+        datapoint_mapping.resolve_field_values_for_universe(store, company_ids, field_id, as_of) for field_id in _FINANCED_FIELDS)
+    factors = {c: factor for c in company_ids
+               if (factor := financed_per_eur_m(evic.get(c), scope1.get(c), scope2.get(c))) is not None}
+    tonnes: dict[str, float] = defaultdict(float)
+    for h in holdings:
+        security = securities.get(h.security_id)
+        if security and security.company_id in factors:
+            tonnes[h.portfolio_id] += h.market_value_eur / 1_000_000 * factors[security.company_id]
+    return {portfolio_id: round(value, 1) for portfolio_id, value in tonnes.items()}, factors
+
+
 def _evaluate_portfolio_aggregate_threshold(
     store: PostgresPortfolioStore,
     rule: AlertRule,
@@ -233,18 +257,21 @@ def _evaluate_portfolio_aggregate_threshold(
     if not holdings:
         return []
     company_ids = sorted({s.company_id for s in securities.values() if s.company_id})
-    values = datapoint_mapping.resolve_field_values_for_universe(store, company_ids, rule.field_id, as_of)
-    result = aggregation.aggregate(
-        holdings, securities, companies, group_by="portfolio_id", metric="weighted_avg_datapoint",
-        as_of=as_of, portfolio_filter=rule.portfolio_ids, data_point_values=values, spec_name=rule.name,
-    )
+    if rule.field_id == FINANCED_EMISSIONS:
+        observed, values = _financed_emissions(store, holdings, securities, company_ids, as_of)
+        fields = _FINANCED_FIELDS
+    else:
+        values = datapoint_mapping.resolve_field_values_for_universe(store, company_ids, rule.field_id, as_of)
+        result = aggregation.aggregate(
+            holdings, securities, companies, group_by="portfolio_id", metric="weighted_avg_datapoint",
+            as_of=as_of, portfolio_filter=rule.portfolio_ids, data_point_values=values, spec_name=rule.name,
+        )
+        observed = {row.group_value: row.weighted_avg_value for row in result.rows if row.weighted_avg_value is not None}
+        fields = (rule.field_id,)
     raised: list[Alert] = []
-    for row in result.rows:
-        if row.weighted_avg_value is None:
+    for portfolio_id, value in observed.items():
+        if not _breaches(value, rule):
             continue
-        if not _breaches(row.weighted_avg_value, rule):
-            continue
-        portfolio_id = row.group_value
         scope_id = f"portfolio__{portfolio_id}"
         if _has_open_alert(store, scope_id, rule.rule_id):
             continue
@@ -252,7 +279,8 @@ def _evaluate_portfolio_aggregate_threshold(
         breach_type = _classify_aggregate_drift(prior, as_of, values)
         held = sorted({securities[h.security_id].company_id for h in holdings
                        if h.portfolio_id == portfolio_id and h.security_id in securities and securities[h.security_id].company_id})
-        note = datapoint_mapping.simulated_note(store, held, rule.field_id, as_of)
+        notes = (datapoint_mapping.simulated_note(store, held, field_id, as_of) for field_id in fields)
+        note = next(filter(None, notes), "")
         raised.append(
             _raise_alert(
                 store,
@@ -261,12 +289,12 @@ def _evaluate_portfolio_aggregate_threshold(
                     category=AlertCategory.THRESHOLD_BREACH,
                     scope_id=scope_id,
                     portfolio_id=portfolio_id,
-                    observed_value=row.weighted_avg_value,
+                    observed_value=value,
                     threshold_value=rule.threshold_value,
                     breach_type=breach_type,
                     snapshot_date=as_of,
                     data_point_values=values,
-                    rationale=f"{rule.name}: {portfolio_id} = {row.weighted_avg_value} {rule.comparator} {rule.threshold_value}"
+                    rationale=f"{rule.name}: {portfolio_id} = {value} {rule.comparator} {rule.threshold_value}"
                     + (f" {note}" if note else ""),
                 ),
             )

@@ -1969,7 +1969,7 @@
     "type": "string"
    },
    "AlertRule": {
-    "description": "A configurable limit the monitoring evaluator checks on every pass.\n`field_id` is required for field_threshold/portfolio_aggregate_threshold\n(a climate field_id, e.g. climate_carbon_intensity) and ignored for\nconcentration_threshold. `company_ids`/`portfolio_ids` scope which\ncompanies/portfolios the rule applies to; empty means \"every company\nwith holdings\" / \"every portfolio\" respectively.",
+    "description": "A configurable limit the monitoring evaluator checks on every pass.\n`field_id` is required for field_threshold/portfolio_aggregate_threshold\n(a climate field_id, e.g. climate_carbon_intensity) and ignored for\nconcentration_threshold. A portfolio_aggregate_threshold also takes\nfinanced_emissions_tco2e, the portfolio's Scope 1 + 2 financed emissions. `company_ids`/`portfolio_ids` scope which\ncompanies/portfolios the rule applies to; empty means \"every company\nwith holdings\" / \"every portfolio\" respectively.",
     "properties": {
      "company_ids": {
       "items": {

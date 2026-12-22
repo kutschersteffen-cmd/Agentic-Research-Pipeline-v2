@@ -294,3 +294,12 @@ def test_cash_with_only_a_universe_company_is_cash_and_the_sector_unknown_is_unc
     cash = p2["Cash, funds and derivatives"]
     assert (cash["market_value_eur"], cash["region"], cash["esg"]) == (3_000_000, "Not linked", None)
     assert (p2["Epsilon"]["market_value_eur"], p2["Epsilon"]["sector"], p2["Epsilon"]["region"]) == (4_000_000, "Unclassified", "Asia-Pacific dev.")
+
+
+def test_a_rule_on_financed_emissions_alerts_with_the_figure_of_the_summary(client):  # the backend of AC-66
+    rule = {"name": "Emissions", "rule_type": "portfolio_aggregate_threshold", "field_id": "financed_emissions_tco2e",
+            "comparator": "gt", "threshold_value": 10_000}  # fmt: skip
+    assert call(client, "POST", "/monitoring/rules", json=rule).status_code == 200
+    assert call(client, "POST", "/monitoring/evaluate-now").status_code == 200
+    alerts = call(client, "GET", "/monitoring/alerts").json()
+    assert [(a["portfolio_id"], a["observed_value"], a["status"]) for a in alerts] == [("P1", 12_500.0, "open")]

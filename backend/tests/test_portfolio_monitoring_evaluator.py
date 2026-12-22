@@ -206,6 +206,56 @@ def test_waci_breach_classified_mixed_when_both_change(tmp_path, pg):
     assert second[0].breach_type == BreachType.MIXED
 
 
+# --- financed emissions ---
+
+
+def _seed_financed_emissions(store: PostgresPortfolioStore, *, market_value: float, scope2_source: str = "internal_api") -> None:
+    """c1: (900,000 + 100,000) t over an EVIC of EUR 10,000 m, so 100 t per EUR m held."""
+    from arp.schemas.portfolio import DataPointObservation
+
+    _seed_single_holding(store, market_value=market_value)
+    for field_id, value, source in (("climate_evic_eur_m", 10_000.0, "internal_api"), ("climate_scope1_tco2e", 900_000.0, "internal_api"),
+                                    ("climate_scope2_tco2e", 100_000.0, scope2_source)):
+        store.append_observation(DataPointObservation(
+            company_id="c1", field_id=field_id, field_name=field_id, value=value, source=source, observed_at="2025-06-01T00:00:00+00:00"))
+
+
+def _emissions_rule(**overrides) -> AlertRule:
+    return AlertRule(**{"name": "Emissions limit", "rule_type": "portfolio_aggregate_threshold", "field_id": "financed_emissions_tco2e",
+                        "comparator": "gt", "threshold_value": 10_000.0, **overrides})
+
+
+def test_financed_emissions_above_the_limit_open_one_alert_for_the_portfolio(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
+    _seed_financed_emissions(store, market_value=125_000_000)
+    store.save_portfolio(Portfolio(portfolio_id="p2", name="Uncovered"))
+    store.save_security(SecurityRef(security_id="s2", name="No data", asset_class="equity", currency="EUR"))
+    store.save_snapshot("p2", "2026-01-01", [Holding(portfolio_id="p2", security_id="s2", as_of_date="2026-01-01", quantity=1, price=1,
+                                                     market_value=9e9, market_value_eur=9e9)])
+    store.save_rule(_emissions_rule())
+
+    alerts = evaluate_threshold_rules(store)
+
+    assert [(a.portfolio_id, a.observed_value, a.data_point_values) for a in alerts] == [("p1", 12_500.0, {"c1": 100.0})]
+    assert "Simulated" not in alerts[0].rationale
+    assert evaluate_threshold_rules(store) == []
+
+
+def test_financed_emissions_at_the_limit_or_out_of_scope_open_no_alert(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
+    _seed_financed_emissions(store, market_value=100_000_000)
+    store.save_rule(_emissions_rule())
+    store.save_rule(_emissions_rule(threshold_value=1.0, portfolio_ids=["other"]))
+    assert evaluate_threshold_rules(store) == []
+
+
+def test_financed_emissions_alert_says_when_a_value_is_simulated(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
+    _seed_financed_emissions(store, market_value=125_000_000, scope2_source="simulated")
+    store.save_rule(_emissions_rule())
+    assert "Simulated: 1 of the 1 company values" in evaluate_threshold_rules(store)[0].rationale
+
+
 # --- news triggers ---
 
 
