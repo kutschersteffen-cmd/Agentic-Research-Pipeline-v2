@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_llm_client, get_registry, get_run_store, get_taxonomy_store, settings_dep
+from arp.api.deps import Limit, Offset, get_llm_client, get_registry, get_run_store, get_taxonomy_store, settings_dep
 from arp.api.review_endpoints import ReviewDecisionRequest, get_review_queue, submit_review
 from arp.api.run_scheduling import schedule_job
 from arp.api.saved_universe import CATALOGUE_NOT_UPLOADED, load_saved_universe, saved_universe_file
@@ -264,7 +264,7 @@ class ThemeResults(BaseModel):
 
 @router.get("/runs/{run_id}/results", responses={200: {"model": ThemeResults}})  # documented, not validated: stored rows may be older
 def get_theme_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
+    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(get_run_store)
 ) -> dict:
     rows = run_store.read_results(run_id)
     matches = [m for row in rows for m in row.get("company_matches", [])]

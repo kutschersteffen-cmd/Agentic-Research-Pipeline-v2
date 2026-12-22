@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import (
+    Limit,
+    Offset,
     get_document_content_store,
     get_llm_client,
     get_run_store,
@@ -500,7 +502,7 @@ def _slim(row: dict) -> dict:
 
 @router.get("/runs/{run_id}/results")
 def get_extraction_results(
-    run_id: str, offset: int = 0, limit: int = 200, slim: bool = False, needs_review: bool = False, missing: bool = False,
+    run_id: str, offset: Offset = 0, limit: Limit = 200, slim: bool = False, needs_review: bool = False, missing: bool = False,
     company_id: Annotated[list[str] | None, Query()] = None, run_store: RunStore = Depends(get_run_store),
 ) -> dict:
     """One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation

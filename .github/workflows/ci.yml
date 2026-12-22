@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]  # keep in step with BACKEND_SHARDS in the job below
+        part: ["1/3", "2/3", "3/3"]  # keep in step with BACKEND_SHARDS in the job below
     defaults:
       run:
         working-directory: backend
@@ -118,19 +118,20 @@ jobs:
 
       # Checks that do not depend on the part run once, in part 1.
       - name: Ruff lint
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/3'
         run: ruff check .
 
       - name: Dead code check (vulture)
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/3'
         run: vulture
 
       - name: API contract snapshot up to date
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/3'
         run: python scripts/export_openapi.py --check
 
       # tests/conftest.py runs part K of the collected node ids (whole modules, balanced by tests/shard_weights.json)
-      # and writes part.txt, collected.txt, ran.txt and seconds.txt here.
+      # and writes part.txt, collected.txt, ran.txt and seconds.txt here. Four xdist workers per part, each on its own
+      # database (arp_test_gw0..3); `loadfile` keeps a module's tests in one worker, in file order.
       - name: Pytest (part ${{ matrix.part }})
         env:
           ARP_TEST_SHARD: ${{ matrix.part }}
@@ -138,7 +139,7 @@ jobs:
           COVERAGE_FILE: ${{ runner.temp }}/shard/coverage.db
         run: |
           mkdir -p "$ARP_TEST_IDS_DIR"
-          pytest -q --cov=arp --cov-report=
+          pytest -q -n 4 --dist loadfile --cov=arp --cov-report=
 
       - name: Hand the part to the aggregate job
         if: ${{ !cancelled() }}
@@ -155,7 +156,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      BACKEND_SHARDS: 6
+      BACKEND_SHARDS: 3
     defaults:
       run:
         working-directory: backend
@@ -270,7 +271,7 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: Pytest
-        run: pytest -q
+        run: pytest -q -n 4 --dist loadfile
 
   frontend:
     name: Frontend (build + lint)

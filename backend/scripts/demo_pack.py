@@ -35,7 +35,7 @@ from arp.config import Settings, get_settings
 FOLDERS = (
     "runs_dir", "documents_dir", "xbrl_dir", "publish_state_dir", "blob_store_dir", "review_quality_dir",
     "review_analytics_dir", "value_chain_recipes_dir", "reports_dir", "report_images_dir", "report_templates_dir",
-    "stewardship_streams_dir", "document_store_dir", "taxonomies_dir", "scorecards_dir", "schema_registry_dir",
+    "stewardship_streams_dir", "document_store_dir", "taxonomies_dir", "scorecards_dir",
     "portfolios_dir",
 )
 TEXT_SUFFIXES = {".json", ".jsonl", ".csv", ".md", ".txt", ".yaml", ".yml"}

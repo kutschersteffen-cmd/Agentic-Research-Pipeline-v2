@@ -375,7 +375,7 @@ Notably **no charting library, no CSS framework, no state-management library, no
 data/documents/<company_id>/<doc_type>/*     manual uploads + discovery-crawler downloads
 data/documents/_captures.jsonl, _intake.jsonl  download log; files intake did not accept
 data/blobs/<key[:2]>/<key>                   verified original bytes (blob_store_dir)
-schemas/                                     versioned data-point schemas (schema_registry_dir)
+schemas/                                     data-point schema files
 runs/<run_id>/ (manifest, results, errors, review_*.jsonl): file-era runs, read only by `arp db import`;
                                               runs now live in Postgres (runs, run_results, review_*)
 runs/<run_id>/manifest.json                  run metadata: type, status, cost, progress
@@ -416,7 +416,6 @@ Settings (env prefix `ARP_`, see `backend/arp/config.py`):
 | Setting | Default | What it holds |
 |---|---|---|
 | `blob_store_dir` | `data/blobs` (`/app/data/blobs` in Docker, volume `arp_blobs`) | Each collected document's original bytes, at `<dir>/<sha256[:2]>/<sha256>`. Used unless the object store is enabled (`ARP_OBJECT_STORE_LIVE_UPLOAD_ENABLED` plus an endpoint), in which case the bytes go to the bucket instead. |
-| `schema_registry_dir` | `schemas/` | Versioned data-point schemas (`SchemaRegistry`); each extraction run also keeps the exact registered copy as its `schema` run input. |
 | `documents_dir` | `data/documents/` | Working copies by `<company_id>/<doc_type>/`, plus two append-only logs at its root. |
 
 - **Store or skip.** A document is collected only once its bytes are stored and read back with a matching sha256 (`upload_or_fail`). A store failure (disk, bucket, hash mismatch) means the document is *not collected* in that fetch and is retried next time; it never enters a run without a verified copy. A file already stored and still present in the store is not re-uploaded or re-read on later fetches. EDGAR filings are re-fetched and re-archived when the registry names a copy that is no longer in the store.
