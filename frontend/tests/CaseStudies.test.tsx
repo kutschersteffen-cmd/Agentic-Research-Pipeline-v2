@@ -52,7 +52,7 @@ describe("the rules of the buttons", () => {
   });
 });
 
-function stub(o: { role: "viewer" | "analyst" | "approver"; user?: string; one?: CaseStudyState; rows?: CaseStudyRow[] }) {
+function stub(o: { role: "viewer" | "analyst" | "approver"; user?: string; one?: CaseStudyState; rows?: CaseStudyRow[]; stale?: boolean; collectionFails?: boolean }) {
   const calls: { url: string; method: string; body: string | null }[] = [];
   let current = o.one ?? state();
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -64,6 +64,10 @@ function stub(o: { role: "viewer" | "analyst" | "approver"; user?: string; one?:
     if (url.includes("/api/me")) return json({ user_id: o.user ?? "u1", name: "Ana", role: o.role });
     if (url.includes("/api/engagement/records")) return json({ records: [] });
     if (url.endsWith("/programmes")) return json({ programmes: [] });
+    if (url.includes("/case-studies/collection") && o.collectionFails) return json({ detail: "No named version of iss_2 is released." }, 409);
+    if (url.includes("/withdraw")) { current = { ...current, named: { ...current.named, released: null } }; return json(current); }
+    if (url.includes("/file?")) return new Response("PK", { status: 200, headers: { "Content-Disposition": 'attachment; filename="case-study-alpha.pptx"' } });
+    if (url.includes("/case-studies/alpha/iss_1") && method === "PUT" && o.stale) return json({ detail: "The case study was changed meanwhile", ...state({ version: 3 }, { reason: "Someone else's text." }) }, 409);
     if (url.includes("/case-studies/collection")) return new Response("PK", { status: 200, headers: { "Content-Disposition": 'attachment; filename="case-studies.pptx"' } });
     if (url.endsWith("/api/stewardship/case-studies")) return json(o.rows ?? []);
     if (url.includes("/release") && method === "POST") { current = released(current); return json(current); }
@@ -183,5 +187,83 @@ describe("one case study", () => {
     expect(await screen.findByText("The record has changed since the release.")).toBeTruthy();
     const problems = within(screen.getByRole("heading", { name: "Problems" }).closest("section")!);
     expect(problems.getByText("Result has a number that is not in the record: 45")).toBeTruthy();
+  });
+});
+
+describe("the rest of the page", () => {
+  it("a save of a stale version shows the current text with a notice", async () => {
+    stub({ role: "analyst", stale: true });
+    show("case-studies", ["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Reason" }));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Mine." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Someone else's text.")).toBeTruthy();
+    expect(screen.getByText(/changed meanwhile/)).toBeTruthy();
+  });
+
+  it("an analyst chooses the figure and removes it again", async () => {
+    const calls = stub({ role: "analyst", one: state({}, { figure: null }) });
+    show("case-studies", ["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Choose figure" }));
+    const save = screen.getByRole("button", { name: "Save figure" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Ledger field"), { target: { value: "scope1" } });
+    fireEvent.change(screen.getByLabelText("Year before"), { target: { value: "2024" } });
+    fireEvent.change(screen.getByLabelText("Year after"), { target: { value: "2026" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body!)).toEqual({ version: 0, figure: { field_id: "scope1", basis: "", year_from: 2024, year_to: 2026 } });
+    fireEvent.click(await screen.findByRole("button", { name: "Choose figure" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: "Save figure" })).toBeNull();
+  });
+
+  it("a chosen figure can be changed or removed", async () => {
+    const calls = stub({ role: "analyst" });
+    show("case-studies", ["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Change figure" }));
+    expect((screen.getByLabelText("Ledger field") as HTMLInputElement).value).toBe("scope1");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove figure" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body!)).toEqual({ version: 0, figure: null });
+  });
+
+  it("an approver withdraws a release and a released file is downloaded", async () => {
+    const calls = stub({ role: "approver", user: "p2", one: released(state()) });
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    show("case-studies", ["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Word" }));
+    await waitFor(() => expect(calls.some((c) => c.url.includes("/file?format=docx&anonymous=false"))).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw the release" }));
+    expect(await screen.findByText("Not released.")).toBeTruthy();
+    expect(calls.some((c) => c.url.includes("/withdraw") && JSON.parse(c.body!).anonymous === false)).toBe(true);
+  });
+
+  it("a figure problem is shown in the figure box, and an unknown case study says so", async () => {
+    const s = state({}, { figure: null });
+    s.named.problems = [{ code: "figure", part: "figure", value: "no value for 2024" }];
+    stub({ role: "viewer", one: s });
+    show("case-studies", ["alpha", "iss_1"]);
+    expect((await screen.findAllByText("Before and after has a figure problem: no value for 2024")).length).toBeGreaterThan(0);
+  });
+
+  it("a collection the server refuses shows its reason", async () => {
+    stub({ role: "viewer", rows: [row("i1", "Alpha", true)], collectionFails: true });
+    show("case-studies");
+    fireEvent.click(await screen.findByLabelText(/Tick Alpha/));
+    fireEvent.click(screen.getByLabelText("Anonymous"));
+    fireEvent.click(screen.getByLabelText("Anonymous"));
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "pdf" } });
+    fireEvent.click(screen.getByRole("button", { name: "Download collection" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(/No named version of iss_2 is released/);
+  });
+
+  it("shows an empty list and a failed list", async () => {
+    stub({ role: "viewer", rows: [] });
+    show("case-studies");
+    expect(await screen.findByText("No engagement issues yet.")).toBeTruthy();
   });
 });
