@@ -40104,6 +40104,12 @@
       "title": "Format",
       "type": "string"
      },
+     "one_page": {
+      "default": false,
+      "description": "Only for `company`: the one-page fact sheet instead of the long report.",
+      "title": "One Page",
+      "type": "boolean"
+     },
      "scope": {
       "$ref": "#/components/schemas/Scope",
       "default": {}
@@ -47009,6 +47015,29 @@
     "title": "StandardGuide",
     "type": "object"
    },
+   "StartEngagementRequest": {
+    "properties": {
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     },
+     "severity": {
+      "$ref": "#/components/schemas/IssueSeverity",
+      "default": "medium"
+     },
+     "theme": {
+      "minLength": 1,
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme"
+    ],
+    "title": "StartEngagementRequest",
+    "type": "object"
+   },
    "StartRequest": {
     "description": "One way to start any extraction pipeline. `profile` picks the\npipeline; the fields after it are what that pipeline needs.",
     "properties": {
@@ -47170,6 +47199,19 @@
      "status"
     ],
     "title": "Started",
+    "type": "object"
+   },
+   "StartedEngagement": {
+    "properties": {
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id"
+    ],
+    "title": "StartedEngagement",
     "type": "object"
    },
    "Stats": {
@@ -67626,6 +67668,59 @@
     "summary": "Update Schedule",
     "tags": [
      "emerging-themes"
+    ]
+   }
+  },
+  "/api/engagement/companies/{ref}/issues": {
+   "post": {
+    "description": "Starts an engagement with a registry company (any ref the ledger takes) from its company page.",
+    "operationId": "start_engagement_api_engagement_companies__ref__issues_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StartEngagementRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartedEngagement"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Engagement",
+    "tags": [
+     "engagement"
     ]
    }
   },

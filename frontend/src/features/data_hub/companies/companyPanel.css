@@ -1,0 +1,13 @@
+/* The forms the company page opens in the right panel (spec company-page, slices 4 and 5). */
+.co-form { display: grid; gap: var(--s-4); }
+.co-form :is(p, .field-label) { margin: 0; }
+.co-form :is(input:not([type="radio"], [type="checkbox"]), textarea) { width: 100%; }
+.co-form fieldset { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; padding: 0; border: 0; }
+.co-form legend { padding: 0; margin-bottom: var(--s-2); font-size: var(--text-sm); color: var(--muted); }
+.co-form fieldset label { display: inline-flex; align-items: center; gap: var(--s-2); }
+.co-form .row-actions { justify-content: flex-start; }
+/* The three buttons stay where they are when their panel opens and the page gets narrower. */
+.co-sub { flex-direction: column; align-items: flex-start; }
+.co-sub > .page-what { flex: none; }
+.co-sub > .scr-actions { margin-left: 0; }
+.co-sub .scr-actions button[aria-pressed="true"] { background: var(--arp-sel); border-color: var(--arp-navy); color: var(--arp-ink); }

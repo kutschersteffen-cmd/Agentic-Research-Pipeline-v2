@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SourcePanel } from "../../../components/SourcePanel";
 import { api } from "../../../api/client";
-import { useContextSelection, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useShowPanel, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
+import { useMe } from "../../../lib/reviewer";
 import { useReportScreenTitle } from "../../../lib/screenTitle";
 import { countryName } from "../../../lib/country";
 import type { S } from "../../../types";
@@ -9,6 +10,8 @@ import { CompanyLedger } from "./CompanyLedger";
 import { CompanyOverview } from "./CompanyOverview";
 import { CompanyStewardship } from "./CompanyStewardship";
 import { CompanyTransition } from "./CompanyTransition";
+import { ExportFactSheet } from "./ExportFactSheet";
+import { StartEngagement } from "./StartEngagement";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
 import { filingText, webUrl } from "./ledgerFormat";
@@ -35,6 +38,9 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
   );
 }
 
+type Action = "engage" | "export";
+const ACTIONS: [Action, string][] = [["engage", "Start engagement"], ["export", "Export fact sheet"]];
+
 /** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
 export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: CompanyTab }) {
@@ -43,14 +49,27 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
   useReportScreenTitle(head?.name ?? null);
 
   const [source, setSource] = useState<Parameters<OpenSource>[0] | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
+  const [started, setStarted] = useState<string>(); // the engagement started here, open on the Stewardship tab
   const showSource = useShowSource();
-  const openSource = useCallback<OpenSource>((s) => { setSource(s); showSource(); }, [showSource]);
+  const showPanel = useShowPanel();
+  const me = useMe();
+  const openSource = useCallback<OpenSource>((s) => { setAction(null); setSource(s); showSource(); }, [showSource]);
+  const openAction = (a: Action) => { setSource(null); setAction(a); showPanel(); };
+  const [companyId, name] = [head?.id, head?.name];
   const selection = useMemo<PanelSelection | null>(() => {
+    if (action && companyId && name) {
+      const done = () => setAction(null);
+      const onStarted = (id: string) => { setStarted(id); done(); window.location.hash = `#/companies/${encodeURIComponent(companyRef)}/stewardship`; };
+      const title = ACTIONS.find(([id]) => id === action)![1];
+      const content = action === "engage" ? <StartEngagement companyId={companyId} onStarted={onStarted} onCancel={done} /> : <ExportFactSheet companyId={companyId} name={name} onCancel={done} />;
+      return { title, detail: name, clearOnEscape: done, panes: [{ id: action, label: action === "engage" ? "Engagement" : "File", content }], tabs: {} };
+    }
     const close = () => setSource(null);
     return source && { title: source.title, detail: source.detail, clearOnEscape: close, tabs: { source: source.node(close) } };
-  }, [source]);
+  }, [action, companyId, companyRef, name, source]);
   useContextSelection(selection);
-  useEffect(() => setSource(null), [tab]);
+  useEffect(() => { setSource(null); setAction(null); }, [tab]);
 
   if (ledger.isError) {
     const missing = ledger.error.message.startsWith("404");
@@ -70,9 +89,13 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       <header className="page-bar">
         <h1>{head.name}</h1>
       </header>
-      <div className="page-sub">
+      <div className="page-sub co-sub">
         <p className="page-what">{[head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
-        <p className="scr-actions"><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
+        {me && me.role !== "viewer" && (
+          <div className="scr-actions">
+            {ACTIONS.map(([id, label]) => <button key={id} type="button" className="secondary" aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
+          </div>
+        )}
       </div>
       <nav className="co-tabs" role="tablist" aria-label="Company">
         {COMPANY_TABS.map(([id, label]) => (
@@ -82,7 +105,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} />}
       {tab === "ledger" && <CompanyLedger head={head} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
-      {tab === "stewardship" && <CompanyStewardship companyId={head.id} />}
+      {tab === "stewardship" && <CompanyStewardship companyId={head.id} opened={started} />}
     </div>
   );
 }

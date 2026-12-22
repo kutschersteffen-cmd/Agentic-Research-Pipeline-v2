@@ -209,9 +209,9 @@ def _finances(ctx: Ctx) -> SeriesContent:
     return SeriesContent(years=years, series=_aligned(ctx, picked, years, FINANCE_METRICS))
 
 
-def _published_segments(ctx: Ctx) -> SegmentsContent | None:
+def published_segments(session: Session, company_id: UUID) -> SegmentsContent | None:
     """The published `seg_revenue_external` of the latest year, one run per year (`segment_facts`); none when there is none."""
-    facts = segment_facts([ctx.company_id], session=ctx.session)
+    facts = segment_facts([company_id], session=session)
     external = [f for f in facts if f.origin_id == EXTERNAL and f.period_end and isinstance(f.value, int | float)]
     if not external:
         return None
@@ -227,7 +227,7 @@ def _published_segments(ctx: Ctx) -> SegmentsContent | None:
 
 
 def _segments(ctx: Ctx) -> SegmentsContent:
-    if (published := _published_segments(ctx)) is not None:
+    if (published := published_segments(ctx.session, ctx.company_id)) is not None:
         return published
     facts = _facts_like(ctx, strata_like("revenue"))
     parts = [f for f in facts if metric_of(f.field_id) == "revenue" and f.basis and f.period_end and isinstance(f.value, int | float)]

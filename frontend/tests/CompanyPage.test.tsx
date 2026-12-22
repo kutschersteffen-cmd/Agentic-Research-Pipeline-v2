@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 import { CompanyPage } from "../src/features/data_hub/companies/CompanyPage";
@@ -43,6 +44,8 @@ let calls: string[] = [];
 let projects: unknown[] = [{ project_id: "climate_transition" }];
 let failing: RegExp | null = null; // these addresses answer 500
 let waiting: RegExp | null = null; // these never answer
+let posts: [path: string, body: Record<string, unknown>][] = [];
+let postError: string | null = null; // a POST answers 409 with this
 let detailStatus = 200;
 let providerless = false; // the demo pack: no Trends, only Argus values on the Transition tab
 let plan: unknown = null; // the company's older plan-alignment answer; null is a 404
@@ -50,6 +53,8 @@ beforeEach(() => {
   calls = [];
   failing = null;
   waiting = null;
+  posts = [];
+  postError = null;
   warRoom = WARROOM;
   meetings = [];
   contacts = [CONTACT];
@@ -59,12 +64,19 @@ beforeEach(() => {
   plan = null;
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
-  vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(urlOf(input), "http://localhost");
     calls.push(url.pathname + url.search);
     const p = url.pathname;
     if (failing?.test(p + url.search)) return json({ detail: "broken" }, 500);
     if (waiting?.test(p + url.search)) return new Promise(() => undefined);
+    if ((input instanceof Request ? input.method : init?.method) === "POST") {
+      posts.push([p, JSON.parse(input instanceof Request ? await input.text() : String(init!.body)) as Record<string, unknown>]);
+      if (postError) return json({ detail: postError }, 409);
+      if (p === "/api/reports/standard/company") return new Response("file", { headers: { "Content-Disposition": 'attachment; filename="company.xlsx"' } });
+      warRoom = { ...WARROOM, engagements: [{ engagement_id: "E9", theme: "Board elections", status: "open", started_at: "2020-01-01T00:00:00+00:00", reason: "r", stage: null, priority: "high" }, ...((warRoom as typeof WARROOM).engagements)] };
+      return json({ engagement_id: "E9" }, 201);
+    }
     if (p.endsWith("/ledger")) {
       const tab = url.searchParams.get("tab") ?? "profile";
       const content: Record<string, unknown> = {
@@ -106,6 +118,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setMe(null);
   vi.unstubAllGlobals();
 });
 
@@ -150,6 +163,78 @@ describe("the company page header (company-page AC-1)", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => json({ detail: "Company not found" }, 404)));
     renderPage("overview");
     expect((await screen.findByRole("alert")).textContent).toContain("Company not found.");
+  });
+});
+
+describe("the buttons (company-page AC-34 to AC-36, AC-38)", () => {
+  const AGM = { meeting_id: "m", meeting_date: "2026-05-20T00:00:00+00:00", meeting_type: "Annual", source: "vds", items: [true, false].map((against_management, i) => ({ item_number: `${i}`, description: "x", proponent: null, management_recommendation: null, vote: "for", against_management, rationale: null })) };
+  const signIn = (role: string) => setMe({ user_id: "u", name: "U", role, roles: [] } as never);
+  const button = (name: string) => screen.findByRole("button", { name });
+  const panel = () => within(document.querySelector<HTMLElement>(".ctx-panel")!);
+
+  it("a viewer sees none of them", async () => {
+    signIn("viewer");
+    renderPage("overview");
+    await screen.findByText("At a glance");
+    expect(screen.queryByRole("button", { name: /engagement|fact sheet/ })).toBeNull();
+  });
+
+  it("starts an engagement, with the last votes as the reason, and opens it on the Stewardship tab", async () => {
+    signIn("analyst");
+    meetings = [AGM];
+    warRoom = { ...WARROOM, engagements: [{ engagement_id: "E1", theme: "Pay", status: "open", started_at: "2026-01-01T00:00:00+00:00", reason: null, stage: null, priority: null }] };
+    const client = createQueryClient();
+    const page = (tab: CompanyTab) => <QueryClientProvider client={client}><MemoryRouter><PanelHost show={() => undefined}><div id="main"><CompanyPage companyRef="c-rwe" tab={tab} /></div></PanelHost></MemoryRouter></QueryClientProvider>;
+    const { rerender } = render(page("overview"));
+    fireEvent.click(await button("Start engagement"));
+    expect((await screen.findByLabelText<HTMLTextAreaElement>("Reason")).value).toBe("1 of 2 votes against management at the AGM on 20 May 2026.");
+    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "Board elections" } });
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "New chair" } });
+    fireEvent.click(screen.getByRole("radio", { name: "High" }));
+    fireEvent.click(panel().getByRole("button", { name: "Start engagement" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/companies/c-rwe/stewardship"));
+    expect(posts).toEqual([["/api/engagement/companies/c-rwe/issues", { theme: "Board elections", reason: "New chair", severity: "high" }]]);
+    expect(document.querySelector(".ctx-panel")).toBeNull();
+    rerender(page("stewardship"));
+    await screen.findByText("Board elections");
+    expect([...document.querySelectorAll(".cs-page section:first-of-type details[open] summary span:first-of-type")].map((s) => s.textContent)).toEqual(["Board elections"]); // not the one with the newer activity
+    window.location.hash = "";
+  });
+
+  it("keeps what was typed when the start fails, and Cancel closes the panel", async () => {
+    signIn("analyst");
+    postError = "No.";
+    renderPage("overview");
+    fireEvent.click(await button("Start engagement"));
+    const theme = await screen.findByLabelText<HTMLInputElement>("Theme");
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Reason").value).toBe("");
+    expect(theme.required && new RegExp(`^${theme.pattern}$`).test("a b") && !new RegExp(`^${theme.pattern}$`).test("  ")).toBe(true);
+    fireEvent.change(theme, { target: { value: "Pay" } });
+    fireEvent.click(panel().getByRole("button", { name: "Start engagement" }));
+    expect((await panel().findByRole("alert")).textContent).toContain("No.");
+    expect(theme.value).toBe("Pay");
+    fireEvent.click(panel().getByRole("button", { name: "Cancel" }));
+    expect(document.querySelector(".ctx-panel")).toBeNull();
+  });
+
+  it("saves the fact sheet under the company's name in the chosen format", async () => {
+    signIn("analyst");
+    const saved: string[] = [];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved.push(this.download); });
+    renderPage("overview");
+    fireEvent.click(await button("Export fact sheet"));
+    expect(screen.getAllByRole("radio").map((r) => r.closest("label")!.textContent)).toEqual(["PowerPoint", "Word", "PDF", "Excel"]);
+    fireEvent.click(screen.getByRole("radio", { name: "Excel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(saved).toEqual(["RWE AG fact sheet.xlsx"]));
+    expect(posts).toEqual([["/api/reports/standard/company", { format: "xlsx", scope: { company: "c-rwe" }, one_page: true }]]);
+    postError = "2 figures do not match the data.";
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect((await panel().findByRole("alert")).textContent).toContain("2 figures do not match the data.");
+    fireEvent.click(panel().getByRole("button", { name: "Cancel" }));
+    expect(document.querySelector(".ctx-panel")).toBeNull();
+    click.mockRestore();
   });
 });
 

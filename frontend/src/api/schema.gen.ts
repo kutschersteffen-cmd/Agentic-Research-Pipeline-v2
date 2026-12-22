@@ -3566,6 +3566,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/companies/{ref}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Engagement
+         * @description Starts an engagement with a registry company (any ref the ledger takes) from its company page.
+         */
+        post: operations["start_engagement_api_engagement_companies__ref__issues_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/records": {
         parameters: {
             query?: never;
@@ -26013,6 +26033,12 @@ export interface components {
              * @enum {string}
              */
             format: "pptx" | "docx" | "pdf" | "xlsx";
+            /**
+             * One Page
+             * @description Only for `company`: the one-page fact sheet instead of the long report.
+             * @default false
+             */
+            one_page: boolean;
             /** @default {} */
             scope: components["schemas"]["Scope"];
         };
@@ -28411,6 +28437,18 @@ export interface components {
             /** Workflow */
             workflow: string[];
         };
+        /** StartEngagementRequest */
+        StartEngagementRequest: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** @default medium */
+            severity: components["schemas"]["IssueSeverity"];
+            /** Theme */
+            theme: string;
+        };
         /**
          * StartRequest
          * @description One way to start any extraction pipeline. `profile` picks the
@@ -28474,6 +28512,11 @@ export interface components {
             status: "running";
             /** Workbench Id */
             workbench_id: string;
+        };
+        /** StartedEngagement */
+        StartedEngagement: {
+            /** Engagement Id */
+            engagement_id: string;
         };
         /** Stats */
         Stats: {
@@ -38915,6 +38958,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmergingThemesScheduleConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_engagement_api_engagement_companies__ref__issues_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartEngagementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedEngagement"];
                 };
             };
             /** @description Validation Error */
