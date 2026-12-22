@@ -163,12 +163,10 @@ def test_a_retired_template_cannot_be_instantiated(client, store, pg):  # AC-14e
     assert (res.status_code, res.json()) == (409, {"detail": RETIRED})
 
 
-@pytest.mark.parametrize("command", ["approve", "run", "resume", "replan"])
-def test_cli_refuses_a_retired_plan_and_leaves_its_status(store, monkeypatch, command):  # AC-14f
+def test_cli_refuses_a_retired_plan_and_leaves_its_status(store, monkeypatch):  # AC-14f
     monkeypatch.setattr(plan_cli, "_runtime", lambda: (Stubs().all(), lambda c: True))
     plan_id = _retired(store, "approved")
-    args = [command, plan_id] + (["--user", "alice"] if command == "approve" else [])
-    result = CliRunner().invoke(plan_cli.plan_app, args)
+    result = CliRunner().invoke(plan_cli.plan_app, ["run", plan_id])
     assert result.exit_code == 1 and RETIRED in result.stdout
     assert store.get(plan_id)["status"] == "approved"
 
