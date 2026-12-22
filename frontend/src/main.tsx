@@ -12,6 +12,7 @@ import './styles/reviewScreen.css'
 import './styles/portfolioAnalytics.css'
 import './styles/standardReports.css'
 import './styles/pageBar.css'
+import './styles/scroll.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 

@@ -8,8 +8,6 @@
   padding: 0;
   overflow: hidden;
   font-size: 12px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-segEdge) transparent;
 }
 .wb-list.st-nav .st-nav-head {
   flex: none;
@@ -46,8 +44,6 @@
   min-height: 0;
   overflow-y: auto;
   padding: 8px 8px 18px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-segEdge) transparent;
 }
 .wb-list.st-nav h3 {
   margin: 12px 0 4px;
@@ -113,25 +109,13 @@
   border-radius: var(--st-r);
   border-width: 1px;
 }
-.wb-list.st-nav ::-webkit-scrollbar { width: 6px; height: 6px; }
-.wb-list.st-nav ::-webkit-scrollbar-track { background: transparent; }
-.wb-list.st-nav ::-webkit-scrollbar-thumb { background: var(--arp-segEdge); border-radius: 2px; }
-.wb-list.st-nav ::-webkit-scrollbar-thumb:hover { background: var(--arp-ink3); }
 
 /* ---------- 2. Shared StewardIQ Meridian Page Shell (.scr-page.st-meridian) ---------- */
 .scr-page.st-meridian {
   --st-r: var(--r-xs, 2px);
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-segEdge) transparent;
 }
 .scr-page.st-meridian * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-segEdge) transparent;
 }
-.scr-page.st-meridian ::-webkit-scrollbar { width: 6px; height: 6px; }
-.scr-page.st-meridian ::-webkit-scrollbar-track { background: transparent; }
-.scr-page.st-meridian ::-webkit-scrollbar-thumb { background: var(--arp-segEdge); border-radius: 2px; }
-.scr-page.st-meridian ::-webkit-scrollbar-thumb:hover { background: var(--arp-ink3); }
 
 /* Strict 2px corners, keyboard focus rings, tactile press */
 .scr-page.st-meridian :is(button, input, select, textarea, a.button-link) {

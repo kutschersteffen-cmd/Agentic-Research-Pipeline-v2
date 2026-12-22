@@ -20,10 +20,7 @@
 .scr-page .stat-tile .stat-label { font-family: var(--font-display); font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--arp-ink2); }
 
 /* Tables: no frame (spec flat-panes), fixed height, scroll inside */
-.scr-page .table-wrap { max-height: max(360px, calc(100vh - 320px)); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-.scr-page .table-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
-.scr-page .table-wrap::-webkit-scrollbar-thumb { background: var(--arp-segEdge); border-radius: 4px; }
-.scr-page .table-wrap::-webkit-scrollbar-track { background: transparent; }
+.scr-page .table-wrap { max-height: max(360px, calc(100vh - 320px)); overflow: auto; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .scr-page .data-table thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); font-family: var(--font-display); font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--arp-ink3); border-bottom: 1px solid var(--arp-line); }
 .scr-page .data-table :is(td, th) { background-color: transparent; }
 .scr-page .data-table thead th { background-color: var(--arp-ground); }

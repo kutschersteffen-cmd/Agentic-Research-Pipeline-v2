@@ -5,12 +5,7 @@
 .tl-page {
   --tl-radius: var(--r-xs, 2px);
   background: var(--arp-ground);
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-ghostEdge) transparent;
 }
-.tl-page ::-webkit-scrollbar { width: 6px; height: 6px; }
-.tl-page ::-webkit-scrollbar-thumb { background: var(--arp-ghostEdge); border-radius: var(--tl-radius); }
-.tl-page ::-webkit-scrollbar-track { background: transparent; }
 
 /* Strict 2px corners on all Theme Lab interactive controls, chips, inputs, and selects. */
 .tl-page :is(button, input, select, textarea, .wsp-btn, .chip) {

@@ -26,13 +26,8 @@
 
 .ag-pd * {
   box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-ghostEdge) transparent;
 }
 
-.ag-pd ::-webkit-scrollbar { width: 6px; height: 6px; }
-.ag-pd ::-webkit-scrollbar-track { background: transparent; }
-.ag-pd ::-webkit-scrollbar-thumb { background: var(--arp-ghostEdge); border-radius: var(--r-sm); }
 
 .ag-pd .mono {
   font-family: var(--font-mono);

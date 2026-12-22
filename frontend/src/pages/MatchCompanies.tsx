@@ -188,26 +188,28 @@ export function MatchReview({ runId }: { runId: string }) {
         </label>
       </div>
       {view === "table" ? (
-        <table className="tl-table" aria-label="Assessed companies">
-          <thead><tr><th>Company</th><th>Activity</th><th>Verdict</th><th>Exposure</th><th>Tier</th><th>Confidence</th><th>Review</th></tr></thead>
-          <tbody>
-            {rows.map((m) => {
-              const k = matchKey(m);
-              return (
-                <tr key={k} data-selected={k === selectedKey || undefined} aria-selected={k === selectedKey} className="clickable-row" {...activatable(() => { setSelectedKey(k); setSource(null); showPanel(); })}>
-                  <td>{m.name}{m.ticker && <span className="muted"> ({m.ticker})</span>}</td>
-                  <td>{m.activity_name}</td>
-                  <td>{VERDICT[m.verdict] ?? m.verdict}</td>
-                  <td>{EXPOSURE[m.exposure_estimate] ?? m.exposure_estimate}</td>
-                  <td>{tierForMatch(m, buckets)}</td>
-                  <td className="mono">{Math.round((m.calibrated_confidence ?? m.confidence) * 100)}%</td>
-                  <td>{decided[k] ? (decided[k] === "approve" ? "Kept" : "Dropped") : m.flagged_for_review ? "Waits" : "Auto-accepted"}</td>
-                </tr>
-              );
-            })}
-            {rows.length === 0 && <tr><td colSpan={7} className="muted">{results.isPending ? "Loading the results…" : "No results yet."}</td></tr>}
-          </tbody>
-        </table>
+        <div className="scroll-box scroll-page">
+          <table className="tl-table" aria-label="Assessed companies">
+            <thead><tr><th>Company</th><th>Activity</th><th>Verdict</th><th>Exposure</th><th>Tier</th><th>Confidence</th><th>Review</th></tr></thead>
+            <tbody>
+              {rows.map((m) => {
+                const k = matchKey(m);
+                return (
+                  <tr key={k} data-selected={k === selectedKey || undefined} aria-selected={k === selectedKey} className="clickable-row" {...activatable(() => { setSelectedKey(k); setSource(null); showPanel(); })}>
+                    <td>{m.name}{m.ticker && <span className="muted"> ({m.ticker})</span>}</td>
+                    <td>{m.activity_name}</td>
+                    <td>{VERDICT[m.verdict] ?? m.verdict}</td>
+                    <td>{EXPOSURE[m.exposure_estimate] ?? m.exposure_estimate}</td>
+                    <td>{tierForMatch(m, buckets)}</td>
+                    <td className="mono">{Math.round((m.calibrated_confidence ?? m.confidence) * 100)}%</td>
+                    <td>{decided[k] ? (decided[k] === "approve" ? "Kept" : "Dropped") : m.flagged_for_review ? "Waits" : "Auto-accepted"}</td>
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && <tr><td colSpan={7} className="muted">{results.isPending ? "Loading the results…" : "No results yet."}</td></tr>}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <section aria-label="Value-chain coverage">
           {coverage.length === 0 ? (

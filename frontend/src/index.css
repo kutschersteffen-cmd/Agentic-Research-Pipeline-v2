@@ -1365,7 +1365,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* The flow is its own scroll window (process-flow-viewer): one row of steps, 180px each at 100% (--fz 1), growing by
    equal shares when the window is wider. Each step is zoomed as a whole (text, paddings, number, connector) by --fz;
    a grid, not flex, so a flow taller than the window keeps its cards' full height and scrolls up and down. */
-.hub-flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(180px * var(--fz, 1)), 1fr); column-gap: calc(18px * var(--fz, 1)); margin: var(--s-4) 0 0; padding: 14px; max-height: 70vh; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--well); scrollbar-width: thin; scrollbar-color: var(--panel-border-strong) transparent; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-behavior: auto; }
+.hub-flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(180px * var(--fz, 1)), 1fr); column-gap: calc(18px * var(--fz, 1)); margin: var(--s-4) 0 0; padding: 14px; max-height: 70vh; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--well); overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-behavior: auto; }
 .hub-flow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Where the flow runs on past the window, that edge fades out, so a cut card reads as "more this way". */
 .hub-flow[data-more-end] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }

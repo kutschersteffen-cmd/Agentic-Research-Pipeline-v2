@@ -8,7 +8,7 @@
 .scr-empty { margin: 24px 0; color: var(--arp-ink2); }
 .mono { font-family: var(--font-mono); }
 
-/* A table with a fixed height that scrolls inside: thin scrollbar, thumb --arp-segEdge, no track. */
+/* A table with a fixed height that scrolls inside: the scrollbar is the app's (scroll.css). */
 
 /* Monitor */
 @media (max-width: 640px) {

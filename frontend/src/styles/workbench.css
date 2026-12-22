@@ -20,7 +20,7 @@
 /* Unified labeled sidebar (collapsible to 56 px compact rail): logo, objects, workspaces, utility footer. */
 .wb-rail { position: relative; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: var(--nav-w); height: 100%; padding: 12px 10px 10px; overflow: hidden; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .wb-rail-top { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 8px; }
-.wb-nav-scroll { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.wb-nav-scroll { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
 .wb-nav-item { display: flex; flex-direction: column; }
 .wb-rail a, .wb-rail button { position: relative; display: flex; flex: none; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 30px; margin: 0; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .wb-rail a:hover, .wb-rail button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
@@ -54,9 +54,9 @@
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
 /* The list pane: the area's name, its screens, collapsible linked step trees, and a pinned Done-when footer. */
-.wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 12px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 12px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .wb-list:has(.wb-list-body) { padding: 0; overflow: hidden; }
-.wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 12px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 12px 20px; overflow-y: auto; }
 .wb-list h2 { margin: 0 0 12px; padding: 0 8px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-list h3 { margin: 16px 0 4px; padding: 0 8px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-list ul { margin: 0; padding: 0; list-style: none; }
@@ -139,7 +139,7 @@
 .co-scope label:nth-of-type(2) { min-width: 104px; }
 .co-scope label:nth-of-type(3) { min-width: 164px; }
 .co-table th { position: sticky; top: var(--topbar-h); z-index: 1; background: var(--arp-ground); color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.co-scroll .co-table th { top: 0; }
+:is(.co-scroll, .scroll-box) .co-table th { top: 0; }
 .co-table tbody tr { cursor: pointer; }
 .co-table tbody tr:hover { background: var(--arp-hover); }
 .co-table a { color: var(--arp-ink); text-decoration: none; }
@@ -335,10 +335,10 @@
   .pf-page .wb-scope { min-height: 44px; }
 }
 /* A list of portfolios shows about 7.5 rows (the cut row says there is more), then scrolls under its fixed column heads. */
-.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; scroll-padding-top: 33px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; scroll-padding-top: 33px; }
 .pf-scroll .pf-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
 .pf-page .pf-scroll .pf-table thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
-.pf-picker { max-height: calc(7.5 * 27px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.pf-picker { max-height: calc(7.5 * 27px); overflow-y: auto; }
 
 /* A link inside muted running text is underlined and in the full ink, so it does not read as plain text (WCAG 1.4.1, F2-08). */
 .muted a:not([class]), .help-text a:not([class]) { color: var(--arp-ink, var(--text)); text-decoration: underline; text-underline-offset: 2px; }

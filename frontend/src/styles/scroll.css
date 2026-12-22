@@ -1,0 +1,21 @@
+/* Scrollbars, once for the whole app: the same thin bar wherever something scrolls, dark enough to be seen without hovering.
+   The page's own bar is always there, so nothing shifts when a page gets longer. */
+html { overflow-y: scroll; }
+* { scrollbar-width: thin; scrollbar-color: var(--arp-ink3) transparent; }
+
+/* A long table or list has a fixed place on the page and scrolls inside it; its head stays in view. On a phone the page
+   itself scrolls, since one list inside another is hard to use with a finger. `.scroll-page` fills the window. */
+.scroll-box { max-width: 100%; overflow-x: auto; }
+@media (min-width: 760px) {
+  #main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, .wb-page .table-wrap, .i360-timeline, .defs-fields, .rdl-dossier .plain-list) {
+    max-height: 560px;
+    overflow: auto;
+  }
+  #main :is(.scroll-page, .rv-table, .rl-list) { max-height: max(360px, calc(100dvh - 180px)); }
+  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, .wb-page .table-wrap) > table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--arp-ground);
+  }
+}

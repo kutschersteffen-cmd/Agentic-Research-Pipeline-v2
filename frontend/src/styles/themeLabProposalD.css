@@ -28,12 +28,7 @@
 
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) * {
   box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-ghostEdge) transparent;
 }
-:is(.tl-pd, .tl-pd-left, .tl-pd-pane) ::-webkit-scrollbar { width: 6px; height: 6px; }
-:is(.tl-pd, .tl-pd-left, .tl-pd-pane) ::-webkit-scrollbar-track { background: transparent; }
-:is(.tl-pd, .tl-pd-left, .tl-pd-pane) ::-webkit-scrollbar-thumb { background: var(--arp-ghostEdge); border-radius: var(--r-sm); }
 
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) .dim { color: var(--arp-ink3); }

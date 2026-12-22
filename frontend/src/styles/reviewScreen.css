@@ -15,8 +15,7 @@
 .rv-pills button[aria-pressed="true"] { border-color: var(--arp-navy); background: var(--arp-sel); color: var(--arp-ink); }
 
 /* The table scrolls sideways when narrow; its lines and rules come from .plain-table. */
-.rv-table { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
-.rv-page { scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.rv-table { overflow-x: auto; }
 .rv-grid td { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 701px) { .rv-grid td:first-child { min-width: 112px; } }
 .rv-grid td small { display: block; color: var(--arp-ink3); font: 400 13px/1.4 var(--font-sans); }
