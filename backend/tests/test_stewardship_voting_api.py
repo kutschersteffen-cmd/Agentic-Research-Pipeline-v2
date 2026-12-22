@@ -390,6 +390,14 @@ def test_meeting_list_and_waiting_count(db):  # AC-24, AC-24b
     assert _as("analyst1").get(f"{BASE}/meetings?status=bogus").status_code == 422
 
 
+def test_meeting_list_counts_directions_and_filters_by_date(db, evaluated):
+    [row] = _as("analyst1").get(f"{BASE}/meetings").json()
+    assert row["for_items"] + row["against_items"] + row["abstain_items"] <= row["items"]
+    assert row["against_items"] == 2 and row["for_items"] > 0
+    listed = lambda since: [m["meeting_id"] for m in _as("analyst1").get(f"{BASE}/meetings?status=all&since={since}").json()]  # noqa: E731
+    assert listed("2025-01-01") == ["M1"] and listed("2025-05-14") == ["M1"] and listed("2025-05-15") == []
+
+
 def test_meetings_filter_by_company_uuid(db):  # AC-60
     listed = lambda cu: [m["meeting_id"] for m in _as("analyst1").get(f"{BASE}/meetings?status=all&company_uuid={cu}").json()]  # noqa: E731
     assert listed(CU1) == ["M1"]

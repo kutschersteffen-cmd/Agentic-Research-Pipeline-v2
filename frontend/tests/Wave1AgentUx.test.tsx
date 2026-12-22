@@ -153,7 +153,7 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     expect((posted[0] as { question: string }).question).toBe("Summarize Big Tech voting\n[Output format: Executive Brief]");
   });
 
-  it("toggles live StewardIQ evidence on RfpAnswers autofill and syncs AM Stewardship Statement library", async () => {
+  it("toggles live StewardIQ evidence on RfpAnswers autofill", async () => {
     vi.spyOn(reviewer, "useMe").mockReturnValue({
       user_id: "approver-1",
       role: "approver",
@@ -165,7 +165,6 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     vi.spyOn(api, "listRfpLibrary").mockResolvedValue([]);
     vi.spyOn(api, "listRfpDocuments").mockResolvedValue([]);
     const autofillSpy = vi.spyOn(api, "autofillRfp").mockResolvedValue({ ...SAMPLE_PROJECT, run_status: "drafting" });
-    const syncSpy = vi.spyOn(api, "syncStewardshipLibrary").mockResolvedValue({ inserted: 14, skipped: 0, total: 14 });
 
     render(<RfpHarness projectId={7} />);
 
@@ -173,19 +172,12 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     fireEvent.click(liveToggle);
     fireEvent.click(screen.getByRole("button", { name: "Auto-fill again" }));
     await waitFor(() => expect(autofillSpy).toHaveBeenCalledWith(7, true));
-
-    const syncBtn = await screen.findByRole("button", { name: "Sync AM Stewardship Statement" });
-    fireEvent.click(syncBtn);
-    await waitFor(() => expect(syncSpy).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText("AM Stewardship Statement synced: 14 added, 0 already present (14 total).")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Sync AM Stewardship Statement/ })).toBeNull();
   });
 
   it("calls the Wave 1 RFP client endpoints with expected HTTP payloads", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url.endsWith("/api/rfp/library/sync-stewardship") && init?.method === "POST") {
-        return json({ inserted: 14, skipped: 0, total: 14 });
-      }
       if (url.endsWith("/api/rfp/projects/7/autofill") && init?.method === "POST") {
         expect(JSON.parse(String(init.body))).toEqual({ include_live_stewardship: true });
         return json(SAMPLE_PROJECT);
@@ -194,8 +186,6 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const synced = await api.syncStewardshipLibrary();
-    expect(synced).toEqual({ inserted: 14, skipped: 0, total: 14 });
     const proj = await api.autofillRfp(7, true);
     expect(proj.id).toBe(7);
   });

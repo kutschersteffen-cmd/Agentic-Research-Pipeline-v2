@@ -2,7 +2,7 @@ import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/stewardCockpit.css";
 import { useContext, useMemo, useRef, useState } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
@@ -11,13 +11,13 @@ import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../../lib/contextPanel";
 import { AskPanelContext } from "../../../lib/useAskChat";
 import { engagementKeys } from "../engagements/api";
-import { dateText, errorDetail, voteKeys, votesApi } from "../proxybeacon/votes";
+import { dateText, errorDetail } from "../proxybeacon/votes";
 
-// All meetings, not only the open ones: the votes decided this year and the meetings nobody has touched yet count too.
-const allMeetings = () => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "all", limit: 1000 } } }).then((r) => unwrap(r));
-const DETAIL_CAP = 20; // cap per-meeting detail fetches; full multi-year analytics live in ProxyDesk
+// All meetings of this year and later, not only the open ones: the votes decided this year and the meetings nobody has touched yet
+// count too. One request carries the For/Against/Abstain counts, so no per-meeting detail is fetched.
+const meetingsSince = (year: number) => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "all", limit: 5000, since: `${year}-01-01` } } }).then((r) => unwrap(r));
 import { openIssues } from "../../../lib/engagements";
-import { inWindow, keyFigures, pipeline, SEGMENTS, statistics, upcomingEngagements, votingThisYear, windowOf, type Segment } from "../../../lib/stewardCockpit";
+import { inWindow, keyFigures, pipeline, SEGMENTS, statistics, upcomingEngagements, windowOf, type Segment } from "../../../lib/stewardCockpit";
 import type { EngagementRecord } from "../../../types";
 
 /** `#/stewardiq` (spec research-workbench, slice 7): upcoming votes and engagements, statistics, this year's votes and the pipeline.
@@ -31,13 +31,11 @@ export function StewardCockpit() {
   askRef.current = ask;
   const now = useMemo(() => new Date(), []);
   const win = useMemo(() => windowOf(now), [now]);
-  const meetings = useQuery({ queryKey: ["stewardiq", "cockpit", "meetings"], queryFn: allMeetings });
+  const year = now.getFullYear();
+  const meetings = useQuery({ queryKey: ["stewardiq", "cockpit", "meetings", year], queryFn: () => meetingsSince(year) });
   const records = useQuery({ queryKey: engagementKeys.records, queryFn: async () => ((await api.listEngagementRecords()) as { records: EngagementRecord[] }).records });
   const issuers = useQuery({ queryKey: ["stewardiq", "issuers"], queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/issuers")).issuers });
-  const year = now.getFullYear();
   const thisYear = (meetings.data ?? []).filter((m) => m.meeting_date?.startsWith(String(year)));
-  const latest = [...thisYear].sort((a, b) => (b.meeting_date ?? "").localeCompare(a.meeting_date ?? "")).slice(0, DETAIL_CAP);
-  const details = useQueries({ queries: latest.map((m) => ({ queryKey: voteKeys.meeting(m.meeting_id), queryFn: () => votesApi.meeting(m.meeting_id) })) });
 
   const recs = useMemo(() => records.data ?? [], [records.data]);
   const votes = useMemo(
@@ -53,8 +51,7 @@ export function StewardCockpit() {
     };
   }, [issuers.data]);
   const stats = statistics(segment, recs, where, thisYear);
-  const voting = votingThisYear(details.flatMap((d) => (d.data ? [d.data] : [])), year);
-  const againstAll = thisYear.reduce((n, m) => n + m.against_items, 0); // from the meeting rows, like Statistics: all of this year, not the latest 100
+  const total = (count: (m: (typeof thisYear)[number]) => number) => String(thisYear.reduce((n, m) => n + count(m), 0)); // from the meeting rows, like Statistics
   const figures = keyFigures(recs, thisYear);
   const steps = pipeline(openIssues(recs).map((r) => r.issue));
   const failed = meetings.error ?? records.error;
@@ -199,13 +196,7 @@ export function StewardCockpit() {
 
       <section aria-labelledby="sc-voting">
         <h2 id="sc-voting">Voting</h2>
-        {thisYear.length > DETAIL_CAP && (
-          <p className="muted">
-            For and Abstain count the latest {DETAIL_CAP} of {thisYear.length} meetings this year.{" "}
-            <a href="#/proxybeacon/analytics">Open full multi-year analytics in ProxyDesk</a>
-          </p>
-        )}
-        <KeyFigures figures={[{ label: "For", value: String(voting.for) }, { label: "Against", value: String(againstAll) }, { label: "Abstain", value: String(voting.abstain) }]} />
+        <KeyFigures figures={[{ label: "For", value: total((m) => m.for_items) }, { label: "Against", value: total((m) => m.against_items) }, { label: "Abstain", value: total((m) => m.abstain_items) }]} />
       </section>
 
       <section aria-labelledby="sc-pipe">

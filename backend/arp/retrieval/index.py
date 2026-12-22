@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from arp.config import Settings
 from arp.db.companies import lookup
+from arp.db.company_view import resolve_ref
 from arp.db.index_state import current_parser, mark_current
 from arp.db.models import Document, IdScheme
 from arp.db.postgres_models import (
@@ -257,12 +258,17 @@ def index_rows(settings: Settings, store: DocumentContentStore, rows: Iterable[D
 
 
 def resolve_company(settings: Settings, ref: str) -> UUID | None:
-    """A registry company from its UUID, universe id or ticker."""
+    """A registry company from its UUID (a merged-away one gives the company it went into), universe id (which may hold
+    a colon, `ARP:<uuid>`), `SCHEME:value` or ticker."""
     with transaction(require_dsn(settings)) as session:
+        found = (resolve_ref(session, ref) or lookup(session, IdScheme.UNIVERSE, ref)
+                 or lookup(session, IdScheme.TICKER, ref))
+    if found is None:
         try:
-            return UUID(ref)
+            return UUID(ref)  # a UUID the registry does not know is still handed on, as before
         except ValueError:
-            return lookup(session, IdScheme.UNIVERSE, ref) or lookup(session, IdScheme.TICKER, ref)
+            return None
+    return found
 
 
 def stale_rows(settings: Settings) -> list[Document]:

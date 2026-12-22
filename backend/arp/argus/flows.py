@@ -108,6 +108,7 @@ class ArgusFlow(BaseModel):
     project_id: str | None = None
     project_rev: int | None = None
     project_review: dict | None = None
+    project_addon: str | None = None  # the project's add-on schema the flow extracts with (spec argus-projects-extras)
     doc_types: list[DocType] = []
 
 
