@@ -36,6 +36,7 @@ beforeEach(() => {
     if (u.endsWith("/transition-barrier/matrix")) return json(MATRIX);
     if (u.endsWith("/transition-barrier/staleness")) return json({ threshold_days: 548, stale: 1 });
     if (u.endsWith("/refresh/coverage")) return json({ automatable: 15, total_sources: 94, enabled_patterns: ["legal_regulatory_text"], manual: 79 });
+    if (u.includes("/transition-barrier/criteria/CEM-R1")) return new Promise<Response>(() => {});
     if (u.includes("/transition-barrier/criteria/")) return detailStatus === 200 ? json({ criterion, scores: [], sources: [] }) : json({ detail: "boom" }, detailStatus);
     return json({});
   }));
@@ -78,6 +79,17 @@ describe("Transition Barriers", () => {
     fireEvent.click(screen.getByRole("button", { name: "STL-T1" }));
     expect(await screen.findByText("Why text")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("Why text")).toBeNull();
+  });
+
+  it("keeps the open criterion until the next one has loaded, but does not bring back a closed one", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "STL-T1" }));
+    await screen.findByText("Why text");
+    fireEvent.click(screen.getByRole("button", { name: "CEM-R1" }));
+    expect(screen.getByText("Why text")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "CEM-R1" }));
     expect(screen.queryByText("Why text")).toBeNull();
   });
 

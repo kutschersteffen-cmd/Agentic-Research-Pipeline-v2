@@ -81,7 +81,7 @@ describe("Transition Intel workspace", () => {
 
   it("opens the company page on the Capex tab from the capex cell (AC-67)", async () => {
     renderAt("/transition/plans");
-    const capex = await screen.findByRole("link", { name: "Volt Power AG: capex and pathway" });
+    const capex = await screen.findByRole("link", { name: /^Volt Power AG: capex and pathway, .+ vs .+/ });
     expect(capex.getAttribute("href")).toBe("#/transition/company/iss_volt?tab=capex");
     cleanup();
     renderAt("/transition/company/iss_volt?tab=capex");

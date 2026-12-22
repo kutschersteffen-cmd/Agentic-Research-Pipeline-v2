@@ -68,10 +68,10 @@ let pathway: Record<string, unknown>;
 let analysisRows = ROWS;
 const calls: string[] = [];
 
-function renderAt(path: string) {
+function renderAt(path: string, client = createQueryClient()) {
   setToken(`t_${role}_${Math.random()}`);
   return render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <AppEntry />
       </MemoryRouter>
@@ -210,6 +210,13 @@ describe("Company page", () => {
     answer();
     await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nordstahl AG"));
     expect(screen.getByRole("tab", { name: "Capex & Pathway" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("opens after the Transition tab under Companies has cached the same company", async () => {
+    const client = createQueryClient();
+    client.setQueryData(["transition", "company", "iss_volt"], { project: "tp_1", detail: DETAIL });
+    renderAt("/transition/company/iss_volt", client);
+    expect(await screen.findByText("Net-zero target?")).toBeTruthy();
   });
 
   it("shows an unknown company's error", async () => {

@@ -39,6 +39,7 @@
 .ti-indicators th:nth-child(4) { width: 22%; }
 /* Side by side, these are columns, not sections one under the other: no line of their own, one top edge. */
 .scr-page :is(.ti-compare, .ti-cov-grid) > .card.ti-card { margin: 0; padding: 0; border: 0; }
+.scr-page .ti-panel > .stat-tile-grid + .card.ti-card { padding-top: 0; border-top: 0; } /* the totals already end with a line */
 .ti-compare { margin-bottom: 20px; }
 .ti-cov-grid { gap: 28px 24px; }
 @media (max-width: 560px) { .tb-dist li { grid-template-columns: 1fr; gap: 4px; } }

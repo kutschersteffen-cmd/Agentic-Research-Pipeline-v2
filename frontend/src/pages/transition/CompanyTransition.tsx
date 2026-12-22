@@ -14,7 +14,8 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const tab = companyTab(new URLSearchParams(location.search).get("tab"));
-  const q = useQuery({ queryKey: ["transition", "company", companyRef], queryFn: () => workbench.company(companyRef), placeholderData: keepPreviousData });
+  // Not ["transition", "company", ref]: the Companies page keeps another shape under that key.
+  const q = useQuery({ queryKey: ["transition", "plan-assessment", companyRef], queryFn: () => workbench.company(companyRef), placeholderData: keepPreviousData });
   const go = (ref: string, t: CompanyTab) => navigate(companyHref(ref, t).slice(1));
   const d = q.data;
   return (
