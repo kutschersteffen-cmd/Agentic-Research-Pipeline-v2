@@ -486,7 +486,7 @@ class LaterLLM:
 
 
 def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
-    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `minimal` thinking) in production; keep injected fakes in tests."""
+    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `low` thinking) in production; keep injected fakes in tests."""
     from arp.llm.factory import build_router_llm_client
     from arp.llm.gemini_client import GeminiClient
 

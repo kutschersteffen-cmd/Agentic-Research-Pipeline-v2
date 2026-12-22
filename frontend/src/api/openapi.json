@@ -1500,9 +1500,29 @@
      },
      "filters": {
       "additionalProperties": {
-       "type": "string"
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       ]
       },
       "default": {},
+      "propertyNames": {
+       "enum": [
+        "portfolio_id",
+        "company_id",
+        "sector",
+        "country",
+        "currency",
+        "asset_class"
+       ]
+      },
       "title": "Filters",
       "type": "object"
      },

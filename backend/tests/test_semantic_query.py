@@ -853,6 +853,15 @@ def test_weights_are_shares_of_all_picked_portfolios_so_groups_add_up_to_100(pg,
     assert _weight(client, portfolio_ids=["P", "Q"], filters={"portfolio_id": "P", "company_id": weights})["value"] == 30.0
 
 
+def test_a_filter_takes_a_list_of_values(pg, client, weights):
+    both = [weights, _company(pg, "comp_b", "B")]
+    assert _weight(client, portfolio_ids=["P"], filters={"company_id": both})["value"] == 100.0
+    body = _weight(client, portfolio_ids=["P", "Q"], filters={"company_id": [weights]}, group_by="company_id")
+    assert [(g["key"], g["value"]) for g in body["groups"]] == [(weights, pytest.approx(400 / 11))]
+    assert _weight(client, filters={"portfolio_id": ["P", "Q"], "company_id": weights})["value"] == pytest.approx(400 / 11)
+    assert _weight(client, filters={"portfolio_id": ["P"], "company_id": weights})["value"] == 30.0
+
+
 def test_a_weight_with_no_holdings_is_null(client, weights):
     body = _weight(client, portfolio_ids=["P"], group_by="portfolio_id")
     assert [g["value"] for g in body["groups"]] == [100.0]

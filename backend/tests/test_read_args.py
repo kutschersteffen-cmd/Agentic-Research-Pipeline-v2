@@ -137,6 +137,21 @@ def _portfolio(portfolio_id, name):
         s.add(PortfolioModel(portfolio_id=portfolio_id, name=name, tags=[]))
 
 
+def test_names_in_holdings_filters_resolve_and_unknown_ones_say_so(pg):
+    rwe, basf = _company("RWE AG", "RWE"), _company("BASF SE", "BAS")
+    _portfolio("portfolio_dax", "DAX")
+
+    def filters(**given):
+        return resolve_read_args("aggregate_holdings", {"metric_id": "weight", "filters": given}, WHO)
+
+    assert filters(company_id="RWE")["filters"] == {"company_id": rwe}
+    assert filters(company_id=["RWE", "BASF SE"], portfolio_id="DAX", sector="Utilities")["filters"] == {
+        "company_id": [rwe, basf], "portfolio_id": "portfolio_dax", "sector": "Utilities"}
+    assert filters()["metric_id"] == "portfolio_weight_pct"
+    with pytest.raises(ReadArgError, match='No company matches "Zzyzx Nonexistent".'):
+        filters(company_id="Zzyzx Nonexistent")
+
+
 def test_portfolio_names_resolve_in_both_argument_shapes(pg):  # AC-9, AC-23, AC-42
     _portfolio("portfolio_dax", "DAX (public ETF holdings, 2026-11-02)")
     _portfolio("portfolio_mdax", "MDAX (public ETF holdings, 2026-11-02)")
@@ -185,3 +200,9 @@ def test_the_router_prompt_says_names_work_and_shows_enum_values():  # AC-14, AC
     assert "\nIn args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.\ncode:" in prompt
     line = next(x for x in prompt.splitlines() if x.startswith("describe_ontology: "))
     assert '"entity_kind":{"enum":[' in line and "null" not in line.split('"entity_kind"')[1].split("]")[0]
+
+
+@pytest.mark.parametrize("later", [False, True])
+def test_the_router_prompt_names_the_holdings_filters(later):
+    assert ('"filters":{"type":"object","keys":["portfolio_id","company_id","sector","country","currency","asset_class"],'
+            '"values":"string or list of strings"}') in system_prompt(False, later=later)

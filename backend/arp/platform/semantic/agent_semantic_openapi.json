@@ -905,7 +905,27 @@
      },
      "filters": {
       "additionalProperties": {
-       "type": "string"
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       ]
+      },
+      "propertyNames": {
+       "enum": [
+        "portfolio_id",
+        "company_id",
+        "sector",
+        "country",
+        "currency",
+        "asset_class"
+       ]
       },
       "type": "object",
       "title": "Filters",

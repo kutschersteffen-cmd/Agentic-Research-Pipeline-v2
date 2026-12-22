@@ -12628,7 +12628,7 @@ export interface components {
              * @default {}
              */
             filters: {
-                [key: string]: string;
+                [key: string]: string | string[];
             };
             /** Group By */
             group_by?: ("portfolio_id" | "company_id" | "sector" | "country" | "currency" | "asset_class") | null;

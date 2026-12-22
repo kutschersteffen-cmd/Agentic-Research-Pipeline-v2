@@ -154,7 +154,7 @@ class AggregateHoldingsRequest(BaseModel):
     metric_id: str
     aggregation: str | None = None
     group_by: Literal["portfolio_id", "company_id", "sector", "country", "currency", "asset_class"] | None = None
-    filters: dict[str, str] = {}
+    filters: dict[str, str | list[str]] = Field({}, json_schema_extra={"propertyNames": {"enum": list(GROUP_DIMENSIONS)}})
     as_of: str | None = None
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
 
@@ -953,9 +953,10 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     totals: dict[str, float] = defaultdict(float)
     for h in everything:
         totals[h.portfolio_id] += h.market_value_eur
-    holdings = [h for h in everything if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
+    wanted = {k: {v} if isinstance(v, str) else set(v) for k, v in req.filters.items()}
+    holdings = [h for h in everything if all(h.dimensions.get(k) in values for k, values in wanted.items())]
     # A portfolio_id filter narrows the total the way group_by portfolio_id does.
-    scope_total = totals.get(req.filters["portfolio_id"], 0.0) if "portfolio_id" in req.filters else sum(totals.values())
+    scope_total = sum(total for pid, total in totals.items() if pid in wanted.get("portfolio_id", totals))
     res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, weight_total=scope_total)
     groups = None
     if req.group_by:

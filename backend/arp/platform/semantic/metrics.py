@@ -108,7 +108,7 @@ def _b(field_id: str, name: str, domain: str, unit: str | None, policy: Aggregat
 BUILTIN_METRICS: tuple[MetricDef, ...] = (
     _b("market_value_eur", "Market value", "portfolio", "EUR", P.SUM, description="holdings.market_value_eur"),
     _b("portfolio_weight_pct", "Portfolio weight", "portfolio", "%", P.SUM,
-       description="A holding's market value as a share of the picked portfolios' total"),
+       description="A holding's market value as a share of the picked portfolios' total", synonyms=["weight", "weight_pct"]),
     _b("holding_count", "Holding count", "portfolio", None, P.COUNT),
     _b("waci", "Weighted average carbon intensity", "climate", "tCO2e / EUR M revenue", P.MV_WEIGHTED_AVG,
        "climate_carbon_intensity"),

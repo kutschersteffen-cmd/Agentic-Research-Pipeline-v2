@@ -125,6 +125,18 @@ def test_votes_by_name_whole_words_union_and_scope(client, pg):
     assert client.post("/api/semantic/query/votes", json={"companies": [f"n{i}" for i in range(11)]}).status_code == 422
 
 
+def test_governance_covers_every_governance_category(client, pg):
+    cats = ("DIRECTOR ELECTIONS", "SECTION 14A SAY-ON-PAY VOTES", "AUDIT-RELATED", "COMPENSATION", "CAPITAL STRUCTURE",
+            "SHAREHOLDER RIGHTS AND DEFENSES", "CORPORATE GOVERNANCE")
+    with transaction(pg) as s:
+        meeting = _meeting(s, "Meta Platforms, Inc.")
+        for cat in (*cats, "ENVIRONMENT OR CLIMATE", "OTHER SOCIAL ISSUES"):
+            _item(s, meeting, cats=(cat,))
+    for typed in ("governance", "Governance"):
+        assert _votes(client, companies=["Meta"], category=typed)["summary"]["by_category"] == dict.fromkeys(cats, 1)
+    assert _votes(client, companies=["Meta"], category="corporate governance")["summary"]["by_category"] == {"CORPORATE GOVERNANCE": 1}
+
+
 def test_votes_dates_year_figures_and_decisions(client, pg):
     with transaction(pg) as s:
         old = _meeting(s, "Tesla, Inc.", "2024-06-13")
