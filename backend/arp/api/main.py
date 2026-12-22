@@ -98,6 +98,7 @@ from arp.api.routers import (
 from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
+from arp.domains.argus.projects.store import ProjectError
 from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.semantic import openapi_sdk
@@ -272,6 +273,11 @@ async def runtime_error_handler(request: Request, exc: NotConfigured) -> JSONRes
 
 @app.exception_handler(WorkbenchError)
 async def workbench_error_handler(request: Request, exc: WorkbenchError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(ProjectError)
+async def project_error_handler(request: Request, exc: ProjectError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 

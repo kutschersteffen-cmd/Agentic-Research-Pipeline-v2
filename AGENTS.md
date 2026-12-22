@@ -97,7 +97,7 @@ Rules:
   new API calls through `src/api/typedClient.ts` and TanStack Query, never new `request<T>()` calls in
   `src/api/client.ts` or fetches inside effects. Memoise values passed into `App` state (`useContextSelection`).
 - **Hygiene.** Ruff `C901` max complexity 15 with no `noqa`; oxlint for the frontend; vulture and knip in CI.
-- **Removed in v2, don't bring back:** Superset BI, Projects, Decision Studio, Index Builder, Strategy
+- **Removed in v2, don't bring back:** Superset BI, the old Projects page, Decision Studio, Index Builder, Strategy
   Replication, Signal Lab, the XBRL Facts page, OpenSearch (use Postgres full-text search), pageindex,
   S3/object storage, snapshots, proxy-voting execution, most Stewardship workflow screens, Arcade, the retired
   Argus presets.

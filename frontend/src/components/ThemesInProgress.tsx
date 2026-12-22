@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { typedApi, unwrap } from "../api/typedClient";
+import { readThemeGraph } from "../lib/useThemeGraph";
 import { visibleDossiers } from "../lib/dossiers";
 import { themesInProgress } from "../lib/themesInProgress";
 import type { Dossier, Taxonomy } from "../types";
@@ -19,7 +19,7 @@ export function ThemesInProgress() {
     queries: own.map((t) => ({
       enabled: t.status === "draft",
       queryKey: ["theme-graph", t.taxonomy_id, t.version],
-      queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}", { params: { path: { taxonomy_id: t.taxonomy_id!, version: t.version } } })),
+      queryFn: () => readThemeGraph(t.taxonomy_id!, t.version),
       retry: false,
     })),
   });
