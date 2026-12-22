@@ -1,11 +1,14 @@
-"""one-verdict-engine slice 4: a guard, no DDL.
+"""one-verdict-engine slice 4: a warning, no DDL.
 
-Spec: docs/superpowers/specs/2026-12-22-one-verdict-engine.md. This release removes the scorecard path. The upgrade stops,
-and changes nothing, while a live framework still leans on a scorecard group (a component without metrics whose id is a
-convertible group of its project's latest ratified scorecard) or a rating's latest ratified version is still in the old
-format and can be converted. The owner then runs `arp db verdict-migrate --apply` of the previous release and a second
-person ratifies the drafts. What `verdict-migrate` cannot convert does not block: the same rules are read here (the helpers are imported inside the
-functions). The downgrade does nothing.
+Spec: docs/superpowers/specs/2026-12-22-one-verdict-engine.md. This release removes the scorecard path. The upgrade never
+stops and changes nothing: the app always starts. It logs one warning that lists what still leans on the old scorecard,
+that is a live framework with a component without metrics whose id is a convertible group of its project's latest
+ratified scorecard, or a rating whose latest ratified version is still in the old format and can be converted. Stored
+grades (handoffs, saved assessments) stay as they are, read only; an old-format rating answers 410 until it is converted
+on the previous release (`arp db verdict-migrate --apply`, a second person ratifies the drafts). What `verdict-migrate`
+cannot convert is not listed: the same rules are read here. `framework_metrics.data_types` and `ratings._checked2`
+(imported inside the functions) are load-bearing for this revision: they read through their own session on the settings
+DSN, so a change to either changes this warning. The downgrade does nothing.
 
 Revision ID: 0042_one_verdict_guard
 Revises: 0041_argus_default_kinds
@@ -14,6 +17,7 @@ Create Date: 2026-12-22
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 
 from alembic import context, op
@@ -121,9 +125,11 @@ def upgrade() -> None:
     if context.is_offline_mode():  # a script of SQL has no rows to read
         return
     conn = op.get_bind()
-    blocked = sorted(_frameworks(conn) | _ratings(conn))
-    if blocked:
-        raise RuntimeError(f'On the previous release run "arp db verdict-migrate --apply" and ratify first: {", ".join(blocked)}.')
+    leaning = sorted(_frameworks(conn) | _ratings(conn))
+    if leaning:
+        logging.getLogger("alembic.runtime.migration").warning(
+            'These still use the old scorecard and show no new grade until converted (on the previous release run '
+            '"arp db verdict-migrate --apply" and ratify the drafts): %s. Stored grades are unchanged.', ", ".join(leaning))
 
 
 def downgrade() -> None:

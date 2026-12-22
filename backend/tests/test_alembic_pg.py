@@ -647,13 +647,11 @@ def test_0039_project_addons_column_is_idempotent_and_keeps_rows(pg):
         rebuild_database(pg)
 
 
-def test_0042_stops_while_a_live_framework_or_rating_still_leans_on_the_old_scorecard(pg):  # AC-27 (one-verdict-engine)
-    """0042 changes nothing and raises while a live framework has a component without metrics whose id is a convertible
-    group of its project's latest ratified scorecard, or a rating's latest ratified version is format 1 and convertible."""
+def test_0042_warns_but_never_stops_while_a_framework_or_rating_still_leans_on_the_old_scorecard(pg, caplog):  # AC-27 (one-verdict-engine)
+    """0042 changes nothing and the upgrade goes through: it logs one warning that names a live framework with a component
+    without metrics whose id is a convertible group of its project's latest ratified scorecard, and a format-1 rating."""
     cfg = alembic_config(pg)
     engine = create_engine(pg, poolclass=pool.NullPool)
-    group = {"id": "levers", "weight": 100, "normalisation": "pct_of_max"}
-    rules = {"levers": [{"id": "tp_a_ambition_4", "weight": 1, "missing_policy": "reweight", "rule": {"type": "yes_no"}}]}
     try:
         command.downgrade(cfg, "0041_argus_default_kinds")
         with engine.begin() as conn:
@@ -664,20 +662,25 @@ def test_0042_stops_while_a_live_framework_or_rating_still_leans_on_the_old_scor
                      "CAST(:p AS jsonb))"),
                 {"p": '{"framework_id": "fw_climate_transition", "version": 1, "status": "live", "project_id": "climate_transition", '
                       '"scoring": {"components": [{"id": "levers", "name": "Levers", "weight": 100, "metrics": []}]}}'})
-            conn.execute(text(
-                "INSERT INTO scorecards (scorecard_id, version, project_id, name, status, indicator_rules_jsonb, groups_jsonb, "
-                "conditional_functions_jsonb, rating_scale_jsonb) VALUES ('sc_1', 1, 'climate_transition', 'card', 'ratified', "
-                "CAST(:r AS jsonb), CAST(:g AS jsonb), '{}'::jsonb, '\"7_band\"'::jsonb)"),
-                {"r": __import__("json").dumps(rules), "g": __import__("json").dumps([group])})
-        result = CliRunner().invoke(db_app, ["upgrade"], env={"ARP_POSTGRES_DSN": pg})
-        assert result.exit_code != 0
-        assert 'On the previous release run "arp db verdict-migrate --apply" and ratify first: fw_climate_transition.' in (result.output + str(result.exception))
-        assert current_revision(pg) == "0041_argus_default_kinds"
+            _seed_old_scorecards(conn, "climate_transition", "sc_1", 1, "tp_a_ambition_4")
+            _seed_old_scorecards(conn, "ratings", "rt_whole", 1, "tp_a_ambition_4")
+            before = conn.execute(text("SELECT count(*) FROM scorecards")).scalar()
+        with caplog.at_level("WARNING"):
+            command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
+        warned = " ".join(r.getMessage() for r in caplog.records if "old scorecard" in r.getMessage())
+        assert "fw_climate_transition" in warned and "rt_whole" in warned and "Stored grades are unchanged" in warned
+        with engine.begin() as conn:  # nothing was changed
+            assert conn.execute(text("SELECT count(*) FROM scorecards")).scalar() == before
+        caplog.clear()
         with engine.begin() as conn:  # the same framework with the group's metrics no longer leans on it
             conn.execute(text("UPDATE app_documents SET payload = jsonb_set(payload, '{scoring,components,0,metrics}', "
                               "'[{\"field_id\": \"tp_a_ambition_4\"}]'::jsonb) WHERE namespace = 'design_studio_frameworks'"))
-        command.upgrade(cfg, "head")
-        assert current_revision(pg) == HEAD_REV
+        command.downgrade(cfg, "0041_argus_default_kinds")
+        with caplog.at_level("WARNING"):
+            command.upgrade(cfg, "head")
+        warned = " ".join(r.getMessage() for r in caplog.records if "old scorecard" in r.getMessage())
+        assert "fw_climate_transition" not in warned
     finally:
         engine.dispose()
         rebuild_database(pg)
@@ -693,9 +696,9 @@ def _seed_old_scorecards(conn, project_id: str, scorecard_id: str, weight: float
         {"s": scorecard_id, "p": project_id, "r": __import__("json").dumps(rules), "g": __import__("json").dumps([group])})
 
 
-def test_0042_does_not_stop_for_what_verdict_migrate_cannot_convert(pg):  # AC-27 (one-verdict-engine)
+def test_0042_does_not_list_what_verdict_migrate_cannot_convert(pg, caplog):  # AC-27 (one-verdict-engine)
     """A group of unknown fields leaves its component bare and a rating with a fractional indicator weight gets no draft:
-    migrate lists both and the guard lets the upgrade through."""
+    migrate lists both and the warning leaves them out."""
     cfg = alembic_config(pg)
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
@@ -710,8 +713,10 @@ def test_0042_does_not_stop_for_what_verdict_migrate_cannot_convert(pg):  # AC-2
                       '"scoring": {"components": [{"id": "levers", "name": "Levers", "weight": 100, "metrics": []}]}}'})
             _seed_old_scorecards(conn, "climate_transition", "sc_unknown", 1, "no_such_field")
             _seed_old_scorecards(conn, "ratings", "rt_half", 0.5, "tp_a_ambition_4")
-        command.upgrade(cfg, "head")
+        with caplog.at_level("WARNING"):
+            command.upgrade(cfg, "head")
         assert current_revision(pg) == HEAD_REV
+        assert not [r for r in caplog.records if "old scorecard" in r.getMessage()]
     finally:
         engine.dispose()
         rebuild_database(pg)
