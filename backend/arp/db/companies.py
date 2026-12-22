@@ -134,18 +134,6 @@ def universe_key(session: Session, company_id: UUID) -> str:
     return central if universe in (None, normalise_identifier(IdScheme.UNIVERSE, central)) else universe
 
 
-def universe_keys(session: Session, company_ids: list[UUID]) -> dict[UUID, str]:
-    """`universe_key` of many companies in one query."""
-    if not company_ids:
-        return {}
-    first: dict[UUID, str] = {}
-    for company_id, value in session.execute(select(CompanyIdentifier.company_id, CompanyIdentifier.value).where(
-            CompanyIdentifier.company_id.in_(company_ids), CompanyIdentifier.scheme == str(IdScheme.UNIVERSE),
-            CompanyIdentifier.valid_to.is_(None)).order_by(CompanyIdentifier.id)):
-        first.setdefault(company_id, value)  # the oldest, as `universe_id` takes it
-    return {i: str(i) if first.get(i) in (None, normalise_identifier(IdScheme.UNIVERSE, str(i))) else first[i] for i in company_ids}
-
-
 def ensure_universe_company(session: Session, universe_id: str, *, name: str | None = None) -> UUID:
     res = resolve(session, [(IdScheme.UNIVERSE, universe_id)], name=name or universe_id, allow_create=True)
     assert res.company_id is not None

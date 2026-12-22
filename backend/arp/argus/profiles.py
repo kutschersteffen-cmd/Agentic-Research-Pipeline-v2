@@ -66,16 +66,6 @@ class ProfileOverrides(BaseModel):
     adjudicator_model: ModelName | None = None
 
 
-class ProjectParams(BaseModel):
-    """The Argus project a run belongs to (spec argus-projects), as the project was when the run started."""
-
-    project_id: str
-    project_rev: int | None = None
-    project_review: dict | None = None
-    workbench_id: str | None = None
-    variant: str | None = None
-
-
 class RunParams(BaseModel):
     """What a run's manifest records about its profile (`run_params`); only a flow's start sets it."""
 
@@ -83,14 +73,6 @@ class RunParams(BaseModel):
     settings_profile: str
     cost_limit_usd: float = Field(gt=0)
     run_review: bool
-    project: ProjectParams | None = None
-
-    def manifest_params(self) -> dict:
-        """The manifest's `params`: the four keys, then the project's keys flattened, each left out when null."""
-        out = self.model_dump(exclude={"project"})
-        if self.project:
-            out |= self.project.model_dump(exclude_none=True)
-        return out
 
 
 class Profile(BaseModel):

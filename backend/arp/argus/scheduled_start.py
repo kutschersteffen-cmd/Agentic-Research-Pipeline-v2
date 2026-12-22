@@ -38,7 +38,7 @@ def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Set
     build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: no run is created without a model
     run_id = create_extraction_run(
         schema, companies, settings, run_store, trial=req.trial, already_registered=req.schema_ref is not None,
-        extra_params={**(req.profile_params.manifest_params() if req.profile_params else {}), "outputs": req.outputs},
+        extra_params={**(req.profile_params.model_dump() if req.profile_params else {}), "outputs": req.outputs},
     )
     jobs = JobManager(run_store)
     jobs.set_started_by(run_id, f"schedule:{schedule.schedule_id}", schedule.name)
