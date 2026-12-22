@@ -56,6 +56,7 @@ export function ReviewControls({
   compact,
   note,
   pick,
+  valueOptions,
 }: {
   runId: string;
   itemKey: string;
@@ -79,6 +80,8 @@ export function ReviewControls({
   start?: Decision;
   /** With `item`: only the decision buttons and what a chosen decision needs; no status tag, no Review/History row (the review dock shows the checks). */
   compact?: boolean;
+  /** Without `item`: the values an override may take (a theme match: its four tiers), offered as a list instead of free text. */
+  valueOptions?: string[];
   /** With `item`: a note typed elsewhere on the page; it travels as the decision's comment when none is typed here. */
   note?: string;
   /** With `item` and `start` "correct": the passage picked on the source page, already the correction's source. */
@@ -164,12 +167,21 @@ export function ReviewControls({
       </DecisionBar>
       {showOverrideInput && (
         <div className="inline-fields">
-          <input
-            aria-label="Corrected value"
-            placeholder="Corrected value"
-            value={overrideValue}
-            onChange={(e) => setOverrideValue(e.target.value)}
-          />
+          {valueOptions ? (
+            <select aria-label="Corrected value" value={overrideValue} onChange={(e) => setOverrideValue(e.target.value)}>
+              <option value="">Pick a tier…</option>
+              {valueOptions.map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          ) : (
+            <input
+              aria-label="Corrected value"
+              placeholder="Corrected value"
+              value={overrideValue}
+              onChange={(e) => setOverrideValue(e.target.value)}
+            />
+          )}
           <button onClick={() => submit("edit")} disabled={busy || !overrideValue}>
             Submit override
           </button>

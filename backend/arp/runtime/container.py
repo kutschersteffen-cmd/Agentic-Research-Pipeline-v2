@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 from types import ModuleType
-from typing import get_args
 
 from arp.agent.skills import load_skills, set_skills
 from arp.db.trace_store import PostgresTraceRecorder
 from arp.domains import DOMAINS
-from arp.platform.agent.agents import register_agents
-from arp.platform.agent.catalog import Lane
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
     register_exposure_sync,
@@ -22,7 +19,6 @@ from arp.platform.hooks import (
 from arp.platform.semantic.registry import register_semantic_adapters
 from arp.platform.trace import register_trace_recorder
 from arp.runtime.job_kinds import register_job_kinds
-from arp.runtime.platform_agents import PLATFORM_AGENTS
 from arp.runtime.platform_capabilities import PLATFORM_CAPABILITIES
 
 _capabilities_registered = False
@@ -46,15 +42,6 @@ def domain_facades() -> dict[str, ModuleType]:
     if tuple(facades.keys()) != DOMAINS:
         raise RuntimeError(f"domain_facades keys {tuple(facades.keys())} do not match DOMAINS {DOMAINS}")
     return facades
-
-
-def _check_agent_capabilities() -> None:
-    """Raise before anything is registered if an agent names a capability or selector that does not exist."""
-    known = {cap.id for cap in PLATFORM_CAPABILITIES} | {"reads", *(f"lane:{lane}" for lane in get_args(Lane))}
-    for agent in PLATFORM_AGENTS:
-        for cap in agent.capabilities:
-            if cap not in known:
-                raise ValueError(f"agent {agent.id}: unknown capability {cap}")
 
 
 def wire() -> None:
@@ -84,8 +71,6 @@ def wire() -> None:
     )
     data_hub.register_default_action_executors()
     if not _capabilities_registered:
-        _check_agent_capabilities()
         register_capabilities(*PLATFORM_CAPABILITIES)
-        register_agents(*PLATFORM_AGENTS)
         set_skills(load_skills())
         _capabilities_registered = True

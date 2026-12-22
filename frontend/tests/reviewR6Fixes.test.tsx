@@ -26,7 +26,7 @@ describe("21 Dec review, slice R6", () => {
     vi.spyOn(api, "getSchema").mockResolvedValue({ fields: [] } as never);
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ScoringStep fields={{ ...BLANK_FIELDS, schema_id: null }} set={() => undefined} locked={false} architecture={false} />
+        <ScoringStep fields={{ ...BLANK_FIELDS, schema_id: null }} set={() => undefined} locked={false} />
       </QueryClientProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));

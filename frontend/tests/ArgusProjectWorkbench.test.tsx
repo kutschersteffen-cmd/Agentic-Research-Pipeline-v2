@@ -115,6 +115,17 @@ describe("the workbench page", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "Adopt candidate" }) as HTMLButtonElement).disabled).toBe(false));
   });
 
+  it("a candidate number that is out of range is not taken, and leaving the box empties it again", async () => {
+    const w = world();
+    mount(w);
+    const box = (await screen.findByLabelText("Cost limit for the candidate")) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "0" } });
+    expect(box.value).toBe("0");
+    fireEvent.blur(box);
+    expect(box.value).toBe("");
+    expect(box.placeholder).toBe("Current: 25");
+  });
+
   it("a dry run survives leaving the page: the form and the result come back", async () => {
     const w = world();
     mount(w);

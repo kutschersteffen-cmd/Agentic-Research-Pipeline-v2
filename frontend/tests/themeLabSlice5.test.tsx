@@ -136,6 +136,10 @@ describe("AC-11, AC-12, AC-20, AC-23: GovernanceControls lifecycle, Four-Eyes RB
     fireEvent.click(screen.getByRole("button", { name: "Record override" }));
     expect(screen.getByRole("alert").textContent).toContain("Override rationale is required");
 
+    fireEvent.change(screen.getByLabelText("Override rationale"), { target: { value: "Confirmed 61% revenue." } });
+    fireEvent.click(screen.getByRole("button", { name: "Record override" }));
+    expect(screen.getByRole("alert").textContent).toContain("Name the company to override"); // no default company
+
     fireEvent.change(screen.getByLabelText("Company ID"), { target: { value: "c_nel" } });
     fireEvent.change(screen.getByLabelText("From tier"), { target: { value: "Medium" } });
     fireEvent.change(screen.getByLabelText("To tier"), { target: { value: "High" } });

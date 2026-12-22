@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useState } from "react";
+import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
@@ -9,11 +9,9 @@ import {
 import { WhatIfPane } from "../../../components/DsWhatIfPane";
 import type { StepProps } from "./ThemeStep";
 import { ComponentMetrics, useMetricFields } from "./scoring/ComponentMetrics";
-import { RatingArchitectHeader } from "./scoring/RatingArchitectHeader";
 import { RatingScaleEditor } from "./scoring/RatingScaleEditor";
 import "../../../styles/ratingArchitect.css";
 
-const CanvasBuilder = lazy(() => import("./scoring/CanvasBuilder").then((m) => ({ default: m.CanvasBuilder })));
 
 interface Choice {
   id: string;
@@ -205,27 +203,14 @@ function Rules({ scoring, change, locked, names, options }: { scoring: Scoring; 
   );
 }
 
-/** Step 4: Rating Architect (architectures, custom Rating Scale, optional Visual DAG Canvas) + rules + company try-on (the What-If tab).
- * `architecture` is false on the Scoring screen: the Rating Architecture is on the framework's step 4 only (spec workbench-shell 3.6). */
-export function ScoringStep({ fields, set, locked, frameworkId, projectId, architecture = true }: StepProps & { frameworkId?: string; projectId?: string; architecture?: boolean }) {
+/** Step 4: components, rules and the rating scale, then the company try-on (the What-If tab). */
+export function ScoringStep({ fields, set, locked, frameworkId, projectId }: StepProps & { frameworkId?: string; projectId?: string }) {
   const { indicators, catalog, names } = useReadable(fields.schema_id);
   const options = { indicator: indicators, metric: catalog, barrier: BARRIER_FIELDS, feasibility: FEASIBILITY_FIELDS };
   const change = (scoring: Scoring) => set({ scoring });
-  const isCanvas = (fields.scoring.architecture ?? "pillar") === "canvas";
   return (
     <div className="fw-scoring">
-      {architecture && <RatingArchitectHeader scoring={fields.scoring} change={change} locked={locked} />}
-      {isCanvas ? (
-        <Suspense fallback={<p className="muted">Loading Visual Rating Canvas…</p>}>
-          <CanvasBuilder
-            graph={fields.scoring.canvas_graph ?? { nodes: [], edges: [] }}
-            onChange={(canvas_graph) => change({ ...fields.scoring, canvas_graph })}
-            locked={locked}
-          />
-        </Suspense>
-      ) : (
-        <Components scoring={fields.scoring} change={change} locked={locked} projectId={projectId} />
-      )}
+      <Components scoring={fields.scoring} change={change} locked={locked} projectId={projectId} />
       <Rules scoring={fields.scoring} change={change} locked={locked} names={names} options={options} />
       <RatingScaleEditor scoring={fields.scoring} change={change} locked={locked} />
       {frameworkId && !locked && <WhatIfPane frameworkId={frameworkId} scoring={fields.scoring} />}

@@ -25,7 +25,7 @@ const STATE_LABEL: Record<string, string> = {
 export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount, exportRows = [] }: Props) {
   const me = useMe();
   const [ws, setWs] = useState<Workspace>(initialWorkspace);
-  const [companyId, setCompanyId] = useState<string>("c1");
+  const [companyId, setCompanyId] = useState<string>("");
   const [oldTier, setOldTier] = useState<string>("Medium");
   const [newTier, setNewTier] = useState<string>("High");
   const [rationale, setRationale] = useState<string>("");
@@ -60,13 +60,17 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
       setError("Override rationale is required.");
       return;
     }
+    if (!companyId.trim()) {
+      setError("Name the company to override.");
+      return;
+    }
     await runAction(async () =>
       unwrap(
         await typedApi.POST("/api/rd-lab/workspaces/{taxonomy_id}/override", {
           params: { path: { taxonomy_id: taxonomyId } },
           body: {
             expected_version: wsVersion,
-            company_id: companyId.trim() || "c1",
+            company_id: companyId.trim(),
             activity_id: "primary",
             old_tier: oldTier,
             new_tier: newTier,

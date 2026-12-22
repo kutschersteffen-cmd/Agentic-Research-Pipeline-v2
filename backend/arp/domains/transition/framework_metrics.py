@@ -16,7 +16,7 @@ def metrics_of(scoring: dict) -> list[dict]:
     return [metric for component in scoring["components"] for metric in component.get("metrics") or []]
 
 
-def _data_types(project_id: str | None) -> dict[str, str]:
+def data_types(project_id: str | None) -> dict[str, str]:
     """field id -> data type of every field a metric may read: a live field of the field registry, or a bundled or
     ratified indicator of the project (an id in both is one field, the registry's type wins)."""
     known = {i["id"]: i.get("data_type") or "boolean" for i in indicators(project_id)
@@ -29,7 +29,7 @@ def check_metrics(scoring: dict, project_id: str | None) -> None:
     metrics = metrics_of(scoring)
     if not metrics:
         return
-    types, seen = _data_types(project_id), set()
+    types, seen = data_types(project_id), set()
     for metric in metrics:
         field_id = metric["field_id"]
         if field_id not in types:

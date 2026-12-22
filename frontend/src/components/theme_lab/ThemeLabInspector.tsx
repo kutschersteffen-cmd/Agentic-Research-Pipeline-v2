@@ -10,91 +10,11 @@ import type {
   ExposureRow,
   ProposalDGraphNode,
   RoleMode,
-  ScopeIssuerRow,
 } from "./themeLabModel";
 
 /** The panes Theme Lab puts in the app's context panel (spec workbench-shell 3.1). The page keeps their data; each pane draws it
  * with the classes of the workbench (`tl-pd-*`). */
-export type InspectorPane = "summary" | "node" | "source" | "audit" | "waterfall" | "done";
-
-type IssuersProp = { issuers: ScopeIssuerRow[] };
-
-/** Glasbox: the issuers that finished all six stages. */
-export function GlasboxDonePane({ issuers }: IssuersProp) {
-  const doneIssuers = issuers.filter((c) => !c.failed && c.gbStage >= 6);
-  return (
-  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-    {doneIssuers.map((c) => (
-      <div key={c.id} className="tl-pd-card" style={{ padding: 8 }}>
-        <div style={{ fontWeight: 600, fontSize: 12 }}>{c.name}</div>
-        <div className="mono muted" style={{ fontSize: 11 }}>
-          {c.exposureBucket} · {c.revenueSharePct}% rev · {Math.round(c.confidence * 100)}% conf
-        </div>
-      </div>
-    ))}
-  </div>
-  );
-}
-
-/** Glasbox: the six stages of one issuer (the first that failed, else the first). */
-export function GlasboxWaterfallPane({ issuers }: IssuersProp) {
-  const focusCo = issuers.find((c) => c.failed) ?? issuers[0] ?? null;
-    const spans = [
-      { lbl: "01 · Rules & Cheap Filters", left: 0, w: 8, dur: "0.02s", stage: 1 },
-      { lbl: "02 · Read (Docling / Hybrid)", left: 8, w: 16, dur: "0.88s", stage: 2 },
-      { lbl: "03 · Funnel (Embed → Rerank → Role-NLI)", left: 24, w: 16, dur: "0.62s", stage: 3 },
-      { lbl: "04 · Extract (16 std fields / act)", left: 40, w: 30, dur: "2.05s", stage: 4 },
-      { lbl: "05 · Cross-Model Verify", left: 70, w: 22, dur: "1.34s", stage: 5 },
-      { lbl: "06 · Commit (Audit Store)", left: 92, w: 8, dur: "0.05s", stage: 6 },
-    ];
-  return (
-  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-    {focusCo && (
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <strong style={{ fontSize: 12.5 }}>{focusCo.name}</strong>
-        <span className={`tl-pd-pill ${focusCo.failed ? "warn" : "ok"}`}>
-          {focusCo.failed ? "FAILED" : `STAGE ${focusCo.gbStage}/6`}
-        </span>
-      </div>
-    )}
-    <div className="tl-pd-field-label">STAGE WATERFALL</div>
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {spans.map((sp) => {
-        const st = focusCo
-          ? focusCo.failed && focusCo.gbStage === sp.stage
-            ? "fail"
-            : focusCo.gbStage >= sp.stage
-              ? "done"
-              : "idle"
-          : "done";
-        return (
-          <div key={sp.lbl}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
-              <span>{sp.lbl}</span>
-              <span className="mono muted">{st === "idle" ? "pending" : st === "fail" ? "error" : sp.dur}</span>
-            </div>
-            <div className="tl-pd-wf-bg">
-              <div
-                className={`tl-pd-wf-bar ${st}`}
-                style={{ left: `${sp.left}%`, width: st === "idle" ? "0%" : `${sp.w}%` }}
-              />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-    <div className="tl-pd-paper" style={{ fontSize: 11.5 }}>
-      <strong>Funnel &amp; Role-NLI Diagnostics</strong>
-      <div style={{ marginTop: 4 }}>
-        Retrieval Gate: <code>k1=40 → k2=8 (≥1.5) → Role-NLI ≥0.65</code>
-      </div>
-      <div style={{ marginTop: 2 }}>
-        Role Check: Active Producer <code>0.91</code> vs. User <code>0.06</code> vs. Future JV <code>0.03</code>
-      </div>
-    </div>
-  </div>
-  );
-}
+export type InspectorPane = "summary" | "node" | "source" | "audit";
 
 export function SummaryPane({
   activeTheme,
@@ -133,7 +53,7 @@ export function SummaryPane({
     </div>
     <div className="tl-pd-kv">
       <span>Base Universe</span>
-      <span className="val">{selectedUniverseName || "MSCI ACWI Core"}</span>
+      <span className="val">{selectedUniverseName || "None picked"}</span>
     </div>
     <div className="tl-pd-kv">
       <span>Regions excluded</span>
@@ -146,7 +66,7 @@ export function SummaryPane({
     <div className="tl-pd-kv">
       <span>Market cap limits</span>
       <span className="val">
-        {mcapMin || mcapMax ? `$${mcapMin || "0"}M – $${mcapMax || "∞"}M` : "No limit $0"}
+        {mcapMin || mcapMax ? `$${mcapMin || "0"}M – $${mcapMax || "∞"}M` : "No limit"}
       </span>
     </div>
     <div className="tl-pd-kv">

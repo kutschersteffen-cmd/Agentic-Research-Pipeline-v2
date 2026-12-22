@@ -62,7 +62,6 @@ describe("Public Disclosure Language Guard (frontend)", () => {
     expect(screen.getByRole("alert").textContent).toContain("Following our engagement");
     expect((screen.getByRole("button", { name: "Copy brief" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Word (.docx)" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Print / PDF" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows warning banner while permitting export on WARN wording and annotates HTML footer", () => {

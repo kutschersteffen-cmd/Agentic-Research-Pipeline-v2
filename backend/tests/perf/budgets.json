@@ -26,10 +26,6 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/agents": {
-    "flat": true,
-    "max_sql": 0
-  },
   "GET /api/argus/flows": {
     "flat": true,
     "max_sql": 1
@@ -107,10 +103,6 @@
   "GET /api/design-studio/analytics-views": {
     "flat": true,
     "max_sql": 1
-  },
-  "GET /api/design-studio/canvas-templates": {
-    "flat": true,
-    "max_sql": 0
   },
   "GET /api/design-studio/framework-templates": {
     "flat": true,
@@ -533,6 +525,25 @@
   "GET /api/stewardship/voting/split-summary": {
     "flat": true,
     "max_sql": 3
+  },
+  "GET /api/stewardship/voting/votes": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/stewardship/voting/votes/export": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 2,
+    "query": {
+      "format": "csv"
+    }
+  },
+  "GET /api/stewardship/voting/votes/stats": {
+    "flat": true,
+    "max_sql": 2,
+    "query": {
+      "group_by": "year"
+    }
   },
   "GET /api/stewardship/worklist": {
     "class": "page",
