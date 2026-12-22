@@ -4,7 +4,7 @@ import threading
 import time
 from datetime import UTC, date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from arp.db import models as m
 from arp.db.companies import ensure_universe_company
@@ -542,8 +542,8 @@ def test_requeue_from_another_company_relinks_to_its_observation(run_store, pg):
     assert _current(pg, beta) == [(FY24, 200.0, m.FactStatus.APPROVED)]
 
 
-def _write_with_unit(run_store, pg, value, unit="thousand tCO2e", canonical=1234000.0):
-    cid, key = _write_extraction(run_store, pg, value)
+def _write_with_unit(run_store, pg, value, unit="thousand tCO2e", canonical=1234000.0, route="review"):
+    cid, key = _write_extraction(run_store, pg, value, route=route)
     with transaction(pg) as s:
         for o in s.scalars(select(m.FieldObservation)):
             o.unit, o.canonical_value, o.canonical_unit = unit, canonical, "tCO2e"
@@ -587,10 +587,56 @@ def test_repair_gives_old_corrected_text_facts_a_canonical_value(run_store, pg):
         f = s.scalar(select(m.CompanyFact).where(m.CompanyFact.valid_to.is_(None)))
         f.value, f.canonical_value = "1100", None
     with transaction(pg) as s:
-        assert repair_edited_facts(s, apply=False) == 1
+        assert repair_edited_facts(s, apply=False) == (1, 0)
     assert _fact_row(pg, cid)[1:3] == ("1100", None)
     with transaction(pg) as s:
-        assert repair_edited_facts(s, apply=True) == 1
+        assert repair_edited_facts(s, apply=True) == (1, 0)
     assert _fact_row(pg, cid) == (FY24, 1100.0, 1100000.0, "tCO2e", m.FactStatus.EDITED)
+    with transaction(pg) as s:  # the text stays in the closed version, and the fact is not repaired twice
+        assert repair_edited_facts(s, apply=True) == (0, 0)
+        assert "1100" in s.scalars(select(m.CompanyFact.value).where(m.CompanyFact.valid_to.is_not(None))).all()
+
+
+def _edit(run_store, key, value, **more):
+    record_review_decision(run_store, "r1", key, "edit", "bob", {"value": value, **more})
+    record_cosign(run_store, "r1", key, PRINCIPAL)
+
+
+def test_a_period_correction_retires_an_auto_accepted_fact_too(run_store, pg):
+    """Review of #816 B1: the value a correction replaces stops being current, whatever its status, so a rating cannot read it."""
+    cid, key = _write_with_unit(run_store, pg, 1234.0, route="auto_accept")
+    assert _current(pg, cid) == [(FY24, 1234.0, m.FactStatus.AUTO_ACCEPTED)]
+    _edit(run_store, key, "1,100", period_end="2023-12-31")
+    assert _current(pg, cid) == [(FY23, 1100.0, m.FactStatus.EDITED)]
+    assert _fact_row(pg, cid)[2] == 1100000.0
+
+
+def test_a_second_correction_that_moves_the_period_leaves_one_current_fact(run_store, pg):
+    cid, key = _write_with_unit(run_store, pg, 1234.0)
+    _edit(run_store, key, "1,100")
+    assert _current(pg, cid) == [(FY24, 1100.0, m.FactStatus.EDITED)]
+    _edit(run_store, key, "1,000", period_end="2023-12-31")
+    assert _current(pg, cid) == [(FY23, 1000.0, m.FactStatus.EDITED)]
+
+
+def test_a_correction_scales_like_the_extracted_value_did(run_store, pg):
+    """Review of #816 B2: a scale only in the raw text or a header unit, and a typed scale word, give extraction's canonical value."""
+    cid, key = _write_with_unit(run_store, pg, 1234.0, unit=None)  # "thousand" only in the raw text
+    _edit(run_store, key, "1,100")
+    assert _fact_row(pg, cid) == (FY24, 1100.0, 1100000.0, "tCO2e", m.FactStatus.EDITED)
+
+
+def test_a_typed_scale_word_is_read_as_extraction_reads_it(run_store, pg):
+    cid, key = _write_with_unit(run_store, pg, 1234.0, unit="million tCO2e", canonical=1234000000.0)
+    _edit(run_store, key, "1,100 million")
+    assert _fact_row(pg, cid) == (FY24, 1100.0, 1100000000.0, "tCO2e", m.FactStatus.EDITED)
+
+
+def test_a_value_filled_in_where_none_was_found_gets_the_fields_unit(run_store, pg):
+    cid, key = _write_with_unit(run_store, pg, None, unit=None, canonical=None)
     with transaction(pg) as s:
-        assert repair_edited_facts(s, apply=True) == 0
+        for o in s.scalars(select(m.FieldObservation)):
+            o.canonical_unit = None
+        s.execute(update(m.FieldDefinition).where(m.FieldDefinition.field_id == "revenue").values(unit="tCO2e"))
+    _edit(run_store, key, "1,100")
+    assert _fact_row(pg, cid) == (FY24, 1100.0, 1100.0, "tCO2e", m.FactStatus.EDITED)

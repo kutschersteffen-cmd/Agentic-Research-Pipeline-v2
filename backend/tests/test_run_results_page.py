@@ -161,3 +161,15 @@ def test_bad_paging_is_a_422(run_store):
     for params in ({"offset": -1}, {"limit": -1}, {"limit": 0}, {"limit": 501}, {"limit": 10**20}):
         assert _get("results", **params).status_code == 422, params
     assert _get("results", limit=500).status_code == 200
+
+
+def test_a_rejected_conflict_shows_the_accepted_value_without_a_rejected_mark():
+    """Review of #816: rejecting the new value of a conflict keeps the accepted one, so the page marks nothing as rejected."""
+    from arp.extraction.run_outputs import page_field
+    from arp.schemas.review import results_field_key
+
+    record = {"company_id": "c", "issuer_key": "k", "run_id": RUN}
+    f = {"field_id": "f", "value": 14, "period_end": "2025-12-31", "route": "review"}
+    key = results_field_key(record, f)
+    shown = page_field(record, f, {key: {"decision": "reject"}}, {key: {"kind": "conflict", "accepted": {"value": 12}}})
+    assert (shown["value"], shown["review_status"]) == (12, "")

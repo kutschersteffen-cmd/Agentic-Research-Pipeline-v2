@@ -32,8 +32,9 @@ def db_repair_edited_facts(apply: bool = typer.Option(False, "--apply", help="Wr
     from arp.db.session import transaction
 
     with transaction(require_dsn(get_settings())) as session:
-        n = repair_edited_facts(session, apply=apply)
-    typer.echo(f"{'repaired' if apply else 'would repair'} {n} facts" + ("" if apply else " (dry run: nothing written)"))
+        n, left = repair_edited_facts(session, apply=apply)
+    typer.echo(f"{'repaired' if apply else 'would repair'} {n} facts, {left} left as they are (no canonical value to make, or another period)"
+               + ("" if apply else " (dry run: nothing written)"))
 
 
 @db_app.command("init-postgres")

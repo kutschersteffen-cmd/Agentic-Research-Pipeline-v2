@@ -66,6 +66,7 @@ def page_field(record: dict, f: dict, decided: dict[str, dict], queued: dict[str
         return f
     value, _, status = reviewed_value(record, f, decided, queued, {key})
     shown = _as_corrected(f, decided[key], status)
+    status = "" if status == "reject" and value is not None else status  # a rejected conflict keeps the accepted value: nothing to mark
     return {**shown, "value": value, "value_state": "found" if value is not None else shown.get("value_state"), "review_status": status}
 
 

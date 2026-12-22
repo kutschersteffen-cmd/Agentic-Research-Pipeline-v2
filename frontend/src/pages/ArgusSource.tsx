@@ -87,7 +87,7 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
     };
   }, [runId, itemKey, docId, query]);
 
-  const back = <a className="argus-detail-back" href={reviewHref(flow.run_id!, itemKey)}>← Value</a>;
+  const back = <a className="argus-detail-back" href={reviewHref(runId, itemKey)}>← Value</a>;
   if (error || !found || !ctx) return <section className="argus-source-page-view" aria-label="Source"><p>{back}</p><p className={error ? "error-text" : "muted"} role={error ? "alert" : "status"}>{error || "Loading…"}</p></section>;
   const company = flow.companies.find((c) => c.company_id === ctx.item.payload.company_id)?.name ?? "";
   const period = ctx.value?.period_end;
