@@ -220,7 +220,10 @@ describe("Ballots and grounding", () => {
       { fact_key: "targets_disclosed", director: null, status: "not_found", documents: [] },
       { fact_key: "attendance_pct", director: "Anna Berg", status: "error", documents: [] },
     ] }));
-    expect((await screen.findByText(/Search done · found: qualified_opinion · not disclosed: targets_disclosed · not read: attendance_pct \(Anna Berg\)/, {}, { timeout: 5000 }))).toBeTruthy();
+    const done = await screen.findByText("Search done · 1 found · 1 not disclosed · 1 not read", {}, { timeout: 5000 });
+    expect(done.getAttribute("role")).toBe("status");  // the counts come first, the keys behind them
+    expect(screen.getByText("Not read: attendance_pct (Anna Berg)")).toBeTruthy();
+    expect(screen.getByText("Found: qualified_opinion")).toBeTruthy();
     await waitFor(() => expect(reload.mock.calls.length).toBeGreaterThan(calls));
   });
 

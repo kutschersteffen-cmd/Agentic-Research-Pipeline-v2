@@ -207,16 +207,21 @@ function GapSearch({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: bo
   const going = status != null && IN_FLIGHT.includes(status);
   if (frozen && status == null) return null;
   const results = log.data?.results ?? [];
-  const word = (s: string) => results.filter((r) => r.status === s).map((r) => (r.director ? `${r.fact_key} (${r.director})` : r.fact_key)).join(", ");
+  const keys = (s: string) => results.filter((r) => r.status === s).map((r) => (r.director ? `${r.fact_key} (${r.director})` : r.fact_key));
+  const lines = [["found", "Found"], ["not_found", "Not disclosed"], ["error", "Not read"]] as const;
+  const counts = lines.flatMap(([s, label]) => (keys(s).length ? [`${keys(s).length} ${label.toLowerCase()}`] : []));
   return (
     <div className="pb-bar2" aria-label="Missing facts">
       {canWrite && !frozen && <button type="button" className="secondary" disabled={going || start.isPending} onClick={() => start.mutate()}>Find missing facts</button>}
       {going && <span role="status" className="muted">Searching the other filings …</span>}
       {status === "failed" && <span role="alert" className="error-text">Search failed: {log.data?.error ?? "unknown reason"}</span>}
       {status === "done" && (
-        <span role="status" className="muted">
-          Search done{word("found") && ` · found: ${word("found")}`}{word("not_found") && ` · not disclosed: ${word("not_found")}`}{word("error") && ` · not read: ${word("error")}`}
-        </span>
+        <details>
+          <summary role="status" className="muted">{["Search done", ...counts].join(" · ")}</summary>
+          <ul className="muted">
+            {lines.filter(([s]) => keys(s).length).map(([s, label]) => <li key={s}>{label}: {keys(s).join(", ")}</li>)}
+          </ul>
+        </details>
       )}
       {start.isError && <p className="error-text" role="alert">{errorDetail(start.error)}</p>}
     </div>

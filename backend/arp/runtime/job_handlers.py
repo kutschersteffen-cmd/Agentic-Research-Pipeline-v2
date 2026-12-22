@@ -536,6 +536,9 @@ async def vote_gap_fill(params: dict) -> None:
 
 
 def vote_gap_fill_gave_up(params: dict, error: str) -> None:
+    """The engine gave the job up (a lost worker, a timeout): the log says so and what to do."""
+    if error == "interrupted":
+        error = "The search was interrupted. Start it again."
     voting_gaps.fail(require_dsn(restore_settings(params.get("settings") or {})), params["meeting_id"], error)
 
 
