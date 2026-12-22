@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0040_vote_meeting_country"
+HEAD_REV = "0041_one_verdict_guard"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0039_argus_project_addons"
+    assert head_script.down_revision == "0040_vote_meeting_country"
     assert script.get_revision("0036_iso_date_checks").down_revision == "0035_vds_neutral_vote_column"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
@@ -642,6 +642,42 @@ def test_0039_project_addons_column_is_idempotent_and_keeps_rows(pg):
         assert current_revision(pg) == HEAD_REV
         with engine.connect() as conn:
             assert conn.execute(text("SELECT name, addons FROM projects WHERE project_id = 'esg'")).one() == ("ESG kept", [])
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0041_stops_while_a_live_framework_or_rating_still_leans_on_the_old_scorecard(pg):  # AC-27 (one-verdict-engine)
+    """0041 changes nothing and raises while a live framework has a component without metrics whose id is a convertible
+    group of its project's latest ratified scorecard, or a rating's latest ratified version is format 1 and convertible."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    group = {"id": "levers", "weight": 100, "normalisation": "pct_of_max"}
+    rules = {"levers": [{"id": "i1", "weight": 1, "missing_policy": "reweight", "rule": {"type": "yes_no"}}]}
+    try:
+        command.downgrade(cfg, "0040_vote_meeting_country")
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM app_documents WHERE namespace = 'design_studio_frameworks'"))
+            conn.execute(text("DELETE FROM scorecards"))
+            conn.execute(
+                text("INSERT INTO app_documents (namespace, doc_key, payload) VALUES ('design_studio_frameworks', 'fw_climate_transition@1', "
+                     "CAST(:p AS jsonb))"),
+                {"p": '{"framework_id": "fw_climate_transition", "version": 1, "status": "live", "project_id": "climate_transition", '
+                      '"scoring": {"components": [{"id": "levers", "name": "Levers", "weight": 100, "metrics": []}]}}'})
+            conn.execute(text(
+                "INSERT INTO scorecards (scorecard_id, version, project_id, name, status, indicator_rules_jsonb, groups_jsonb, "
+                "conditional_functions_jsonb, rating_scale_jsonb) VALUES ('sc_1', 1, 'climate_transition', 'card', 'ratified', "
+                "CAST(:r AS jsonb), CAST(:g AS jsonb), '{}'::jsonb, '\"7_band\"'::jsonb)"),
+                {"r": __import__("json").dumps(rules), "g": __import__("json").dumps([group])})
+        result = CliRunner().invoke(db_app, ["upgrade"], env={"ARP_POSTGRES_DSN": pg})
+        assert result.exit_code != 0
+        assert 'On the previous release run "arp db verdict-migrate --apply" and ratify first: fw_climate_transition.' in (result.output + str(result.exception))
+        assert current_revision(pg) == "0040_vote_meeting_country"
+        with engine.begin() as conn:  # the same framework with the group's metrics no longer leans on it
+            conn.execute(text("UPDATE app_documents SET payload = jsonb_set(payload, '{scoring,components,0,metrics}', "
+                              "'[{\"field_id\": \"i1\"}]'::jsonb) WHERE namespace = 'design_studio_frameworks'"))
+        command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
     finally:
         engine.dispose()
         rebuild_database(pg)

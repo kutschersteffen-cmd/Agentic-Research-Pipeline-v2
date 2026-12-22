@@ -1,4 +1,4 @@
-"""The scorecard definition wire format (D22) and the default rating scales (D8)."""
+"""The rule wire format of a rating metric (D22) and the default rating scales (D8)."""
 
 from __future__ import annotations
 
@@ -53,21 +53,6 @@ class IndicatorSpec(BaseModel):
     rule: Rule
 
 
-class GroupCap(BaseModel):
-    when: dict
-    cap: float
-
-    _check = field_validator("when")(_checked_ast)
-
-
-class GroupSpec(BaseModel):
-    id: str
-    weight: float = Field(default=1.0, ge=0)
-    normalisation: Literal["pct_of_max", "peer_min_max", "raw_weighted_sum"] = "pct_of_max"
-    cap: GroupCap | None = None
-    indicators: list[IndicatorSpec] = Field(min_length=1)
-
-
 class Band(BaseModel):
     letter: str = Field(validation_alias=AliasChoices("letter", "label", "rating", "name", "grade"))
     min: float | None = Field(default=None, validation_alias=AliasChoices("min", "min_score", "gte", "threshold", "lower"))
@@ -77,19 +62,6 @@ class Band(BaseModel):
 class CustomScale(BaseModel):
     bands: list[Band] = Field(min_length=1)
     redline_cap_band: str | None = None
-
-
-class Gates(BaseModel):
-    redline_cap: bool = True
-    flag_penalty: bool = True
-    divergence_tag: bool = True
-    provisional: bool = True
-
-
-class ScorecardDefinition(BaseModel):
-    groups: list[GroupSpec] = Field(min_length=1)
-    rating_scale: Literal["7_band", "5_band"] | CustomScale = "7_band"
-    gates: Gates = Gates()
 
 
 def _bands(rows: list[tuple[str, float | None, str]]) -> list[Band]:
@@ -103,13 +75,3 @@ SCALES: dict[str, CustomScale] = {
     "5_band": CustomScale(redline_cap_band="C", bands=_bands([
         ("A+", 80, "A"), ("A", 60, "B"), ("B", 40, "C"), ("C", 20, "D"), ("D", None, "E")])),
 }
-
-
-def scale_of(definition: ScorecardDefinition) -> CustomScale:
-    return SCALES[definition.rating_scale] if isinstance(definition.rating_scale, str) else definition.rating_scale
-
-
-def weight_error(definition: ScorecardDefinition) -> str | None:
-    """D9: the detail of the 422 when group weights do not sum to 100, else None."""
-    total = round(sum(g.weight for g in definition.groups), 2)
-    return None if total == 100 else f"group weights sum to {total:g}, must be 100"

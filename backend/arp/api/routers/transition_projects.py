@@ -163,49 +163,6 @@ def save_inputs(project_id: str, ref: str, body: transition.CompanyInputs,
     return transition.save_inputs(project_id, ref, body, user.user_id)
 
 
-@router.get(P + "/scorecards")
-def list_scorecards(project_id: str) -> list[dict]:
-    transition.get_project(project_id)
-    return transition.list_scorecards(project_id)
-
-
-@router.post(P + "/scorecards", status_code=201)
-def create_scorecard(project_id: str, body: dict = Body(...), user: Principal = Depends(current_user)) -> dict:
-    transition.get_project(project_id)
-    return transition.create_scorecard(project_id, body, user.user_id)
-
-
-@router.post(P + "/scorecards/preview")
-def preview_scorecard(project_id: str, body: dict = Body(...)) -> dict:
-    return transition.preview(project_id, body)
-
-
-@router.get(P + "/scorecards/{scorecard_id}")
-def get_scorecard(project_id: str, scorecard_id: str) -> dict:
-    transition.get_project(project_id)
-    return transition.get_scorecard(project_id, scorecard_id)
-
-
-@router.post(P + "/scorecards/{scorecard_id}/versions", status_code=201)
-def new_version(project_id: str, scorecard_id: str, body: dict | None = Body(None),
-                user: Principal = Depends(current_user)) -> dict:
-    transition.get_project(project_id)
-    return transition.new_version(project_id, scorecard_id, body, user.user_id)
-
-
-@router.put(P + "/scorecards/{scorecard_id}/versions/{version}")
-def update_version(project_id: str, scorecard_id: str, version: int, body: dict = Body(...),
-                   user: Principal = Depends(current_user)) -> dict:
-    transition.get_project(project_id)
-    return transition.update_version(project_id, scorecard_id, version, body, user.user_id)
-
-
-@router.post(P + "/scorecards/{scorecard_id}/versions/{version}/ratify")
-def ratify_version(project_id: str, scorecard_id: str, version: int, user: Principal = Depends(approver)) -> dict:
-    transition.get_project(project_id)
-    return transition.ratify_version(project_id, scorecard_id, version, user.user_id)
-
-
 # --- research agents and the document stream (slice 2, D27–D30) -------------------------------------------
 
 
@@ -286,77 +243,12 @@ async def draft_indicator(project_id: str, body: DraftBody, user: Principal = De
     return await _draft("indicator", project_id, body, user)
 
 
-# --- evidence audit, assessments and handoffs (slice 3) ----------------------------------------------------
-
-
-class OverrideBody(BaseModel):
-    issuer_ref: str
-    letter_rating: str = Field(min_length=1)
-    rationale: str = Field(min_length=1)
-    evidence_url: str | None = None
-
-
-class GradesHandoff(BaseModel):
-    issuer_ids: list[str] | None = None
-
-
-class ProgrammeHandoff(BaseModel):
-    issuer_ids: list[str] = Field(min_length=1)
-    programme_id: str | None = None
-    programme_name: str | None = None
-
-
-A = P + "/assessments/{assessment_id}"
+# --- evidence audit and handoffs (slice 3) ----------------------------------------------------
 
 
 @router.get(P + "/companies/{ref}/evidence-audit")
 def evidence_audit(project_id: str, ref: str) -> dict:
     return transition.evidence_audit(project_id, ref)
-
-
-@router.post(P + "/assessments", status_code=201)
-def run_assessment(project_id: str, body: dict | None = Body(None), user: Principal = Depends(current_user)) -> dict:
-    return transition.run_assessment(project_id, user.user_id)
-
-
-@router.get(P + "/assessments")
-def list_assessments(project_id: str) -> list[dict]:
-    return transition.list_assessments(project_id)
-
-
-@router.get(A)
-def get_assessment(project_id: str, assessment_id: str) -> dict:
-    return transition.get_assessment(project_id, assessment_id)
-
-
-@router.post(A + "/overrides", status_code=201)
-def propose_override(project_id: str, assessment_id: str, body: OverrideBody,
-                     user: Principal = Depends(current_user)) -> dict:
-    return transition.propose_override(project_id, assessment_id, body.model_dump(), user.user_id)
-
-
-@router.post(A + "/overrides/{override_id}/ratify")
-def ratify_override(project_id: str, assessment_id: str, override_id: str,
-                    user: Principal = Depends(approver)) -> dict:
-    return transition.ratify_override(project_id, assessment_id, override_id, user.user_id)
-
-
-@router.get(A + "/export.csv")
-def export_csv(project_id: str, assessment_id: str) -> Response:
-    return Response(content=transition.export_csv(project_id, assessment_id), media_type="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="{assessment_id}.csv"'})
-
-
-@router.post(A + "/handoff/stewardship-grades", status_code=201)
-def handoff_grades(project_id: str, assessment_id: str, body: GradesHandoff | None = None,
-                   user: Principal = Depends(current_user)) -> dict:
-    return transition.handoff_grades(project_id, assessment_id, user.user_id, body.issuer_ids if body else None)
-
-
-@router.post(A + "/handoff/stewardship-programme", status_code=201)
-def handoff_programme(project_id: str, assessment_id: str, body: ProgrammeHandoff,
-                      user: Principal = Depends(current_user)) -> dict:
-    return transition.handoff_programme(project_id, assessment_id, body.model_dump(), user.user_id)
 
 
 @router.get(P + "/handoffs/{handoff_id}")
