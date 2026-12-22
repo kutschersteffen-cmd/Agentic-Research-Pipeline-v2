@@ -49,7 +49,7 @@
   padding: 0;
   overflow: hidden;
   color: var(--arp-ink);
-  font: 400 12.5px/1.45 var(--font-sans);
+  font: 400 13px/1.45 var(--font-sans);
 }
 .ag-pd-left *,
 .ag-pd-left *::before,
@@ -88,7 +88,7 @@
 }
 
 .ag-pd-live {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--arp-ink3);
 }
@@ -107,7 +107,7 @@
 .ag-pd-study-lbl {
   display: block;
   margin: 0 0 4px;
-  font: 500 10px/1.2 var(--font-mono);
+  font: 500 11px/1.2 var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--arp-ink3);
@@ -121,7 +121,7 @@
   border-radius: var(--r-sm);
   background: var(--arp-ground);
   color: var(--arp-ink);
-  font: 500 12px/1 var(--font-sans);
+  font: 500 13px/1 var(--font-sans);
   cursor: pointer;
 }
 
@@ -179,7 +179,7 @@
   border-radius: var(--r-sm);
   background: transparent;
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.3;
   color: var(--arp-ink);
   text-decoration: none;
@@ -216,7 +216,7 @@
 
 .ag-step-title {
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.3;
   color: var(--arp-ink);
   white-space: nowrap;
@@ -225,7 +225,7 @@
 }
 
 .ag-step-meta {
-  font: 400 11px/1.3 var(--font-mono);
+  font: 400 12px/1.3 var(--font-mono);
   color: var(--arp-ink3);
   margin-top: 2px;
   white-space: nowrap;
@@ -266,98 +266,33 @@
 }
 
 .ag-ext-tree .dot-stepper {
-  gap: 6px;
+  gap: 0;
   padding-right: 10px;
 }
 
-.ag-pd-left button.ag-ext-step {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  width: 100%;
-  min-height: 0;
+/* Every step takes the same row, linked or not. */
+.ag-pd-left .ag-ext-tree .dot-stepper li {
+  min-height: 28px;
   margin: 0;
-  padding: 6px 12px 6px 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  box-shadow: none;
-  color: var(--arp-ink2);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  font-size: 13px;
 }
 
-.ag-pd-left button.ag-ext-step::before {
-  content: "";
-  position: absolute;
-  left: -12px;
-  top: 18px;
-  bottom: -10px;
-  width: 1.5px;
-  background: var(--arp-line);
+.ag-pd-left .ag-ext-tree .dot-stepper li > a {
+  min-height: 28px;
+  padding: 0;
+  font-size: 13px;
 }
 
-.ag-pd-left button.ag-ext-step:last-child::before {
-  display: none;
+/* A step not reached yet has no link and reads quieter. */
+.ag-pd-left .ag-ext-tree .dot-stepper li:not(:has(> a)) {
+  color: var(--arp-ink3);
 }
 
-.ag-pd-left button.ag-ext-step:hover .ag-step-title {
-  color: var(--arp-run);
-}
-
-.ag-ext-node {
-  position: relative;
-  z-index: 1;
-  margin-left: -18px;
-  margin-top: 2px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 1.5px solid var(--arp-ghostEdge);
-  background: var(--arp-rail);
-  color: var(--arp-ink2);
-  display: grid;
-  place-items: center;
-  font: 700 8.5px/1 var(--font-mono);
-  flex: none;
-}
-
-/* Collapsible Glasbox / Review Sub-Trees */
-.ag-sub-tree {
-  padding: 4px 0 6px 26px;
-  border-bottom: 1px solid var(--arp-line);
-  background: color-mix(in srgb, var(--arp-ground) 45%, var(--arp-rail));
-}
-
-.ag-pd-left button.ag-sub-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 4px 12px 4px 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  box-shadow: none;
-  color: var(--arp-ink2);
-  font: 400 12px/1.3 var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-
-.ag-pd-left button.ag-sub-item .ag-step-dot {
-  margin-top: 0;
-}
-
-.ag-pd-left button.ag-sub-item:hover {
+.ag-pd-left .ag-ext-tree .dot-stepper li[aria-current="step"] > a {
   color: var(--arp-ink);
+  font-weight: 500;
 }
 
-/* Recent runs / In setup compact lists */
 .ag-pd-nav-sec {
   padding: 8px 12px;
   border-bottom: 1px solid var(--arp-line);
@@ -365,7 +300,7 @@
 
 .ag-pd-nav-lbl {
   margin: 0 0 6px;
-  font: 500 10px/1.2 var(--font-mono);
+  font: 500 11px/1.2 var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--arp-ink3);
@@ -379,14 +314,19 @@
   gap: 2px;
 }
 
+.ag-pd-left .ag-pd-mini-list li {
+  margin: 0;
+}
+
 .ag-pd-left.wb-list a.ag-mini-link {
+  min-height: 26px;
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 4px 6px;
   border-radius: var(--r-sm);
   color: var(--arp-ink2);
-  font-size: 11.5px;
+  font-size: 13px;
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
@@ -411,7 +351,7 @@
 .ag-pd-left.wb-list a.ag-mini-link .ag-mini-count {
   margin-left: auto;
   color: var(--arp-amber);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* Pinned DONE WHEN Guidance Footer (1:1 arpv2_workbench_v2.html) */
@@ -468,15 +408,15 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 26px;
-  min-height: 26px;
+  height: 30px;
+  min-height: 30px;
   padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-btn);
   border-radius: var(--r-sm);
   background: var(--arp-btn);
   color: var(--arp-onBtn);
-  font: 500 12px/1 var(--font-sans);
+  font: 500 13px/1 var(--font-sans);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -486,32 +426,56 @@
   opacity: 0.92;
 }
 
-.ag-pd-main :is(a.btn-ghost, button.btn-ghost) {
+.ag-pd-main :is(a.btn-ghost, button.btn-ghost, a.button-link.secondary) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 26px;
-  min-height: 26px;
+  height: 30px;
+  min-height: 30px;
   padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--arp-ink);
-  font: 500 12px/1 var(--font-sans);
+  font: 500 13px/1 var(--font-sans);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.ag-pd-main :is(a.btn-ghost, button.btn-ghost):hover {
+.ag-pd-main :is(a.btn-ghost, button.btn-ghost, a.button-link.secondary):hover {
+  opacity: 1;
   background: var(--arp-hover);
 }
 
 .ag-pd-main :is(button, a.button-link, a.btn-ghost, input, select) {
   border-radius: var(--r-sm);
 }
+
+/* One primary colour in Argus: the older teal primary of a plain button reads as a second one. */
+:where(.ag-pd-main) button { min-height: 30px; padding: 5px 12px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px/1.4 var(--font-sans); }
+:where(.ag-pd-main) button:hover:not(:disabled) { background: var(--arp-btn); opacity: 0.92; }
+.ag-pd-main button.secondary { border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
+.ag-pd-main button.secondary:hover:not(:disabled) { border-color: var(--arp-ghostEdge); background: var(--arp-hover); }
+.ag-pd-main .scr-actions button { min-height: 30px; margin: 0; padding: 0 12px; border-radius: var(--r-sm); font: 500 13px/1 var(--font-sans); }
+
+/* A row header is a cell, not a column head. */
+.ag-pd-main :is(table.plain-table, table.data-table) tbody th[scope="row"] {
+  position: static;
+  padding: 8px 12px;
+  border-top: 0;
+  color: var(--arp-ink);
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+/* The pages Argus shares with Data Hub and Home (Docs page, settings profiles, Background Agents): title on the left, one line, its lead below. */
+.ag-pd-main .scr-head:has(> .scr-title) { display: block; padding-block: 11px; }
+.ag-pd-main .scr-head > .scr-crumbs { display: none; }
+.ag-pd-main .scr-head > .scr-title { padding: 0; }
+.ag-pd-main .scr-head .scr-lead { margin: 4px 0 0; font-size: 13px; }
 
 /* Review 42px header alignment */
 .ag-pd-main .rv-head {
@@ -539,7 +503,7 @@
 
 .ag-pd-intro p {
   margin: 0;
-  font: 400 12px/1.4 var(--font-sans);
+  font: 400 13px/1.4 var(--font-sans);
   color: var(--arp-ink3);
 }
 
@@ -558,8 +522,8 @@
 }
 
 .ag-pd-main .wb-chips button.wb-chip-button {
-  height: 22px;
-  min-height: 22px;
+  height: 26px;
+  min-height: 26px;
   margin: 0;
   padding: 0 9px;
   border: 0;
@@ -567,7 +531,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--arp-ink2);
-  font: 500 11.5px/1 var(--font-sans);
+  font: 500 13px/1 var(--font-sans);
 }
 
 .ag-pd-main .wb-chips button.wb-chip-button:hover {
@@ -580,23 +544,19 @@
   color: var(--arp-ink);
 }
 
-/* Framed hairline alert box */
+/* An error is a line of text, not a box. */
 .ag-pd-main .error-text,
 .ag-pd-main .rv-error {
   margin: 0 0 14px;
-  padding: 9px 12px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-rail);
   color: var(--arp-ink2);
-  font: 450 12px/1.45 var(--font-sans);
+  font: 450 13px/1.45 var(--font-sans);
 }
 
 /* Hairline Tables (1:1 arpv2_workbench_v2.html table.ht) */
 .ag-pd-main :is(table.plain-table, table.data-table) {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .ag-pd-main :is(table.plain-table, table.data-table) th {
@@ -608,9 +568,7 @@
   border-bottom: 1px solid var(--arp-line);
   background: var(--arp-ground);
   color: var(--arp-ink3);
-  font: 500 10.5px/1.2 var(--font-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 400 13px/1.2 var(--font-sans);
   text-align: left;
   white-space: nowrap;
 }
@@ -641,7 +599,7 @@
   padding: 18px 14px;
   border-bottom: 1px solid var(--arp-line);
   color: var(--arp-ink3);
-  font: 450 12px/1.4 var(--font-sans);
+  font: 450 13px/1.4 var(--font-sans);
   text-align: center;
 }
 
@@ -661,7 +619,7 @@
   padding: 4px 10px;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
-  font: 500 12px/1.2 var(--font-sans);
+  font: 500 13px/1.2 var(--font-sans);
 }
 
 .ag-pd-main .gb-toolbar a:hover {
@@ -683,7 +641,7 @@
   background: var(--arp-paper);
   color: var(--arp-paper-ink);
   border: 1px solid var(--arp-line);
-  font: 400 12.5px/1.55 var(--font-serif, Georgia, serif);
+  font: 400 13px/1.55 var(--font-serif, Georgia, serif);
 }
 
 .ag-paper mark {
@@ -697,7 +655,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font: 500 10.5px/1.2 var(--font-mono);
+  font: 500 13px/1.2 var(--font-mono);
   color: color-mix(in srgb, var(--arp-paper-ink) 78%, var(--arp-paper));
   margin-bottom: 6px;
   padding-bottom: 5px;
@@ -754,7 +712,7 @@
   flex: none;
   margin: 0;
   padding: 0;
-  font: 500 10.5px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--arp-ink3);
@@ -769,7 +727,7 @@
   padding: 0 8px;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -777,7 +735,7 @@
 .ag-pd-main .desk-page .desk-chats > p {
   flex: none;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -799,12 +757,12 @@
   padding: 3px 8px;
   border: 1px solid var(--arp-line);
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .ag-pd-main .desk-page .desk-chats li a span:last-child {
-  font-size: 10.5px;
+  font-size: 13px;
 }
 
 /* Scrollable workspace area above the pinned bottom Ask composer */
@@ -862,7 +820,7 @@
 }
 
 .orb-chat-title {
-  font: 500 11px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--arp-ink2);
@@ -874,7 +832,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 500 10.5px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--arp-ink3);
@@ -995,7 +953,7 @@
   min-height: 22px;
   padding: 2px 8px;
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .ag-pd-main .desk-page .desk-controls {
@@ -1018,7 +976,7 @@
   min-height: 22px;
   padding: 0 10px;
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 /* Integrated compact Upload documents strip inside the pinned Ask composer */
@@ -1037,7 +995,7 @@
 .ag-pd-main .desk-page .desk-composer .desk-drop h2 {
   flex: 0 0 auto;
   margin: 0;
-  font: 500 11px/1.2 var(--font-mono);
+  font: 500 13px/1.2 var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--arp-ink2);
@@ -1045,7 +1003,7 @@
 
 .ag-pd-main .desk-page .desk-composer .desk-drop p {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--arp-ink3);
 }
 
@@ -1055,7 +1013,7 @@
   padding: 0;
   margin: 0;
   color: var(--arp-run);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .ag-pd-main .desk-page .desk-saved {
@@ -1068,7 +1026,7 @@
 
 .ag-pd-main .desk-page.scr-page .desk-saved input[type="search"] {
   height: 30px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-radius: var(--r-sm);
 }
 
@@ -1103,7 +1061,7 @@
   border-radius: var(--r-sm);
   background: var(--arp-rail);
   color: var(--arp-ink2);
-  font: 500 10.5px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-mono);
   letter-spacing: 0.05em;
   cursor: pointer;
 }
@@ -1121,7 +1079,7 @@
   overflow-y: auto;
   border-top: 1px solid var(--arp-line);
   background: var(--arp-ground);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.55;
   display: grid;
   gap: 4px;
@@ -1133,12 +1091,32 @@
 }
 
 
-/* Extraction FlowSetup Live Trial Preview & hairline form polish */
-.ag-trial-preview {
-  margin: 0 0 12px;
-}
-
+/* The settings of an extraction */
 .flow-setup .flow-set-row select,
 .flow-setup .flow-set-row input {
   border-radius: var(--r-sm);
+}
+
+/* 13 px is the smallest text on an Argus page. */
+.ag-pd-main :is(td, th) :is(.mono, small),
+.ag-pd-main :is(td, th).mono,
+.ag-pd-main b.mono {
+  font-size: 13px;
+}
+
+.ag-pd-main .rv-head h1 {
+  font: 600 14.5px/1.3 var(--font-sans);
+}
+
+/* On a phone or a touch screen every action is 44 px high. */
+@media (max-width: 700px), (pointer: coarse) {
+  .ag-pd-main :is(.scr-actions, .row-actions, .argus-profile-main, .toolbar, .wb-chips, .gb-toolbar, .aprj-start) :is(button:not(.link-button), a.button-link, a.btn-ghost) {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .ag-pd-main .scr-actions :is(a.button-link, a.btn-ghost) {
+    display: inline-flex;
+    align-items: center;
+  }
 }

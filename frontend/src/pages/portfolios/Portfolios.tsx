@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { FilterButton } from "../../components/workbench/FilterButton";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../lib/contextPanel";
 import { AskPanelContext } from "../../lib/useAskChat";
+import { PortfolioTabs } from "./PortfolioTabs";
 import { alertsQuery, groupsQuery, portfoliosQuery } from "./portfolioQueries";
 import {
   SCOPE_LABEL, applyFilters, clientOf, distinct, liveAlertCounts, matchName, scopeMembers, sections, strategyOf,
@@ -121,7 +122,7 @@ export function Portfolios({ group }: { group: string | null }) {
   };
 
   return (
-    <div className="page wb-page" data-testid="portfolios">
+    <div className="page wb-page pf-page" data-testid="portfolios">
       <header className="wb-head">
         <h1>Portfolios</h1>
         {/* The three scope radios sit straight in the head; the shared name groups them. */}
@@ -142,15 +143,7 @@ export function Portfolios({ group }: { group: string | null }) {
           </select>
         </label>
       </header>
-      <nav className="co-tabs" aria-label="Portfolio tools">
-        <a href="#/portfolios" aria-current="page">All portfolios</a>
-        <a href="#/portfolio-monitoring/holdings">Holdings Intake</a>
-        <a href="#/portfolio-monitoring/analytics">Analytics</a>
-        <a href="#/portfolio-monitoring/emissions">Financed Emissions</a>
-        <a href="#/portfolio-monitoring/profiles">Company Profiles</a>
-        <a href="#/portfolio-monitoring/monitoring">Alerts &amp; Rules</a>
-        <a href="#/portfolio-monitoring/ask">Ask Portfolio</a>
-      </nav>
+      <PortfolioTabs current="#/portfolios" />
       {open && <p className="muted">Group {open.name}: {open.members?.length ?? 0} portfolios. <a href="#/portfolios">All portfolios</a></p>}
 
       <div className="wb-find">
@@ -191,7 +184,7 @@ export function Portfolios({ group }: { group: string | null }) {
       {portfolios.isPending && <p className="muted" role="status">Loading…</p>}
       {portfolios.data && rows.length === 0 && <p className="muted" role="status">No portfolios match.</p>}
       {rows.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap pf-scroll">
           <table className="data-table pf-table">
             <thead><tr><th>Portfolio</th><th>Strategy</th><th>Client</th><th className="r">Alerts</th></tr></thead>
             <tbody>

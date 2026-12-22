@@ -8,6 +8,8 @@ import { FinancedEmissions } from "./portfolio-monitoring/FinancedEmissions";
 import { CompanyProfiles } from "./portfolio-monitoring/CompanyProfiles";
 import { AskThePortfolio } from "./portfolio-monitoring/AskThePortfolio";
 import { HoldingsIntake } from "./portfolio-monitoring/HoldingsIntake";
+import { useReportScreenTitle } from "../lib/screenTitle";
+import { PortfolioTabs } from "./portfolios/PortfolioTabs";
 import { openingSubTab, SHOWN_SUB_TABS, SUB_TABS } from "../lib/subTabs";
 
 /** One top-level tool (spec §9): a persistent portfolio/date selection
@@ -28,9 +30,10 @@ type SubId = (typeof SUB_TABS)[number]["id"];
 function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniverse?: SendUniverse }) {
   const [sub, setSub] = useState<SubId>(() => openingSubTab(initialSub));
 
+  if (sub === "holdings") return <HoldingsPage onSendUniverse={onSendUniverse} />;
   return (
-    <div className="page scr-page ds-page">
-      <ScreenHead reportTitle crumbs={[["Portfolio analytics"]]} title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
+    <div className="page scr-page ds-page pf-page">
+      <ScreenHead reportTitle workspace={["Portfolios", "#/portfolios"]} crumbs={[["Portfolio analytics"]]} title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
       <PersistentSelectionPane onSendUniverse={onSendUniverse} />
 
       <nav className="sub-nav">
@@ -46,7 +49,19 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
       {sub === "monitoring" && <MonitoringAlerts />}
       {sub === "profiles" && <CompanyProfiles />}
       {sub === "ask" && <AskThePortfolio />}
-      {sub === "holdings" && <HoldingsIntake />}
+    </div>
+  );
+}
+
+/** Holdings Intake keeps the head and tab row of the Portfolios list, so opening it from there does not look like another workspace. */
+function HoldingsPage({ onSendUniverse }: { onSendUniverse?: SendUniverse }) {
+  useReportScreenTitle("Holdings Intake");
+  return (
+    <div className="page wb-page pf-page">
+      <header className="wb-head"><h1>Portfolios</h1></header>
+      <PortfolioTabs current="#/portfolio-monitoring/holdings" />
+      <HoldingsIntake />
+      <PersistentSelectionPane onSendUniverse={onSendUniverse} />
     </div>
   );
 }

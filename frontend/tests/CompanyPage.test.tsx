@@ -106,7 +106,8 @@ describe("the company page header (AC-25, AC-26)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "RWE AG" })).toBeTruthy();
     expect([...document.querySelectorAll(".key-figures dt")].map((d) => d.textContent)).toEqual(["Revenue", "Capex", "Capex %", "R&D %", "Rating"]);
     await waitFor(() => expect(document.querySelectorAll(".key-figures dd")[4].textContent).toBe("BB"));
-    expect(document.querySelectorAll(".key-figures dd")[0].textContent).toBe("28,000 USD m");
+    expect(document.querySelectorAll(".key-figures dd")[0].textContent).toBe("28.0 USD bn");
+    expect(document.querySelectorAll(".key-figures dd")[0].getAttribute("title")).toBe("28,000 USD million");
     expect(document.querySelectorAll(".key-figures dd")[3].textContent).toBe("—"); // no R&D: a dash, and no Source link
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Data and documents", "Transition", "Stewardship"]);
@@ -117,7 +118,7 @@ describe("the company page header (AC-25, AC-26)", () => {
   it("without Trends the Overview's Values are the Transition numbers, latest first, and the Data tab opens on Transition", async () => {
     providerless = true;
     renderPage("overview");
-    expect(await screen.findByText("3,422 USD m")).toBeTruthy();
+    expect(await screen.findByText("3.42 USD bn")).toBeTruthy();
     const rows = [...document.querySelectorAll("#main .co-table tbody tr")].map((r) => r.textContent);
     expect(rows).toHaveLength(1); // the yes/no row is not a number
     expect(rows[0]).toContain("Total capex");
@@ -162,7 +163,7 @@ describe("the four tabs (AC-27)", () => {
     expect(rows.map((r) => r.querySelector("td")!.textContent)).toEqual(["Revenue", "Capex"]);
     expect(rows[0].querySelector("svg")).toBeTruthy();
     expect(rows[1].querySelector("svg")).toBeNull(); // one year only
-    expect(rows[0].textContent).toContain("28,000 USD m");
+    expect(rows[0].textContent).toContain("28.0 USD bn");
     expect(screen.getByRole("link", { name: "Transition rating" }).getAttribute("href")).toBe("#/argus/ratings/rt1/v/2");
     await screen.findByText("pf_1");
     expect(screen.getByRole("link", { name: "Utilities watch" })).toBeTruthy();

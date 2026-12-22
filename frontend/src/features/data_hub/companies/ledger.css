@@ -19,6 +19,24 @@
 .ledger-list { margin: 0; padding-left: var(--s-4); }
 .ledger-mark { margin-left: var(--s-1_5); padding: 0 var(--s-1_5); border: 1px solid var(--panel-border); border-radius: var(--r-sm); color: var(--muted); font-size: var(--text-xs); }
 .ledger-panel q { font-style: italic; }
+/* On the company page the ledger has no frame, and its tables read like the page's own (.co-table). */
+.wb-page .ledger { padding: 0; border: 0; background: none; }
+.wb-page .ledger-section h3 { margin: 12px 0 4px; font: 11px var(--font-mono); letter-spacing: 0.06em; }
+.wb-page .ledger-panel { font-size: 14px; }
+.wb-page .ledger-panel p .mono { font-family: inherit; }
+.wb-page .ledger .wb-chips { margin-bottom: 8px; }
+.wb-page :is(.ledger, .transition-check) .table-wrap { margin: 0; }
+.wb-page :is(.ledger, .transition-check) .data-table { font-size: 14px; }
+.wb-page :is(.ledger, .transition-check) .data-table :is(th, td) { padding: 6px 10px 6px 0; }
+.wb-page :is(.ledger, .transition-check) .data-table thead th { font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.wb-page :is(.ledger, .transition-check) .data-table tbody th { border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); font: inherit; letter-spacing: 0; text-align: left; text-transform: none; white-space: nowrap; }
+.wb-page :is(.ledger, .transition-check) .data-table td .mono, .wb-page :is(.ledger, .transition-check) .data-table td.mono { font: inherit; font-variant-numeric: tabular-nums; }
+.wb-page .transition-check { margin: 0; padding: 0; }
+.wb-page .transition-check :is(h3, h4) { margin: 12px 0 4px; font: 500 16px/1.3 var(--font-display); }
+.wb-page .transition-check h4 { font-size: 14px; }
+.wb-page .transition-check p { margin: 0 0 4px; font-size: 14px; }
+.wb-page .transition-check .banner { margin: 8px 0; padding: 8px 12px; }
+.wb-page .transition-check .table-wrap { margin-bottom: 12px; }
 @media (max-width: 560px) {
   .ledger { padding: var(--s-3); }
   .ledger-figures { grid-template-columns: minmax(0, 1fr); }
