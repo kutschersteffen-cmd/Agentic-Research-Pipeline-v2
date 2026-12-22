@@ -736,6 +736,18 @@ def decide_files(
                                                         all_that_pass=req.all_that_pass, every=req.all)))
 
 
+def _claim_start(store: FlowStore, flow: ArgusFlow) -> None:
+    """Marks the flow as starting, unless another Start did or its companies are no longer those of `flow`."""
+    def claim(f: ArgusFlow) -> None:  # under the flow's lock: a second Start meanwhile gets a 409
+        if is_starting(f):
+            raise HTTPException(409, "This extraction is already starting.")
+        if f.companies != flow.companies:  # the run's request was built from the list read above
+            raise HTTPException(409, "The companies changed while the extraction was starting. Press Start again.")
+        f.starting, f.starting_at = True, now_iso()
+
+    store.update(flow.flow_id, claim)
+
+
 @router.post("/flows/{flow_id}/start")
 async def start_flow(
     flow_id: str, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
@@ -779,12 +791,7 @@ async def start_flow(
         body["profile_params"]["project"] = {"project_id": flow.project_id, "project_rev": flow.project_rev,
                                              "project_review": flow.project_review, "project_addon": flow.project_addon}
 
-    def claim(f: ArgusFlow) -> None:  # under the flow's lock: a second Start meanwhile gets a 409
-        if is_starting(f):
-            raise HTTPException(409, "This extraction is already starting.")
-        f.starting, f.starting_at = True, now_iso()
-
-    store.update(flow_id, claim)
+    _claim_start(store, flow)
     try:
         started = await extraction.start_with_files(  # the kept files are in the run's folder before its job is queued
             extraction.StartRequest(**body), settings, run_store, principal,

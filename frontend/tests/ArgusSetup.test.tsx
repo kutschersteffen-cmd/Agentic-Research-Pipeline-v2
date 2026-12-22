@@ -209,6 +209,15 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(upload).toHaveBeenCalled());
   });
 
+  it("an identity run that left a company unmatched can be tried again", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    const rows = [{ company_id: "c2", name: "Beta", problem: "No identifier", identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }];
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows, identity_run_id: "I1", identity: { status: "completed" } }) as never);
+    mount("1");
+    expect(await screen.findByText(/The identity run ended \(completed\): 1 company still has no identifier/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resolve identities" })).toBeTruthy();
+  });
+
   it("a started extraction offers no way to add companies or resolve identities", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
     const rows = [{ company_id: "c2", name: "Beta", problem: "No identifier", identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }];
@@ -217,6 +226,7 @@ describe("New extraction setup", () => {
     const band = await screen.findByRole("complementary", { name: "Selected companies" });
     expect(within(band).queryByRole("region", { name: "Add companies" })).toBeNull();
     expect(within(band).queryByRole("button", { name: "Resolve identities" })).toBeNull();
+    expect(within(band).getByText("This extraction has started. Make a new one to change its companies.")).toBeTruthy();
     cleanup();
     get.mockResolvedValue(flow({ rows }) as never);
     mount("1");

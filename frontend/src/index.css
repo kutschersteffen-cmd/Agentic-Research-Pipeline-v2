@@ -1611,7 +1611,8 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-one fieldset { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; border: 0; padding: 0; margin: 0; }
 .argus-one legend { font-weight: 600; margin-bottom: var(--s-2); }
 /* step 1: the name cell wraps (its Central ID is 36 characters), so Edit and Remove stay in view */
-.argus-companies td:first-child { white-space: normal; overflow-wrap: break-word; } /* break-word: the column is as wide as the longest word */
+.argus-companies td:first-child { white-space: normal; }
+.argus-companies .xbrl-name { min-width: 14ch; overflow-wrap: anywhere; } /* 14ch fits "Aktiengesellschaft"; only a longer word breaks */
 /* The open edit form is one form at a time, not a per-row action, so its Save stays the page's primary button. */
 .argus-companies .argus-one button[type="submit"] { background: var(--well); color: var(--muted); border: none; padding: 9px var(--s-4); font-size: var(--text-base); }
 .argus-companies .argus-one button[type="submit"]:not([aria-disabled="true"]) { background: var(--accent); color: var(--on-accent); }
