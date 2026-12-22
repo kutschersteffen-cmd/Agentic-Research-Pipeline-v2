@@ -651,33 +651,3 @@ def post_repeat_offenders(
     with transaction(dsn) as s:
         return RepeatOffendersOut(**vds_analytics.query_repeat_offenders(s, flt))
 
-
-class SplitVoteItemOut(BaseModel):
-    company_name: str
-    country: str = ""
-    meeting_date: str = ""
-    item_number: str = ""
-    proposal_text: str = ""
-    policy_clause: str = ""
-    rationale: str = ""
-    votes_by_entity: dict[str, str] = Field(default_factory=dict)
-
-
-class SplitVotesOut(BaseModel):
-    total_resolutions_checked: int = 0
-    split_count: int = 0
-    alignment_pct: float = 100.0
-    items: list[SplitVoteItemOut] = Field(default_factory=list)
-
-
-@router.post("/split-votes", response_model=SplitVotesOut)
-def post_split_votes(
-    body: FilterPayload,
-    _user: Principal = Depends(current_user),
-    settings: Settings = Depends(settings_dep),
-) -> SplitVotesOut:
-    dsn = require_dsn(settings)
-    flt = _resolve_filter(dsn, body)
-    with transaction(dsn) as s:
-        return SplitVotesOut(**vds_analytics.query_split_votes(s, flt))
-

@@ -41,11 +41,13 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     expect(screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")).toEqual([]);
   });
 
-  it("draws the logo at 40 x 12 px with the apex square", () => {
+  it("draws the logo as the flat Orb mark and the name ARP", () => {
     rail("#/home");
-    const svg = screen.getByRole("link", { name: "ARP home" }).querySelector("svg")!;
-    expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual(["40", "12"]);
-    expect(svg.querySelector("rect")?.getAttribute("fill")).toBe("var(--brand-apex)");
+    const link = screen.getByRole("link", { name: "ARP home" });
+    const svg = link.querySelector("svg")!;
+    expect([svg.getAttribute("width"), svg.getAttribute("height")]).toEqual(["16", "16"]);
+    expect(svg.getAttribute("class")).toBe("arp-mark");
+    expect(link.textContent).toBe("ARP");
   });
 
   it("shows the Inbox count from 1 up, and the Panel button toggles with aria-expanded", () => {

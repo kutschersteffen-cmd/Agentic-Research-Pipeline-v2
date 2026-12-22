@@ -48,7 +48,7 @@ presented as facts.
 
 Only for a pattern seen **at least twice** this week, or in this week and an earlier log entry.
 At most 3 changes, each the smallest edit that would have prevented it, in one of:
-`.claude/skills/**/SKILL.md`, `.claude/CLAUDE.md`, `docs/superpowers/ACCEPTANCE_TEMPLATE.md`.
+`.claude/skills/**/SKILL.md`, `AGENTS.md`, `docs/agents/*.md`, `.claude/CLAUDE.md`, `docs/superpowers/ACCEPTANCE_TEMPLATE.md`.
 
 - Never loosen a guard: no lower coverage bar, no higher fix limit, no fewer checks, no skipped tests.
 - A fix that needs a workflow, hook or app-code change goes in the PR body as a proposal; don't edit

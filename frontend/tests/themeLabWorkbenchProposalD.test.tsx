@@ -357,13 +357,13 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Execute Research Plan ($0)" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Findings & Evidence →" })[0]);
     expect(screen.getByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
-    expect(screen.getByText("450 kg")).toBeTruthy();
+    expect(screen.getAllByText("No BoM")).toHaveLength(2); // platinum and iridium: this theme has no BoM
+    expect(screen.queryByText(/ kg$/)).toBeNull();
     expect((screen.getByRole("button", { name: "Inspect Source" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Memo & Hypothesis →" })[0]);
     expect(screen.getByRole("heading", { name: "5. Memo & Hypothesis", level: 1 })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("IC thesis summary"), { target: { value: "High conviction in European PEM OEMs." } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Memo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Load" }));
+    expect(screen.queryByRole("button", { name: "Save Memo" })).toBeNull(); // nothing stores it, so the button is gone
     fireEvent.click(screen.getByRole("button", { name: "Export Markdown" }));
     expect(screen.getByText(/# Research Memo/)).toBeTruthy();
 

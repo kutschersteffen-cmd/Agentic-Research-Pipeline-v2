@@ -253,6 +253,17 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     }));
   });
 
+  it("Add link says the version has no graph yet when the server answers empty lists", async () => {
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(urlOf(input), "http://localhost");
+      return url.pathname === "/api/theme-graph/T/2" ? json({ taxonomy_id: "T", version: 2, taxonomy_status: "draft", nodes: [], edges: [], entries: [] }) : base(input, init);
+    });
+    renderIn(<DriverPage driverId="drv_cbam" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add link" }));
+    expect(await screen.findByText("This version has no graph yet.")).toBeTruthy();
+  });
+
   it("Add link posts a code link", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     fireEvent.click(await screen.findByRole("button", { name: "Add link" }));

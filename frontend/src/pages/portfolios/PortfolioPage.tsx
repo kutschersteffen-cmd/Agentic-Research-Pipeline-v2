@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useWindowedRows } from "../../lib/useWindowedRows";
 import { KeyFigures } from "../../components/workbench/KeyFigures";
 import { ChartSpecView } from "../portfolio-monitoring/monitor/ChartSpecView";
-import { formatEur, formatNum, formatPct, type Issuer } from "../portfolio-monitoring/monitor/format";
+import { formatEmissions, formatEur, formatNum, formatPct, type Issuer } from "../portfolio-monitoring/monitor/format";
 import { alertsQuery, monitorQuery, portfoliosQuery } from "./portfolioQueries";
 import type { components } from "../../api/schema.gen";
 
@@ -38,8 +38,8 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
       {k && (
         <KeyFigures figures={[
           { label: "Exposure", value: formatEur(k.exposure_eur) },
-          { label: "Financed emissions", value: `${formatNum(k.financed_emissions_ktco2e)} ktCO2e` },
-          { label: "WACI", value: k.waci_tco2e_per_eur_m === null ? "" : `${formatNum(k.waci_tco2e_per_eur_m)} tCO2e/EUR m` },
+          { label: "Financed emissions", value: k.financed_emissions_ktco2e === null ? "–" : `${formatEmissions(k.financed_emissions_ktco2e)}CO2e${k.simulated ? " · Simulated" : ""}` },
+          { label: "WACI", value: k.waci_tco2e_per_eur_m === null ? "" : `${formatNum(k.waci_tco2e_per_eur_m)} tCO2e/EUR m${k.simulated ? " · Simulated" : ""}` },
           { label: "Issuers", value: String(k.issuer_count) },
           { label: "Hotspots", value: String(k.hotspot_count) },
           { label: "Engaged exposure", value: formatPct(k.engaged_exposure_pct) },
@@ -121,7 +121,7 @@ function Holdings({ issuers }: { issuers: Issuer[] }) {
                   <td title={i.sector ?? undefined}>{i.sector}</td>
                   <td title={i.region ?? undefined}>{i.region}</td>
                   <td className="r">{formatEur(i.exposure_eur)}</td>
-                  <td className="r">{formatNum(i.financed_emissions_ktco2e)} kt</td>
+                  <td className="r">{formatEmissions(i.financed_emissions_ktco2e)}{i.simulated && " · Simulated"}</td>
                   <td className="r">{formatNum(i.waci_tco2e_per_eur_m)}</td>
                   <td className="r">{formatNum(i.composite_risk_score)}</td>
                 </tr>
@@ -140,7 +140,7 @@ function Breakdowns({ rows }: { rows: Breakdown[] }) {
   return (
     <Table head={["Name", "Weight", "Exposure", "Financed emissions", "Issuers"]} numeric={["Weight", "Exposure", "Financed emissions", "Issuers"]}>
       {rows.map((r) => (
-        <tr key={r.label}><td>{r.label}</td><td className="r">{formatPct(r.weight_pct)}</td><td className="r">{formatEur(r.exposure_eur)}</td><td className="r">{formatNum(r.financed_emissions_ktco2e)} kt</td><td className="r">{r.issuer_count}</td></tr>
+        <tr key={r.label}><td>{r.label}</td><td className="r">{formatPct(r.weight_pct)}</td><td className="r">{formatEur(r.exposure_eur)}</td><td className="r">{formatEmissions(r.financed_emissions_ktco2e)}</td><td className="r">{r.issuer_count}</td></tr>
       ))}
     </Table>
   );

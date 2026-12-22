@@ -252,10 +252,7 @@ export function NodePane({
             </div>
           ))
         ) : (
-          <div className="tl-pd-paper">
-            <strong>IEA Global Hydrogen Review (Cited BoM):</strong> PEM stack intensity ~0.45 kg Pt/MW and
-            ~0.12 kg Ir/MW; catalyst coating represents key upstream bottleneck.
-          </div>
+          <p className="muted">No BoM line for this node.</p>
         )}
       </div>
     ) : (

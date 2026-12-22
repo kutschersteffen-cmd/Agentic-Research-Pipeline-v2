@@ -26,11 +26,8 @@
 .scr-page .stat-tile .stat-value { font-family: var(--font-display); font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--arp-ink); }
 .scr-page .stat-tile .stat-label { font-family: var(--font-display); font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--arp-ink2); }
 
-/* Boxes */
-.scr-page .card, .scr-page .table-wrap { background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: 10px; box-shadow: var(--arp-shadow); }
-
-/* Tables: fixed height, scroll inside */
-.scr-page .table-wrap { max-height: max(360px, calc(100vh - 320px)); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; padding: 0 12px; }
+/* Tables: no frame (spec flat-panes), fixed height, scroll inside */
+.scr-page .table-wrap { max-height: max(360px, calc(100vh - 320px)); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .scr-page .table-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
 .scr-page .table-wrap::-webkit-scrollbar-thumb { background: var(--arp-segEdge); border-radius: 4px; }
 .scr-page .table-wrap::-webkit-scrollbar-track { background: transparent; }
@@ -38,8 +35,6 @@
 .scr-page .data-table :is(td, th) { background-color: transparent; }
 .scr-page .data-table thead th { background-color: var(--arp-ground); }
 .scr-page .data-table td { border-bottom: 1px solid var(--arp-line); }
-/* A table inside a box does not get a second frame */
-.scr-page .card .table-wrap { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; }
 .scr-page .data-table tbody tr:hover > td { background: var(--arp-hover); }
 .scr-page .card a, .scr-page .data-table a, .scr-page .toolbar a { color: var(--arp-teal); text-decoration: none; }
 .scr-page .card a:hover, .scr-page .data-table a:hover, .scr-page .toolbar a:hover { text-decoration: underline; }
@@ -88,10 +83,11 @@
 .scr-icon .ws-drawing { width: 100%; height: 100%; }
 
 /* Design Studio screens (spec design-studio-linear): sections are a title, their content and hairlines, not boxes.
-   Only the three kinds of element marked `data-box` keep a frame: the ratify decision, the research agent while it
-   drafts and the portfolio question fields. Whichever screen shows more frames than that is a bug. */
-[data-box] { border: 1px solid var(--arp-cardEdge); border-radius: 10px; box-shadow: var(--arp-shadow); background: var(--arp-ground); padding: 14px 16px; }
-.ds-page .card:not([data-box]), .ds-page .table-wrap { border: 0; border-radius: 0; box-shadow: none; background: none; padding-left: 0; padding-right: 0; }
+   Only elements marked `data-box` keep a frame (spec flat-panes: decision, agent, chat, paper, node), and none takes a shadow.
+   A paper or node box keeps the look of its own rule. Whichever screen shows more frames than that is a bug. */
+[data-box] { box-shadow: none; }
+[data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); padding: 14px 16px; }
+.orb-chat[data-box] { padding: 0; }
 .ds-page .proposed { border: 0; background: none; }
 .ds-page .pm-kpis { gap: 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
 .ds-page .metric-tile { border: 0; border-radius: 0; padding: 14px 20px; }
@@ -101,13 +97,12 @@
 
 /* Screens with no box frames (spec legacy-screens-linear): a section is its title, its content and hairlines between rows.
    `.scr-flat` goes next to `.scr-page` and leaves `.scr-page .card` (Design Studio) as it is. */
-.scr-page.scr-flat .card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0 0 28px; }
-.scr-page.scr-flat .table-wrap { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0 0 20px; }
+.scr-page.scr-flat .table-wrap { margin: 0 0 20px; }
 .scr-page.scr-flat .ledger { background: none; border: 0; border-radius: 0; padding: 0; }
 @media (max-width: 560px) { .scr-page.scr-flat .data-table.stack-on-phone tr { padding: var(--s-3) 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
-.scr-page.scr-flat li.card:not([data-box]) { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--arp-line); }
+.scr-page.scr-flat li.card:not([data-box]) { margin: 0; padding: 12px 0; border-top: 0; border-bottom: 1px solid var(--arp-line); }
 /* What may keep a frame: a decision a person takes now, a live agent's work, a chat composer. */
-.scr-page.scr-flat [data-box] { padding: 14px 16px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); }
+.scr-page.scr-flat [data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { padding: 14px 16px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); }
 /* Pressed and current controls keep the selected look the .scr-page button rule would otherwise wipe (Agent modes, Refine). */
 .scr-page .agent-modes button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); border-color: var(--arp-ghostEdge); }
 /* Walkthrough run figures: a KPI strip, not boxes. */

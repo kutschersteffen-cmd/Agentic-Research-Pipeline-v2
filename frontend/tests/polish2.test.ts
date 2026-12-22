@@ -51,7 +51,7 @@ test("p2_ac17_design_md", () => {
   const design = readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8");
   for (const e of ["**Tile strip:**", "**Filter chips:**", "**Phone tables:**"]) assert.ok(design.includes(e), e); // DESIGN.md entries are "**Name:**"
   const phone = design.slice(design.indexOf("**Phone tables:**"));
-  assert.match(phone.slice(0, phone.indexOf("\n")), /card/);
+  assert.match(phone.slice(0, phone.indexOf("\n")), /hairline/); // flat-panes: stacked rows are hairline rows, not cards
 });
 test("p2_ac18_no_new_important", async (t) => {
   const { execSync } = await import("node:child_process");
