@@ -6,7 +6,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.api.main import app
-from arp.checks.runner import CheckContext, check_record
 from arp.extraction import pipeline
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.presets.nature_numbers import SCHEMA_ID as NATURE_ID
@@ -18,6 +17,25 @@ from tests.postgres_helpers import pg_dsn  # noqa: F401  (the pg fixture of the 
 from tests.test_computed_fields import COMPANY, _Docs, _row, _settings
 
 TRANSITION, NATURE = build_transition_numbers_schema(), build_nature_numbers_schema()
+
+# the field lists of the spec, in its order
+SPEC_TRANSITION_IDS = [
+    'tn_near_kind', 'tn_near_target_year', 'tn_near_base_year', 'tn_near_reduction_pct', 'tn_near_scopes',
+    'tn_near_coverage_pct', 'tn_near_base_emissions', 'tn_near_current_emissions', 'tn_near_annual_rate_pct',
+    'tn_near_actual_rate_pct', 'tn_near_path_gap_pct', 'tn_netzero_year', 'tn_levers_reduction',
+    'tn_capex_transition_planned', 'tn_capex_transition_invested', 'tn_capex_total', 'tn_capex_share_pct', 'tn_offsets_used',
+    'tn_removals', 'tn_pay_climate_weight_pct', 'tn_assurance', 'tn_framework_aligned', 'tp_h_scope1_emissions',
+    'tp_h_scope2_emissions', 'tp_h_scope3_emissions', 'tn_netzero_target', 'tn_interim_target', 'tn_scope12_disclosed',
+    'tn_scope3_disclosed',
+]
+SPEC_NATURE_IDS = [
+    'na_sites_total', 'na_sites_sensitive', 'na_sensitive_distance_km', 'na_area_total', 'na_area_sensitive',
+    'na_land_converted', 'na_land_restored', 'na_water_withdrawal', 'na_water_discharge', 'na_water_consumption',
+    'na_water_withdrawal_stress', 'na_water_stress_share_pct', 'na_nox_t', 'na_sox_t', 'na_pm_t', 'na_nitrogen_water_t',
+    'na_phosphorus_water_t', 'na_waste_total_t', 'na_waste_recovered_t', 'na_waste_disposed_t', 'na_waste_hazardous_t',
+    'na_revenue_at_risk', 'na_revenue', 'na_capex_nature', 'na_fines', 'na_target_metric', 'na_target_base_year',
+    'na_target_year', 'na_dcf_pct', 'na_tnfd_aligned',
+]
 
 
 def _released(schema):
@@ -40,13 +58,19 @@ async def _extract(tmp_path, monkeypatch, schema, script):
 
 def test_ac59_the_presets_list_their_fields_in_order():  # AC-59
     client = TestClient(app)
-    for preset_id, schema, count in ((TRANSITION_ID, TRANSITION, 29), (NATURE_ID, NATURE, 30)):
+    for preset_id, spec_ids in ((TRANSITION_ID, SPEC_TRANSITION_IDS), (NATURE_ID, SPEC_NATURE_IDS)):
         body = client.get(f"/api/extraction/presets/{preset_id}")
         assert body.status_code == 200, body.text
-        assert [f["field_id"] for f in body.json()["fields"]] == [f.field_id for f in schema.fields] and len(schema.fields) == count
-    ids = [f.field_id for f in TRANSITION.fields]
-    assert ids[0] == "tn_near_kind" and ids[22:25] == ["tp_h_scope1_emissions", "tp_h_scope2_emissions", "tp_h_scope3_emissions"]
-    assert [f.field_id for f in NATURE.fields][0] == "na_sites_total" and ids[-1] == "tn_scope3_disclosed"
+        assert [f["field_id"] for f in body.json()["fields"]] == spec_ids
+    assert (len(SPEC_TRANSITION_IDS), len(SPEC_NATURE_IDS)) == (29, 30)
+
+
+def test_a_target_field_says_which_target_it_is_about():
+    """The model is asked one field at a time, so each field names the target itself."""
+    near = [f for f in TRANSITION.fields if f.field_id.startswith("tn_near_") and f.computed_from is None]
+    assert len(near) == 8 and all("nearest to 2030" in f.extraction_instructions for f in near)
+    nature = [f for f in NATURE.fields if f.field_id.startswith("na_target_")]
+    assert len(nature) == 3 and all("The main nature target is" in f.extraction_instructions for f in nature)
 
 
 def test_every_reference_of_a_field_exists_and_every_new_field_is_a_draft_for_review():
@@ -79,12 +103,11 @@ async def test_ac61_a_net_zero_year_without_a_near_term_target(tmp_path, monkeyp
     assert rows["tn_interim_target"].route == "review"
 
 
-async def test_ac62_water_in_stress_cannot_exceed_the_water_withdrawn():  # AC-62
-    rows = [_row("na_water_withdrawal", 1000), _row("na_water_withdrawal_stress", 1200)]
-    ctx = CheckContext(company=COMPANY, issuer_key="k", schema=NATURE, documents_by_id={}, record_fields=rows)
-    out = await check_record(NATURE, rows, ctx)
-    checks = next(r for r in out if r.field_id == "na_water_withdrawal_stress").checks
-    assert next(c for c in checks if c.check_id == "plausibility.part_of_whole").outcome == "fail"
+@pytest.mark.usefixtures("pg")
+async def test_ac62_water_in_stress_cannot_exceed_the_water_withdrawn(tmp_path, monkeypatch):  # AC-62
+    rows = await _extract(tmp_path, monkeypatch, NATURE, {"na_water_withdrawal": 1000, "na_water_withdrawal_stress": 1200})
+    assert next(c for c in rows["na_water_withdrawal_stress"].checks if c.check_id == "plausibility.part_of_whole").outcome == "fail"
+    assert rows["na_water_withdrawal_stress"].route == "review"
 
 
 def test_ac63_the_vote_facts_are_fields_of_the_two_presets():  # AC-63

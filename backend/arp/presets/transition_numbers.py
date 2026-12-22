@@ -66,25 +66,27 @@ def _reused(*ids: str) -> list[FieldDefinition]:
 
 
 def build_transition_numbers_schema() -> DataPointSchema:
-    near = "the company's group-wide emission target with the target year nearest to 2030 and not after 2035; an absolute target goes before an intensity target"
+    near = (" The near-term target is the company's group-wide emission target with the target year nearest to 2030 and not after 2035; "
+            "an absolute target goes before an intensity target. A net-zero pledge is never a reduction target. Every figure of "
+            "this target comes from that one target.")
     scope1, scope2, scope3 = _reused("tp_h_scope1_emissions", "tp_h_scope2_emissions", "tp_h_scope3_emissions")
     fields = [
-        field("tn_near_kind", "Kind of near-term target", "text", f"Whether the near-term target is an absolute reduction or an intensity reduction. The near-term target is {near}. A net-zero pledge is never a reduction target.",
+        field("tn_near_kind", "Kind of near-term target", "text", f"Whether the near-term target is an absolute reduction or an intensity reduction.{near}",
               allowed=["absolute", "intensity"], plan=True, keywords=["near-term target", "absolute reduction", "intensity target", "SBTi"]),
-        field("tn_near_target_year", "Target year", "year", f"Target year of the near-term target: {near}.", rng=(2025, 2035), plan=True,
+        field("tn_near_target_year", "Target year", "year", f"Target year of the near-term target.{near}", rng=(2025, 2035), plan=True,
               keywords=["target year", "by 2030", "near-term target", "reduction target"],
               not_to_use="The year of a net-zero pledge, or of a target for a part of the group."),
-        field("tn_near_base_year", "Base year", "year", "Base year of the near-term target. If the report restates the base year, the restated year counts.",
+        field("tn_near_base_year", "Base year", "year", f"Base year of the near-term target. If the report restates the base year, the restated year counts.{near}",
               rng=(1990, 2030), plan=True, keywords=["base year", "baseline year", "compared with"]),
-        field("tn_near_reduction_pct", "Reduction against the base year", "%", "Reduction in percent the near-term target aims for against its base year, in the target's own scope boundary.",
+        field("tn_near_reduction_pct", "Reduction against the base year", "%", f"Reduction in percent the near-term target aims for against its base year, in the target's own scope boundary.{near}",
               rng=(0, 100), plan=True, keywords=["reduce by", "reduction target", "% by 2030"]),
-        field("tn_near_scopes", "Scopes covered", "text", "The scopes the near-term target covers: Scope 1 only, 1 and 2, Scope 3 only, or all three.",
+        field("tn_near_scopes", "Scopes covered", "text", f"The scopes the near-term target covers: Scope 1 only, 1 and 2, Scope 3 only, or all three.{near}",
               allowed=["1", "1+2", "3", "1+2+3"], plan=True, keywords=["scope 1 and 2", "scope 3", "target boundary", "scopes covered"]),
-        field("tn_near_coverage_pct", "Share of these scopes covered", "%", "Share of the emissions of the target's scopes that the target covers, in percent.",
+        field("tn_near_coverage_pct", "Share of these scopes covered", "%", f"Share of the emissions of the target's scopes that the target covers, in percent.{near}",
               rng=(0, 100), plan=True, keywords=["coverage", "boundary", "% of emissions covered"]),
-        field("tn_near_base_emissions", "Base-year emissions in the target boundary", "number", "Emissions of the base year in the near-term target's own scope boundary. Filled only for an absolute target. If the report restates the base year, the restated value counts.",
+        field("tn_near_base_emissions", "Base-year emissions in the target boundary", "number", f"Emissions of the base year in the near-term target's own scope boundary. Filled only for an absolute target. If the report restates the base year, the restated value counts.{near}",
               unit="tCO2e", plan=True, keywords=["base year emissions", "baseline emissions", "restated"], not_to_use="Emissions of the whole group when the target covers fewer scopes, or any value for an intensity target."),
-        field("tn_near_current_emissions", "Emissions of the row year in the target boundary", "number", "Emissions of the row's year in the near-term target's own scope boundary, the figure the company compares with the base year. Filled only for an absolute target.",
+        field("tn_near_current_emissions", "Emissions of the row year in the target boundary", "number", f"Emissions of the row's year in the near-term target's own scope boundary, the figure the company compares with the base year. Filled only for an absolute target.{near}",
               unit="tCO2e", keywords=["progress against target", "emissions in target boundary", "scope 1 and 2 emissions"], not_to_use="Emissions outside the target's scopes, or any value for an intensity target."),
         field("tn_near_annual_rate_pct", "Reduction needed per year", "%", "Yearly reduction the target needs, from the reduction, the base year and the target year.",
               computed={"formula": "annual_reduction_pct", "inputs": ["tn_near_reduction_pct", "tn_near_base_year", "tn_near_target_year"]}),

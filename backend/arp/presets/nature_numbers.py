@@ -11,6 +11,7 @@ SCHEMA_ID = "sch_nature_numbers"
 
 
 def build_nature_numbers_schema() -> DataPointSchema:
+    main = " The main nature target is the one the report calls its main or most important nature target, else the first it names."
     fields = [
         field("na_sites_total", "Own sites", "count", "Number of sites the company owns, leases or operates, as the report counts them.", keywords=["number of sites", "operating sites", "locations"]),
         field("na_sites_sensitive", "Sites in or near sensitive areas", "count", "Number of own sites in or near areas sensitive for biodiversity, as the company defines them.",
@@ -44,10 +45,10 @@ def build_nature_numbers_schema() -> DataPointSchema:
         field("na_revenue", "Group revenue", "currency", "Group revenue of the year.", keywords=["revenue", "net sales", "turnover"]),
         field("na_capex_nature", "Capex for nature", "currency", "Capital expenditure for nature protection, restoration and water or waste management in the year.", keywords=["environmental capex", "biodiversity investment", "nature capex"]),
         field("na_fines", "Fines for environmental breaches", "currency", "Fines and penalties paid for environmental breaches in the year.", keywords=["environmental fines", "penalties", "non-compliance"]),
-        field("na_target_metric", "Metric of the main nature target", "text", "What the company's main nature target measures, in a few words, for instance deforestation-free sourcing or water use per tonne.", plan=True,
+        field("na_target_metric", "Metric of the main nature target", "text", f"What the company's main nature target measures, in a few words, for instance deforestation-free sourcing or water use per tonne.{main}", plan=True,
               keywords=["nature target", "biodiversity target", "water target"]),
-        field("na_target_base_year", "Base year of that target", "year", "Base year of the main nature target.", rng=(2000, 2030), plan=True, keywords=["base year", "baseline"]),
-        field("na_target_year", "Target year of that target", "year", "Target year of the main nature target.", rng=(2025, 2050), plan=True, keywords=["target year", "by 2030", "by 2050"]),
+        field("na_target_base_year", "Base year of that target", "year", f"Base year of the main nature target.{main}", rng=(2000, 2030), plan=True, keywords=["base year", "baseline"]),
+        field("na_target_year", "Target year of that target", "year", f"Target year of the main nature target.{main}", rng=(2025, 2050), plan=True, keywords=["target year", "by 2030", "by 2050"]),
         field("na_dcf_pct", "Deforestation-free share of risk commodities", "%", "Share of the volume of the company's forest-risk commodities (palm oil, soy, cattle, timber, cocoa, coffee, rubber) that is deforestation-free.",
               rng=(0, 100), keywords=["deforestation-free", "no deforestation", "forest-risk commodities"], not_to_use="A share of suppliers."),
         field("na_tnfd_aligned", "Reports in line with TNFD", "bool", "Whether the company states that it reports in line with the TNFD recommendations.", keywords=["TNFD", "nature-related disclosures"],

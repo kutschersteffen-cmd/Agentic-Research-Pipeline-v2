@@ -153,3 +153,12 @@ def test_ac25_the_existing_presets_keep_their_content(preset_id):
 def test_unit_spellings_of_the_sector_reports(value, src, dst, want):
     got = convert(value, src, dst)
     assert got.value == pytest.approx(want) and got.reason is None
+
+
+@pytest.mark.parametrize("value, src, dst, want", [
+    (2, "megalitres", "m3", 2000), (5, "cubic metres", "m3", 5), (5, "thousand cubic metres", "m3", 5000), (5, "million cubic meters", "m3", 5_000_000),
+    (5, "metric tons", "t", 5), (5, "metric tonnes", "t", 5), (2, "acres", "m2", 8093.712), (5, "kilometres", "km", 5),
+])
+def test_unit_spellings_of_the_nature_reports(value, src, dst, want):
+    got = convert(value, src, dst)
+    assert got.value == pytest.approx(want) and got.reason is None
