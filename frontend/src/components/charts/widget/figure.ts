@@ -88,6 +88,14 @@ export function whyNot(type: WidgetChartType, offer: Offer): string | null {
   return null;
 }
 
+/** The chart type to draw: the chosen one, or the plain one when it cannot show the figure (a comparison was taken away). */
+export function drawable(type: WidgetChartType, figure: Figure): WidgetChartType {
+  const { compared, overTime, additive, series, scatter } = figure;
+  const offer = { compared: compared ? series.length : 1, overTime, additive, splits: !compared && series.length > 1, dots: !!scatter };
+  if (whyNot(type, offer) === null) return type;
+  return overTime ? "line" : "ranking";
+}
+
 const ONE_LINE_PER_ROW: WidgetChartType[] = ["ranking", "lollipop", "bar", "diverging"];
 const MOST_PARTS = 6;
 

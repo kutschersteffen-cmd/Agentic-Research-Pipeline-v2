@@ -24,13 +24,13 @@ export function twoLines(text: string, max: number): string[] {
 
 export const isCut = (text: string, max: number) => twoLines(text, max).some((line) => line.endsWith("…"));
 
-/** Round numbers from `from` or just below it to `to` or just above it. */
+/** Round numbers from `from` or just below it to `to` or just above it; at least two, so an axis always has a length. */
 export function ticks(to: number, from = 0): number[] {
   const range = to - from || 1;
   const power = 10 ** Math.floor(Math.log10(range));
   const step = (range / power <= 2 ? 0.5 : range / power <= 5 ? 1 : 2) * power;
   const first = Math.floor(from / step);
-  const last = Math.ceil(to / step - 0.001);
+  const last = Math.max(Math.ceil(to / step - 0.001), first + 1);
   return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step);
 }
 

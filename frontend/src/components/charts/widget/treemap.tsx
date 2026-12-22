@@ -50,7 +50,7 @@ function Boxes({ figure, j, rows, place }: { figure: Figure; j: number; rows: Fi
     const valueFits = nameFits && height > 34 + name.length * 17 && textWidth(value) < width - 14;
     const color = `var(--d${figure.series[j].color})`;
     return (
-      <RowMarks key={row.key} row={row} area={[x, y, width, height]}>
+      <RowMarks figure={figure} key={row.key} row={row} area={[x, y, width, height]}>
         <rect x={x + 1} y={y + 1} width={Math.max(width - 2, 0)} height={Math.max(height - 2, 0)} rx={2} data-tip={tipOf(figure, row, j)}
           style={{ fill: `color-mix(in oklab, ${color} ${Math.max(100 - i * 4, 30)}%, #101826)` }} />
         {nameFits && name.map((line, n) => <text key={n} className="wg-on-color" x={x + 10} y={y + 21 + n * 17}>{line}</text>)}

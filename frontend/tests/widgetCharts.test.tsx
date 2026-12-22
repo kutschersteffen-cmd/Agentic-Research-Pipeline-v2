@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { PALETTES, paletteStyle } from "../src/components/charts/palettes";
-import { WIDGET_CHARTS, asDrawn, whyNot, withOther, type Figure, type WidgetChartType } from "../src/components/charts/widget/figure";
+import { PALETTES, contrastWithWhite, paletteStyle, type PaletteName } from "../src/components/charts/palettes";
+import { WIDGET_CHARTS, asDrawn, drawable, whyNot, withOther, type Figure, type WidgetChartType } from "../src/components/charts/widget/figure";
 import { squares } from "../src/components/charts/widget/parts";
 import { ticks } from "../src/components/charts/widget/text";
 import { squarify } from "../src/components/charts/widget/treemap";
@@ -72,6 +72,18 @@ describe("widget charts", () => {
     expect([...container.querySelectorAll<HTMLElement>(".wg-legend i")].map((i) => i.style.background)).toEqual(["var(--c0)", "var(--c3)"]);
   });
 
+  it.each([["one month", [row("2026-09", 2000)]], ["a flat line", [row("2026-08", 2000), row("2026-09", 2000)]]])("draws %s on an axis from zero", (_, rows) => {
+    const { container } = render(<WidgetChart type="line" figure={figure({ overTime: true, rows })} />);
+    expect(container.innerHTML).not.toContain("NaN");
+    expect(texts(container)).toContain("0%");
+    expect([...container.querySelectorAll("circle")].map((c) => c.getAttribute("cy"))).toEqual(rows.map(() => "28"));
+  });
+
+  it("orders the parts of two portfolios by their sum", () => {
+    const { container } = render(<WidgetChart type="donut" figure={twoFunds()} />);
+    expect(tips(container)[1]).toBe("Materials, Fund One\n40% · 40.0%");
+  });
+
   it("leaves the values out when they are turned off", () => {
     const { container } = render(<WidgetChart type="ranking" figure={figure()} values={false} />);
     expect(texts(container)).toEqual(["Utilities", "Materials", "Cash"]);
@@ -86,7 +98,7 @@ describe("widget charts", () => {
   it("opens a row with the mouse and the keyboard, and only a row that opens something is a button", () => {
     const onOpen = vi.fn();
     render(<WidgetChart type="ranking" figure={figure({ rows: [{ ...row("Utilities", 60), onOpen }, row("Cash", 10)] })} />);
-    const button = screen.getByRole("button");
+    const button = screen.getByRole("button", { name: "Utilities, 60%" });
     fireEvent.click(button);
     fireEvent.keyDown(button, { key: "Enter" });
     fireEvent.keyDown(button, { key: " " });
@@ -118,6 +130,14 @@ describe("figures of a widget", () => {
     expect(whyNot("diverging", { ...one, compared: 2 })).toBeNull();
     expect(whyNot("treemap", { ...one, compared: 3 })).toBe("Not for this figure");
     expect(allowed({ compared: 1, overTime: true })).toEqual(["bar", "line", "heatmap", "small"]);
+  });
+
+  it("draws the plain type when a comparison was taken away or the figure cannot be shown", () => {
+    expect(drawable("diverging", figure({ compared: true }))).toBe("ranking");
+    expect(drawable("diverging", twoFunds())).toBe("diverging");
+    expect(drawable("donut", figure({ additive: false }))).toBe("ranking");
+    expect(drawable("ranking", figure({ overTime: true }))).toBe("line");
+    expect(drawable("stacked", twoFunds({ compared: false }))).toBe("stacked");
   });
 
   it("adds up the rows after the fifth, so the parts still make the whole", () => {
@@ -152,6 +172,7 @@ describe("figures of a widget", () => {
   it("puts round numbers on an axis that covers all values", () => {
     expect(ticks(12_500)).toEqual([0, 5000, 10_000, 15_000]);
     expect(ticks(10, 6.4)).toEqual([6, 7, 8, 9, 10]);
+    expect(ticks(2000, 2000).length).toBe(2);
   });
 });
 
@@ -160,5 +181,11 @@ describe("palettes", () => {
     expect(Object.values(PALETTES).map((p) => p.length)).toEqual(Array(8).fill(6));
     expect(paletteStyle("App")).toMatchObject({ "--c0": "#2A6FBB", "--d0": "#2A6FBB" });
     expect(paletteStyle("Newsprint")).toMatchObject({ "--c0": "light-dark(#2C4F8C, color-mix(in oklab, #2C4F8C 68%, white))", "--d0": "#2C4F8C" });
+  });
+
+  it("keeps white text readable on every area colour", () => {
+    for (const name of Object.keys(PALETTES) as PaletteName[])
+      for (const [variable, color] of Object.entries(paletteStyle(name)))
+        if (variable.startsWith("--d")) expect(contrastWithWhite(color), `${name} ${variable}`).toBeGreaterThanOrEqual(4.5);
   });
 });

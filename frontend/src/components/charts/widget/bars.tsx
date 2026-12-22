@@ -19,7 +19,7 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
       <SeriesLegend figure={figure} />
       <Svg title={title} width={width} height={rows.length * rowHeight}>
         {rows.map((row, i) => (
-          <RowMarks key={row.key} row={row} area={[0, i * rowHeight, width, rowHeight]}>
+          <RowMarks figure={figure} key={row.key} row={row} area={[0, i * rowHeight, width, rowHeight]}>
             <Label x={left - 12} y={(i + 0.5) * rowHeight} text={row.label} max={left - 14} anchor="end" />
             {row.values.map((v, j) => {
               const y = i * rowHeight + 7 + (many ? j * 15 : 0);
@@ -98,7 +98,7 @@ export function Bars(drawing: Drawing) {
       <Svg title={title} width={width} height={HEIGHT}>
         <AxisMarks figure={figure} width={width} at={at} />
         {rows.map((row, i) => (
-          <RowMarks key={row.key} row={row} area={[at.x(i) - at.slot / 2, 20, at.slot, HEIGHT - 54]}>
+          <RowMarks figure={figure} key={row.key} row={row} area={[at.x(i) - at.slot / 2, 20, at.slot, HEIGHT - 54]}>
             {row.values.map((v, j) => {
               if (v === null) return null;
               const x = at.x(i) + (j - series.length / 2) * bar;
@@ -119,7 +119,7 @@ export function Bars(drawing: Drawing) {
 export function Line({ figure, width, values }: Drawing) {
   const { rows, series, format, title } = figure;
   const smallest = Math.min(...rows.flatMap((r) => present(r.values)));
-  const at = axes(figure, width, smallest > largest(figure) / 2 ? smallest : 0);
+  const at = axes(figure, width, smallest > largest(figure) / 2 && smallest < largest(figure) ? smallest : 0);
   return (
     <>
       <SeriesLegend figure={figure} />
@@ -165,7 +165,7 @@ export function Diverging({ figure, width, values }: Drawing) {
           const text = (j: number) => { const v = row.values[j]; return v === null ? "–" : format(v); };
           const [a, b] = row.values.map((v) => (v ?? 0) * scale);
           return (
-            <RowMarks key={row.key} row={row} area={[0, y, width, rowHeight]}>
+            <RowMarks figure={figure} key={row.key} row={row} area={[0, y, width, rowHeight]}>
               <Label x={left - 12} y={y + rowHeight / 2} text={row.label} max={left - 14} anchor="end" />
               <Box x={middle - a - 1} y={y + 7} width={a} height={rowHeight - 14} fill={seriesColor(figure, 0)} tip={tipOf(figure, row, 0)} />
               <Box x={middle + 1} y={y + 7} width={b} height={rowHeight - 14} fill={seriesColor(figure, 1)} tip={tipOf(figure, row, 1)} />

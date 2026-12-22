@@ -66,7 +66,7 @@ export function Scatter({ figure, width }: Drawing) {
         {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((v) => <text key={v} x={xAt(v)} y={HEIGHT - 36} textAnchor="middle">{v}</text>)}
         <text x={(width + LEFT) / 2} y={HEIGHT - 10} textAnchor="middle">{scatter.across}</text>
         {points.map((p) => (
-          <RowMarks key={`${p.row.key} ${p.j}`} row={p.row} area={[p.x - p.r, p.y - p.r, 2 * p.r, 2 * p.r]}>
+          <RowMarks figure={figure} key={`${p.row.key} ${p.j}`} row={p.row} area={[p.x - p.r, p.y - p.r, 2 * p.r, 2 * p.r]}>
             <circle className="wg-dot" cx={p.x} cy={p.y} r={p.r} fill={seriesColor(figure, p.j)} fillOpacity={0.72}
               data-tip={`${p.row.label}${figure.series.length > 1 ? `, ${figure.series[p.j].name}` : ""}\n${scatter.tip(p.dot)}`} />
           </RowMarks>

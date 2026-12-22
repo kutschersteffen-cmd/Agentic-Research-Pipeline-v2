@@ -3,9 +3,6 @@ import { cut, textWidth, twoLines } from "./text";
 
 /** Charts with one field per row and series: heat map and small multiples. */
 
-/** From this strength on, a field carries white text. */
-const STRONG = 0.62;
-
 export function Heatmap({ figure, width }: Drawing) {
   const { series, format, title, compared, overTime, additive } = figure;
   const rows = overTime ? figure.rows : figure.rows.slice(0, 15);
@@ -23,16 +20,16 @@ export function Heatmap({ figure, width }: Drawing) {
       {rows.map((row, i) => {
         const y = top + i * rowHeight;
         return (
-          <RowMarks key={row.key} row={row} area={[0, y, width, rowHeight]}>
+          <RowMarks figure={figure} key={row.key} row={row} area={[0, y, width, rowHeight]}>
             <Label x={left - 12} y={y + rowHeight / 2} text={row.label} max={left - 14} anchor="end" />
             {row.values.map((v, j) => {
               const x = left + column * j;
               if (v === null || (additive && !v)) return <text key={j} x={x + column / 2} y={y + rowHeight / 2 + 5} textAnchor="middle">–</text>;
-              const strength = 0.1 + (0.9 * v) / max;
+              const strength = 0.1 + (0.6 * v) / max; // at most 0.7: above that the numbers are hard to read on some palettes
               return (
                 <g key={j}>
                   <Box x={x + 1} y={y + 1} width={column - 2} height={rowHeight - 2} fill={color(j)} opacity={strength} tip={tipOf(figure, row, j)} />
-                  <text className={strength < STRONG ? "wg-value" : "wg-on-color"} x={x + column / 2} y={y + rowHeight / 2 + 5} textAnchor="middle">{short(v)}</text>
+                  <text className="wg-value" x={x + column / 2} y={y + rowHeight / 2 + 5} textAnchor="middle">{short(v)}</text>
                 </g>
               );
             })}
@@ -66,7 +63,7 @@ export function SmallMultiples({ figure, width, values }: Drawing) {
           const x = (i % perLine) * (cell + 20);
           const y = Math.floor(i / perLine) * (height + 16);
           return (
-            <RowMarks key={row.key} row={row} area={[x, y, cell, height]}>
+            <RowMarks figure={figure} key={row.key} row={row} area={[x, y, cell, height]}>
               <text x={x} y={y + 14}>{cut(row.label, cell)}</text>
               <line className="wg-axis" x1={x} x2={x + cell} y1={y + BASE + 1} y2={y + BASE + 1} />
               {row.values.map((v, j) => {

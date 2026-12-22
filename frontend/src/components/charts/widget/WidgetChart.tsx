@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useChartWidth } from "../../../lib/useChartWidth";
 import "../../../styles/widgets.css";
 import { Bars, Diverging, Line, Ranking } from "./bars";
-import { asDrawn, type Figure, type WidgetChartType } from "./figure";
+import { asDrawn, drawable, type Figure, type WidgetChartType } from "./figure";
 import { Heatmap, SmallMultiples } from "./grids";
 import type { Drawing } from "./marks";
 import { Stacked, Wholes } from "./parts";
@@ -26,7 +26,8 @@ const DRAW: Record<WidgetChartType, (d: Drawing) => ReactNode> = {
 };
 
 /** Memoised: the tip follows the pointer, the drawing stays. */
-const Picture = memo(function Picture({ type, figure, width, values }: Drawing & { type: WidgetChartType }) {
+const Picture = memo(function Picture({ type: chosen, figure, width, values }: Drawing & { type: WidgetChartType }) {
+  const type = drawable(chosen, figure);
   const drawn = asDrawn(type, figure);
   const empty = drawn.rows.every((r) => [...r.values, ...(r.dots ?? [])].every((v) => v === null));
   return empty ? <p className="wg-note">Nothing to show.</p> : DRAW[type]({ figure: drawn, width, values });

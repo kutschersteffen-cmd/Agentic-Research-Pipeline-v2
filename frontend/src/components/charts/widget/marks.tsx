@@ -10,6 +10,8 @@ export type Drawing = { figure: Figure; width: number; values: boolean };
 export const seriesColor = (figure: Figure, j: number) => `var(--c${figure.series[j].color})`;
 /** The colour of a part of a whole; everything after the fifth is grey. */
 export const partColor = (i: number) => `var(--c${Math.min(i, 5)})`;
+/** The same colour, dark enough for white text on it. */
+export const partArea = (i: number) => `var(--d${Math.min(i, 5)})`;
 
 export const labelWidth = (width: number) => Math.min(190, width * 0.36);
 export const present = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
@@ -38,13 +40,17 @@ export function Box({ x, y, width, height, fill, tip, opacity }: { x: number; y:
   return <rect x={x} y={y} width={Math.max(width, 0)} height={Math.max(height, 0)} rx={2} fill={fill} fillOpacity={opacity} data-tip={tip} />;
 }
 
+/** What a screen reader says for a row: `Utilities, 62.5%`, with several series `Utilities, Fund One 62.5%, Fund Two 40.0%`. */
+const spoken = ({ series, format }: Figure, { label, values }: FigureRow) =>
+  [label, ...values.map((v, j) => `${series.length > 1 ? `${series[j].name} ` : ""}${v === null ? "no value" : format(v)}`)].join(", ");
+
 /** The marks of one row. When the row opens something they are one button over the given area. */
-export function RowMarks({ row, area, children }: { row: FigureRow; area: [x: number, y: number, width: number, height: number]; children: ReactNode }) {
+export function RowMarks({ figure, row, area, children }: { figure: Figure; row: FigureRow; area: [x: number, y: number, width: number, height: number]; children: ReactNode }) {
   const { onOpen } = row;
   if (!onOpen) return <g>{children}</g>;
   const [x, y, width, height] = area;
   return (
-    <g role="button" tabIndex={0} aria-label={row.label} onClick={onOpen}
+    <g role="button" tabIndex={0} aria-label={spoken(figure, row)} onClick={onOpen}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}>
       <rect className="wg-hit" x={x} y={y} width={width} height={height} />
       {children}
