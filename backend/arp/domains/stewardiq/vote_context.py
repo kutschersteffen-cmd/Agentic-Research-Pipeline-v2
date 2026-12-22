@@ -126,3 +126,9 @@ def not_found(s: Session, meeting_id: str) -> frozenset[tuple[str, str | None]]:
     """What a search for missing facts of the meeting read every source for and did not find."""
     row = s.get(AppDocument, (voting_gaps.NAMESPACE, meeting_id))
     return voting_gaps.not_found_in(row.payload if row else None)
+
+
+def searched(s: Session, meeting_id: str) -> list[str]:
+    """The titles of the documents the last search for missing facts of the meeting read."""
+    row = s.get(AppDocument, (voting_gaps.NAMESPACE, meeting_id))
+    return [d["title"] for d in (row.payload if row else {}).get("documents", []) if d.get("title")]

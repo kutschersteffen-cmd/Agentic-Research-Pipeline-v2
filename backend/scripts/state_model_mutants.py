@@ -49,6 +49,7 @@ PROFILE_TEST = "arp/argus_bench/profile_test.py"
 POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
 BACKTEST_TEST, BACKTESTS = "tests/state_models/test_backtests.py", "arp/stewardship/voting_backtest.py"
 GAP_TEST, GAPS = "tests/state_models/test_gap_searches.py", "arp/stewardship/voting_gaps.py"
+ANALYSIS_TEST, ANALYSES = "tests/state_models/test_analyses.py", "arp/stewardship/voting_analysis.py"
 TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
 CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
@@ -166,6 +167,9 @@ BUGS: list[dict] = [
     {"id": "GF1-1", "file": GAPS, "find": 'if doc is not None and doc["status"] in ACTIVE:\n            raise AlreadyRunning', "replace": 'if False:\n            raise AlreadyRunning', "test": GAP_TEST},
     {"id": "GF1-2", "file": GAPS, "find": 'ACTIVE = ("queued", "running")', "replace": 'ACTIVE = ("queued",)', "test": GAP_TEST},
     {"id": "GF1-3", "file": GAPS, "find": '"results": old.get("results", {}), "documents": []', "replace": '"results": {}, "documents": []', "test": GAP_TEST},
+    {"id": "AN1-1", "file": ANALYSES, "find": 'if doc is not None and doc["status"] in ACTIVE:\n            raise AlreadyRunning', "replace": 'if False:\n            raise AlreadyRunning', "test": ANALYSIS_TEST},
+    {"id": "AN1-2", "file": ANALYSES, "find": 'ACTIVE = ("queued", "running")', "replace": 'ACTIVE = ("queued",)', "test": ANALYSIS_TEST},
+    {"id": "AN1-3", "file": ANALYSES, "find": '"answers": (doc or {}).get("answers", [])}', "replace": '"answers": []}', "test": ANALYSIS_TEST},
     {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
     {"id": "T1-1", "file": TURN_STORE, "find": ', Turn.body["status"].astext == "running")\n', "replace": ")\n", "test": TURNS},
     {"id": "T2-1", "file": TURN_STORE, "find": '"AND t.created_at < now() - make_interval(mins => :age) "', "replace": '"AND t.created_at > now() - make_interval(mins => :age) "', "test": TURNS},
@@ -213,7 +217,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, GAP_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, GAP_TEST, ANALYSIS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
