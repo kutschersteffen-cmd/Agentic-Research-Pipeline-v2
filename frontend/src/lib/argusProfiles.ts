@@ -4,22 +4,23 @@ import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusPr
 
 export const NO_OVERRIDES: ArgusProfileOverrides = {
   mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null,
-  parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null,
+  parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null,
 };
 
 /** Where each setting sits on the Extraction settings page; step 3 lists the same rows flat. */
 export const SECTIONS: { title: string; keys: (keyof ArgusProfileSettings)[] }[] = [
   { title: "READING", keys: ["parser", "ocr"] },
-  { title: "FINDING AND EXTRACTING", keys: ["mode", "model", "search", "reranker", "rerank_candidates", "passages_per_field", "batch_size"] },
+  { title: "FINDING AND EXTRACTING", keys: ["mode", "model", "search", "reranker", "rerank_candidates", "reading", "passages_per_field", "pages_per_field", "batch_size"] },
   { title: "CHECKING", keys: ["verifier_model", "adjudicator_model", "send_below_score"] },
   { title: "LIMITS", keys: ["cost_limit_usd"] },
 ];
 
-/** The choices of the three keys that pick one of a few: value and label. A key left `null` is "App setting". */
+/** The choices of the keys that pick one of a few: value and label. A key left `null` is "App setting". */
 export const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
 export const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;
 export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages + Docling tables)"], ["text", "Text only (fastest, no tables)"]] as const;
 export const SEARCHES = [["words", "Words"], ["words_and_meaning", "Words and meaning"]] as const;
+export const READINGS = [["passages", "Best passages"], ["pages", "Whole pages"]] as const;
 export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"]] as const;
 
 /** A quality change takes the quality's own evidence count, fields per call and review threshold, as choosing it always did. */

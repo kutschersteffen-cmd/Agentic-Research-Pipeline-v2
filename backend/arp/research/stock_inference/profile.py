@@ -66,7 +66,8 @@ async def profile_stock(
     try:
         chunks = description_chunks(documents)
         result = await extract(_ref(stock), DESCRIPTION_SCHEMA, registry=registry, llm=llm, verifier_llm=verifier_llm,
-                               settings=settings, documents=documents, field_limit=field_limit)
+                               settings=settings.model_copy(update={"evidence_reading": "passages"}),  # theme runs never read pages
+                               documents=documents, field_limit=field_limit)
         field = result.record.fields[0]
         if field.value is None or not str(field.value).strip():
             return profile.model_copy(update={"error": "not_found"}), chunks

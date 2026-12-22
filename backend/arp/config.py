@@ -393,6 +393,12 @@ class Settings(BaseSettings):
         default=None, description="Absolute path to the arp-client service-account JSON key."
     )
     evidence_max_chunks: int = Field(default=12, description="Chunks of evidence handed to the extractor per field.")
+    evidence_reading: Literal["passages", "pages"] = Field(
+        default="passages",
+        description="What the extractor, verifier and adjudicator read: the best passages, or the whole pages they stand "
+        "on, each as text and image (arp/extraction/page_evidence.py).",
+    )
+    evidence_max_pages: int = Field(default=6, ge=1, le=20, description="Pages per field when evidence_reading is pages.")
     evidence_profile: Literal["fulltext", "lean", "rerank"] = Field(
         default="lean",
         description="Stages of the evidence service (arp/retrieval/evidence.py): fulltext = section map + Postgres "

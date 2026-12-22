@@ -193,6 +193,17 @@ describe("the settings", () => {
     await waitFor(() => expect(w.current.settings.cost_limit_usd).toBeNull());
   });
 
+  it("whole pages and the pages per field are chosen, saved and marked as deviating (page-reading-fact-vocabulary)", async () => {
+    const w = world();
+    mount(w, "settings");
+    fireEvent.change(await screen.findByLabelText("What the model reads for this project"), { target: { value: "pages" } });
+    fireEvent.change(screen.getByLabelText("Pages per field for this project"), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.current.settings).toMatchObject({ reading: "pages", pages_per_field: 8 }));
+    for (const name of [/What the model reads/, /Pages per field/])
+      expect(within(screen.getByRole("row", { name })).getByText("Deviates")).toBeTruthy();
+  });
+
   it("AC-49: companies and a document kind are chosen and saved", async () => {
     const w = world({ current: project({ universe: [] }) });
     mount(w, "settings");

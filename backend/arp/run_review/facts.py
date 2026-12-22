@@ -100,7 +100,8 @@ def recorded_settings(params: dict, base: ProfileSettings) -> ProfileSettings:
     values = {
         "mode": used.get("mode"), "passages_per_field": used.get("evidence_max_chunks"),
         "batch_size": used.get("extraction_group_size"), "send_below_score": used.get("confidence_review_threshold"),
-        "cost_limit_usd": params.get("cost_limit_usd")}
+        "cost_limit_usd": params.get("cost_limit_usd"),
+        "reading": used.get("evidence_reading"), "pages_per_field": used.get("evidence_max_pages")}
     merged = base.model_dump() | {k: v for k, v in values.items() if v is not None}
     merged["model"] = used.get("llm_model")
     merged["ocr"] = "auto" if vision is None else "always" if vision else "off"
@@ -250,8 +251,9 @@ def build_facts(settings: Settings, run_store: RunStore, run_id: str) -> FactSet
     label = manifest.params.get("settings_profile") or "none"
     cost = Fact(id="run:cost", text=f"Cost {money(total_cost)}") if limit is None else Fact(
         id="run:cost_limit", text=f"Cost {money(total_cost)} of a {money(limit)} limit")
+    read = "whole pages" if used.reading == "pages" else f"{used.passages_per_field} passages per field"
     settings_fact = Fact(id="run:settings", text=(
-        f"Settings: {label}, quality {used.mode}, {used.passages_per_field} passages per field, batch size {used.batch_size}, "
+        f"Settings: {label}, quality {used.mode}, {read}, batch size {used.batch_size}, "
         f"send below {used.send_below_score:g}, model {used.model or 'default'}, OCR {used.ocr}"))
     facts = [Fact(id="run:values", text=(f"{values} values in {total_companies} companies; {nulls} not reported, "
                                          f"{len(open_values)} waiting for review"))]

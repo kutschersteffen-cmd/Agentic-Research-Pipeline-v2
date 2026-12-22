@@ -14,6 +14,7 @@ from arp.extraction.aggregator import build_extracted_fields, no_evidence_field
 from arp.extraction.evidence_gate import GateResult, current_gate
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field
 from arp.extraction.graph_shape import build_extract_verify_graph
+from arp.extraction.page_evidence import passages_wanted, ranked_pages, with_images
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
 from arp.extraction.vision_check import chart_candidate_pages, check_on_page, read_chart_pages
 from arp.ingestion.outline import pages_of
@@ -162,6 +163,19 @@ def field_evidence(
     return [_prompt_chunk(p, by_id[p.doc_id]) for p in passages]
 
 
+def reading_evidence(
+    field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None, on_unranked_fallback=None,
+    explain: dict | None = None,
+) -> list[DocumentChunk]:
+    """What a run ranks for one field, best first: `field_evidence`'s passages, or the pages they stand on when
+    `evidence_reading` is "pages". Blocking."""
+    settings = settings or get_settings()
+    if settings.evidence_reading != "pages":
+        return field_evidence(field, documents, settings, on_unranked_fallback, explain)
+    wide = settings.model_copy(update={"evidence_max_chunks": passages_wanted(settings)})
+    return ranked_pages(field_evidence(field, documents, wide, on_unranked_fallback, explain), documents, settings)
+
+
 def document_evidence(
     documents: list[SourceDocument], query: str, keywords: list[str], settings: Settings, explain: dict | None = None,
     *, queries: tuple[str, ...] = (),
@@ -219,8 +233,12 @@ async def _gather_evidence(state: FieldState) -> dict:
     unranked: list[bool] = []
     explain = None if state.get("seen") is None else {}  # recorded only for the walkthrough trace
     evidence = await asyncio.to_thread(  # keep the CPU-bound ranking off the event loop
-        field_evidence, state["field"], state["documents"], state["settings"], lambda: unranked.append(True), explain
+        reading_evidence, state["field"], state["documents"], state["settings"], lambda: unranked.append(True), explain
     )
+    if (state["settings"] or get_settings()).evidence_reading == "pages":
+        evidence = await asyncio.to_thread(with_images, evidence, state["documents"])
+        return {"evidence": evidence, "evidence_unranked": bool(unranked), "explain": explain,
+                "gate": gate.skip(evidence, "pages") if gate else None}
     if gate is None:
         return {"evidence": evidence, "evidence_unranked": bool(unranked), "explain": explain}
     started = time.perf_counter()

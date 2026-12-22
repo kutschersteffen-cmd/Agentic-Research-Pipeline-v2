@@ -8,7 +8,7 @@ import { FlowSetup } from "../src/components/argus/FlowSetup";
 import type { ArgusFlow, ArgusProfile, ArgusProfileSettings, ArgusProfileTest, ArgusProfileTestView } from "../src/types";
 
 const base: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25,
-  parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null };
+  parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null };
 const PROFILES: ArgusProfile[] = [
   { name: "Standard", default: true, settings: base },
   { name: "Quick", default: false, settings: { ...base, mode: "cheap", passages_per_field: 3 } },
@@ -56,7 +56,7 @@ describe("Extraction settings page", () => {
     expect(within(list).getByText("Default · used by 4 runs")).toBeTruthy();
     const editor = screen.getByRole("region", { name: "Settings of Standard" });
     expect([...editor.querySelectorAll("legend")].map((l) => l.textContent)).toEqual(["READING", "FINDING AND EXTRACTING", "CHECKING", "LIMITS"]);
-    expect(editor.querySelectorAll("input, select")).toHaveLength(13);
+    expect(editor.querySelectorAll("input, select")).toHaveLength(15);
     expect(["Duplicate", "Make default", "Save"].map((n) => within(editor).getByRole("button", { name: n }))).toHaveLength(3);
   });
 
@@ -71,7 +71,7 @@ describe("Extraction settings page", () => {
     fireEvent.click(save);
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(put).toHaveBeenCalledWith("Standard", { ...base, passages_per_field: 7 });
-    expect(Object.keys(put.mock.calls[0][1])).toHaveLength(13);
+    expect(Object.keys(put.mock.calls[0][1])).toHaveLength(15);
   });
 
   it("shows another profile's settings when it is chosen", async () => {
@@ -108,7 +108,7 @@ describe("Extraction settings page", () => {
     const groups = [...editor.querySelectorAll("fieldset")].map((f) => [f.querySelector("legend")!.textContent, [...f.querySelectorAll("label")].map((l) => [...l.childNodes].find((n) => n.nodeType === 3)?.textContent?.trim())]);
     expect(groups).toEqual([
       ["READING", ["PDF reader", "Read scanned pages (OCR)"]],
-      ["FINDING AND EXTRACTING", ["Quality", "Extractor model", "Search", "Reranker", "Passages the reranker sees", "Evidence passages", "Fields per call"]],
+      ["FINDING AND EXTRACTING", ["Quality", "Extractor model", "Search", "Reranker", "Passages the reranker sees", "What the model reads", "Evidence passages", "Pages per field", "Fields per call"]],
       ["CHECKING", ["Verifier model", "Adjudicator model", "Send to review below score"]],
       ["LIMITS", ["Stop a run at (USD)"]],
     ]);

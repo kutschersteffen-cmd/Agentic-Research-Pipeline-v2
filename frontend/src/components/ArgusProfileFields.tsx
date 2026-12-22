@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MODES, OCR, PARSERS, RERANKERS, SECTIONS, SEARCHES, modePatch } from "../lib/argusProfiles";
+import { MODES, OCR, PARSERS, READINGS, RERANKERS, SECTIONS, SEARCHES, modePatch } from "../lib/argusProfiles";
 import type { ArgusProfileSettings, StepSettings } from "../types";
 
 type Key = keyof ArgusProfileSettings;
@@ -9,6 +9,7 @@ type Patch = Partial<ArgusProfileSettings>;
 const IDS: Record<Key, string> = {
   mode: "mode", passages_per_field: "evidence", batch_size: "group", send_below_score: "score", model: "model", ocr: "ocr", cost_limit_usd: "cost",
   parser: "parser", search: "search", reranker: "reranker", rerank_candidates: "rerank-top", verifier_model: "verifier", adjudicator_model: "adjudicator",
+  reading: "reading", pages_per_field: "pages",
 };
 
 /** The options of a select whose key may be left to the app's own setting (`null`). */
@@ -153,6 +154,17 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
     ),
     passages_per_field: <NumberField key="p" id={id("passages_per_field")} label="Evidence passages" hint="Passages each field's extractor sees, 1 to 50." value={value.passages_per_field} min={1} max={50} step={1} disabled={disabled}
       onChange={(n) => onChange({ passages_per_field: n })} onBlur={onCommit} />,
+    reading: (
+      <label className="field-label" key="reading">
+        What the model reads
+        <select id={id("reading")} value={value.reading ?? ""} disabled={disabled} onChange={(e) => onChange({ reading: (e.target.value || null) as ArgusProfileSettings["reading"] }, true)}>
+          <ChoiceOptions list={READINGS} appSetting={app("reading")} />
+        </select>
+        <span className="muted">The best passages of a report, or the whole pages they stand on, as text and image. Whole pages cost more.</span>
+      </label>
+    ),
+    pages_per_field: <OptionalNumber key="pp" id={id("pages_per_field")} label="Pages per field" hint="Pages each field's extractor sees when it reads whole pages, 1 to 20." value={value.pages_per_field} min={1} max={20} disabled={disabled}
+      onChange={(n) => onChange({ pages_per_field: n })} onBlur={onCommit} />,
     batch_size: <NumberField key="b" id={id("batch_size")} label="Fields per call" hint="Fields extracted in one model call, 0 to 20; 0 or 1 is one call per field." value={value.batch_size} min={0} max={20} step={1} disabled={disabled}
       onChange={(n) => onChange({ batch_size: n })} onBlur={onCommit} />,
     send_below_score: <NumberField key="s" id={id("send_below_score")} label="Send to review below score" hint="A value under this score goes to the review queue, 0 to 1." value={value.send_below_score} min={0} max={1} step={0.05} disabled={disabled}

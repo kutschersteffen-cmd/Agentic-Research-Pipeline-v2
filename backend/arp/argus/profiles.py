@@ -15,6 +15,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
 
 Parser = Literal["docling", "hybrid", "text"]
+Reading = Literal["passages", "pages"]
 Search = Literal["words", "words_and_meaning"]
 Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert"]
 ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
@@ -34,6 +35,8 @@ class ProfileSettings(BaseModel):
     cost_limit_usd: float = Field(gt=0)
     # Keys below: None means "the app's setting", so a profile stored without them stays valid (spec argus-profile-keys).
     parser: Parser | None = None
+    reading: Reading | None = None
+    pages_per_field: int | None = Field(default=None, ge=1, le=20)
     search: Search | None = None
     reranker: Reranker | None = None
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
@@ -58,6 +61,8 @@ class ProfileOverrides(BaseModel):
     ocr: Literal["auto", "always", "off"] | None = None
     cost_limit_usd: float | None = Field(default=None, gt=0)
     parser: Parser | None = None
+    reading: Reading | None = None
+    pages_per_field: int | None = Field(default=None, ge=1, le=20)
     search: Search | None = None
     reranker: Reranker | None = None
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
@@ -269,8 +274,9 @@ def step_overrides(s: ProfileSettings) -> StepSettings:
 
 
 def _key_overrides(s: ProfileSettings) -> dict:
-    """The step settings the six optional keys set; a key left None sets nothing."""
+    """The step settings the optional keys set; a key left None sets nothing."""
     body: dict = {"pdf_parser": s.parser, "evidence_rerank_top": s.rerank_candidates,
+                  "evidence_reading": s.reading, "evidence_max_pages": s.pages_per_field,
                   "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model}
     if s.reranker not in (None, "off"):
         body |= {"evidence_profile": "rerank", "rerank_model": s.reranker}

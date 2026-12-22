@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
-import { MODES, OCR, PARSERS, RERANKERS, SEARCHES } from "./argusProfiles";
+import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, DataPointSchema, DryRunRequest, FieldRule, Project, ProjectPatch, ProjectReadiness, ProjectResults, ProjectSummary, ReviewRules, RunManifest, S, SchemaRef } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): teams run the standard Argus process with their own companies, settings and schema.
@@ -107,7 +107,9 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "search", label: "Search", kind: "choice", choices: SEARCHES },
   { key: "reranker", label: "Reranker", kind: "choice", choices: RERANKERS },
   { key: "rerank_candidates", label: "Passages the reranker sees", kind: "number", min: 5, max: 200, step: 1 },
+  { key: "reading", label: "What the model reads", kind: "choice", choices: READINGS },
   { key: "passages_per_field", label: "Evidence passages", kind: "number", min: 1, max: 50, step: 1 },
+  { key: "pages_per_field", label: "Pages per field", kind: "number", min: 1, max: 20, step: 1 },
   { key: "batch_size", label: "Fields per call", kind: "number", min: 0, max: 20, step: 1 },
   { key: "verifier_model", label: "Verifier model", kind: "text" },
   { key: "adjudicator_model", label: "Adjudicator model", kind: "text" },
