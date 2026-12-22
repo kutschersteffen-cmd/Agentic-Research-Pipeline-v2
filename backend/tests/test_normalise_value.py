@@ -47,6 +47,43 @@ def test_ambiguous_scale_is_check_failed():
     assert tv.notes
 
 
+@pytest.mark.parametrize(("unit_text", "raw", "canonical"), [
+    ("(In millions)", "$ 391,035", 391_035e6),
+    ("(Dollars in millions)", "391,035", 391_035e6),
+    ("in millions, except per share data", "$ 391,035", 391_035e6),
+    ("In thousands of euros unless otherwise stated", "391,035", 391_035e3),
+    ("€bn", "391,035", 391_035e9),
+    ("TEUR", "391,035", 391_035e3),
+    ("T€", "391,035", 391_035e3),
+    ("kEUR", "391,035", 391_035e3),
+    ("MEUR", "391,035", 391_035e6),
+])
+def test_scale_in_a_table_header_is_applied(unit_text, raw, canonical):
+    pv = PeriodValue(value=391_035.0, raw_value_text=raw, unit_text=unit_text, period_text="FY2025")
+    tv = typed_value(_field(FieldDataType.CURRENCY_AMOUNT), pv, fiscal_year_end="12-31", decimal="point")
+    assert (tv.canonical_value, tv.reasons) == (canonical, [])
+
+
+@pytest.mark.parametrize("unit_text", ["$M", "US$m", "€m", "EURm"])
+def test_a_glued_m_is_as_ambiguous_as_one_on_its_own(unit_text):
+    pv = PeriodValue(value=391_035.0, raw_value_text="391,035", unit_text=unit_text, period_text="FY2025")
+    tv = typed_value(_field(FieldDataType.CURRENCY_AMOUNT), pv, fiscal_year_end="12-31", decimal="point")
+    assert (tv.canonical_value, tv.reasons) == (None, [ReasonCode.CHECK_FAILED])
+
+
+def test_a_share_figure_under_a_header_with_an_exception_goes_to_review():
+    pv = PeriodValue(value=6.11, raw_value_text="$ 6.11", unit_text="in millions, except per share data", period_text="FY2025")
+    field = _field(FieldDataType.CURRENCY_AMOUNT).model_copy(update={"name": "Diluted earnings per share"})
+    tv = typed_value(field, pv, fiscal_year_end="12-31")
+    assert (tv.canonical_value, tv.reasons) == (None, [ReasonCode.CHECK_FAILED])
+
+
+@pytest.mark.parametrize("unit_text", ["distance (m)", "MW", "Mt", "$/MWh", "m²"])
+def test_a_unit_without_a_scale_word_keeps_its_value(unit_text):
+    pv = PeriodValue(value=5.0, raw_value_text="5", unit_text=unit_text, period_text="FY2025")
+    assert typed_value(_field(), pv, fiscal_year_end="12-31").scale_applied in (1.0, None)
+
+
 def test_currency_converted_with_rate_stored(monkeypatch):
     monkeypatch.setattr(fx, "_usd_per_unit", lambda: {("EUR", 2023): 1.1})
     pv = PeriodValue(value=100.0, raw_value_text="100", unit_text="EUR millions", period_text="FY2023")
