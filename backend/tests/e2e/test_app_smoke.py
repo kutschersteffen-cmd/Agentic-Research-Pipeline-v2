@@ -120,8 +120,10 @@ def test_list_pane_on_argus(page):
     assert pane.get_by_role("heading", level=2).first.inner_text() == "Argus View"
     links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
-    assert [got[k] for k in ("Overview", "New", "Run history", "Research Desk", "Documents", "ESG")] == [
-        "#/argus", "#/argus/new", "#/argus/runs", "#/argus/desk", "#/argus/docs", "#/argus/projects/esg"]
+    assert [got[k] for k in ("Overview", "Run history", "Research Desk", "Documents", "ESG")] == [
+        "#/argus", "#/argus/runs", "#/argus/desk", "#/argus/docs", "#/argus/projects/esg"]
+    assert pane.get_by_role("link", name="New study").get_attribute("href") == "#/argus/new"
+    assert pane.get_by_role("link", name="New project").get_attribute("href") == "#/argus/projects/new"
     assert next(href for name, href in got.items() if name.startswith("Open reviews")) == "#/argus/review"  # its count may follow the name
     # what belongs to the active study is in its own group, each page named once
     study = pane.get_by_role("group", name="Active study")
