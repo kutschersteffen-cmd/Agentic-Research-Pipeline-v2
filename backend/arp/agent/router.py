@@ -21,6 +21,7 @@ from arp.db.agent_models import AgentTurnModel as Turn
 from arp.db.companies import company_for
 from arp.db.engine import get_engine
 from arp.db.session import transaction
+from arp.db.strata_dataset import shown_ids
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic.metrics import InvalidAggregationError
@@ -235,7 +236,7 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     try:
         args = resolve_read_args(cap.id, args, who)
     except ReadArgError as exc:
-        return failed(str(exc))
+        return failed(shown_ids(str(exc)))
     try:
         req = cap.input_model.model_validate(args)
     except ValidationError as exc:
@@ -244,9 +245,9 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     try:
         return {"status": "done", "result": cap.handler(req, who)}
     except (UnknownMetricError, InvalidAggregationError) as exc:
-        return wrong_call(str(exc) + similar_metrics_suffix(str(exc)))
+        return wrong_call(shown_ids(str(exc)) + similar_metrics_suffix(str(exc)))
     except READ_ERRORS as exc:
-        return failed(str(exc) + similar_metrics_suffix(str(exc)))
+        return failed(shown_ids(str(exc)) + similar_metrics_suffix(str(exc)))
 
 
 class TurnStore:

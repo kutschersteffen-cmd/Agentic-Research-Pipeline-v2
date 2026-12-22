@@ -21,7 +21,7 @@ from arp.core.auth import Principal
 from arp.db import models as m
 from arp.db.audit_package_html import render_html
 from arp.db.postgres_models import DocumentChunkModel
-from arp.db.strata_dataset import shown_source
+from arp.db.strata_dataset import shown_json, shown_source
 from arp.db.trace_models import ModelCall, ModelCallChunk, RunAttempt
 
 PACKAGE_VERSION = 1
@@ -286,6 +286,7 @@ def _sha(data: bytes) -> str:
 
 
 def _zip(package: dict) -> bytes:
+    package = shown_json(package)
     package_json = json.dumps(package, indent=2, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
     index_html = render_html(package).encode("utf-8")
     sums = f"{_sha(package_json)}  package.json\n{_sha(index_html)}  index.html\n".encode()

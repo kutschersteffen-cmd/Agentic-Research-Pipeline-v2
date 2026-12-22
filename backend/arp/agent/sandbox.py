@@ -23,7 +23,7 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.db.engine import get_engine
 from arp.db.session import require_dsn
-from arp.db.strata_dataset import shown_json, stored_args
+from arp.db.strata_dataset import shown_ids, shown_json, stored_args
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
@@ -203,11 +203,11 @@ async def call_capability(capability_id: str, args: BaseModel, principal: Princi
         try:
             out = await run_in_threadpool(handler, args, principal)
         except qe.SemanticAccessError as exc:
-            raise CapabilityRefused(403, str(exc)) from None
+            raise CapabilityRefused(403, shown_ids(str(exc))) from None
         except qe.UnknownEntityError as exc:
-            raise CapabilityRefused(404, str(exc)) from None
+            raise CapabilityRefused(404, shown_ids(str(exc))) from None
         except _UNPROCESSABLE as exc:
-            raise CapabilityRefused(422, str(exc)) from None
+            raise CapabilityRefused(422, shown_ids(str(exc))) from None
         return shown_json(out.model_dump(mode="json"))
 
 

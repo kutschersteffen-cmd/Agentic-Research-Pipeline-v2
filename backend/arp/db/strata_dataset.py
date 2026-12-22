@@ -64,7 +64,7 @@ def shown_json(value: Any) -> Any:
     if isinstance(value, list):
         return [shown_json(v) for v in value]
     if isinstance(value, dict):
-        return {shown_ids(k): shown_json(v) for k, v in value.items()}
+        return {shown_ids(k) if isinstance(k, str) else k: shown_json(v) for k, v in value.items()}
     return value
 
 
