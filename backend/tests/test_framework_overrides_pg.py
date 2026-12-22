@@ -49,7 +49,7 @@ def override_of(api, run, ref: str) -> dict:
 
 def test_a_proposal_changes_no_grade(api, run):  # AC-16
     res = propose(api, run, run["X"])
-    assert res.status_code == 201 and company(api, run, run["X"])["overrides"][-1]["status"] == "proposed"
+    assert res.status_code == 201 and res.json()["status"] == "proposed" and res.json()["issuer_ref"] == run["X"]
     x = company(api, run, run["X"])
     assert (x["grade"], x["computed_grade"], x["override_status"]) == ("C", "C", "proposed")
 
@@ -57,7 +57,8 @@ def test_a_proposal_changes_no_grade(api, run):  # AC-16
 def test_a_ratified_override_sets_the_grade_everywhere(api, run):  # AC-17, AC-20
     propose(api, run, run["X"])
     oid = override_of(api, run, run["X"])["override_id"]
-    assert call(api, APPROVER, "post", f"{run['url']}/overrides/{oid}/ratify").status_code == 200
+    ratified = call(api, APPROVER, "post", f"{run['url']}/overrides/{oid}/ratify")
+    assert ratified.status_code == 200 and ratified.json()["status"] == "ratified"
     x = company(api, run, run["X"])
     assert (x["grade"], x["computed_grade"], x["stewardiq_grade"], x["override_status"]) == ("B", "C", "B", "ratified")
     table = list(csv.DictReader(io.StringIO(call(api, ANALYST, "get", run["url"] + "/export.csv").text)))

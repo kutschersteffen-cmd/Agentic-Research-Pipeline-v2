@@ -40,10 +40,15 @@ export const assessApi = {
   runs: async (framework_id: string) => unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/assessments", id(framework_id))).assessments as RunSummary[],
   saved: async (framework_id: string, assessment_id: string) =>
     unwrap(await typedApi.GET("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}", { params: { path: { framework_id, assessment_id } } })) as SavedAssessment,
-  propose: async (framework_id: string, assessment_id: string, body: { issuer_ref: string; grade: string; rationale: string; evidence_url?: string }) =>
-    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides", { params: { path: { framework_id, assessment_id } }, body })) as SavedAssessment,
-  ratify: async (framework_id: string, assessment_id: string, override_id: string) =>
-    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides/{override_id}/ratify", { params: { path: { framework_id, assessment_id, override_id } } })) as SavedAssessment,
+  /** An override answers with itself; the run, with the override applied, is read again. */
+  propose: async (framework_id: string, assessment_id: string, body: { issuer_ref: string; grade: string; rationale: string; evidence_url?: string }) => {
+    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides", { params: { path: { framework_id, assessment_id } }, body }));
+    return assessApi.saved(framework_id, assessment_id);
+  },
+  ratify: async (framework_id: string, assessment_id: string, override_id: string) => {
+    unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides/{override_id}/ratify", { params: { path: { framework_id, assessment_id, override_id } } }));
+    return assessApi.saved(framework_id, assessment_id);
+  },
   programme: async (framework_id: string, assessment_id: string, issuer_refs: string[], programme_name: string) =>
     unwrap(await typedApi.POST("/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/programme", { params: { path: { framework_id, assessment_id } }, body: { issuer_refs, programme_name } })) as ProgrammeResult,
   handoff: async (framework_id: string, assessment_id: string) =>

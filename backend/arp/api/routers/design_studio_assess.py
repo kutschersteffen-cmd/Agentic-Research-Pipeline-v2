@@ -19,6 +19,7 @@ from arp.domains.transition.framework_assessments import (
     FrameworkAssessmentList,
     FrameworkHandoffRequest,
     FrameworkHandoffResult,
+    FrameworkOverride,
     FrameworkOverrideRequest,
     FrameworkProgrammeRequest,
     FrameworkProgrammeResult,
@@ -154,18 +155,20 @@ def hand_off_grades(framework_id: str, assessment_id: str, req: FrameworkHandoff
     return send_grades(assessments.get(framework_id, assessment_id), framework["project_id"], req.issuer_refs, user.user_id)
 
 
-@router.post(F + "/assessments/{assessment_id}/overrides", status_code=201, response_model=FrameworkAssessment)
+@router.post(F + "/assessments/{assessment_id}/overrides", status_code=201, response_model=FrameworkOverride)
 def propose_assessment_override(framework_id: str, assessment_id: str, req: FrameworkOverrideRequest, store: FrameworkStore = Depends(frameworks_dep),
                                 assessments: AssessmentStore = Depends(assessments_dep), user: Principal = Depends(current_user)) -> dict:
     run = assessments.get(framework_id, assessment_id)
     letters = {g["grade"] for g in store.get(framework_id, run["version"])["scoring"]["grades"]}
-    return assessments.propose_override(framework_id, assessment_id, req, letters, user.user_id)
+    run = assessments.propose_override(framework_id, assessment_id, req, letters, user.user_id)
+    return next(c for c in run["companies"] if c["issuer_ref"] == req.issuer_ref)["overrides"][-1]
 
 
-@router.post(F + "/assessments/{assessment_id}/overrides/{override_id}/ratify", response_model=FrameworkAssessment)
+@router.post(F + "/assessments/{assessment_id}/overrides/{override_id}/ratify", response_model=FrameworkOverride)
 def ratify_assessment_override(framework_id: str, assessment_id: str, override_id: str, assessments: AssessmentStore = Depends(assessments_dep),
                                user: Principal = Depends(require_role("approver"))) -> dict:
-    return assessments.ratify_override(framework_id, assessment_id, override_id, user.user_id)
+    run = assessments.ratify_override(framework_id, assessment_id, override_id, user.user_id)
+    return next(o for c in run["companies"] for o in c["overrides"] if o["override_id"] == override_id)
 
 
 @router.post(F + "/assessments/{assessment_id}/programme", status_code=201, response_model=FrameworkProgrammeResult)
