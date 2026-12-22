@@ -65,6 +65,7 @@ def test_yes_and_no_facts_take_the_period_of_the_report():
     no = computed_rows(spec, [year, _row(inputs[0], None, None)], "2025-12-31")
     assert [(r.value, r.period_end) for r in (*yes, *no)] == [(True, "2025-12-31"), (False, "2025-12-31")]
     assert [r.period_end for r in computed_rows(spec, [_row(inputs[0], 12.0, None)])] == [None]  # no report period, no period
+    assert [r.period_end for r in computed_rows(spec, [_row(inputs[0], 12.0, "2025-12-31")])] == ["2025-12-31"]  # else the input's
 
 
 def test_a_target_year_in_the_rows_does_not_date_the_yes_and_no_facts():

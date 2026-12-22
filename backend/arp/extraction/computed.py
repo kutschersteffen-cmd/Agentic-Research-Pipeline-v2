@@ -4,6 +4,7 @@ never sent to the model. Rows are made after the extracted rows are routed and t
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date
 
 from arp.checks import formulas
 from arp.checks.runner import run_checks
@@ -102,10 +103,17 @@ def _numeric_rows(spec: FieldDefinition, rows: list[ExtractedField]) -> list[Ext
     return out
 
 
+def latest_past(periods) -> str | None:
+    """The latest period end that is not after today: a year in a document's title can name a target, not the report's period."""
+    today = date.today().isoformat()
+    return max((p for p in periods if p and p <= today), default=None)
+
+
 def _all_found_row(spec: FieldDefinition, rows: list[ExtractedField], report_period: str | None) -> ExtractedField:
     per_input = [[r for r in rows if r.field_id == fid] for fid in spec.computed_from.inputs]
     found = [next((r for r in rs if _usable(r, numeric=False)), None) for rs in per_input]
-    period = report_period  # a yes/no fact is about the report's period, not about a target year its rows may carry
+    # a yes/no fact is about the report's period, not about a target year its rows may carry
+    period = report_period or latest_past(r.period_end for rs in per_input for r in rs)
     if all(found):
         return _result_row(spec, True, period, found)
     undecided = any(
