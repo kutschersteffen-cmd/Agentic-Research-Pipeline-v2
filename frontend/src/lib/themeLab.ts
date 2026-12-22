@@ -166,6 +166,12 @@ export function handoffRow(r: ExposureRow) {
   };
 }
 
+/** The rows for the hand-off: one per company, and none for a company the run ruled out (tier "None", a rejected match). */
+export function handoffRows(rows: ExposureRow[]) {
+  const seen = new Set<string>();
+  return rows.filter((r) => r.bucket !== "None" && !seen.has(r.id) && seen.add(r.id)).map(handoffRow);
+}
+
 /** One entry of the workspace's `override_log`. */
 export interface OverrideLogEntry {
   override_id?: string;

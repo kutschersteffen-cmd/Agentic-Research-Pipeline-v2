@@ -455,7 +455,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         authority: "Uploaded PDF",
         url: path, // the server path travels with the item, it is not shown (F4-16)
         selected: true,
-        sections: [{ heading: "Uploaded Document", text: "Uploaded. Ready for Step 2 ThemeGraph synthesis." }],
+        sections: [{ heading: "Uploaded Document", text: "Uploaded." }],
       };
       setAuthoritySources((prev) => [item, ...prev]);
       showToast(`Uploaded authority document "${name}".`);

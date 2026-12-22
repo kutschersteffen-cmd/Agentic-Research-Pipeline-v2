@@ -1,7 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThemeLabValueChainSvg } from "../src/components/theme_lab/ThemeLabValueChainSvg";
-import { handoffRow } from "../src/lib/themeLab";
+import { handoffRow, handoffRows } from "../src/lib/themeLab";
 
 afterEach(cleanup);
 
@@ -30,5 +30,15 @@ describe("handoff rows (review finding S3-09)", () => {
     const row = { key: "c1:a1", id: "c1", name: "Nel ASA", ticker: "NEL", matchedActivityIds: ["a1"], bucket: "High" as const, revenueLabel: "62%", confidenceLabel: "0.91", rationale: "Electrolysers." };
     expect(handoffRow(row)).toMatchObject({ company_id: "c1", name: "Nel ASA", exposure: "High", quote: "Electrolysers.", status: "verified", mnpi: false });
     expect(handoffRow({ ...row, bucket: null })).toMatchObject({ exposure: "", status: "not_yet_run" });
+  });
+});
+
+describe("handoff rows for the cohort and the export (review finding S3-09)", () => {
+  const row = (id: string, bucket: "High" | "None" | null, activity = "a1") =>
+    ({ key: `${id}:${activity}`, id, name: id, ticker: "", matchedActivityIds: [activity], bucket, revenueLabel: "", confidenceLabel: "", rationale: "" });
+
+  it("leaves out a company the run ruled out and lists a company with several activities once", () => {
+    const rows = handoffRows([row("c1", "High"), row("c1", "High", "a2"), row("c2", "None"), row("c3", null)]);
+    expect(rows.map((r) => [r.company_id, r.status])).toEqual([["c1", "verified"], ["c3", "not_yet_run"]]);
   });
 });

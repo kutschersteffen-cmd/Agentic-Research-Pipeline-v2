@@ -215,7 +215,7 @@ def test_stewardship_cohort_excludes_not_yet_run_redacts_mnpi_and_exports_ac24_c
     assert parsed[1][4] == "2026-12-19T10:00:00Z"
 
     # Verify downstream handoff links
-    assert public_res.handoff_links.steward_url == "#/steward?taxonomy_id=clean-hydrogen&version=2"
+    assert public_res.handoff_links.steward_url == "#/stewardiq"
     assert public_res.handoff_links.drivers_url == "#/drivers?taxonomy_id=clean-hydrogen"
     assert public_res.handoff_links.agent_memo_url.startswith("#/agent?q=")
 

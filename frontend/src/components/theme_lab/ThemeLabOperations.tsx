@@ -6,7 +6,7 @@ import {
   type ReviewQueueItem,
 } from "./themeLabModel";
 import { GLASBOX_RUN_STAGES, type GlasboxRun } from "../../lib/useGlasboxRun";
-import { handoffRow } from "../../lib/themeLab";
+import { handoffRows } from "../../lib/themeLab";
 import type { ThemeExposure } from "../../lib/useThemeLabData";
 import type { components } from "../../api/schema.gen";
 import type { Taxonomy } from "../../types";
@@ -681,7 +681,7 @@ export function ThemeLabPortfoliosPane({ activeTheme, exposureRows }: ThemeLabPo
         <DownstreamHandoffPanel
           taxonomyId={activeTheme.taxonomy_id}
           taxonomyVersion={activeTheme.version}
-          rows={exposureRows.map(handoffRow)}
+          rows={handoffRows(exposureRows)}
         />
       )}
     </div>

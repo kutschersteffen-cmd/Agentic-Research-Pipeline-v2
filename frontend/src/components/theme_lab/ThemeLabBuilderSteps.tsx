@@ -21,7 +21,7 @@ import {
   type StandardizedDataRule,
   type Step2SchemaConfig,
 } from "./themeLabModel";
-import { handoffRow } from "../../lib/themeLab";
+import { handoffRows } from "../../lib/themeLab";
 import type { ThemeExposure, ThemeScope } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
 
@@ -1209,7 +1209,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           taxonomyId={activeTheme.taxonomy_id}
           initialWorkspace={workspace}
           companyCount={visibleRows.length}
-          exportRows={visibleRows.filter((r) => r.bucket).map((r) => ({ ...handoffRow(r), stale: false }))}
+          exportRows={handoffRows(visibleRows).filter((r) => r.status === "verified").map((r) => ({ ...r, stale: false }))}
         />
       )}
     </div>
