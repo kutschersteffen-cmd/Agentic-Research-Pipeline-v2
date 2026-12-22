@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { PARSERS, RERANKERS, SECTIONS, SEARCHES, modePatch } from "../lib/argusProfiles";
+import { MODES, OCR, PARSERS, RERANKERS, SECTIONS, SEARCHES, modePatch } from "../lib/argusProfiles";
 import type { ArgusProfileSettings, StepSettings } from "../types";
 
 type Key = keyof ArgusProfileSettings;
 type Patch = Partial<ArgusProfileSettings>;
-const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
-const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;
 
 /** The element ids, as step 3 had them before profiles (`argus-mode`, `argus-evidence`). */
 const IDS: Record<Key, string> = {

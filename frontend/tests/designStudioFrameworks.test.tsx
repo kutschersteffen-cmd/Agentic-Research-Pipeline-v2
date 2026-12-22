@@ -14,7 +14,7 @@ const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceo
 
 const DEFAULT_SCORING = {
   components: [["ambition", "Ambition", 25], ["levers", "Levers", 25], ["resources", "Resources", 20], ["governance", "Governance", 15], ["delivery", "Delivery", 15]]
-    .map(([id, name, weight]) => ({ id, name, weight, inputs: [] })),
+    .map(([id, name, weight]) => ({ id, name, weight, metrics: [] })),
   rules: [{ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks", action: "cap", amount: 55 }],
   grades: [{ grade: "A", min: 75 }, { grade: "B", min: 55 }, { grade: "C", min: 0 }],
 };
@@ -281,8 +281,8 @@ describe("Framework builder", () => {
     fireEvent.change(screen.getByLabelText("Ambition weight"), { target: { value: "35" } });
     expect(screen.getByText("Total 110").getAttribute("data-warn")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
-    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "metric" } });
-    await screen.findByRole("option", { name: "Weighted average carbon intensity" });
+    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "indicator" } }); // "metric" is not offered: the engine gives it no value
+    await screen.findByRole("option", { name: "Target scope" });
     fireEvent.change(screen.getByLabelText("Comparator"), { target: { value: "gt" } });
     fireEvent.change(screen.getByLabelText("Then"), { target: { value: "subtract" } });
     const add = screen.getByRole("button", { name: "Add this rule" }) as HTMLButtonElement;
@@ -294,7 +294,7 @@ describe("Framework builder", () => {
     fireEvent.click(add);
     fireEvent.click(screen.getByRole("button", { name: "Move rule 2 up" }));
     const first = within(screen.getByRole("table", { name: "Scoring rules" })).getAllByRole("row")[1];
-    expect(within(first).getByText("Weighted average carbon intensity > 600")).toBeTruthy();
+    expect(within(first).getByText("Target scope > 600")).toBeTruthy();
     expect(within(first).getByText("Subtract 10")).toBeTruthy();
   });
 

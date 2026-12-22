@@ -4,10 +4,10 @@ import type { ArgusDraft, ReviewItem, RunManifest } from "../types";
 
 // The Argus start page (#/argus), derived from /api/runs and /api/review/items.
 
-export type ArgusStatus = "Draft" | "Running" | "Needs you" | "Stopped" | "Failed" | "Finished";
-export type ArgusStep = 1 | 2 | 3 | 4 | 5;
+type ArgusStatus = "Draft" | "Running" | "Needs you" | "Stopped" | "Failed" | "Finished";
+type ArgusStep = 1 | 2 | 3 | 4 | 5;
 
-export interface ArgusRow {
+interface ArgusRow {
   runId: string;
   label: string;
   companies: number;
@@ -165,9 +165,9 @@ export function extractCard(rows: ArgusRow[], items: ReviewItem[]): { label: str
 }
 
 /** The reason an open item waits, in the words of the overview list. */
-export const reasonLabel = (kind: string) => (kind === "conflict" ? "Conflict" : kind === "quarantined_document" ? "Document check" : "Awaiting review");
+const reasonLabel = (kind: string) => (kind === "conflict" ? "Conflict" : kind === "quarantined_document" ? "Document check" : "Awaiting review");
 
-export interface NeedsYouRow { key: string; field: string; company: string; value: string; reason: string; href: string }
+interface NeedsYouRow { key: string; field: string; company: string; value: string; reason: string; href: string }
 
 /** The first `limit` open items of these runs, in the server's order, and how many there are in all. */
 export function needsYouList(rows: ArgusRow[], items: ReviewItem[], limit = 4): { shown: NeedsYouRow[]; total: number } {

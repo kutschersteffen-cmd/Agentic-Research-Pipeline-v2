@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
 import { AskTab } from "../src/components/AskTab";
@@ -35,6 +36,10 @@ function AskHarness() {
   return <AskTab canAsk chat={chat} />;
 }
 
+function InboxAt() {
+  return <Inbox search={useLocation().search} />;
+}
+
 function InboxHarness({ search = "" }: { search?: string }) {
   const [sel, setSel] = useState<PanelSelection | null>(null);
   const [queries] = useState(createQueryClient);
@@ -42,7 +47,7 @@ function InboxHarness({ search = "" }: { search?: string }) {
     <QueryClientProvider client={queries}>
       <PanelSelectionContext.Provider value={setSel}>
         <PanelShowContext.Provider value={() => {}}>
-          <Inbox search={search} />
+          <MemoryRouter initialEntries={[`/inbox${search}`]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside className="ctx-panel">
           {sel?.tabs?.source}

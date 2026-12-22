@@ -55,7 +55,7 @@ function Scoring() {
             {me && me.role !== "viewer" && <> <button type="button" className="secondary" onClick={editAsNewVersion}>Edit as new version</button></>}
           </p>
           {error && <p className="error-text" role="alert">{error}</p>}
-          <ScoringStep fields={fieldsOf(live.data)} set={() => undefined} locked architecture={false} />
+          <ScoringStep fields={fieldsOf(live.data)} set={() => undefined} locked architecture={false} projectId={live.data.project_id} />
           <WhatIfPane frameworkId={chosen} scoring={live.data.scoring} />
         </>
       )}

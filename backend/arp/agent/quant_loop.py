@@ -370,7 +370,7 @@ async def _maybe_rewrite_disclosure(
 async def run_loop(settings: Settings, question: str, principal: Principal, eid: uuid.UUID, max_turns: int,
                    llm: LLMClient | None = None, *, skill: Any | None = None) -> dict:
     """Runs up to `max_turns` turns and returns the exploration's end state with its turns, artifacts, model and cost."""
-    allowed = list(skill.capabilities) if skill is not None else None
+    allowed = skill.limited_capabilities if skill is not None else None
     turns: list[dict] = []
     artifacts: dict[str, dict] = {}
     outputs: dict[str, Any] = {}

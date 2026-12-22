@@ -33,8 +33,9 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
     void refetchFlows();
   }, [hash, refetchFlows]);
 
+  // A dry run of a project's workbench is not a study: it is never the active study nor counted in the pane.
   const runs = useMemo(
-    () => [...(runsQuery.data ?? [])].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b)),
+    () => (runsQuery.data ?? []).filter((r) => r.params?.workbench_id == null).sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b)),
     [runsQuery.data],
   );
   const drafts = useMemo(() => (flowsQuery.data?.flows ?? []).filter((f) => !f.run_id), [flowsQuery.data]);

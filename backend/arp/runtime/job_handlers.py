@@ -9,6 +9,7 @@ import logging
 import threading
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePath
 
@@ -33,6 +34,7 @@ from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
+from arp.domains.argus.projects import calibration
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
@@ -397,7 +399,7 @@ def plan_run_gave_up(params: dict, error: str) -> None:
 
 
 def _steps_outside_skill(steps: list[dict], skill: Skill | None) -> list[str]:
-    if skill is None:
+    if skill is None or skill.advisory:
         return []
     return [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps if s["kind"] not in skill.capabilities]
 
@@ -427,6 +429,8 @@ async def agent_turn(params: dict) -> None:
         settings = restore_settings(params["settings"])
         principal = Principal.model_validate(params["principal"])
         skill = next((s for s in skills() if s.id == params["skill"]), None) if params["skill"] else None
+        if skill is not None and params.get("skill_advisory"):
+            skill = replace(skill, advisory=True)
         dsn = require_dsn(settings)
         try:
             if params["route"] == "code":
@@ -496,6 +500,20 @@ async def profile_test(params: dict) -> None:
 def profile_test_gave_up(params: dict, error: str) -> None:
     settings = restore_settings(params.get("settings") or {})
     ProfileTestStore(require_dsn(settings)).finish(params["name"], params["started_at"], error=PROFILE_TEST_INTERRUPTED)
+
+
+async def project_calibration(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await asyncio.to_thread(calibration.run_job, params["project_id"], params["calibration_id"], settings, run_store_for(settings))
+
+
+def project_calibration_gave_up(params: dict, error: str) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    calibration.finish(require_dsn(settings), params["calibration_id"], error=calibration.INTERRUPTED)
+
+
+def sweep_project_calibrations(dsn: str) -> int:
+    return calibration.sweep(dsn)
 
 
 def sweep_run_reviews(dsn: str) -> int:

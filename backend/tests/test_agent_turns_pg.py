@@ -335,6 +335,17 @@ def test_a_route_or_capability_outside_the_skill_fails_the_turn(client, llm):  #
     assert codes[0]["exploration_id"] is None
 
 
+def test_a_skill_matched_from_ordinary_words_adds_instructions_and_refuses_nothing(client, llm):  # S2-02
+    llm.routings = [routing(capability="query_facts", args=FACTS), routing("documents")]
+    question = "Which customer engagement metrics does SAP report?"  # "engagement" matches voice-portfolio-stewardship
+    facts, docs = (ask(client, question).json() for _ in range(2))
+    assert (facts["status"], facts["skill"]) == ("done", "voice-portfolio-stewardship")
+    assert docs["error"] == "documents needs context.company_id"  # the route's own check, not the skill's refusal
+    system = llm.calls[0][0]
+    assert "Routes: read, code, documents, plan" in system and any(line.startswith("query_facts: ") for line in system.splitlines())
+    assert "\n\nSkill voice-portfolio-stewardship:\n" in system
+
+
 def test_a_listed_read_runs_as_without_a_skill(client, llm):  # AC-9
     llm.routings = [routing(capability="query_facts", args=FACTS)] * 2
     skilled = ask(client, skill="engagement-dossier").json()

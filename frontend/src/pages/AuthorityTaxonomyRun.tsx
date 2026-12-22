@@ -194,7 +194,7 @@ export function AuthorityTaxonomyRun({ runId }: { runId?: string }) {
       {run && view === "sources" && <Sources key={`${run.run_id}-${run.error ?? ""}-${run.candidates.length}`} run={run} onRun={onRun} />}
       {run && view === "review" && run.draft && <AuthorityDraftReview key={run.run_id} run={run} onRun={onRun} />}
       {run && view === "accepted" && (
-        <p>Accepted as taxonomy {run.taxonomy_id}. <a href="#/taxonomy">Open Taxonomies</a></p>
+        <p>Accepted as taxonomy {run.taxonomy_id}. <a href="#/taxonomy/library">Open Taxonomies</a></p>
       )}
       {run && view === "ended" && <Ended run={run} />}
     </div>

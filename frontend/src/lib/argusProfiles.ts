@@ -16,6 +16,8 @@ export const SECTIONS: { title: string; keys: (keyof ArgusProfileSettings)[] }[]
 ];
 
 /** The choices of the three keys that pick one of a few: value and label. A key left `null` is "App setting". */
+export const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
+export const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;
 export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages + Docling tables)"], ["text", "Text only (fastest, no tables)"]] as const;
 export const SEARCHES = [["words", "Words"], ["words_and_meaning", "Words and meaning"]] as const;
 export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"]] as const;

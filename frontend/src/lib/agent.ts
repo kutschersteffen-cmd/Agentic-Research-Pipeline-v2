@@ -281,7 +281,7 @@ export function resultTable(result: unknown): { columns: string[]; rows: Cell[][
 }
 
 /** How close to the end of the stream, in px, still counts as reading the newest turn. */
-export const NEAR_END_PX = 80;
+const NEAR_END_PX = 80;
 
 /** Whether the stream is scrolled to within `NEAR_END_PX` of its end. */
 export const nearEnd = (m: { scrollTop: number; scrollHeight: number; clientHeight: number }): boolean =>

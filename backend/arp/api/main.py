@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 
 from arp.agent import tool_router
 from arp.api.auth import Principal, authorize, check_token_strength, current_user, load_users, require_role
@@ -24,6 +25,7 @@ from arp.api.routers import (
     agents,
     argus,
     argus_profiles,
+    argus_project_workbench,
     argus_projects,
     argus_review,
     argus_schedules,
@@ -214,6 +216,7 @@ app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
 app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
+app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
@@ -287,6 +290,13 @@ async def theme_graph_error_handler(request: Request, exc: ThemeGraphError) -> J
 @app.exception_handler(ClientInputError)
 async def client_input_error_handler(request: Request, exc: ClientInputError) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(DataError)
+async def data_error_handler(request: Request, exc: DataError) -> JSONResponse:
+    # The database refused a value the client sent (NUL character, number out of range): a 422, not a server fault.
+    logger.warning("Database refused a value on %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse(status_code=422, content={"detail": "A value in the request is not valid."})
 
 
 @app.exception_handler(ValueError)

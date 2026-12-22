@@ -35,7 +35,6 @@ export function useReviewer(): [string, (name: string) => void] {
   return [useSyncExternalStore(subscribe, read), write];
 }
 
-export const REVIEWER_REQUIRED = "Enter your name under “Reviewing as” first: every decision is recorded against a named person.";
 
 // --- Signed-in user (bearer token). The server records who decided; the UI never sends a name. ---
 import { api } from "../api/client";

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from arp.api.deps import get_document_content_store, settings_dep
+from arp.api.deps import Limit, Offset, get_document_content_store, settings_dep
 from arp.api.saved_universe import UNREADABLE, require_saved_universe
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
@@ -224,7 +224,7 @@ def _enrich_cached_rows(rows: list[dict], store: DocumentContentStore) -> list[d
 
 @router.get("/cache")
 def list_cached_documents(
-    offset: int = 0, limit: int = 50, store: DocumentContentStore = Depends(get_document_content_store)
+    offset: Offset = 0, limit: Limit = 50, store: DocumentContentStore = Depends(get_document_content_store)
 ) -> dict:
     """Browses every parsed document text this instance has cached --
     across all runs and companies, not just the most recent one -- for the
