@@ -40,6 +40,7 @@ def export_turn(fmt: Literal["docx", "xlsx", "pptx", "pdf"], req: TurnExportRequ
         scan = answer_export.checked_scan(payload, allow_blocked=req.allow_blocked)  # before any file is built
     except answer_export.DisclosureBlockedError as exc:
         raise HTTPException(status_code=422, detail={"message": str(exc), "scan": exc.scan.to_dict()}) from exc
+    payload = answer_export.with_earlier_reads(payload)
     build = {
         "docx": lambda: render_turn_docx(payload, allow_blocked=req.allow_blocked),
         "xlsx": lambda: render_turn_xlsx(payload),

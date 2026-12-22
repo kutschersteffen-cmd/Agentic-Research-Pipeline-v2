@@ -162,7 +162,7 @@ describe("the settings", () => {
     mount(w, "settings");
     fireEvent.change(await screen.findByLabelText("Add a company"), { target: { value: "gam" } });
     fireEvent.click(await screen.findByRole("button", { name: "Add Gamma" }));
-    fireEvent.click(screen.getByRole("button", { name: "10-K" }));
+    fireEvent.click(screen.getByRole("button", { name: "Annual report (SEC 10-K)" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(w.current).toMatchObject({ universe: ["c3"], document_kinds: ["10-K"] }));
   });

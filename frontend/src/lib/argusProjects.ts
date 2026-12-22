@@ -122,7 +122,7 @@ export const deviates = (overrides: ArgusProfileOverrides, profile: ArgusProfile
   overrides[key] != null && overrides[key] !== profile[key];
 
 export const DOC_KINDS: [Project["document_kinds"][number], string][] = [
-  ["10-K", "10-K"], ["DEF-14A", "Proxy statement (DEF 14A)"], ["sustainability_report", "Sustainability report"], ["earnings_transcript", "Earnings transcript"],
+  ["annual_report", "Annual report"], ["10-K", "Annual report (SEC 10-K)"], ["DEF-14A", "Proxy statement (DEF 14A)"], ["sustainability_report", "Sustainability report"], ["earnings_transcript", "Earnings transcript"],
   ["investor_presentation", "Investor presentation"], ["product_page", "Product page"], ["research_paper", "Research paper"], ["transition_plan", "Transition plan"], ["other", "Other"],
 ];
 

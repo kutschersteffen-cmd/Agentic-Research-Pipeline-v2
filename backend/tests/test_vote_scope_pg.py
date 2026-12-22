@@ -200,16 +200,9 @@ def test_brief_drops_zero_counts_and_lists_notable(client, pg):
     assert none["provenance"]["warnings"] == ['No votes found for "Zzyzx".'] and none["summary"]["active_engagements"] == 0
 
 
-def test_router_sends_vote_questions_to_the_model_and_names_today():
-    from arp.agent.router import try_fast_route, user_prompt
+def test_router_prompt_names_today():
+    from arp.agent.router import user_prompt
 
-    for q in ("How have we voted at Microsoft?", "Where did we vote against management at Tesla?",
-              "What is our house stance on say-on-pay and how have we voted?"):
-        assert try_fast_route(q, {"workspace": "stewardiq"}, None, []) is None
-    assert try_fast_route("What is our FIR VOICE ledger for RWE?", {}, None, []).reason.startswith("Fast-path")
-    assert try_fast_route("What is our house stance on climate?", {}, None, []).capability == "query_stewardship_policy"
-    assert try_fast_route("Show our engagements with BASF", {}, None, []) is None  # no company in the context: the model reads the name
-    assert try_fast_route("Show our engagements", {"company_id": "c1"}, None, []).capability == "query_stewardship"
     assert f"Today: {datetime.now(UTC).date().isoformat()}" in user_prompt("q", {}, []).splitlines()
 
 

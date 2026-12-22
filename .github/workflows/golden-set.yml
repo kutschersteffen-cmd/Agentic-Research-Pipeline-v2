@@ -42,6 +42,8 @@ on:
       - "backend/arp/agent/**"
       - "backend/arp/platform/agent/**"
       - "backend/tests/golden/explore.jsonl"
+      - "backend/tests/golden/ask.jsonl"
+      - "backend/tests/golden/ask_loop.jsonl"
       - "sandbox/**"
       - "backend/arp/domains/transition/research.py"
       - "backend/arp/domains/transition/research_golden.py"
@@ -91,16 +93,18 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
         run: |
-          if [ -z "$BASE" ]; then echo "run=true" >>"$GITHUB_OUTPUT"; echo "rfp=true" >>"$GITHUB_OUTPUT"; echo "refine=true" >>"$GITHUB_OUTPUT"; echo "gate=true" >>"$GITHUB_OUTPUT"; echo "ti=true" >>"$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$BASE" ]; then echo "run=true" >>"$GITHUB_OUTPUT"; echo "rfp=true" >>"$GITHUB_OUTPUT"; echo "refine=true" >>"$GITHUB_OUTPUT"; echo "gate=true" >>"$GITHUB_OUTPUT"; echo "ti=true" >>"$GITHUB_OUTPUT"; echo "ask=true" >>"$GITHUB_OUTPUT"; exit 0; fi
           rfp=$(git diff --name-only "origin/$BASE...HEAD" -- arp/rfp)
           if [ -n "$rfp" ]; then echo "rfp=true" >>"$GITHUB_OUTPUT"; else echo "rfp=false" >>"$GITHUB_OUTPUT"; fi
           refine=$(git diff --name-only "origin/$BASE...HEAD" -- arp/refine tests/golden/refine)
           if [ -n "$refine" ]; then echo "refine=true" >>"$GITHUB_OUTPUT"; else echo "refine=false" >>"$GITHUB_OUTPUT"; fi
           ti=$(git diff --name-only "origin/$BASE...HEAD" -- arp/domains/transition/research.py arp/domains/transition/research_golden.py tests/golden/transition_intel)
           if [ -n "$ti" ]; then echo "ti=true" >>"$GITHUB_OUTPUT"; else echo "ti=false" >>"$GITHUB_OUTPUT"; fi
+          ask=$(git diff --name-only "origin/$BASE...HEAD" -- arp/agent arp/platform/agent tests/golden/ask.jsonl tests/golden/ask_loop.jsonl)
+          if [ -n "$ask" ]; then echo "ask=true" >>"$GITHUB_OUTPUT"; else echo "ask=false" >>"$GITHUB_OUTPUT"; fi
           gate=$(git diff --name-only "origin/$BASE...HEAD" -- arp/extraction/evidence_gate.py)
           if [ -n "$gate" ]; then echo "gate=true" >>"$GITHUB_OUTPUT"; else echo "gate=false" >>"$GITHUB_OUTPUT"; fi
-          other=$(git diff --name-only "origin/$BASE...HEAD" -- arp/extraction arp/llm arp/platform/llm arp/golden_set arp/grounding.py arp/transition_barrier/extraction.py arp/transition_barrier/golden.py arp/transition_barrier/fetching.py arp/transition_data/rule_book.py arp/transition_barrier/data tests/golden/transition_barrier arp/rfp arp/research/authority_taxonomy tests/golden/authority_taxonomy tests/golden/schema_from_document arp/research/taxonomy_schema.py tests/golden/stage_evidence arp/stewardship/voting.py arp/domains/stewardiq/vote_facts.py tests/golden/proxy_governance_facts arp/refine tests/golden/refine arp/agent_board tests/golden/board.jsonl arp/agent arp/platform/agent tests/golden/explore.jsonl ../sandbox arp/domains/transition/research.py arp/domains/transition/research_golden.py tests/golden/transition_intel)
+          other=$(git diff --name-only "origin/$BASE...HEAD" -- arp/extraction arp/llm arp/platform/llm arp/golden_set arp/grounding.py arp/transition_barrier/extraction.py arp/transition_barrier/golden.py arp/transition_barrier/fetching.py arp/transition_data/rule_book.py arp/transition_barrier/data tests/golden/transition_barrier arp/rfp arp/research/authority_taxonomy tests/golden/authority_taxonomy tests/golden/schema_from_document arp/research/taxonomy_schema.py tests/golden/stage_evidence arp/stewardship/voting.py arp/domains/stewardiq/vote_facts.py tests/golden/proxy_governance_facts arp/refine tests/golden/refine arp/agent_board tests/golden/board.jsonl arp/agent arp/platform/agent tests/golden/explore.jsonl tests/golden/ask.jsonl tests/golden/ask_loop.jsonl ../sandbox arp/domains/transition/research.py arp/domains/transition/research_golden.py tests/golden/transition_intel)
           model=$(git diff -U0 "origin/$BASE...HEAD" -- arp/config.py | grep -E '^[+-] .*(llm_|_api_key|grounding_|confidence_review)' || true)
           if [ -n "$other$model" ]; then echo "run=true" >>"$GITHUB_OUTPUT"; else echo "run=false" >>"$GITHUB_OUTPUT"; echo "Only unrelated config.py lines changed; golden set not needed."; fi
 
@@ -155,6 +159,60 @@ jobs:
           arp golden-set run --long | tee -a "$GITHUB_STEP_SUMMARY"
           arp agent board-golden --cases tests/golden/board.jsonl --min-pass 11 | tee -a "$GITHUB_STEP_SUMMARY"
           arp agent golden --cases tests/golden/explore.jsonl --min-pass 3 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Ask golden set (spec one-ask-loop): the router is a Gemini model, so ARP_GEMINI_API_KEY is needed itself (an
+      # Anthropic key alone is not enough), and the demo pack, in a database of its own: the steps above run on an empty
+      # one. Without the key or the token the step warns and passes, so the PR also pastes the scores.
+      - name: Check the Ask golden set inputs
+        id: ask
+        if: steps.key.outputs.present == 'true' && steps.scope.outputs.ask == 'true'
+        env:
+          PACK_TOKEN: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
+        run: |
+          if [ -n "$ARP_GEMINI_API_KEY" ] && [ -n "$PACK_TOKEN" ]; then echo "present=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "present=false" >>"$GITHUB_OUTPUT"
+            echo "::warning title=Ask golden set not run::It needs the ARP_GEMINI_API_KEY secret (the router is a Gemini model) and DEMO_DATA_TOKEN or HOLDOUT_TOKEN (the demo pack)."
+          fi
+
+      - name: Fetch the demo pack
+        if: steps.ask.outputs.present == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: kutschersteffen-cmd/arp-demo-data
+          token: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            parts
+            reassemble.py
+            SHA256SUMS
+          path: .demo-data
+
+      - name: Import the demo pack into its own database
+        if: steps.ask.outputs.present == 'true'
+        env:
+          ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_ask
+        run: |
+          set -eo pipefail
+          python "$GITHUB_WORKSPACE/.demo-data/reassemble.py"
+          psql postgresql://arp:arp@localhost:5432/postgres -qc "create database arp_ask"
+          psql postgresql://arp:arp@localhost:5432/arp_ask -qc "create extension if not exists vector"
+          python scripts/demo_pack.py import "$GITHUB_WORKSPACE/.demo-data/arpv2-demo-pack.tar.gz"
+
+      - name: Run the Ask golden set
+        # --min-pass 30 is the floor of the spec until slice 1 has measured the baseline B (then B-1); the ask_loop
+        # cases are the ones the old code cannot pass and only exist from slice 2 on.
+        if: steps.ask.outputs.present == 'true'
+        env:
+          ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_ask
+          ARP_ANTHROPIC_API_KEY: ${{ secrets.ARP_ANTHROPIC_API_KEY }}
+        run: |
+          set -eo pipefail
+          arp agent ask-golden --cases tests/golden/ask.jsonl --min-pass 30 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -f tests/golden/ask_loop.jsonl ]; then
+            arp agent ask-golden --cases tests/golden/ask_loop.jsonl --min-pass 7 --budgets | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Gemini schema check (live)
         # Every structured-output schema sent once to Gemini (scripts/gemini_schema_check.py): catches schemas the

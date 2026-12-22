@@ -165,6 +165,26 @@ def _company_name(names: dict[str, str], col: str, value: Any) -> Any:
     return names.get(value, value) if _is_company_column(col) and isinstance(value, str) else value
 
 
+def with_earlier_reads(payload: dict[str, Any]) -> dict[str, Any]:
+    """The payload with `result` holding the tables of every read of the turn, each titled by its capability (spec
+    one-ask-loop), and the last read's own figures. A turn with no earlier reads is returned as it is."""
+    earlier = payload.get("earlier_reads") or []
+    if not earlier:
+        return payload
+    last = payload.get("result")
+    tables: dict[str, Any] = {}
+    for read in [*earlier, {"capability": payload.get("capability") or "result", "result": last}]:
+        for title, rows in _list_tables(read["result"]):
+            key = f"{read['capability']} {title}"
+            while key in tables:
+                key += " 2"
+            tables[key] = rows
+    figures = {k: v for k, v in last.items() if is_scalar(v)} if isinstance(last, dict) else {}
+    if isinstance(last, dict) and isinstance(last.get("summary"), dict):
+        figures["summary"] = last["summary"]
+    return {**payload, "result": {**figures, **tables}}
+
+
 def company_names(result: Any) -> dict[str, str]:
     """`companies.name` for every UUID in a company id column of the answer's tables, in one query."""
     from sqlalchemy import select

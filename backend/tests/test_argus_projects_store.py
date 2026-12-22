@@ -24,7 +24,7 @@ def test_four_projects_in_order_with_empty_setup(pg):  # AC-1, AC-2
     assert [(p.project_id, p.name, p.rev) for p in listed] == [
         ("proxy-usa", "Proxy USA", 1), ("esg", "ESG", 1), ("green-bonds", "Green Bonds", 1), ("themes", "Themes", 1)]
     esg = store.get_project("esg")
-    assert esg.universe == [] and esg.document_kinds == [] and esg.schema_ref is None and esg.source_schema_ref is None
+    assert esg.universe == [] and esg.document_kinds == ["annual_report", "sustainability_report"] and esg.schema_ref is None and esg.source_schema_ref is None
     assert esg.review == ReviewRules(sample_pct=0, always_review_fields=[])
     assert esg.settings.model_dump() == ProfileOverrides().model_dump()
 

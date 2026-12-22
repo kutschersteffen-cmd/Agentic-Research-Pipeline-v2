@@ -154,7 +154,7 @@ async def test_agent_code_route_forwards_narrative_and_stewardship_skill_matches
             "narrative_unverified": [],
         }
 
-    monkeypatch.setattr(turn_run.quant_loop, "explore", fake_quant_explore)
+    monkeypatch.setattr(turn_run.loop, "explore", fake_quant_explore)
     out = await turn_run.run_code(
         "Big Tech governance", store=object(), settings=Settings(), principal=Principal(user_id="u1", name="u1", role="analyst"),
         max_turns=3, skill=matched,

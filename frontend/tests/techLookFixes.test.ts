@@ -13,7 +13,7 @@ test("F11: one date format", () => {
   assert.equal(dateText("not a date"), "not a date");
 });
 
-test("F12: a 10-K code reads as an annual report", () => assert.equal(docTypeLabel("10-K"), "Annual report"));
+test("F12: a 10-K code reads as an annual report, named for its SEC form", () => assert.equal(docTypeLabel("10-K"), "Annual report (SEC 10-K)"));
 
 test("F6: the panel border is lighter than the ground (graphite, 2026-11-30)", () => assert.match(css, /--panel-border: var\(--arp-cardEdge\);/));
 
