@@ -415,6 +415,7 @@ def test_settings_are_disabled_while_a_save_is_in_flight(page):
     page.goto(f"{URL}/#/argus/{fid}/3")
     held = []  # the save stays in flight until continued
     page.route(f"**/api/argus/flows/{fid}", lambda route: held.append(route) if route.request.method == "PATCH" else route.continue_())
+    page.locator('details[aria-label="Settings"] > summary').click()
     speed = page.locator("#fs-batch")
     speed.select_option("batch")
     page.wait_for_function("() => document.querySelector('#fs-mode').disabled")  # AC-101

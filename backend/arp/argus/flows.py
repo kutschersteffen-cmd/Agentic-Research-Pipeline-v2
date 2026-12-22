@@ -82,6 +82,7 @@ class ArgusFlow(BaseModel):
     updated_at: str
     started_by: str
     started_by_name: str
+    name: str | None = None  # the user saved the study under this name
     step: int = 1  # the furthest step reached, 1..5
     companies: list[CompanyRef] = []
     companies_confirmed: bool | None = None  # the user confirmed the list; None: never asked (flows from before this field)

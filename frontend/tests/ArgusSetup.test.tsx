@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
+import { savedApi } from "../src/lib/argusSaved";
 import { renderWithQuery } from "./withQuery";
 import { typedApi } from "../src/api/typedClient";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
@@ -178,8 +179,39 @@ describe("New extraction setup", () => {
     expect(table.getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent))).toEqual([["Acme", "1", "Yes"], ["Beta", "None", "No"]]);
     await screen.findByText("Capex v1");
     expect((await screen.findByText("Quality")).nextElementSibling?.textContent).toBeTruthy(); // the settings of the profile, one per line
-    expect(screen.getByText("Profile").nextElementSibling?.textContent).toBe("Standard");
+    expect(screen.getByText("Settings profile").nextElementSibling?.textContent).toBe("Standard");
     expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
+  });
+
+  it("Save study and Save profile stand beside Start and ask for a name in the bar", async () => {
+    stubSettings();
+    vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({ data: path.endsWith("extraction-profiles") ? [{ name: "Strict" }] : {}, response: new Response() })) as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    const study = vi.spyOn(savedApi, "saveStudy").mockResolvedValue(flow({ ...READY, name: "Utilities" }) as never);
+    const profile = vi.spyOn(savedApi, "saveProfile").mockRejectedValueOnce(new Error("503: Database is down")).mockResolvedValue({} as never);
+    mount("check");
+    const bar = within(await screen.findByRole("group", { name: "Start the run" }));
+    expect(bar.getAllByRole("button").map((b) => b.textContent)).toEqual(["Save study", "Save profile", "Start"]);
+
+    fireEvent.click(bar.getByRole("button", { name: "Save study" }));
+    fireEvent.change(bar.getByLabelText("Name of the study"), { target: { value: " Utilities " } });
+    fireEvent.click(bar.getByRole("button", { name: "Save" }));
+    await bar.findByText('Study "Utilities" saved. Load it under Companies.');
+    expect(study).toHaveBeenCalledWith("F", "Utilities");
+
+    fireEvent.click(bar.getByRole("button", { name: "Save profile" }));
+    const name = bar.getByLabelText("Name of the profile");
+    fireEvent.change(name, { target: { value: "Strict" } }); // a taken name asks to replace it
+    expect(bar.getByText("A profile has this name.")).toBeTruthy();
+    fireEvent.click(bar.getByRole("button", { name: "Replace" }));
+    await bar.findByText(/Database is down/); // the form stays open with the reason
+    fireEvent.click(bar.getByRole("button", { name: "Replace" }));
+    await bar.findByText('Profile "Strict" saved. Choose it under Extraction Profile.');
+    expect(profile).toHaveBeenLastCalledWith("F", "Strict", true);
+
+    fireEvent.click(bar.getByRole("button", { name: "Save profile" }));
+    fireEvent.keyDown(bar.getByLabelText("Name of the profile"), { key: "Escape" });
+    expect(bar.getByText("Ready to start")).toBeTruthy();
   });
 
   it("Check of a study that has started offers its progress, not a second start", async () => {

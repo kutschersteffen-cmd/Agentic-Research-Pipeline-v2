@@ -2860,6 +2860,17 @@
       ],
       "title": "Identity Run Id"
      },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
      "problems": {
       "additionalProperties": {
        "type": "string"
@@ -3197,6 +3208,17 @@
        }
       ],
       "title": "Identity Run Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
      },
      "problems": {
       "additionalProperties": {
@@ -20163,6 +20185,18 @@
        }
       ],
       "title": "Identity Run Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
      },
      "repeat": {
       "anyOf": [
@@ -41725,6 +41759,27 @@
     "title": "SavePolicyRequest",
     "type": "object"
    },
+   "SaveProfile": {
+    "properties": {
+     "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "pattern": "^[^/\\\\]+$",
+      "title": "Name",
+      "type": "string"
+     },
+     "replace": {
+      "default": false,
+      "title": "Replace",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SaveProfile",
+    "type": "object"
+   },
    "SaveRunRequest": {
     "properties": {
      "framework": {
@@ -41750,6 +41805,62 @@
      "markdown"
     ],
     "title": "SaveRunRequest",
+    "type": "object"
+   },
+   "SavedProfile": {
+    "properties": {
+     "field_rules": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "default": {},
+      "title": "Field Rules",
+      "type": "object"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "review_rules": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Rules"
+     },
+     "saved_at": {
+      "title": "Saved At",
+      "type": "string"
+     },
+     "saved_by": {
+      "title": "Saved By",
+      "type": "string"
+     },
+     "schema_choice": {
+      "$ref": "#/components/schemas/SchemaChoice"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/FlowSettings",
+      "default": {
+       "batch": false,
+       "mode": "normal",
+       "overrides": {}
+      }
+     }
+    },
+    "required": [
+     "name",
+     "schema_choice",
+     "saved_at",
+     "saved_by"
+    ],
+    "title": "SavedProfile",
     "type": "object"
    },
    "ScaleBand": {
@@ -49990,6 +50101,32 @@
     "title": "UploadResponse",
     "type": "object"
    },
+   "UseProfile": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "UseProfile",
+    "type": "object"
+   },
+   "UseStudy": {
+    "properties": {
+     "flow_id": {
+      "title": "Flow Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "flow_id"
+    ],
+    "title": "UseStudy",
+    "type": "object"
+   },
    "ValidateMeetingSummaryRequest": {
     "properties": {
      "commitments": {
@@ -55921,6 +56058,31 @@
     ]
    }
   },
+  "/api/argus/extraction-profiles": {
+   "get": {
+    "operationId": "list_extraction_profiles_api_argus_extraction_profiles_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SavedProfile"
+         },
+         "title": "Response List Extraction Profiles Api Argus Extraction Profiles Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Extraction Profiles",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/flows": {
    "get": {
     "operationId": "list_flows_api_argus_flows_get",
@@ -56652,6 +56814,59 @@
     ]
    }
   },
+  "/api/argus/flows/{flow_id}/save-profile": {
+   "post": {
+    "description": "Saves the flow's schema, settings and rules under a name. A taken name is a 409 unless `replace` is set.",
+    "operationId": "save_extraction_profile_api_argus_flows__flow_id__save_profile_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveProfile"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedProfile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Extraction Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/flows/{flow_id}/start": {
    "post": {
     "description": "Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files.",
@@ -56690,6 +56905,111 @@
      }
     },
     "summary": "Start Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/flows/{flow_id}/use-profile": {
+   "post": {
+    "operationId": "use_extraction_profile_api_argus_flows__flow_id__use_profile_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UseProfile"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlowView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Use Extraction Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/flows/{flow_id}/use-study": {
+   "post": {
+    "description": "Copies another extraction into this one: its companies (each once), year, documents, schema, settings and rules.",
+    "operationId": "use_saved_study_api_argus_flows__flow_id__use_study_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UseStudy"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlowView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Use Saved Study",
     "tags": [
      "argus"
     ]

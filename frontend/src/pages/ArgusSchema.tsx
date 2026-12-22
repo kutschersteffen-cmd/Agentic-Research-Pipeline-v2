@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { savedApi, savedProfilesQuery } from "../lib/argusSaved";
 import { api } from "../api/client";
 import { FlowSetup } from "../components/argus/FlowSetup";
 import { FlowRules } from "../components/argus/FlowRules";
@@ -111,6 +113,24 @@ function Part({ n, title, line, startOpen = false, children }: { n: number; titl
   );
 }
 
+/** A profile saved on the Check step, put on this extraction: its schema, settings and rules replace the ones below. */
+function SavedProfiles({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
+  const saved = useQuery(savedProfilesQuery).data ?? [];
+  const [pick, setPick] = useState("");
+  if (!saved.length || flow.run_id || flow.project_id) return null;
+  return (
+    <div className="argus-saved-profile">
+      <label htmlFor="argus-saved-profile">Saved profile</label>
+      <select id="argus-saved-profile" value={pick} disabled={busy} onChange={(e) => setPick(e.target.value)}>
+        <option value="">Choose one…</option>
+        {saved.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+      </select>
+      <button type="button" className="secondary" disabled={busy || !pick} onClick={() => act(() => savedApi.useProfile(flow.flow_id, pick))}>Use profile</button>
+      <span className="muted">Replaces the schema, settings and rules below.</span>
+    </div>
+  );
+}
+
 /** The closed Settings part in one line. */
 function settingsLine({ settings }: Flow): string {
   const n = Object.values(settings.overrides ?? {}).filter((v) => v !== null && v !== undefined).length;
@@ -164,6 +184,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
           </p>
         </section>
       )}
+      <SavedProfiles flow={flow} busy={busy} act={act} />
       <div className="argus-profile">
         <Part n={1} title="Schema" line={schema ? `${schema.name} v${schema.version} · ${schema.release_flag ? "released" : "draft"} · ${schema.fields.length} ${schema.fields.length === 1 ? "field" : "fields"}` : "Not chosen yet"} startOpen>
           <div className="argus-schema-cols">

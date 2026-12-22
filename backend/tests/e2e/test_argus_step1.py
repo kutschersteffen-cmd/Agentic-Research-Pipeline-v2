@@ -147,3 +147,37 @@ def test_unknown_flow_says_so(page):
     assert page.get_by_role("link", name="Back to Argus").get_attribute("href") == "#/argus"
     # the browser logs the 404 response itself; nothing else may error
     assert [e for e in page.console_errors if "Failed to load resource" not in e] == []
+
+
+def test_a_study_and_its_profile_are_saved_beside_start_and_used_in_a_new_one(page):
+    tag = os.urandom(3).hex()
+    schema = next(s for s in page.request.get(f"{API}/api/extraction/schemas").json() if s["field_count"])
+    fid = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
+    page.request.post(f"{API}/api/argus/flows/{fid}/companies", data={"company": {"name": f"Saved Co {tag}"}})
+    chosen = {"kind": "schema", "schema_id": schema["schema_id"], "version": schema["version"], "profile": None, "pinned": False}
+    page.request.patch(f"{API}/api/argus/flows/{fid}", data={"schema_choice": chosen, "step": 3})
+    page.goto(f"{URL}/#/argus/{fid}/check")
+    bar = page.get_by_role("group", name="Start the run")
+    bar.get_by_role("button", name="Save study").wait_for()
+    top = bar.bounding_box()
+    for what in ("study", "profile"):
+        bar.get_by_role("button", name=f"Save {what}").click()
+        bar.get_by_label(f"Name of the {what}").fill(f"My {what} {tag}")
+        assert bar.bounding_box() == top  # the form takes the place of the text: nothing moves
+        bar.get_by_role("button", name="Save", exact=True).click()
+        bar.get_by_text(f'"My {what} {tag}" saved').wait_for()
+
+    new = _new_flow(page)
+    page.get_by_label("Load saved study as draft").select_option(label=f"My study {tag}")
+    page.get_by_role("button", name="Load draft").click()
+    page.get_by_role("table", name="Companies").get_by_text(f"Saved Co {tag}").wait_for()
+    assert page.request.get(f"{API}/api/argus/flows/{new}").json()["schema_choice"] == chosen
+
+    other = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
+    page.goto(f"{URL}/#/argus/{other}/3")
+    page.get_by_label("Saved profile").select_option(f"My profile {tag}")
+    page.get_by_role("button", name="Use profile").click()
+    page.get_by_role("table", name="Fields to extract").wait_for()
+    after = page.request.get(f"{API}/api/argus/flows/{other}").json()
+    assert (after["schema_choice"], after["companies"]) == (chosen, [])
+    assert page.console_errors == []

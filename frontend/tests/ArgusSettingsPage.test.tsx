@@ -236,7 +236,7 @@ describe("The flow's Setup tab: profile and rows", () => {
 
   it("shows the default profile and its settings (AC-66)", async () => {
     setup(flow());
-    const select = (await screen.findByLabelText("Profile")) as HTMLSelectElement;
+    const select = (await screen.findByLabelText("Settings profile")) as HTMLSelectElement;
     expect(select.value).toBe("Standard");
     expect((screen.getByLabelText("Passages per field") as HTMLSelectElement).value).toBe("12");
     expect((screen.getByLabelText("Mode") as HTMLSelectElement).value).toBe("normal");
@@ -245,10 +245,10 @@ describe("The flow's Setup tab: profile and rows", () => {
   it("changes the settings rows when another profile is chosen, and saves that choice on the flow (AC-66)", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ profile: "Quick" }));
     const act = setup(flow({ profile: "Quick" }));
-    expect(((await screen.findByLabelText("Profile")) as HTMLSelectElement).value).toBe("Quick");
+    expect(((await screen.findByLabelText("Settings profile")) as HTMLSelectElement).value).toBe("Quick");
     expect((screen.getByLabelText("Passages per field") as HTMLSelectElement).value).toBe("3");
     expect((screen.getByLabelText("Mode") as HTMLSelectElement).value).toBe("cheap");
-    fireEvent.change(screen.getByLabelText("Profile"), { target: { value: "Thorough" } });
+    fireEvent.change(screen.getByLabelText("Settings profile"), { target: { value: "Thorough" } });
     expect(act).toHaveBeenCalledTimes(1);
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Thorough" }) });
@@ -257,7 +257,7 @@ describe("The flow's Setup tab: profile and rows", () => {
   it("a change in a row is an override for this run only", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const act = setup(flow({ profile: "Quick" }));
-    await screen.findByLabelText("Profile");
+    await screen.findByLabelText("Settings profile");
     fireEvent.change(screen.getByLabelText("Passages per field"), { target: { value: "5" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Quick", overrides: expect.objectContaining({ passages_per_field: 5, mode: null }) }) });
@@ -266,7 +266,7 @@ describe("The flow's Setup tab: profile and rows", () => {
   it("choosing the quality Max alone takes Max's evidence count and review score", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const act = setup(flow());
-    await screen.findByLabelText("Profile");
+    await screen.findByLabelText("Settings profile");
     await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
     fireEvent.change(screen.getByLabelText("Mode"), { target: { value: "max" } });
@@ -278,7 +278,7 @@ describe("The flow's Setup tab: profile and rows", () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const update = vi.spyOn(api, "updateArgusProfile");
     const act = setup(flow());
-    await screen.findByLabelText("Profile");
+    await screen.findByLabelText("Settings profile");
     for (const label of ["PDF reader", "Search", "Reranker", "Passages the reranker sees"]) expect(screen.getByLabelText(label)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("PDF reader"), { target: { value: "text" } });
     await act.mock.calls[0][0]();
@@ -288,7 +288,7 @@ describe("The flow's Setup tab: profile and rows", () => {
 
   it("offers the default only for a key the profile leaves unset", async () => {
     setup(flow(), [{ name: "Standard", default: true, settings: { ...base, parser: "hybrid" } }]);
-    await screen.findByLabelText("Profile");
+    await screen.findByLabelText("Settings profile");
     expect([...(screen.getByLabelText("PDF reader") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text"]);
     expect([...(screen.getByLabelText("Search") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["", "words", "words_and_meaning"]);
   });

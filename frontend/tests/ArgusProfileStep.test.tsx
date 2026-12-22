@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
 import { flowRulesApi } from "../src/lib/argusFlowRules";
+import { savedApi } from "../src/lib/argusSaved";
 import { typedApi } from "../src/api/typedClient";
 import { renderWithQuery } from "./withQuery";
 import { ArgusSchema } from "../src/pages/ArgusSchema";
@@ -27,7 +28,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function profileStep(f: ArgusFlow = flow(), schema: DataPointSchema | null = V1, saved: unknown[] = SAVED) {
+function profileStep(f: ArgusFlow = flow(), schema: DataPointSchema | null = V1, saved: unknown[] = SAVED, profiles: unknown[] = []) {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(f);
   vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
@@ -37,7 +38,7 @@ function profileStep(f: ArgusFlow = flow(), schema: DataPointSchema | null = V1,
   const get = vi.spyOn(api, "getSchema");
   if (schema) get.mockResolvedValue(schema);
   else get.mockRejectedValue(new Error("404: Schema not found"));
-  vi.spyOn(typedApi, "GET").mockResolvedValue({ data: { normal: { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30 } }, response: new Response() } as never);
+  vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({ data: path.endsWith("extraction-profiles") ? profiles : { normal: { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30 } }, response: new Response() })) as never);
   renderWithQuery(<ArgusSchema flow={f} busy={false} act={((fn: () => Promise<unknown>) => void fn()) as never} />);
   return { patch };
 }
@@ -48,6 +49,14 @@ describe("the Profile step", () => {
     expect((await screen.findByRole("table", { name: "Fields to extract" })).textContent).toContain("Total capex");
     expect(screen.getAllByRole("group").filter((g) => g.tagName === "DETAILS").map((g) => [g.getAttribute("aria-label"), (g as HTMLDetailsElement).open])).toEqual([["Schema", true], ["Settings", false], ["Rules", false]]);
     expect(screen.queryByRole("region", { name: "Ask ARP" })).toBeNull();
+  });
+
+  it("a saved profile is chosen above the three parts and put on the extraction", async () => {
+    profileStep(flow(), V1, SAVED, [{ name: "Strict" }]);
+    const use = vi.spyOn(savedApi, "useProfile").mockResolvedValue(flow());
+    fireEvent.change(await screen.findByLabelText("Saved profile"), { target: { value: "Strict" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use profile" }));
+    expect(use).toHaveBeenCalledWith("f1", "Strict");
   });
 
   it("choosing a saved schema stores it on the flow", async () => {

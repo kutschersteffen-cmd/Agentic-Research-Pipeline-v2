@@ -98,6 +98,7 @@ class FlowList(BaseModel):
 
 
 class FlowPatch(BaseModel):
+    name: str | None = Field(default=None, max_length=80)
     companies_confirmed: bool | None = None
     identity_run_id: str | None = None
     reporting_year: int | None = Field(default=None, ge=1990, le=2100)
@@ -452,6 +453,8 @@ def patch_flow(flow_id: str, req: FlowPatch, store: FlowStore = Depends(get_flow
                 setattr(f, k, getattr(req, k) if v is not None else (FlowSettings() if k == "settings" else None))
             elif k == "repeat":
                 f.repeat = v or {}
+            elif k == "name":
+                f.name = (v or "").strip() or None
             else:
                 setattr(f, k, v)
 

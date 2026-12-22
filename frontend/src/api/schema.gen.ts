@@ -462,6 +462,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/extraction-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Extraction Profiles */
+        get: operations["list_extraction_profiles_api_argus_extraction_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows": {
         parameters: {
             query?: never;
@@ -700,6 +717,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/flows/{flow_id}/save-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Extraction Profile
+         * @description Saves the flow's schema, settings and rules under a name. A taken name is a 409 unless `replace` is set.
+         */
+        post: operations["save_extraction_profile_api_argus_flows__flow_id__save_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}/start": {
         parameters: {
             query?: never;
@@ -714,6 +751,43 @@ export interface paths {
          * @description Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files.
          */
         post: operations["start_flow_api_argus_flows__flow_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/flows/{flow_id}/use-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use Extraction Profile */
+        post: operations["use_extraction_profile_api_argus_flows__flow_id__use_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/flows/{flow_id}/use-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Saved Study
+         * @description Copies another extraction into this one: its companies (each once), year, documents, schema, settings and rules.
+         */
+        post: operations["use_saved_study_api_argus_flows__flow_id__use_study_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12985,6 +13059,8 @@ export interface components {
             identity_applied?: string | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /**
              * Problems
              * @default {}
@@ -13107,6 +13183,8 @@ export interface components {
             identity_applied?: string | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /**
              * Problems
              * @default {}
@@ -19074,6 +19152,8 @@ export interface components {
             companies_confirmed?: boolean | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /** Repeat */
             repeat?: {
                 [key: string]: "skip" | "run";
@@ -26452,6 +26532,16 @@ export interface components {
              */
             note: string;
         };
+        /** SaveProfile */
+        SaveProfile: {
+            /** Name */
+            name: string;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+        };
         /** SaveRunRequest */
         SaveRunRequest: {
             /**
@@ -26463,6 +26553,37 @@ export interface components {
             /** Markdown */
             markdown: string;
             toggles?: components["schemas"]["LayerBToggles"];
+        };
+        /** SavedProfile */
+        SavedProfile: {
+            /**
+             * Field Rules
+             * @default {}
+             */
+            field_rules: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Name */
+            name: string;
+            /** Review Rules */
+            review_rules?: {
+                [key: string]: unknown;
+            } | null;
+            /** Saved At */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+            schema_choice: components["schemas"]["SchemaChoice"];
+            /**
+             * @default {
+             *       "batch": false,
+             *       "mode": "normal",
+             *       "overrides": {}
+             *     }
+             */
+            settings: components["schemas"]["FlowSettings"];
         };
         /** ScaleBand */
         ScaleBand: {
@@ -29430,6 +29551,16 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** UseProfile */
+        UseProfile: {
+            /** Name */
+            name: string;
+        };
+        /** UseStudy */
+        UseStudy: {
+            /** Flow Id */
+            flow_id: string;
+        };
         /** ValidateMeetingSummaryRequest */
         ValidateMeetingSummaryRequest: {
             /**
@@ -31854,6 +31985,26 @@ export interface operations {
             };
         };
     };
+    list_extraction_profiles_api_argus_extraction_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedProfile"][];
+                };
+            };
+        };
+    };
     list_flows_api_argus_flows_get: {
         parameters: {
             query?: never;
@@ -32364,6 +32515,41 @@ export interface operations {
             };
         };
     };
+    save_extraction_profile_api_argus_flows__flow_id__save_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_flow_api_argus_flows__flow_id__start_post: {
         parameters: {
             query?: never;
@@ -32374,6 +32560,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_extraction_profile_api_argus_flows__flow_id__use_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_saved_study_api_argus_flows__flow_id__use_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseStudy"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

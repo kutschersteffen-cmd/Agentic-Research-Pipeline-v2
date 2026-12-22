@@ -50,7 +50,7 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
       ) : (
         <>
           <h3>Scope</h3>
-          <Row id="fs-profile" label="Profile">
+          <Row id="fs-profile" label="Settings profile">
             <select id="fs-profile" value={picked.name} disabled={busy} onChange={(e) => save(e.target.value, NO_OVERRIDES)}>
               {profiles!.map((p) => <option key={p.name} value={p.name}>{p.default ? `${p.name} (default)` : p.name}</option>)}
             </select>

@@ -230,7 +230,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
-        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))} />
+        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onSaved={setFlow} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))} />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} />
       ) : (
@@ -252,8 +252,12 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                     onChange={(e) => setStudyPick(e.target.value)}
                   >
                     <option value="">Choose a prior study…</option>
-                    {savedStudies.map((d) => (
-                      <option key={d.flow_id} value={d.flow_id}>{savedStudyLabel(d)}</option>
+                    {[true, false].map((named) => savedStudies.some((d) => !!d.name === named) && (
+                      <optgroup key={String(named)} label={named ? "Saved studies" : "Other extractions"}>
+                        {savedStudies.filter((d) => !!d.name === named).map((d) => (
+                          <option key={d.flow_id} value={d.flow_id}>{savedStudyLabel(d)}</option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </label>
