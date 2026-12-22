@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 // Argus projects extras, slice 8 (spec argus-projects-extras): add-on schemas on Rules, the schema switch and Export CSV on Results, the start menu.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -72,9 +73,21 @@ const world = (over: Partial<World> = {}): World => ({
   schemas: { "esg__s@1": schema("esg__s", "ESG: Climate", 1, [field("esg__f1", "Scope 1")]), "esg__a1__src@1": schema("esg__a1__src", "Allocation", 1, [field("esg__a1__g1", "Green share")]) },
   ...over,
 });
+/** The page as the router shows it: `search` follows the address, so a click that writes the address re-renders it. */
+function Routed({ tab }: { tab: string }) {
+  const read = () => window.location.hash.split("?")[1] ? `?${window.location.hash.split("?")[1]}` : "";
+  const [search, setSearch] = useState(read);
+  useEffect(() => {
+    const onChange = () => setSearch(read());
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return <ArgusProject params={["esg", ...(tab ? [tab] : [])]} search={search} />;
+}
 const mount = (w: World, tab = "", search = "") => {
   stub(w);
-  return render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["esg", ...(tab ? [tab] : [])]} search={search} /></PanelHost></QueryClientProvider>);
+  window.location.hash = `#/argus/projects/esg${tab ? `/${tab}` : ""}${search}`;
+  return render(<QueryClientProvider client={createQueryClient()}><PanelHost><Routed tab={tab} /></PanelHost></QueryClientProvider>);
 };
 const calls = (w: World, method: string, path: string) => w.calls.filter((c) => c.method === method && c.path === path);
 
@@ -142,7 +155,7 @@ describe("results and start", () => {
     const group = screen.getByRole("group", { name: "Schema" });
     expect(within(group).getByRole("button", { name: "Main schema" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(group).getByRole("button", { name: "Allocation" }));
-    expect(await within(await screen.findByRole("region", { name: "Results" })).findByRole("columnheader", { name: /Green share/ })).toBeTruthy();
+    expect(await screen.findByRole("columnheader", { name: /Green share/ })).toBeTruthy();
     expect(w.calls.some((c) => c.path === "/api/argus/projects/esg/results" && c.search === "?addon=a1")).toBe(true);
     expect(within(screen.getByRole("group", { name: "Schema" })).getByRole("button", { name: "Allocation" }).getAttribute("aria-pressed")).toBe("true");
   });
@@ -163,6 +176,19 @@ describe("results and start", () => {
     fireEvent.change(select, { target: { value: "power" } });
     expect(window.location.hash).toBe("#/argus/projects/esg/results?sector=power");
     fireEvent.change(select, { target: { value: "" } });
+    expect(window.location.hash).toBe("#/argus/projects/esg/results");
+  });
+
+  it("AC-43: the chosen add-on is in the address next to the sector, so a reload or a shared link keeps both", async () => {
+    const w = world({ project: project({ addons: [addon("a1", "Sector KPIs")] }), sectors: [{ id: "power", name: "Power utilities" }, { id: "cement", name: "Cement" }] });
+    mount(w, "results", "?addon=a1&sector=cement");
+    const select = (await screen.findByRole("combobox", { name: "Sector" })) as HTMLSelectElement;
+    expect(select.value).toBe("cement");
+    expect(screen.getByRole("button", { name: "Sector KPIs" }).getAttribute("aria-pressed")).toBe("true");
+    expect(w.calls.some((c) => c.path === "/api/argus/projects/esg/results" && c.search === "?addon=a1&sector=cement")).toBe(true);
+    fireEvent.change(select, { target: { value: "power" } });
+    expect(window.location.hash).toBe("#/argus/projects/esg/results?addon=a1&sector=power");
+    fireEvent.click(screen.getByRole("button", { name: "Main schema" }));
     expect(window.location.hash).toBe("#/argus/projects/esg/results");
   });
 

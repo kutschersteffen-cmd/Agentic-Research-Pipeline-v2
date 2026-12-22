@@ -28,9 +28,10 @@ SECTORS: list[dict] = _DATA["sectors"]
 FIELD_SECTOR: dict[str, str | None] = {f["id"]: f["sector"] for f in _DATA["fields"]}
 
 _COMMON = (
-    "Report each financial year stated, under that year's period_end. Report only figures the company states as "
-    "achieved, never a target, plan or forecast. Use the group level as consolidated in the report: a figure for a "
-    "part of the group is not a value for the group."
+    "Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, "
+    "target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the "
+    "unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a "
+    "figure for a part of the group is not a value for the group."
 )
 _REUSED = {PLAN_SCHEMA_ID: build_transition_plan_schema, DELIVERY_SCHEMA_ID: build_transition_delivery_kpis_schema}
 

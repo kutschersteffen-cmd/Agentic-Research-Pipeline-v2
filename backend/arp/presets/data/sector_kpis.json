@@ -143,7 +143,7 @@
    "type": "number",
    "unit": "MW",
    "sector": "power",
-   "definition": "Installed capacity of coal-fired power plants at year end, own and consolidated plants (GRI 102-7 / EU Taxonomy sector disclosures).",
+   "definition": "Installed capacity of coal-fired power plants at year end, own and consolidated plants (GRI G4 electric utilities supplement, EU1).",
    "not_to_use": "Capacity under construction, planned or mothballed plants, or capacity of unconsolidated stakes.",
    "keywords": [
     "installed capacity",
@@ -968,7 +968,7 @@
    "type": "number",
    "unit": "tCO2e",
    "sector": "cement",
-   "definition": "CO2 captured and permanently stored or used in the year.",
+   "definition": "CO2 captured and permanently stored in the year.",
    "not_to_use": "Planned capture capacity.",
    "keywords": [
     "CO2 captured",
@@ -1757,7 +1757,7 @@
    "unit": "tCO2e/km",
    "sector": "auto",
    "definition": "Average CO2 emissions of new cars sold in the EU in the year, WLTP, tonnes per kilometre.",
-   "not_to_use": "Grams per km without conversion; NEDC figures.",
+   "not_to_use": "NEDC figures.",
    "keywords": [
     "fleet emissions",
     "WLTP",
@@ -1899,7 +1899,7 @@
    "unit": "m3",
    "sector": "road",
    "definition": "Diesel used by the fleet in the year, in cubic metres.",
-   "not_to_use": "Litres without conversion for another fuel; biodiesel blends if reported apart.",
+   "not_to_use": "Other fuels than diesel; biodiesel blends if reported apart.",
    "keywords": [
     "diesel consumption",
     "fuel consumption",
@@ -1977,7 +1977,7 @@
    "unit": "MWh/m2",
    "sector": "realestate",
    "definition": "Energy use per square metre as the company states it.",
-   "not_to_use": "Intensity in kWh per m2 without conversion; carbon intensity.",
+   "not_to_use": "Carbon intensity.",
    "keywords": [
     "energy intensity",
     "kWh/m2",
@@ -2216,7 +2216,6 @@
    "unit": "m2",
    "sector": "food",
    "definition": "Area farmed with regenerative practices, in square metres, as the company defines it.",
-   "not_to_use": "Hectares without conversion into m2.",
    "keywords": [
     "regenerative agriculture",
     "regenerative practice area"

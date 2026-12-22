@@ -7,19 +7,33 @@ import type { Project, ProjectResults } from "../types";
 
 type ResultCell = ProjectResults["rows"][number]["values"][string];
 
+/** The add-on a results query key was made for (see `projectKeys.results`: the add-on comes before `sector:<id>`). */
+const keyAddon = (key: readonly unknown[]) => (typeof key[4] === "string" && !key[4].startsWith("sector:") ? key[4] : undefined);
+
 type Picked = { company: string; field: string; cell: ResultCell };
 
 /** `#/argus/projects/<id>/results`: the project's companies by the fields of its own schema (or an add-on's), each cell with the schema version it was checked under. */
 export function ArgusProjectResults({ project, search = "" }: { project: Project; search?: string }) {
-  const [chosenAddon, setAddon] = useState<string | undefined>(undefined);
+  // The add-on and the sector are in the address, so a reload or a shared link keeps both.
+  const params = new URLSearchParams(search);
+  const chosenAddon = params.get("addon") || undefined;
   // An add-on that was removed meanwhile falls back to the main schema.
   const addon = project.addons.some((a) => a.addon_id === chosenAddon) ? chosenAddon : undefined;
-  const sector = new URLSearchParams(search).get("sector") || undefined; // in the address, so a reload keeps it
-  const setSector = (id: string) => { window.location.hash = `${projectHref(project.project_id, "results")}${id ? `?sector=${encodeURIComponent(id)}` : ""}`; };
-  const results = useQuery(projectResultsQuery(project.project_id, addon, sector));
+  const sector = params.get("sector") || undefined;
+  const go = (to: { addon?: string; sector?: string }) => {
+    const query = new URLSearchParams();
+    if (to.addon) query.set("addon", to.addon);
+    if (to.sector) query.set("sector", to.sector);
+    window.location.hash = `${projectHref(project.project_id, "results")}${query.size ? `?${query}` : ""}`;
+  };
+  const results = useQuery({
+    ...projectResultsQuery(project.project_id, addon, sector),
+    // The Sector select stays while another sector loads; another schema's table never stands in.
+    placeholderData: (previous, previousQuery) => (previousQuery && keyAddon(previousQuery.queryKey) === addon ? previous : undefined),
+  });
   const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, addon, sector) });
   const [picked, setPicked] = useState<Picked | null>(null);
-  const switchTo = (id: string | undefined) => { setAddon(id); setPicked(null); if (sector) setSector(""); };
+  const switchTo = (id: string | undefined) => { setPicked(null); go({ addon: id }); };
   const showPanel = useShowPanel();
   const data = results.data;
   const hasValues = !!data?.rows.some((r) => Object.keys(r.values).length > 0);
@@ -58,7 +72,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
         {!!data?.sectors.length && (
           <label className="aprj-sector">
             <span className="muted">Sector</span>
-            <select value={sector ?? ""} onChange={(e) => { setPicked(null); setSector(e.target.value); }}>
+            <select value={sector ?? ""} onChange={(e) => { setPicked(null); go({ addon, sector: e.target.value }); }}>
               <option value="">All sectors</option>
               {data.sectors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -71,7 +85,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
       {!data && !results.isError && <p className="muted" role="status">Loading…</p>}
-      {data && !hasRows && <p className="scr-empty">This project has no companies yet. Choose them in Settings.</p>}
+      {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Settings."}</p>}
       {data && hasRows && (
         <>
           {!hasValues && <p className="scr-empty">No values yet. Start an extraction.</p>}
