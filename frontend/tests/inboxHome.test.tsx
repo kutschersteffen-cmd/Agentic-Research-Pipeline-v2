@@ -81,7 +81,7 @@ function SourceHarness() {
     <QueryClientProvider client={createQueryClient()}>
       <PanelSelectionContext.Provider value={setSel}>
         <PanelShowContext.Provider value={() => undefined}>
-          <MemoryRouter><Inbox search="" /></MemoryRouter>
+          <MemoryRouter initialEntries={["/inbox"]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside>{sel?.tabs?.source}</aside>
       </PanelSelectionContext.Provider>
@@ -219,7 +219,7 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     stub();
     render(<SourceHarness />);
     await waitFor(() => expect(bodyRows()).toHaveLength(5));
-    fireEvent.click(bodyRows().find((r) => r.textContent?.includes("Transition rating"))!);
+    fireEvent.click(screen.getByRole("button", { name: "Rating" }));
     expect((await screen.findByRole("link", { name: "Open the rating" })).getAttribute("href")).toBe("#/argus/ratings/rt1/v/1");
   });
 
