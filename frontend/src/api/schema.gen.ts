@@ -9986,6 +9986,395 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Themes */
+        get: operations["themes_api_theme_builder_themes_get"];
+        put?: never;
+        /**
+         * Create
+         * @description A new theme from the form; the boxes around its activities are proposed in the background.
+         */
+        post: operations["create_api_theme_builder_themes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extend */
+        post: operations["extend_api_theme_builder_themes_extend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Theme */
+        get: operations["theme_api_theme_builder_themes__taxonomy_id___version__get"];
+        /**
+         * Rebuild
+         * @description Saves the form of a draft and proposes the boxes that are missing now.
+         */
+        put: operations["rebuild_api_theme_builder_themes__taxonomy_id___version__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description Approves the theme, then generates and releases its schema.
+         */
+        post: operations["approve_api_theme_builder_themes__taxonomy_id___version__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Box */
+        post: operations["decide_box_api_theme_builder_themes__taxonomy_id___version__boxes__node_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Companies */
+        get: operations["companies_api_theme_builder_themes__taxonomy_id___version__companies_get"];
+        /** Choose Companies */
+        put: operations["choose_companies_api_theme_builder_themes__taxonomy_id___version__companies_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Assignment
+         * @description Decides an unclear company as a whole: every pair of it the run was not sure about. `open` undoes the decision.
+         */
+        post: operations["decide_assignment_api_theme_builder_themes__taxonomy_id___version__companies__company_id__assignment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export */
+        post: operations["export_api_theme_builder_themes__taxonomy_id___version__export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Ratings */
+        get: operations["list_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings-approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Ratings */
+        post: operations["approve_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings-send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Back Ratings */
+        post: operations["send_back_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_send_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings-submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Ratings */
+        post: operations["submit_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings-take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Back Ratings */
+        post: operations["take_back_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_take_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct Rating */
+        post: operations["correct_rating_api_theme_builder_themes__taxonomy_id___version__ratings__company_id__correction_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run
+         * @description The newest run of the version, company by company; null before the first one.
+         */
+        get: operations["run_api_theme_builder_themes__taxonomy_id___version__run_get"];
+        put?: never;
+        /**
+         * Start Run
+         * @description Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish.
+         */
+        post: operations["start_run_api_theme_builder_themes__taxonomy_id___version__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schema
+         * @description The newest released schema of the version, also after a change in the Schema Workbench; null when there is none.
+         */
+        get: operations["schema_api_theme_builder_themes__taxonomy_id___version__schema_get"];
+        put?: never;
+        /**
+         * Build Schema
+         * @description The released schema; for a theme that was approved before themes got one, it is generated now.
+         */
+        post: operations["build_schema_api_theme_builder_themes__taxonomy_id___version__schema_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send To Project
+         * @description Adds the companies of the approved list and the theme's schema to the Argus project Themes.
+         */
+        post: operations["send_to_project_api_theme_builder_themes__taxonomy_id___version__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Back */
+        post: operations["send_back_api_theme_builder_themes__taxonomy_id___version__send_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit */
+        post: operations["submit_api_theme_builder_themes__taxonomy_id___version__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Back */
+        post: operations["take_back_api_theme_builder_themes__taxonomy_id___version__take_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Version */
+        post: operations["start_version_api_theme_builder_themes__taxonomy_id___version__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-catalog": {
         parameters: {
             query?: never;
@@ -13207,6 +13596,14 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** AssignmentIn */
+        AssignmentIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "belongs" | "left_out" | "open";
+        };
         /** AssistAction */
         AssistAction: {
             /** Company Id */
@@ -14278,6 +14675,19 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /** BoxDecisionIn */
+        BoxDecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject" | "reopen";
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /**
          * BreachType
          * @description Not a binary "trade-caused" -- this system has no transaction
@@ -14410,6 +14820,44 @@ export interface components {
             evidence_ids?: string[];
             /** Text */
             text: string;
+        };
+        /**
+         * BuildState
+         * @description The background step that proposes boxes for the graph.
+         */
+        BuildState: {
+            /** Error */
+            error?: string | null;
+            /**
+             * Instruction
+             * @default
+             */
+            instruction: string;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * State
+             * @default idle
+             * @enum {string}
+             */
+            state: "idle" | "running" | "failed";
+        };
+        /**
+         * BuilderSource
+         * @description A document the user added to the theme: a web address, or an uploaded file's path on the server.
+         */
+        BuilderSource: {
+            /** File */
+            file?: string | null;
+            /**
+             * Publisher
+             * @default
+             */
+            publisher: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
         };
         /** BulkAcceptRequest */
         BulkAcceptRequest: {
@@ -15750,6 +16198,34 @@ export interface components {
              */
             verdict: "include" | "exclude" | "uncertain";
         };
+        /** CompanyRating */
+        CompanyRating: {
+            /** Activity */
+            activity: string;
+            /** Activity Id */
+            activity_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Confidence */
+            confidence: number;
+            correction?: components["schemas"]["Correction"] | null;
+            /** Decision */
+            decision?: ("open" | "belongs" | "left_out") | null;
+            /** Name */
+            name: string;
+            /** Rated At */
+            rated_at: string;
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "High" | "Medium" | "Low" | "None";
+            /** Rationale */
+            rationale: string;
+            /** Run Id */
+            run_id: string;
+            source?: components["schemas"]["RatingSource"] | null;
+        };
         /**
          * CompanyRef
          * @description Minimal identity for a company, as supplied by the user's universe file.
@@ -15839,6 +16315,41 @@ export interface components {
          * @enum {string}
          */
         CompanyRole: "pure_player" | "diversified" | "innovator";
+        /** CompanyRow */
+        CompanyRow: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "read" | "has_result" | "missing";
+            /** Company Id */
+            company_id: string;
+            /** Filing */
+            filing: string | null;
+            /** Name */
+            name: string;
+            /**
+             * New Filing
+             * @default false
+             */
+            new_filing: boolean;
+            /** Region */
+            region: string | null;
+            /** Sector */
+            sector: string | null;
+        };
+        /**
+         * CompanyScope
+         * @description Which companies a run checks. An empty list of regions or sectors means all of them.
+         */
+        CompanyScope: {
+            /** Regions */
+            regions?: string[];
+            /** Sectors */
+            sectors?: string[];
+            /** Source Id */
+            source_id?: string | null;
+        };
         /** CompanySearchHit */
         CompanySearchHit: {
             /** Country */
@@ -16111,6 +16622,35 @@ export interface components {
         /** CopySchema */
         CopySchema: {
             from: components["schemas"]["SchemaRef"];
+        };
+        /** Correction */
+        Correction: {
+            /**
+             * Before
+             * @enum {string}
+             */
+            before: "High" | "Medium" | "Low" | "None";
+            /** By */
+            by: string;
+            /** Non Public */
+            non_public: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /** CorrectionIn */
+        CorrectionIn: {
+            /**
+             * Non Public
+             * @default false
+             */
+            non_public: boolean;
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "High" | "Medium" | "Low" | "None";
+            /** Reason */
+            reason: string;
         };
         /**
          * CorrespondenceType
@@ -16506,6 +17046,22 @@ export interface components {
             ontology: components["schemas"]["OntologySpec"];
             /** Skeleton */
             skeleton: string;
+        };
+        /**
+         * Description
+         * @description The form of step 1.
+         */
+        Description: {
+            /** Activities */
+            activities: components["schemas"]["ThemeActivity"][];
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Signal Id */
+            signal_id?: string | null;
+            /** Sources */
+            sources?: components["schemas"]["BuilderSource"][];
         };
         /** DeskChatCreated */
         DeskChatCreated: {
@@ -18193,6 +18749,15 @@ export interface components {
              */
             tier: "python";
         };
+        /** ExportIn */
+        ExportIn: {
+            /**
+             * Audience
+             * @default public
+             * @enum {string}
+             */
+            audience: "public" | "internal";
+        };
         /** ExportRow */
         ExportRow: {
             /** Company Id */
@@ -18429,6 +18994,17 @@ export interface components {
             partial: number;
             /** Pure Play */
             pure_play: number;
+        };
+        /** ExtendIn */
+        ExtendIn: {
+            /** Instruction */
+            instruction: string;
+            /** Name */
+            name: string;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Version */
+            version: number;
         };
         /**
          * ExternalId
@@ -20501,6 +21077,11 @@ export interface components {
             source: string;
             /** Version */
             version?: number | null;
+        };
+        /** InstructionIn */
+        InstructionIn: {
+            /** Instruction */
+            instruction: string;
         };
         /**
          * InteractionType
@@ -24216,6 +24797,40 @@ export interface components {
          * @enum {string}
          */
         Rating: "H" | "M" | "L";
+        /** RatingSource */
+        RatingSource: {
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
+        };
+        /** RatingsSummary */
+        RatingsSummary: {
+            /** Rated */
+            rated: number;
+            /** Reason */
+            reason?: string | null;
+            /** Sent At */
+            sent_at?: string | null;
+            /**
+             * Sent Count
+             * @default 0
+             */
+            sent_count: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "in_review" | "sent_back" | "approved";
+            /** Submitted By */
+            submitted_by?: string | null;
+            /** Unclear */
+            unclear: number;
+        };
         /** Readiness */
         Readiness: {
             automatic: components["schemas"]["ReadyCount"];
@@ -24246,6 +24861,11 @@ export interface components {
             items: number;
             /** Ready */
             ready: number;
+        };
+        /** ReasonIn */
+        ReasonIn: {
+            /** Reason */
+            reason: string;
         };
         /** RecipeIn */
         RecipeIn: {
@@ -26070,6 +26690,11 @@ export interface components {
             /** Traceback */
             traceback: string | null;
         };
+        /** RunIn */
+        RunIn: {
+            /** Company Ids */
+            company_ids: string[];
+        };
         /** RunLine */
         RunLine: {
             /**
@@ -26164,6 +26789,24 @@ export interface components {
             /** Suggestions */
             suggestions: components["schemas"]["Suggestion"][];
         };
+        /** RunRow */
+        RunRow: {
+            /** Company Id */
+            company_id: string;
+            /** Confidence */
+            confidence?: number | null;
+            /** Error */
+            error?: string | null;
+            /** Name */
+            name: string;
+            /** Rating */
+            rating?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "unclear" | "belongs" | "left_out" | "no_report" | "failed" | "waiting" | "stopped";
+        };
         /** RunStageProgress */
         RunStageProgress: {
             /** Done Fields */
@@ -26252,6 +26895,20 @@ export interface components {
             report_run_id: string;
             /** Status */
             status: string;
+        };
+        /** RunView */
+        RunView: {
+            /** Error */
+            error: string | null;
+            /** Rows */
+            rows: components["schemas"]["RunRow"][];
+            /** Run Id */
+            run_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "stopping" | "stopped" | "failed" | "finished";
         };
         /** RunWalkthroughOut */
         RunWalkthroughOut: {
@@ -28038,6 +28695,28 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ThemeActivity */
+        ThemeActivity: {
+            /**
+             * Belongs
+             * @default true
+             */
+            belongs: boolean;
+            /** Name */
+            name: string;
+        };
+        /** ThemeCompanies */
+        ThemeCompanies: {
+            /** Regions */
+            regions: string[];
+            /** Rows */
+            rows: components["schemas"]["CompanyRow"][];
+            scope: components["schemas"]["CompanyScope"];
+            /** Sectors */
+            sectors: string[];
+            /** Total */
+            total: number;
+        };
         /** ThemeCompanyExposure */
         ThemeCompanyExposure: {
             /** Company Id */
@@ -28356,6 +29035,57 @@ export interface components {
             created_at: string;
             /** Run Id */
             run_id: string;
+        };
+        /** ThemeState */
+        ThemeState: {
+            /** Activities */
+            activities: string[];
+            /** Approved By */
+            approved_by?: string | null;
+            /** Boxes */
+            boxes: number;
+            /** Boxes Open */
+            boxes_open: number;
+            build: components["schemas"]["BuildState"];
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * New Filings
+             * @default 0
+             */
+            new_filings: number;
+            /**
+             * Next Step
+             * @enum {string}
+             */
+            next_step: "graph" | "activities" | "schema" | "companies" | "results";
+            /** Next Text */
+            next_text: string;
+            /** Not In Theme */
+            not_in_theme: string[];
+            ratings: components["schemas"]["RatingsSummary"];
+            /** Reason */
+            reason?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            run_status?: components["schemas"]["JobStatus"] | null;
+            /** Signal Id */
+            signal_id?: string | null;
+            /** Sources */
+            sources: components["schemas"]["BuilderSource"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "in_review" | "sent_back" | "approved";
+            /** Submitted By */
+            submitted_by?: string | null;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Version */
+            version: number;
         };
         /** ThemeTrendOut */
         ThemeTrendOut: {
@@ -49887,6 +50617,871 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaxonomyResearcherScheduleConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    themes_api_theme_builder_themes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"][];
+                };
+            };
+        };
+    };
+    create_api_theme_builder_themes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Description"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extend_api_theme_builder_themes_extend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    theme_api_theme_builder_themes__taxonomy_id___version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rebuild_api_theme_builder_themes__taxonomy_id___version__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Description"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_theme_builder_themes__taxonomy_id___version__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_box_api_theme_builder_themes__taxonomy_id___version__boxes__node_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoxDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    companies_api_theme_builder_themes__taxonomy_id___version__companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choose_companies_api_theme_builder_themes__taxonomy_id___version__companies_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyScope"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_assignment_api_theme_builder_themes__taxonomy_id___version__companies__company_id__assignment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_api_theme_builder_themes__taxonomy_id___version__export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedactedExportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyRating"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_back_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_back_ratings_api_theme_builder_themes__taxonomy_id___version__ratings_take_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_rating_api_theme_builder_themes__taxonomy_id___version__ratings__company_id__correction_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_api_theme_builder_themes__taxonomy_id___version__run_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunView"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_api_theme_builder_themes__taxonomy_id___version__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schema_api_theme_builder_themes__taxonomy_id___version__schema_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPointSchema"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_schema_api_theme_builder_themes__taxonomy_id___version__schema_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_to_project_api_theme_builder_themes__taxonomy_id___version__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_back_api_theme_builder_themes__taxonomy_id___version__send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_api_theme_builder_themes__taxonomy_id___version__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_back_api_theme_builder_themes__taxonomy_id___version__take_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_version_api_theme_builder_themes__taxonomy_id___version__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstructionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeState"];
                 };
             };
             /** @description Validation Error */

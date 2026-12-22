@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response, StreamingResponse
@@ -16,6 +15,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.discovery.site_finder import SearchReport, build_web_search_client
 from arp.domains.rd_lab import public as rd_lab
+from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.activity_generator import build_theme, build_theme_industry_anchored
 from arp.research.indirect_exposure.factory import NO_MODEL, resolve_indirect_exposure_model
@@ -240,6 +240,8 @@ def ratify_taxonomy(
     principal: Principal = Depends(current_user),
     settings: Settings = Depends(settings_dep),
 ) -> Taxonomy:
+    if BuilderStore(settings.postgres_dsn).has(taxonomy_id, req.version):
+        raise HTTPException(409, "This theme is approved by a second person in Theme Lab, on the step Activities.")
     draft = store.get(taxonomy_id, req.version)
     open_items = rd_lab.open_proposal_count(draft) if draft else 0
     if open_items:
@@ -268,15 +270,6 @@ def _ratified_version(store: TaxonomyStore, taxonomy_id: str, version: int) -> T
     return taxonomy
 
 
-def _graph_words(taxonomy: Taxonomy) -> dict[str, list[str]]:
-    """The approved theme graph's search words per activity; none when the version has no graph."""
-    try:
-        graph = rd_lab.read_graph(taxonomy)
-    except rd_lab.ThemeGraphError:
-        return {}
-    return rd_lab.activity_words(graph, taxonomy.taxonomy_id, taxonomy.version, datetime.now(UTC).date())
-
-
 @router.post("/{taxonomy_id}/versions/{version}/schema", response_model=DataPointSchema)
 def generate_taxonomy_schema(
     taxonomy_id: str, version: int, store: TaxonomyStore = Depends(get_taxonomy_store),
@@ -288,7 +281,7 @@ def generate_taxonomy_schema(
     registry = SchemaRegistry(settings.postgres_dsn)
     if not graph_terms:
         return registry.save(build_taxonomy_schema(taxonomy))
-    built = build_taxonomy_schema(taxonomy, _graph_words(taxonomy))
+    built = build_taxonomy_schema(taxonomy, rd_lab.graph_words(taxonomy))
     try:
         latest = registry.get(built.schema_id)
     except KeyError:

@@ -1,0 +1,35 @@
+import "../../styles/themeBuilder.css";
+import { useLocation } from "react-router-dom";
+import { LeftPane } from "../../components/workbench/WorkbenchShell";
+import { ActivitiesStep } from "./ActivitiesStep";
+import { parseAddress } from "./address";
+import { CompaniesStep } from "./CompaniesStep";
+import { GraphStep } from "./GraphStep";
+import { Failure, Loading } from "./parts";
+import { ResultsStep } from "./ResultsStep";
+import { SchemaStep } from "./SchemaStep";
+import { ThemeLabNav } from "./ThemeLabNav";
+import { ThemesRadar } from "./ThemesRadar";
+import { useThemeState } from "./themeApi";
+
+/** Theme Lab: Themes & Radar and the five steps from a theme graph to approved ratings. The address says which step of which theme. */
+export function ThemeLab() {
+  const { pathname, search } = useLocation();
+  const address = parseAddress(pathname, search);
+  const ref = address.screen === "start" ? null : address.theme;
+  const state = useThemeState(ref);
+  const theme = (ref && state.data) ?? null;
+  const key = ref ? `${ref.taxonomyId}/${ref.version}` : "new"; // another theme starts with nothing picked or typed
+  return (
+    <>
+      <LeftPane><ThemeLabNav address={address} theme={theme} /></LeftPane>
+      {address.screen === "start" ? <ThemesRadar />
+        : ref && !theme ? (state.isError ? <Failure of={state.error} /> : <Loading />)
+        : address.screen === "graph" ? <GraphStep key={key} address={address} theme={theme} />
+        : address.screen === "activities" ? <ActivitiesStep key={key} theme={theme} />
+        : address.screen === "schema" ? <SchemaStep key={key} theme={theme} />
+        : address.screen === "companies" ? <CompaniesStep key={key} theme={theme} />
+        : <ResultsStep key={key} theme={theme} />}
+    </>
+  );
+}

@@ -424,7 +424,7 @@ function App() {
             </>}
           </ArgusMeridianShell>
         )}
-        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab canAsk={canAsk} />}
+        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab />}
         {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
         {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && !route.params[2] && <MatchRun key={route.params[1]} runId={route.params[1]} />}

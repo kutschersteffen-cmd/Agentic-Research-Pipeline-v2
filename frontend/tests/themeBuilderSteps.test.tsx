@@ -1,0 +1,424 @@
+// Theme Lab's five steps (Theme Graph, Activities, Schema, Companies, Results) and Themes & Radar, against a stubbed server.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { HashRouter } from "react-router-dom";
+import type { components } from "../src/api/schema.gen";
+import { setMe } from "../src/lib/auth";
+import { createQueryClient } from "../src/lib/queryClient";
+import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
+import { graphHref, parseAddress, stepHref } from "../src/pages/theme-builder/address";
+import { layout, linkedTo, type GraphEdge, type GraphNode } from "../src/pages/theme-builder/graphLayout";
+import type { CompanyRating, RunView, ThemeCompanies, ThemeState } from "../src/pages/theme-builder/themeApi";
+import { PanelHost } from "./PanelHost";
+
+type Overrides = Partial<Omit<ThemeState, "ratings" | "build">> & { ratings?: Partial<ThemeState["ratings"]>; build?: Partial<ThemeState["build"]> };
+const theme = ({ ratings, build, ...over }: Overrides = {}): ThemeState => ({
+  taxonomy_id: "t1", version: 1, name: "Electrolyser makers", description: "Machines that split water.", status: "draft", activities: ["Makes electrolysers"], not_in_theme: ["Buys electrolysers"],
+  sources: [], signal_id: null, boxes: 0, boxes_open: 0, submitted_by: null, approved_by: null, reason: null, run_id: null, run_status: null, new_filings: 0, next_step: "graph", next_text: "Build the graph",
+  build: { state: "idle", started_at: null, error: null, instruction: "", ...build } as ThemeState["build"],
+  ratings: { rated: 0, unclear: 0, state: "draft", reason: null, sent_at: null, sent_count: 0, submitted_by: null, ...ratings } as ThemeState["ratings"],
+  ...over,
+});
+const approved = (over: Overrides = {}) => theme({ status: "approved", boxes: 3, approved_by: "boss", ...over });
+const finished = (over: Overrides = {}) => approved({ run_id: "r1", run_status: "completed", ...over });
+
+const node = (node_id: string, kind: GraphNode["kind"], name: string, over: Partial<GraphNode> = {}) =>
+  ({ node_id, kind, name, status: "proposed", definition: `${name} as used here.`, sources: [], ...over }) as unknown as GraphNode;
+const edge = (from_node_id: string, to_node_id: string, over: Partial<GraphEdge> = {}) => ({ edge_id: `${from_node_id}-${to_node_id}`, from_node_id, to_node_id, status: "proposed", ...over }) as unknown as GraphEdge;
+const NODES = [
+  node("act", "BusinessActivity", "Makes electrolysers", { status: "approved" }), node("pem", "ProductTechnology", "PEM electrolyser"),
+  node("ir", "InputMaterial", "Iridium", { sources: [{ title: "Hydrogen Review", url: "https://example.org/a.pdf", page: 12, quote: "Iridium ".repeat(80).trim() }] as GraphNode["sources"] }),
+  node("use", "Application", "Green hydrogen"),
+];
+const EDGES = [edge("ir", "pem"), edge("act", "pem"), edge("pem", "use")];
+
+type Handler = unknown | ((body: never) => unknown);
+let answers: Record<string, Handler>;
+let calls: { what: string; body: unknown }[];
+const T = "/api/theme-builder/themes/t1/1";
+
+/** A refusal of the server, as FastAPI words it. */
+class Refused { constructor(readonly status: number, readonly detail: string) {} }
+
+beforeEach(() => {
+  calls = [];
+  answers = {
+    "GET /api/theme-builder/themes": [], "GET /api/emerging-themes/radar": { periods: [], companies: [], themes: [] },
+    [`GET ${T}`]: theme(), "GET /api/theme-graph/t1/1": { nodes: NODES, edges: EDGES, entries: [] }, "GET /api/rd-lab/universe-sources": { sources: [{ source_id: "p1", name: "World", kind: "portfolio", company_count: 2 }] },
+  };
+  setMe({ user_id: "ana", display_name: "Ana", role: "analyst" } as never);
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(new URL(String(input), "http://localhost:8000"), init);
+    const what = `${request.method} ${new URL(request.url).pathname}`;
+    const text = request.method === "GET" ? "" : await request.text();
+    const body = text.startsWith("{") ? JSON.parse(text) : undefined;
+    if (request.method !== "GET") calls.push({ what, body });
+    const answer = answers[what];
+    const value = await (typeof answer === "function" ? answer(body) : answer);
+    if (value === undefined || value instanceof Refused) return Response.json({ detail: value?.detail ?? `no answer for ${what}` }, { status: value?.status ?? 404 });
+    return Response.json(value);
+  });
+});
+afterEach(() => {
+  cleanup();
+  setMe(null);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  window.location.hash = "";
+});
+
+const open = (hash: string) => {
+  window.location.hash = hash;
+  render(<HashRouter><QueryClientProvider client={createQueryClient()}><PanelHost><ThemeLab /></PanelHost></QueryClientProvider></HashRouter>);
+};
+const button = (name: string | RegExp) => screen.findByRole("button", { name });
+const press = async (name: string | RegExp) => fireEvent.click(await button(name));
+const isOff = (el: HTMLElement) => (el as HTMLButtonElement).disabled;
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const sent = (what: string) => waitFor(() => { const call = calls.find((c) => c.what === what); expect(call, `${what} in ${JSON.stringify(calls)}`).toBeTruthy(); return call!.body; });
+const asApprover = () => setMe({ user_id: "bo", display_name: "Bo", role: "approver" } as never);
+
+describe("addresses", () => {
+  it("reads every address it builds", () => {
+    const at = { taxonomyId: "t 1", version: 2 };
+    const read = (href: string) => { const [path, search] = href.slice(1).split("?"); return parseAddress(path, search ? `?${search}` : ""); };
+    expect(read(stepHref("companies", at))).toEqual({ screen: "companies", theme: at });
+    expect(read(stepHref("graph", at))).toEqual({ screen: "graph", theme: at });
+    expect(read(stepHref("results", null))).toEqual({ screen: "results", theme: null });
+    expect(read(graphHref("choose", { signal: "r 1" }))).toEqual({ screen: "graph", theme: null, from: "choose", signal: "r 1" });
+    expect(read(graphHref("new"))).toMatchObject({ from: "new", theme: null });
+    expect(read(graphHref("extend", { theme: at }))).toMatchObject({ from: "extend", theme: at });
+    expect(read(graphHref("version", { theme: at }))).toMatchObject({ from: "version", theme: at });
+  });
+  it("opens Themes & Radar for an address from before the five steps", () => {
+    expect(parseAddress("/rdLab", "?theme=t1")).toEqual({ screen: "start" });
+    expect(parseAddress("/rdLab/thesis", "")).toEqual({ screen: "start" });
+  });
+});
+
+describe("the drawing of a graph", () => {
+  it("places the boxes in four columns, links a use to the activity, and leaves a rejected box out", () => {
+    const drawn = layout([...NODES, node("no", "InputMaterial", "Gold", { status: "rejected" })], [...EDGES, edge("no", "pem", { status: "rejected" })]);
+    expect(Object.fromEntries(drawn.boxes.map((b) => [b.node.node_id, b.column]))).toEqual({ ir: 0, pem: 1, act: 2, use: 3 });
+    expect(drawn.lines.map((l) => `${l.from.node.node_id} ${l.to.node.node_id}`).sort()).toEqual(["act use", "ir pem", "pem act"]);
+    expect(linkedTo(NODES[1], NODES, EDGES)).toBe("Iridium, Makes electrolysers, Green hydrogen");
+  });
+});
+
+describe("Themes & Radar", () => {
+  it("opens a theme at its next step and starts a new theme from a signal", async () => {
+    answers["GET /api/theme-builder/themes"] = [approved({ next_step: "companies", next_text: "Choose companies" }), theme({ version: 2, next_step: "activities", next_text: "Check 2 boxes" })];
+    answers["GET /api/emerging-themes/radar"] = { periods: [], companies: [], themes: [{ radar_id: "r1", label: "Steady one", flag: "steady", burst: 1 }, { radar_id: "r2", label: "Fast one", flag: "accelerating", burst: 9 }] };
+    open("#/rdLab");
+    expect((await screen.findByRole("link", { name: "Electrolyser makers, version 1" })).getAttribute("href")).toBe("#/rdLab/companies/t1/1");
+    expect(screen.getByRole("link", { name: "Electrolyser makers, version 2" }).getAttribute("href")).toBe("#/rdLab/activities/t1/2");
+    expect(screen.getByText("Check 2 boxes")).toBeTruthy();
+    const signals = await screen.findByRole("table", { name: "Emerging radar signals" });
+    expect(within(signals).getAllByRole("row").slice(1).map((r) => r.firstChild?.textContent)).toEqual(["Fast one", "Steady one"]);
+    expect(within(signals).getByRole("link", { name: "New theme from Fast one" }).getAttribute("href")).toBe("#/rdLab/graph?signal=r2");
+    expect(screen.getByRole("link", { name: "New theme" }).getAttribute("href")).toBe("#/rdLab/graph");
+  });
+  it("says what the server refused", async () => {
+    answers["GET /api/theme-builder/themes"] = new Refused(500, "The store is down.");
+    open("#/rdLab");
+    expect((await screen.findByRole("alert")).textContent).toContain("The store is down.");
+  });
+});
+
+describe("step 1, Theme Graph", () => {
+  it("lists only approved graphs, finds one by a box, and goes straight to its schema", async () => {
+    answers["GET /api/theme-builder/themes"] = [approved(), theme({ taxonomy_id: "t2", name: "Half done", boxes: 4 })];
+    open("#/rdLab/graph");
+    await screen.findByText("Electrolyser makers");
+    expect(screen.queryByText("Half done")).toBeNull();
+    type("Find a graph", "iridium");
+    expect(await screen.findByText("Electrolyser makers")).toBeTruthy();
+    type("Find a graph", "copper");
+    await screen.findByText(/No graph has/);
+    type("Find a graph", "");
+    await press("Use Electrolyser makers");
+    expect((await screen.findByRole("link", { name: "Use this graph" })).getAttribute("href")).toBe("#/rdLab/schema/t1/1");
+    expect(screen.getByRole("link", { name: "Extend Electrolyser makers" }).getAttribute("href")).toBe("#/rdLab/graph/extend/t1/1");
+  });
+  it("builds a graph from the form, with a found source and what does not belong", async () => {
+    answers["POST /api/rd-lab/authority-sources/discover"] = { candidates: [{ name: "Hydrogen Review", url: "https://www.iea.org/h.pdf" }] };
+    answers["POST /api/theme-builder/themes"] = theme({ build: { state: "running" } });
+    open("#/rdLab/graph/new");
+    expect(isOff(await button("Build the graph"))).toBe(true);
+    type("Name", "Electrolysers"); type("What is this theme about?", "Machines that split water.");
+    await press("Find sources"); await press("Add Hydrogen Review");
+    type("Activity", "Makes electrolysers"); await press("Add activity");
+    type("Activity", "Buys electrolysers"); fireEvent.change(screen.getByRole("combobox", { name: "Belongs to the theme" }), { target: { value: "no" } }); await press("Add activity");
+    await press("Build the graph");
+    expect(await sent("POST /api/theme-builder/themes")).toEqual({
+      name: "Electrolysers", description: "Machines that split water.", signal_id: null, sources: [{ title: "Hydrogen Review", publisher: "iea.org", url: "https://www.iea.org/h.pdf" }],
+      activities: [{ name: "Makes electrolysers", belongs: true }, { name: "Buys electrolysers", belongs: false }],
+    });
+    await waitFor(() => expect(window.location.hash).toBe("#/rdLab/graph/t1/1"));
+  });
+  it("keeps an uploaded PDF as a source", async () => {
+    let uploaded = () => undefined as void;
+    answers["POST /api/authority-taxonomy/uploads"] = () => new Promise((done) => { uploaded = () => done({ path: "sources/x.pdf" }); });
+    open("#/rdLab/graph/new");
+    await press("Upload PDF");
+    fireEvent.change(await screen.findByLabelText("Choose a PDF or drop it here"), { target: { files: [new File(["%PDF"], "Outlook.pdf", { type: "application/pdf" })] } });
+    type("Publisher", "IEA"); type("Name", "N"); type("What is this theme about?", "D"); type("Activity", "A"); await press("Add activity");
+    expect(isOff(await button("Build the graph"))).toBe(false);
+    await press("Add source");
+    await waitFor(async () => expect(isOff(await button("Build the graph"))).toBe(true)); // the graph would miss a source that is still being uploaded
+    uploaded();
+    expect(await button("Remove Outlook")).toBeTruthy();
+    await press("Remove Outlook");
+    expect(screen.getByText(/No sources yet/)).toBeTruthy();
+  });
+  it("shows the server's work, and why it failed", async () => {
+    answers[`GET ${T}`] = theme({ build: { state: "running" } });
+    open("#/rdLab/graph/t1/1");
+    expect(await screen.findByRole("progressbar", { name: "Building the graph" })).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}`] = theme({ build: { state: "failed", error: "The model gave no boxes." } });
+    open("#/rdLab/graph/t1/1");
+    expect(await screen.findByText(/The model gave no boxes\./)).toBeTruthy();
+  });
+  it("extends an approved graph into a new theme and starts a second version", async () => {
+    answers[`GET ${T}`] = approved();
+    answers["POST /api/theme-builder/themes/extend"] = theme({ taxonomy_id: "t9" });
+    answers[`POST ${T}/versions`] = theme({ version: 2 });
+    open("#/rdLab/graph/extend/t1/1");
+    await button("Propose new boxes");
+    type("Name of the new theme", "Catalysts"); type("What should be added?", "Catalyst materials"); await press("Propose new boxes");
+    expect(await sent("POST /api/theme-builder/themes/extend")).toEqual({ name: "Catalysts", instruction: "Catalyst materials", taxonomy_id: "t1", version: 1 });
+    cleanup();
+    open("#/rdLab/graph/version/t1/1");
+    await button("Propose new boxes");
+    type("What should be added or changed?", "Membranes"); await press("Propose new boxes");
+    expect(await sent(`POST ${T}/versions`)).toEqual({ instruction: "Membranes" });
+  });
+  it("fixes the graph of an approved theme", async () => {
+    answers[`GET ${T}`] = approved();
+    open("#/rdLab/graph/t1/1");
+    expect((await screen.findByRole("link", { name: "Start version 2" })).getAttribute("href")).toBe("#/rdLab/graph/version/t1/1");
+    expect(screen.queryByLabelText("Name")).toBeNull();
+  });
+});
+
+describe("step 2, Activities", () => {
+  const checking = (over: Overrides = {}) => theme({ boxes: 4, boxes_open: 3, ...over });
+  it("approves and rejects a box, with the source it comes from", async () => {
+    answers[`GET ${T}`] = checking();
+    for (const id of ["ir", "pem"]) answers[`POST ${T}/boxes/${id}`] = checking();
+    open("#/rdLab/activities/t1/1");
+    expect(isOff(await button("Submit theme"))).toBe(true);
+    await press(/^Iridium/);
+    const link = await screen.findByRole("link", { name: "Hydrogen Review" });
+    expect(link.parentElement?.textContent).toBe("Source: Hydrogen Review, page 12");
+    await press("Show all");
+    expect(screen.getByRole("button", { name: "Show less" })).toBeTruthy();
+    await press("Reject");
+    expect(isOff(await button("Reject box"))).toBe(true);
+    type("Why does it not fit?", "Too far away"); await press("Reject box");
+    expect(await sent(`POST ${T}/boxes/ir`)).toEqual({ decision: "reject", reason: "Too far away" });
+    await press(/^PEM electrolyser/); await press("Approve");
+    expect(await sent(`POST ${T}/boxes/pem`)).toEqual({ decision: "approve", reason: "" });
+  });
+  it("brings a rejected box back", async () => {
+    answers[`GET ${T}`] = checking();
+    answers["GET /api/theme-graph/t1/1"] = { nodes: [...NODES, node("au", "InputMaterial", "Gold", { status: "rejected" })], edges: EDGES, entries: [] };
+    answers[`POST ${T}/boxes/au`] = checking();
+    open("#/rdLab/activities/t1/1");
+    await press(/^Undo/);
+    expect(await sent(`POST ${T}/boxes/au`)).toMatchObject({ decision: "reopen" });
+  });
+  it("submits; the submitter can only take it back, another approver approves or sends back", async () => {
+    answers[`GET ${T}`] = checking({ boxes_open: 0 });
+    answers[`POST ${T}/submit`] = () => (answers[`GET ${T}`] = checking({ boxes_open: 0, status: "in_review", submitted_by: "ana" }));
+    open("#/rdLab/activities/t1/1");
+    await press("Submit theme");
+    expect(await button("Take back")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve theme" })).toBeNull();
+    cleanup(); asApprover();
+    answers[`POST ${T}/send-back`] = checking();
+    answers[`POST ${T}/approve`] = () => (answers[`GET ${T}`] = approved());
+    answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/activities/t1/1");
+    await press("Send back");
+    type("What has to change?", "Add nickel"); fireEvent.click(screen.getAllByRole("button", { name: "Send back" }).at(-1)!);
+    expect(await sent(`POST ${T}/send-back`)).toEqual({ reason: "Add nickel" });
+    await press("Approve theme");
+    await waitFor(() => expect(window.location.hash).toBe("#/rdLab/schema/t1/1"));
+  });
+  it("shows the reason of a theme that came back, and sends a theme without a graph to step 1", async () => {
+    answers[`GET ${T}`] = checking({ boxes_open: 0, status: "sent_back", reason: "Add nickel" });
+    open("#/rdLab/activities/t1/1");
+    expect(await screen.findByText(/Add nickel/)).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}`] = theme();
+    open("#/rdLab/activities/t1/1");
+    expect((await screen.findByRole("link", { name: "Go to Theme Graph" })).getAttribute("href")).toBe("#/rdLab/graph/t1/1");
+  });
+});
+
+describe("step 3, Schema", () => {
+  const field = (id: string, name: string, data_type: string) => ({ field_id: id, name, data_type, description: "D.", extraction_instructions: `Find ${name}.`, seed_keywords: ["electrolyser", id] });
+  it("reads the generated values and links to the Schema Workbench", async () => {
+    answers[`GET ${T}`] = approved();
+    answers[`GET ${T}/schema`] = { schema_id: "sch_t1_v1", version: 2, fields: [field("f1", "Makes electrolysers: revenue share", "percentage"), field("f2", "Makes electrolysers: orders", "currency_amount"), field("f3", "Own value", "string")] };
+    open("#/rdLab/schema/t1/1");
+    expect(await screen.findByText("Makes electrolysers, 2 values")).toBeTruthy();
+    expect(screen.getByText("Added in the Schema Workbench, 1 values")).toBeTruthy();
+    expect(screen.getByText(/schema version 2 is released/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/definitions/extraction/sch_t1_v1");
+    await press("Revenue share");
+    expect(await screen.findByText("Find Makes electrolysers: revenue share.")).toBeTruthy();
+  });
+  it("builds the schema of a theme that has none, and waits for the approval of a draft", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/schema`] = null; answers[`POST ${T}/schema`] = { schema_id: "s", version: 1, fields: [] };
+    open("#/rdLab/schema/t1/1");
+    await press("Build the schema"); await sent(`POST ${T}/schema`);
+    cleanup();
+    answers[`GET ${T}`] = theme();
+    open("#/rdLab/schema/t1/1");
+    expect(await screen.findByRole("link", { name: "Go to Activities" })).toBeTruthy();
+  });
+});
+
+describe("step 4, Companies", () => {
+  const row = (company_id: string, action: "read" | "has_result" | "missing", over = {}) => ({ company_id, name: `Company ${company_id}`, action, filing: action === "missing" ? null : `${company_id}.pdf`, new_filing: false, region: "Europe", sector: "Utilities", ...over });
+  const list = (over: Partial<ThemeCompanies> = {}) => ({ scope: { source_id: "p1", regions: [], sectors: [] }, regions: ["Europe"], sectors: ["Utilities"], total: 3, rows: [row("a", "read"), row("b", "has_result"), row("c", "missing")], ...over });
+  const run = (state: RunView["state"], rows: Partial<RunView["rows"][number]>[], over = {}) => ({ run_id: "r1", state, error: null, rows: rows.map((r, i) => ({ company_id: `c${i}`, name: `Company ${i}`, status: "done", rating: "High", confidence: 0.9, error: null, ...r })), ...over });
+
+  it("chooses a portfolio, says what a run will do, and starts it for the companies to read", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+    answers[`GET ${T}/companies`] = list({ scope: { source_id: null, regions: [], sectors: [] }, rows: [], total: 0 });
+    answers[`PUT ${T}/companies`] = () => (answers[`GET ${T}/companies`] = list());
+    answers[`POST ${T}/run`] = () => (answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }]));
+    open("#/rdLab/companies/t1/1");
+    await screen.findByRole("option", { name: "World (2 companies)" });
+    fireEvent.change(await screen.findByLabelText("Index or portfolio"), { target: { value: "p1" } });
+    expect(await sent(`PUT ${T}/companies`)).toEqual({ source_id: "p1", regions: [], sectors: [] });
+    expect(await screen.findByText("3 companies in the list: 1 will be read, 1 has a result, 1 has no filing and is left out.")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Utilities"));
+    await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/companies`).at(-1)?.body).toEqual({ source_id: "p1", regions: [], sectors: ["Utilities"] }));
+    await waitFor(async () => expect(isOff(await button("Start run"))).toBe(false));
+    await press("Start run");
+    expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["a"] });
+    expect(await button("Stop run")).toBeTruthy();
+  });
+  it("uploads the report of a company that has none", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = list();
+    open("#/rdLab/companies/t1/1");
+    await press("Upload report for Company c");
+    fireEvent.change(await screen.findByLabelText("Choose a PDF or drop it here"), { target: { files: [new File(["%PDF"], "r.pdf", { type: "application/pdf" })] } });
+    await waitFor(() => expect(calls.some((c) => c.what.startsWith("POST /api/") && c.what.includes("upload"))).toBe(true));
+  });
+  it("lets a person decide the unclear companies before the results", async () => {
+    answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });
+    answers[`GET ${T}/run`] = run("finished", [{}, { status: "unclear", rating: "Low", confidence: 0.5 }, { status: "no_report", rating: null }, { status: "left_out" }]);
+    answers[`GET ${T}/ratings`] = [{ ...RATING, company_id: "c1" }];
+    answers[`POST ${T}/companies/c1/assignment`] = finished(); answers[`POST ${T}/companies/c3/assignment`] = finished();
+    open("#/rdLab/companies/t1/1");
+    expect(isOff(await button("Next: Results"))).toBe(true);
+    expect(screen.getByText(/3 of 4 companies are done\..*1 company was not read because no report was found/)).toBeTruthy();
+    await press("Decide Company 1");
+    expect(await screen.findByText(/We make stacks/)).toBeTruthy();
+    await press("It belongs");
+    expect(await sent(`POST ${T}/companies/c1/assignment`)).toEqual({ decision: "belongs" });
+    await press("Undo the decision on Company 3");
+    expect(await sent(`POST ${T}/companies/c3/assignment`)).toEqual({ decision: "open" });
+  });
+  it("stops, continues and repeats a run", async () => {
+    answers[`GET ${T}`] = finished({ run_status: "running" });
+    answers[`GET ${T}/run`] = run("running", [{}, { status: "waiting" }]);
+    answers["POST /api/runs/r1/cancel"] = () => { answers[`GET ${T}/run`] = run("stopped", [{}, { status: "stopped" }]); return {}; };
+    answers["POST /api/runs/r1/resume"] = () => { answers[`GET ${T}/run`] = run("finished", [{}, { status: "failed", error: "The PDF is damaged" }]); return {}; };
+    answers[`POST ${T}/run`] = run("running", []);
+    open("#/rdLab/companies/t1/1");
+    await press("Stop run");
+    expect(await screen.findByRole("link", { name: "See results so far" })).toBeTruthy();
+    await press("Continue run");
+    expect(await screen.findByText("The PDF is damaged")).toBeTruthy();
+    await press("Try it again");
+    expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["c1"] });
+  });
+});
+
+const RATING: CompanyRating = {
+  company_id: "a", name: "Alpha", activity: "Makes electrolysers", activity_id: "x", rating: "High", confidence: 0.91, rationale: "Its main business.", rated_at: "2026-12-01T00:00:00Z", run_id: "r1", decision: null, correction: null,
+  source: { title: "Alpha report", page: 7, quote: "We make stacks", url: null },
+};
+
+describe("step 5, Results", () => {
+  const rows = [RATING, { ...RATING, company_id: "b", name: "Beta", rating: "Low" as const, source: null }, { ...RATING, company_id: "c", name: "Gamma", decision: "left_out" as const }];
+  beforeEach(() => { answers[`GET ${T}`] = finished({ ratings: { rated: 2 } }); answers[`GET ${T}/ratings`] = rows;
+    answers[`GET ${T}/run`] = { run_id: "r1", state: "finished", error: null, rows: [{ company_id: "d", name: "Delta", status: "no_report" }] };
+  });
+
+  it("shows the source, saves a correction with its reason, and undoes it", async () => {
+    answers[`POST ${T}/ratings/a/correction`] = ({ rating, reason }: components["schemas"]["CorrectionIn"]) => {
+      answers[`GET ${T}/ratings`] = [{ ...RATING, rating, correction: { before: "High", by: "ana", reason, non_public: true } }, ...rows.slice(1)];
+      return finished();
+    };
+    open("#/rdLab/results/t1/1");
+    expect(await screen.findByText("2 companies: 1 High, 1 Low. Left out: Gamma.")).toBeTruthy();
+    expect(await screen.findByText(/1 company is missing here because the last run found no report/)).toBeTruthy();
+    await press("Source for Alpha");
+    expect(await screen.findByText("Alpha report, page 7")).toBeTruthy();
+    await press("Correct rating");
+    fireEvent.change(await screen.findByLabelText("New rating"), { target: { value: "Medium" } });
+    expect(isOff(await button("Save correction"))).toBe(true);
+    type("Why?", "Only a pilot"); fireEvent.click(screen.getByRole("checkbox")); await press("Save correction");
+    expect(await sent(`POST ${T}/ratings/a/correction`)).toEqual({ rating: "Medium", reason: "Only a pilot", non_public: true });
+    await screen.findByText(/Alpha is now Medium, before it was High/);
+    await press("Undo");
+    await waitFor(() => expect(calls.at(-1)?.body).toMatchObject({ rating: "High" }));
+  });
+  it("needs a second person, then exports and sends to the project Themes", async () => {
+    answers[`POST ${T}/ratings-submit`] = () => (answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "in_review", submitted_by: "ana" } }));
+    answers[`POST ${T}/ratings-approve`] = () => (answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "approved" } }));
+    answers[`POST ${T}/export`] = { csv: "name\nBeta", rows: [{}, {}], redacted_count: 1 };
+    answers[`POST ${T}/send`] = () => (answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "approved", sent_at: "2026-12-02T00:00:00Z", sent_count: 2 } }));
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    open("#/rdLab/results/t1/1");
+    await press("Submit ratings");
+    expect(await button("Take back")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve ratings" })).toBeNull();
+    cleanup(); asApprover();
+    open("#/rdLab/results/t1/1");
+    await press("Approve ratings");
+    fireEvent.change(await screen.findByLabelText("Export for"), { target: { value: "internal" } });
+    await press("Export CSV");
+    expect(await screen.findByText(/Exported: 2 companies, 1 rating left out/)).toBeTruthy();
+    expect(await sent(`POST ${T}/export`)).toEqual({ audience: "internal" });
+    await press("Send to project Themes"); await press("Send");
+    expect(await screen.findByText("Sent: 2 companies are now in the project Themes in Argus.")).toBeTruthy();
+  });
+  it("cannot be submitted while an assignment is open, and says so without a run", async () => {
+    answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });
+    open("#/rdLab/results/t1/1");
+    expect(isOff(await button("Submit ratings"))).toBe(true);
+    expect(screen.getByText("1 assignment is still to decide.")).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}/ratings`] = [];
+    open("#/rdLab/results/t1/1");
+    expect(await screen.findByText("There is no finished run yet.")).toBeTruthy();
+  });
+  it("returns ratings with a reason", async () => {
+    answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "in_review", submitted_by: "ana" } });
+    answers[`POST ${T}/ratings-send-back`] = () => (answers[`GET ${T}`] = finished({ ratings: { state: "sent_back", reason: "Check Beta" } }));
+    asApprover();
+    open("#/rdLab/results/t1/1");
+    await press("Send back");
+    type("What has to change?", "Check Beta"); fireEvent.click(screen.getAllByRole("button", { name: "Send back" }).at(-1)!);
+    expect(await screen.findByText(/Reason: “Check Beta”/)).toBeTruthy();
+  });
+});
+
+it("gives a viewer nothing to change", async () => {
+  setMe({ user_id: "vi", display_name: "Vi", role: "viewer" } as never);
+  answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 3 });
+  open("#/rdLab/activities/t1/1");
+  await press(/^Iridium/);
+  await screen.findByText("Why ARP proposes it");
+  for (const name of ["Approve", "Reject", "Submit theme"]) expect(screen.queryByRole("button", { name })).toBeNull();
+});

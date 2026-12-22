@@ -160,6 +160,11 @@ def record_override(
     )
 
 
+def return_to_draft(store: ThemeWorkspaceStore, ws: ThemeWorkspace, *, actor: str) -> ThemeWorkspace:
+    """An in-review workspace goes back to draft: taken back by the submitter or sent back by the reviewer."""
+    return store.save(ws.taxonomy_id, _update_from(ws, ws.version, **back_to_draft(ws)), updated_by=actor)
+
+
 def submit_for_review(
     store: ThemeWorkspaceStore,
     taxonomy_id: str,

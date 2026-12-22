@@ -1,0 +1,111 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { stepHref } from "./address";
+import { Failure, Note, Pill, Progress, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { decideCompany, refOf, startRun, useRatings, useThemeAction, type RunView, type ThemeState } from "./themeApi";
+import { RatingEvidence } from "./RatingEvidence";
+
+type Row = RunView["rows"][number];
+
+const STATUS: Record<Row["status"], { tone?: "good" | "warn" | "bad"; text: string; now: (r: Row) => string }> = {
+  done: { tone: "good", text: "Done", now: () => "Rating found" },
+  unclear: { tone: "warn", text: "Unclear", now: (r) => `Rating found, confidence ${(r.confidence ?? 0).toFixed(2)}` },
+  belongs: { tone: "good", text: "Done", now: () => "Decided: it belongs to the theme" },
+  left_out: { text: "Left out", now: () => "Decided: left out" },
+  no_report: { tone: "warn", text: "Not read", now: () => "No report found" },
+  failed: { tone: "bad", text: "Failed", now: (r) => r.error ?? "The filing could not be read" },
+  waiting: { text: "Waiting", now: () => "Waiting" },
+  stopped: { tone: "warn", text: "Stopped", now: () => "Not read" },
+};
+const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out"]);
+
+function introOf(run: RunView, unclear: number) {
+  if (run.state === "running") return "ARP reads the filings now. You can leave this page, ARP goes on.";
+  if (run.state === "stopping") return "The run stops as soon as the filing it reads now is finished.";
+  if (run.state === "stopped") return "The run was stopped. What was finished is kept.";
+  if (run.state === "failed") return "The run ended before every filing was read. What was finished is kept.";
+  return unclear ? "The run is finished." : "The run is finished and every assignment is decided.";
+}
+
+/** The newest run, company by company, and the decision on companies it was not sure about. */
+export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeState; run: RunView; question: string; onChoose: () => void }) {
+  const ref = refOf(theme);
+  const qc = useQueryClient();
+  const { canEdit } = useRights();
+  const { picked, pick, close } = usePick<string>();
+  const control = useMutation({
+    mutationFn: async (what: "stop" | "continue") => { await (what === "stop" ? api.cancelRun(run.run_id) : api.resumeRun(run.run_id)); },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["theme-builder"] }),
+  });
+  const retry = useThemeAction((ids: string[]) => startRun(ref, ids));
+  const decide = useThemeAction((d: { id: string; decision: "belongs" | "left_out" | "open" }) => decideCompany(ref, d.id, d.decision), close);
+  const going = run.state === "running" || run.state === "stopping";
+  const finished = run.rows.filter((r) => FINISHED.has(r.status)).length;
+  const failed = run.state === "finished" ? run.rows.filter((r) => r.status === "failed") : [];
+  const missing = run.rows.filter((r) => r.status === "no_report").length;
+  const unclear = run.rows.filter((r) => r.status === "unclear");
+  const editable = canEdit && theme.ratings.state !== "in_review" && theme.ratings.state !== "approved";
+  const company = run.rows.find((r) => r.company_id === picked);
+  return (
+    <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, unclear.length)} actions={<>
+      {!going && canEdit && <button type="button" className="secondary" onClick={onChoose}>Choose companies</button>}
+      {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>{run.state === "stopping" ? "Stopping…" : "Stop run"}</button>}
+      {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
+      {run.state === "finished" && (unclear.length > 0
+        ? <button type="button" disabled>Next: Results</button>
+        : <a className="button-link" href={stepHref("results", ref)}>Next: Results</a>)}
+    </>}>
+      <Failure of={control.error ?? retry.error} />
+      {run.state === "failed" && run.error && <Note tone="bad">{run.error}</Note>}
+      {unclear.length > 0 && !going && (
+        <Note tone="warn" action={editable && <button type="button" onClick={() => pick(unclear[0].company_id)}>Decide</button>}>
+          {unclear.length === 1 ? "1 assignment is unclear. Decide it" : `${unclear.length} assignments are unclear. Decide them`} before you go on.
+        </Note>
+      )}
+      <Note action={failed.length > 0 && canEdit
+        ? <button type="button" className="secondary" disabled={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}>Try it again</button>
+        : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={stepHref("results", ref)}>See results so far</a>}
+      >
+        {finished} of {count(run.rows.length, "company is", "companies are")} done.{failed.length > 0 && ` ${count(failed.length, "filing", "filings")} could not be read.`}
+        {missing > 0 && ` ${count(missing, "company was", "companies were")} not read because no report was found. Upload reports under Choose companies.`}
+      </Note>
+      {going && <Progress done={finished + missing} of={run.rows.length} label="Companies done" />}
+      <div className="tb-table-wrap tb-long">
+        <table className="tb-table" aria-label="Run">
+          <thead><tr><th>Company</th><th>Now</th><th className="tb-w-status">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
+          <tbody>
+            {run.rows.map((r) => (
+              <tr key={r.company_id} aria-selected={picked === r.company_id}>
+                <td>{r.name}</td>
+                <td>{STATUS[r.status].now(r)}</td>
+                <td><Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill></td>
+                <td>
+                  {editable && r.status === "unclear" && !going && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => pick(r.company_id)}>Decide</button>}
+                  {editable && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={decide.isPending} aria-label={`Undo the decision on ${r.name}`} onClick={() => decide.mutate({ id: r.company_id, decision: "open" })}>Undo</button>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {company && <DecidePanel theme={theme} row={company} busy={decide.isPending} error={decide.error} onClose={close} onDecide={(decision) => decide.mutate({ id: company.company_id, decision })} />}
+    </StepPage>
+  );
+}
+
+function DecidePanel({ theme, row, busy, error, onDecide, onClose }: { theme: ThemeState; row: Row; busy: boolean; error: unknown; onDecide: (d: "belongs" | "left_out") => void; onClose: () => void }) {
+  const ratings = useRatings(refOf(theme));
+  const rating = ratings.data?.find((r) => r.company_id === row.company_id);
+  return (
+    <SidePanel title={row.name} onClose={onClose}>
+      <h3>Does it belong to the theme?</h3>
+      <p>Proposed rating: {row.rating}. Confidence {(row.confidence ?? 0).toFixed(2)}.</p>
+      {rating && <RatingEvidence rating={rating} reason="Why it is unclear" />}
+      <Failure of={error ?? ratings.error} />
+      <div className="tb-actions">
+        <button type="button" disabled={busy} onClick={() => onDecide("belongs")}>It belongs</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => onDecide("left_out")}>Leave out</button>
+      </div>
+    </SidePanel>
+  );
+}

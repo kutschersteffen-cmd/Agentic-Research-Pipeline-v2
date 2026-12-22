@@ -1,0 +1,67 @@
+{
+  "output": {
+    "boxes": [
+      {
+        "kind": "technology",
+        "name": "PEM water electrolyser",
+        "definition": "PEM water electrolyser as used in this theme.",
+        "why": "It is one of the machine types the companies make.",
+        "quote": "",
+        "source_title": "",
+        "links_to": [
+          "Makes electrolysers"
+        ],
+        "synonyms": []
+      },
+      {
+        "kind": "technology",
+        "name": "Alkaline water electrolyser",
+        "definition": "Alkaline water electrolyser as used in this theme.",
+        "why": "It is the most common machine type.",
+        "quote": "",
+        "source_title": "",
+        "links_to": [
+          "Makes electrolysers"
+        ],
+        "synonyms": []
+      },
+      {
+        "kind": "material",
+        "name": "Iridium",
+        "definition": "Iridium as used in this theme.",
+        "why": "The catalyst on the anode side.",
+        "quote": "",
+        "source_title": "",
+        "links_to": [
+          "PEM water electrolyser"
+        ],
+        "synonyms": []
+      },
+      {
+        "kind": "material",
+        "name": "Nickel",
+        "definition": "Nickel as used in this theme.",
+        "why": "The electrode material.",
+        "quote": "",
+        "source_title": "",
+        "links_to": [
+          "Alkaline water electrolyser"
+        ],
+        "synonyms": []
+      },
+      {
+        "kind": "application",
+        "name": "Green hydrogen production",
+        "definition": "Green hydrogen production as used in this theme.",
+        "why": "The machines are bought for this.",
+        "quote": "",
+        "source_title": "",
+        "links_to": [
+          "PEM water electrolyser",
+          "Alkaline water electrolyser"
+        ],
+        "synonyms": []
+      }
+    ]
+  }
+}
