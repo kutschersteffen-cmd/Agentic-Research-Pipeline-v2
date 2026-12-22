@@ -116,8 +116,8 @@ Taken by button in this spec session, 15 Nov 2026:
 - *Corrected by PR #866, 22 Dec 2026 (merged with the owner's approval):* Form N-PX files in
   `management_recommendation` whether the vote was cast **for or against management's recommendation**, not the
   recommendation itself. `npx_load.recommendation()` works out the recommendation from the vote and that column, and
-  the rule below applies to the result. So a vote filed `AGAINST` is against management whatever the vote was, and an
-  abstention stays null. On the committed CSVs that gives 2,011 votes against management; the 1,894, 73 and 1,941
+  the rule below applies to the result. So a `FOR`, `AGAINST` or `WITHHOLD` vote filed `AGAINST` is against
+  management; abstentions and frequency votes stay null. On the committed CSVs that gives 2,011 votes against management; the 1,894, 73 and 1,941
   above come from the old reading. AC-2, AC-3, AC-4 and AC-7 state the corrected values.
 - Resulting values: `abstain` → null always; `withhold` → true when management recommended `for`, false when it
   recommended `withhold`, otherwise null; `against` → true when `for`, false when `against`; `for` → true when
