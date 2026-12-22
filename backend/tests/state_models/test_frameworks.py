@@ -6,7 +6,9 @@ design-studio-one-engine rule that nothing the engine does not score is submitte
 from __future__ import annotations
 
 import itertools
+import tempfile
 from contextlib import suppress
+from pathlib import Path
 
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -16,6 +18,7 @@ from arp.core.auth import Principal
 from arp.domains.transition.framework_store import FrameworkStore
 from arp.domains.transition.frameworks import EDITABLE, default_scoring, unscored_settings
 from arp.domains.transition.store import WorkbenchError
+from arp.domains.transition.verdict_migrate import run
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
@@ -23,7 +26,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # The production files this model checks (from backend/) and the commit they were last read against.
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
-COVERS = ("arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py")
+COVERS = ("arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py", "arp/domains/transition/verdict_migrate.py")
 SYNC = "12e53e7"
 
 PEOPLE = {name: Principal(user_id=name, name=name, role=role) for name, role in
@@ -133,6 +136,15 @@ class FrameworkMachine(RuleBasedStateMachine):
         """The path FW6 guards, in one step (the edit rules above make a random walk reach it less often)."""
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))
         self.on_newest(None, lambda fid, version, who: self.store.submit(fid, version, who, SCHEMAS))
+
+    @rule(person=st.sampled_from(sorted(PEOPLE)))
+    def verdict_migrate_apply(self, person):
+        """FW9: `verdict-migrate --apply` may add a draft, but never changes, ratifies or deletes a version that exists."""
+        before = {v["version"]: v for v in self.store.versions(self.framework_id)}
+        with tempfile.TemporaryDirectory() as out:
+            run(Path(out), apply=True, author=person)
+        after = {v["version"]: v for v in self.store.versions(self.framework_id)}
+        assert all(after.get(number) == old for number, old in before.items()), "FW9: verdict-migrate changed a version"
 
     @rule()
     def author_submits_newest(self):
