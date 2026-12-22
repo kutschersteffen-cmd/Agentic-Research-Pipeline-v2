@@ -18,7 +18,8 @@
 .rv-table { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
 .rv-page { scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
 .rv-grid td { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
-.rv-grid td small { margin-left: 8px; color: var(--arp-ink3); font: 11px var(--font-mono); }
+@media (min-width: 701px) { .rv-grid td:first-child { min-width: 112px; } }
+.rv-grid td small { display: block; color: var(--arp-ink3); font: 400 13px/1.4 var(--font-sans); }
 .rv-dim { color: var(--arp-ink3); }
 .rv-num { font-family: var(--font-mono); text-align: right; }
 .rv-verifier { font-size: 13px; }

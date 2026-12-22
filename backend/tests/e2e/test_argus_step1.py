@@ -22,11 +22,6 @@ CSV = ("name,lei,isin,cik,sector,country\n"
        "Acme,,,,,\n")
 
 
-def _close_panel(page):
-    """Below 1600 px the context panel opens with the page and lies over the right of it: close it before acting on the page."""
-    page.get_by_role("button", name="Close panel").click()
-
-
 @pytest.fixture
 def page():
     from playwright.sync_api import sync_playwright
@@ -45,7 +40,6 @@ def page():
 def _new_flow(page):
     flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     page.goto(f"{URL}/#/argus/{flow_id}/1")
-    _close_panel(page)
     page.get_by_role("table", name="Companies").wait_for()
     return page.url.split("#/argus/")[1].split("/")[0]
 

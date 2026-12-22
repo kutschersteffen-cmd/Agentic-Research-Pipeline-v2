@@ -29,7 +29,7 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
   const own = (alerts.data ?? []).filter((a) => a.portfolio_id === portfolioId);
 
   return (
-    <div className="page wb-page">
+    <div className="page wb-page pf-page">
       <header className="wb-head">
         <h1>{name}</h1>
         {data?.as_of_date && <span className="muted">As of {data.as_of_date}</span>}

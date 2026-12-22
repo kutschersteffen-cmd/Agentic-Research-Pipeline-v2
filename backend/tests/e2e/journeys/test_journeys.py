@@ -97,7 +97,9 @@ def test_glasbox(walk):
         if w.phone:  # the Argus pane sits behind the bar's Workspace pane button on a phone
             page.get_by_role("button", name="Workspace pane").first.click()
         # since #748 the Glasbox link lives in the Argus pane; with this run active it opens the run's Glasbox
-        page.get_by_role("complementary", name="Argus View").locator(f'a[href="#/argus/glasbox/{RUN}"]').click()
+        row = page.get_by_role("complementary", name="Argus View").get_by_role("link", name="Glasbox", exact=True)
+        assert row.get_attribute("href") == f"#/argus/glasbox/{RUN}"
+        row.click()
         page.wait_for_timeout(3000)
         return page.url.split("#")[1]
 
@@ -466,20 +468,16 @@ def _prepare_extraction(w):
         page.wait_for_url(re.compile(r"/check$"))
         page.wait_for_timeout(2500)
         text = w.text()
-        return text[text.rfind("Check "):][:220]
+        return text[text.rfind("What will happen"):][:220]
 
 
 def _start_and_finish_run(w):
     page = w.page
     state = {"run": ""}
 
-    @w.step("start the run from the panel")
+    @w.step("start the run from the Check page")
     def _():
-        if not page.locator("aside.ctx-panel").count():
-            rail = page.get_by_role("button", name="Panel").first
-            # a phone's bar has no Panel button: the Check page's own button opens the settings panel
-            (rail if rail.is_visible() else page.get_by_role("button", name="Show the settings")).click()
-        start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)
+        start = page.get_by_role("button", name="Start", exact=True)
         start.wait_for()
         start.click()
         page.wait_for_url(re.compile(r"argus/run/"), timeout=30_000)
