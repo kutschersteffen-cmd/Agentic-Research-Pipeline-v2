@@ -73,6 +73,7 @@ from arp.api.routers import (
     schema_cases,
     schema_drafts,
     schema_trials,
+    schema_versions,
     search,
     security_master,
     semantic,
@@ -188,6 +189,7 @@ app.include_router(schema_drafts.router, dependencies=[Depends(authorize)])
 app.include_router(schema_trials.router, dependencies=[Depends(authorize)])
 app.include_router(preview_hits.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
+app.include_router(schema_versions.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])

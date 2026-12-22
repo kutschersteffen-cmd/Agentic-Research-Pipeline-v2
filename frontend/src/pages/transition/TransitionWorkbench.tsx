@@ -1,5 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { ScreenHead } from "../../components/ScreenHead";
+import { WorkbenchScreen } from "../../features/transition/workbench/WorkbenchScreen";
 import { CompanyTransition } from "./CompanyTransition";
 import { EvidenceAudit } from "./EvidenceAudit";
 import { Frameworks } from "./frameworks/Frameworks";
@@ -22,6 +23,7 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "scorecard") return <ScoringScreen />;
   if (screen === "assessments") return <Navigate to="/transition/plans" replace />;
   if (screen === "schemas") return <SchemaStudio />;
+  if (screen === "workbench") return <WorkbenchScreen params={rest} />;
   if (screen === "frameworks") return <Frameworks params={rest} />;
   if (screen === "rules") return <Rules />;
   if (screen === "reference") return <ReferenceLibrary />;

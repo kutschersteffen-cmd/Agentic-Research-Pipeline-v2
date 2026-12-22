@@ -4360,7 +4360,7 @@ export interface paths {
         };
         /**
          * Schemas Overview
-         * @description One row per schema id for the Definitions page: workspace, latest and latest released version, state.
+         * @description One row per schema id for the lists of schemas: workspace, latest and latest released version, state, field names.
          */
         get: operations["schemas_overview_api_extraction_schemas_overview_get"];
         put?: never;
@@ -4409,6 +4409,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Draft
+         * @description Replaces a draft no run has used, else makes the next version. 409 when the stored content is not `base` any more.
+         */
+        put: operations["save_draft_api_extraction_schemas__schema_id__draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/reference-cases": {
         parameters: {
             query?: never;
@@ -4442,6 +4462,26 @@ export interface paths {
          * @description The extraction runs of any version of the schema, newest first, at most 50.
          */
         get: operations["get_runs_api_extraction_schemas__schema_id__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/{schema_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description Every version, newest first, with how many fields it added, removed and changed.
+         */
+        get: operations["list_versions_api_extraction_schemas__schema_id__versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -26231,6 +26271,38 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** SchemaDraftSave */
+        SchemaDraftSave: {
+            base: components["schemas"]["DataPointSchema"];
+            schema: components["schemas"]["DataPointSchema"];
+        };
+        /** SchemaOverviewRow */
+        SchemaOverviewRow: {
+            /** Field Count */
+            field_count: number;
+            /** Field Names */
+            field_names: string[];
+            /** Latest Released Version */
+            latest_released_version: number | null;
+            /** Latest Version */
+            latest_version: number;
+            /** Name */
+            name: string;
+            /** Read Only */
+            read_only: boolean;
+            /** Schema Id */
+            schema_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "released" | "read-only";
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "Argus" | "R&D Lab" | "Transition";
+        };
         /**
          * SchemaPreview
          * @description What the approved graph would give an extraction schema. Nothing is saved.
@@ -26251,6 +26323,35 @@ export interface components {
             schema_id: string;
             /** Version */
             version: number;
+        };
+        /** SchemaVersion */
+        SchemaVersion: {
+            /** Added */
+            added: number;
+            /** Changed */
+            changed: number;
+            /** Current */
+            current: boolean;
+            /** Field Count */
+            field_count: number;
+            /** Released At */
+            released_at: string | null;
+            /** Released By */
+            released_by: string | null;
+            /** Removed */
+            removed: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "released";
+            /** Version */
+            version: number;
+        };
+        /** SchemaVersions */
+        SchemaVersions: {
+            /** Versions */
+            versions: components["schemas"]["SchemaVersion"][];
         };
         /** Scope */
         Scope: {
@@ -39003,9 +39104,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["SchemaOverviewRow"][];
                 };
             };
         };
@@ -39055,6 +39154,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_draft_api_extraction_schemas__schema_id__draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaDraftSave"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -39166,6 +39300,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_extraction_schemas__schema_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVersions"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,103 @@
+/* Schema Workbench (spec schema-workbench-a, variant A): no boxes around content, only hairlines, spacing and the chosen row.
+   Inputs, buttons and keyword tags keep their frames. The page bar and the scrollbars are the app's own. */
+.swb { display: flex; flex-direction: column; min-width: 0; }
+.swb h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 26px; overflow-wrap: anywhere; }
+.swb .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.swb .toolbar > button { margin: 0; }
+.swb-top { display: flex; gap: 10px; margin-bottom: 8px; }
+.swb-top input { flex: 1 1 auto; min-width: 0; }
+.swb-top button { flex: none; margin: 0; }
+
+/* Tables: the app's plain table with a chosen row over its full width. */
+.swb .plain-table { table-layout: fixed; border-collapse: separate; }
+.swb .plain-table :is(th, td) { box-sizing: border-box; padding: 0 10px; vertical-align: middle; }
+.swb .plain-table thead th { height: 32px; font: 400 13px var(--font-sans); letter-spacing: 0; }
+.swb .plain-table tbody tr[tabindex]:hover > td { background: var(--arp-hover); }
+.swb .plain-table tbody tr[aria-selected="true"] { font-weight: 400; }
+.swb .plain-table tbody tr[aria-selected="true"] > td { background: var(--arp-sel); font-weight: 400; }
+.swb-window td { overflow: hidden; text-overflow: ellipsis; }
+.swb .swb-window tbody tr > td:first-child:not([colspan]) { font-weight: 500; }
+.swb-window :is(th, td):nth-child(2) { width: 160px; }
+.swb-window :is(th, td):nth-child(3) { width: 90px; }
+.swb-window :is(th, td):nth-child(4) { width: 120px; }
+.swb :is(.swb-fields, .swb-versions, .swb-runs) .plain-table tbody td { height: 39px; padding-block: 8px; overflow-wrap: anywhere; }
+.swb-fields :is(th, td):nth-child(2) { width: 100px; }
+.swb-fields :is(th, td):nth-child(3) { width: 100px; }
+.swb-versions :is(th, td):is(:nth-child(1), :nth-child(4)) { width: 80px; }
+.swb-versions :is(th, td):nth-child(2) { width: 110px; }
+.swb-runs :is(th, td):is(:nth-child(1), :nth-child(3)) { width: 130px; }
+#main :is(.swb-versions, .swb-runs) { --scroll-h: 240px; }
+.swb-versions { margin: 12px 0; }
+.swb-tag { display: inline-block; padding: 0 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; color: var(--arp-ink2); font-size: 12px; line-height: 18px; }
+
+/* The chosen schema: fields left, the chosen field right, each scrolling in its place. */
+.swb-below { margin: 12px calc(-1 * var(--pad-x)) 0; padding: 0 var(--pad-x); border-top: 1px solid var(--arp-line); }
+.swb-below > :is(p, .error-text) { margin: 14px 0; }
+.swb-split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.swb-split-wide { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+.swb-left { min-width: 0; padding: 14px 22px 14px 0; }
+.swb-right { min-width: 0; padding: 14px 0 14px 22px; }
+.swb-line { margin: 0; color: var(--arp-ink2); font-size: 13px; line-height: 20px; }
+/* The description and the message about it share one place, so the list below stays where it is. */
+.swb-note { display: grid; margin-bottom: 8px; font-size: 14px; line-height: 20px; }
+.swb-note > p { grid-area: 1 / 1; margin: 0; min-height: 20px; }
+.swb-note > [data-covered] { visibility: hidden; }
+.swb-note > [role="status"] { color: var(--arp-teal); }
+
+.swb-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 14px 0 0; font-size: 14px; line-height: 21px; }
+.swb-details dt, .swb-label { display: block; margin: 0 0 4px; color: var(--arp-ink2); font-size: 13px; font-weight: 400; line-height: 18px; }
+.swb-details dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.swb-details dd p { margin: 0 0 4px; }
+.swb-details code { color: var(--arp-ink2); font-size: 13px; }
+.swb-wide { grid-column: 1 / -1; }
+.swb-words { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.swb-word { max-width: 100%; padding: 1px 8px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; font-size: 13px; line-height: 21px; overflow-wrap: anywhere; }
+.swb-words button.link-button { height: auto; min-height: 0; margin: 0; padding: 0 4px; font-size: 13px; font-weight: 400; line-height: 21px; }
+.swb-word button.link-button { padding: 0 0 0 6px; color: var(--arp-ink2); }
+.swb-words input { width: 150px; }
+
+.swb-form { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.swb-form label { display: block; margin: 0; }
+.swb-form :is(input:not([type="checkbox"]), select, textarea) { box-sizing: border-box; width: 100%; margin: 0; }
+.swb-form .swb-words input { width: 150px; }
+.swb-form textarea { display: block; padding: 6px 10px; line-height: 21px; resize: vertical; }
+.swb-form-row { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 10px; }
+.swb-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.swb-form [aria-invalid="true"] { border-color: var(--arp-red); }
+.swb-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin: 0; padding: 0; border: 0; }
+.swb-types legend { padding: 0; }
+.swb-types p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 20px; }
+.swb-types label { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 22px; }
+.swb-types input[type="checkbox"] { width: 14px; height: 14px; margin: 0; }
+.swb-form > .toolbar { position: sticky; bottom: -14px; margin: 0; padding: 10px 0 14px; background: var(--arp-ground); }
+/* `Preview hits` is a link under the keywords; its heading says nothing the label above does not. */
+.swb-form .defs-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 6px; padding-top: 0; border-top: 0; font-size: 13px; }
+.swb-form .defs-preview h4 { display: none; }
+.swb-form .defs-preview :is(p, ul) { margin: 4px 0; padding: 0; overflow-wrap: anywhere; list-style: none; }
+.swb .swb-form .defs-preview button { height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--arp-teal); font-size: 13px; font-weight: 400; }
+.swb .swb-form .defs-preview button:disabled { color: var(--arp-ink3); }
+.swb .swb-form button.swb-delete { color: var(--arp-red); font-size: 13px; font-weight: 400; }
+.swb .error-text { font-size: 13px; line-height: 20px; }
+
+@media (min-width: 1000px) {
+  #main .swb { margin-bottom: calc(-1 * var(--pad-b)); padding-bottom: 0; } /* the panes end with the window */
+  .swb-split { grid-template-rows: minmax(0, 1fr); height: max(420px, calc(100dvh - 330px)); }
+  .swb-split:not(.swb-split-wide) { grid-template-columns: minmax(0, 1.2fr) 1px minmax(0, 1fr); }
+  .swb-split:not(.swb-split-wide)::before { content: ""; grid-area: 1 / 2; background: var(--arp-line); }
+  .swb-left { display: flex; flex-direction: column; grid-row: 1; }
+  .swb-right { overflow-y: auto; grid-row: 1; }
+  #main .swb-fields { flex: 0 1 auto; min-height: 120px; max-height: none; }
+}
+@media (max-width: 999px) {
+  .swb-split, .swb-split-wide { grid-template-columns: minmax(0, 1fr); }
+  .swb-left { padding-right: 0; }
+  .swb-right { padding-left: 0; border-top: 1px solid var(--arp-line); }
+}
+@media (max-width: 759px) {
+  .swb-window :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
+  .swb-window :is(th, td):nth-child(4) { width: 96px; }
+  .swb-window table > thead > tr > th { position: sticky; top: 0; background: var(--arp-ground); }
+  .swb-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .swb-form-row > :first-child { grid-column: 1 / -1; }
+  .swb-form-pair, .swb-types { grid-template-columns: minmax(0, 1fr); }
+}
