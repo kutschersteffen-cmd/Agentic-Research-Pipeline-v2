@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import arp.domains.stewardiq.overlay as overlay
+from arp.domains.stewardiq.case_studies import document as case_study_document
+from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
 from arp.domains.stewardiq.reporting import layer_a, layer_b, runs
 from arp.domains.stewardiq.reporting.voice_demo import voice_demo_seed
@@ -22,6 +24,7 @@ DOMAIN_NAME = "stewardiq"
 
 __all__ = [
     "AlreadyRatified",
+    "CaseStudies",
     "ApprovalRefused",
     "DOMAIN_NAME",
     "HouseBuild",
@@ -31,6 +34,7 @@ __all__ = [
     "ProgrammeLog",
     "TriggerStore",
     "UnknownTriageItem",
+    "case_study_document",
     "check_approval",
     "from_portfolio",
     "load_sample",

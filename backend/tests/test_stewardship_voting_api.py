@@ -257,13 +257,11 @@ def test_evaluating_again_changes_nothing(db, evaluated):  # AC-15
     assert one(db, "SELECT count(*) FROM vote_recommendation_events") == events == 7
 
 
-def test_fact_validation_and_documents(db):  # AC-142, AC-23a, AC-23c
-    r = post_fact("ceo_tweets", None, 1)
-    assert r.status_code == 422 and r.json()["detail"] == (
-        "Unknown fact key 'ceo_tweets'; allowed: board_independence_pct, controlled_company, audit_committee_independence_pct, "
-        "women_on_board_pct, ceo_pay_peer_percentile, prior_say_on_pay_support_pct, auditor_tenure_years, non_audit_to_audit_fee_ratio, "
-        "issuance_without_preemption_pct, independent, is_executive, mandates, attendance_pct, roles, audit_fees, non_audit_fees"
-    )
+def test_fact_validation_and_documents(db):  # AC-20 (was AC-142), AC-23a, AC-23c
+    r = post_fact("ceo_tweets", None, 1)  # AC-20 replaces the exact list of AC-142
+    detail = r.json()["detail"]
+    assert r.status_code == 422 and detail.startswith("Unknown fact key 'ceo_tweets'; allowed: ")
+    assert "plan_new_shares" in detail and "plan_dilution_pct" not in detail
     r = post_fact("attendance_pct", "Anna Berg", 96)
     assert r.status_code == 201 and r.json()["grounded"] is True and r.json()["source"] == "manual" and r.json()["created_by"] == "analyst1"
     assert post_fact("attendance_pct", None, 96).status_code == 422  # a director fact names its director
@@ -501,3 +499,51 @@ def test_load_demo_reports_a_bad_fact_and_a_missing_field(db, tmp_path):
     (folder / "facts.json").write_text(json.dumps([{k: v for k, v in facts[0].items() if k != "isin"}]))
     r = CliRunner().invoke(cli.app, ["voting", "load-demo", str(folder)])
     assert r.exit_code == 1 and "no 'isin'" in r.output
+
+
+# --- Guidelines with rules (voting-rules-engine slice 1) -----------------------------------------------------------
+
+
+def activate_starter(db):
+    from arp.stewardship import voting_rules
+
+    versions, activate_url = "/api/stewardship/policies/voting_guidelines/versions", "/api/stewardship/policies/voting_guidelines/activate"
+    assert _as("approver1").post(versions, json={"content": voting_rules.starter()}).json() == {"version": 1}
+    assert _as("approver2").post(activate_url, json={"version": 1}).status_code == 200
+
+
+def test_saving_rules_refuses_an_unknown_fact(db):  # AC-21
+    from arp.stewardship import voting_rules
+
+    bad = voting_rules.starter()
+    bad["rules"][0]["fires_if"] = {"fact": "ceo_tweets", "op": ">", "value": 1}
+    r = _as("analyst1").post("/api/stewardship/policies/voting_guidelines/versions", json={"content": bad})
+    assert r.status_code == 422 and "ceo_tweets" in r.json()["detail"]
+    assert [v["version"] for v in _as("analyst1").get("/api/stewardship/policies/voting_guidelines").json()["versions"]] == [0]
+
+
+def test_a_shareholder_proponent_makes_the_election_contested(db):  # AC-22, meeting_context
+    seed_facts()
+    activate_starter(db)
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_items SET proponent = 'shareholder' WHERE meeting_id = 'M1' AND item_id = 'M1-2'"))
+    evaluate()
+    directors = [v for v in items().values() if v["kind"] == "director_election"]
+    assert directors and all(d["recommendation"]["policy_direction"] == "refer" for d in directors)
+    assert all(d["recommendation"]["trace"][-1]["reason"] == "constraint: board.contested" for d in directors)
+
+
+def test_rules_decide_the_meeting_and_the_csv_names_the_deciding_positions(db):  # AC-24, AC-24a
+    seed_facts()
+    activate_starter(db)
+    assert evaluate()["policy_version"] == 1
+    got = items()
+    assert {k: v["recommendation"]["policy_direction"] for k, v in got.items() if k in ("M1-3", "M1-4", "M1-5", "M1-6")} == {
+        "M1-3": "against", "M1-4": "for", "M1-5": "for", "M1-6": "refer",
+    }  # fmt: skip
+    last = got["M1-3"]["recommendation"]["trace"][-1]
+    assert last["issue_id"] == "engine.decision" and last["reason"] == "house rule: pay.quantum" and last["rule_id"] is None
+    assert got["M1-3"]["recommendation"]["trace"][0].get("rule_id") and got["M1-3"]["kind"] == "say_on_pay"
+    rows = _as("analyst1").get(f"{BASE}/export.csv?meeting_id=M1").text.splitlines()
+    by_item = {line.split(",")[2]: line.split(",") for line in rows[1:]}
+    assert by_item["3"][8] == "pay.quantum" and by_item["4"][8] == ""
