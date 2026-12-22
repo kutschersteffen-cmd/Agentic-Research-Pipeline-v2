@@ -137,7 +137,7 @@
 @container stp (min-width: 861px) {
   .stp-rail:has(.argus-study-loader) .argus-add .help-text { grid-column: 2 / -1; } /* under the upload it describes */
   .stp-rail .argus-study-loader { position: relative; }
-  .stp-rail .argus-study-loader .row-actions > :not(button) { position: absolute; top: calc(100% + 8px); left: 0; } /* in the free cell below: loading a study moves nothing */
+  .stp-rail .argus-study-loader .row-actions > :not(button) { position: absolute; top: calc(100% + 8px); left: 0; font-size: 12px; } /* in the free cell below: loading a study moves nothing */
 }
 @container stp (max-width: 600px) {
   .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { overflow-wrap: anywhere; }
