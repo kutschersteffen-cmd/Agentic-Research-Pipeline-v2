@@ -24,9 +24,10 @@ router = APIRouter(prefix="/api/review", tags=["review"])
 
 @router.get("/items")
 def list_review_items(
-    run_id: str | None = None, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+    run_id: str | None = None, project: str | None = None, run_store: RunStore = Depends(get_run_store),
+    principal: Principal = Depends(current_user),
 ) -> dict:
-    return {"items": list_open_items(run_store, principal, run_id=run_id)}
+    return {"items": list_open_items(run_store, principal, run_id=run_id, project=project)}
 
 
 @router.get("/items/summary")
