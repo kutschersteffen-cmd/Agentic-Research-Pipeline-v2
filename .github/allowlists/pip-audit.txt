@@ -49,3 +49,5 @@ PYSEC-2026-4406
 # transformers 5.24.1, fixed in 5.25.0, which needs huggingface-hub 2 and so docling 2.144+ (docling 2.140.0 allows hub below 2).
 # Affects only the `transformers serve` command (/load_model); ARP never runs it, it loads models with from_pretrained. review by 2026-12-29
 CVE-2026-145808
+# Pillow 12.3.0, ImageMath integer division/modulo can raise a hardware exception; fixed only in Pillow 13, which docling 2.140.0 does not allow (docling 2.144+ does, same upgrade as transformers above). ARP does not use ImageMath. review by 2026-12-29
+CVE-2026-137940
