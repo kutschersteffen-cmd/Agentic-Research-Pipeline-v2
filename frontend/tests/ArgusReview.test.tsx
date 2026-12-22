@@ -64,6 +64,15 @@ describe("Review pills and rows", () => {
     expect(screen.getByText("4 need you")).toBeTruthy();
   });
 
+  it("a run's review leads on to its results; the list of all open reviews has no such button", async () => {
+    mount();
+    expect((await screen.findByRole("link", { name: "Continue to results" })).getAttribute("href")).toBe("#/argus/run/R");
+    cleanup();
+    mount(null);
+    await screen.findByRole("heading", { name: "Open reviews" });
+    expect(screen.queryByRole("link", { name: "Continue to results" })).toBeNull();
+  });
+
   it("an item I decided first waits for someone else: its row stays, the Needs you pill does not count it (F4-14)", async () => {
     const waiting = { ...value("w", ["low_confidence"]), state: "first_done" as const, decision: { mine: true } as ReviewItem["decision"] };
     stub([...ITEMS, waiting]);

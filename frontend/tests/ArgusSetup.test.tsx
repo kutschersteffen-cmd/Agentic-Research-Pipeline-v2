@@ -26,7 +26,7 @@ const heldCompanies = (data: { id: string; name: string; sector: string | null; 
   vi.spyOn(typedApi, "GET").mockResolvedValue({ data, response: new Response() } as never);
 
 /** Everything Start needs: a schema and a kept document. */
-const READY = { schema_choice: { kind: "schema", schema_id: "s1", version: 1 }, files: [{ company_id: "c1", state: "kept", content_key: "k" }] };
+const READY = { step: 3, schema_choice: { kind: "schema", schema_id: "s1", version: 1 }, files: [{ company_id: "c1", state: "kept", content_key: "k" }] };
 
 function stubSettings() {
   vi.spyOn(api, "listArgusProfiles").mockResolvedValue(PROFILES as never);
@@ -136,7 +136,7 @@ describe("New extraction setup", () => {
     mount("check");
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(window.location.hash).toBe("#/argus/run/R9"));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/glasbox/R9"));
   });
 
   it("Start still works when the run list holds records with the fewest fields", async () => {
@@ -147,7 +147,7 @@ describe("New extraction setup", () => {
     mount("check");
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(window.location.hash).toBe("#/argus/run/rN"));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/glasbox/rN"));
   });
 
   it("Start waits until the flow has a chosen profile, and says what is missing", async () => {
@@ -170,6 +170,14 @@ describe("New extraction setup", () => {
     expect(screen.getByText(/Something is still missing/)).toBeTruthy();
   });
 
+  it("Check does not start while the companies were opened again and not confirmed", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, step: 3, companies_confirmed: false }) as never);
+    mount("check");
+    expect(((await screen.findByRole("button", { name: "Start" })) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("confirm the companies");
+  });
+
   it("Check shows every company with its documents, the schema and the settings, and says who is left out", async () => {
     stubSettings();
     vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", version: 1, name: "Capex", release_flag: true, fields: [{}, {}] } as never);
@@ -179,7 +187,7 @@ describe("New extraction setup", () => {
     expect(table.getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent))).toEqual([["Acme", "1", "Yes"], ["Beta", "None", "No"]]);
     await screen.findByText("Capex v1");
     expect((await screen.findByText("Quality")).nextElementSibling?.textContent).toBeTruthy(); // the settings of the profile, one per line
-    expect(screen.getByText("Settings profile").nextElementSibling?.textContent).toBe("Standard");
+    expect(screen.getByText("Settings template").nextElementSibling?.textContent).toBe("Standard");
     expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
   });
 
@@ -362,7 +370,7 @@ describe("New extraction setup", () => {
     mount("1");
     const bar = within(await screen.findByRole("group", { name: "Confirm the companies" }));
     expect(screen.queryByRole("table", { name: "Files" })).toBeNull();
-    expect(screen.getByText(/Confirm the companies first/)).toBeTruthy();
+    expect(screen.getByText("Confirm the companies first")).toBeTruthy(); // why Continue is closed
     expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(bar.getByRole("button", { name: "Confirm 2 companies" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { companies_confirmed: true }));

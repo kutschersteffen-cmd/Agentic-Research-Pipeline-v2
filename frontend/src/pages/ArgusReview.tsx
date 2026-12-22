@@ -232,10 +232,13 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
       <div className="rv-body">
         <div className="rv-main">
-          <p className="page-what rv-what">
-            <span className={shown.length > 0 ? "rv-need" : undefined}>{shown.length} need you</span>
-            {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
-          </p>
+          <div className="page-sub">
+            <p className="page-what rv-what">
+              <span className={shown.length > 0 ? "rv-need" : undefined}>{shown.length} need you</span>
+              {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
+            </p>
+            {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
+          </div>
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>

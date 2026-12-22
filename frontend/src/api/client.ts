@@ -18,8 +18,6 @@ import type {
   ArgusProfile,
   ArgusProfileSettings,
   ArgusProfileTemplate,
-  ArgusProfileTest,
-  ArgusProfileTestView,
   FlowAssist,
   ItemAssist,
   ItemPassages,
@@ -780,7 +778,7 @@ export const api = {
     request<ArgusFlow>("/api/argus/flows/from-desk", { method: "POST", body: JSON.stringify({ chat_id: chatId, fields }) }),
   patchArgusFlow: (flowId: string, body: FlowPatch) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "PATCH", body: JSON.stringify(body) }),
-  // Argus settings profiles (#/argus/settings)
+  // Argus settings profiles (the Settings templates of the Extraction Profile step)
   listArgusProfiles: () => request<{ profiles: ArgusProfile[] }>("/api/argus/profiles").then((r) => r.profiles),
   createArgusProfile: (name: string, settings: ArgusProfileSettings) =>
     request<ArgusProfile>("/api/argus/profiles", { method: "POST", body: JSON.stringify({ name, settings }) }),
@@ -793,8 +791,6 @@ export const api = {
     await authFetch(`${API_BASE}/api/argus/profiles/${encodeURIComponent(name)}`, { method: "DELETE" }); // 204: no body to parse
   },
   listArgusProfileTemplates: () => request<{ templates: ArgusProfileTemplate[] }>("/api/argus/profiles/templates").then((r) => r.templates),
-  startArgusProfileTest: (name: string) => request<ArgusProfileTest>(`/api/argus/profiles/${encodeURIComponent(name)}/test`, { method: "POST" }),
-  getArgusProfileTest: (name: string) => request<ArgusProfileTestView>(`/api/argus/profiles/${encodeURIComponent(name)}/test`),
   updateFlowCompany: (flowId: string, companyId: string, company: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}`, { method: "PUT", body: JSON.stringify(company) }),
   removeFlowCompany: (flowId: string, companyId: string) =>

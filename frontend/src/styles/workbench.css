@@ -206,8 +206,8 @@
   .app-shell-linear { align-content: start; } /* the empty rail row takes no share of the free height */
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list-wrap { display: none; }
-  .app-shell-list .app-main > .wb-back { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0 calc(-1 * var(--pad-x)); padding: 0 var(--pad-x); background: var(--arp-ground); font-size: 13px; color: var(--arp-ink2); } /* the page bar sticks right below it (pageBar.css) */
-  .app-shell-list .app-main:has(> .ag-pd, > .tl-pd) > .wb-back { margin-inline: 0; } /* these pages have no padding of their own */
+  .app-shell-list .app-main > .wb-back { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; box-sizing: border-box; height: 36px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) var(--pad-y); padding: 0 var(--pad-x); background: var(--arp-ground); font-size: 13px; color: var(--arp-ink2); } /* the page bar sticks right below it (pageBar.css) */
+  .app-shell-list .app-main:has(> .ag-pd, > .tl-pd) > .wb-back { margin: 0; } /* these pages have no padding of their own */
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
 .wb-list h2 a { color: inherit; text-decoration: none; }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
-import { companiesLocked, draftHint, flowHref } from "../../lib/argusFlow";
+import { companiesConfirmed, companiesLocked, draftHint, flowHref } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusProfiles";
 import { StartBar } from "./SaveAs";
 import { useAppSettings } from "../../lib/appSettings";
@@ -45,6 +45,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   const without = rows.filter((r) => r.documents === 0);
   const started = companiesLocked(flow); // a second start would replace the run this study points to
   const missing = [
+    !started && !companiesConfirmed(flow) && "confirm the companies",
     !flow.schema_choice && "choose what to extract",
     read.length === 0 && (rows.some((r) => r.skipped) ? "run at least one company again" : "keep a document for at least one company"),
   ].filter(Boolean);
@@ -99,7 +100,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
             <div><dt>Schema</dt><dd>{schema ? `${schema.name}${version ? ` v${version}` : ""}` : "Not chosen yet"}</dd></div>
             {schema && <div><dt>Fields</dt><dd>{schema.fields?.length ?? 0}</dd></div>}
             {schema && <div><dt>Rules</dt><dd>{rulesLine(flow)}</dd></div>}
-            <div><dt>Settings profile</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
+            <div><dt>Settings template</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
             <div><dt>Speed</dt><dd>{flow.settings.batch ? "Batch" : "Live"}</dd></div>
             {settings && SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settingText(row, settings[row.key], appSettings)}</dd></div>)}
           </dl>

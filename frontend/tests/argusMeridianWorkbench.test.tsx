@@ -107,7 +107,7 @@ describe("ArgusMeridianLeftPane", () => {
   it.each([
     ["#/argus/run/ext-run-1", "Results"], ["#/argus/run-review/ext-run-1", "Results"], ["#/argus/glasbox/ext-run-1", "Progress"], ["#/argus/glasbox", "Progress"],
     ["#/argus/review/ext-run-1", "Review"], ["#/argus/inspector/ext-run-1", "Inspector"], ["#/argus/F1/3", "Extraction Profile"], ["#/argus/F1/check", "Check"],
-    ["#/argus/settings", "Extraction Profile"], ["#/argus/review", "Open reviews"], ["#/argus/inspector", "Run history"], ["#/argus", "Overview"], ["#/argus/projects/esg/results", "ESG"],
+    ["#/argus/review", "Open reviews"], ["#/argus/inspector", "Run history"], ["#/argus", "Overview"], ["#/argus/projects/esg/results", "ESG"],
   ])("marks one entry: %s is %s", (hash, name) => {
     pane({ hash, flowId: "F1" });
     expect(screen.getByRole("complementary", { name: "Argus View" }).querySelectorAll('[aria-current="page"]')).toHaveLength(1);

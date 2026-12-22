@@ -56,6 +56,9 @@ test("redirectHash leaves every other hash alone", () => {
 test("redirectHash moves the old Argus run screens to their new pages (research-workbench AC-43)", () => {
   assert.equal(redirectHash("#/argus/monitor/rA"), "#/argus/run/rA");
   assert.equal(redirectHash("#/argus/monitor"), "#/argus");
+  assert.equal(redirectHash("#/argus/ratings/r1"), "#/argus");
+  assert.equal(redirectHash("#/argus/settings"), "#/argus"); // the settings are part of the Extraction Profile step
+  assert.equal(redirectHash("#/argus/settings?flow=F1"), "#/argus/F1/3");
   assert.equal(redirectHash("#/history"), "#/argus/runs");
   assert.equal(redirectHash("#/history/rA"), "#/argus/runs?run=rA");
   assert.equal(redirectHash("#/argus/walkthrough/rA"), "#/argus/inspector/rA");

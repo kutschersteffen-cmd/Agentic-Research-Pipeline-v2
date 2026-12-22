@@ -177,7 +177,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   return (
     <section className="scr run-page">
       <ScreenHead title="Results" what={<span className="mono scr-run">{runId}</span>}>
-        <a className="button-link secondary" href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Walkthrough and inspector</a>
+        <a className="button-link secondary" href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Continue to inspector</a>
         <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
         {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
         <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>

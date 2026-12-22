@@ -87,11 +87,11 @@ def test_step_3_starts_a_trial(page, tmp_path):
     fid, start = _open_step_3(page, tmp_path)
     start.click()
     # Starting scans earlier runs and launches the run, slower on a cold stack; an error the page shows fails fast.
-    page.wait_for_function("() => location.hash.startsWith('#/argus/run/') || document.querySelector('[role=alert]')", timeout=45_000)
+    page.wait_for_function("() => location.hash.startsWith('#/argus/glasbox/') || document.querySelector('[role=alert]')", timeout=45_000)
     alert = page.locator("[role=alert]")
     assert not alert.count(), f"Start failed on the page: {alert.first.inner_text()}"
     assert _ok(api.get(f"{API}/api/argus/flows/{fid}"))["run_id"]
-    assert page.evaluate("location.hash") == f"#/argus/run/{_ok(api.get(f'{API}/api/argus/flows/{fid}'))['run_id']}"  # the run page follows the run
+    assert page.evaluate("location.hash") == f"#/argus/glasbox/{_ok(api.get(f'{API}/api/argus/flows/{fid}'))['run_id']}"  # Progress follows the start
     assert _ok(api.get(f"{API}/api/argus/flows/{fid}"))["step"] in (4, 5)  # 5 once the one-company trial has finished
     assert page.console_errors == []
     run_id = _ok(api.get(f"{API}/api/argus/flows/{fid}"))["run_id"]
