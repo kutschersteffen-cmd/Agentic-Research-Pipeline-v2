@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, RERANKERS, SEARCHES } from "./argusProfiles";
-import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, DataPointSchema, DryRunRequest, FieldRule, Project, ProjectPatch, ProjectResults, ProjectSummary, ReviewRules, RunManifest, S, SchemaRef } from "../types";
+import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, DataPointSchema, DryRunRequest, FieldRule, Project, ProjectPatch, ProjectResults, ProjectSummary, ReviewRules, RunManifest, S, SchemaRef } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): four teams run the standard Argus process with their own companies, settings and schema.
 
@@ -18,6 +18,10 @@ interface DryRunVariant { run_id: string; cost_usd: number; counts: { values: nu
 export interface DryRun { workbench_id: string; status: "running" | "done" | "failed"; variants: { A: DryRunVariant; B: DryRunVariant }; rows: DryRow[] }
 /** What the candidate changes; a null part keeps the project's own. */
 export type DryRunVariantBody = DryRunRequest["variant"];
+/** What a proposal's `change` carries (the generated type leaves it open): a workbench variant. */
+export type ProposalChange = { rules?: { fields: Record<string, { check_config?: Record<string, number | boolean | null> }> }; review?: ReviewRules };
+/** What a dry run starts from: the candidate's own change, or a proposal of the latest calibration. */
+export type DryRunStart = DryRunVariantBody | { from_proposal: string };
 
 /** `PUT .../schema/rules`: per field the keys to change; a key left out keeps the field's value. */
 export type RulesChange = Record<string, { check_config?: Record<string, number | boolean | null>; auto_accept_min?: number; rules?: FieldRule[] }>;
@@ -29,8 +33,8 @@ export const projectApi = {
   get: (id: string) => typedApi.GET("/api/argus/projects/{project_id}", at(id)).then((r) => unwrap(r) as Project),
   patch: (id: string, body: ProjectPatch) => typedApi.PATCH("/api/argus/projects/{project_id}", { ...at(id), body }).then((r) => unwrap(r) as Project),
   results: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/results", at(id)).then((r) => unwrap(r) as ProjectResults),
-  startDryRun: (id: string, companies: string[], variant: DryRunVariantBody) =>
-    typedApi.POST("/api/argus/projects/{project_id}/workbench", { ...at(id), body: { companies, variant } }).then((r) => unwrap(r) as { workbench_id: string; status: string }),
+  startDryRun: (id: string, companies: string[], start: DryRunStart) =>
+    typedApi.POST("/api/argus/projects/{project_id}/workbench", { ...at(id), body: start && "from_proposal" in start ? { companies, ...start } : { companies, variant: start } }).then((r) => unwrap(r) as { workbench_id: string; status: string }),
   dryRun: (id: string, wid: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/workbench/{workbench_id}", { params: { path: { project_id: id, workbench_id: wid } } }).then((r) => unwrap(r) as unknown as DryRun),
   adopt: (id: string, wid: string) =>
@@ -38,6 +42,11 @@ export const projectApi = {
   copySchema: (id: string, from: SchemaRef) => typedApi.POST("/api/argus/projects/{project_id}/schema", { ...at(id), body: { from } }).then((r) => unwrap(r) as Project),
   saveRules: (id: string, fields: RulesChange) => typedApi.PUT("/api/argus/projects/{project_id}/schema/rules", { ...at(id), body: { fields } as S["RulesBody"] }).then((r) => unwrap(r) as Project),
   saveReview: (id: string, review: ReviewRules) => typedApi.PUT("/api/argus/projects/{project_id}/review-rules", { ...at(id), body: review }).then((r) => unwrap(r) as Project),
+  startCalibration: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/calibration", at(id)).then((r) => unwrap(r) as CalibrationStarted),
+  calibration: (id: string, cid: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/calibration/{calibration_id}", { params: { path: { project_id: id, calibration_id: cid } } }).then((r) => unwrap(r) as Calibration),
+  /** The newest finished analysis, or `null` when there is none. */
+  latestCalibration: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/latest", at(id)).then((r) => (r.response.status === 404 ? null : (unwrap(r) as Calibration))),
   startFlow: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/flows", at(id)).then((r) => unwrap(r) as ArgusFlow),
 };
 
@@ -46,16 +55,18 @@ export const projectKeys = {
   one: (id: string) => ["argus", "projects", id] as const,
   results: (id: string) => ["argus", "projects", id, "results"] as const,
   dryRun: (id: string, wid: string) => ["argus", "projects", id, "workbench", wid] as const,
+  calibration: (id: string) => ["argus", "projects", id, "calibration"] as const,
 };
 
 export const projectsQuery = queryOptions({ queryKey: projectKeys.all, queryFn: projectApi.list, staleTime: 30_000 });
 export const projectQuery = (id: string) => queryOptions({ queryKey: projectKeys.one(id), queryFn: () => projectApi.get(id), staleTime: 0 });
+export const latestCalibrationQuery = (id: string) => queryOptions({ queryKey: projectKeys.calibration(id), queryFn: () => projectApi.latestCalibration(id), staleTime: 0 });
 export const projectResultsQuery = (id: string) => queryOptions({ queryKey: projectKeys.results(id), queryFn: () => projectApi.results(id), staleTime: 0 });
 
 export const projectHref = (id: string, tab = "") => `#/argus/projects/${id}${tab ? `/${tab}` : ""}`;
 
-/** The tabs of a project's head, in order; the workbench is the last. */
-export const PROJECT_TABS: [tab: string, label: string][] = [["", "Overview"], ["results", "Results"], ["settings", "Settings"], ["rules", "Rules"], ["runs", "Runs"], ["review", "Review"], ["workbench", "Workbench"]];
+/** The tabs of a project's head, in order. */
+export const PROJECT_TABS: [tab: string, label: string][] = [["", "Overview"], ["results", "Results"], ["settings", "Settings"], ["rules", "Rules"], ["runs", "Runs"], ["review", "Review"], ["workbench", "Workbench"], ["calibration", "Calibration"]];
 
 /** A run started from the project; a dry run of its workbench is not one of them. */
 export const isProjectRun = (r: Pick<RunManifest, "params">, id: string): boolean => r.params?.project_id === id && !r.params?.workbench_id;
