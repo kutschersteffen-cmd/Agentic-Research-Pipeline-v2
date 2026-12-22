@@ -13,7 +13,7 @@ from arp.api.auth import current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import vote_stats
+from arp.domains.stewardiq import vote_funds, vote_stats
 from arp.domains.stewardiq.vote_stats import VoteFilter
 
 router = APIRouter(prefix="/api/stewardship/voting/votes", tags=["stewardship"], dependencies=[Depends(current_user)])
@@ -30,6 +30,18 @@ class Figures(BaseModel):
 class StatsRow(Figures):
     key: str
     key2: str | None = None  # only with `then_by`
+
+
+class Fund(BaseModel):
+    fund_id: str
+    name: str
+    legal_entity: str | None
+    meetings: int
+
+
+class FundGroup(BaseModel):
+    name: str
+    fund_ids: list[str]
 
 
 class Stats(BaseModel):
@@ -62,9 +74,40 @@ class VoteLines(BaseModel):
 def vote_filter(
     year: list[int] = Query(default=[]), company: list[str] = Query(default=[]), category: list[str] = Query(default=[]),
     country: list[str] = Query(default=[]), region: list[str] = Query(default=[]), sector: list[str] = Query(default=[]),
-    source: list[str] = Query(default=[]), proponent: list[str] = Query(default=[]), against_only: bool = False, q: str | None = None,
+    source: list[str] = Query(default=[]), proponent: list[str] = Query(default=[]), fund: list[str] = Query(default=[]),
+    legal_entity: list[str] = Query(default=[]), against_only: bool = False, q: str | None = None,
+    settings: Settings = Depends(settings_dep),
 ) -> VoteFilter:
-    return VoteFilter(year, company, category, country, region, sector, source, proponent, against_only, q or None)
+    if fund:
+        with transaction(require_dsn(settings)) as session:
+            if missing := vote_funds.unknown(session, fund):
+                raise HTTPException(422, f"Unknown fund: {', '.join(missing)}")
+    return VoteFilter(year, company, category, country, region, sector, source, proponent, fund, legal_entity, against_only, q or None)
+
+
+@router.get("/funds", response_model=list[Fund])
+def get_funds(settings: Settings = Depends(settings_dep)) -> list[dict]:
+    with transaction(require_dsn(settings)) as session:
+        return vote_funds.funds(session)
+
+
+@router.get("/fund-groups", response_model=list[FundGroup])
+def get_fund_groups(settings: Settings = Depends(settings_dep)) -> list[dict]:
+    return vote_funds.get_groups(require_dsn(settings))
+
+
+@router.put("/fund-groups", response_model=list[FundGroup])
+def put_fund_groups(groups: list[FundGroup], settings: Settings = Depends(settings_dep)) -> list[dict]:
+    names = [g.name.strip() for g in groups]
+    if not all(names) or len(set(names)) != len(names):
+        raise HTTPException(422, "Fund group names must be filled in and unique")
+    dsn = require_dsn(settings)
+    with transaction(dsn) as session:
+        if missing := vote_funds.unknown(session, [i for g in groups for i in g.fund_ids]):
+            raise HTTPException(422, f"Unknown fund: {', '.join(missing)}")
+    saved = [{"name": n, "fund_ids": g.fund_ids} for n, g in zip(names, groups, strict=True)]
+    vote_funds.put_groups(dsn, saved)
+    return saved
 
 
 @router.get("/stats", response_model=Stats)

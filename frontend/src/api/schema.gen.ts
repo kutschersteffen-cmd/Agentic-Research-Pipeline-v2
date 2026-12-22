@@ -9910,6 +9910,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/votes/fund-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fund Groups */
+        get: operations["get_fund_groups_api_stewardship_voting_votes_fund_groups_get"];
+        /** Put Fund Groups */
+        put: operations["put_fund_groups_api_stewardship_voting_votes_fund_groups_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Funds */
+        get: operations["get_funds_api_stewardship_voting_votes_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/votes/stats": {
         parameters: {
             query?: never;
@@ -20377,6 +20412,24 @@ export interface components {
             chat_id: number;
             /** Fields */
             fields: components["schemas"]["DeskField"][];
+        };
+        /** Fund */
+        Fund: {
+            /** Fund Id */
+            fund_id: string;
+            /** Legal Entity */
+            legal_entity: string | null;
+            /** Meetings */
+            meetings: number;
+            /** Name */
+            name: string;
+        };
+        /** FundGroup */
+        FundGroup: {
+            /** Fund Ids */
+            fund_ids: string[];
+            /** Name */
+            name: string;
         };
         /** FundGroupIn */
         FundGroupIn: {
@@ -50865,6 +50918,8 @@ export interface operations {
                 sector?: string[];
                 source?: string[];
                 proponent?: string[];
+                fund?: string[];
+                legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
             };
@@ -50906,6 +50961,8 @@ export interface operations {
                 sector?: string[];
                 source?: string[];
                 proponent?: string[];
+                fund?: string[];
+                legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
             };
@@ -50935,6 +50992,79 @@ export interface operations {
             };
         };
     };
+    get_fund_groups_api_stewardship_voting_votes_fund_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundGroup"][];
+                };
+            };
+        };
+    };
+    put_fund_groups_api_stewardship_voting_votes_fund_groups_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundGroup"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_funds_api_stewardship_voting_votes_funds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fund"][];
+                };
+            };
+        };
+    };
     get_stats_api_stewardship_voting_votes_stats_get: {
         parameters: {
             query: {
@@ -50952,6 +51082,8 @@ export interface operations {
                 sector?: string[];
                 source?: string[];
                 proponent?: string[];
+                fund?: string[];
+                legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
             };

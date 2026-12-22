@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0042_one_verdict_guard"
+HEAD_REV = "0043_vote_funds"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0041_argus_default_kinds"
+    assert head_script.down_revision == "0042_one_verdict_guard"
     assert script.get_revision("0036_iso_date_checks").down_revision == "0035_vds_neutral_vote_column"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
@@ -765,6 +765,24 @@ def test_0041_default_kinds_only_for_projects_nobody_edited(pg):  # AC-3
         with engine.connect() as conn:
             rows = dict(conn.execute(text("SELECT project_id, document_kinds FROM projects WHERE project_id IN ('esg', 'green-bonds')")).all())
         assert rows == {"esg": [], "green-bonds": default}
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0043_vote_funds_is_idempotent_and_roundtrips(pg):
+    """0043 adds vote_funds and vote_meeting_funds, is re-runnable, and a downgrade drops them."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        assert {"vote_funds", "vote_meeting_funds"} <= set(inspect(engine).get_table_names())
+        command.downgrade(cfg, "0042_one_verdict_guard")
+        assert not {"vote_funds", "vote_meeting_funds"} & set(inspect(engine).get_table_names())
+        command.upgrade(cfg, "head")
+        command.stamp(cfg, "0042_one_verdict_guard")  # 0043 runs again over the existing tables
+        command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
+        assert {"vote_funds", "vote_meeting_funds"} <= set(inspect(engine).get_table_names())
     finally:
         engine.dispose()
         rebuild_database(pg)

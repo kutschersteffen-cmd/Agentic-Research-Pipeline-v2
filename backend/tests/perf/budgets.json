@@ -586,6 +586,14 @@
       "format": "csv"
     }
   },
+  "GET /api/stewardship/voting/votes/fund-groups": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/votes/funds": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/votes/stats": {
     "flat": true,
     "max_sql": 2,
