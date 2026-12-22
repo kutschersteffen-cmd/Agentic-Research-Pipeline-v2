@@ -382,7 +382,7 @@ def test_what_if_scores_replace_the_company_s_own_component_scores(client):  # A
 def test_what_if_starts_from_each_company_s_own_scores(client, monkeypatch):  # AC-28
     from arp.domains.transition import framework_companies
 
-    monkeypatch.setattr(framework_companies, "_group_scores", lambda *_: {ALPHA: {"levers": 40.0}, BETA: {"levers": 80.0}})
+    monkeypatch.setattr(framework_companies, "component_results", lambda *_: {ALPHA: {"levers": (40.0, {})}, BETA: {"levers": (80.0, {})}})
     fw = f2(client)
     credibility = [_what_if(client, fw, ref, {"ambition": 100}).json()["credibility"] for ref in (ALPHA, BETA)]
     assert credibility == [70.0, 90.0]

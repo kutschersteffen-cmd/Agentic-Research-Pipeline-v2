@@ -10,6 +10,7 @@ from arp.api.main import app
 from arp.db import models as m
 from arp.db.companies import resolve
 from arp.db.fields import SchemaRegistry
+from arp.db.postgres_models import ScorecardModel
 from arp.db.session import transaction
 from arp.domains.transition import ratings
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
@@ -120,168 +121,33 @@ def test_fields_offer_only_counted_metric_types(api, facts):  # AC-1, AC-2
     assert "f_str" not in listed and "f_none" not in listed
 
 
-def test_create_checks_role_and_rating_rules(api, base_facts):  # AC-3 to AC-9, AC-34, AC-35, AC-55
-    res = api.as_(ANALYST).post("/api/ratings", json=body(base()))
-    assert res.status_code == 201
-    assert res.json()["scorecard_id"].startswith("rt_") and (res.json()["version"], res.json()["status"]) == (1, "draft")
-    assert api.as_(VIEWER).post("/api/ratings", json=body(base())).status_code == 403
-
-    def detail(defn=None, **top) -> str:
-        res = api.as_(ANALYST).post("/api/ratings", json={**body(defn or base()), **top})
-        assert res.status_code == 422
-        return res.json()["detail"]
-
-    conditional = definition(metric("f_bool", {"type": "conditional", "ast": {"op": "eq", "args": [{"const": 1}, {"const": 1}]}}))
-    assert detail(conditional) == "conditional rules are not available for ratings"
-    capped = base()
-    capped["groups"][0]["cap"] = {"when": {"op": "eq", "args": [{"const": 1}, {"const": 1}]}, "cap": 50}
-    assert detail(capped) == "group caps are not available for ratings"
-    fractional = base(rating_scale={"bands": [{"letter": "Hi", "min": 55.5, "stewardiq_grade": "C"},
-                                                {"letter": "Lo", "stewardiq_grade": "C"}]})
-    assert detail(fractional) == "band minimums must be whole numbers"
-    two_groups = base()
-    two_groups["groups"][0]["weight"] = 60
-    two_groups["groups"].append({"id": "G2", "weight": 30, "indicators": [metric("f_num", YES_NO)]})
-    assert detail(two_groups) == "group weights sum to 90, must be 100"
-    twice = base()
-    twice["groups"][0]["indicators"].append(metric("f_pct", YES_NO))
-    assert detail(twice) == "field f_pct is used more than once"
-    assert detail(None, scorecard=base()) == "body must be {name, definition}"
+def _format_1(pg) -> str:
+    """A rating of the old format stored as one ratified version: a group `G1` with one yes/no metric."""
+    with transaction(pg) as s:
+        s.add(ScorecardModel(
+            scorecard_id="rt_old", version=1, project_id=ratings.RATINGS, name="Old", status="ratified",
+            groups_jsonb=[{"id": "G1", "weight": 100, "normalisation": "pct_of_max"}],
+            indicator_rules_jsonb={"G1": [{"id": "f_bool", "weight": 1, "missing_policy": "reweight", "rule": YES_NO}]},
+            conditional_functions_jsonb={}, rating_scale_jsonb="7_band"))
+    return "rt_old"
 
 
-def test_ratings_fix_gates_and_default_missing_policy(api, base_facts):  # AC-8, AC-34
-    gates = {"redline_cap": True, "flag_penalty": True, "divergence_tag": True, "provisional": True}
-    defn = definition(metric("f_bool", YES_NO), gates=gates)
-    rid = api.as_(ANALYST).post("/api/ratings", json=body(defn)).json()["scorecard_id"]
-    stored = api.get(f"/api/ratings/{rid}").json()["versions"][0]["definition"]
-    assert stored["gates"] == {"redline_cap": False, "flag_penalty": False, "divergence_tag": False, "provisional": True}
-    assert stored["groups"][0]["indicators"][0]["missing_policy"] == "reweight"
+def test_a_rating_of_the_old_format_is_gone_from_results_but_still_readable(api, base_facts, pg):  # AC-28, AC-28b
+    rid = _format_1(pg)
+    res = api.as_(ANALYST).get(f"/api/ratings/{rid}/versions/1/results")
+    assert (res.status_code, res.json()["detail"]) == (410, "This version uses the old format; open the newest version.")
+    assert api.get(f"/api/ratings/{rid}").json()["versions"][0]["definition"]["groups"][0]["id"] == "G1"
+    assert api.get("/api/ratings/by-company/co%20x").status_code == 200
+    assert rid not in [r["rating_id"] for r in api.get("/api/ratings/by-company/x").json()]
+    assert api.as_(ANALYST).post(f"/api/ratings/{rid}/versions").status_code == 410  # a copy of the old format
 
 
-def test_ratify_needs_approver_and_freezes_the_version(api, base_facts):  # AC-10, AC-11, AC-31
-    rid = api.as_(ANALYST).post("/api/ratings", json=body(base())).json()["scorecard_id"]
-    ratify = f"/api/ratings/{rid}/versions/1/ratify"
-    assert api.as_(ANALYST).post(ratify).status_code == 403
-    assert api.as_(APPROVER).post(ratify).json()["status"] == "ratified"
-    res = api.as_(ANALYST).put(f"/api/ratings/{rid}/versions/1", json=body(base()))
-    assert (res.status_code, res.json()) == (409, {"detail": "scorecard version 1 is ratified"})
+def test_a_definition_with_groups_is_a_422(api, base_facts):  # AC-28c
+    groups = {"groups": [{"id": "G1", "weight": 100, "indicators": [{"id": "f_bool", "rule": YES_NO}]}]}
+    assert api.as_(ANALYST).post("/api/ratings/preview", json={"definition": groups}).status_code == 422
+    assert api.as_(ANALYST).post("/api/ratings", json=body(groups)).status_code == 422
 
 
-def test_preview_scores_sourced_values_with_citations(api, base_facts):  # AC-12, AC-13, AC-15, AC-32, AC-33, AC-38
-    rows = preview(api, base())
-    x, y = rows["Co X"], rows["Co Y"]
-    assert (x["score"], x["letter"], x["coverage_pct"], x["sourced"], x["indicators_total"], x["provisional"]) == (
-        100, "AAA", 100, 2, 2, False)
-    assert (y["score"], y["letter"], y["coverage_pct"], y["provisional"]) == (66, "A", 50, False)
-    assert (x["groups"]["G1"], y["groups"]["G1"]) == (100, 66)
-    cited = x["indicators"]["f_pct"]
-    assert (cited["status"], cited["citation"]["quote"], cited["citation"]["page"]) == ("approved", QUOTE, 47)
-    assert y["indicators"]["f_bool"] == {"value": None, "points": None, "max_points": 1, "missing": True, "status": None,
-                                         "citation": None}
-    weighted = definition(metric("f_pct", F_PCT_BANDS, weight=2), metric("f_bool", YES_NO))
-    assert preview(api, weighted)["Co Y"]["indicators"]["f_pct"]["points"] == 2
+def test_no_ratings_path_hands_off(api):  # AC-23b
+    assert not [path for path in api.get("/openapi.json").json()["paths"] if path.startswith("/api/ratings") and "handoff" in path]
 
-
-def test_other_facts_never_reach_the_engine_and_low_coverage_is_provisional(api, base_facts):  # AC-14, AC-16
-    base_facts("X", "coverage_pct", 10)
-    base_facts("Z", "f_pct", 50)
-    third = base()
-    third["groups"][0]["indicators"].append(metric("f_num", {"type": "scale", "bands": [
-        {"op": ">=", "value": 1, "score": 1}]}, missing_policy="reweight"))
-    rows = preview(api, third)
-    assert (rows["Co Z"]["coverage_pct"], rows["Co Z"]["provisional"]) == (33, True)
-    assert (rows["Co X"]["coverage_pct"], rows["Co X"]["provisional"]) == (66, False)
-
-
-def test_scales_letters_agree_with_whole_scores(api, facts):  # AC-36, AC-37, AC-54
-    facts("W", "f_a", True)
-    facts("W", "f_b", False)
-    weights = definition(metric("f_a", YES_NO, weight=1749, missing_policy="reweight"),
-                         metric("f_b", YES_NO, weight=751, missing_policy="reweight"))
-    w = preview(api, weights)["Co W"]
-    assert (w["score"], w["letter"]) == (70, "AA")
-    assert preview(api, {**weights, "rating_scale": "5_band"})["Co W"]["letter"] == "A"
-    own = {"bands": [{"letter": "Hi", "min": 50, "stewardiq_grade": "C"}, {"letter": "Lo", "stewardiq_grade": "C"}]}
-    assert preview(api, {**weights, "rating_scale": own})["Co W"]["letter"] == "Hi"
-
-
-def test_unscored_companies_come_last(api, facts):  # AC-17
-    for company, values in {"R": (1, 1), "P": (1, 0), "Q": (None, 1)}.items():
-        for field_id, value in zip(("f_a", "f_b"), values, strict=True):
-            if value is not None:
-                facts(company, field_id, bool(value))
-    exclude = metric("f_a", YES_NO, missing_policy="exclude")
-    rows = preview(api, definition(exclude, metric("f_b", YES_NO, missing_policy="reweight")))
-    assert list(rows) == ["Co R", "Co P", "Co Q"] and rows["Co Q"]["score"] is None and rows["Co Q"]["letter"] is None
-
-
-def test_ratings_list_newest_first_and_stay_out_of_transition(api, base_facts):  # AC-19, AC-40
-    api.as_(ANALYST).post("/api/ratings", json=body(base(), "first"))
-    second = api.post("/api/ratings", json=body(base(), "second")).json()["scorecard_id"]
-    assert [r["name"] for r in api.get("/api/ratings").json()] == ["second", "first"]
-    assert second not in [s["id"] for s in api.get("/api/transition-projects/climate_transition/scorecards").json()]
-    assert api.get("/api/transition-projects/ratings/scorecards").status_code == 404
-
-
-def test_new_version_copies_the_latest_definition(api, base_facts):  # AC-41
-    rid = api.as_(ANALYST).post("/api/ratings", json=body(base())).json()["scorecard_id"]
-    res = api.post(f"/api/ratings/{rid}/versions")
-    stored = api.get(f"/api/ratings/{rid}").json()["versions"]
-    assert (res.status_code, res.json()["version"], res.json()["status"]) == (201, 2, "draft")
-    assert stored[1]["definition"] == stored[0]["definition"]
-
-
-def test_saved_results_equal_the_preview(api, base_facts):  # AC-39
-    rid = api.as_(ANALYST).post("/api/ratings", json=body(base())).json()["scorecard_id"]
-    saved = api.get(f"/api/ratings/{rid}/versions/1/results").json()
-    assert (saved["rating_id"], saved["version"], saved["status"]) == (rid, 1, "draft")
-    assert saved["companies"] == api.post("/api/ratings/preview", json={"definition": base()}).json()["companies"]
-    assert api.get(f"/api/ratings/{rid}/versions/9/results").status_code == 404
-
-
-def test_csv_has_one_row_per_company_and_defuses_formulas(api, base_facts):  # AC-18, AC-42
-    rid = api.as_(ANALYST).post("/api/ratings", json=body(base())).json()["scorecard_id"]
-    res = api.get(f"/api/ratings/{rid}/versions/1/results.csv")
-    lines = res.text.splitlines()
-    assert lines[0] == ("company,issuer_ref,score,letter,coverage_pct,provisional,rating_version,rating_status,"
-                        "f_pct,f_pct_points,f_bool,f_bool_points")
-    assert res.headers["content-type"].startswith("text/csv")
-    y = next(line for line in lines if line.startswith("Co Y,"))
-    assert y.split(",")[2:] == ["66", "A", "50", "false", "1", "draft", "31", "2", "", ""]
-    assert ratings._cell("=SUM(A1)") == "'=SUM(A1)"
-
-
-def test_enum_values_yes_and_no_stay_text(api, facts):  # real fields such as eut_nuclear_gas_reported
-    facts("E", "f_yn", "yes")
-    enum = metric("f_yn", {"type": "enum", "map": {"yes": 3, "no": 0, "not_disclosed": 0}})
-    row = preview(api, definition(enum))["Co E"]
-    assert (row["score"], row["indicators"]["f_yn"]["value"], row["indicators"]["f_yn"]["points"]) == (100, "yes", 3)
-
-
-def test_csv_writes_negative_numbers_as_numbers(api, facts):
-    facts("N", "f_num", -12)
-    negative = {"type": "scale", "bands": [{"op": "<", "value": 0, "score": -20}]}
-    defn = definition(metric("f_num", negative), gates={"provisional": False})
-    defn["groups"][0]["normalisation"] = "raw_weighted_sum"
-    rid = api.as_(ANALYST).post("/api/ratings", json=body(defn)).json()["scorecard_id"]
-    row = api.get(f"/api/ratings/{rid}/versions/1/results.csv").text.splitlines()[1].split(",")
-    assert row[2] == "-20" and row[-2:] == ["-12", "-20"]
-
-
-def test_metric_must_be_scorable_and_not_a_company_field(api, facts):
-    facts("S", "f_num", "1,234")
-    scale = {"type": "scale", "bands": [{"op": ">=", "value": 1, "score": 1}]}
-    row = preview(api, definition(metric("f_num", scale)))["Co S"]
-    assert (row["sourced"], row["coverage_pct"], row["indicators"]["f_num"]["missing"]) == (0, 0, True)
-    res = api.as_(ANALYST).post("/api/ratings", json=body(definition(metric("coverage_pct", YES_NO))))
-    assert (res.status_code, res.json()["detail"]) == (422, "field coverage_pct cannot be a rating metric")
-
-
-def test_bodies_without_a_definition_or_with_a_bad_name(api, base_facts):
-    rid = api.as_(ANALYST).post("/api/ratings", json=body(base())).json()["scorecard_id"]
-    assert api.post(f"/api/ratings/{rid}/versions", json={"name": "renamed"}).status_code == 201
-    assert api.put(f"/api/ratings/{rid}/versions/2", json={**body(base()), "name": " "}).status_code == 422
-    infinite = base(rating_scale={"bands": [{"letter": "Hi", "min": float("inf"), "stewardiq_grade": "C"}]})
-    res = api.post("/api/ratings", content='{"name": "x", "definition": ' + __import__("json").dumps(infinite) + "}",
-                   headers={"content-type": "application/json"})
-    assert res.status_code == 422

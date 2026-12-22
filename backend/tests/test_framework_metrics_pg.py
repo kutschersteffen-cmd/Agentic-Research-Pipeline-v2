@@ -8,6 +8,8 @@ import copy
 
 import pytest
 
+from arp.db.postgres_models import ScorecardModel
+from arp.db.session import transaction
 from arp.domains.transition.argus_values import argus_companies
 from arp.domains.transition.framework_metrics import component_results
 from arp.domains.transition.frameworks import default_scoring
@@ -165,21 +167,15 @@ def test_a_company_with_only_a_non_preset_fact_is_not_a_member(api, facts):  # A
     assert ref not in listed
 
 
-def test_a_component_without_metrics_reads_the_scorecard_group(api, live_fw):  # AC-8, AC-9
-    project = live_fw["project_id"]
-    groups = [{"id": gid, "name": gid, "weight": 50, "indicators": [
-        {"id": i, "name": i, "weight": 1, "rule": {"type": "yes_no"}} for i in ("i1", "i2")]} for gid in ("ambition", "levers")]
-    card = call(api, ANALYST, "post", f"/api/transition-projects/{project}/scorecards",
-                {"name": "F1 card", "scorecard": {"groups": groups}}).json()
-    assert call(api, APPROVER, "post", f"/api/transition-projects/{project}/scorecards/{card['id']}/versions/1/ratify").status_code == 200
+def test_a_component_without_metrics_has_no_score_whatever_scorecard_is_stored(api, live_fw, pg):  # AC-29b
+    with transaction(pg) as session:
+        session.add(ScorecardModel(
+            scorecard_id="sc_old", version=1, project_id=live_fw["project_id"], name="old", status="ratified",
+            groups_jsonb=[{"id": "ambition", "weight": 100, "normalisation": "pct_of_max"}],
+            indicator_rules_jsonb={"ambition": [{"id": "i1", "weight": 1, "missing_policy": "reweight", "rule": YES_NO}]},
+            conditional_functions_jsonb={}, rating_scale_jsonb="7_band"))
     x = live_detail(api, live_fw, X)
-    assert (components(x)["ambition"], components(x)["levers"], x["credibility"], x["grade"]) == (50.0, 50.0, 50.0, "C")
-    y = live_detail(api, live_fw, Y)
-    assert (components(y)["ambition"], y["credibility"], y["grade"]) == (100.0, 100.0, "A")
-    mixed = tried(api, live_fw, Z, scoring(metric("i1")))  # Z: ambition from its metric (100), levers from the group (100)
-    assert components(mixed.json())["ambition"] == 100.0
-    only_i2 = tried(api, live_fw, X, scoring(metric("i2", weight=1)))  # X: ambition from i2 alone (0), levers still the group's
-    assert (components(only_i2.json())["ambition"], components(only_i2.json())["levers"]) == (0.0, 50.0)
+    assert (components(x)["ambition"], x["credibility"]) == (None, None)
 
 
 def test_a_save_drops_the_inputs_of_a_component(api, live_fw):  # AC-36
