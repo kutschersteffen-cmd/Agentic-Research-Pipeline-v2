@@ -179,6 +179,9 @@ def _read_sheet(path: Path) -> tuple[str, list[str], list[tuple]]:
     return as_of, header, rows[1:]
 
 
+_IMPORT_TAGS = ("source:", "sizing:", "fund_isin:", "project:")
+
+
 def _import_rows(
     store: PostgresPortfolioStore,
     path: Path,
@@ -190,7 +193,9 @@ def _import_rows(
 ) -> dict:
     as_of, header, rows = sheet
     portfolio_id = portfolio.portfolio_id
-    store.save_portfolio(portfolio)
+    old = store.get_portfolio(portfolio_id)  # a re-import replaces its own tags and keeps labels others set
+    kept = [t for t in (old.tags if old else []) if not t.startswith(_IMPORT_TAGS)]
+    store.save_portfolio(portfolio.model_copy(update={"tags": [*portfolio.tags, *kept]}))
     holdings: list[Holding] = []
     skipped: list[dict] = []
     rows_read = 0
@@ -307,8 +312,6 @@ def import_holdings_file(
         tags.append(f"fund_isin:{fund_isin}")
     if project_id is not None:
         tags.append(f"project:{project_id}")
-    old = store.get_portfolio(portfolio_id)  # a re-import must not unlabel simulated history (arp showcase load)
-    tags += [t for t in (old.tags if old else []) if t.startswith("history:")]
     portfolio = Portfolio(portfolio_id=portfolio_id, name=name, tags=tags)
     return _import_rows(
         store, path, sheet, portfolio, notional_eur,

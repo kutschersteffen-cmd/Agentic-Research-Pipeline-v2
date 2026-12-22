@@ -306,3 +306,14 @@ def test_a_row_without_a_weight_whose_isin_cannot_form_an_id_is_skipped_not_fata
     assert (p["rows_read"], p["holdings_written"]) == (2, 1)
     assert [c.company_id for c in store.list_companies()] == ["isin_US0378331005"]
     assert latest_load(store, "holdings", p["portfolio_id"], "2026-10").status == "ok"
+
+
+def test_a_reimport_keeps_the_labels_set_in_the_app(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
+    path = _xlsx(tmp_path, ROWS)
+    import_constituent_files(store, [path], 100.0)
+    fund = store.get_portfolio("portfolio_ie00testfund")
+    store.save_portfolio(fund.model_copy(update={"tags": [*fund.tags, "entity:Fund House", "style:passive"]}))
+    import_constituent_files(store, [path], 200.0)
+    assert store.get_portfolio("portfolio_ie00testfund").tags == [
+        "source:constituents", "sizing:assumed-notional-eur-200", "fund_isin:IE00TESTFUND", "entity:Fund House", "style:passive"]
