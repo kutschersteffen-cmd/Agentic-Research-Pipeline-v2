@@ -5,9 +5,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import type { Calibration, DryRun, Project, Proposal } from "../src/lib/argusProjects";
+import type { DryRun } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
-import type { ArgusProfileOverrides, ArgusProfileSettings } from "../src/types";
+import type { ArgusProfileOverrides, ArgusProfileSettings, Calibration, Project, Proposal } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
@@ -68,6 +68,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.location.hash = "";
+  sessionStorage.clear();
 });
 
 describe("the Calibration page", () => {
@@ -172,10 +173,22 @@ describe("the workbench started from a proposal", () => {
     expect(w.calls.some((c) => c.method === "POST" && c.path === "/api/argus/projects/esg/workbench/wb_1/adopt")).toBe(true);
   });
 
-  it("a proposal that is not in the latest analysis says so and leaves the own controls", async () => {
+  it("a proposal that is not in the latest analysis says so, offers the own changes and does not start a dry run", async () => {
     mount(world({ latest: calibration([WIDEN]) }), "workbench", "?proposal=cal_1.p9");
     expect((await screen.findByRole("alert")).textContent).toContain("This proposal is not in the latest analysis.");
-    expect(await screen.findByRole("region", { name: "Candidate settings" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "use your own changes" }).getAttribute("href")).toBe("#/argus/projects/esg/workbench");
+    expect(screen.queryByRole("region", { name: "Candidate settings" })).toBeNull();
+    await choose("Acme", "Beta", "Gamma");
+    expect((screen.getByRole("button", { name: "Run dry run" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("a dry run kept from the own controls cannot be adopted while the page shows a proposal", async () => {
+    sessionStorage.setItem("arp.workbench.esg", JSON.stringify({ wid: "wb_1", chosen: ["c1", "c2", "c3"], change: {}, samplePct: "", always: [] }));
+    mount(world({ latest: calibration([WIDEN]) }), "workbench", "?proposal=cal_1.p1");
+    await screen.findByText(/Raise the maximum from 100 to 130/);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Adopt candidate" }) as HTMLButtonElement).disabled).toBe(true));
+    expect(screen.getByText("The candidate changed since this dry run. Run it again to adopt it.")).toBeTruthy();
+    sessionStorage.clear();
   });
 
   it("without a proposal the dry run starts with its own variant as before", async () => {

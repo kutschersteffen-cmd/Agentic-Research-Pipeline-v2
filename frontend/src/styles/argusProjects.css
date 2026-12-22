@@ -377,10 +377,9 @@
   min-width: 90px;
 }
 
-/* Calibration: the proposal reads as one line, its evidence next to it, the one action at the end. */
-.ag-pd-main .aprj-proposals th[scope="row"] {
+/* Calibration: the proposal with its evidence under it, the one action at the end. */
+.ag-pd-main .aprj table.aprj-proposals th[scope="row"] {
   white-space: normal;
-  min-width: 14rem;
 }
 
 .aprj-prop-field {
@@ -389,14 +388,12 @@
 
 .aprj-prop-evidence {
   display: block;
-  white-space: nowrap;
   color: var(--arp-ink2);
   font-size: 12px;
 }
 
 .aprj-proposals td:last-child {
   text-align: right;
-  white-space: nowrap;
 }
 
 .ag-pd-main .aprj-proposals td button {

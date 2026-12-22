@@ -13,7 +13,7 @@ const MAX = 5;
 const NO_CHANGE: Partial<ArgusProfileOverrides> = {};
 
 /** The form and the dry run it started, kept for the tab: leaving the page and coming back must not lose a running comparison. */
-interface Saved { wid: string | null; chosen: string[]; change: Partial<ArgusProfileOverrides>; samplePct: string; always: string[] }
+interface Saved { wid: string | null; chosen: string[]; change: Partial<ArgusProfileOverrides>; samplePct: string; always: string[]; proposal?: string | null }
 const storeKey = (id: string) => `arp.workbench.${id}`;
 function readSaved(id: string): Saved | null {
   try {
@@ -115,7 +115,7 @@ function ProposalCandidate({ proposal, nameOf, projectId }: { proposal: Proposal
       <h2 id="aprj-wb-candidate" className="aprj-sub">Candidate</h2>
       <p>From the analysis: <strong>{nameOf(proposal.field_id)}: {proposal.sentence}</strong></p>
       <ul className="aprj-prop-change">
-        {proposal.evidence.map((line) => <li key={line} className="muted">{line}</li>)}
+        {proposal.evidence.map((line, n) => <li key={n} className="muted">{line}</li>)}
         {changeLines(proposal, nameOf).map((line) => <li key={line}>{line}</li>)}
       </ul>
       <a className="aprj-prop-own" href={projectHref(projectId, "workbench")}>Use my own changes instead</a>
@@ -143,7 +143,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
   const [samplePct, setSamplePct] = useState(saved?.samplePct ?? "");
   const [always, setAlways] = useState<string[]>(saved?.always ?? project.review.always_review_fields);
   const [wid, setWid] = useState<string | null>(saved?.wid ?? null);
-  const [started, setStarted] = useState<string | null>(saved?.wid ? JSON.stringify(saved) : null);
+  const [started, setStarted] = useState<string | null>(saved?.wid ? JSON.stringify({ ...saved, proposal: saved.proposal ?? null }) : null);
   const [onlyDiffs, setOnlyDiffs] = useState(false);
   const [adopted, setAdopted] = useState(false);
 
@@ -164,7 +164,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
   const start = useMutation({
     mutationFn: () => projectApi.startDryRun(id, chosen, (proposal ? { from_proposal: proposal.proposal_id } : variant) satisfies DryRunStart),
     onSuccess: (r) => {
-      const snapshot: Saved = { wid: r.workbench_id, chosen, change, samplePct, always };
+      const snapshot: Saved = { wid: r.workbench_id, chosen, change, samplePct, always, proposal: proposalId };
       writeSaved(id, snapshot);
       setStarted(JSON.stringify(snapshot));
       setWid(r.workbench_id);
@@ -191,7 +191,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
   });
 
   // Adopt takes the candidate the dry run was started with; a form changed since then is a different candidate.
-  const stale = started !== null && started !== JSON.stringify({ wid, chosen, change, samplePct, always });
+  const stale = started !== null && started !== JSON.stringify({ wid, chosen, change, samplePct, always, proposal: proposalId });
   const status = dry.data?.status ?? (wid ? "running" : null);
   const working = start.isPending || status === "running";
   const countOk = chosen.length >= MIN && chosen.length <= MAX;
@@ -215,9 +215,9 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
       </section>
 
       {proposalId && calibration.isError && <p className="error-text" role="alert">The proposal could not be loaded: {calibration.error.message}.</p>}
-      {proposalId && calibration.isSuccess && !proposal && <p className="error-text" role="alert">This proposal is not in the latest analysis. <a href={projectHref(id, "calibration")}>Open the analysis</a>.</p>}
+      {proposalId && calibration.isSuccess && !proposal && <p className="error-text" role="alert">This proposal is not in the latest analysis. <a href={projectHref(id, "calibration")}>Open the analysis</a> or <a href={projectHref(id, "workbench")}>use your own changes</a>.</p>}
       {proposalId && calibration.isPending && <p className="muted" role="status">Loading the proposal…</p>}
-      {proposal ? <ProposalCandidate proposal={proposal} nameOf={nameOf} projectId={id} /> : proposalId && calibration.isPending ? null : (
+      {proposalId ? (proposal && <ProposalCandidate proposal={proposal} nameOf={nameOf} projectId={id} />) : (
         <>
         <section aria-labelledby="aprj-wb-candidate">
           <h2 id="aprj-wb-candidate" className="aprj-sub">Candidate</h2>
@@ -269,7 +269,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
       )}
 
       <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={!canEdit || !project.schema_ref || !countOk || pctBad || working} onClick={() => start.mutate()}>Run dry run</button>
+        <button type="button" className="primary-button" disabled={!canEdit || !project.schema_ref || !countOk || pctBad || working || (!!proposalId && !proposal)} onClick={() => start.mutate()}>Run dry run</button>
         {!canEdit && <span className="muted">Only analysts can run a dry run.</span>}
         {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
       </div>

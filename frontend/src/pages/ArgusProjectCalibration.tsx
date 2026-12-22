@@ -58,13 +58,15 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
             <div className="wb-scroll" role="region" aria-label="Proposed rule changes" tabIndex={0}>
               <table className="plain-table aprj-proposals">
                 <thead>
-                  <tr><th scope="col">Proposal</th><th scope="col">Evidence</th><th scope="col"><span className="visually-hidden">Action</span></th></tr>
+                  <tr><th scope="col">Proposal and evidence</th><th scope="col"><span className="visually-hidden">Action</span></th></tr>
                 </thead>
                 <tbody>
                   {shown.proposals.map((p) => (
                     <tr key={p.proposal_id}>
-                      <th scope="row"><span className="aprj-prop-field">{fieldName(p.field_id)}:</span> {p.sentence}</th>
-                      <td>{p.evidence.map((line) => <span key={line} className="aprj-prop-evidence mono">{line}</span>)}</td>
+                      <th scope="row">
+                        <span className="aprj-prop-field">{fieldName(p.field_id)}:</span> {p.sentence}
+                        {p.evidence.map((line, n) => <span key={n} className="aprj-prop-evidence mono">{line}</span>)}
+                      </th>
                       <td>
                         <button type="button" className="btn-ghost" onClick={() => { window.location.hash = `${projectHref(id, "workbench")}?proposal=${encodeURIComponent(p.proposal_id)}`; }}>Try in workbench</button>
                       </td>
