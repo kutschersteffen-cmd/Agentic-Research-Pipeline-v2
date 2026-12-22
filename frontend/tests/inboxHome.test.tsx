@@ -64,6 +64,7 @@ function Harness({ search = "", onShow }: { search?: string; onShow?: () => void
           <MemoryRouter initialEntries={[`/inbox${search}`]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside className="ctx-panel">{sel?.actions}</aside>
+        <div data-testid="source" data-foot={sel?.actionsAtFoot}>{sel?.tabs.source}</div>
       </PanelSelectionContext.Provider>
     </QueryClientProvider>
   );
@@ -232,6 +233,17 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Approve", "Reject"]);
   });
 
+  it("shows a theme match's record as the panel's page and keeps its decision at the foot", async () => {
+    stub({ items: [item(1, { run_type: "theme", kind: "other", payload: { name: "Co 1", activity_name: "Electrolyser manufacturing", verdict: "include", adjudicator_rationale: "It makes stacks." } })] });
+    render(<Harness />);
+    const source = await screen.findByTestId("source");
+    await waitFor(() => expect(within(source).getByText("It makes stacks.")).toBeTruthy());
+    expect(source.dataset.foot).toBe("true");
+    const panel = document.querySelector<HTMLElement>(".ctx-panel")!;
+    expect(within(panel).getByRole("button", { name: "Approve" })).toBeTruthy();
+    expect(within(panel).queryByText("It makes stacks.")).toBeNull();
+  });
+
   it("opens the row ?item= names", async () => {
     stub();
     render(<Harness search="?item=R1%2Fk2" />);
@@ -273,6 +285,13 @@ describe("the Inbox's rows and times", () => {
       ["Fields", "2 extracted values"], ["Runs", expect.stringMatching(/^Argus View: /)], ["Stewardship", "StewardIQ Review: 1 item for a second person"],
     ]);
     expect(inboxRows([], [run("OLD", "2026-12-01T08:00:00Z", { status: "failed" })], [], 0, now)).toEqual([]);
+  });
+
+  it("names a theme match by its activity and says what the run proposes, not Other twice", () => {
+    const match = (o: Record<string, unknown>) => inboxRows([item(1, { run_type: "theme", kind: "other", payload: { name: "Co 1", activity_name: "Electrolyser manufacturing", ...o } })], [])[0];
+    expect(match({ verdict: "include", exposure_estimate: "significant", confidence: 0.85 })).toMatchObject({ item: "Electrolyser manufacturing", subject: "Co 1", why: "Proposed: include, exposure significant, confidence 85 %" });
+    expect(match({ verdict: "uncertain", exposure_estimate: "none", confidence: 0 }).why).toBe("Proposed: uncertain, exposure none, confidence 0 %");
+    expect(match({}).why).toBe("Other");
   });
 
   it("reads ages from the clock", () => {

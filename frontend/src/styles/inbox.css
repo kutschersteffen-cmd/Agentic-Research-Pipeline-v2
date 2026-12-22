@@ -28,6 +28,9 @@
 .inbox-results table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .inbox-results th, .inbox-results td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--arp-line); text-align: left; background: none; }
 .inbox-results { padding: 16px; }
+/* The panel is 340 px wide: the three decisions share one row. */
+.inbox-foot .decision-bar { flex-wrap: nowrap; margin: 8px 0; }
+.inbox-foot .decision-bar button { flex: 1; margin: 0; padding: 0 4px; height: 34px; white-space: nowrap; }
 
 /* Home: the five workspaces and what runs. */
 .home { min-width: 0; }
