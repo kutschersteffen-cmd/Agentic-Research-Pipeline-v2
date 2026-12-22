@@ -17,9 +17,9 @@ from arp.platform.storage.indexing_config import IndexingConfig
 from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.taxonomy import TaxonomyRef
 from arp.storage.document_store import DocumentContentStore
-from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
 from arp.storage.portfolio_store_factory import build_portfolio_store
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
+from arp.storage.postgres_portfolio_store import portfolio_directories
 from arp.storage.reporting_store import ReportingStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
@@ -153,14 +153,6 @@ def _resolve_taxonomy_ref_or_exit(ref_str: str):
 
 def _portfolio_store():
     return build_portfolio_store(get_settings())
-
-
-def _link_rule_stores() -> list:
-    """Every place link rules can be stored: the file store in ARP_PORTFOLIOS_DIR, plus Postgres when configured."""
-    settings = get_settings()
-    files = PortfolioStore(settings.portfolios_dir)
-    return [files, build_portfolio_store(settings)] if (settings.postgres_dsn or "").strip() else [files]
-
 
 
 _portfolio_directories = portfolio_directories

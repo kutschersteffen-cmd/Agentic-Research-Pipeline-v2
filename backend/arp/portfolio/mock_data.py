@@ -11,7 +11,7 @@ from arp.portfolio.entity_resolution import SecurityMaster, resolve_all
 from arp.portfolio.news.mock_source import MockNewsSource
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 # Illustrative demo dataset only. Company names are real, well-known
 # public companies used purely as recognizable examples; every
@@ -223,7 +223,7 @@ def _build_holdings(securities_by_id: dict[str, SecurityRef], dates: list[str]) 
 
 
 async def generate_demo_dataset(
-    store: PortfolioStore, today: date | None = None,
+    store: PostgresPortfolioStore, today: date | None = None,
 ) -> DemoDatasetSummary:
     """Seeds a realistic, deterministic multi-portfolio demo dataset into
     `store`: companies, securities (with one deliberately unresolved

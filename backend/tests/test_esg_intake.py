@@ -5,7 +5,7 @@ import pytest
 from arp.db.source_loads import latest_load
 from arp.holdings.intake import IntakeError
 from arp.portfolio.climate.esg_intake import ESG_TEMPLATE_COLUMNS, FIELD_IDS, ingest_esg, template, validate_esg
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 pytestmark = pytest.mark.usefixtures("pg")  # every intake also records a provider load in Postgres
 
@@ -14,8 +14,8 @@ MONTH = "2026-09"
 
 
 @pytest.fixture
-def store(tmp_path):
-    return PortfolioStore(tmp_path / "pf")
+def store(tmp_path, pg):
+    return PostgresPortfolioStore(pg)
 
 
 def row(cid="acme", n=2, **over):
@@ -93,13 +93,13 @@ def test_template_has_all_climate_field_columns():
     assert template("xlsx")[:2] == b"PK"
 
 
-def test_upload_route_end_to_end(tmp_path):
+def test_upload_route_end_to_end(tmp_path, pg):
     from fastapi.testclient import TestClient
 
     from arp.api.deps import get_portfolio_store
     from arp.api.main import app
 
-    st = PortfolioStore(tmp_path / "pf2")
+    st = PostgresPortfolioStore(pg)
     from arp.schemas.common import CompanyRef
     st.save_company(CompanyRef(company_id="acme", name="Acme"))
     app.dependency_overrides[get_portfolio_store] = lambda: st
@@ -114,10 +114,10 @@ def test_upload_route_end_to_end(tmp_path):
         app.dependency_overrides.pop(get_portfolio_store, None)
 
 
-def _file_store(tmp_path):
+def _file_store(pg, tmp_path):
     from arp.schemas.common import CompanyRef
 
-    st = PortfolioStore(tmp_path / "pf3")
+    st = PostgresPortfolioStore(pg)
     st.save_company(CompanyRef(company_id="acme", name="Acme"))
     return st
 
@@ -126,10 +126,10 @@ def _csv(value):
     return (",".join(ESG_TEMPLATE_COLUMNS) + "\nacme," + ",".join(f'"{value}"' for _ in FIELD_IDS) + "\n").encode()
 
 
-def test_comma_decimal_with_default_mapping_rejects_whole_file(tmp_path):
+def test_comma_decimal_with_default_mapping_rejects_whole_file(tmp_path, pg):
     from arp.portfolio.climate.esg_intake import ingest_esg_bytes
 
-    st = _file_store(tmp_path)
+    st = _file_store(pg, tmp_path)
     with pytest.raises(IntakeError) as e:
         ingest_esg_bytes(st, _csv("12,5"), "e.csv", provider="default", month=MONTH, source_ref=None)
     assert {x.column for x in e.value.errors} == set(FIELD_IDS)
@@ -137,10 +137,10 @@ def test_comma_decimal_with_default_mapping_rejects_whole_file(tmp_path):
     assert latest_load(st, "esg", "default", MONTH).status == "failed"
 
 
-def test_thousands_group_with_default_mapping_is_accepted(tmp_path):
+def test_thousands_group_with_default_mapping_is_accepted(tmp_path, pg):
     from arp.portfolio.climate.esg_intake import ingest_esg_bytes
 
-    st = _file_store(tmp_path)
+    st = _file_store(pg, tmp_path)
     assert ingest_esg_bytes(st, _csv("1,234.5"), "e.csv", provider="default", month=MONTH, source_ref=None).status == "written"
     assert st.latest_observation("acme", FIELD_IDS[0]).value == 1234.5
 

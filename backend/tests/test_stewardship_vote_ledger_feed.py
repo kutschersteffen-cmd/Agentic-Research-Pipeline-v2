@@ -102,14 +102,16 @@ def test_ac38_house_issuer_holding_the_isin_gets_the_trigger(tmp_path, pg, monke
     import asyncio
 
     from arp.portfolio.mock_data import generate_demo_dataset
+    from arp.schemas.common import CompanyRef
     from arp.schemas.portfolio import SecurityRef
     from arp.stewardship.universe import from_portfolio, held_isins
-    from arp.storage.portfolio_store import PortfolioStore
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     asyncio.run(generate_demo_dataset(store))
     isin = next(i for i, c in held_isins(store).items() if c == "isin_DE0005190003")
     # an unheld security-master row on the same ISIN, naming another company: the held issuer still wins
+    store.save_company(CompanyRef(company_id="bmw_legacy", name="BMW legacy"))
     store.save_security(SecurityRef(security_id="BMW_GY", isin=isin, name="BMW", asset_class="equity", currency="EUR", company_id="bmw_legacy"))
     build = lambda: HouseBuild(from_portfolio(store), held_isins(store), None)  # noqa: E731
     monkeypatch.setattr(house, "house_build", build)

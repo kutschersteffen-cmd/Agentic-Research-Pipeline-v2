@@ -57,7 +57,7 @@ from arp.runtime.schedulers import get_web_search_client
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.issuer import issuer_key
 from arp.schemas.taxonomy_sources import SourceCandidate
-from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 from arp.storage.taxonomy_store import TaxonomyStore
 
 router = APIRouter(prefix="/api/rd-lab", tags=["rd-lab"])
@@ -85,7 +85,7 @@ class AuthorityDiscoverResponse(BaseModel):
 @router.get("/universe-sources", response_model=UniverseSourcesResponse)
 def list_universe_sources(
     settings: Settings = Depends(settings_dep),
-    portfolio_store: PortfolioStore = Depends(get_portfolio_store),
+    portfolio_store: PostgresPortfolioStore = Depends(get_portfolio_store),
 ) -> UniverseSourcesResponse:
     return collect_universe_sources(
         portfolio_store.list_holders(),
@@ -98,7 +98,7 @@ def list_universe_sources(
 def list_universe_source_companies(
     source_id: str,
     settings: Settings = Depends(settings_dep),
-    portfolio_store: PortfolioStore = Depends(get_portfolio_store),
+    portfolio_store: PostgresPortfolioStore = Depends(get_portfolio_store),
 ) -> list[CascadeCompany]:
     """The companies of one source from `/universe-sources`: the list `prefilter-cascade` and `preflight` take."""
     try:
@@ -269,7 +269,7 @@ class PortfolioThemeInputs(BaseModel):
 @router.get("/portfolio-concentration/{portfolio_id}", response_model=PortfolioThemeInputs, dependencies=[Depends(require_holdings_reader)])
 def portfolio_theme_inputs(
     portfolio_id: str,
-    portfolios: PortfolioStore = Depends(get_portfolio_store),
+    portfolios: PostgresPortfolioStore = Depends(get_portfolio_store),
     taxonomies: TaxonomyStore = Depends(get_taxonomy_store),
     run_store: RunStore = Depends(get_run_store),
     settings: Settings = Depends(settings_dep),

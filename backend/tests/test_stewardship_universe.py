@@ -13,12 +13,12 @@ from arp.portfolio.mock_data import generate_demo_dataset
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory
 from arp.stewardship import house, monitoring, sample
 from arp.stewardship.universe import HouseUniverseSetting, from_portfolio, held_isins, latest_observations
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
-@pytest.fixture(scope="module")
-def universe(tmp_path_factory):
-    store = PortfolioStore(tmp_path_factory.mktemp("pf"))
+@pytest.fixture
+def universe(pg):
+    store = PostgresPortfolioStore(pg)
     asyncio.run(generate_demo_dataset(store))
     return from_portfolio(store)
 
@@ -33,9 +33,9 @@ def test_held_companies_in_the_sample_shape(universe):
     assert "placeholders" in universe["note"]
 
 
-def test_observations_read_once_by_the_caller_give_the_same_universe(tmp_path):
+def test_observations_read_once_by_the_caller_give_the_same_universe(tmp_path, pg):
     """The worklist reads the observations once and hands them in; the universe must not change."""
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     asyncio.run(generate_demo_dataset(store))
     observations = latest_observations(store)
     assert observations, "the demo dataset has observations"
