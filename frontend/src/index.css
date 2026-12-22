@@ -380,10 +380,6 @@ a.nav-tab { text-decoration: none; }
    the banner falls back to --low on its own tint (measured 4.2:1). */
 :is(.page, .page-body) > .error-text,
 :is(.page, .page-body) > [aria-live] > .error-text {
-  background: color-mix(in srgb, var(--low) 12%, transparent);
-  border: 1px solid var(--low);
-  border-radius: var(--r-md);
-  padding: var(--s-2) var(--s-3);
   margin: 0 0 var(--s-6);
   font-size: var(--text-sm);
   color: color-mix(in oklch, var(--low) 70%, var(--text));
@@ -554,9 +550,9 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 @media (max-width: 560px) {
   .data-table.stack-on-phone thead { display: none; }
   .data-table.stack-on-phone, .data-table.stack-on-phone tbody, .data-table.stack-on-phone tr { display: block; width: 100%; }
-  /* Each row is a card; the table's own frame steps back so cards don't sit inside a card. */
-  .data-table.stack-on-phone tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
-  .data-table.stack-on-phone tr { padding: var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-md); background: var(--panel); }
+  /* Each row is a line of its own (flat-panes): a hairline under it, no fill, no corners. */
+  .data-table.stack-on-phone tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .data-table.stack-on-phone tr { padding: var(--s-3) 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; }
   .table-wrap:has(> .data-table.stack-on-phone) { padding: 0; border: 0; background: none; }
   .data-table.stack-on-phone td > * { min-width: 0; overflow-wrap: anywhere; }
   .data-table.stack-on-phone td { display: flex; justify-content: space-between; gap: var(--s-3); border: none; padding: var(--s-0_5) 0; white-space: normal !important; }
@@ -1436,10 +1432,8 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .hub-ws-fig:has(> .ws-drawing[data-flash]) { animation: ws-flash 950ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The Orb stage of the Research Desk's chat (components/argus/OrbChat.tsx) */
 /* A process panel: hairline, 12px corners; a running one glows blue, a waiting one has the waiting edge and glows amber. */
-.hub-process { padding: 20px 22px 22px; border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: linear-gradient(180deg, var(--panel-2), var(--panel)); container: hub-process / inline-size; }
-.hub-process[data-state="now"] { box-shadow: 0 0 44px -18px var(--run); }
-.hub-process[data-state="wait"] { border-color: var(--await-edge); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--await-edge) 55%, transparent), 0 0 40px -12px var(--hi); }
-@media (max-width: 760px) { .hub-process { padding: 16px; } }
+.hub-process { padding: 20px 0 22px; border-top: 1px solid var(--arp-line); container: hub-process / inline-size; }
+@media (max-width: 760px) { .hub-process { padding: 16px 0; } }
 .hub-step-rail { margin-top: var(--s-4); }
 .hub-rail [data-seg="planned"] { outline: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); outline-offset: -1px; }
 .hub-step-count { font-family: var(--font-mono); color: var(--muted); }
@@ -2467,7 +2461,6 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 /* Light: waiting is a ring and a flat amber, not a glow; the rail still breathes, without the light. */
 @keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
 :root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }
-:root[data-theme="light"] .hub-process[data-state="wait"] { box-shadow: inset 0 0 0 1px var(--await-edge); } /* 4.5:1 on the amber wash of the waiting tile */
 /* The Ask ARP dot: a light ring, not a dark ball. */
 .ask-panel-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8ed2d4, var(--accent) 45%, #14303a 90%); }
 :root[data-theme="light"] .ask-panel-dot { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }

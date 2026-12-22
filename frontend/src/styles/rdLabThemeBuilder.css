@@ -58,7 +58,7 @@
 .tb-page .tb-filters > select:last-of-type { flex-basis: 250px; }
 .tb-page .tb-filters > label.checkbox-label { margin: 0; font-size: 14px; color: var(--arp-ink2); }
 .tb-page .tb-results > .muted { margin: 0 0 12px; font-size: 13px; color: var(--arp-ink3); }
-.tb-page .theme-chips { gap: 4px; padding: 3px; border: 1px solid var(--arp-line); border-radius: 8px; background: var(--arp-band); }
+.tb-page .theme-chips { gap: 4px; }
 .scr-page .tb-filters .theme-chips button { height: 28px; min-height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
 .scr-page .tb-filters .theme-chips button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 .scr-page .tb-filters .theme-chips button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
@@ -71,10 +71,6 @@
 .tb-page .theme-run-title { margin-bottom: 14px; }
 .tb-page .theme-quality h2 { margin-bottom: 12px; }
 .tb-page .theme-quality + .theme-run-title { margin-top: 20px; }
-.tb-page .metric-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }
-.tb-page .metric-tile { gap: 4px; padding: 12px 14px; border: 1px solid var(--arp-line); border-radius: 6px; background: var(--arp-band); }
-.tb-page .metric-tile-label { font-size: 13px; color: var(--arp-ink2); }
-.tb-page .metric-tile-value { font-size: 20px; font-weight: 600; line-height: 1.25; color: var(--arp-ink); }
 
 /* Company panel beside the table: a quiet well, not a second card */
 .tb-page .company-detail { background: var(--arp-band); border: 1px solid var(--arp-line); border-radius: 10px; padding: 16px; }
@@ -98,14 +94,13 @@
 /* Once a run is open the definition sits in a closed disclosure styled like a box */
 .tb-page .theme-definition { margin: 0; }
 .tb-page .theme-definition[data-run] { margin-top: 0; }
-.tb-page .theme-definition[data-run] > summary { display: flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); box-shadow: var(--arp-shadow); color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; font-weight: 500; }
+.tb-page .theme-definition[data-run] > summary { display: flex; align-items: center; min-height: 44px; padding: 0; color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; font-weight: 500; }
 .tb-page .theme-definition[data-run] > summary::before { content: ""; width: 7px; height: 7px; margin-right: 12px; border-right: 1.5px solid var(--arp-ink2); border-bottom: 1.5px solid var(--arp-ink2); transform: rotate(-45deg); transition: transform .12s; }
 .tb-page .theme-definition[data-run][open] > summary::before { transform: rotate(45deg); }
 .tb-page .theme-definition[data-run] > summary:hover { background: var(--arp-hover); }
 .tb-page .theme-definition[data-run][open] > summary { margin-bottom: 16px; }
 
 @media (max-width: 640px) {
-  .tb-page .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tb-page .tb-filters > select, .tb-page .tb-filters > select:last-of-type { flex: 1 1 100%; }
   .tb-page .tb-filters .theme-chips { flex: 1 1 100%; }
   .tb-page .theme-steps ol { gap: 2px; }

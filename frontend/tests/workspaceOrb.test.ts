@@ -80,8 +80,9 @@ test("eo_ac57_58_agent_orb", () => {
 
 test("eo_panels_and_figure", () => {
   assert.match(hub, /<section className="hub-process" data-state=\{state \?\? "unknown"\}/);
-  assert.match(css, /\.hub-process\[data-state="now"\] \{ box-shadow: 0 0 44px -18px var\(--run\); \}/);
-  assert.match(css, /\.hub-process\[data-state="wait"\] \{ border-color: var\(--await-edge\);/);
+  // flat-panes: the panel is a section with a top hairline; no frame and no glow (state shows in the rail and the status text)
+  assert.match(css, /\.hub-process \{ padding: 20px 0 22px; border-top: 1px solid var\(--arp-line\);/);
+  assert.doesNotMatch(css, /\.hub-process\[data-state=/);
   // the workspace page draws it in the shared head (WorkspaceHead), left of the title
   assert.match(src("components/WorkspaceHead.tsx"), /<WorkspaceDrawing id=\{id\} accent=\{accent\} known=\{known\} fit \/>/);
   assert.match(css, /\.hub-rail \[data-seg="planned"\] \{[^}]*dashed/);
