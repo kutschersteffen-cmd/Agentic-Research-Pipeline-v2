@@ -8,7 +8,7 @@ import { ARGUS_SCREENS, currentHref } from "../../lib/sidebar";
 import type { ScreenDotState } from "../../lib/workbenchGuidance";
 import type { ArgusDraft, RunManifest } from "../../types";
 import { DotStepper } from "../workbench/DotStepper";
-import { flowSteps } from "../workbench/FlowStepList";
+import { flowSteps } from "../workbench/flowSteps";
 
 interface Props {
   hash: string;

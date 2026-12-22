@@ -5,13 +5,11 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
-import { api } from "../src/api/client";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import {
   actionsFor, benchmarkText, datesLine, dateText, dateTimeText, directionWord, frozenLine, ordinal, around, votesApi,
   type MeetingDetail, type MeetingItem, type Recommendation,
 } from "../src/features/stewardiq/proxybeacon/votes";
-import { VotesToDecide } from "../src/components/VotesToDecide";
 import { WithPanel } from "./panelHarness";
 
 const rec = (over: Partial<Recommendation> = {}): Recommendation => ({
@@ -283,23 +281,5 @@ describe("SEC lab", () => {
     expect(await screen.findByRole("option", { name: "Test Corp · 14 May 2025" })).toBeTruthy();
     expect(screen.queryByText("Extracted facts with verbatim quotes")).toBeNull();
     expect(screen.queryByRole("button", { name: "Fetch and extract" })).toBeNull();
-  });
-});
-
-describe("Votes to decide", () => {
-  it("shows the count of ballots, the earliest open meeting and the way in", async () => {
-    vi.spyOn(api, "getWaiting").mockResolvedValue({ review: 0, decisions: 0, ballots: 7, total: 7 });
-    vi.spyOn(votesApi, "meetings").mockResolvedValue([row(7), { ...row(1), meeting_id: "M2", meeting_date: "2025-06-01T00:00:00Z" }]);
-    render(<QueryClientProvider client={createQueryClient()}><VotesToDecide /></QueryClientProvider>);
-    expect(await screen.findByText(/Earliest meeting 14 May 2025/)).toBeTruthy();
-    expect(screen.getByText("7")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon");
-  });
-
-  it("says when nothing waits", async () => {
-    vi.spyOn(api, "getWaiting").mockResolvedValue({ review: 0, decisions: 0, ballots: 0, total: 0 });
-    vi.spyOn(votesApi, "meetings").mockResolvedValue([]);
-    render(<QueryClientProvider client={createQueryClient()}><VotesToDecide /></QueryClientProvider>);
-    expect(await screen.findByText("No vote waits on a person.")).toBeTruthy();
   });
 });

@@ -6517,6 +6517,69 @@
     "title": "BulkItem",
     "type": "object"
    },
+   "Calibration": {
+    "properties": {
+     "calibration_id": {
+      "title": "Calibration Id",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "proposals": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Proposal"
+      },
+      "title": "Proposals",
+      "type": "array"
+     },
+     "runs_read": {
+      "default": 0,
+      "title": "Runs Read",
+      "type": "integer"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "calibration_id",
+     "status",
+     "started_at"
+    ],
+    "title": "Calibration",
+    "type": "object"
+   },
    "CalibrationScheduleConfig": {
     "description": "Persisted to <calibration_agent_state_dir>/schedule.json -- same\nshape/role as arp.schemas.discovery.DiscoveryScheduleConfig.",
     "properties": {
@@ -6543,6 +6606,25 @@
      }
     },
     "title": "CalibrationScheduleConfig",
+    "type": "object"
+   },
+   "CalibrationStarted": {
+    "properties": {
+     "calibration_id": {
+      "title": "Calibration Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "running",
+      "default": "running",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "calibration_id"
+    ],
+    "title": "CalibrationStarted",
     "type": "object"
    },
    "CallChunk": {
@@ -16394,13 +16476,31 @@
       "title": "Companies",
       "type": "array"
      },
+     "from_proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A proposal of the project's latest finished calibration, used as the variant.",
+      "title": "From Proposal"
+     },
      "variant": {
-      "$ref": "#/components/schemas/Variant"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Variant"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
-     "companies",
-     "variant"
+     "companies"
     ],
     "title": "DryRunRequest",
     "type": "object"
@@ -17227,6 +17327,29 @@
      "body"
     ],
     "title": "EntryIn",
+    "type": "object"
+   },
+   "EnumRule": {
+    "properties": {
+     "map": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "minProperties": 1,
+      "title": "Map",
+      "type": "object"
+     },
+     "type": {
+      "const": "enum",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "map"
+    ],
+    "title": "EnumRule",
     "type": "object"
    },
    "EscalateRequest": {
@@ -19552,6 +19675,39 @@
      "label"
     ],
     "title": "Figure",
+    "type": "object"
+   },
+   "Figures": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "against_pct": {
+      "title": "Against Pct",
+      "type": "number"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "voted": {
+      "title": "Voted",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "meetings",
+     "items",
+     "voted",
+     "against_management",
+     "against_pct"
+    ],
+    "title": "Figures",
     "type": "object"
    },
    "FileDecision": {
@@ -27863,6 +28019,62 @@
     "title": "MergeResponse",
     "type": "object"
    },
+   "Metric": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "missing_policy": {
+      "default": "reweight",
+      "enum": [
+       "score_0",
+       "reweight",
+       "exclude"
+      ],
+      "title": "Missing Policy",
+      "type": "string"
+     },
+     "rule": {
+      "discriminator": {
+       "mapping": {
+        "enum": "#/components/schemas/EnumRule",
+        "rank": "#/components/schemas/RankRule",
+        "scale": "#/components/schemas/ScaleRule",
+        "yes_no": "#/components/schemas/YesNoRule"
+       },
+       "propertyName": "type"
+      },
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/YesNoRule"
+       },
+       {
+        "$ref": "#/components/schemas/ScaleRule"
+       },
+       {
+        "$ref": "#/components/schemas/EnumRule"
+       },
+       {
+        "$ref": "#/components/schemas/RankRule"
+       }
+      ],
+      "title": "Rule"
+     },
+     "weight": {
+      "default": 1,
+      "minimum": 0.0,
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "field_id",
+     "rule"
+    ],
+    "title": "Metric",
+    "type": "object"
+   },
    "MetricDef": {
     "properties": {
      "aggregation_policy": {
@@ -34112,6 +34324,53 @@
     "title": "PromoteRequest",
     "type": "object"
    },
+   "Proposal": {
+    "properties": {
+     "change": {
+      "additionalProperties": true,
+      "title": "Change",
+      "type": "object"
+     },
+     "evidence": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "widen_check",
+       "always_review",
+       "verifier_disagrees"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+     },
+     "sentence": {
+      "title": "Sentence",
+      "type": "string"
+     }
+    },
+    "required": [
+     "proposal_id",
+     "kind",
+     "field_id",
+     "sentence",
+     "evidence",
+     "change"
+    ],
+    "title": "Proposal",
+    "type": "object"
+   },
    "ProposalRowOut": {
     "properties": {
      "company_name": {
@@ -36449,6 +36708,29 @@
      "rank_candidate"
     ],
     "title": "RankMove",
+    "type": "object"
+   },
+   "RankRule": {
+    "properties": {
+     "better": {
+      "enum": [
+       "higher",
+       "lower"
+      ],
+      "title": "Better",
+      "type": "string"
+     },
+     "type": {
+      "const": "rank",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "better"
+    ],
+    "title": "RankRule",
     "type": "object"
    },
    "RatifyRequest": {
@@ -42306,6 +42588,36 @@
     "title": "SaveRunRequest",
     "type": "object"
    },
+   "ScaleBand": {
+    "properties": {
+     "op": {
+      "enum": [
+       ">=",
+       ">",
+       "=",
+       "<=",
+       "<"
+      ],
+      "title": "Op",
+      "type": "string"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "op",
+     "value",
+     "score"
+    ],
+    "title": "ScaleBand",
+    "type": "object"
+   },
    "ScaleConfig": {
     "properties": {
      "max": {
@@ -42325,6 +42637,29 @@
      }
     },
     "title": "ScaleConfig",
+    "type": "object"
+   },
+   "ScaleRule": {
+    "properties": {
+     "bands": {
+      "items": {
+       "$ref": "#/components/schemas/ScaleBand"
+      },
+      "minItems": 1,
+      "title": "Bands",
+      "type": "array"
+     },
+     "type": {
+      "const": "scale",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "bands"
+    ],
+    "title": "ScaleRule",
     "type": "object"
    },
    "ScenarioGroupOut": {
@@ -42796,16 +43131,17 @@
     "type": "object"
    },
    "ScoringComponent": {
+    "description": "One component of the credibility score: its points are the weighted score of its `metrics` (the rating\nengine's metric, spec one-verdict-engine). A component with no metric reads the scorecard group with its id.",
     "properties": {
      "id": {
       "title": "Id",
       "type": "string"
      },
-     "inputs": {
+     "metrics": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/Metric"
       },
-      "title": "Inputs",
+      "title": "Metrics",
       "type": "array"
      },
      "name": {
@@ -46446,6 +46782,64 @@
      "status"
     ],
     "title": "Started",
+    "type": "object"
+   },
+   "Stats": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/StatsRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "totals": {
+      "$ref": "#/components/schemas/Figures"
+     }
+    },
+    "required": [
+     "totals",
+     "rows"
+    ],
+    "title": "Stats",
+    "type": "object"
+   },
+   "StatsRow": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "integer"
+     },
+     "against_pct": {
+      "title": "Against Pct",
+      "type": "number"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "voted": {
+      "title": "Voted",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "meetings",
+     "items",
+     "voted",
+     "against_management",
+     "against_pct",
+     "key"
+    ],
+    "title": "StatsRow",
     "type": "object"
    },
    "StepSettings": {
@@ -52968,6 +53362,151 @@
     "title": "Vote",
     "type": "object"
    },
+   "VoteLine": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "boolean"
+     },
+     "categories": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Categories",
+      "type": "array"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "country": {
+      "title": "Country",
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "proponent": {
+      "title": "Proponent",
+      "type": "string"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "meeting_date",
+     "company",
+     "country",
+     "item_id",
+     "item_number",
+     "description",
+     "categories",
+     "proponent",
+     "management_recommendation",
+     "vote",
+     "against_management",
+     "rationale",
+     "source"
+    ],
+    "title": "VoteLine",
+    "type": "object"
+   },
+   "VoteLines": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/VoteLine"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "items"
+    ],
+    "title": "VoteLines",
+    "type": "object"
+   },
    "VoteList": {
     "properties": {
      "total": {
@@ -55175,6 +55714,20 @@
      "scopes"
     ],
     "title": "WorklistScopes",
+    "type": "object"
+   },
+   "YesNoRule": {
+    "properties": {
+     "type": {
+      "const": "yes_no",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "YesNoRule",
     "type": "object"
    },
    "arp__api__routers__benchmarks__RunRequest": {
@@ -58488,6 +59041,142 @@
      }
     },
     "summary": "Save Addon Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calibration": {
+   "post": {
+    "description": "Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`.",
+    "operationId": "start_calibration_api_argus_projects__project_id__calibration_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalibrationStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Calibration",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calibration/latest": {
+   "get": {
+    "operationId": "latest_calibration_api_argus_projects__project_id__calibration_latest_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Calibration"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Latest Calibration",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calibration/{calibration_id}": {
+   "get": {
+    "operationId": "get_calibration_api_argus_projects__project_id__calibration__calibration_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calibration_id",
+      "required": true,
+      "schema": {
+       "title": "Calibration Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Calibration"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Calibration",
     "tags": [
      "argus"
     ]
@@ -82599,6 +83288,590 @@
      }
     },
     "summary": "Get Split Summary",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes": {
+   "get": {
+    "operationId": "get_votes_api_stewardship_voting_votes_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "integer"
+       },
+       "title": "Year",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Company",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Category",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Country",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "region",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Region",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Sector",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "source",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Source",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "proponent",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Proponent",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "against_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Against Only",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoteLines"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Votes",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/export": {
+   "get": {
+    "operationId": "get_export_api_stewardship_voting_votes_export_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "format",
+      "required": true,
+      "schema": {
+       "enum": [
+        "csv",
+        "xlsx"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "integer"
+       },
+       "title": "Year",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Company",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Category",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Country",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "region",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Region",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Sector",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "source",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Source",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "proponent",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Proponent",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "against_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Against Only",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Export",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/stats": {
+   "get": {
+    "operationId": "get_stats_api_stewardship_voting_votes_stats_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "group_by",
+      "required": true,
+      "schema": {
+       "enum": [
+        "year",
+        "category",
+        "country",
+        "region",
+        "sector",
+        "company",
+        "source",
+        "proponent"
+       ],
+       "title": "Group By",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "items",
+       "enum": [
+        "items",
+        "against_pct"
+       ],
+       "title": "Sort",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "name",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Name"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "integer"
+       },
+       "title": "Year",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Company",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Category",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Country",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "region",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Region",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Sector",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "source",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Source",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "proponent",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Proponent",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "against_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Against Only",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Stats"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Stats",
     "tags": [
      "stewardship"
     ]

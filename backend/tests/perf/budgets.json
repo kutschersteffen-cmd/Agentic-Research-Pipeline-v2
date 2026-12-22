@@ -578,6 +578,25 @@
     "flat": true,
     "max_sql": 3
   },
+  "GET /api/stewardship/voting/votes": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/stewardship/voting/votes/export": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 2,
+    "query": {
+      "format": "csv"
+    }
+  },
+  "GET /api/stewardship/voting/votes/stats": {
+    "flat": true,
+    "max_sql": 2,
+    "query": {
+      "group_by": "year"
+    }
+  },
   "GET /api/stewardship/worklist": {
     "class": "page",
     "flat": true,

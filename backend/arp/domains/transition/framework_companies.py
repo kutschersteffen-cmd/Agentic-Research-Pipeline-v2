@@ -9,6 +9,7 @@ from arp.domains.transition.analysis import _coverage, _kinds, _preset_fields, _
 from arp.domains.transition.argus_values import project_companies
 from arp.domains.transition.audit import lever_rows
 from arp.domains.transition.framework_engine import assess, criterion_pillar, framework_matrix
+from arp.domains.transition.framework_metrics import component_scores, enum_field_ids, with_metric_values
 from arp.domains.transition.frameworks import CLIMATE_ID, PILLARS
 from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
 from arp.domains.transition.overlays import barrier_matrix, propose_criterion, ratified_criterion_codes
@@ -50,12 +51,14 @@ def scorecard_group_ids(project_id: str | None) -> set[str] | None:
 
 def _members(framework: dict, field_ids: list[str]) -> dict[str, dict]:
     """issuer_ref -> inputs of the companies the framework has: all of the project's for Climate transition, only those
-    with stored inputs for any other framework."""
+    with stored inputs for any other framework. The Argus values of metric fields that are not preset fields come on top."""
     project_id = framework["project_id"]
-    every = project_companies(project_id, field_ids)
+    scoring = framework["scoring"]
+    every = project_companies(project_id, field_ids, enum_field_ids(scoring))
     if framework["framework_id"] != CLIMATE_ID:
         own = stored_inputs(project_id)
         every = {ref: inputs for ref, inputs in every.items() if ref in own or any(a in own for a in inputs.get("aliases", []))}
+    with_metric_values(every, scoring, set(field_ids))
     return every
 
 
@@ -69,8 +72,9 @@ def company_details(framework: dict, only: str | None = None, what_if: dict[str,
     raw = barrier_matrix(project_id)
     matrix = framework_matrix(raw, framework_id, framework["pillar_map"], ratified_criterion_codes(project_id))
     scores, kinds = _group_scores(project_id, every, raw), _kinds(project_id)
+    own = component_scores(every, framework["scoring"])  # a component with metrics reads only those
     details = {
-        ref: assess(framework, {**scores.get(ref, {}), **(what_if or {})}, matrix, inputs, _walk_talk(inputs, kinds),
+        ref: assess(framework, {**scores.get(ref, {}), **own[ref], **(what_if or {})}, matrix, inputs, _walk_talk(inputs, kinds),
                     _coverage(inputs.get("indicators") or {}, inputs.get("coverage_pct"), preset_fields)["pct"], ref)
         for ref, inputs in every.items() if only in (None, ref)}
     return dict(sorted(details.items(), key=lambda item: item[1]["company"].casefold()))
