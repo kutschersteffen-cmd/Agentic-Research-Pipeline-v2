@@ -116,7 +116,10 @@ class _Values:
         if key == "non_audit_to_audit_fee_ratio":
             return self._fee_ratio()
         if key == "board_independence_pct" and self.tenure_limit is not None and (computed := self._board_independence()).value is not None:
-            return computed  # with a tenure limit the share is the engine's: the proxy statement's share counts long-serving directors as independent
+            # A tenure limit can only lower the share: the stated one counts long-serving directors as independent. The computed one covers
+            # only the directors on this ballot, the stated one the whole board (a staggered board elects some seats). The lower one counts.
+            stored = self._stored(key)
+            return stored if stored.value is not None and stored.value < computed.value else computed
         if self.facts.fact(key) is not None:  # a grounded fact beats a derived value
             return self._stored(key)
         if key == "board_tenure_years":

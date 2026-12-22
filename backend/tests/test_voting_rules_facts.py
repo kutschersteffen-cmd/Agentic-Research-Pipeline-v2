@@ -200,6 +200,9 @@ def test_with_a_tenure_limit_the_computed_share_beats_a_stored_one():
     assert share(since).value == 100 and share(since).basis == "proxy statement"  # no limit: the grounded fact comes first
     got = share(since, 10)
     assert got.value == 50 and got.basis == "computed" and "2 of 4 nominees independent" in got.formula
+    staggered = [*FLAGS[:3], fact("independent", False, "Di"), fact("board_independence_pct", 44)]
+    assert share(staggered, 10).value == 44 and share(staggered, 10).basis == "proxy statement"  # the stated share of the whole board is the lower one
+    assert share(staggered).value == 44
     assert share([*FLAGS[:3], fact("board_independence_pct", 100)], 10).value == 100  # one nominee without a flag: nothing to compute, the stored share stays
 
 

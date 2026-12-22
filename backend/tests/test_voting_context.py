@@ -27,7 +27,7 @@ def clean(db):
     yield
     sql(
         db,
-        "DELETE FROM stw_transitions; DELETE FROM stw_commitments; DELETE FROM vote_governance_facts; DELETE FROM vote_meetings WHERE meeting_id LIKE 'P%'; DELETE FROM stw_companies WHERE company_id LIKE 'PEER%'; DELETE FROM companies WHERE id::text LIKE 'd2d2d2d2%'",
+        "DELETE FROM stw_transitions; DELETE FROM stw_commitments; DELETE FROM stw_engagements; DELETE FROM vote_governance_facts; DELETE FROM vote_meetings WHERE meeting_id LIKE 'P%'; DELETE FROM stw_companies WHERE company_id LIKE 'PEER%'; DELETE FROM companies WHERE id::text LIKE 'd2d2d2d2%'",
     )
 
 
@@ -167,11 +167,27 @@ def test_a_meeting_with_only_the_registry_company_finds_engagement_sector_and_pe
     assert {p: sorted(v) for p, v in context.peer_pay.items()} == {"FY2025": [10, 20, 30]}
 
 
+def test_the_engagement_of_another_company_is_not_this_companys(db):
+    """Engagement, escalation and missed commitments are found through `company_id` or `company_uuid`, and only for this company."""
+    other = "d2d2d2d2-0000-4000-8000-0000000000aa"
+    sql(db, "INSERT INTO companies (id, name, sector) VALUES (:u, 'Other', 'Utilities')", u=other)
+    sql(db, "INSERT INTO stw_companies (company_id, source, name, company_uuid) VALUES ('PEERE', 't', 'Other', :u)", u=other)
+    sql(db, "INSERT INTO stw_engagements (engagement_id, source, company_id, company_uuid, started_at, status, escalation_stage) VALUES ('E8', 't', 'PEERE', :u, '2024-01-15T00:00:00+00', 'open', 'public_statement')", u=other)
+    sql(db, "INSERT INTO stw_commitments (commitment_id, source, engagement_id, text, status, target_date) VALUES ('C8', 't', 'E8', 'x', 'open', '2025-03-01')")
+    context = context_of(db, "M1")
+    assert (context.escalating, context.missed_commitments, context.months_without_progress) == (False, 0, 0)
+    sql(db, "UPDATE vote_meetings SET company_id = NULL WHERE meeting_id = 'M1'")  # as the demo meetings: only the registry company
+    sql(db, "INSERT INTO stw_engagements (engagement_id, source, company_id, company_uuid, started_at, status, escalation_stage) VALUES ('E7', 't', 'TC1', :c, '2025-01-15T00:00:00+00', 'open', 'public_statement')", c=CU1)
+    context = context_of(db, "M1")
+    assert (context.escalating, context.missed_commitments, context.months_without_progress) == (True, 0, 3)  # E7 only: 15 Jan to 14 May 2025
+
+
 def test_a_backtest_reads_no_engagement_facts(db):
     seed_facts()
     content = voting_rules.starter()
-    content["rules"].append({"rule_id": "missed.rule", "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["director_election"],
-                             "fires_if": {"fact": "missed_commitments", "op": ">", "value": 0}, "result": "against", "rationale": "x"})  # fmt: skip
+    for rule_id, key in (("missed.rule", "missed_commitments"), ("months.rule", "months_without_progress")):
+        content["rules"].append({"rule_id": rule_id, "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["director_election"],
+                                 "fires_if": {"fact": key, "op": ">", "value": 0}, "result": "against", "rationale": "x"})  # fmt: skip
     sql(
         db,
         "INSERT INTO stw_engagements (engagement_id, source, company_id, started_at, status) VALUES ('E1', 't', 'TC1', '2024-01-15T00:00:00+00', 'open')",
@@ -182,7 +198,7 @@ def test_a_backtest_reads_no_engagement_facts(db):
         rows = vote_backtest.evaluate_rows(s, [2025], content, None, "npx", None)
     laggard = next(r for r in rows if r["item_id"] == "M1-2")
     assert "climate.laggard_accountability" not in laggard["rule_ids"]
-    assert all("missed.rule" not in r["rule_ids"] for r in rows) and next(r for r in rows if r["item_id"] == "M1-1")["new"] != "against"  # no look-ahead
+    assert all("missed.rule" not in r["rule_ids"] and "months.rule" not in r["rule_ids"] for r in rows) and next(r for r in rows if r["item_id"] == "M1-1")["new"] != "against"  # no look-ahead
 
 
 def test_the_nominees_are_the_directors_of_the_election_items(db):
