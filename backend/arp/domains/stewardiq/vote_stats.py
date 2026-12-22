@@ -158,7 +158,7 @@ def stats(
 ) -> dict[str, Any]:
     """{"totals": figures, "rows": [{"key", figures}]}. An item with two categories counts in both rows, once in the totals.
 
-    With `then_by` each row also has `key2`: the rows are the cross of the top `limit` groups and the top `then_limit` groups of the second dimension."""
+    With `then_by` each row also has `key2`: the rows are the cross of the top `limit` groups and the top `then_limit` groups of the second dimension (all years when it is the year), in the order of the first."""
     facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
     plain = _items(*facts, flt=flt).subquery("plain")
     totals = session.execute(select(*_figure_columns(plain))).one()
@@ -168,7 +168,9 @@ def stats(
     keys = [str(r.key) for r in first]
     second = session.execute(_group_rows(flt, then_by, None, "items", then_limit)).all()
     crossed = session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, [str(r.key) for r in second]))
-    return {"totals": _figures(totals), "rows": [{"key": str(r.key), "key2": str(r.key2), **_figures(r)} for r in crossed]}
+    rank = {key: i for i, key in enumerate(keys)}  # the order of the first query (largest, or highest against %, first)
+    rows = sorted(crossed, key=lambda r: (rank[str(r.key)], str(r.key2)))
+    return {"totals": _figures(totals), "rows": [{"key": str(r.key), "key2": str(r.key2), **_figures(r)} for r in rows]}
 
 
 def _line_query(flt: VoteFilter):

@@ -46,4 +46,36 @@ describe("Chart", () => {
     render(<Chart type="bar" rows={[]} measure="items" />);
     expect(screen.getByText("Nothing to show.")).toBeTruthy();
   });
+
+  it("adds an Other slice so a donut adds up to the whole", () => {
+    const many: StatsRow[] = Array.from({ length: 10 }, (_, i) => ({ key: `G${i}`, ...fig(10, 1) }));
+    const { container } = render(<Chart type="donut" rows={many} measure="items" />);
+    expect(container.textContent).toContain("Other");
+    expect(container.textContent).toContain("100"); // the centre is the sum of all ten groups
+    expect(screen.getAllByRole("img")[0].textContent).toContain("100");
+  });
+
+  it("never sums percentages: a donut, stacked share or waffle of Against % shows items instead", () => {
+    for (const type of ["donut", "stacked", "waffle"] as const) {
+      const { container, unmount } = render(<Chart type={type} rows={ONE} measure="against_pct" />);
+      expect(container.textContent).not.toContain("Against %"); // drawn as the items it was asked about, never as a sum of percentages
+      expect(container.querySelector("svg")!.getAttribute("aria-label")).toContain("Items");
+      unmount();
+    }
+  });
+
+  it("numbers the bars of small multiples with many values and lists what the numbers mean", () => {
+    const keys = Array.from({ length: 8 }, (_, i) => `Category ${i}`);
+    const rows: StatsRow[] = keys.flatMap((k, i) => ["2024", "2025"].map((y) => ({ key: k, key2: y, ...fig(10 + i, 1) })));
+    const { container } = render(<Chart type="small" rows={rows} measure="items" />);
+    expect(screen.getAllByRole("figure").length).toBe(2);
+    expect(container.querySelectorAll("ol li").length).toBe(8);
+    expect(container.textContent).toContain("Category 7");
+  });
+
+  it("keeps slanted bar labels inside the drawing by making it taller", () => {
+    const many: StatsRow[] = Array.from({ length: 12 }, (_, i) => ({ key: `DIRECTOR ELECTIONS ${i}`, ...fig(10, 1) }));
+    const { container } = render(<Chart type="bar" rows={many} measure="items" />);
+    expect(container.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 560 274");
+  });
 });

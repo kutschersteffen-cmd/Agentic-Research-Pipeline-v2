@@ -12,24 +12,25 @@ export const MEASURES = [
 ] as const;
 export type Measure = (typeof MEASURES)[number]["id"];
 
-/** `split`: the chart can show a second grouping (series, columns, panels); `needsSplit`: it cannot without one. */
+/** `split`: the chart can show a second grouping (series, columns, panels); `needsSplit`: it cannot without one;
+ * `additive`: parts of a whole, so only measures that add up (a percentage or a meeting count does not); `noMeasure`: it shows fixed measures. */
 export const CHARTS = [
   { id: "bar", label: "Bars", split: true },
   { id: "line", label: "Lines", split: true },
   { id: "ranking", label: "Ranking bars" },
   { id: "lollipop", label: "Lollipop ranking" },
-  { id: "stacked", label: "Stacked share", split: true },
-  { id: "donut", label: "Donut" },
-  { id: "treemap", label: "Treemap" },
-  { id: "waffle", label: "Waffle" },
-  { id: "diverging", label: "For vs against" },
-  { id: "scatter", label: "Scatter" },
+  { id: "stacked", label: "Stacked share", split: true, additive: true },
+  { id: "donut", label: "Donut", additive: true },
+  { id: "treemap", label: "Treemap", noMeasure: true },
+  { id: "waffle", label: "Waffle", additive: true },
+  { id: "diverging", label: "For vs against", noMeasure: true },
+  { id: "scatter", label: "Scatter", noMeasure: true },
   { id: "heatmap", label: "Heat map", split: true, needsSplit: true },
   { id: "small", label: "Small multiples", split: true, needsSplit: true },
 ] as const;
 export type ChartType = (typeof CHARTS)[number]["id"];
 
-const PALETTE = ["#4F7CAC", "#2E9AA6", "#8B6BBF", "#3B7DD8", "#2E8B62", "#C98A2E", "#C0525A", "#7F93AA", "#4FB3A5", "#B06A94"]; // readable on the light and the dark theme
+const PALETTE = ["#4F7CAC", "#2E9AA6", "#8B6BBF", "#3B7DD8", "#2E8B62", "#7C8F3E", "#C0525A", "#7F93AA", "#5A5FC0", "#B06A94"]; // readable on the light and the dark theme
 const FOR = "#2E8B62";
 const AGAINST = "#C0525A";
 const PETROL = "46,154,166";
@@ -38,7 +39,22 @@ const fmt = (m: Measure, v: number) => (m === "against_pct" ? `${v}%` : v.toLoca
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const maxOf = (values: number[]) => Math.max(...values, 1);
 
+/** The measures that add up across groups; a share of a percentage or of overlapping meeting counts means nothing. */
+export const ADDITIVE: Measure[] = ["items", "voted", "against_management"];
+const isAdditiveChart = (type: ChartType) => CHARTS.some((c) => c.id === type && "additive" in c);
+/** How many groups a chart draws without a second grouping; heat maps draw them all. */
+export const capOf = (type: ChartType): number | undefined => ({ bar: 12, line: 12 } as Partial<Record<ChartType, number>>)[type];
+
 type Data = { rows: StatsRow[]; measure: Measure };
+type Part = { name: string; v: number };
+
+/** The `n` largest groups by the measure and one `Other` part with the rest, so the parts add up to the whole. */
+function partsWithOther(rows: StatsRow[], measure: Measure, n: number): Part[] {
+  const sorted = [...rows].sort((a, b) => b[measure] - a[measure]);
+  const parts = sorted.slice(0, n).map((r) => ({ name: r.key, v: Math.max(r[measure], 0) }));
+  const rest = sorted.slice(n).reduce((a, r) => a + Math.max(r[measure], 0), 0);
+  return rest > 0 ? [...parts, { name: "Other", v: rest }] : parts;
+}
 const W = 560;
 const H = 240;
 const PAD = { l: 44, r: 14, t: 24, b: 34 };
@@ -64,12 +80,17 @@ function Svg({ name, height = H, children }: { name: string; height?: number; ch
   return <svg viewBox={`0 0 ${W} ${height}`} className="pb-ch-svg" role="img" aria-label={name}>{children}</svg>;
 }
 
+const SLANT_BELOW = 56; // slots narrower than this get slanted labels
+/** The height of a chart with an x axis: slanted labels hang below the plot and need room. */
+const heightFor = (slot: number) => (slot < SLANT_BELOW ? H + 34 : H);
+
 /** An x label under the plot; slanted when the slots are narrow. */
 function XLabel({ x, text, slot }: { x: number; text: string; slot: number }) {
-  const slanted = slot < 56;
+  const slanted = slot < SLANT_BELOW;
+  const y = H - PAD.b + (slanted ? 12 : 16);
   return (
-    <text x={x} y={H - 12} textAnchor={slanted ? "end" : "middle"} fontSize={11} fill="var(--arp-ink3)" transform={slanted ? `rotate(-35 ${x} ${H - 12})` : undefined}>
-      {short(text, slanted ? 16 : 10)}
+    <text x={x} y={y} textAnchor={slanted ? "end" : "middle"} fontSize={11} fill="var(--arp-ink3)" transform={slanted ? `rotate(-35 ${x} ${y})` : undefined}>
+      {short(text, slanted ? 12 : 10)}
     </text>
   );
 }
@@ -88,16 +109,16 @@ function Axes({ max, m }: { max: number; m: Measure }) {
   );
 }
 
-function Bars({ d, panel }: { d: Data; panel?: string }) {
+function Bars({ d }: { d: Data }) {
   const { xs, series, at } = grid(d);
-  const shown = panel ? [panel] : series;
+  const shown = series;
   const max = maxOf(xs.flatMap((x) => series.map((s) => at(x, s))));
   const slot = (W - PAD.l - PAD.r) / Math.max(xs.length, 1);
   const bw = Math.min(34, (slot * 0.72) / shown.length);
   const base = H - PAD.b;
   return (
     <>
-      <Svg name={`Bar chart of ${label(d.measure)}`}>
+      <Svg name={`Bar chart of ${label(d.measure)}`} height={heightFor(slot)}>
         <Axes max={max} m={d.measure} />
         {xs.map((x, i) => (
           <g key={x}>
@@ -111,11 +132,11 @@ function Bars({ d, panel }: { d: Data; panel?: string }) {
                 </rect>
               );
             })}
-            {(!panel || xs.length <= 6) && <XLabel x={PAD.l + i * slot + slot / 2} text={x} slot={slot} />}
+            <XLabel x={PAD.l + i * slot + slot / 2} text={x} slot={slot} />
           </g>
         ))}
       </Svg>
-      {!panel && <Legend names={series} />}
+      <Legend names={series} />
     </>
   );
 }
@@ -127,7 +148,7 @@ function Lines({ d }: { d: Data }) {
   const yAt = (v: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - v / max);
   return (
     <>
-      <Svg name={`Line chart of ${label(d.measure)}`}>
+      <Svg name={`Line chart of ${label(d.measure)}`} height={heightFor((W - PAD.l - PAD.r) / Math.max(xs.length - 1, 1))}>
         <Axes max={max} m={d.measure} />
         {series.map((s, j) => {
           const color = PALETTE[(j + 1) % PALETTE.length];
@@ -179,9 +200,8 @@ function Ranking({ d, dots }: { d: Data; dots?: boolean }) {
 function Stacked({ d }: { d: Data }) {
   const { xs, series, at } = grid(d);
   const split = d.rows.some((r) => r.key2);
-  const bars = split
-    ? xs.map((x) => ({ name: x, parts: series.map((s) => ({ name: s, v: at(x, s) })) }))
-    : [{ name: "", parts: xs.map((x) => ({ name: x, v: at(x, series[0]) })) }];
+  const parts = split ? [] : partsWithOther(d.rows, d.measure, 9);
+  const bars = split ? xs.map((x) => ({ name: x, parts: series.map((s) => ({ name: s, v: at(x, s) })) })) : [{ name: "", parts }];
   const L = split ? 90 : 0;
   return (
     <>
@@ -202,13 +222,13 @@ function Stacked({ d }: { d: Data }) {
           );
         })}
       </Svg>
-      <Legend names={split ? series : xs} />
+      <Legend names={split ? series : parts.map((p) => p.name)} />
     </>
   );
 }
 
 function Donut({ d }: { d: Data }) {
-  const parts = d.rows.map((r) => ({ name: r.key, v: Math.max(r[d.measure], 0) }));
+  const parts = partsWithOther(d.rows, d.measure, 7);
   const total = parts.reduce((a, p) => a + p.v, 0) || 1;
   const c = 2 * Math.PI * 54;
   let offset = 0;
@@ -273,8 +293,7 @@ function Treemap({ d }: { d: Data }) {
 }
 
 function Waffle({ d }: { d: Data }) {
-  const sorted = [...d.rows].sort((a, b) => b[d.measure] - a[d.measure]);
-  const parts = [...sorted.slice(0, 5).map((r) => ({ name: r.key, v: r[d.measure] })), { name: "Other", v: sorted.slice(5).reduce((a, r) => a + r[d.measure], 0) }].filter((p) => p.v > 0);
+  const parts = partsWithOther(d.rows, d.measure, 5);
   const total = parts.reduce((a, p) => a + p.v, 0) || 1;
   const counts = parts.map((p) => Math.floor((p.v / total) * 100));
   let spare = 100 - counts.reduce((a, c) => a + c, 0);
@@ -338,7 +357,9 @@ function Scatter({ d }: { d: Data }) {
       {rows.map((r) => (
         <g key={r.key}>
           <circle cx={x(r.items)} cy={y(r.against_pct)} r={5} fill={`rgba(${PETROL},0.75)`} stroke="var(--arp-ink)" strokeWidth={0.6}><title>{`${r.key}: ${r.items.toLocaleString("en-US")} items, ${r.against_pct}% against`}</title></circle>
-          {named.has(r.key) && <text x={x(r.items) + 8} y={y(r.against_pct) + 3} fontSize={10.5} fill="var(--arp-ink2)">{short(r.key, 18)}</text>}
+          {named.has(r.key) && (
+            <text x={x(r.items) + (x(r.items) > W * 0.6 ? -8 : 8)} y={y(r.against_pct) + 3} textAnchor={x(r.items) > W * 0.6 ? "end" : "start"} fontSize={10.5} fill="var(--arp-ink2)">{short(r.key, 18)}</text>
+          )}
         </g>
       ))}
     </Svg>
@@ -358,10 +379,11 @@ function Heatmap({ d }: { d: Data }) {
           <text x={0} y={i * 26 + 42} fontSize={11.5} fill="var(--arp-ink)">{short(x, 26)}</text>
           {series.map((s, j) => {
             const v = at(x, s);
+            const alpha = 0.08 + 0.88 * (v / max);
             return (
               <g key={s}>
-                <rect x={L + j * cw + 1} y={i * 26 + 24} width={cw - 2} height={24} rx={2} fill={`rgba(${PETROL},${0.08 + 0.88 * (v / max)})`}><title>{`${x} · ${s}: ${fmt(d.measure, v)}`}</title></rect>
-                <text x={L + j * cw + cw / 2} y={i * 26 + 40} textAnchor="middle" fontSize={10.5} fill="var(--arp-ink)" className="pb-ch-mono">{fmt(d.measure, v)}</text>
+                <rect x={L + j * cw + 1} y={i * 26 + 24} width={cw - 2} height={24} rx={2} fill={`rgba(${PETROL},${alpha})`}><title>{`${x} · ${s}: ${fmt(d.measure, v)}`}</title></rect>
+                <text x={L + j * cw + cw / 2} y={i * 26 + 40} textAnchor="middle" fontSize={10.5} fill={alpha > 0.5 ? "#071426" : "var(--arp-ink)"} className="pb-ch-mono">{fmt(d.measure, v)}</text>
               </g>
             );
           })}
@@ -371,17 +393,45 @@ function Heatmap({ d }: { d: Data }) {
   );
 }
 
-function Small({ d }: { d: Data }) {
-  const { series } = grid(d);
+const PANEL = { w: 300, h: 150, l: 38, t: 14, b: 26 };
+
+/** One panel of the small multiples: the bars of one series on the scale shared by all panels, labelled by number when there are many. */
+function Panel({ xs, values, max, measure, numbered }: { xs: string[]; values: number[]; max: number; measure: Measure; numbered: boolean }) {
+  const { w, h, l, t, b } = PANEL;
+  const slot = (w - l - 6) / xs.length;
   return (
-    <div className="pb-ch-panels">
-      {series.map((s) => (
-        <figure key={s}>
-          <figcaption>{short(s, 24)}</figcaption>
-          <Bars d={d} panel={s} />
-        </figure>
-      ))}
-    </div>
+    <svg viewBox={`0 0 ${w} ${h}`} className="pb-ch-svg" role="img" aria-label={`Small multiple of ${label(measure)}`}>
+      <line x1={l} x2={w - 6} y1={h - b} y2={h - b} stroke="var(--arp-line)" />
+      <text x={l - 4} y={t + 4} textAnchor="end" fontSize={10} fill="var(--arp-ink3)">{fmt(measure, max)}</text>
+      {xs.map((x, i) => {
+        const bh = (values[i] / max) * (h - b - t);
+        return (
+          <g key={x}>
+            <rect x={l + i * slot + 1} y={h - b - bh} width={Math.max(slot - 2, 1)} height={bh} rx={1.5} fill={PALETTE[i % PALETTE.length]}><title>{`${x}: ${fmt(measure, values[i])}`}</title></rect>
+            <text x={l + i * slot + slot / 2} y={h - 8} textAnchor="middle" fontSize={10} fill="var(--arp-ink3)">{numbered ? i + 1 : short(x, Math.max(Math.floor(slot / 6), 3))}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Small({ d }: { d: Data }) {
+  const { xs, series, at } = grid(d);
+  const numbered = xs.length > 6;
+  const max = maxOf(xs.flatMap((x) => series.map((s) => at(x, s))));
+  return (
+    <>
+      <div className="pb-ch-panels">
+        {series.map((s) => (
+          <figure key={s}>
+            <figcaption>{short(s, 30)}</figcaption>
+            <Panel xs={xs} values={xs.map((x) => at(x, s))} max={max} measure={d.measure} numbered={numbered} />
+          </figure>
+        ))}
+      </div>
+      {numbered && <ol className="pb-ch-numbers">{xs.map((x, i) => <li key={x}><b>{i + 1}</b> {x}</li>)}</ol>}
+    </>
   );
 }
 
@@ -400,11 +450,11 @@ const DRAW: Record<ChartType, (p: { d: Data }) => ReactNode> = {
   small: ({ d }) => <Small d={d} />,
 };
 
-const CAP: Partial<Record<ChartType, number>> = { bar: 12, line: 12, donut: 8, stacked: 10, heatmap: 15 };
-
 export function Chart({ type, rows, measure }: { type: ChartType; rows: StatsRow[]; measure: Measure }) {
   if (!rows.length) return <p className="muted">Nothing to show.</p>;
   const Draw = DRAW[type];
-  const shown = rows[0].key2 || !CAP[type] ? rows : rows.slice(0, CAP[type]);
-  return <div className="pb-ch"><Draw d={{ rows: shown, measure }} /></div>;
+  const cap = capOf(type);
+  const shown = rows[0].key2 || !cap ? rows : rows.slice(0, cap);
+  const used = isAdditiveChart(type) && !ADDITIVE.includes(measure) ? "items" : measure; // a share of a percentage means nothing
+  return <div className="pb-ch"><Draw d={{ rows: shown, measure: used }} /></div>;
 }

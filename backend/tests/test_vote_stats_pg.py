@@ -173,7 +173,14 @@ def test_then_by_crosses_two_groups(client, loaded):  # the charts: heat map, on
         assert sum(c["items"] for c in cells) == row["items"]
         assert sum(c["against_management"] for c in cells) == row["against_management"]
     assert two["totals"] == _stats(client, group_by="year")["totals"]
-    assert "key2" not in {k for r in _stats(client, group_by="year")["rows"] for k in r if r[k] is not None and k == "key2"}
+    assert all(r["key2"] is None for r in _stats(client, group_by="year")["rows"])
+
+
+def test_then_by_keeps_the_order_of_the_first_groups(client, loaded):  # largest first stays largest first under a split
+    ranked = [r["key"] for r in _stats(client, group_by="category")["rows"]]
+    assert ranked != sorted(ranked)
+    crossed = [r["key"] for r in _stats(client, group_by="category", then_by="year")["rows"]]
+    assert list(dict.fromkeys(crossed)) == ranked
 
 
 def test_then_by_keeps_the_top_second_groups(client, loaded):

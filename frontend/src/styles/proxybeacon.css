@@ -193,6 +193,11 @@
 .pb-ch-key { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; min-width: 200px; }
 .pb-ch-key span { flex: 1; color: var(--arp-ink); }
 .pb-ch-key b { font-weight: 500; color: var(--arp-ink2); }
-.pb-ch-panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.pb-ch-panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .pb-ch-panels figure { margin: 0; min-width: 0; }
 .pb-ch-panels figcaption { font-size: 11.5px; font-weight: 600; color: var(--arp-ink); margin-bottom: 2px; }
+.pb-ch { overflow-x: auto; }
+.pb-ch > .pb-ch-svg { min-width: 520px; } /* small screens scroll sideways instead of shrinking the text */
+.pb-ch-panels .pb-ch-svg { min-width: 0; }
+.pb-ch-numbers { columns: 2 220px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--arp-ink2); }
+.pb-ch-numbers b { color: var(--arp-ink); font-weight: 600; margin-right: 4px; }

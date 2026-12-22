@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { downloadFile } from "../../../api/client";
 import { dateText } from "./votes";
-import { CHARTS, Chart, MEASURES, type ChartType, type Measure } from "./charts";
+import { ADDITIVE, CHARTS, Chart, MEASURES, capOf, type ChartType, type Measure } from "./charts";
 import { PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsExtra, type StatsRow } from "./votingStats";
 
 const VIEWS = [
@@ -23,8 +23,12 @@ const GROUP_LABELS: Record<Group, string> = {
 };
 const n = (v: number) => v.toLocaleString("en-US");
 
-function useStats(group: Group, f: Filters, extra: StatsExtra = {}, enabled = true) {
-  return useQuery({ queryKey: votingStatsKeys.stats(group, f, extra), queryFn: () => votingStatsApi.stats(group, f, extra), enabled });
+/** `keep`: show the last result while a new filter loads, so a block keeps its chart choice. */
+function useStats(group: Group, f: Filters, extra: StatsExtra = {}, enabled = true, keep = false) {
+  return useQuery({
+    queryKey: votingStatsKeys.stats(group, f, extra), queryFn: () => votingStatsApi.stats(group, f, extra), enabled,
+    placeholderData: keep ? keepPreviousData : undefined,
+  });
 }
 
 function Figures({ totals }: { totals: Stats["totals"] }) {
@@ -72,8 +76,19 @@ function StatsBlock({ title, group, filters, rows, sort, limit, onPick }: {
   const needsSplit = chart !== undefined && "needsSplit" in chart;
   const chosen = split === group ? "" : split;
   const splitBy: Group | undefined = chart && "split" in chart ? chosen || (needsSplit ? (group === "year" ? "category" : "year") : undefined) : undefined;
-  const crossed = useStats(group, filters, { sort, limit: Math.min(limit ?? 12, 12), then_by: splitBy, then_limit: 6 }, splitBy !== undefined);
-  const drawn = splitBy ? (crossed.data?.rows ?? []) : rows;
+  const heat = show === "heatmap"; // a heat map draws every group and year, the other charts the largest ones
+  const cap = heat ? 40 : 12;
+  const thenLimit = heat ? 12 : 6;
+  const crossed = useStats(group, filters, { sort, limit: Math.min(limit ?? cap, cap), then_by: splitBy, then_limit: thenLimit }, splitBy !== undefined);
+  const measures = chart && "additive" in chart ? MEASURES.filter((m) => ADDITIVE.includes(m.id)) : MEASURES;
+  const used = measures.some((m) => m.id === measure) ? measure : "items";
+  const drawn = splitBy ? (crossed.data?.rows ?? []) : rows.slice(0, show === "table" ? undefined : capOf(show));
+  const shown = new Set(drawn.map((r) => r.key)).size;
+  const notes = [
+    ...(chart && shown < rows.length ? [`Showing the ${shown} largest of ${rows.length} groups.`] : []),
+    ...(splitBy && splitBy !== "year" && new Set(drawn.map((r) => r.key2)).size >= thenLimit ? [`Split by ${GROUP_LABELS[splitBy].toLowerCase()} shows its ${thenLimit} largest groups; the others are left out.`] : []),
+    ...(chart && (group === "category" || splitBy === "category") ? ["An item with several categories counts in each."] : []),
+  ];
   return (
     <div>
       <div className="pb-bar2">
@@ -83,10 +98,10 @@ function StatsBlock({ title, group, filters, rows, sort, limit, onPick }: {
             {CHARTS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </label>
-        {chart && (
+        {chart && !("noMeasure" in chart) && (
           <label className="pb-field">Measure
-            <select value={measure} onChange={(e) => setMeasure(e.target.value as Measure)}>
-              {MEASURES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            <select value={used} onChange={(e) => setMeasure(e.target.value as Measure)}>
+              {measures.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
             </select>
           </label>
         )}
@@ -99,7 +114,12 @@ function StatsBlock({ title, group, filters, rows, sort, limit, onPick }: {
           </label>
         )}
       </div>
-      {chart ? <Chart type={chart.id} rows={drawn} measure={measure} /> : <StatsTable title={title} rows={rows} onPick={onPick} />}
+      {splitBy && crossed.isError && <p className="error-text" role="alert">{(crossed.error as Error).message}</p>}
+      {!chart ? <StatsTable title={title} rows={rows} onPick={onPick} />
+        : splitBy && crossed.isLoading ? <p className="muted" role="status">Loading…</p>
+        : splitBy && crossed.isError ? null
+        : <Chart type={chart.id} rows={drawn} measure={used} />}
+      {notes.map((note) => <p key={note} className="muted">{note}</p>)}
     </div>
   );
 }
@@ -220,9 +240,9 @@ export function VotingStats() {
   };
   const group = BENCHMARK_GROUPS.find((g) => g.id === params.get("group"))?.id ?? "region";
   const needsCompany = view === "company" && !picked;
-  const byYear = useStats("year", filters, {}, !needsCompany && view !== "benchmark");
-  const byCategory = useStats("category", { ...filters, category: undefined }, { limit: 100 }, !needsCompany && view !== "benchmark");
-  const bench = useStats(group, filters, { sort: "against_pct" }, view === "benchmark");
+  const byYear = useStats("year", filters, {}, !needsCompany && view !== "benchmark", true);
+  const byCategory = useStats("category", { ...filters, category: undefined }, { limit: 100 }, !needsCompany && view !== "benchmark", true);
+  const bench = useStats(group, filters, { sort: "against_pct" }, view === "benchmark", true);
   const sectors = useStats("sector", {}, {}, view === "benchmark" && group === "company");
 
   const failed = [byYear, byCategory, bench, sectors].find((q) => q.isError);
