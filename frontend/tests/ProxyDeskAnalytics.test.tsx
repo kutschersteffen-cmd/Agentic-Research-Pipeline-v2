@@ -14,7 +14,6 @@ import {
   type ProposalRowOut,
   type RegionalBenchmarkOut,
   type RepeatOffendersOut,
-  type SplitVotesOut,
   type WidgetSpec,
 } from "../src/features/stewardiq/proxybeacon/analyticsApi";
 import { ChartRenderer } from "../src/features/stewardiq/proxybeacon/ChartRenderer";
@@ -23,7 +22,6 @@ import { CompanyTimeline } from "../src/features/stewardiq/proxybeacon/CompanyTi
 import { ProposalCategoryExplorer } from "../src/features/stewardiq/proxybeacon/ProposalCategoryExplorer";
 import { RegionalBenchmark } from "../src/features/stewardiq/proxybeacon/RegionalBenchmark";
 import { RepeatOffendersWidget } from "../src/features/stewardiq/proxybeacon/RepeatOffendersWidget";
-import { SplitVoteDetector } from "../src/features/stewardiq/proxybeacon/SplitVoteDetector";
 import { WidgetBuilderModal } from "../src/features/stewardiq/proxybeacon/WidgetBuilderModal";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { StewardIQList } from "../src/components/workbench/StewardIQList";
@@ -362,24 +360,6 @@ const SAMPLE_REPEAT: RepeatOffendersOut = {
   ],
 };
 
-const SAMPLE_SPLITS: SplitVotesOut = {
-  alignment_pct: 99.5,
-  split_count: 1,
-  total_resolutions_checked: 200,
-  items: [
-    {
-      company_name: "TotalEnergies SE",
-      country: "France",
-      meeting_date: "2026-05-14",
-      item_number: "14",
-      proposal_text: "Sustainability & Climate Progress Report",
-      policy_clause: "1.1.1.b",
-      rationale: "Mandate override.",
-      votes_by_entity: { "Alpha Asset Management": "Against", "Beta Americas": "For" },
-    },
-  ],
-};
-
 const SAMPLE_DASHBOARDS: DashboardOut[] = [
   {
     dashboard_id: "preset-executive-overview",
@@ -490,26 +470,6 @@ describe("ProxyDesk standalone widgets", () => {
     expect(screen.getByText(/Remediation Rate: 50.0%/)).toBeTruthy();
     fireEvent.click(screen.getByText("UniCredit SpA"));
     expect(onSel).toHaveBeenCalledWith("UniCredit SpA");
-  });
-
-  it("renders SplitVoteDetector loading, empty 100% alignment, and split rows", () => {
-    const onSel = vi.fn();
-    const { rerender } = render(<SplitVoteDetector loading selectedKey={null} onSelectSplit={onSel} />);
-    expect(screen.getByText(/Checking cross-entity/i)).toBeTruthy();
-
-    rerender(
-      <SplitVoteDetector
-        loading={false}
-        data={{ alignment_pct: 100, split_count: 0, total_resolutions_checked: 100, items: [] }}
-        selectedKey={null}
-        onSelectSplit={onSel}
-      />,
-    );
-    expect(screen.getByText(/100% cross-entity voting alignment/i)).toBeTruthy();
-
-    rerender(<SplitVoteDetector loading={false} data={SAMPLE_SPLITS} selectedKey={null} onSelectSplit={onSel} />);
-    fireEvent.click(screen.getByText("TotalEnergies SE"));
-    expect(onSel).toHaveBeenCalledWith(SAMPLE_SPLITS.items![0]);
   });
 
   it("renders CompanyTimeline visuals, filters, SVG recurrence arcs, guideline selection, and table mode", async () => {
@@ -761,7 +721,6 @@ describe("analyticsApi and analyticsKeys", () => {
     expect(analyticsKeys.regionalBenchmark("Europe", "Global", null, flt)[2]).toBe("regional-benchmark");
     expect(analyticsKeys.companyPeers("UniCredit SpA", "Financials", "Europe", flt)[2]).toBe("company-peers");
     expect(analyticsKeys.repeatOffenders(flt)[2]).toBe("repeat-offenders");
-    expect(analyticsKeys.splitVotes(flt)[2]).toBe("split-votes");
     expect(analyticsKeys.proposals(flt, 0)[2]).toBe("proposals");
     expect(analyticsKeys.widget(SAMPLE_DASHBOARDS[0].widgets[0], flt)[2]).toBe("widget");
 
@@ -771,7 +730,6 @@ describe("analyticsApi and analyticsKeys", () => {
     await analyticsApi.regionalBenchmark("Europe", "Global", "Financials", flt);
     await analyticsApi.companyPeers("UniCredit SpA", "Financials", "Europe", flt);
     await analyticsApi.repeatOffenders(flt);
-    await analyticsApi.splitVotes(flt);
     await analyticsApi.queryWidget(SAMPLE_DASHBOARDS[0].widgets[0], flt);
     await analyticsApi.proposals(flt, 25, 0);
     await analyticsApi.dashboards();
@@ -833,7 +791,6 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     });
     vi.spyOn(analyticsApi, "proposals").mockResolvedValue({ total: 3, items: SAMPLE_PROPOSALS });
     vi.spyOn(analyticsApi, "repeatOffenders").mockResolvedValue(SAMPLE_REPEAT);
-    vi.spyOn(analyticsApi, "splitVotes").mockResolvedValue(SAMPLE_SPLITS);
     vi.spyOn(analyticsApi, "companyTimeline").mockResolvedValue({
       company_name: "UniCredit SpA",
       company_profile: {
@@ -862,6 +819,39 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     vi.spyOn(analyticsApi, "saveFundGroup").mockResolvedValue({ group_id: "fg2", name: "New Group", description: "", fund_ids: [1], created_at: "2026-01-01" });
     vi.spyOn(analyticsApi, "deleteFundGroup").mockResolvedValue(undefined);
   }
+
+  function renderAnalytics() {
+    return render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={["/proxybeacon/analytics"]}>
+          <WithPanel>
+            <ProxyBeacon sub="analytics" search="" />
+          </WithPanel>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("says no voting data is loaded instead of 'no records match the filters'", async () => {
+    mockAnalyticsApis();
+    vi.spyOn(analyticsApi, "filters").mockResolvedValue({ ...(await analyticsApi.filters()), years: [] });
+    const { unmount } = renderAnalytics();
+    expect(await screen.findByText(/No voting data is loaded/)).toBeTruthy();
+    expect(screen.queryByText(/No records match/)).toBeNull();
+    unmount();
+  });
+
+  it("asks for a company timeline only once exactly one company is picked", async () => {
+    mockAnalyticsApis();
+    const { unmount } = renderAnalytics();
+    expect(await screen.findByText(/Portfolio-Wide Repeat Offenders/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Company (Issuer)" }));
+    const options = await screen.findAllByRole("option", { name: "SAP SE" });
+    expect(analyticsApi.companyTimeline).not.toHaveBeenCalled(); // the Company tab is open, no company picked yet
+    fireEvent.change(options[0].closest("select")!, { target: { value: "SAP SE" } });
+    await waitFor(() => expect(analyticsApi.companyTimeline).toHaveBeenCalledWith(expect.objectContaining({ companies: ["SAP SE"] })));
+    unmount();
+  });
 
   it("falls back to dashes and default wording in the Company Analysis, meeting and proposal panels when fields are missing", async () => {
     mockAnalyticsApis();
@@ -953,7 +943,7 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     if (cancelFgBtn) fireEvent.click(cancelFgBtn);
     fireEvent.click(screen.getByRole("button", { name: "All Entities" }));
 
-    // Test filters, Table/Visuals toggle, Exports, Split Vote detail panel
+    // Test filters, Table/Visuals toggle, Exports
     fireEvent.click(screen.getByRole("button", { name: "2026" }));
     fireEvent.click(screen.getByRole("button", { name: "G" }));
     fireEvent.click(screen.getByRole("button", { name: "Shareholder" }));
@@ -972,10 +962,6 @@ describe("VotingAnalytics & StewardIQList integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Visuals" }));
     fireEvent.click(screen.getByRole("button", { name: "XLSX" }));
     fireEvent.click(screen.getByRole("button", { name: "PDF" }));
-
-    const splitRow = await screen.findByText("TotalEnergies SE");
-    fireEvent.click(splitRow);
-    expect(await screen.findByText(/Votes recorded/)).toBeTruthy();
 
     // Custom Dashboard Studio: New, Add Widget, Edit/Move/Remove Widget, Save, Duplicate
     fireEvent.click(screen.getByRole("button", { name: "+ New Dashboard" }));

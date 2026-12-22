@@ -23,7 +23,6 @@ from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
 from arp.rfp.locations import SUFFIXES
-from arp.rfp.stewardship_library import seed_am_stewardship_library
 from arp.rfp.text import has_figures, plus_12_months
 from arp.schemas.rfp import (
     RfpAnswerIn,
@@ -37,7 +36,6 @@ from arp.schemas.rfp import (
     RfpLibraryImportOut,
     RfpProjectOut,
     RfpProjectSummary,
-    RfpStewardshipSyncOut,
 )
 
 router = APIRouter(prefix="/api/rfp", tags=["rfp"])
@@ -98,13 +96,6 @@ async def import_library(files: list[UploadFile] = File(...), llm=Depends(get_ll
         loaded.append((PurePath(f.filename).name, data))
     imported, dropped = await store.import_library(loaded, llm)
     return RfpLibraryImportOut(imported=imported, dropped=dropped)
-
-
-@router.post("/library/sync-stewardship", response_model=RfpStewardshipSyncOut, dependencies=[Depends(_approver)])
-def sync_stewardship_library() -> RfpStewardshipSyncOut:
-    """Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls)."""
-    counts = seed_am_stewardship_library()
-    return RfpStewardshipSyncOut(**counts)
 
 
 @router.put("/library/{entry_id}", response_model=RfpLibraryEntryOut, dependencies=[Depends(_approver)])
@@ -277,11 +268,26 @@ async def autofill_project(
     return get_project(project_id)
 
 
+def _retire_approved_entry(s, project_id: int, q: m.RfpQuestion) -> None:
+    """Editing an approved answer withdraws it: its library entry (made by `approve`) is retired, so the old answer is
+    not drafted from again while the edit waits for a new approval."""
+    stale = s.scalars(select(m.RfpLibraryEntry).where(
+        m.RfpLibraryEntry.question == q.question, m.RfpLibraryEntry.answer == q.answer,
+        m.RfpLibraryEntry.status == "active",
+        m.RfpLibraryEntry.source_project_id == project_id if q.sources
+        else m.RfpLibraryEntry.source_project_id.is_(None) & (m.RfpLibraryEntry.written_by == q.last_editor),
+    ))
+    for entry in stale:
+        entry.status = "retired"
+
+
 @router.put("/projects/{project_id}/questions/{qid}", response_model=RfpProjectOut)
 def edit_answer(project_id: int, qid: int, body: RfpAnswerIn, user: Principal = Depends(current_user)) -> RfpProjectOut:
     """Edits a draft or writes an answer by hand, on any status; the sources stay as they are."""
     with transaction() as s:
         q = _question(s, project_id, qid)
+        if q.status == APPROVED:
+            _retire_approved_entry(s, project_id, q)
         q.answer, q.status, q.last_editor = body.answer, EDITED, user.user_id
         q.flags = store.source_flags(s, q.sources, body.answer)
         return store.project_out(s, _project(s, project_id))
@@ -297,7 +303,10 @@ def assign(project_id: int, qid: int, body: RfpAssigneeIn) -> RfpProjectOut:
 @router.post("/projects/{project_id}/questions/{qid}/leave-blank", response_model=RfpProjectOut)
 def leave_blank(project_id: int, qid: int) -> RfpProjectOut:
     with transaction() as s:
-        _question(s, project_id, qid).status = LEFT_BLANK
+        q = _question(s, project_id, qid)
+        if q.status == APPROVED:
+            _retire_approved_entry(s, project_id, q)
+        q.status = LEFT_BLANK
         return store.project_out(s, _project(s, project_id))
 
 

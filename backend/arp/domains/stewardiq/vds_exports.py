@@ -24,7 +24,6 @@ from arp.domains.stewardiq.vds_analytics import (
     query_company_timeline,
     query_proposals,
     query_repeat_offenders,
-    query_split_votes,
     query_widget,
 )
 
@@ -75,6 +74,14 @@ def _safe_sheet_name(title: str, used: set[str]) -> str:
         idx += 1
     used.add(cand.lower())
     return cand
+
+
+def _chart_series(data: dict[str, Any], col: dict[str, str]) -> list[float] | None:
+    """Values of the first column per point, or None when they are text (a table-only widget, e.g. house vote)."""
+    try:
+        return [float((pt.get("values") or {}).get(col["key"], pt["value"])) for pt in data["points"][:10]]
+    except (TypeError, ValueError):
+        return None
 
 
 def _fmt_metric_value(val: Any, key: str) -> str:
@@ -201,23 +208,6 @@ def _append_exec_export_widgets(
         resolved_widgets.append({
             "spec": {"widget_id": "exp-repeat-offenders", "title": "Portfolio Repeat Offenders & Remediation Rate", "subtitle": f"Remediation Rate: {rep.get('remediation_rate_pct')}% ({rep.get('remediated_count')}/{rep.get('evaluated_transitions')} transitions)", "chart_type": "table"},
             "data": {"dimension": "company_guideline", "metric": "streak_years", "metrics": ["streak_years", "latest_year"], "columns": [{"key": "streak_years", "label": "Consecutive Yrs"}, {"key": "latest_year", "label": "Latest Year"}], "total": len(pts), "points": pts},
-        })
-    splits = query_split_votes(session, flt, limit=12)
-    split_items = splits.get("items") or []
-    if split_items:
-        s_pts = [
-            {
-                "label": f"{r['company_name']} #{r['item_number']} ({r['meeting_date']})",
-                "value": len(r.get("votes_by_entity") or {}),
-                "secondary": 0,
-                "share_pct": 0.0,
-                "values": {"entities": ", ".join(f"{k}: {v}" for k, v in (r.get("votes_by_entity") or {}).items())},
-            }
-            for r in split_items
-        ]
-        resolved_widgets.append({
-            "spec": {"widget_id": "exp-split-votes", "title": "Split-Vote Summary", "subtitle": f"Alignment: {splits.get('alignment_pct')}% ({splits.get('split_count')} split resolutions)", "chart_type": "table"},
-            "data": {"dimension": "resolution", "metric": "entities", "metrics": ["entities"], "columns": [{"key": "entities", "label": "Entity Votes"}], "total": len(s_pts), "points": s_pts},
         })
 
 
@@ -654,14 +644,8 @@ def _pptx_widget_slide(prs: Any, w: dict[str, Any], slide_num: int, total_slides
     sl = prs.slides.add_slide(prs.slide_layouts[6])
     _pptx_add_chrome(sl, spec["title"], spec.get("subtitle") or "", slide_num, total_slides)
 
-    # Left: native editable chart
-    chart_data = CategoryChartData()
-    chart_data.categories = [str(pt["label"])[:32] for pt in pts]
-    primary_col = cols[0]
-    chart_data.add_series(
-        primary_col["label"],
-        [float((pt.get("values") or {}).get(primary_col["key"], pt["value"])) for pt in pts],
-    )
+    # Left: native editable chart (text-only widgets get the table alone, full width)
+    series_values = _chart_series(data, cols[0])
     ctype_map = {
         "hbar": XL_CHART_TYPE.BAR_CLUSTERED,
         "line": XL_CHART_TYPE.LINE_MARKERS,
@@ -671,26 +655,31 @@ def _pptx_widget_slide(prs: Any, w: dict[str, Any], slide_num: int, total_slides
         "table": XL_CHART_TYPE.BAR_CLUSTERED,
     }
     xl_type = ctype_map.get(spec.get("chart_type", "bar"), XL_CHART_TYPE.COLUMN_CLUSTERED)
-    chart = sl.shapes.add_chart(xl_type, Inches(0.65), Inches(1.35), Inches(7.55), Inches(5.4), chart_data).chart
-    chart.has_legend = xl_type == XL_CHART_TYPE.DOUGHNUT
-    chart.font.name = FONT_NAME
-    chart.font.size = Pt(10)
-    if chart.series:
-        series = chart.series[0]
-        if xl_type == XL_CHART_TYPE.DOUGHNUT:
-            for p_idx, point in enumerate(series.points):
-                hx = CHART_PALETTE[p_idx % len(CHART_PALETTE)]
-                point.format.fill.solid()
-                point.format.fill.fore_color.rgb = RGBColor(int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
-        else:
-            hx = CHART_PALETTE[(slide_num - 2) % 5]
-            series.format.fill.solid()
-            series.format.fill.fore_color.rgb = RGBColor(int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
+    if series_values is not None:
+        chart_data = CategoryChartData()
+        chart_data.categories = [str(pt["label"])[:32] for pt in pts]
+        chart_data.add_series(cols[0]["label"], series_values)
+        chart = sl.shapes.add_chart(xl_type, Inches(0.65), Inches(1.35), Inches(7.55), Inches(5.4), chart_data).chart
+        chart.has_legend = xl_type == XL_CHART_TYPE.DOUGHNUT
+        chart.font.name = FONT_NAME
+        chart.font.size = Pt(10)
+        if chart.series:
+            series = chart.series[0]
+            if xl_type == XL_CHART_TYPE.DOUGHNUT:
+                for p_idx, point in enumerate(series.points):
+                    hx = CHART_PALETTE[p_idx % len(CHART_PALETTE)]
+                    point.format.fill.solid()
+                    point.format.fill.fore_color.rgb = RGBColor(int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
+            else:
+                hx = CHART_PALETTE[(slide_num - 2) % 5]
+                series.format.fill.solid()
+                series.format.fill.fore_color.rgb = RGBColor(int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
 
-    # Right: compact multi-column executive table (top 8 rows, up to 3 metrics)
+    # Right (or full width without a chart): compact multi-column executive table (top 8 rows, up to 3 metrics)
     t_cols = cols[:2]
     top_rows = pts[:8]
-    tbl = sl.shapes.add_table(len(top_rows) + 1, 1 + len(t_cols), Inches(8.4), Inches(1.4), Inches(4.28), Inches(5.2)).table
+    left, width = (8.4, 4.28) if series_values is not None else (0.65, 12.03)
+    tbl = sl.shapes.add_table(len(top_rows) + 1, 1 + len(t_cols), Inches(left), Inches(1.4), Inches(width), Inches(5.2)).table
     hdrs = [data["dimension"].replace("_", " ").title(), *[c["label"][:14] for c in t_cols]]
     for ci, h_txt in enumerate(hdrs):
         cell = tbl.cell(0, ci)
@@ -1000,6 +989,15 @@ def _pdf_vector_bars(pts: list[dict[str, Any]], col: dict[str, str], f_reg: str,
     return d
 
 
+def _pdf_text_table(pts: list[dict[str, Any]], cols: list[dict[str, str]], f_reg: str) -> Any:
+    from reportlab.platypus import Table, TableStyle
+
+    rows = [[str(pt["label"])[:60], *[_fmt_metric_value((pt.get("values") or {}).get(c["key"], "—"), c["key"]) for c in cols[:2]]] for pt in pts[:10]]
+    tbl = Table(rows, colWidths=[260, 90, 90])
+    tbl.setStyle(TableStyle([("FONTNAME", (0, 0), (-1, -1), f_reg), ("FONTSIZE", (0, 0), (-1, -1), 8.5)]))
+    return tbl
+
+
 def build_pdf(bundle: dict[str, Any]) -> bytes:
     """Build a client-ready A4 PDF report using embedded Calibri (Carlito) typography and vector charts."""
     try:
@@ -1108,7 +1106,9 @@ def build_pdf(bundle: dict[str, Any]) -> bytes:
         block = [
             Paragraph(spec["title"], h2),
             Paragraph(spec.get("subtitle") or "", sub_s),
-            _pdf_vector_bars(data["points"], cols[0], f_reg, f_bold),
+            _pdf_vector_bars(data["points"], cols[0], f_reg, f_bold)
+            if _chart_series(data, cols[0]) is not None
+            else _pdf_text_table(data["points"], cols, f_reg),
             Spacer(1, 3 * mm),
         ]
         story.append(KeepTogether(block))

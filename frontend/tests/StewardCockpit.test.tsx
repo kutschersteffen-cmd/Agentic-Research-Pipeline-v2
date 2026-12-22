@@ -3,20 +3,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StewardCockpit } from "../src/features/stewardiq/cockpit/StewardCockpit";
-import { votesApi } from "../src/features/stewardiq/proxybeacon/votes";
 import { typedApi } from "../src/api/typedClient";
 import { api } from "../src/api/client";
 
 const NOW = new Date(2026, 11, 14, 21, 0);
 const ISSUE = { issue_id: "i1", theme: "board_governance", status: "open", opened_at: "2026-12-01", milestone_stage: "contacted", milestone_history: [], escalation_stage: "private_engagement",
   escalation_history: [], correspondence: [], tags: [], objectives: [], commitments: [{ commitment_id: "c1", text: "Publish a target", made_at: "2026-11-01", target_date: "2026-12-20", status: "open" }] };
-const meeting = (id: string, name: string, date: string, against: number) => ({ meeting_id: id, company_uuid: `u-${id}`, company_name: name, meeting_date: date, items: 4, open_items: 2, open_recommendations: 1, against_items: against, frozen_at: null, record_date: null, cutoff_at: null, market_tz: null, ready_by: null });
+const meeting = (id: string, name: string, date: string, against: number) => ({ meeting_id: id, company_uuid: `u-${id}`, company_name: name, meeting_date: date, items: 4, open_items: 2, open_recommendations: 1, against_items: against, for_items: 1, abstain_items: 0, frozen_at: null, record_date: null, cutoff_at: null, market_tz: null, ready_by: null });
 
 import { PanelHost } from "./PanelHost";
 
 function mount() {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
-  vi.spyOn(votesApi, "meeting").mockResolvedValue({ meeting_id: "M1", meeting_date: "2026-12-20T00:00:00Z", items: [{ recommendation: { final_direction: "for" } }, { recommendation: { final_direction: "against" } }] } as never);
   vi.spyOn(api, "listEngagementRecords").mockResolvedValue({ records: [{ company_id: "u-M1", name: "Test Corp", sector: null, contacts: [], issues: [ISSUE], created_at: "x", updated_at: "x" }] });
   const meetings = [meeting("M1", "Test Corp", "2026-12-20T00:00:00Z", 2), meeting("M2", "Far Corp", "2027-03-01T00:00:00Z", 1), { ...meeting("M3", "Done Corp", "2026-03-01T00:00:00Z", 1), open_items: 0 }];
   const get = vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({
@@ -36,7 +34,7 @@ describe("StewardIQ cockpit", () => {
   it("has the five sections in order, with only the meeting and the next action of the next 30 days", async () => {
     const get = mount();
     expect((await screen.findAllByRole("link", { name: "Test Corp" })).length).toBe(2); // the vote and the engagement
-    expect(get).toHaveBeenCalledWith("/api/stewardship/voting/meetings", { params: { query: { status: "all", limit: 1000 } } }); // not only the open meetings
+    expect(get).toHaveBeenCalledWith("/api/stewardship/voting/meetings", { params: { query: { status: "all", limit: 5000, since: "2026-01-01" } } }); // not only the open meetings
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Upcoming votes", "Upcoming engagements", "Statistics", "Voting", "Pipeline"]);
     expect(screen.queryByText("Far Corp")).toBeNull();
     expect(screen.queryByText("Done Corp")).toBeNull(); // decided and long past: counted in the statistics, not an upcoming vote
