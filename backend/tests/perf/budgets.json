@@ -399,24 +399,9 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/stewardship/intake/template": {
-    "flat": true,
-    "max_sql": 0,
-    "query": {
-      "kind": "votes"
-    }
-  },
   "GET /api/stewardship/issuers": {
     "flat": true,
     "max_sql": 1
-  },
-  "GET /api/stewardship/lifecycle/candidates": {
-    "flat": true,
-    "max_sql": 4
-  },
-  "GET /api/stewardship/lifecycle/programmes": {
-    "flat": true,
-    "max_sql": 2
   },
   "GET /api/stewardship/mandates": {
     "flat": true,
@@ -431,13 +416,6 @@
     "max_sql": 5,
     "params": {
       "mandate_id": "perf-a"
-    }
-  },
-  "GET /api/stewardship/notes": {
-    "flat": true,
-    "max_sql": 1,
-    "query": {
-      "company_id": "perf-00001"
     }
   },
   "GET /api/stewardship/programmes": {
@@ -476,15 +454,6 @@
     "flat": true,
     "max_sql": 11
   },
-  "GET /api/stewardship/selection": {
-    "flat": true,
-    "max_sql": 3
-  },
-  "GET /api/stewardship/studio/monitoring/triggers": {
-    "class": "page",
-    "flat": true,
-    "max_sql": 6
-  },
   "GET /api/stewardship/triage": {
     "flat": true,
     "max_sql": 4
@@ -496,13 +465,6 @@
   "GET /api/stewardship/universe": {
     "flat": true,
     "max_sql": 3
-  },
-  "GET /api/stewardship/votes": {
-    "flat": true,
-    "max_sql": 1,
-    "query": {
-      "company_id": "perf-00001"
-    }
   },
   "GET /api/stewardship/voting/audit/events": {
     "flat": true,
@@ -613,11 +575,6 @@
     "class": "page",
     "flat": true,
     "max_sql": 14
-  },
-  "GET /api/stewardship/worklist/scopes": {
-    "class": "page",
-    "flat": true,
-    "max_sql": 3
   },
   "GET /api/taxonomies": {
     "flat": true,

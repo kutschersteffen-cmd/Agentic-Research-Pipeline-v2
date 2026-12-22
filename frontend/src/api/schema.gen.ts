@@ -8004,23 +8004,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/stewardship/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close Engagement */
-        post: operations["close_engagement_api_stewardship_close_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/stewardship/drafts": {
         parameters: {
             query?: never;
@@ -8096,91 +8079,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/stewardship/intake/engagements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Engagements */
-        post: operations["post_engagements_api_stewardship_intake_engagements_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/intake/engagements.xlsx": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Engagements Xlsx */
-        post: operations["post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/intake/template": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Template */
-        get: operations["get_template_api_stewardship_intake_template_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/intake/votes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Votes */
-        post: operations["post_votes_api_stewardship_intake_votes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/intake/votes.xlsx": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Votes Xlsx */
-        post: operations["post_votes_xlsx_api_stewardship_intake_votes_xlsx_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/stewardship/issuers": {
         parameters: {
             query?: never;
@@ -8244,126 +8142,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/lifecycle/candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Candidates */
-        get: operations["get_candidates_api_stewardship_lifecycle_candidates_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/lifecycle/programmes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Programmes */
-        get: operations["get_programmes_api_stewardship_lifecycle_programmes_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/lifecycle/programmes/{programme_id}/expectations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Expectation */
-        post: operations["post_expectation_api_stewardship_lifecycle_programmes__programme_id__expectations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/lifecycle/{company_uuid}/assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Assessment */
-        post: operations["post_assessment_api_stewardship_lifecycle__company_uuid__assessments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/lifecycle/{company_uuid}/dossier": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Dossier */
-        get: operations["get_dossier_api_stewardship_lifecycle__company_uuid__dossier_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/lifecycle/{company_uuid}/ratify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Ratify */
-        post: operations["post_ratify_api_stewardship_lifecycle__company_uuid__ratify_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/lifecycle/{company_uuid}/stage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put Stage */
-        put: operations["put_stage_api_stewardship_lifecycle__company_uuid__stage_put"];
-        post?: never;
-        /** Delete Stage */
-        delete: operations["delete_stage_api_stewardship_lifecycle__company_uuid__stage_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8483,30 +8261,6 @@ export interface paths {
          *     severity come from the rule, not the request.
          */
         post: operations["open_engagement_from_trigger_api_stewardship_monitoring_open_engagement_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/notes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Notes
-         * @description The company's notes, newest first. No route edits or deletes a note.
-         */
-        get: operations["get_notes_api_stewardship_notes_get"];
-        put?: never;
-        /**
-         * Post Note
-         * @description Adds a note on a company of the house universe; `scope` only records where it was written.
-         */
-        post: operations["post_note_api_stewardship_notes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8882,91 +8636,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/stewardship/selection": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Selection
-         * @description The engagement selection of a scope and cycle (default: the current one), folded from its log.
-         */
-        get: operations["get_selection_api_stewardship_selection_get"];
-        put?: never;
-        /**
-         * Post Selection
-         * @description Adds companies of the scope as proposed and removes proposed ones; confirmed rows stay.
-         */
-        post: operations["post_selection_api_stewardship_selection_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/selection/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Selection Confirm
-         * @description Every proposed row of the scope and cycle whose company is still in the scope becomes confirmed, recorded as the
-         *     signed-in user; proposed rows whose company left the scope are removed and named in `dropped`.
-         */
-        post: operations["post_selection_confirm_api_stewardship_selection_confirm_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/studio/monitoring/triggers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Monitoring Triggers
-         * @description Triggers raised by the active monitoring rules on company data, matched to open engagements.
-         */
-        get: operations["monitoring_triggers_api_stewardship_studio_monitoring_triggers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/studio/priority/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post Priority Preview
-         * @description What candidate weights would change against the active version, on the house scope.
-         */
-        post: operations["post_priority_preview_api_stewardship_studio_priority_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/stewardship/style/check": {
         parameters: {
             query?: never;
@@ -9069,26 +8738,6 @@ export interface paths {
         get: operations["get_universe_api_stewardship_universe_get"];
         /** Put Universe */
         put: operations["put_universe_api_stewardship_universe_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/votes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Votes
-         * @description The company's vote-ledger decisions, newest meeting first (at most 500, with the total).
-         */
-        get: operations["get_votes_api_stewardship_votes_get"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9845,26 +9494,6 @@ export interface paths {
          * @description One row per company of the scope (house, `portfolio:<id>` or `group:<id>`), computed from stored values on every request.
          */
         get: operations["get_worklist_api_stewardship_worklist_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/worklist/scopes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Worklist Scopes
-         * @description The house, every fund with company holdings at the latest snapshot, and every group of funds or companies.
-         */
-        get: operations["get_worklist_scopes_api_stewardship_worklist_scopes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14165,24 +13794,8 @@ export interface components {
             /** Files */
             files: string[];
         };
-        /** Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post */
-        Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post: {
-            /**
-             * File
-             * Format: binary
-             */
-            file: string;
-        };
         /** Body_post_upload_api_desk_chats__chat_id__uploads_post */
         Body_post_upload_api_desk_chats__chat_id__uploads_post: {
-            /**
-             * File
-             * Format: binary
-             */
-            file: string;
-        };
-        /** Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post */
-        Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post: {
             /**
              * File
              * Format: binary
@@ -15476,20 +15089,6 @@ export interface components {
         ClientMandateList: {
             /** Mandates */
             mandates: components["schemas"]["ClientMandate"][];
-        };
-        /** CloseRequest */
-        CloseRequest: {
-            /** Company Id */
-            company_id: string;
-            /** Issue Id */
-            issue_id: string;
-            /** Outcome */
-            outcome: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "resolved" | "closed";
         };
         /** CodeIn */
         CodeIn: {
@@ -20620,26 +20219,6 @@ export interface components {
             /** Version */
             version?: number | null;
         };
-        /** IntakeReport */
-        IntakeReport: {
-            /**
-             * Created
-             * @default 0
-             */
-            created: number;
-            /** Rejected */
-            rejected?: components["schemas"]["Rejection"][];
-            /**
-             * Unchanged
-             * @default 0
-             */
-            unchanged: number;
-            /**
-             * Updated
-             * @default 0
-             */
-            updated: number;
-        };
         /**
          * InteractionType
          * @description E6: every call, letter and meeting is tagged, so pressure-type engagement
@@ -21914,21 +21493,6 @@ export interface components {
             /** Vote */
             vote?: string | null;
         };
-        /** Note */
-        Note: {
-            /** At */
-            at: string;
-            /** By */
-            by: string;
-            /** Company Id */
-            company_id: string;
-            /** Note Id */
-            note_id: string;
-            /** Scope */
-            scope: string;
-            /** Text */
-            text: string;
-        };
         /** NoteCitation */
         NoteCitation: {
             /** Page */
@@ -21950,18 +21514,6 @@ export interface components {
             title?: string | null;
             /** Url */
             url?: string | null;
-        };
-        /** NoteCreate */
-        NoteCreate: {
-            /** Company Id */
-            company_id: string;
-            /**
-             * Scope
-             * @default house
-             */
-            scope: string;
-            /** Text */
-            text: string;
         };
         /** NoteItem */
         NoteItem: {
@@ -21986,11 +21538,6 @@ export interface components {
             text: string;
             /** Title */
             title: string;
-        };
-        /** NoteList */
-        NoteList: {
-            /** Notes */
-            notes: components["schemas"]["Note"][];
         };
         /** NoteReject */
         NoteReject: {
@@ -23125,28 +22672,6 @@ export interface components {
             label: string;
             /** Waiting */
             waiting: number;
-        };
-        /** PriorityPreview */
-        PriorityPreview: {
-            /** Companies */
-            companies: number;
-            /** Entering Top */
-            entering_top: components["schemas"]["RankMove"][];
-            /** Leaving Top */
-            leaving_top: components["schemas"]["RankMove"][];
-            /** Score Change */
-            score_change: components["schemas"]["ScoreChange"][];
-            /** Top Active */
-            top_active: components["schemas"]["TopRow"][];
-            /** Top Candidate */
-            top_candidate: components["schemas"]["TopRow"][];
-        };
-        /** PriorityPreviewRequest */
-        PriorityPreviewRequest: {
-            /** Content */
-            content: {
-                [key: string]: unknown;
-            };
         };
         /** Profile */
         Profile: {
@@ -24312,17 +23837,6 @@ export interface components {
              */
             status: "none" | "candidate" | "under_review" | "promoted" | "rejected" | "disconfirmed";
         };
-        /** RankMove */
-        RankMove: {
-            /** Company */
-            company: string;
-            /** Issuer Id */
-            issuer_id: string;
-            /** Rank Active */
-            rank_active: number;
-            /** Rank Candidate */
-            rank_candidate: number;
-        };
         /** RankRule */
         RankRule: {
             /**
@@ -24975,17 +24489,6 @@ export interface components {
         RejectRequest: {
             /** Reason */
             reason: string;
-        };
-        /** Rejection */
-        Rejection: {
-            /** Field */
-            field: string;
-            /** Reason */
-            reason: string;
-            /** Row */
-            row: number;
-            /** Sheet */
-            sheet: string;
         };
         /** RelationEdge */
         RelationEdge: {
@@ -26607,19 +26110,6 @@ export interface components {
             /** Required */
             required: boolean;
         };
-        /** ScoreChange */
-        ScoreChange: {
-            /** Active */
-            active: number;
-            /** Candidate */
-            candidate: number;
-            /** Change */
-            change: number;
-            /** Company */
-            company: string;
-            /** Issuer Id */
-            issuer_id: string;
-        };
         /** ScorePart */
         ScorePart: {
             /** Empty */
@@ -27060,274 +26550,6 @@ export interface components {
             /** Fy */
             fy: number | null;
         };
-        /** SelAction */
-        SelAction: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "INCLUDE" | "CONTINUE" | "TERMINATE" | "DECLINE_MONITOR";
-            /** Exit Reason Code */
-            exit_reason_code?: string | null;
-            /** Non Selection Rationale */
-            non_selection_rationale?: string | null;
-            /** Programme Id */
-            programme_id: string;
-            /** Promoted Expectation Ids */
-            promoted_expectation_ids?: string[];
-        };
-        /** SelAssessment */
-        SelAssessment: {
-            /** Assessed At */
-            assessed_at: string | null;
-            /** Assessed By */
-            assessed_by: string;
-            /** Assessment Id */
-            assessment_id: string;
-            /** Assessment Summary */
-            assessment_summary: string | null;
-            /** Expectation Id */
-            expectation_id: string;
-            /** Observed Value */
-            observed_value: string | null;
-            /** Source Kind */
-            source_kind: string;
-            /** Status */
-            status: string;
-        };
-        /** SelAssessmentRequest */
-        SelAssessmentRequest: {
-            /** Assessment Summary */
-            assessment_summary?: string | null;
-            /** Expectation Id */
-            expectation_id: string;
-            /** Observed Value */
-            observed_value?: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "Met" | "Partial" | "Gap" | "Broken" | "No Data";
-        };
-        /** SelCandidate */
-        SelCandidate: {
-            /** Active Programmes */
-            active_programmes: string[];
-            /** Company Uuid */
-            company_uuid: string;
-            /** Country */
-            country: string | null;
-            /** Exposure Eur */
-            exposure_eur: number;
-            /** Name */
-            name: string | null;
-            open_review: components["schemas"]["SelReviewSummary"] | null;
-            /** Sector */
-            sector: string | null;
-        };
-        /** SelCandidatesResponse */
-        SelCandidatesResponse: {
-            /** Candidates */
-            candidates: components["schemas"]["SelCandidate"][];
-            /** Count */
-            count: number;
-            /** Queue */
-            queue: string;
-        };
-        /** SelDossier */
-        SelDossier: {
-            company: components["schemas"]["SelCandidate"];
-            /** History */
-            history: components["schemas"]["SelEvent"][];
-            open_review: components["schemas"]["SelReview"] | null;
-            /** Programmes */
-            programmes: components["schemas"]["SelDossierProgramme"][];
-        };
-        /** SelDossierExpectation */
-        SelDossierExpectation: {
-            /** Ambition Level */
-            ambition_level: string;
-            /** Assessed At */
-            assessed_at: string | null;
-            /** Assessed By */
-            assessed_by: string | null;
-            /** Assessment Summary */
-            assessment_summary: string | null;
-            /** Display Order */
-            display_order: number;
-            /** Expectation Id */
-            expectation_id: string;
-            /** Expectation Rule */
-            expectation_rule: string;
-            /** Observed Value */
-            observed_value: string | null;
-            /** Programme Id */
-            programme_id: string;
-            /** Status */
-            status: string;
-            /** Title */
-            title: string;
-        };
-        /** SelDossierProgramme */
-        SelDossierProgramme: {
-            /** Active */
-            active: boolean;
-            /** Expectations */
-            expectations: components["schemas"]["SelDossierExpectation"][];
-            /** Label */
-            label: string;
-            /** Programme Id */
-            programme_id: string;
-        };
-        /** SelEvent */
-        SelEvent: {
-            /** Action */
-            action: string;
-            /** Actor Id */
-            actor_id: string;
-            /** Effective At */
-            effective_at: string | null;
-            /** Exit Reason Code */
-            exit_reason_code: string | null;
-            /** Lifecycle Event Id */
-            lifecycle_event_id: string;
-            /** Programme Id */
-            programme_id: string;
-            /** Review Id */
-            review_id: string | null;
-            /** Validator Id */
-            validator_id: string | null;
-        };
-        /** SelExpectation */
-        SelExpectation: {
-            /** Ambition Level */
-            ambition_level: string;
-            /** Display Order */
-            display_order: number;
-            /** Expectation Id */
-            expectation_id: string;
-            /** Expectation Rule */
-            expectation_rule: string;
-            /** Programme Id */
-            programme_id: string;
-            /** Title */
-            title: string;
-        };
-        /** SelNewExpectationRequest */
-        SelNewExpectationRequest: {
-            /**
-             * Ambition Level
-             * @default Operational
-             * @enum {string}
-             */
-            ambition_level: "Transparency" | "Operational" | "Strategic";
-            /** Expectation Rule */
-            expectation_rule: string;
-            /** Title */
-            title: string;
-        };
-        /** SelProgramme */
-        SelProgramme: {
-            /** Description */
-            description: string | null;
-            /** Expectations */
-            expectations: components["schemas"]["SelExpectation"][];
-            /** Label */
-            label: string;
-            /** Programme Id */
-            programme_id: string;
-        };
-        /** SelProgrammesResponse */
-        SelProgrammesResponse: {
-            /** Programmes */
-            programmes: components["schemas"]["SelProgramme"][];
-        };
-        /** SelRatifyResponse */
-        SelRatifyResponse: {
-            /** Events */
-            events: components["schemas"]["SelEvent"][];
-            /** Ratified By */
-            ratified_by: string;
-            /** Review Id */
-            review_id: string;
-            /** Review Status */
-            review_status: string;
-        };
-        /** SelReview */
-        SelReview: {
-            /** Actions */
-            actions: components["schemas"]["SelAction"][];
-            /** Analyst Id */
-            analyst_id: string;
-            /** Coalition Role */
-            coalition_role: string;
-            /** Company Uuid */
-            company_uuid: string;
-            /** Created At */
-            created_at: string | null;
-            /** Exposure Eur Snapshot */
-            exposure_eur_snapshot: number;
-            /** Four Eyes Required */
-            four_eyes_required: boolean;
-            /** Interaction Class */
-            interaction_class: string;
-            /** Rationale Memo */
-            rationale_memo: string;
-            /** Review Id */
-            review_id: string;
-            /** Review Status */
-            review_status: string;
-            /** Review Type */
-            review_type: string;
-        };
-        /** SelReviewSummary */
-        SelReviewSummary: {
-            /** Action Count */
-            action_count: number;
-            /** Analyst Id */
-            analyst_id: string;
-            /** Four Eyes Required */
-            four_eyes_required: boolean;
-            /** Review Id */
-            review_id: string;
-            /** Review Status */
-            review_status: string;
-        };
-        /** SelStageRequest */
-        SelStageRequest: {
-            /** Actions */
-            actions: components["schemas"]["SelAction"][];
-            /**
-             * Coalition Role
-             * @default N/A (Individual)
-             * @enum {string}
-             */
-            coalition_role: "N/A (Individual)" | "Lead Engager" | "Co-Lead" | "Active Participant" | "Passive Signatory";
-            /**
-             * Interaction Class
-             * @default Engagement
-             * @enum {string}
-             */
-            interaction_class: "Engagement" | "Dialogue";
-            /**
-             * Rationale Memo
-             * @default
-             */
-            rationale_memo: string;
-            /**
-             * Review Type
-             * @default initial_inclusion
-             * @enum {string}
-             */
-            review_type: "initial_inclusion" | "periodic_continuation" | "ad_hoc_trigger" | "termination_review";
-        };
-        /** SelWithdrawResponse */
-        SelWithdrawResponse: {
-            /** Company Uuid */
-            company_uuid: string;
-            /** Withdrawn */
-            withdrawn: number;
-        };
         /** SelectedElsewhere */
         SelectedElsewhere: {
             /** Label */
@@ -27346,80 +26568,6 @@ export interface components {
             confirmed_at: string | null;
             /** Confirmed By */
             confirmed_by: string | null;
-            /** Proposed At */
-            proposed_at: string;
-            /** Proposed By */
-            proposed_by: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "proposed" | "confirmed";
-            /** Weights Version */
-            weights_version: number;
-        };
-        /** SelectionChange */
-        SelectionChange: {
-            /**
-             * Add
-             * @default []
-             */
-            add: string[];
-            /** Cycle */
-            cycle?: string | null;
-            /**
-             * Remove
-             * @default []
-             */
-            remove: string[];
-            /**
-             * Scope
-             * @default house
-             */
-            scope: string;
-        };
-        /** SelectionConfirm */
-        SelectionConfirm: {
-            /** Cycle */
-            cycle?: string | null;
-            /**
-             * Scope
-             * @default house
-             */
-            scope: string;
-        };
-        /**
-         * SelectionConfirmed
-         * @description The selection confirm: how many rows were confirmed, and the stored names of proposed rows dropped because their
-         *     company is no longer in the scope (sorted).
-         */
-        SelectionConfirmed: {
-            /** Confirmed */
-            confirmed: number;
-            /** Dropped */
-            dropped: string[];
-        };
-        /** SelectionList */
-        SelectionList: {
-            /** Current */
-            current: boolean;
-            /** Cycle */
-            cycle: string;
-            /** Rows */
-            rows: components["schemas"]["SelectionRow"][];
-        };
-        /** SelectionRow */
-        SelectionRow: {
-            /** Company */
-            company: string;
-            /** Confirmed At */
-            confirmed_at: string | null;
-            /** Confirmed By */
-            confirmed_by: string | null;
-            /** In Scope */
-            in_scope: boolean;
-            /** Issuer Id */
-            issuer_id: string;
             /** Proposed At */
             proposed_at: string;
             /** Proposed By */
@@ -29086,17 +28234,6 @@ export interface components {
             /** Result Bytes */
             result_bytes: number;
         };
-        /** TopRow */
-        TopRow: {
-            /** Company */
-            company: string;
-            /** Issuer Id */
-            issuer_id: string;
-            /** Rank */
-            rank: number;
-            /** Score */
-            score: number;
-        };
         /** TraceEntry */
         TraceEntry: {
             /** Basis */
@@ -30276,33 +29413,6 @@ export interface components {
              */
             show: "table" | "bars" | "scatter" | "series";
         };
-        /** Vote */
-        Vote: {
-            /** Against Management */
-            against_management: boolean | null;
-            /** Demo */
-            demo: boolean;
-            /** Description */
-            description: string | null;
-            /** Item Number */
-            item_number: string | null;
-            /** Management Recommendation */
-            management_recommendation: string | null;
-            /** Meeting Date */
-            meeting_date: string | null;
-            /** Meeting Type */
-            meeting_type: string | null;
-            /** Proponent */
-            proponent: string | null;
-            /** Rationale */
-            rationale: string | null;
-            /** Source */
-            source: string;
-            /** Vote */
-            vote: string;
-            /** Vote Label */
-            vote_label: string | null;
-        };
         /** VoteLine */
         VoteLine: {
             /** Against Management */
@@ -30340,13 +29450,6 @@ export interface components {
             items: components["schemas"]["VoteLine"][];
             /** Total */
             total: number;
-        };
-        /** VoteList */
-        VoteList: {
-            /** Total */
-            total: number;
-            /** Votes */
-            votes: components["schemas"]["Vote"][];
         };
         /** VoteMeetingLine */
         VoteMeetingLine: {
@@ -30537,13 +29640,6 @@ export interface components {
              * @default 0
              */
             withhold_count: number;
-        };
-        /** VotesBody */
-        VotesBody: {
-            /** Votes */
-            votes: {
-                [key: string]: unknown;
-            }[];
         };
         /** WaitingCounts */
         WaitingCounts: {
@@ -31055,11 +30151,6 @@ export interface components {
             kind: string;
             /** Label */
             label: string;
-        };
-        /** WorklistScopes */
-        WorklistScopes: {
-            /** Scopes */
-            scopes: components["schemas"]["WorklistScope"][];
         };
         /** YesNoRule */
         YesNoRule: {
@@ -46425,41 +45516,6 @@ export interface operations {
             };
         };
     };
-    close_engagement_api_stewardship_close_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CloseRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_drafts_api_stewardship_drafts_get: {
         parameters: {
             query?: never;
@@ -46635,173 +45691,6 @@ export interface operations {
             };
         };
     };
-    post_engagements_api_stewardship_intake_engagements_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeReport"];
-                };
-            };
-            /** @description Rows rejected; nothing written */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeReport"];
-                };
-            };
-        };
-    };
-    post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeReport"];
-                };
-            };
-            /** @description Rows rejected; nothing written */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeReport"];
-                };
-            };
-        };
-    };
-    get_template_api_stewardship_intake_template_get: {
-        parameters: {
-            query: {
-                kind: "engagements" | "votes";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_votes_api_stewardship_intake_votes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VotesBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeReport"];
-                };
-            };
-            /** @description Rows rejected; nothing written */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeReport"];
-                };
-            };
-        };
-    };
-    post_votes_xlsx_api_stewardship_intake_votes_xlsx_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeReport"];
-                };
-            };
-            /** @description Rows rejected; nothing written */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeReport"];
-                };
-            };
-        };
-    };
     list_issuers_api_stewardship_issuers_get: {
         parameters: {
             query?: {
@@ -46915,257 +45804,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WarRoom"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_candidates_api_stewardship_lifecycle_candidates_get: {
-        parameters: {
-            query?: {
-                queue?: string;
-                search?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelCandidatesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_programmes_api_stewardship_lifecycle_programmes_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelProgrammesResponse"];
-                };
-            };
-        };
-    };
-    post_expectation_api_stewardship_lifecycle_programmes__programme_id__expectations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                programme_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SelNewExpectationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelExpectation"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_assessment_api_stewardship_lifecycle__company_uuid__assessments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SelAssessmentRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelAssessment"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_dossier_api_stewardship_lifecycle__company_uuid__dossier_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelDossier"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_ratify_api_stewardship_lifecycle__company_uuid__ratify_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelRatifyResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    put_stage_api_stewardship_lifecycle__company_uuid__stage_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SelStageRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelReview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_stage_api_stewardship_lifecycle__company_uuid__stage_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                company_uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelWithdrawResponse"];
                 };
             };
             /** @description Validation Error */
@@ -47374,70 +46012,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_notes_api_stewardship_notes_get: {
-        parameters: {
-            query: {
-                company_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NoteList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_note_api_stewardship_notes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NoteCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Note"];
                 };
             };
             /** @description Validation Error */
@@ -48109,159 +46683,6 @@ export interface operations {
             };
         };
     };
-    get_selection_api_stewardship_selection_get: {
-        parameters: {
-            query?: {
-                cycle?: string | null;
-                scope?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelectionList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_selection_api_stewardship_selection_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SelectionChange"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelectionList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_selection_confirm_api_stewardship_selection_confirm_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SelectionConfirm"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SelectionConfirmed"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    monitoring_triggers_api_stewardship_studio_monitoring_triggers_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    post_priority_preview_api_stewardship_studio_priority_preview_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PriorityPreviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PriorityPreview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     post_style_check_api_stewardship_style_check_post: {
         parameters: {
             query?: never;
@@ -48498,37 +46919,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_votes_api_stewardship_votes_get: {
-        parameters: {
-            query: {
-                company_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VoteList"];
                 };
             };
             /** @description Validation Error */
@@ -49999,26 +48389,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_worklist_scopes_api_stewardship_worklist_scopes_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorklistScopes"];
                 };
             };
         };

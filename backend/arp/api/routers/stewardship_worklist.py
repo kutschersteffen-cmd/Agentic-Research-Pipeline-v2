@@ -1,9 +1,7 @@
-"""The stewardship priority worklist (spec `stewardship-priority-worklist`): rows per scope, the weights preview,
-the engagement selection per scope, the engagement programmes, notes per company and the vote ledger per company. Reads need `viewer`, changes `analyst` (the router-level `authorize`)."""
+"""The stewardship priority worklist (spec `stewardship-priority-worklist`): rows per scope and the engagement
+programmes. Reads need `viewer`, changes `analyst` (the router-level `authorize`)."""
 
 from __future__ import annotations
-
-from datetime import UTC, datetime
 
 import pydantic_core
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,29 +13,17 @@ from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.schemas.worklist import (
     Confirmed,
-    Note,
-    NoteCreate,
-    NoteList,
-    PriorityPreview,
-    PriorityPreviewRequest,
     Programme,
     ProgrammeCreate,
     ProgrammeDetail,
     ProgrammeList,
     ProgrammeMembersChange,
     ProgrammeSuggestions,
-    SelectionChange,
-    SelectionConfirm,
-    SelectionConfirmed,
-    SelectionList,
-    VoteList,
     Worklist,
-    WorklistScopes,
 )
 from arp.stewardship import worklist
-from arp.stewardship.config_store import PolicyStore, StreamStore, validate_weights
-from arp.stewardship.house import house_build, house_universe
-from arp.stewardship.notes import NoteLog
+from arp.stewardship.config_store import StreamStore
+from arp.stewardship.house import house_build
 from arp.stewardship.programmes import ProgrammeLog, UnknownProgramme
 from arp.stewardship.sample import load_sample
 from arp.storage.portfolio_store_factory import build_portfolio_store
@@ -66,16 +52,6 @@ def _scope(key: str, sample: dict, store) -> dict:
         raise HTTPException(422, str(exc)) from exc
 
 
-def _in_scope(key: str, sample: dict, settings: Settings) -> set[str]:
-    """The scope's company ids (404 or 422 like the worklist)."""
-    if key == "house":
-        return {i["issuer_id"] for i in sample["issuers"]}
-    store = build_portfolio_store(settings)
-    # the callers read `sample` from `house_universe()` (tests patch it), so this is a second version check
-    funds = house_build().funds if worklist.has_funds(sample) else {}
-    return {i["issuer_id"] for i in worklist.scope_issuers(sample, _scope(key, sample, store), funds)}
-
-
 @router.get("/worklist", response_model=Worklist, dependencies=[Depends(require_holdings_reader)])  # weights and EUR held
 def get_worklist(
     scope: str = "house",
@@ -92,96 +68,6 @@ def get_worklist(
         streams.root, sample, engagements.list_all(), scope=resolved, funds=funds,
         labels=worklist.scope_labels(store), dsn=settings.postgres_dsn, **inputs,
     )), media_type="application/json")  # fmt: skip
-
-
-@router.get("/worklist/scopes", response_model=WorklistScopes)
-def get_worklist_scopes(settings: Settings = Depends(settings_dep)) -> dict:
-    """The house, every fund with company holdings at the latest snapshot, and every group of funds or companies."""
-    build = house_build()
-    return {"scopes": worklist.scopes(build.universe, build_portfolio_store(settings), build.funds)}
-
-
-@router.post("/studio/priority/preview", response_model=PriorityPreview)
-def post_priority_preview(
-    body: PriorityPreviewRequest,
-    settings: Settings = Depends(settings_dep),
-    streams: StreamStore = Depends(get_stream_store),
-    engagements: EngagementStore = Depends(get_engagement_store),
-) -> dict:
-    """What candidate weights would change against the active version, on the house scope."""
-    try:
-        validate_weights(body.content)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    (sample, _, inputs, _), records = _load(settings), engagements.list_all()
-    rows = worklist.house_rows(
-        streams.root, sample, records, today=datetime.now(UTC).date(), dsn=settings.postgres_dsn, **inputs
-    )
-    return worklist.preview(body.content, PolicyStore(settings.postgres_dsn).active(worklist.POLICY), rows)
-
-
-def _cycle(cycle: str | None) -> str:
-    current = worklist.cycle_of(datetime.now(UTC).date())
-    if cycle is not None and not worklist.CYCLE.fullmatch(cycle):
-        raise HTTPException(422, f"A cycle looks like {current}")
-    return cycle or current
-
-
-@router.get("/selection", response_model=SelectionList)
-def get_selection(
-    cycle: str | None = None,
-    scope: str = "house",
-    settings: Settings = Depends(settings_dep),
-) -> dict:
-    """The engagement selection of a scope and cycle (default: the current one), folded from its log."""
-    cycle = _cycle(cycle)
-    return _selection(cycle, scope, _in_scope(scope, house_universe(), settings), settings.postgres_dsn)
-
-
-def _selection(cycle: str, scope: str, in_scope: set[str], dsn: str) -> dict:
-    rows = [{**r, "in_scope": r["issuer_id"] in in_scope} for r in worklist.SelectionLog(dsn).rows(cycle, scope)]
-    return {"cycle": cycle, "current": cycle == worklist.cycle_of(datetime.now(UTC).date()), "rows": rows}
-
-
-@router.post("/selection", response_model=SelectionList)
-def post_selection(
-    body: SelectionChange,
-    settings: Settings = Depends(settings_dep),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    """Adds companies of the scope as proposed and removes proposed ones; confirmed rows stay."""
-    cycle, sample = _cycle(body.cycle), house_universe()
-    names = {i["issuer_id"]: i["name"] for i in sample["issuers"]}
-    in_scope = _in_scope(body.scope, sample, settings)
-    version = PolicyStore(settings.postgres_dsn).active_version(worklist.POLICY)
-    try:
-        worklist.SelectionLog(settings.postgres_dsn).change(
-            cycle, datetime.now(UTC).date(), names, body.add, body.remove, principal.name, version, body.scope, in_scope
-        )
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    return _selection(cycle, body.scope, in_scope, settings.postgres_dsn)
-
-
-@router.post("/selection/confirm", response_model=SelectionConfirmed)
-def post_selection_confirm(
-    body: SelectionConfirm,
-    settings: Settings = Depends(settings_dep),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    """Every proposed row of the scope and cycle whose company is still in the scope becomes confirmed, recorded as the
-    signed-in user; proposed rows whose company left the scope are removed and named in `dropped`."""
-    in_scope = _in_scope(body.scope, house_universe(), settings)  # 404 or 422 like the worklist
-    if not in_scope:  # e.g. no holdings loaded yet: dropping every proposed row would be wrong (#568 review)
-        raise HTTPException(409, "No holdings are loaded for this scope, so nothing was confirmed.")
-    version = PolicyStore(settings.postgres_dsn).active_version(worklist.POLICY)
-    try:
-        n, dropped = worklist.SelectionLog(settings.postgres_dsn).confirm(
-            _cycle(body.cycle), datetime.now(UTC).date(), principal.name, version, body.scope, in_scope
-        )
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    return {"confirmed": n, "dropped": dropped}
 
 
 def _names() -> dict[str, str]:
@@ -265,37 +151,3 @@ def get_programme_suggestions(
             ProgrammeLog(settings.postgres_dsn).suggestions, programme_id, _names(), engagements.list_all()
         )
     }
-
-
-@router.post("/notes", response_model=Note)
-def post_note(
-    body: NoteCreate,
-    settings: Settings = Depends(settings_dep),
-    streams: StreamStore = Depends(get_stream_store),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    """Adds a note on a company of the house universe; `scope` only records where it was written."""
-    sample = house_universe()
-    _in_scope(body.scope, sample, settings)
-    if body.company_id not in {i["issuer_id"] for i in sample["issuers"]}:
-        raise HTTPException(422, "unknown company")
-    try:
-        return NoteLog(settings.postgres_dsn).add(body.company_id, body.text, principal.name, body.scope)
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-
-
-@router.get("/notes", response_model=NoteList)
-def get_notes(
-    company_id: str,
-    settings: Settings = Depends(settings_dep),
-    streams: StreamStore = Depends(get_stream_store),
-) -> dict:
-    """The company's notes, newest first. No route edits or deletes a note."""
-    return {"notes": NoteLog(settings.postgres_dsn).notes(company_id)}
-
-
-@router.get("/votes", response_model=VoteList)
-def get_votes(company_id: str, settings: Settings = Depends(settings_dep)) -> dict:
-    """The company's vote-ledger decisions, newest meeting first (at most 500, with the total)."""
-    return worklist.votes(require_dsn(settings), company_id)

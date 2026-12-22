@@ -210,13 +210,13 @@ def test_programme_member_states(client):
 
 def test_selection_keeps_a_confirmed_row_after_a_stale_remove(client, pg):
     # AC-11, AC-12, AC-20 (a damaged line cannot be stored as a row any more; `arp stewardship import-files` skips one in a file)
-    assert client.post("/api/stewardship/selection", json={"cycle": Q, "add": ["SYN03"]}).status_code == 200
-    assert client.post("/api/stewardship/selection/confirm", json={"cycle": Q}).status_code == 200
+    log, today, names = worklist.SelectionLog(pg), datetime.now(UTC).date(), {"SYN03": "Three"}
+    log.change(Q, today, names, ["SYN03"], [], "Test", 0)
+    log.confirm(Q, today, "Test", 0)
     stale = {"event": "removed", "issuer_id": "SYN03", "by": "stale", "at": datetime.now(UTC).isoformat(), "weights_version": 0}
     LogRows(pg, "stewardship_selection", f"{Q}/house").append(stale)
-    assert client.post("/api/stewardship/selection", json={"cycle": Q, "add": ["SYN03"]}).status_code == 200
-    rows = client.get("/api/stewardship/selection", params={"cycle": Q}).json()["rows"]
-    assert [(r["issuer_id"], r["status"], r["confirmed_by"]) for r in rows] == [("SYN03", "confirmed", "Test")]
+    log.change(Q, today, names, ["SYN03"], [], "Test", 0)
+    assert [(r["issuer_id"], r["status"], r["confirmed_by"]) for r in log.rows(Q)] == [("SYN03", "confirmed", "Test")]
     assert client.get("/api/stewardship/worklist").status_code == 200
 
 

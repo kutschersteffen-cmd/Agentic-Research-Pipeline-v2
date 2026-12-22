@@ -1,4 +1,4 @@
-"""Closing an engagement with its outcome and compiling deterministic E7 case studies."""
+"""Compiling the deterministic E7 case study text of a closed engagement."""
 
 from __future__ import annotations
 
@@ -6,13 +6,10 @@ from collections import Counter
 
 from arp.schemas.engagement import (
     CommitmentStatus,
-    CorrespondenceEntry,
-    CorrespondenceType,
     EngagementRecord,
     IssueStatus,
 )
 from arp.stewardship.style import check
-from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
 CLOSED = (IssueStatus.RESOLVED, IssueStatus.CLOSED)
 
@@ -23,34 +20,6 @@ def _w(s: str) -> str:
 
 def _day(iso: str) -> str:
     return iso[:10]
-
-
-def close(
-    engagements: EngagementStore,
-    company_id: str,
-    issue_id: str,
-    status: IssueStatus,
-    outcome: str,
-    decided_by: str,
-):
-    """Closes an engagement with its outcome, logged as correspondence so the
-    case study and reports can cite it."""
-    if status not in CLOSED:
-        raise ValueError("An engagement is closed as resolved or closed")
-    if not outcome.strip() or not decided_by.strip():
-        raise ValueError("Closing needs an outcome and decided_by")
-    record = engagements.get(company_id)
-    issue = next((i for i in record.issues if i.issue_id == issue_id), None) if record else None
-    if issue is None:
-        raise KeyError(f"{company_id}/{issue_id}")
-    if issue.status in CLOSED:
-        raise ValueError(f"Already {issue.status.value}")
-    engagements.add_correspondence(
-        company_id,
-        issue_id,
-        CorrespondenceEntry(type=CorrespondenceType.OTHER, summary=f"Outcome ({status.value}): {outcome}", logged_by=decided_by),
-    )
-    return engagements.set_issue_status(company_id, issue_id, status)
 
 
 def case_study(record: EngagementRecord, issue_id: str, blocklist: dict) -> dict:

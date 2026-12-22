@@ -21,6 +21,7 @@ from arp.schemas.engagement import (
     Contact,
     EngagementIssue,
     EngagementRecord,
+    IssueStatus,
     MilestoneStage,
     OutreachLetterDraft,
     TriggerSource,
@@ -121,8 +122,7 @@ def test_resolved_or_closed_issue_cannot_be_escalated(store, status):  # AC-88, 
     client = _client(store)
     company = f"E{status}"
     issue_id, _ = _issue_with_commitment(client, store, company)
-    close = {"company_id": company, "issue_id": issue_id, "status": status, "outcome": "x"}
-    assert client.post("/api/stewardship/close", json=close).status_code == 200
+    store.set_issue_status(company, issue_id, IssueStatus(status))
     before = _issue(client, company, issue_id)
     res = client.post(
         f"/api/engagement/records/{company}/issues/{issue_id}/escalate",
