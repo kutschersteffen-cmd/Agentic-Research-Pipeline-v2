@@ -150,3 +150,14 @@ def test_totals_match_the_ask_summary(client, loaded):  # AC-25
 def test_filters_combine_with_or_inside_and_between(client, loaded):  # AC-41
     body = _stats(client, group_by="year", year=2025, country=["DE", "US"], proponent="issuer")
     assert body["totals"] == {"meetings": 2, "items": 4, "voted": 4, "against_management": 1, "against_pct": 25.0}
+
+
+def test_category_filter_works_on_all_three_routes(client, loaded):
+    body = _stats(client, group_by="year", category=["DIRECTOR ELECTIONS", "AUDIT-RELATED"])
+    assert body["totals"]["items"] == 3
+    lines = client.get(BASE, params={"source": "vds", "category": ["DIRECTOR ELECTIONS", "AUDIT-RELATED"]})
+    assert lines.status_code == 200, lines.text
+    assert lines.json()["total"] == 3
+    export = client.get(f"{BASE}/export", params={"source": "vds", "category": "AUDIT-RELATED", "format": "csv"})
+    assert export.status_code == 200, export.text
+    assert len(export.text.strip().splitlines()) == 2  # header and the one audit-related item

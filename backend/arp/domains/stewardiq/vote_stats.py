@@ -14,8 +14,8 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from sqlalchemy import Integer, Numeric, case, cast, exists, func, or_, select
-from sqlalchemy.dialects.postgresql import array, distinct_on
+from sqlalchemy import Integer, Numeric, Text, case, cast, exists, func, or_, select
+from sqlalchemy.dialects.postgresql import ARRAY, array, distinct_on
 from sqlalchemy.orm import Session
 
 from arp.core.csv_safe import csv_text
@@ -85,7 +85,7 @@ class VoteFilter:
             if values
         ]  # fmt: skip
         if self.category:
-            out.append(_categories.overlap(array(self.category)))
+            out.append(_categories.overlap(cast(array(self.category), ARRAY(Text))))
         if self.against_only:
             out.append(_against)
         if self.name:
