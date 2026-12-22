@@ -7480,6 +7480,119 @@
     "title": "CascadeStep",
     "type": "object"
    },
+   "CaseStudyEdit": {
+    "properties": {
+     "figure": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CaseStudyFigure"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Left out: unchanged; null: no figure"
+     },
+     "texts": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "description": "A part left out stays; null goes back to the record",
+      "propertyNames": {
+       "enum": [
+        "theme",
+        "reason",
+        "goal",
+        "result",
+        "next_step"
+       ]
+      },
+      "title": "Texts",
+      "type": "object"
+     },
+     "version": {
+      "description": "0 before the first save; the one the person edited",
+      "minimum": 0.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "CaseStudyEdit",
+    "type": "object"
+   },
+   "CaseStudyFigure": {
+    "properties": {
+     "basis": {
+      "default": "",
+      "title": "Basis",
+      "type": "string"
+     },
+     "field_id": {
+      "minLength": 1,
+      "title": "Field Id",
+      "type": "string"
+     },
+     "year_from": {
+      "title": "Year From",
+      "type": "integer"
+     },
+     "year_to": {
+      "title": "Year To",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "field_id",
+     "year_from",
+     "year_to"
+    ],
+    "title": "CaseStudyFigure",
+    "type": "object"
+   },
+   "CaseStudyRelease": {
+    "properties": {
+     "anonymous": {
+      "default": false,
+      "title": "Anonymous",
+      "type": "boolean"
+     },
+     "content_sha256": {
+      "title": "Content Sha256",
+      "type": "string"
+     },
+     "identity_checked": {
+      "default": false,
+      "title": "Identity Checked",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "content_sha256"
+    ],
+    "title": "CaseStudyRelease",
+    "type": "object"
+   },
+   "CaseStudyWithdraw": {
+    "properties": {
+     "anonymous": {
+      "default": false,
+      "title": "Anonymous",
+      "type": "boolean"
+     }
+    },
+    "title": "CaseStudyWithdraw",
+    "type": "object"
+   },
    "CatalogCandidate": {
     "properties": {
      "candidate_id": {
@@ -79565,6 +79678,275 @@
     "summary": "Post Smart Search",
     "tags": [
      "smart-search"
+    ]
+   }
+  },
+  "/api/stewardship/case-studies": {
+   "get": {
+    "operationId": "list_case_studies_api_stewardship_case_studies_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Case Studies Api Stewardship Case Studies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Case Studies",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/case-studies/{company_id}/{issue_id}": {
+   "get": {
+    "operationId": "get_case_study_api_stewardship_case_studies__company_id___issue_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issue_id",
+      "required": true,
+      "schema": {
+       "title": "Issue Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Get Case Study Api Stewardship Case Studies  Company Id   Issue Id  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Case Study",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "put": {
+    "operationId": "edit_case_study_api_stewardship_case_studies__company_id___issue_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issue_id",
+      "required": true,
+      "schema": {
+       "title": "Issue Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaseStudyEdit"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Edit Case Study Api Stewardship Case Studies  Company Id   Issue Id  Put",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Case Study",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/case-studies/{company_id}/{issue_id}/release": {
+   "post": {
+    "operationId": "release_case_study_api_stewardship_case_studies__company_id___issue_id__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issue_id",
+      "required": true,
+      "schema": {
+       "title": "Issue Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaseStudyRelease"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Release Case Study Api Stewardship Case Studies  Company Id   Issue Id  Release Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "403": {
+      "description": "Not an approver, or an author"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release Case Study",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/case-studies/{company_id}/{issue_id}/withdraw": {
+   "post": {
+    "operationId": "withdraw_case_study_api_stewardship_case_studies__company_id___issue_id__withdraw_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issue_id",
+      "required": true,
+      "schema": {
+       "title": "Issue Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaseStudyWithdraw"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Withdraw Case Study Api Stewardship Case Studies  Company Id   Issue Id  Withdraw Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Withdraw Case Study",
+    "tags": [
+     "stewardship"
     ]
    }
   },
