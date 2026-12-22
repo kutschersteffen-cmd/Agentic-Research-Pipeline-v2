@@ -17,6 +17,7 @@ from arp.holdings.validate import RowError, Validated, iso_date
 from arp.schemas.common import now_iso
 from arp.schemas.issuer import ARP_NAMESPACE, normalise_lei
 from arp.schemas.portfolio import HolderConfig, Holding, Portfolio, SecurityRef, SecurityResolution
+from arp.storage.identifier_map import IdentifierIndex
 
 if TYPE_CHECKING:
     from arp.core.auth import Principal
@@ -40,11 +41,11 @@ def provisional_issuer_key(isin: str) -> str:
     return f"ARP:{uuid.uuid5(ARP_NAMESPACE, 'isin:' + isin)}"
 
 
-def resolve_issuer(isin: str, lei: str | None, *, idmap, on: str) -> tuple[str, str, bool]:
+def resolve_issuer(isin: str, lei: str | None, *, index: IdentifierIndex) -> tuple[str, str, bool]:
     """The security master's issuer for the ISIN, else for the row's LEI; exact matches only. Anything the master
     does not map to exactly one issuer is unmatched: a provisional key, listed in Data Hub, never guessed."""
     for scheme, value in (("ISIN", isin), ("LEI", normalise_lei(lei or ""))):
-        keys = idmap.resolve(scheme, value, on=on) if value else []
+        keys = index.resolve(scheme, value) if value else []
         if len(keys) == 1:
             return keys[0], "INTERNAL", False
     return provisional_issuer_key(isin), "ARP_PROVISIONAL", True
@@ -81,9 +82,10 @@ def ingest(
 
     holdings: list[Holding] = []
     unresolved: list[dict] = []
+    index = idmap.index(as_of)  # the master is read once, not once per holding
     for r in validated.rows:
         isin = r["isin"]
-        key, scheme, open_ = resolve_issuer(isin, r.get("lei"), idmap=idmap, on=as_of)
+        key, scheme, open_ = resolve_issuer(isin, r.get("lei"), index=index)
         currency = r.get("currency")
         fx = r.get("fx_rate_to_eur") if r.get("fx_rate_to_eur") is not None else (1.0 if currency == "EUR" else None)
         mv = r.get("market_value")

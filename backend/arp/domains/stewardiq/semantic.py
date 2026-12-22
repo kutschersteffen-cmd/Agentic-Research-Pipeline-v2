@@ -469,7 +469,7 @@ class PostgresStewardshipSource:
         sort_dir: str = "desc",
     ) -> dict[str, Any]:
         """ProxyDesk ISS VDS voting analytics: overview, multi-column widget aggregations, proposal drill-down,
-        repeat offenders & remediation rate, and cross-entity split-vote detection."""
+        repeat offenders & remediation rate."""
         import arp.domains.stewardiq.vds_analytics as va
 
         flt = va.VotingFilter.from_dict(filters or {})
@@ -489,8 +489,6 @@ class PostgresStewardshipSource:
                 res = va.query_proposals(s, flt, limit=limit, offset=offset)
             elif view == "repeat_offenders":
                 res = va.query_repeat_offenders(s, flt, limit=limit)
-            elif view == "split_votes":
-                res = va.query_split_votes(s, flt, limit=limit)
             else:
                 res = {
                     "overview": va.get_overview(s, flt),

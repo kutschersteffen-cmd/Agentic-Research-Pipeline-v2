@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatEmissions,
   formatEur,
   formatNum,
   formatPct,
@@ -38,6 +39,11 @@ describe("portfolio monitor formats", () => {
     expect(formatEur(12)).toBe("EUR 12");
     expect(formatValue(5e7, "EUR")).toBe("EUR 50.0m");
     expect(formatValue(60, "ktCO2e")).toBe("60 ktCO2e");
+  });
+  it("shows financed emissions in kt from 1 kt, else in tonnes, and a dash when unmeasured", () => {  // review of R5
+    expect(formatEmissions(3.8245)).toBe("3.8 kt");
+    expect(formatEmissions(0.826)).toBe("826 t");
+    expect(formatEmissions(null)).toBe("–");
   });
   it("rounds to one decimal and shows a dash for null", () => {
     expect(formatNum(54.55)).toBe("54.6");

@@ -3,9 +3,9 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { api } from "../api/client";
 import { errorDetail } from "../lib/barrier";
 import { cellText } from "../lib/argusLedger";
-import { SETTING_ROWS, projectApi, projectHref, projectKeys, projectResultsQuery, settingText, type DryCell, type DryRow, type DryRun, type DryRunVariantBody, type Project } from "../lib/argusProjects";
+import { SETTING_ROWS, projectApi, projectHref, projectKeys, projectResultsQuery, settingText, type DryCell, type DryRow, type DryRun, type DryRunVariantBody } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
-import type { ArgusProfileOverrides } from "../types";
+import type { ArgusProfileOverrides, Project } from "../types";
 import { SettingControl } from "./ArgusProjectSettings";
 
 const MIN = 3;

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { errorDetail } from "../lib/barrier";
-import { DOC_KINDS, SETTING_ROWS, deviates, projectApi, projectKeys, settingText, withSetting, type Project, type SettingRow } from "../lib/argusProjects";
+import { DOC_KINDS, SETTING_ROWS, deviates, projectApi, projectKeys, settingText, withSetting, type SettingRow } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
-import type { ArgusProfileOverrides, ArgusProfileSettings } from "../types";
+import type { ArgusProfileOverrides, ArgusProfileSettings, Project } from "../types";
 
 /** The cell of one setting in the project's column: a control, empty meaning "as the default profile". */
 export function SettingControl({ row, value, profile, disabled, onChange, label = `${row.label} for this project`, blank }: { row: SettingRow; value: unknown; profile: ArgusProfileSettings; disabled: boolean; onChange: (v: unknown) => void; label?: string; blank?: string }) {
