@@ -498,6 +498,314 @@
   "prompt": "true when the related-party transaction on the agenda was reviewed by independent directors, false when it was not."
  },
  {
+  "key": "nomination_committee_independence_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of the nomination (nominating and governance) committee's members the proxy statement calls independent, as a percentage 0-100."
+ },
+ {
+  "key": "compensation_committee_independence_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of the compensation (remuneration) committee's members the proxy statement calls independent, as a percentage 0-100."
+ },
+ {
+  "key": "audit_chair_financial_expert",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the statement names the chair of the audit committee as a financial expert, false when it names the experts and the chair is not one of them, or says there is none."
+ },
+ {
+  "key": "key_committees_exist",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the board has an audit, a compensation (remuneration) and a nomination committee, also under other names or combined, false when the statement says one of these functions has no committee."
+ },
+ {
+  "key": "clawback_in_place",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the company can recover variable pay already paid (clawback or recoupment policy), false when the statement says it cannot."
+ },
+ {
+  "key": "malus_in_place",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the company can reduce or cancel variable pay that is not yet paid or vested (malus, forfeiture or cancellation for misconduct or restatement), false when the statement says it cannot."
+ },
+ {
+  "key": "incentive_caps_in_place",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when both the annual bonus and the long-term incentive plan have a stated maximum payout, false when one of them has none."
+ },
+ {
+  "key": "nonfinancial_metric_in_pay",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when at least one non-financial performance measure (for example safety, customers, employees, environment) is part of the executive incentive pay, false when all measures are financial."
+ },
+ {
+  "key": "individual_pay_disclosed",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the pay of every executive and non-executive director is shown by name with its components, false when only totals are shown."
+ },
+ {
+  "key": "pay_peer_group_disclosed",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the statement names the peer companies, index or benchmark used to set or measure executive pay, false when it uses one without naming it."
+ },
+ {
+  "key": "performance_period_years",
+  "type": "number",
+  "level": "company",
+  "unit": "years",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Length of the performance period of the CEO's main long-term performance plan, in years; when there are several plans, the one with the largest target value. Not the vesting period of time-based awards."
+ },
+ {
+  "key": "bonus_exceeds_long_term",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the CEO's target annual bonus is larger than the target long-term incentive award, false when it is not."
+ },
+ {
+  "key": "fixed_pay_share_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of the CEO's target total direct compensation that is fixed pay (salary), as a percentage 0-100. Use the stated percentage only."
+ },
+ {
+  "key": "long_term_share_price_only",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the performance awards of the long-term plan depend only on the share price or total shareholder return, false when another measure counts too."
+ },
+ {
+  "key": "ownership_guideline_in_place",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when executives must hold a minimum of company shares and unvested or unearned awards do not count towards it, false when there is no such guideline or when they count."
+ },
+ {
+  "key": "nonexec_supplement_share_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Largest share of a non-executive director's total pay that comes from committee or chair fees, as a percentage 0-100."
+ },
+ {
+  "key": "auditor_retention_explained",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the statement explains why the auditor is reappointed and how it was selected or evaluated, false when it gives no reason."
+ },
+ {
+  "key": "audit_fees_itemised",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when audit fees and non-audit fees are shown separately, false when only a total is shown."
+ },
+ {
+  "key": "auditor_change_unexplained",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the auditor changed since the last annual meeting and the statement gives no reason, false when it did not change or a reason is given."
+ },
+ {
+  "key": "lead_partner_disclosed",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the lead audit partner is named with the year they took the role, false when the statement does not say it."
+ },
+ {
+  "key": "lead_partner_years",
+  "type": "number",
+  "level": "company",
+  "unit": "years",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "How many years the lead audit partner has held this role, as stated."
+ },
+ {
+  "key": "issuance_with_preemption_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of issued capital the board may issue with pre-emption rights under a proposal on this meeting's agenda, all instruments together, as a percentage 0-100; empty when there is no such proposal."
+ },
+ {
+  "key": "issuance_authority_years",
+  "type": "number",
+  "level": "company",
+  "unit": "years",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "How many years the share issuance authority proposed on this meeting's agenda lasts; empty when there is no such proposal."
+ },
+ {
+  "key": "buyback_max_premium_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Highest premium over the market price the company may pay under the repurchase proposal on this meeting's agenda, in percent; empty when there is no such proposal."
+ },
+ {
+  "key": "weighted_mandates",
+  "type": "number",
+  "level": "director",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "analyst"
+  ],
+  "prompt": "Number of public-company boards this director sits on, the company's own board included, counting a board twice where the director is its chief executive officer, its chair or the chair of its audit committee. Fund boards of one fund family count as one. Entered by an analyst with a document and a quote."
+ },
+ {
+  "key": "director_since_year",
+  "type": "number",
+  "level": "director",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "The year this director first joined the company's board, as stated (for example 2014 for 'Director since 2014')."
+ },
+ {
+  "key": "board_tenure_years",
+  "type": "number",
+  "level": "director",
+  "unit": "years",
+  "period_field": null,
+  "sources": [
+   "computed"
+  ],
+  "prompt": "Year of the meeting minus the year the director joined the board."
+ },
+ {
+  "key": "attendance_explained",
+  "type": "bool",
+  "level": "director",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the statement gives a reason (for example illness) why this director attended less than 75% of the meetings, false when it names the low attendance without a reason."
+ },
+ {
   "key": "ceo_total_pay",
   "type": "number",
   "level": "company",
