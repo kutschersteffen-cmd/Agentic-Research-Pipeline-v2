@@ -167,6 +167,8 @@ def get_report(
         saved = next((g for g in vote_funds.get_groups(dsn) if g["name"] == group), None)
         if saved is None:
             raise HTTPException(422, f"Unknown fund group: {group}")
+        if not saved["fund_ids"]:
+            raise HTTPException(422, f"Fund group has no funds: {group}")
         flt.fund = list(saved["fund_ids"])
     with transaction(dsn) as session:
         if vote_stats.count_items(session, flt) > vote_stats.EXPORT_LIMIT:

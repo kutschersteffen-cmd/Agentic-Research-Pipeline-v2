@@ -10,6 +10,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -28,6 +30,23 @@ VOTES_HEADER = (
 )  # fmt: skip
 _COLUMN_OF_VOTE = {"for": 1, "against": 2, "abstain": 3}  # index in a summary row: items, for, against, abstain, other, no vote, against management
 _OTHER, _NONE = 4, 5
+
+
+_BOLD = Font(bold=True)
+
+
+def _text(value: object) -> str:
+    """A text cell: no formula can start in it and no character Excel files refuse."""
+    return ILLEGAL_CHARACTERS_RE.sub("", csv_text(value))
+
+
+def _bold(sheet: Any, values: Any) -> list[Any]:
+    cells = []
+    for v in values:
+        cell = WriteOnlyCell(sheet, value=v)
+        cell.font = _BOLD
+        cells.append(cell)
+    return cells
 
 
 def scope_of(session: Session, flt: VoteFilter, group: str | None = None) -> tuple[str, str]:
@@ -103,35 +122,30 @@ def build(session: Session, flt: VoteFilter, group: str | None = None) -> tuple[
     funds = _funds_by_meeting(session, flt)
     lines.sort(key=lambda r: (r["company"].casefold(), r["meeting_date"] or datetime.max.date(), _item_number(r), r["item_id"]))
     years = sorted({r["meeting_date"].year for r in lines if r["meeting_date"]})
-    book = Workbook()
-    summary = book.active
-    summary.title = "Summary"
+    book = Workbook(write_only=True)  # streams the rows: a full report stays small in memory
+    summary = book.create_sheet("Summary")
+    votes = book.create_sheet("Votes")
+    for sheet, widths, header_row in ((summary, (34, 9, 9, 9, 9, 18, 9, 20, 11), 6), (votes, (34, 9, 13, 8, 60, 28, 22, 12, 19, 50, 30), 1)):
+        for i, w in enumerate(widths):
+            sheet.column_dimensions[chr(65 + i)].width = w
+        sheet.freeze_panes = f"A{header_row + 1}"
     facts = (
         ("Scope", scope), ("Years", f"{years[0]}-{years[-1]}" if len(years) > 1 else str(years[0]) if years else "none"),
         ("Source", ", ".join(flt.source) or "all"), ("Created", datetime.now(UTC).date().isoformat()),
     )  # fmt: skip
-    for row in facts:
-        summary.append([row[0], csv_text(row[1])])
+    for key, value in facts:
+        summary.append([_bold(summary, [key])[0], _text(value)])
     summary.append([])
-    summary.append(list(SUMMARY_HEADER))
+    summary.append(_bold(summary, SUMMARY_HEADER))
     for row in _summary(lines):
-        summary.append([csv_text(row[0]), *row[1:]])
-    votes = book.create_sheet("Votes")
-    votes.append(list(VOTES_HEADER))
+        summary.append([_text(row[0]), *row[1:]])
+    votes.append(_bold(votes, VOTES_HEADER))
     for r in lines:
         votes.append(
-            [csv_text(r["company"]), r["country"], r["meeting_date"], csv_text(r["item_number"] or ""), csv_text(r["description"] or ""),
-             csv_text(";".join(r["categories"])), csv_text(r["management_recommendation"] or ""), _vote_text(r["vote"]),
-             "Yes" if r["against_management"] else "No", csv_text(r["rationale"] or ""), csv_text(funds.get(r["meeting_id"], ""))]  # fmt: skip
+            [_text(r["company"]), _text(r["country"] or ""), r["meeting_date"], _text(r["item_number"] or ""), _text(r["description"] or ""),
+             _text(";".join(r["categories"])), _text(r["management_recommendation"] or ""), _vote_text(r["vote"]),
+             "Yes" if r["against_management"] else "No", _text(r["rationale"] or ""), _text(funds.get(r["meeting_id"], ""))]  # fmt: skip
         )
-    for sheet, header_row, widths in ((summary, 6, (34, 9, 9, 9, 9, 18, 9, 20, 11)), (votes, 1, (34, 9, 13, 8, 60, 28, 22, 12, 19, 50, 30))):
-        for cell in sheet[header_row]:
-            cell.font = Font(bold=True)
-        for i, w in enumerate(widths):
-            sheet.column_dimensions[chr(65 + i)].width = w
-        sheet.freeze_panes = f"A{header_row + 1}"
-    for cell in summary["A"][:4]:
-        cell.font = Font(bold=True)
     out = io.BytesIO()
     book.save(out)
     return out.getvalue(), file_name(part)

@@ -100,3 +100,21 @@ def test_item_without_decision_counts_as_no_vote(client, loaded, pg):
     _, book = _report(client)
     total = {r[0]: r for r in _rows(book["Summary"])[6:]}["Total"]
     assert total[1] == 6 and total[6] == 1 and total[2] == 3
+
+
+def test_text_cells_cannot_start_a_formula_or_break_the_file(client, loaded, pg):  # review of PR 868
+    from arp.db.postgres_models import VoteMeetingModel
+
+    with transaction(pg) as s:
+        s.query(VoteMeetingModel).update({VoteMeetingModel.country: "=1+1"})
+        s.query(VoteItemModel).filter(VoteItemModel.description == "Ratify auditor").update({VoteItemModel.description: "Ratify\x0bauditor"})
+    _, book = _report(client)
+    rows = _rows(book["Votes"])[1:]
+    assert {r[1] for r in rows} == {"'=1+1"}  # text, not a formula
+    assert "Ratifyauditor" in [r[4] for r in rows]  # the control character is gone, the file opens
+
+
+def test_a_fund_group_without_funds_is_refused_not_widened_to_all_funds(client, loaded):  # review of PR 868
+    assert client.put(f"{BASE}/fund-groups", json=[{"name": "Empty", "fund_ids": []}]).status_code == 200
+    res = client.get(f"{BASE}/report", params={"format": "xlsx", "group": "Empty"})
+    assert res.status_code == 422 and "no funds" in res.json()["detail"]
