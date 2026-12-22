@@ -208,6 +208,9 @@ describe("proxy-vote answers (spec ask-voting-answers)", () => {
     cleanup();
     vote(votes({}, { date_from: "2026-01-01", date_to: "2026-12-31", category: "SAY-ON-PAY" }));
     expect(screen.getByText("Scope: all companies · 2026-01-01 to 2026-12-31 · SAY-ON-PAY")).toBeTruthy();
+    cleanup();
+    vote(votes({ voted_by: ["our own funds"] }));
+    expect(screen.getByText("Scope: all companies · all dates to today · votes of our own funds")).toBeTruthy();
   });
 
   it("shows the narrative above the first tile, and every warning as one line", () => {

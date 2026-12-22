@@ -5,8 +5,10 @@ import json
 from pathlib import Path
 
 import pytest
+from sqlalchemy import update
 
 from arp.api.routers.stewardship_monitoring import monitoring_triggers
+from arp.db.postgres_models import VoteMeetingModel
 from arp.db.session import transaction
 from arp.stewardship import house, sample, vote_ledger_feed
 from arp.stewardship.config_store import StreamStore
@@ -148,3 +150,10 @@ def test_one_real_against_vote_clears_demo(tmp_path, pg):  # AC-2
 def _all_rule_triggers(tmp_path, pg):
     out = monitoring_triggers(StreamStore(tmp_path / "s"), PostgresEngagementStore(pg))["triggers"]
     return [t for t in out if "rule" in t and "engagement_id" in t]
+
+
+def test_own_votes_leave_the_fund_filing_out(tmp_path, pg):
+    _load(tmp_path, pg, lines=[1, 10])
+    with transaction(pg) as s:
+        s.execute(update(VoteMeetingModel).where(VoteMeetingModel.issuer_name == "Apple Inc.").values(source="vds"))
+    assert {r["company"] for r in ledger_rows(pg, 365)} == {"Apple Inc."}

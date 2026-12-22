@@ -9927,6 +9927,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/votes/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dashboards */
+        get: operations["list_dashboards_api_stewardship_voting_votes_dashboards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/dashboards/export/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Dashboard
+         * @description A dashboard, or one widget (a body of one widget), as a file; 413 above 25 MB, 422 above 30 widgets or 1,000 rows.
+         */
+        post: operations["export_dashboard_api_stewardship_voting_votes_dashboards_export__fmt__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/dashboards/{dashboard_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard */
+        get: operations["get_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__get"];
+        /** Put Dashboard */
+        put: operations["put_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__put"];
+        post?: never;
+        /** Delete Dashboard */
+        delete: operations["delete_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/votes/export": {
         parameters: {
             query?: never;
@@ -16782,23 +16838,23 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** DashboardIn */
-        DashboardIn: {
-            /** Dashboard Id */
-            dashboard_id?: string | null;
-            /** Default Filters */
-            default_filters?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Name */
-            name: string;
+        /** Dashboard */
+        Dashboard: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
             /** Widgets */
-            widgets?: components["schemas"]["WidgetSpec"][];
+            widgets: components["schemas"]["Widget"][];
+        };
+        /** DashboardItem */
+        DashboardItem: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Widgets */
+            widgets: number;
         };
         /** DashboardOut */
         DashboardOut: {
@@ -18800,7 +18856,7 @@ export interface components {
         };
         /** ExportRequestIn */
         ExportRequestIn: {
-            dashboard?: components["schemas"]["DashboardIn"] | null;
+            dashboard?: components["schemas"]["arp__api__routers__stewardship_voting_analytics__DashboardIn"] | null;
             /** Dashboard Id */
             dashboard_id?: string | null;
             filters?: components["schemas"]["FilterPayload"];
@@ -25139,6 +25195,11 @@ export interface components {
              * @default false
              */
             truncated: boolean;
+            /**
+             * Voted By
+             * @default []
+             */
+            voted_by: string[];
         };
         /** QueueItem */
         QueueItem: {
@@ -31538,6 +31599,13 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * Against Management By Company
+             * @default {}
+             */
+            against_management_by_company: {
+                [key: string]: number;
+            };
+            /**
              * Against Management Count
              * @default 0
              */
@@ -31600,6 +31668,11 @@ export interface components {
              * @default 0
              */
             total_items: number;
+            /**
+             * Withhold Count
+             * @default 0
+             */
+            withhold_count: number;
         };
         /** VotesBody */
         VotesBody: {
@@ -31915,12 +31988,115 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Widget */
+        Widget: {
+            /**
+             * Chart
+             * @default table
+             * @enum {string}
+             */
+            chart: "table" | "bar" | "line" | "ranking" | "lollipop" | "stacked" | "donut" | "treemap" | "waffle" | "diverging" | "scatter" | "heatmap" | "small";
+            /**
+             * @default {
+             *       "against_only": false,
+             *       "category": [],
+             *       "company": [],
+             *       "country": [],
+             *       "fund": [],
+             *       "legal_entity": [],
+             *       "proponent": [],
+             *       "region": [],
+             *       "sector": [],
+             *       "source": [],
+             *       "year": []
+             *     }
+             */
+            filters: components["schemas"]["WidgetFilters"];
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent";
+            /**
+             * Measure
+             * @default items
+             * @enum {string}
+             */
+            measure: "items" | "voted" | "against_management" | "against_pct" | "meetings";
+            /** Then By */
+            then_by?: ("year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent") | null;
+            /** Title */
+            title: string;
+        };
         /** WidgetColumnOut */
         WidgetColumnOut: {
             /** Key */
             key: string;
             /** Label */
             label: string;
+        };
+        /**
+         * WidgetFilters
+         * @description The filter parameters of `GET /votes/stats`.
+         */
+        WidgetFilters: {
+            /**
+             * Against Only
+             * @default false
+             */
+            against_only: boolean;
+            /**
+             * Category
+             * @default []
+             */
+            category: string[];
+            /**
+             * Company
+             * @default []
+             */
+            company: string[];
+            /**
+             * Country
+             * @default []
+             */
+            country: string[];
+            /**
+             * Fund
+             * @default []
+             */
+            fund: string[];
+            /**
+             * Legal Entity
+             * @default []
+             */
+            legal_entity: string[];
+            /**
+             * Proponent
+             * @default []
+             */
+            proponent: string[];
+            /** Q */
+            q?: string | null;
+            /**
+             * Region
+             * @default []
+             */
+            region: string[];
+            /**
+             * Sector
+             * @default []
+             */
+            sector: string[];
+            /**
+             * Source
+             * @default []
+             */
+            source: string[];
+            /**
+             * Year
+             * @default []
+             */
+            year: number[];
         };
         /** WidgetPointOut */
         WidgetPointOut: {
@@ -32211,6 +32387,24 @@ export interface components {
              */
             source: "sample" | "portfolio";
         };
+        /** DashboardIn */
+        arp__api__routers__stewardship_voting_analytics__DashboardIn: {
+            /** Dashboard Id */
+            dashboard_id?: string | null;
+            /** Default Filters */
+            default_filters?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Widgets */
+            widgets?: components["schemas"]["WidgetSpec"][];
+        };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
             /**
@@ -32289,6 +32483,13 @@ export interface components {
             period: string;
             /** Share */
             share: number;
+        };
+        /** DashboardIn */
+        arp__domains__stewardiq__vote_dashboards__DashboardIn: {
+            /** Title */
+            title: string;
+            /** Widgets */
+            widgets: components["schemas"]["Widget"][];
         };
         /** TrendPoint */
         arp__schemas__portfolio__TrendPoint: {
@@ -49807,7 +50008,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DashboardIn"];
+                "application/json": components["schemas"]["arp__api__routers__stewardship_voting_analytics__DashboardIn"];
             };
         };
         responses: {
@@ -51089,6 +51290,152 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VoteLines"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dashboards_api_stewardship_voting_votes_dashboards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardItem"][];
+                };
+            };
+        };
+    };
+    export_dashboard_api_stewardship_voting_votes_dashboards_export__fmt__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fmt: "xlsx" | "pptx" | "docx" | "pdf";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__domains__stewardiq__vote_dashboards__DashboardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

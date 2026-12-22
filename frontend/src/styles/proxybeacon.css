@@ -201,3 +201,9 @@
 .pb-ch-panels .pb-ch-svg { min-width: 0; }
 .pb-ch-numbers { columns: 2 220px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--arp-ink2); }
 .pb-ch-numbers b { color: var(--arp-ink); font-weight: 600; margin-right: 4px; }
+
+/* Voting dashboards: widgets and their export buttons */
+.pb-widget { margin: 20px 0 28px; }
+.pb-widget h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--arp-ink); }
+.pb-export { display: inline-flex; align-items: center; gap: 6px; }
+.pb-widget-form { align-items: flex-end; margin: 16px 0; padding: 12px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
