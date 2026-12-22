@@ -27,7 +27,7 @@ const OLD_NAMES: { name: string; to: string }[] = [
   { name: "Review Queue", to: "#/stewardship/review" },
   { name: "Presentations & Reports", to: "#/agent?mode=presentation" },
   { name: "RFP Answers", to: "#/agent?mode=rfp" },
-  { name: "Agent", to: "#/agent" },
+  { name: "Agent ARP", to: "#/agent" },
   { name: "Background Agents", to: "#/backgroundAgents" },
 ];
 

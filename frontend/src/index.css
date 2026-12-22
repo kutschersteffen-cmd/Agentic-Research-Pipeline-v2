@@ -94,7 +94,6 @@
   --high-fill: var(--high);
   --mid-fill: var(--mid);
   --low-fill: var(--low);
-  --fig-ground: #030304; /* behind a workspace card's drawing */
 
   /* Type scale. Replaces fifteen ad-hoc sizes, nine of which sat between
      0.68 and 0.95rem and read as noise rather than hierarchy. */
@@ -174,6 +173,7 @@
   --arp-ink: #EAF1F7;
   --arp-ink2: #A8B0BD;
   --arp-ink3: #8B94A7;
+  --arp-scroll: #5F6C85; /* the thumb of every scrollbar */
   --arp-btn: #A9D8E2;
   --arp-onBtn: #071426;
   --arp-ghost: #131824;
@@ -254,6 +254,7 @@
   --arp-ink: #071426;
   --arp-ink2: #455B6E;
   --arp-ink3: #526577;
+  --arp-scroll: #8292A3;
   --arp-btn: #071426;
   --arp-onBtn: #FFFFFF;
   --arp-ghost: #FFFFFF;
@@ -377,13 +378,9 @@ a.nav-tab { text-decoration: none; }
 /* A page-level failure is page status, not a stray red line between the
    header and the content. Errors inside a card stay inline. */
 /* :is, not :where: this must outrank the plain .error-text colour below, or
-   the banner falls back to --low on its own tint (measured 4.2:1). */
+   the banner falls back to --low (measured 4.2:1). */
 :is(.page, .page-body) > .error-text,
 :is(.page, .page-body) > [aria-live] > .error-text {
-  background: color-mix(in srgb, var(--low) 12%, transparent);
-  border: 1px solid var(--low);
-  border-radius: var(--r-md);
-  padding: var(--s-2) var(--s-3);
   margin: 0 0 var(--s-6);
   font-size: var(--text-sm);
   color: color-mix(in oklch, var(--low) 70%, var(--text));
@@ -554,9 +551,9 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 @media (max-width: 560px) {
   .data-table.stack-on-phone thead { display: none; }
   .data-table.stack-on-phone, .data-table.stack-on-phone tbody, .data-table.stack-on-phone tr { display: block; width: 100%; }
-  /* Each row is a card; the table's own frame steps back so cards don't sit inside a card. */
-  .data-table.stack-on-phone tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
-  .data-table.stack-on-phone tr { padding: var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-md); background: var(--panel); }
+  /* Each row is a line of its own (flat-panes): a hairline under it, no fill, no corners. */
+  .data-table.stack-on-phone tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .data-table.stack-on-phone tr { padding: var(--s-3) 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; }
   .table-wrap:has(> .data-table.stack-on-phone) { padding: 0; border: 0; background: none; }
   .data-table.stack-on-phone td > * { min-width: 0; overflow-wrap: anywhere; }
   .data-table.stack-on-phone td { display: flex; justify-content: space-between; gap: var(--s-3); border: none; padding: var(--s-0_5) 0; white-space: normal !important; }
@@ -610,6 +607,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 :is(.page, .page-body) > .table-wrap { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: 0 var(--s-2); margin-bottom: var(--s-6); }
 .data-table td > :is(input:not([type="checkbox"]), select) { min-width: 8rem; }
 .data-table td:first-child { white-space: nowrap; }
+#main :is(.table-wrap, .radar-table-wrap) > .data-table { margin-top: 0; } /* the head sticks where it stands: no jump on the first scroll */
 
 .data-table {
   width: 100%;
@@ -1297,30 +1295,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* Each card spans four rows of this grid (figure, name, purpose, status) through subgrid, so the parts of one row
    of cards start at the same y. */
 /* Glows are status light: blue while a workspace runs, amber (with the waiting edge) while it waits on you. */
-/* The figure: the workspace's drawing on near-black, a soft glow behind it in the status colour. */
-.hub-card-fig:has(> .ws-drawing[data-flash]) { animation: ws-flash 950ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes ws-flash { from { filter: brightness(2.1); } to { filter: brightness(1); } }
-/* The drawings: dark gradient faces; only the status part lights up (DESIGN.md, The Icon Accent Rule). */
-.ws-drawing { display: block; width: 190px; height: 148px; overflow: visible; }
-.ws-drawing path { stroke-width: 1px; stroke-linejoin: round; }
-.ws-drawing .ws-face { stroke: color-mix(in srgb, var(--text) 30%, transparent); }
-.ws-drawing .ws-top { stroke: color-mix(in srgb, var(--text) 55%, transparent); }
-.ws-drawing .ws-shadow { fill: rgb(255 255 255 / 0.04); stroke: none; }
-.ws-drawing .ws-detail { fill: none; stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-dasharray: 2 4; }
-.ws-g-face-0 { stop-color: #131b24; }
-.ws-g-face-1 { stop-color: #06090d; }
-.ws-g-top-0 { stop-color: #25313f; }
-.ws-g-top-1 { stop-color: #0c1218; }
-.ws-g-now-0 { stop-color: #22345A; }
-.ws-g-now-1 { stop-color: #0D1528; }
-.ws-g-wait-0 { stop-color: #5c3018; }
-.ws-g-wait-1 { stop-color: #24130a; }
-.ws-drawing .ws-accent-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
-.ws-drawing .ws-lit-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
-.ws-drawing .ws-accent-now { stroke: var(--run); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--run) 90%, transparent)); }
-.ws-drawing .ws-lit-now { stroke: var(--run); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--run) 90%, transparent)); }
-.ws-drawing .ws-extra { fill: color-mix(in srgb, var(--run) 10%, transparent); stroke: var(--run); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--run) 90%, transparent)); }
-.ws-drawing .ws-extra.ws-dash { fill: none; stroke-dasharray: 3 3; filter: none; }
 /* The status: the word, the detail to its right in mono, then the rail. */
 /* The status rail (DESIGN.md, Status Rail): one 10px segment per process, 3px apart. Running flows, waiting
    breathes; nothing else moves. */
@@ -1340,7 +1314,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 @keyframes rail-breathe { 50% { box-shadow: 0 0 14px 1px var(--hi); filter: brightness(1.25); } }
 @media (prefers-reduced-motion: reduce) {
   .hub-rail [data-seg], .hub-rail [data-seg]::before, .hub-rail [data-seg]::after { animation: none; }
-  .hub-card-fig:has(> .ws-drawing[data-flash]) { animation: none; }
 }
 /* A status square per process (top bar menu, process headers). */
 .hub-mark { display: inline-block; width: 8px; height: 8px; }
@@ -1369,7 +1342,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* The flow is its own scroll window (process-flow-viewer): one row of steps, 180px each at 100% (--fz 1), growing by
    equal shares when the window is wider. Each step is zoomed as a whole (text, paddings, number, connector) by --fz;
    a grid, not flex, so a flow taller than the window keeps its cards' full height and scrolls up and down. */
-.hub-flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(180px * var(--fz, 1)), 1fr); column-gap: calc(18px * var(--fz, 1)); margin: var(--s-4) 0 0; padding: 14px; max-height: 70vh; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--well); scrollbar-width: thin; scrollbar-color: var(--panel-border-strong) transparent; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-behavior: auto; }
+.hub-flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(180px * var(--fz, 1)), 1fr); column-gap: calc(18px * var(--fz, 1)); margin: var(--s-4) 0 0; padding: 14px; max-height: 70vh; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--well); overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-behavior: auto; }
 .hub-flow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Where the flow runs on past the window, that edge fades out, so a cut card reads as "more this way". */
 .hub-flow[data-more-end] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
@@ -1397,8 +1370,8 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .hub-step-handoff-key { border-bottom: 2px dashed var(--panel-border); color: var(--mid); white-space: nowrap; }
 .hub-step[aria-expanded="true"] { outline: 1px solid var(--text); outline-offset: 3px; }
 .hub-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.hub-step-now, .hub-step-now:hover { border-color: var(--run); box-shadow: 0 0 0 3px color-mix(in srgb, var(--run) 18%, transparent); }
-.hub-step-wait, .hub-step:has(.hub-step-banner), .hub-step-wait:hover, .hub-step:has(.hub-step-banner):hover { border-color: var(--await-edge); box-shadow: inset 0 0 0 1px var(--await-edge); }
+.hub-step-now, .hub-step-now:hover { border-color: var(--run); }
+.hub-step-wait, .hub-step:has(.hub-step-banner), .hub-step-wait:hover, .hub-step:has(.hub-step-banner):hover { border-color: var(--await-edge); }
 .hub-step-failed { border-color: var(--low); }
 .hub-step-head { display: flex; align-items: center; gap: var(--s-2); }
 .hub-step-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--well); color: var(--muted); font-family: var(--font-mono); font-weight: 600; }
@@ -1426,20 +1399,15 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 
 @media (max-width: 760px) { .hub-step-panel .button-link { min-height: 44px; display: inline-flex; align-items: center; } }
 
-/* Inside a workspace (final layouts): the workspace's drawing, small, left of caption, pixel title, purpose and status
+/* Inside a workspace (final layouts): caption, pixel title, purpose and status
    line; below them the process panels with Ask ARP pinned beside them (the same two-column layout as Argus Start).
    Each process is a panel with a rail of one segment per step. */
-/* Page head: a fixed 96px drawing column, the drawing in the title's row, as tall as the title's capital letters (--cap) with its top on the capital's top (--cap-top); the pixel face's capitals are 0.72 em tall and start 0.1 em below the line box. */
 /* The title follows its column, not the viewport: at the column's width over 5.6 the longest single word
    ("Intelligence", 12 glyphs) fits, so a long name wraps between words only. */
-/* The drawing carries no box: it is the workspace's own mark. Its glow still shows what waits or runs. */
-.hub-ws-fig:has(> .ws-drawing[data-flash]) { animation: ws-flash 950ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The Orb stage of the Research Desk's chat (components/argus/OrbChat.tsx) */
-/* A process panel: hairline, 12px corners; a running one glows blue, a waiting one has the waiting edge and glows amber. */
-.hub-process { padding: 20px 22px 22px; border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: linear-gradient(180deg, var(--panel-2), var(--panel)); container: hub-process / inline-size; }
-.hub-process[data-state="now"] { box-shadow: 0 0 44px -18px var(--run); }
-.hub-process[data-state="wait"] { border-color: var(--await-edge); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--await-edge) 55%, transparent), 0 0 40px -12px var(--hi); }
-@media (max-width: 760px) { .hub-process { padding: 16px; } }
+/* A process panel: a section with a top hairline; a step that waits on a person is the one box (data-box="decision"). */
+.hub-process { padding: 20px 0 22px; border-top: 1px solid var(--arp-line); container: hub-process / inline-size; }
+@media (max-width: 760px) { .hub-process { padding: 16px 0; } }
 .hub-step-rail { margin-top: var(--s-4); }
 .hub-rail [data-seg="planned"] { outline: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); outline-offset: -1px; }
 .hub-step-count { font-family: var(--font-mono); color: var(--muted); }
@@ -1454,8 +1422,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .hub-flow-zoom output { min-width: 5ch; text-align: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .hub-flow-zoom button { min-width: 44px; min-height: 44px; } }
 /* Argus's start page keeps its own head; its title takes the workspace title's pixel type. */
-/* The Agent screen's mark: 56 × 56px before the title. */
-.agent-head .scr-icon { width: 56px; height: 56px; }
 /* The flat Orb mark (DESIGN.md, The agent mark): the inner ring turns once per 2.4 s while an agent works. */
 .arp-mark.work .turn, .agent-mark.work .turn { transform-origin: 12px 12px; animation: arp-mark-turn 2.4s linear infinite; }
 @keyframes arp-mark-turn { to { transform: rotate(360deg); } }
@@ -1546,8 +1512,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 
 /* Value Chain Explorer: ranked bar lists, and an upstream tree that grows to the left of the
    selected node. Every tree box has one width, so each level lines up as a column. */
-.vc-crumb { margin-bottom: var(--s-1); font-size: var(--text-sm); color: var(--muted); }
-.vc-crumb a { color: var(--muted); }
 .vc-hits { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--s-1) var(--s-4); max-height: 20rem; overflow-y: auto; }
 .vc-hits a, .vc-bars a, a.vc-box { color: var(--text); }
 .vc-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 0 var(--s-6); }
@@ -1617,7 +1581,8 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-one fieldset { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; border: 0; padding: 0; margin: 0; }
 .argus-one legend { font-weight: 600; margin-bottom: var(--s-2); }
 /* step 1: the name cell wraps (its Central ID is 36 characters), so Edit and Remove stay in view */
-.argus-companies td:first-child { white-space: normal; overflow-wrap: anywhere; }
+.argus-companies td:first-child { white-space: normal; }
+.argus-companies .xbrl-name { min-width: 14ch; overflow-wrap: anywhere; } /* 14ch fits "Aktiengesellschaft"; only a longer word breaks */
 /* The open edit form is one form at a time, not a per-row action, so its Save stays the page's primary button. */
 .argus-companies .argus-one button[type="submit"] { background: var(--well); color: var(--muted); border: none; padding: 9px var(--s-4); font-size: var(--text-base); }
 .argus-companies .argus-one button[type="submit"]:not([aria-disabled="true"]) { background: var(--accent); color: var(--on-accent); }
@@ -1633,31 +1598,12 @@ a.vc-box:hover { border-color: var(--accent); }
 .review-quiet .field-label { flex-basis: 100%; }
 .argus-docs-open { display: flex; gap: var(--s-6); align-items: flex-start; }
 .argus-docs-main { flex: 1 1 auto; min-width: 0; }
-.argus-ask, .argus-ask-first { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
-.argus-ask > *, .argus-ask-first > * { margin: 0; }
-.argus-ask-row { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-start; }
-.argus-ask-row > .argus-ask { flex: 1 1 320px; min-width: 0; }
-.argus-ask-row > .argus-ask-first { flex: 0 1 360px; }
+.argus-ask { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
+.argus-ask > * { margin: 0; }
 .argus-ask { grid-template-columns: minmax(0, 1fr); }
 .argus-ask .row-actions { justify-content: flex-start; flex-wrap: wrap; white-space: normal; }
 .argus-ask-head { font-size: var(--text-base); display: flex; gap: var(--s-2); align-items: baseline; }
-.argus-docs-setup { display: grid; gap: var(--s-4); margin-bottom: var(--s-6); }
-.argus-docs-setup :is(.field-label, fieldset) { margin: 0; }
 .argus-year input { width: 7rem; }
-.argus-sources { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); border: 0; padding: 0; }
-.argus-sources legend { font-weight: 600; margin-bottom: var(--s-2); }
-.argus-source { display: inline-flex; align-items: center; gap: var(--s-1_5); }
-.argus-uploads { display: grid; gap: var(--s-3); }
-.argus-uploads-bar { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: end; justify-content: space-between; }
-.argus-uploads-count { font-size: var(--text-sm); }
-.argus-upload-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--panel-border); }
-.argus-upload-row { position: relative; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-2) var(--s-1); border-bottom: 1px solid var(--panel-border); }
-.argus-upload-co { font-weight: 500; overflow-wrap: anywhere; }
-.argus-upload-file { display: flex; gap: var(--s-2); align-items: center; min-width: 0; font-size: var(--text-sm); }
-.argus-upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.argus-upload-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); }
-.argus-upload-dot-ok { background: var(--high); border-color: var(--high); }
-@media (max-width: 640px) { .argus-upload-row { grid-template-columns: minmax(0, 1fr) auto; } .argus-upload-file { grid-column: 1 / -1; order: 3; } }
 .argus-file-preview { position: fixed; z-index: 50; width: 220px; pointer-events: none; padding: var(--s-1); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-sm); box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); }
 .argus-file-preview img { display: block; width: 100%; }
 .argus-keep { display: inline-flex; gap: var(--s-3); align-items: center; }
@@ -1667,11 +1613,10 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-schema-cols { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 4fr); gap: var(--s-6); align-items: start; margin-bottom: var(--s-6); }
 .argus-schema-pick { display: grid; gap: var(--s-3); min-width: 0; }
 .argus-schema-pick > * { min-width: 0; }
-.argus-schema-pick h2, .argus-schema-fields h2, .argus-run-list h2 { font-size: var(--text-md); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.argus-schema-pick h2, .argus-schema-fields h2 { font-size: var(--text-md); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
 .argus-schema-pick :is(p, .field-label) { margin: 0; }
 .argus-schema-pick select { width: 100%; max-width: 100%; }
 .argus-schema-fields { display: grid; gap: var(--s-3); min-width: 0; }
-.argus-schema-fields td input, .argus-schema-fields td select { width: 100%; min-width: 6rem; }
 /* the saved schema's table: the two text columns keep a readable width, and "Look in" shows three lines until asked for more */
 .argus-schema-fields .data-table :is(th, td):nth-child(n+4) { white-space: normal; }
 /* Not on a phone, where each cell is a stacked label/value row. The field name's 7rem is a width, not a floor:
@@ -1698,14 +1643,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-profile-test { margin-top: var(--s-4); display: grid; gap: var(--s-2); justify-items: start; }
 .argus-profile-test p { margin: 0; overflow-wrap: anywhere; }
 .argus-profile-section { border: 0; border-top: 1px solid var(--panel-border); margin: 0; padding: var(--s-3) 0 0; display: grid; gap: var(--s-4); }
-.argus-profile-section legend { padding: 0 var(--s-2) 0 0; font-size: 0.75rem; letter-spacing: 0.08em; color: var(--muted); }
-.argus-repeat { display: grid; gap: var(--s-2); margin-bottom: var(--s-6); }
-.argus-repeat p, .argus-repeat ul { margin: 0; }
-.argus-repeat ul { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
-.argus-repeat li { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; justify-content: space-between; }
-.argus-repeat-choices { display: inline-flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
-.argus-repeat-choices button[aria-pressed="true"] { border-color: var(--text); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--text); }
-.argus-run-list ul { margin: var(--s-2) 0 0; padding-left: var(--s-6); }
+.argus-profile-section legend { padding: 0 var(--s-2) 0 0; font-size: 13px; color: var(--muted); }
 @media (max-width: 900px) { .argus-schema-cols { grid-template-columns: minmax(0, 1fr); } }
 /* Argus walkthrough: pickers, result card and one white card per step. */
 
@@ -1738,7 +1676,7 @@ a.vc-box:hover { border-color: var(--accent); }
 .passage-row .chip { background: none; } /* a hint, not a status: outline only */
 .plan-script { overflow-x: auto; max-width: 100%; }
 
-/* Notes & reports, the Agent page (spec research-workbench, slice 8): the stream and its composer; the threads are the list pane, the stage is the context panel's Thread tab. */
+/* Agent ARP, the Agent page (spec research-workbench, slice 8): the stream and its composer; the threads are the list pane, the stage is the context panel's Thread tab. */
 .page.agent-page { max-width: none; }
 .agent-shell { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 /* Chat layout, on screens tall enough for it (a short one, such as a phone in landscape, keeps the page scroll): the
@@ -1755,6 +1693,10 @@ a.vc-box:hover { border-color: var(--accent); }
   .agent-stream { min-height: 0; display: flex; flex-direction: column; }
   /* Only this part scrolls; the newest turn sits just above the composer. */
   .agent-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+}
+/* On a phone the page ends at the bottom bar (56px), so the composer sits right above it. */
+@media (min-height: 560px) and (max-width: 759px) {
+  .app-shell:has(.agent-page) > .app-main { height: calc(100dvh - 56px); }
 }
 .agent-side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
 .agent-side-head .sub-nav { margin-bottom: 0; }
@@ -1779,20 +1721,31 @@ a.vc-box:hover { border-color: var(--accent); }
 /* Example questions: quiet outlined rows, each one a click that fills the composer. */
 .agent-examples { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: grid; gap: var(--s-2); justify-items: start; }
 .agent-examples button { text-align: left; color: var(--text); font-size: var(--text-sm); }
-.agent-composer { flex: none; padding: var(--s-2) 0 0; border-top: 1px solid var(--panel-border); }
-/* Grows with its text (Agent.tsx sets the height) up to about 8 lines, then scrolls inside itself. */
-.agent-composer textarea { width: 100%; box-sizing: border-box; resize: none; max-height: calc(8lh + 2 * var(--s-2) + 2px); overflow-y: auto; }
-.agent-composer-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin-top: var(--s-2); }
-.agent-composer-foot .muted { margin: 0; }
+.agent-composer { position: relative; flex: none; padding: var(--s-2) 0 0; border-top: 1px solid var(--panel-border); }
+/* The composer never changes its height, so it stays put in every mode: three lines of text that scroll inside the box, two lines of help. */
+.agent-composer textarea { field-sizing: fixed; width: 100%; box-sizing: border-box; resize: none; overflow-y: auto; }
+.agent-composer-foot { display: flex; align-items: center; gap: var(--s-3); height: 44px; margin-top: var(--s-2); }
+.agent-composer-foot > p { flex: 1 1 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0; overflow: hidden; font-size: var(--text-sm); line-height: 1.4; }
+.agent-composer-foot > button { flex: none; min-width: 132px; }
+/* On a phone the box is lower, to leave room for the conversation: two lines of text, one line of help above the options and the button. */
+@media (max-width: 759px) {
+  .agent-composer textarea { height: calc(2lh + 2 * var(--s-2) + 2px); }
+  .agent-composer-foot { flex-wrap: wrap; gap: var(--s-1) var(--s-3); height: 56px; }
+  .agent-composer-foot > p { order: -1; flex-basis: 100%; -webkit-line-clamp: 1; }
+  .agent-composer-foot > button { margin: 0 0 0 auto; }
+}
 .agent-modes { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-bottom: var(--s-2); }
 .agent-modes button { margin: 0; }
 .agent-modes button[aria-pressed="true"] { background: var(--accent-tint); color: var(--text); border-color: var(--accent); }
 /* Present threads (spec presentation-agent) */
-.present-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); margin-bottom: var(--s-2); }
-.present-controls label { display: grid; gap: 2px; font-size: 0.85rem; }
-.present-controls select { width: auto; margin: 0; }
-.present-attach { flex-basis: 100%; }
-.present-attach label { margin-top: var(--s-1); }
+.present-options { flex: none; }
+.present-options > summary { cursor: pointer; font-size: var(--text-sm); }
+/* The options float over the page above the composer, so opening them moves nothing. */
+.present-controls { position: absolute; z-index: 5; bottom: calc(100% + var(--s-2)); left: 0; display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); max-width: 100%; max-height: 50vh; overflow-y: auto; padding: var(--s-3); border: 1px solid var(--panel-border-strong); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-md); }
+.present-controls label { display: grid; min-width: 0; max-width: 100%; gap: 2px; font-size: 0.85rem; }
+.present-controls select { width: auto; max-width: 100%; margin: 0; }
+.present-attach { flex-basis: 100%; min-width: 0; }
+.present-attach label { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-1); }
 .present-attached { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
 .present-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .present-bar p { margin: 0; }
@@ -2374,18 +2327,10 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 /* Selection Workbench (StewardIQ slice 6) */
 
 /* --- Transition Intel workbench, slice 6: Scorecard, Assessments & Rankings, Extraction Schemas --- */
-.ti-sc-bar { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
-.ti-sc-bar > p { flex-basis: 100%; margin: 0; }
-.ti-versions { display: flex; gap: var(--s-1_5); align-items: center; flex-wrap: wrap; }
 button.ti-ver { display: inline-flex; align-items: center; gap: var(--s-1); padding: var(--s-1) var(--s-2); background: transparent; color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: var(--font-mono); cursor: pointer; }
 button.ti-ver.on { border-color: var(--text); background: var(--accent-tint); }
 button.ti-ver .ti-status.proposed-tag { margin: 0; }
-.ti-layer { margin: var(--s-5) 0 var(--s-2); font-size: var(--text-sm); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.ti-group-head, .ti-cap-row, .ti-meta { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
-.ti-group-name { font-weight: 600; align-self: center; flex: 1 1 10rem; }
-.ti-cap-row { margin-top: var(--s-2); padding: var(--s-2); border: 1px solid var(--panel-border); }
-.ti-sc-table td { vertical-align: top; }
-.ti-sc-table input[list] { min-width: 14rem; }
+.ti-meta { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
 .ti-rule { display: flex; flex-direction: column; gap: var(--s-1); min-width: 16rem; }
 .ti-lines { width: 100%; min-width: 14rem; font-size: var(--text-xs); }
 .ti-gates { display: flex; flex-direction: column; gap: var(--s-2); border: 1px solid var(--panel-border); padding: var(--s-3); margin: 0; }
@@ -2451,23 +2396,9 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 /* Light theme, the rules that cannot be a token. */
 /* Workspace cards: white with a soft edge; the status lights are a ring, not a glow. */
 :root[data-theme="light"] .hub-rail [data-seg="wait"]::after { background: repeating-linear-gradient(90deg, transparent 0 6px, rgb(255 255 255 / 0.5) 6px 8px); }
-/* Workspace drawings in light: the same shapes, pale faces; only the status part carries colour. */
-:root[data-theme="light"] .ws-g-face-0 { stop-color: #FFFFFF; }
-:root[data-theme="light"] .ws-g-face-1 { stop-color: #E6EBF2; }
-:root[data-theme="light"] .ws-g-top-0 { stop-color: #F7F9FC; }
-:root[data-theme="light"] .ws-g-top-1 { stop-color: #DCE3EE; }
-:root[data-theme="light"] .ws-g-wait-0 { stop-color: #FDEBDC; }
-:root[data-theme="light"] .ws-g-wait-1 { stop-color: #F6C9A2; }
-:root[data-theme="light"] .ws-g-now-0 { stop-color: #E3EAF8; }
-:root[data-theme="light"] .ws-g-now-1 { stop-color: #C3D2F0; }
-:root[data-theme="light"] .ws-drawing .ws-face, :root[data-theme="light"] .ws-drawing .ws-top, :root[data-theme="light"] .ws-drawing .ws-detail { stroke: #C3CCD9; }
-:root[data-theme="light"] .ws-drawing .ws-shadow { fill: rgb(26 31 44 / 0.07); }
-:root[data-theme="light"] .ws-drawing .ws-accent-wait, :root[data-theme="light"] .ws-drawing .ws-lit-wait { stroke: #D9772F; filter: none; }
-:root[data-theme="light"] .ws-drawing .ws-accent-now, :root[data-theme="light"] .ws-drawing .ws-lit-now, :root[data-theme="light"] .ws-drawing .ws-extra { filter: none; }
 /* Light: waiting is a ring and a flat amber, not a glow; the rail still breathes, without the light. */
 @keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
 :root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }
-:root[data-theme="light"] .hub-process[data-state="wait"] { box-shadow: inset 0 0 0 1px var(--await-edge); } /* 4.5:1 on the amber wash of the waiting tile */
 /* The Ask ARP dot: a light ring, not a dark ball. */
 .ask-panel-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8ed2d4, var(--accent) 45%, #14303a 90%); }
 :root[data-theme="light"] .ask-panel-dot { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }

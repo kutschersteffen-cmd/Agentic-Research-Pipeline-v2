@@ -84,6 +84,7 @@ class ArgusFlow(BaseModel):
     started_by_name: str
     step: int = 1  # the furthest step reached, 1..5
     companies: list[CompanyRef] = []
+    companies_confirmed: bool | None = None  # the user confirmed the list; None: never asked (flows from before this field)
     identity_run_id: str | None = None
     # step 2
     reporting_year: int | None = None  # None reads as the previous calendar year
@@ -97,7 +98,7 @@ class ArgusFlow(BaseModel):
     repeat: dict[str, Literal["skip", "run"]] = {}
     run_id: str | None = None
     # how the flow got its first companies; flows stored before this field read "Typed"
-    started_from: Literal["Saved universe", "Upload", "Research Desk", "Benchmark", "Typed"] = "Typed"
+    started_from: Literal["Portfolios", "Saved universe", "Upload", "Research Desk", "Benchmark", "Typed"] = "Typed"
     desk_chat: DeskOrigin | None = None  # set when started from a Research Desk answer: step 3 says so
     benchmark: BenchmarkOrigin | None = None  # set when started from a provider benchmark: step 2 links back
     starting: bool = False  # set while a Start is being dispatched

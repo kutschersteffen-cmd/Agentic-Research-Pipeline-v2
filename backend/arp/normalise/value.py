@@ -17,10 +17,11 @@ from arp.normalise.period import (
     reported_precision,
     resolve_period,
 )
-from arp.normalise.units import convert, lookup_scale, lookup_unit, split_unit
+from arp.normalise.units import convert, is_known, is_ratio, lookup_scale, lookup_unit, numerator_scale, split_unit
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue, ValueState
 from arp.schemas.review import ReasonCode
 
+COUNT_UNIT = "1"
 NUMERIC = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 PRINTED = re.compile(r"\d[\d.,]*\d|\d")
@@ -62,12 +63,12 @@ def _split(text: str) -> tuple[float, bool, str | None]:
     """split_unit, retried without "in"/"of"/brackets/commas (a header like "USD, in thousands");
     a lone scale word gives no base unit."""
     scale, amb, base = split_unit(text)
-    if lookup_unit(base) is None:
+    if not is_known(base):
         cleaned = re.sub(r"[(),]|\b(?:in|of)\b", " ", text).strip()
         if hit := lookup_scale(cleaned):
             return hit[0], hit[1], None
         s2, a2, b2 = split_unit(cleaned)
-        if lookup_unit(b2) is not None:
+        if is_known(b2):
             return s2, a2, b2
     return scale, amb, base or None
 
@@ -77,14 +78,15 @@ def unit_from_raw(raw: str | None) -> str | None:
     "1,234 thousand tonnes" -> "thousand tonnes". Longest readable run of words wins."""
     for m in _NUMBER.finditer(raw or ""):
         before = raw[: m.start()].split()
-        prefix = before[-1] if before and lookup_unit(before[-1]) is not None else ""
+        info = lookup_unit(before[-1]) if before else None
+        prefix = before[-1] if info is not None and info.dimension == "currency" else ""  # "USD 5 m"; not "Scope 1 1,234" or "1 500"
         words = raw[m.end() :].replace("%", " % ").split()
         for k in range(len(words), -1, -1):
             text = " ".join(([prefix] if prefix else []) + words[:k])
             if not text:
                 continue
             _, _, base = _split(text)
-            if base is not None and lookup_unit(base) is not None:
+            if base is not None and is_known(base):
                 return text
     return None
 
@@ -102,14 +104,21 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     src = lookup_unit(base) if base else None
     if src and src.ambiguous:
         raise _CheckFailed(f"ambiguous unit {base!r}")
-    amount = value * scale
+    if base and is_ratio(base) and (inner := numerator_scale(base)) != 1.0:
+        scale, amount = inner, value  # the numerator's scale words are applied by `convert`; the raw text states them again
+    else:
+        amount = value * scale
     if field.unit is None:  # no conversion: only a known factor-1 unit is renamed to its canonical code ("€" -> "EUR")
         return amount, src.canonical if src and src.factor == 1 else base, scale, None
+    if field.unit == COUNT_UNIT and (base is None or not is_known(base)):
+        return amount, COUNT_UNIT, scale, None  # a count: a missing or unknown unit counts as factor 1
     if base is None:
         raise _CheckFailed(f"no unit stated or readable in the raw text; cannot convert to {field.unit}")
 
     c = convert(amount, base, field.unit)
     rate = None
+    if c.reason == "needs_fx" and (is_ratio(base) or is_ratio(field.unit)):
+        raise _CheckFailed(f"{unit_text!r} to {field.unit!r} needs an exchange rate, and per-unit values are not converted")
     if c.reason == "needs_fx":
         dst = lookup_unit(split_unit(field.unit)[2])
         if end is None:

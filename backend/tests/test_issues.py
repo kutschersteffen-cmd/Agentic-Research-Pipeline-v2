@@ -10,7 +10,7 @@ from arp.job_runtime.review_queue import append_decision
 from arp.portfolio import issues
 from arp.schemas.review import ReviewDecision
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.postgres_helpers import pg_dsn, replace_results
 
 pytestmark = pytest.mark.usefixtures("pg")  # pg_dsn() helpers below
@@ -28,7 +28,7 @@ FAIL_WARN = {"check_id": "plausibility.range", "layer": 3, "outcome": "fail", "s
 
 
 def env(tmp_path, pg):
-    return PortfolioStore(tmp_path / "pf"), IdentifierMapStore(pg), RunStore(pg_dsn(), tmp_path / "runs")
+    return PostgresPortfolioStore(pg), IdentifierMapStore(pg), RunStore(pg_dsn(), tmp_path / "runs")
 
 
 def checks_only(tmp_path, store, idmap, rs):

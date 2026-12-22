@@ -58,6 +58,18 @@ def _as_corrected(f: dict, decision: dict | None, status: str) -> dict:
     return {**f, **{k: edit[k] for k in ("unit", "period_end") if edit.get(k) is not None}, "canonical_unit": None}
 
 
+def page_field(record: dict, f: dict, decided: dict[str, dict], queued: dict[str, dict]) -> dict:
+    """A field as the run page shows it: the value an export would give once a person has decided on it (a correction with
+    its unit and period, a rejection as no value), with `review_status` set to the decision. Undecided fields stay as extracted."""
+    key = results_field_key(record, f)
+    if key not in decided:
+        return f
+    value, _, status = reviewed_value(record, f, decided, queued, {key})
+    shown = _as_corrected(f, decided[key], status)
+    status = "" if status == "reject" and value is not None else status  # a rejected conflict keeps the accepted value: nothing to mark
+    return {**shown, "value": value, "value_state": "found" if value is not None else shown.get("value_state"), "review_status": status}
+
+
 def _fields(run_store: RunStore, run_id: str):
     """Every field of the run's results with its value as an export may show it: (record, field, value, canonical, status)."""
     decided = effective_decisions(run_store, run_id)

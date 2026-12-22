@@ -46,9 +46,12 @@ from arp.db.company_ledger_models import (
     VoteMeetingLine,
 )
 from arp.db.company_list import HEAD_METRICS, latest_filings, metric_of, metrics_of, pct, strata_like, strata_points
+from arp.db.origin_facts import segment_facts
 from arp.db.postgres_models import ThemeGraphNodeModel
+from arp.db.strata_dataset import shown_source
 from arp.db.theme_exposure_read import current_exposures
 from arp.db.to_observations import theme_field_id
+from arp.schemas.segment_fields import EXTERNAL, GROUP
 
 TREND_METRICS = HEAD_METRICS
 FINANCE_METRICS = ("operating_income", "free_cash_flow", "net_debt")
@@ -158,7 +161,7 @@ def _activities(ctx: Ctx) -> ActivitiesContent:
     return ActivitiesContent(
         classifications=[ClassificationRow(
             scheme=c.scheme, code=c.code, share_pct=None if c.share_pct is None else float(c.share_pct), basis=c.basis,
-            source=c.source, marks=["mapped"] if c.basis == "mapped" else []) for c in classes],
+            source=shown_source(c.source), marks=["mapped"] if c.basis == "mapped" else []) for c in classes],
         themes=[ThemeRun(run_id=r, created_at=t) for r, t in runs], exposures=_exposures(ctx))
 
 
@@ -199,7 +202,26 @@ def _finances(ctx: Ctx) -> SeriesContent:
     return SeriesContent(years=years, series=_aligned(ctx, picked, years, FINANCE_METRICS))
 
 
+def _published_segments(ctx: Ctx) -> SegmentsContent | None:
+    """The published `seg_revenue_external` of the latest year, one run per year (`segment_facts`); none when there is none."""
+    facts = segment_facts([ctx.company_id], session=ctx.session)
+    external = [f for f in facts if f.origin_id == EXTERNAL and f.period_end and isinstance(f.value, int | float)]
+    if not external:
+        return None
+    end = max(f.period_end for f in external)
+
+    def amount(f) -> float:  # canonical, so segments in millions and a group in billions still compare
+        return float(f.value if f.canonical_value is None else f.canonical_value)
+
+    total = next((amount(f) for f in facts if f.origin_id == GROUP and f.period_end == end and isinstance(f.value, int | float)), None)
+    items = [SegmentItem(name=f.basis.removeprefix("segment:"), value=f.value, share_pct=None if total is None else pct(amount(f), total), unit=f.unit)
+             for f in sorted((f for f in external if f.period_end == end), key=lambda f: (-amount(f), f.basis))]
+    return SegmentsContent(fy=end.year, axes=[SegmentAxis(axis="segment", items=items)])
+
+
 def _segments(ctx: Ctx) -> SegmentsContent:
+    if (published := _published_segments(ctx)) is not None:
+        return published
     facts = _facts_like(ctx, strata_like("revenue"))
     parts = [f for f in facts if metric_of(f.field_id) == "revenue" and f.basis and f.period_end and isinstance(f.value, int | float)]
     if not parts:
@@ -220,7 +242,7 @@ def _relations(ctx: Ctx) -> RelationsContent:
     def row(r: m.CompanyRelation, other: UUID) -> RelationRow:
         return RelationRow(
             kind=r.kind, company=CompanyBrief(id=other, name=names[other]), share_pct=None if r.share_pct is None else float(r.share_pct),
-            source=r.source, quote=r.quote, grounded=r.grounded, effective_date=r.effective_date)
+            source=shown_source(r.source), quote=r.quote, grounded=r.grounded, effective_date=r.effective_date)
 
     def lines(rows: list[RelationRow]) -> list[RelationRow]:
         return sorted(rows, key=lambda x: (x.company.name, x.kind))
@@ -260,16 +282,13 @@ def _sources(ctx: Ctx) -> SourcesContent:
         .where(m.RunCompany.company_id == cid).order_by(m.Run.created_at.desc(), m.Run.run_id)).all()
     f, o, load, src = m.CompanyFact, m.FieldObservation, m.SourceLoad, m.DataSource
     loads = s.execute(
-        select(src.name, func.max(load.as_of)).select_from(f).join(o, o.id == f.observation_id)
+        select(src.slug, src.name, func.max(load.as_of)).select_from(f).join(o, o.id == f.observation_id)
         .join(load, load.load_id == o.load_id).join(src, src.source_id == load.source_id)
-        .where(f.company_id == cid, f.valid_to.is_(None)).group_by(src.name).order_by(src.name))
-    extraction = next((r for r in runs if r.run_type == "extraction"), None)
-    ref = None if extraction is None else s.scalar(select(m.RunCompany.ref).where(m.RunCompany.run_id == extraction.run_id, m.RunCompany.company_id == cid))
+        .where(f.company_id == cid, f.valid_to.is_(None)).group_by(src.slug, src.name).order_by(src.name))
     return SourcesContent(
         documents=[DocumentLine(doc_id=d.doc_id, doc_type=d.doc_type, title=d.title, published_at=d.published_at) for d in docs],
         runs=[RunLine(run_id=r.run_id, run_type=r.run_type, status=str(r.status), created_at=r.created_at) for r in runs],
-        provider_loads=[ProviderLoad(source_label=name, as_of=as_of) for name, as_of in loads],
-        argus_ledger=None if ref is None else ref.get("company_id"))
+        provider_loads=[ProviderLoad(source_label=shown_source(slug, name), as_of=as_of) for slug, name, as_of in loads])
 
 
 TABS: dict[str, Callable[[Ctx], Content]] = {

@@ -17,7 +17,7 @@ from arp.config import get_settings
 from arp.core.auth import Principal
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.transition.frameworks import default_scoring, version_key
-from arp.domains.transition.handoffs import live_grades, ratified_grades
+from arp.domains.transition.handoffs import live_grades
 
 FW = "/api/design-studio/frameworks"
 USERS = {"analyst1": "analyst", "approver1": "approver", "viewer1": "viewer"}
@@ -149,43 +149,6 @@ def test_beta_has_no_actions_and_is_not_placed(client):
             beta["actions"]) == (None, "blocks", 90.0, 55.0, "Not placed", [])  # AC-211
 
 
-def test_component_points_come_from_the_ratified_scorecard(client):
-    fw = f2(client)
-    project = f"/api/transition-projects/{fw['project_id']}"
-    groups = [{"id": gid, "name": gid, "weight": 50, "indicators": [
-        {"id": ind, "name": ind, "weight": 1, "rule": {"type": "yes_no"}}]} for gid, ind in (("ambition", "f2_amb"), ("levers", "f2_lev"))]
-    made = client.post(f"{project}/scorecards", json={"name": "F2 card", "scorecard": {"groups": groups}}, headers=as_("analyst1"))
-    assert made.status_code == 201, made.text
-    card = made.json()
-    assert client.post(f"{project}/scorecards/{card['id']}/versions/1/ratify", headers=as_("approver1")).status_code == 200
-    alpha = {"company": "F2 Alpha", "sector": "Steel", "region": "European Union", "walk_pct": 80, "talk_pct": 50, "coverage_pct": 60,
-             "indicators": {"f2_amb": True, "f2_lev": False}}
-    client.put(f"{project}/companies/{ALPHA}/inputs", json=alpha, headers=as_("analyst1"))
-    got = get(client, fw, f"/companies/{ALPHA}").json()
-    scores = {c["id"]: c["score"] for c in got["components"]}
-    assert scores == {"ambition": 100.0, "levers": 0.0, "resources": None, "governance": None, "delivery": None}  # AC-212
-    assert (got["credibility"], got["final_score"], got["capped"], got["grade"], got["provisional"]) == (50.0, 50.0, False, "C", False)
-
-
-def test_a_component_with_no_scorecard_group_is_refused_at_submit(client):  # S6-01
-    fw = f2(client)
-    project = f"/api/transition-projects/{fw['project_id']}"
-    groups = [{"id": gid, "name": gid, "weight": 50, "indicators": [
-        {"id": ind, "name": ind, "weight": 1, "rule": {"type": "yes_no"}}]} for gid, ind in (("ambition", "f2_amb"), ("G2", "f2_lev"))]
-    card = client.post(f"{project}/scorecards", json={"name": "F2 card", "scorecard": {"groups": groups}}, headers=as_("analyst1")).json()
-    assert client.post(f"{project}/scorecards/{card['id']}/versions/1/ratify", headers=as_("approver1")).status_code == 200
-    draft = client.post(f"{FW}/{fw['framework_id']}/versions", headers=as_("analyst1")).json()
-    res = client.post(f"{FW}/{fw['framework_id']}/versions/{draft['version']}/submit", headers=as_("analyst1"))
-    assert res.status_code == 422
-    assert res.json()["detail"] == ("No scorecard group has the id of: Levers (levers), Resources (resources), Governance (governance), Delivery (delivery). "
-                                    "Add a group with that id in the Scorecard Builder, or remove the component. The ratified scorecard has: G2, ambition.")
-    only = [c for c in draft["scoring"]["components"] if c["id"] == "ambition"]
-    edit = {"scoring": {**draft["scoring"], "components": [{**only[0], "weight": 100}]}}
-    assert client.put(f"{FW}/{fw['framework_id']}/versions/{draft['version']}", json=edit, headers=as_("analyst1")).status_code == 200
-    ok = client.post(f"{FW}/{fw['framework_id']}/versions/{draft['version']}/submit", headers=as_("analyst1"))
-    assert (ok.status_code, ok.json()["status"]) == (200, "to_ratify")
-
-
 def test_companies_list_and_climate_companies_match_plan_analysis(client):
     fw = f2(client)
     rows = get(client, fw, "/companies").json()["companies"]
@@ -264,22 +227,24 @@ def test_an_assessment_is_stored_listed_exported_and_handed_off(client):
     assert run.status_code == 201
     body = run.json()
     assert re.fullmatch(r"fwa_[0-9a-f]{12}", body["assessment_id"])
-    assert body["companies"] == get(client, fw, "/companies").json()["companies"]  # AC-221
+    extra = {"computed_grade", "override_status", "overrides", "asks"}  # a saved run adds the override state to each company
+    live = get(client, fw, "/companies").json()["companies"]
+    assert [{k: v for k, v in c.items() if k not in extra} for c in body["companies"]] == live  # AC-221
     listed = get(client, fw, "/assessments").json()["assessments"]
     assert (listed[0]["assessment_id"], listed[0]["company_count"]) == (body["assessment_id"], 2)  # AC-221b
     assert get(client, fw, "/assessments/fwa_000000000000").status_code == 404  # AC-221c
     text = get(client, fw, f"/assessments/{body['assessment_id']}/export.csv").text
     lines = text.splitlines()
     assert lines[0] == ("issuer_ref,company,sector,region,credibility,feasibility,blocked_share_pct,regulation,technology,demand,"
-                        "economics,final_score,capped,grade,stewardiq_grade,conclusion,provisional")
+                        "economics,final_score,capped,grade,stewardiq_grade,conclusion,provisional,override_status")
     assert lines[1] == (f'{ALPHA},F2 Alpha,Steel,European Union,70.0,39.9,100.0,blocks,partly,partly,blocks,55.0,true,B,B,'
-                        '"High risk, weak plan meets hard barriers",true')  # AC-222
+                        '"High risk, weak plan meets hard barriers",true,')  # AC-222
     assert next(csv.reader(io.StringIO(lines[2])))[:3] == [BETA, "F2 Beta", "Steel"]
 
     sent = post(client, fw, f"/assessments/{body['assessment_id']}/handoff", {"issuer_refs": None})
     assert sent.status_code == 201
     assert (sent.json()["sent"], sent.json()["skipped"]) == ({ALPHA: "B", BETA: "B"}, [])  # AC-223
-    assert live_grades()[ALPHA] == "B" and ratified_grades(fw["project_id"])[ALPHA] == ("B", 1)  # AC-224
+    assert live_grades()[ALPHA] == "B"  # AC-224
     some = post(client, fw, f"/assessments/{body['assessment_id']}/handoff", {"issuer_refs": [BETA, "nobody"]}).json()
     assert some["sent"] == {BETA: "B"} and some["skipped"] == [{"issuer_ref": "nobody", "reason": "Not in this assessment."}]
 
@@ -417,7 +382,7 @@ def test_what_if_scores_replace_the_company_s_own_component_scores(client):  # A
 def test_what_if_starts_from_each_company_s_own_scores(client, monkeypatch):  # AC-28
     from arp.domains.transition import framework_companies
 
-    monkeypatch.setattr(framework_companies, "_group_scores", lambda *_: {ALPHA: {"levers": 40.0}, BETA: {"levers": 80.0}})
+    monkeypatch.setattr(framework_companies, "component_results", lambda *_: {ALPHA: {"levers": (40.0, {})}, BETA: {"levers": (80.0, {})}})
     fw = f2(client)
     credibility = [_what_if(client, fw, ref, {"ambition": 100}).json()["credibility"] for ref in (ALPHA, BETA)]
     assert credibility == [70.0, 90.0]
@@ -430,8 +395,9 @@ def test_what_if_refuses_what_it_cannot_score_or_check(client):  # AC-18 to AC-2
     for bad in (120, -1, "50", True, None):
         res = _what_if(client, fw, ALPHA, {"ambition": bad})
         assert (res.status_code, res.json()["detail"]) == (422, "A score is between 0 and 100."), bad
-    flat = _what_if(client, fw, ALPHA, {}, scoring={**default_scoring(), "architecture": "flat"})
-    assert (flat.status_code, flat.json()["detail"]) == (422, "Not scored yet: architecture flat.")
+    compound = {**default_scoring()["rules"][0], "logic": "AND", "conditions": [{"reads": "barrier", "field": "technology", "comparator": "eq", "value": "blocks"}]}
+    unscored = _what_if(client, fw, ALPHA, {}, rules=[compound])
+    assert (unscored.status_code, unscored.json()["detail"]) == (422, "Not scored yet: compound rule conditions.")
     assert post(client, fw, "/companies/nobody/try", {"scoring": default_scoring()}).status_code == 404
 
 
@@ -464,29 +430,27 @@ def test_a_draft_with_unscored_settings_can_be_saved_but_not_submitted(client): 
 
     base = default_scoring()
     rule = {**base["rules"][0], "logic": "AND", "conditions": [{"reads": "barrier", "field": "technology", "comparator": "eq", "value": "blocks"}]}
-    cases = [({**base, "architecture": "flat"}, "architecture flat"),
-             ({**base, "scale_config": {"min": 1, "max": 10, "unit": "pts"}, "grades": [{"grade": "A", "min": 7}, {"grade": "B", "min": 4}, {"grade": "C", "min": 1}]},
-              "rating scale 1 to 10"),
-             ({**base, "rules": [rule]}, "compound rule conditions"),
-             ({**base, "architecture": "staged", "scale_config": {"min": 0, "max": 5, "unit": "x"}, "grades": [{"grade": "A", "min": 3}, {"grade": "C", "min": 0}],
-               "rules": [rule]}, "architecture staged; rating scale 0 to 5; compound rule conditions")]
+    cases = [({**base, "rules": [rule]}, "compound rule conditions")]
     for scoring, said in cases:
         doc = draft(scoring)
         res = submit(doc)
         assert (res.status_code, res.json()["detail"]) == (422, f"Not scored yet: {said}."), said
         assert client.get(f"{FW}/{doc['framework_id']}").json()["status"] == "draft"
-    ok = draft({**base, "architecture": "pillar", "scale_config": {"min": 0, "max": 100, "unit": "%"},
-                "rules": [{**base["rules"][0], "logic": "AND", "conditions": []}]})
+    ok = draft({**base, "rules": [{**base["rules"][0], "logic": "AND", "conditions": []}]})
     res = submit(ok)
     assert (res.status_code, res.json()["status"]) == (200, "to_ratify")
 
 
-def test_a_cyclic_canvas_is_refused_on_create_and_edit(client):  # AC-21, AC-21b
-    cycle = {"nodes": [{"id": "a", "kind": "group", "label": "A"}, {"id": "b", "kind": "group", "label": "B"}],
-             "edges": [{"source": "a", "target": "b"}, {"source": "b", "target": "a"}]}
-    res = client.post(FW, json={"name": "AC-21b abc", "scoring": {**default_scoring(), "canvas_graph": cycle}}, headers=as_("analyst1"))
-    assert (res.status_code, res.json()["detail"]) == (422, "Cycle in the canvas: a, b.")
-    doc = client.post(FW, json={"name": "AC-21 abc", "theme": {"source": "blank"}}, headers=as_("analyst1")).json()
-    res = client.put(f"{FW}/{doc['framework_id']}/versions/{doc['version']}", json={"scoring": {**default_scoring(), "canvas_graph": cycle}},
-                     headers=as_("analyst1"))
-    assert (res.status_code, res.json()["detail"]) == (422, "Cycle in the canvas: a, b.")
+def test_a_stored_architecture_is_refused_until_the_scoring_is_saved_again(client):  # AC-33, S6-08
+    doc = client.post(FW, json={"name": "AC-33 abc", "theme": {"source": "blank"}, "sectors": ["Steel"], "schema_id": "transition_plan_indicators"},
+                      headers=as_("analyst1")).json()
+    repo = JsonDocumentRepo(get_settings().postgres_dsn, "design_studio_frameworks")
+    repo.update(version_key(doc["framework_id"], 1), lambda cur: {**cur, "scoring": {**cur["scoring"], "architecture": "flat", "canvas_graph": {"nodes": [], "edges": []},
+                                                                                         "scale_config": {"min": 0, "max": 100, "unit": "%"}}})
+    base = f"{FW}/{doc['framework_id']}/versions/1"
+    refused = client.post(base + "/submit", headers=as_("analyst1"))
+    assert (refused.status_code, refused.json()["detail"]) == (422, "Not scored yet: architecture flat.")
+    saved = client.put(base, json={"scoring": client.get(f"{FW}/{doc['framework_id']}?version=1").json()["scoring"]}, headers=as_("analyst1"))
+    assert saved.status_code == 200, saved.text
+    assert not {"architecture", "canvas_graph", "scale_config"} & set(client.get(f"{FW}/{doc['framework_id']}?version=1").json()["scoring"])
+    assert client.post(base + "/submit", headers=as_("analyst1")).status_code == 200

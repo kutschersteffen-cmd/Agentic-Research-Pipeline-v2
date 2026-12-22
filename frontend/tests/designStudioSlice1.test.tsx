@@ -48,9 +48,9 @@ describe("Design Studio workspace entry", () => {
     expect(studio.screens).toEqual([
       ["#/transition/frameworks", "Frameworks"], ["#/portfolio-monitoring", "Portfolio analytics"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
       ["#/transition/plans", "Plan assessment"], ["#/transitionBarrier", "Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"], ["#/argus/new/transition_plan", "Transition Plans"],
+      ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
-    expect(studio.row).toEqual(studio.screens.slice(0, 11).map(([href]) => href));
+    expect(studio.row).toEqual(studio.screens.slice(0, 10).map(([href]) => href));
     expect(studio.more).toEqual(["#/argus/new/transition_plan"]);
   });
 

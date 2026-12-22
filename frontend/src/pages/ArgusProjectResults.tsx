@@ -1,18 +1,39 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { cellText } from "../lib/argusLedger";
-import { projectResultsQuery } from "../lib/argusProjects";
+import { projectApi, projectHref, projectResultsQuery } from "../lib/argusProjects";
 import type { Project, ProjectResults } from "../types";
 
 type ResultCell = ProjectResults["rows"][number]["values"][string];
 
+/** The add-on a results query key was made for (see `projectKeys.results`: the add-on comes before `sector:<id>`). */
+const keyAddon = (key: readonly unknown[]) => (typeof key[4] === "string" && !key[4].startsWith("sector:") ? key[4] : undefined);
+
 type Picked = { company: string; field: string; cell: ResultCell };
 
-/** `#/argus/projects/<id>/results`: the project's companies by the fields of its own schema, each cell with the schema version it was checked under. */
-export function ArgusProjectResults({ project }: { project: Project }) {
-  const results = useQuery(projectResultsQuery(project.project_id));
+/** `#/argus/projects/<id>/results`: the project's companies by the fields of its own schema (or an add-on's), each cell with the schema version it was checked under. */
+export function ArgusProjectResults({ project, search = "" }: { project: Project; search?: string }) {
+  // The add-on and the sector are in the address, so a reload or a shared link keeps both.
+  const params = new URLSearchParams(search);
+  const chosenAddon = params.get("addon") || undefined;
+  // An add-on that was removed meanwhile falls back to the main schema, and its sector goes with it.
+  const addon = project.addons.some((a) => a.addon_id === chosenAddon) ? chosenAddon : undefined;
+  const sector = chosenAddon && !addon ? undefined : params.get("sector") || undefined;
+  const go = (to: { addon?: string; sector?: string }) => {
+    const query = new URLSearchParams();
+    if (to.addon) query.set("addon", to.addon);
+    if (to.sector) query.set("sector", to.sector);
+    window.location.hash = `${projectHref(project.project_id, "results")}${query.size ? `?${query}` : ""}`;
+  };
+  const results = useQuery({
+    ...projectResultsQuery(project.project_id, addon, sector),
+    // The Sector select stays while another sector loads; another schema's table never stands in.
+    placeholderData: (previous, previousQuery) => (previousQuery && keyAddon(previousQuery.queryKey) === addon ? previous : undefined),
+  });
+  const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, addon, sector) });
   const [picked, setPicked] = useState<Picked | null>(null);
+  const switchTo = (id: string | undefined) => { setPicked(null); go({ addon: id }); };
   const showPanel = useShowPanel();
   const data = results.data;
   const hasValues = !!data?.rows.some((r) => Object.keys(r.values).length > 0);
@@ -35,45 +56,71 @@ export function ArgusProjectResults({ project }: { project: Project }) {
   } : null, [picked]);
   useContextSelection(selection);
 
-  if (results.isError) return <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
   if (!project.schema_ref) return <p className="scr-empty">This project has no schema yet. Copy one first.</p>;
-  if (data.rows.length === 0) return <p className="scr-empty">This project has no companies yet. Choose them in Settings.</p>;
-
+  const hasRows = !!data && data.rows.length > 0;
   return (
     <div className="aprj-body">
-      {data.year !== null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
-      {!hasValues && <p className="scr-empty">No values yet. Start an extraction.</p>}
-      <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
-        <table className="plain-table">
-          <thead>
-            <tr>
-              <th scope="col">Company</th>
-              {data.fields.map((f) => <th key={f.field_id} scope="col" title={f.name}>{f.name}{f.unit && <small> {f.unit}</small>}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {data.rows.map((r) => (
-              <tr key={r.company_id}>
-                <th scope="row">{r.name}</th>
-                {data.fields.map((f) => {
-                  const cell = r.values[f.field_id];
-                  if (!cell) return <td key={f.field_id} className="aprj-cell aprj-none">–</td>;
-                  const pick = () => { setPicked({ company: r.name, field: f.name, cell }); showPanel(); };
-                  return (
-                    <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
-                      <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
-                        <span className="mono">{cellText(cell.value)}</span>
-                        {cell.needs_review && <span className="visually-hidden"> needs review</span>}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
+      <div className="aprj-results-head">
+        {project.addons.length > 0 && (
+          <div className="wb-chips" role="group" aria-label="Schema">
+            <button type="button" className="wb-chip-button" aria-pressed={!addon} onClick={() => switchTo(undefined)}>Main schema</button>
+            {project.addons.map((a) => (
+              <button key={a.addon_id} type="button" className="wb-chip-button" aria-pressed={addon === a.addon_id} onClick={() => switchTo(a.addon_id)}>{a.label}</button>
             ))}
-          </tbody>
-        </table>
+          </div>
+        )}
+        {!!data?.sectors.length && (
+          <label className="aprj-sector">
+            <span className="muted">Sector</span>
+            <select value={sector ?? ""} onChange={(e) => { setPicked(null); go({ addon, sector: e.target.value }); }}>
+              <option value="">All sectors</option>
+              {data.sectors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
+        )}
+        {data?.year != null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
+        {hasRows && <a className="btn-ghost aprj-export" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}${sector ? `&sector=${encodeURIComponent(sector)}` : ""}`}>Export report</a>}
+        {hasRows && <button type="button" className="btn-ghost aprj-export" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
       </div>
+      {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
+      {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
+      {!data && !results.isError && <p className="muted" role="status">Loading…</p>}
+      {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Settings."}</p>}
+      {data && hasRows && (
+        <>
+          {!hasValues && <p className="scr-empty">No values yet. Start an extraction.</p>}
+          <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
+            <table className="plain-table">
+              <thead>
+                <tr>
+                  <th scope="col">Company</th>
+                  {data.fields.map((f) => <th key={f.field_id} scope="col" title={f.name}>{f.name}{f.unit && <small> {f.unit}</small>}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.map((r) => (
+                  <tr key={r.company_id}>
+                    <th scope="row">{r.name}</th>
+                    {data.fields.map((f) => {
+                      const cell = r.values[f.field_id];
+                      if (!cell) return <td key={f.field_id} className="aprj-cell aprj-none">–</td>;
+                      const pick = () => { setPicked({ company: r.name, field: f.name, cell }); showPanel(); };
+                      return (
+                        <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
+                          <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
+                            <span className="mono">{cellText(cell.value)}</span>
+                            {cell.needs_review && <span className="visually-hidden"> needs review</span>}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

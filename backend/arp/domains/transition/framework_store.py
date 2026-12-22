@@ -10,6 +10,7 @@ from arp.core.auth import Principal
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.transition import frameworks as rules
 from arp.domains.transition.framework_engine import criterion_pillar
+from arp.domains.transition.framework_metrics import check_metrics
 from arp.domains.transition.frameworks import CLIMATE_ID, PILLARS, version_key
 from arp.domains.transition.overlays import project_criteria
 from arp.domains.transition.projects import FLAGSHIP, create_project
@@ -155,19 +156,16 @@ class FrameworkStore:
                 changed["rule_ids"] = self._clean_rules(changed["rule_ids"], doc["rule_ids"], rule_known)
             if "theme" in patch:
                 self._check_theme(changed["theme"], taxonomy_known)
+            if "scoring" in patch:
+                check_metrics(changed["scoring"], doc["project_id"])
             if "name" in patch:
                 self._check_name(changed["name"], framework_id)
             return changed
 
         return self._change(framework_id, version, change)
 
-    def submit(self, framework_id: str, version: int, user: Principal, known_schemas: set[str],
-               scorecard_groups_of: Callable[[str | None], set[str] | None] | None = None) -> dict:
-        def change(doc: dict) -> dict:
-            groups = scorecard_groups_of(doc["project_id"]) if scorecard_groups_of else None
-            return rules.submit(doc, user, known_schemas, groups)
-
-        return self._change(framework_id, version, change)
+    def submit(self, framework_id: str, version: int, user: Principal, known_schemas: set[str]) -> dict:
+        return self._change(framework_id, version, lambda doc: rules.submit(doc, user, known_schemas))
 
     def send_back(self, framework_id: str, version: int, user: Principal) -> dict:
         return self._change(framework_id, version, lambda doc: rules.send_back(doc, user))

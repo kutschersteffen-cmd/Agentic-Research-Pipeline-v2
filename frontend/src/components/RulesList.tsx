@@ -11,8 +11,11 @@ interface Props {
   waiting: RuleSuggestion[];
   /** `dropped`: the suggestions or accepted rules this change dropped. */
   onChange: (next: Change) => void;
-  onSuggestAgain: () => void;
+  /** Without it the list has no `Suggest again` button (a project's own rules are not suggested). */
+  onSuggestAgain?: () => void;
   busy: boolean;
+  /** Read only: the rules show, but cannot be added, edited or dropped. */
+  disabled?: boolean;
 }
 interface Item { key: string; fieldId: string; rule: FieldRule; waiting?: RuleSuggestion }
 
@@ -30,7 +33,7 @@ export function ruleMarkers(schema: DataPointSchema, waiting: RuleSuggestion[]):
 }
 
 /** Accepted rules and waiting suggestions: by checked field in schema order, then the order they arrived or were added in. */
-export function RulesList({ schema, waiting, onChange, onSuggestAgain, busy }: Props) {
+export function RulesList({ schema, waiting, onChange, onSuggestAgain, busy, disabled }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   // Arrival order by rule_id: the first render's rules, then each id as it first shows up. Accepting keeps
   // the rule_id, so an accepted suggestion keeps its place among the field's items.
@@ -89,8 +92,8 @@ export function RulesList({ schema, waiting, onChange, onSuggestAgain, busy }: P
                   </span>
                   <span className="rules-actions">
                     {x.waiting ? <button type="button" onClick={() => accept(x.waiting!)}>Accept</button> : <span className="rules-accepted">Accepted</span>}
-                    <button type="button" className="secondary" onClick={() => setEditing(x.key)}>Edit</button>
-                    <button type="button" className="secondary" onClick={() => drop(x)}>Drop</button>
+                    <button type="button" className="secondary" disabled={disabled} onClick={() => setEditing(x.key)}>Edit</button>
+                    <button type="button" className="secondary" disabled={disabled} onClick={() => drop(x)}>Drop</button>
                   </span>
                 </div>
                 <p className="rules-sentence">{ruleSentence(x.rule, x.fieldId, fieldsFor(x))}</p>
@@ -116,8 +119,8 @@ export function RulesList({ schema, waiting, onChange, onSuggestAgain, busy }: P
         )}
       </ul>
       <div className="toolbar">
-        <button type="button" className="secondary" onClick={() => setEditing("new")} disabled={editing === "new" || !schema.fields.length}>+ Add a rule</button>
-        <button type="button" className="secondary" onClick={onSuggestAgain} disabled={busy}>Suggest again</button>
+        <button type="button" className="secondary" onClick={() => setEditing("new")} disabled={disabled || editing === "new" || !schema.fields.length}>+ Add a rule</button>
+        {onSuggestAgain && <button type="button" className="secondary" onClick={onSuggestAgain} disabled={busy}>Suggest again</button>}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from "react";
+import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
@@ -7,12 +7,12 @@ import {
   type Scoring, type ScoringRule,
 } from "../../../lib/frameworks";
 import { WhatIfPane } from "../../../components/DsWhatIfPane";
-import { ListField, type StepProps } from "./ThemeStep";
-import { RatingArchitectHeader } from "./scoring/RatingArchitectHeader";
+import { shownFieldId } from "../../company/companyQuery";
+import type { StepProps } from "./ThemeStep";
+import { ComponentMetrics, useMetricFields } from "./scoring/ComponentMetrics";
 import { RatingScaleEditor } from "./scoring/RatingScaleEditor";
 import "../../../styles/ratingArchitect.css";
 
-const CanvasBuilder = lazy(() => import("./scoring/CanvasBuilder").then((m) => ({ default: m.CanvasBuilder })));
 
 interface Choice {
   id: string;
@@ -110,8 +110,11 @@ function RuleForm({ options, grades, onAdd }: { options: Record<ScoringRule["rea
   );
 }
 
-function Components({ scoring, change, locked }: { scoring: Scoring; change: (s: Scoring) => void; locked: boolean }) {
+function Components({ scoring, change, locked, projectId }: { scoring: Scoring; change: (s: Scoring) => void; locked: boolean; projectId?: string }) {
   const total = weightTotal(scoring);
+  const [editing, setEditing] = useState<string | null>(null);
+  const fields = useMetricFields(projectId);
+  const used = new Set(scoring.components.flatMap((c) => (c.metrics ?? []).map((m) => m.field_id)));
   const edit = (i: number, patch: Partial<Scoring["components"][number]>) =>
     change({ ...scoring, components: scoring.components.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
   return (
@@ -122,21 +125,33 @@ function Components({ scoring, change, locked }: { scoring: Scoring; change: (s:
       </div>
       <div className="fw-scroll">
         <table className="data-table">
-          <thead><tr><th>Component</th><th>Weight</th><th>Built from</th>{!locked && <th><span className="sr-only">Remove</span></th>}</tr></thead>
+          <thead><tr><th>Component</th><th>Weight</th><th>Built from</th>{!locked && <th><span className="sr-only">Actions</span></th>}</tr></thead>
           <tbody>
             {scoring.components.map((c, i) => (
-              <tr key={c.id}>
-                <td><input aria-label={`Name of ${c.name}`} value={c.name} disabled={locked} onChange={(e) => edit(i, { name: e.target.value })} /></td>
-                <td><input type="number" aria-label={`${c.name} weight`} value={c.weight} disabled={locked} onChange={(e) => edit(i, { weight: Number(e.target.value) })} /></td>
-                <td><ListField bare label={`${c.name} built from`} value={c.inputs ?? []} locked={locked} onList={(inputs) => edit(i, { inputs })} /></td>
-                {!locked && <td><button type="button" className="secondary" aria-label={`Remove ${c.name}`} onClick={() => change({ ...scoring, components: scoring.components.filter((_, j) => j !== i) })}>Remove</button></td>}
-              </tr>
+              <Fragment key={c.id}>
+                <tr>
+                  <td><input aria-label={`Name of ${c.name}`} value={c.name} disabled={locked} onChange={(e) => edit(i, { name: e.target.value })} /></td>
+                  <td><input type="number" aria-label={`${c.name} weight`} value={c.weight} disabled={locked} onChange={(e) => edit(i, { weight: Number(e.target.value) })} /></td>
+                  <td>{(c.metrics ?? []).length ? (c.metrics ?? []).map((m) => shownFieldId(m.field_id)).join(", ") : <span className="muted">No metrics</span>}</td>
+                  {!locked && (
+                    <td>
+                      <div className="fw-row-actions">
+                        <button type="button" className="secondary" aria-expanded={editing === c.id} onClick={() => setEditing(editing === c.id ? null : c.id)}>Edit metrics</button>
+                        <button type="button" className="secondary" aria-label={`Remove ${c.name}`} onClick={() => change({ ...scoring, components: scoring.components.filter((_, j) => j !== i) })}>Remove</button>
+                      </div>
+                    </td>
+                  )}
+                </tr>
+                {!locked && editing === c.id && (
+                  <tr><td colSpan={4}><ComponentMetrics name={c.name} metrics={c.metrics ?? []} used={used} fields={fields} onChange={(metrics) => edit(i, { metrics })} /></td></tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
       {!locked && (
-        <button type="button" className="secondary" onClick={() => change({ ...scoring, components: [...scoring.components, { id: `component_${scoring.components.length + 1}_${Date.now()}`, name: "New component", weight: 0, inputs: [] }] })}>
+        <button type="button" className="secondary" onClick={() => change({ ...scoring, components: [...scoring.components, { id: `component_${scoring.components.length + 1}_${Date.now()}`, name: "New component", weight: 0, metrics: [] }] })}>
           Add component
         </button>
       )}
@@ -189,27 +204,14 @@ function Rules({ scoring, change, locked, names, options }: { scoring: Scoring; 
   );
 }
 
-/** Step 4: Rating Architect (architectures, custom Rating Scale, optional Visual DAG Canvas) + rules + company try-on (the What-If tab).
- * `architecture` is false on the Scoring screen: the Rating Architecture is on the framework's step 4 only (spec workbench-shell 3.6). */
-export function ScoringStep({ fields, set, locked, frameworkId, architecture = true }: StepProps & { frameworkId?: string; architecture?: boolean }) {
+/** Step 4: components, rules and the rating scale, then the company try-on (the What-If tab). */
+export function ScoringStep({ fields, set, locked, frameworkId, projectId }: StepProps & { frameworkId?: string; projectId?: string }) {
   const { indicators, catalog, names } = useReadable(fields.schema_id);
   const options = { indicator: indicators, metric: catalog, barrier: BARRIER_FIELDS, feasibility: FEASIBILITY_FIELDS };
   const change = (scoring: Scoring) => set({ scoring });
-  const isCanvas = (fields.scoring.architecture ?? "pillar") === "canvas";
   return (
     <div className="fw-scoring">
-      {architecture && <RatingArchitectHeader scoring={fields.scoring} change={change} locked={locked} />}
-      {isCanvas ? (
-        <Suspense fallback={<p className="muted">Loading Visual Rating Canvas…</p>}>
-          <CanvasBuilder
-            graph={fields.scoring.canvas_graph ?? { nodes: [], edges: [] }}
-            onChange={(canvas_graph) => change({ ...fields.scoring, canvas_graph })}
-            locked={locked}
-          />
-        </Suspense>
-      ) : (
-        <Components scoring={fields.scoring} change={change} locked={locked} />
-      )}
+      <Components scoring={fields.scoring} change={change} locked={locked} projectId={projectId} />
       <Rules scoring={fields.scoring} change={change} locked={locked} names={names} options={options} />
       <RatingScaleEditor scoring={fields.scoring} change={change} locked={locked} />
       {frameworkId && !locked && <WhatIfPane frameworkId={frameworkId} scoring={fields.scoring} />}

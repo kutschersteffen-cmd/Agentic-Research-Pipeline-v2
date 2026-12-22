@@ -68,7 +68,7 @@ def _guard(fn, *args, **kwargs):
 
 
 @router.post("/runs", status_code=201, response_model=AuthorityRunStarted)
-async def start(
+def start(
     req: AuthorityRunRequest, settings: Settings = Depends(settings_dep), run_store=Depends(get_run_store),
     llm=Depends(get_llm_client), search_client=Depends(get_web_search_client),
 ) -> AuthorityRunStarted:
@@ -84,7 +84,7 @@ def get_run(run_id: str, run_store=Depends(get_run_store)) -> run.RunState:
 
 
 @router.post("/runs/{run_id}/sources", response_model=run.RunState)
-async def select_sources(
+def select_sources(
     run_id: str, req: SourcesRequest, settings: Settings = Depends(settings_dep),
     run_store=Depends(get_run_store), llm=Depends(get_llm_client),
 ) -> run.RunState:

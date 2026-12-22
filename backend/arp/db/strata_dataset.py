@@ -10,6 +10,7 @@ from collections import Counter
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from arp.core.gics import load_gics_reference
 from arp.db.companies import normalise_identifier
@@ -30,10 +31,51 @@ METRICS = {
     "net_debt_m": ("net_debt", "Net debt"),
 }
 SOURCES = {  # slug -> name; which one a constituent belongs to is `source_slug`
-    "strata_sec_xbrl": "STRATA SEC XBRL",
-    "strata_esef_xbrl": "STRATA ESEF XBRL",
-    "strata_jrc": "EU JRC R&D Scoreboard (via STRATA)",
+    "strata_sec_xbrl": "SEC XBRL filings",
+    "strata_esef_xbrl": "ESEF XBRL filings",
+    "strata_jrc": "EU JRC R&D Scoreboard",
 }
+_STORED_ID = re.compile(r"\bstrata_|\bstrata-(?=pilot\b)")
+_SHOWN_FIELD = re.compile(r"\bprov:(sec_xbrl|esef_xbrl|jrc):")
+_SHOWN = {**SOURCES, "strata_msci_world": "MSCI World company list", "strata": "Company filings"}
+
+
+def shown_source(slug: str, name: str | None = None) -> str:
+    """The source as a user reads it. The word "Strata" is never shown (Steffen, 2026-12-22), but the slugs hold it and
+    databases filled before that date hold it in `data_sources.name`, so the label comes from the slug."""
+    return _SHOWN.get(slug, name or slug)
+
+
+def shown_ids(text: str) -> str:
+    """`text` with the stored ids in it (`prov:strata_jrc:revenue`, `strata-pilot`) as a user reads them
+    (`prov:jrc:revenue`, `pilot`). Prose is left alone: a filing may speak of "strata"."""
+    return _STORED_ID.sub("", text)
+
+
+def stored_ids(text: str) -> str:
+    """The way back of `shown_ids` for a provider field id."""
+    return _SHOWN_FIELD.sub(r"prov:strata_\1:", text)
+
+
+def shown_json(value: Any) -> Any:
+    """A read's JSON answer with every id in it as a user reads it: the agent quotes what it reads."""
+    if isinstance(value, str):
+        return shown_ids(value)
+    if isinstance(value, list):
+        return [shown_json(v) for v in value]
+    if isinstance(value, dict):
+        return {shown_ids(k) if isinstance(k, str) else k: shown_json(v) for k, v in value.items()}
+    return value
+
+
+def stored_args(args: dict[str, Any]) -> dict[str, Any]:
+    """The arguments of a read with its metric ids as they are stored."""
+    out = dict(args)
+    if isinstance(out.get("metric_id"), str):
+        out["metric_id"] = stored_ids(out["metric_id"])
+    if isinstance(out.get("field_ids"), list):
+        out["field_ids"] = [stored_ids(v) if isinstance(v, str) else v for v in out["field_ids"]]
+    return out
 
 
 def trim_constituent(c: dict) -> dict:

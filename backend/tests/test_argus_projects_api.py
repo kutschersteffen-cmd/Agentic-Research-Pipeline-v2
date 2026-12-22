@@ -71,9 +71,28 @@ def test_four_projects_listed_and_one_read(client):  # AC-1, AC-2, AC-3
         ("proxy-usa", "Proxy USA", 0, 0, 0, 0, 1), ("esg", "ESG", 0, 0, 0, 0, 1), ("green-bonds", "Green Bonds", 0, 0, 0, 0, 1),
         ("themes", "Themes", 0, 0, 0, 0, 1)]
     esg = client.get(f"{PROJECTS}/esg").json()
-    assert (esg["universe"], esg["document_kinds"], esg["schema_ref"], esg["source_schema_ref"], esg["rev"]) == ([], [], None, None, 1)
+    assert (esg["universe"], esg["document_kinds"], esg["schema_ref"], esg["source_schema_ref"], esg["rev"]) == (
+        [], ["annual_report", "sustainability_report"], None, None, 1)
     assert set(esg["settings"].values()) == {None} and esg["review"] == {"sample_pct": 0, "always_review_fields": []}
     assert client.get(f"{PROJECTS}/nope").status_code == 404
+
+
+def test_a_person_adds_a_project(client, settings):
+    r = client.post(PROJECTS, json={"name": "  Water & Risk "})
+    assert r.status_code == 201
+    assert (r.json()["project_id"], r.json()["name"], r.json()["universe"], r.json()["schema_ref"], r.json()["rev"]) == ("water-risk", "Water & Risk", [], None, 1)
+    assert client.get(f"{PROJECTS}/water-risk").json() == r.json()
+    assert client.post(PROJECTS, json={"name": "water & risk"}).status_code == 409  # the same name again
+    assert client.post(PROJECTS, json={"name": "Water / Risk"}).json()["project_id"] == "water-risk-2"  # another name, the same id
+    assert client.post(PROJECTS, json={"name": "New"}).json()["project_id"] == "new-2"  # `new` is the form's address
+    assert client.post(PROJECTS, json={"name": "水"}).json()["project_id"] == "project"
+    assert [p["name"] for p in client.get(PROJECTS).json()["projects"]] == [
+        "Proxy USA", "ESG", "Green Bonds", "Themes", "New", "Water & Risk", "Water / Risk", "水"]
+    for bad in ({"name": "   "}, {"name": "x" * 61}, {}, {"name": "A", "universe": []}):
+        assert client.post(PROJECTS, json=bad).status_code == 422
+    source = _source(settings)
+    copied = _copy(client, source, "water-risk")  # an added project works like the first four
+    assert copied.status_code == 200 and copied.json()["schema_ref"]["schema_id"].startswith("water-risk__")
 
 
 def test_patch_replaces_settings_whole_and_validates(client):  # AC-4..6, AC-8, AC-9
@@ -200,7 +219,7 @@ def test_runs_and_review_items_filter_by_project(client, run_store):  # AC-20, A
     assert (esg["runs"], esg["open_review"]) == (2, 3)  # the batch counts once; the dry run not at all
 
 
-def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: str | None = None):
+def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: str | None = None, review: dict | None = None):
     """A flow with one kept file started through `POST /flows/{id}/start`; returns the params the run is created with."""
     from arp.api.routers import extraction
     from tests.pdf_fixtures import FILLER, make_pdf
@@ -230,7 +249,7 @@ def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: s
     def mark(f) -> None:
         f.settings.profile, f.settings.overrides.cost_limit_usd = "Standard", 10
         if project:
-            f.project_id, f.project_rev, f.project_review = "esg", 4, {"sample_pct": 5, "always_review_fields": []}
+            f.project_id, f.project_rev, f.project_review = "esg", 4, review or {"sample_pct": 5, "always_review_fields": []}
             f.project_addon = addon
 
     store.update(fid, mark)
@@ -243,6 +262,22 @@ def test_start_records_the_project_in_the_run_params(client, settings, tmp_path,
     assert (params["project_id"], params["project_rev"], params["cost_limit_usd"]) == ("esg", 4, 10)
     assert params["project_review"] == {"sample_pct": 5, "always_review_fields": []}
     assert "workbench_id" not in params and "variant" not in params and "project" not in params
+
+
+def test_start_works_out_the_fields_that_are_not_ready_at_that_moment(client, settings, tmp_path, monkeypatch):  # AC-69, AC-70
+    from arp.domains.argus.projects import readiness
+    calls: list = []
+    monkeypatch.setattr(readiness, "not_ready_fields", lambda project, run_store, addon_id=None, schema=None: calls.append((addon_id, schema.schema_id)) or ["f1"])
+    review = {"sample_pct": 0, "always_review_fields": [], "require_ready": True}
+    params = _started(client, settings, tmp_path, monkeypatch, project=True, addon="a1", review=review)  # the flow was made without a list
+    assert params["project_review"] == {**review, "not_ready_fields": ["f1"]}
+    assert calls == [("a1", "sch_src")]  # the fields of the schema the flow picked, which need not be the project's own
+
+
+def test_start_leaves_a_run_without_the_switch_alone(client, settings, tmp_path, monkeypatch):  # AC-71
+    from arp.domains.argus.projects import readiness
+    monkeypatch.setattr(readiness, "not_ready_fields", lambda *a, **k: pytest.fail("the fields are only needed with `require_ready`"))
+    assert "not_ready_fields" not in _started(client, settings, tmp_path, monkeypatch, project=True)["project_review"]
 
 
 def test_a_flow_without_a_project_starts_as_before(client, settings, tmp_path, monkeypatch):  # AC-19

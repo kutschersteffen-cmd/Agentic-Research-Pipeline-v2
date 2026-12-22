@@ -6,7 +6,7 @@ import asyncio
 import json
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ValidationError
 
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
@@ -26,9 +26,10 @@ class PlanStepDraft(BaseModel):
 
 
 class PlanSteps(BaseModel):
-    """No length, pattern or uniqueness rules here: plan_spec checks them, so its error lines reach the retry."""
+    """No pattern or uniqueness rules here: plan_spec checks them, so its error lines reach the retry. Only an empty list
+    is refused here: the client then asks again, and its cache does not keep the answer for the next try."""
 
-    steps: list[PlanStepDraft]
+    steps: list[PlanStepDraft] = Field(min_length=1)
 
 
 class PlanRejected(ClientInputError):
@@ -124,6 +125,16 @@ def _retry_prompt(base: str, previous: str, errors: list[str]) -> str:
     return f"{base}\n\nYour previous plan:\n{previous}\n\nIt was rejected:\n" + "\n".join(errors) + "\nFix every error."
 
 
+async def _ask(llm: LLMClient, system: str, prompt: str) -> tuple[PlanSteps, LLMUsage]:
+    """The planner's steps. Raises PlanRejected when the answer still has none after the client's own retries."""
+    try:
+        return await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+    except ValidationError as exc:
+        if any(e["type"] == "too_short" and e["loc"] == ("steps",) for e in exc.errors()):
+            raise PlanRejected("plan has no steps") from exc
+        raise
+
+
 async def draft_plan(brief: str, llm: LLMClient, store: PlanStore, context: str = "",
                      check: StepCheck | None = None, source_ask_id: str | None = None,
                      source_exploration_id: str | None = None) -> str:
@@ -134,7 +145,7 @@ async def draft_plan(brief: str, llm: LLMClient, store: PlanStore, context: str 
     errors: list[str] = []
     cost = 0.0  # every attempt's model call, stored on the plan once one is accepted
     for _ in range(2):
-        out, usage = await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+        out, usage = await _ask(llm, system, prompt)
         cost += _cost(usage)
         try:  # checks the plan, then dry-runs it off the event loop
             return await asyncio.to_thread(store.create, brief, _text(out), check=check, planner_cost_usd=cost,
@@ -174,7 +185,7 @@ async def replan_plan(plan_id: str, llm: LLMClient, store: PlanStore, context: s
     prompt = base
     errors: list[str] = []
     for _ in range(2):
-        out, usage = await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+        out, usage = await _ask(llm, system, prompt)
         await asyncio.to_thread(store.add_planner_cost, plan_id, _cost(usage))
         try:  # checks the whole plan (kept steps first), then dry-runs it, off the event loop
             return await asyncio.to_thread(store.replan, plan_id, _text(out), user, check)

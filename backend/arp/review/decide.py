@@ -5,24 +5,32 @@ from __future__ import annotations
 
 import logging
 import math
-import re
+from datetime import date
 from hashlib import sha256
 from typing import TYPE_CHECKING
 
 from arp.checks.numeric import NUMERIC_TYPES, candidates, parse_number
 from arp.config import Settings
 from arp.core.auth import ROLE_RANK
+from arp.core.computed_inputs import INPUT_CHANGED, changed_inputs
 from arp.db.runs import RunStore
 from arp.discovery.review import apply_decision
 from arp.grounding import ground_citations
 from arp.job_runtime.history import PriorValue, RunHistory
-from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, same_value
+from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, effective_decisions, same_value
 from arp.review.context import _state, _text, build_context, write_snapshot
 from arp.review.items import get_item
 from arp.review.quality import record_confirmed_correction
 from arp.schemas.common import Citation, SourceDocument
 from arp.schemas.issuer import lei_is_valid, normalise_lei
-from arp.schemas.review import BulkAcceptRequest, BulkItem, DecisionReason, ItemDecisionRequest, ReviewDecision
+from arp.schemas.review import (
+    BulkAcceptRequest,
+    BulkItem,
+    DecisionReason,
+    ItemDecisionRequest,
+    ReviewDecision,
+    input_item_key,
+)
 from arp.storage.document_store import DocumentContentStore
 from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
 from arp.transition_barrier.ratings import current_cell
@@ -49,8 +57,15 @@ CORRECTED_KEYS = {
     "sector_code": {"isic_code"},
     "security": {"value"},
 }
-_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _REQUIRED_KEY = {"value": "value", "restatement_candidate": "value", "sector_code": "isic_code", "security": "value"}
+
+
+def _is_date(v) -> bool:
+    """A real calendar date as YYYY-MM-DD (not 2025-02-30, nor the basic or week forms `fromisoformat` also reads)."""
+    try:
+        return len(str(v)) == 10 and bool(date.fromisoformat(str(v)))
+    except ValueError:
+        return False
 
 
 ENTERED_FACT = "you entered a fact this result uses"
@@ -135,8 +150,8 @@ def _check_kind(kind: str, req: ItemDecisionRequest, principal: Principal) -> No
         raise DecisionError(422, f"corrected_value needs {_REQUIRED_KEY[kind]!r}")
     if kind in ("value", "restatement_candidate") and req.correction_citation is None:
         raise DecisionError(422, "a correction needs a citation")
-    if "period_end" in keys and req.corrected_value["period_end"] is not None and not _ISO_DATE.fullmatch(str(req.corrected_value["period_end"])):
-        raise DecisionError(422, "period_end must be an ISO date (YYYY-MM-DD)")  # the published_facts column refuses anything else
+    if "period_end" in keys and req.corrected_value["period_end"] is not None and not _is_date(req.corrected_value["period_end"]):
+        raise DecisionError(422, "period_end must be a real ISO date (YYYY-MM-DD)")  # the published_facts column refuses anything else
     if kind == "identity" and not any(req.corrected_value.get(k) for k in ("resolved_website", "resolved_cik", "resolved_lei")):
         raise DecisionError(422, "an identity correction needs resolved_website, resolved_cik or resolved_lei")
     if kind == "identity" and req.corrected_value.get("resolved_lei") is not None and not lei_is_valid(
@@ -276,6 +291,9 @@ def _decide_locked(
     if kind == "other" and item.run_type != "extraction":
         raise DecisionError(400, "decide this item through its run's review endpoint")
     _check_kind(kind, req, principal)
+    used = (item.payload.get("field") or {}).get("computed_used") if kind == "value" and req.decision == "approve" else None
+    if used and changed_inputs(input_item_key(item.payload.get("issuer_key") or ""), used, effective_decisions(run_store, run_id)):
+        raise DecisionError(409, INPUT_CHANGED)
     if kind == "conflict" and req.reason_code is None:  # the bare body (owner decision 2026-11-11)
         default = DecisionReason.CONFIRMED if req.decision == "approve" else DecisionReason.WRONG_VALUE
         req = req.model_copy(update={"reason_code": default})

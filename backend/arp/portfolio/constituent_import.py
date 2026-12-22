@@ -34,7 +34,7 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.source_loads import LoadRecord, record_load_once
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 NOTIONAL_EUR = 100_000_000  # assumed fund size when none is given
@@ -180,7 +180,7 @@ def _read_sheet(path: Path) -> tuple[str, list[str], list[tuple]]:
 
 
 def _import_rows(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     path: Path,
     sheet: tuple[str, list[str], list[tuple]],
     portfolio: Portfolio,
@@ -266,7 +266,7 @@ def _import_rows(
 
 
 def import_constituent_file(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     path: Path,
     notional_eur: float,
     untranslated: set[str],
@@ -289,7 +289,7 @@ def import_constituent_file(
 
 
 def import_holdings_file(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     path: Path,
     portfolio_id: str,
     name: str,
@@ -328,7 +328,7 @@ def _check_project_id(project_id: str | None) -> None:
 
 
 def import_constituent_files(
-    store: PortfolioStore, paths: list[Path], notional_eur: float, project_id: str | None = None
+    store: PostgresPortfolioStore, paths: list[Path], notional_eur: float, project_id: str | None = None
 ) -> dict:
     _check_project_id(project_id)
     untranslated: set[str] = set()
@@ -343,7 +343,7 @@ def import_constituent_files(
 
 
 def import_holdings_files(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     paths: list[Path],
     notional_eur: float = NOTIONAL_EUR,
     fund_isin: str | None = None,

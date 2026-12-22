@@ -4,6 +4,7 @@ theme run, rolled up from its stored match dicts on read. No model call."""
 from __future__ import annotations
 
 from arp.config import Settings
+from arp.job_runtime.review_queue import decided_results
 
 TIERS = ["pure_play", "majority", "partial", "ecosystem", "out"]
 BASES = ["reported", "catalogue", "extracted", "modelled"]  # strongest first
@@ -33,7 +34,7 @@ def _value(metric: dict | None, sources) -> float | None:
 def _activity(m: dict, activity_tiers: dict[str, str]) -> dict:
     included = m.get("verdict") == "include"
     rev = (m.get("revenue_exposure") or {}).get("revenue") or {}
-    share = _value(rev, BASES) if included else None
+    share = _value(rev, BASES) if included and m.get("review_decision") != "edit" else None  # a reviewer's tier replaces the computed share
     modelled = share is not None and rev.get("source") == "modelled"
     relation = m.get("relation")
     role = None
@@ -118,7 +119,7 @@ def load_run_exposure(settings: Settings, run_store, run_id: str) -> tuple[dict[
     activities = theme["activities"] if theme is not None else []
     activity_tiers = {a["activity_id"]: a.get("tier", "core") for a in activities}
     by_company: dict[str, list[dict]] = {}
-    for result in run_store.read_results(run_id):
+    for result in decided_results(run_store, run_id):
         by_company.setdefault(result.get("_key"), []).extend(result.get("company_matches") or [])
     rows = []
     for c in run_store.load_companies(run_id) or []:

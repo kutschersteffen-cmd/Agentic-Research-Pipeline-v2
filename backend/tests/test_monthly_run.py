@@ -11,7 +11,7 @@ from arp.portfolio.monitoring.evaluator import list_alerts
 from arp.portfolio.monthly_run import run_month
 from arp.schemas.portfolio_monitoring import AlertRule
 from arp.stewardship.trigger_store import TriggerStore, trigger_id
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.schedule_store import FakeScheduleStore
 
 pytestmark = pytest.mark.usefixtures("pg")  # the CLI/app and RunStore need Postgres
@@ -28,8 +28,8 @@ def settings(tmp_path):
 
 
 @pytest.fixture
-def store(tmp_path):
-    s = PortfolioStore(tmp_path / "pf")
+def store(tmp_path, pg):
+    s = PostgresPortfolioStore(pg)
     asyncio.run(generate_demo_dataset(s))
     s.save_rule(AlertRule(name="ci", rule_type="field_threshold", field_id="climate_carbon_intensity", comparator="gte", threshold_value=0))
     return s
@@ -87,8 +87,8 @@ def test_rerun_same_month_creates_no_duplicate_alerts_or_new_flags(store, settin
     assert all(t.is_new for t in TriggerStore(pg).list_triggers())  # unchanged: still the first run's flags
 
 
-def test_empty_universe_runs_with_zero_triggers(tmp_path, settings):
-    s = PortfolioStore(tmp_path / "empty")
+def test_empty_universe_runs_with_zero_triggers(tmp_path, settings, pg):
+    s = PostgresPortfolioStore(pg)
     _load(s, "esg", "default")
     r = run_month(s, settings, MONTH, portfolio_ids=[])
     assert (r.status, r.alerts, r.triggers) == ("ran", 0, 0)

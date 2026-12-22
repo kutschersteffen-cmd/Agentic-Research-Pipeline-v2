@@ -23,10 +23,12 @@ from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
 from arp.rfp.locations import SUFFIXES
-from arp.rfp.text import has_figures, plus_12_months
+from arp.rfp.text import has_figures, normalise, plus_12_months
 from arp.schemas.rfp import (
     RfpAnswerIn,
     RfpApproveIn,
+    RfpApproveUnchangedIn,
+    RfpApproveUnchangedOut,
     RfpAssigneeIn,
     RfpAutofillIn,
     RfpDocumentEdit,
@@ -216,16 +218,18 @@ async def create_project(
     check_zip(data)  # before anything is stored
     key = hashlib.sha256(data).hexdigest()
     upload_or_fail(blobs, key, data)
+    known = await store.known_for_upload(data, _suffix(file.filename))  # questions found by code; None: the job finds all
     created: dict[str, int] = {}
 
     def create() -> str:  # called once both model clients resolved, so a missing key leaves no project behind
-        run_id = JobManager(run_store).create_run("rfp", {}, 0).run_id
+        run_id = JobManager(run_store).create_run("rfp", {"finding_done": False, "not_checked": []}, 0).run_id
         with transaction() as s:
             p = m.RfpProject(investor=investor, due_date=due_date, filename=PurePath(file.filename).name, content_key=key,
                              run_id=run_id, run_status="detecting", created_by=user.user_id)
             s.add(p)
             s.flush()
             created["id"] = p.id
+            store.add_known(s, p.id, known or [])
         return run_id
 
     schedule_job("rfp_detect", create_fn=create, settings=settings, run_store=run_store,
@@ -240,15 +244,17 @@ def get_project(project_id: int) -> RfpProjectOut:
 
 
 @router.post("/projects/{project_id}/autofill", response_model=RfpProjectOut)
-async def autofill_project(
+def autofill_project(
     project_id: int,
     body: RfpAutofillIn | None = None,
     settings=Depends(settings_dep),
     run_store=Depends(get_run_store),
 ) -> RfpProjectOut:
-    """Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet
-    (its detection failed) finds them first."""
+    """Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not
+    all found (its detection failed, or parts of the file were not read) finds them first; `only_not_checked` reads only
+    those parts and drafts only the questions that adds."""
     live = bool(body.include_live_stewardship) if body is not None else False
+    only_new = bool(body.only_not_checked) if body is not None else False
     # One transaction with the project row locked from the check to the new run_id, so two quick clicks start one run.
     with transaction() as s:
         p = s.get(m.RfpProject, project_id, with_for_update=True)
@@ -256,29 +262,39 @@ async def autofill_project(
             raise HTTPException(404, "RFP project not found")
         if p.run_status in ("detecting", "drafting") and job_alive(run_store.dsn, p.run_id):
             raise HTTPException(409, "This RFP is still being processed.")
-        redetect = not store.questions_of(s, project_id)
+        last = store.run_params(run_store, p.run_id)
+        done = last.get("finding_done", bool(store.questions_of(s, project_id)))  # no key: a project from before it
+        not_checked = last.get("not_checked", [])
+        if only_new and not not_checked:
+            return store.project_out(s, p)  # every part of the file has been read: nothing to start
+        redetect = not done or bool(not_checked)
 
         def create() -> str:
-            run_id = JobManager(run_store).create_run("rfp", {"project_id": project_id}, 0).run_id
+            run_id = JobManager(run_store).create_run(
+                "rfp", {"project_id": project_id, "finding_done": done, "not_checked": not_checked}, 0).run_id
             p.run_status, p.run_id = ("detecting" if redetect else "drafting"), run_id
             return run_id
 
         schedule_job("rfp_draft", create_fn=create, settings=settings, run_store=run_store,
-                     params={"project_id": project_id, "redetect": redetect, "include_live_stewardship": live})
+                     params={"project_id": project_id, "redetect": redetect, "include_live_stewardship": live,
+                             "only_new": only_new})
     return get_project(project_id)
 
 
 def _retire_approved_entry(s, project_id: int, q: m.RfpQuestion) -> None:
-    """Editing an approved answer withdraws it: its library entry (made by `approve`) is retired, so the old answer is
-    not drafted from again while the edit waits for a new approval."""
+    """Editing an approved answer withdraws it: the library entry this project's own approval made is retired, so the old
+    answer is not drafted from again while the edit waits for a new approval. An entry that was only renewed, one from
+    a library file, and one another project's approved question has the same question and answer for, stay."""
     stale = s.scalars(select(m.RfpLibraryEntry).where(
-        m.RfpLibraryEntry.question == q.question, m.RfpLibraryEntry.answer == q.answer,
-        m.RfpLibraryEntry.status == "active",
+        m.RfpLibraryEntry.answer == q.answer, m.RfpLibraryEntry.status == "active",
         m.RfpLibraryEntry.source_project_id == project_id if q.sources
         else m.RfpLibraryEntry.source_project_id.is_(None) & (m.RfpLibraryEntry.written_by == q.last_editor),
     ))
+    held_elsewhere = {normalise(o.question) for o in s.scalars(select(m.RfpQuestion).where(
+        m.RfpQuestion.project_id != project_id, m.RfpQuestion.status == APPROVED, m.RfpQuestion.answer == q.answer))}
     for entry in stale:
-        entry.status = "retired"
+        if normalise(entry.question) == normalise(q.question) and normalise(entry.question) not in held_elsewhere:
+            entry.status = "retired"
 
 
 @router.put("/projects/{project_id}/questions/{qid}", response_model=RfpProjectOut)
@@ -325,14 +341,18 @@ def approve(project_id: int, qid: int, body: RfpApproveIn, user: Principal = Dep
             raise HTTPException(409, f"Confirm every flag before approving: {', '.join(missing)}.")
         if q.last_editor == user.user_id:
             raise HTTPException(403, "You edited this answer last; another approver must approve it.")
-        q.status = APPROVED
-        day = store.today()
-        s.add(m.RfpLibraryEntry(
-            question=q.question, answer=q.answer, tags=[], source_project_id=project_id if q.sources else None,
-            written_by=None if q.sources else q.last_editor, approved_on=day, review_by=plus_12_months(day),
-            owner=user.user_id, has_figures=has_figures(q.answer), status="active",
-        ))
+        store.approve_question(s, project_id, q, user.user_id)
         return store.project_out(s, _project(s, project_id))
+
+
+@router.post("/projects/{project_id}/approve-unchanged", response_model=RfpApproveUnchangedOut)
+def approve_unchanged(project_id: int, body: RfpApproveUnchangedIn, user: Principal = Depends(_approver)) -> RfpApproveUnchangedOut:
+    """Approves the shown questions that are unchanged copies of an approved answer; the others are skipped. One
+    transaction, each question locked and checked again, so an answer that arrived later is never approved unseen."""
+    with transaction() as s:
+        _project(s, project_id)
+        approved, skipped = store.approve_unchanged(s, project_id, body.question_ids, body.confirm_figures, user.user_id)
+        return RfpApproveUnchangedOut(approved=approved, skipped=skipped, project=store.project_out(s, _project(s, project_id)))
 
 
 @router.get("/projects/{project_id}/export")

@@ -24,7 +24,7 @@ from arp.research.value_chain.model import UNITS, ValueChain
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.thematic import ActivityDefinition
 from arp.schemas.value_chain import LinkRule
-from arp.storage.portfolio_store import portfolio_directories
+from arp.storage.postgres_portfolio_store import portfolio_directories
 
 # Company and activity links to value-chain nodes, and the portfolio overlay built on them.
 # docs/superpowers/specs/2026-10-27-value-chain-links-overlays-design.md. Rules are resolved against the

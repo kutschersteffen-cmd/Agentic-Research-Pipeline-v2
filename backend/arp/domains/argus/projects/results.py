@@ -19,12 +19,16 @@ from arp.core.csv_safe import csv_row
 from arp.db.companies import universe_keys
 from arp.db.fields import SchemaRegistry
 from arp.db.models import Company
+from arp.db.origin_facts import activity_codes
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects.model import Project
-from arp.domains.argus.projects.store import Conflict, NotFound
+from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
+from arp.planning.applicability import not_applicable_reason
+from arp.presets.sector_kpis import SECTORS, sector_of
 from arp.review.items import list_open_items
-from arp.schemas.datapoints import SchemaRef
+from arp.schemas.common import CompanyRef
+from arp.schemas.datapoints import DataPointSchema, FieldDefinition, SchemaRef
 
 
 class ProjectSummary(BaseModel):
@@ -57,10 +61,16 @@ class ResultRow(BaseModel):
     values: dict[str, ResultCell]
 
 
+class SectorRef(BaseModel):
+    id: str
+    name: str
+
+
 class ProjectResults(BaseModel):
     year: int | None
     fields: list[ResultField]
     rows: list[ResultRow]
+    sectors: list[SectorRef] = []
 
 
 def schema_ref_of(project: Project, addon_id: str | None) -> SchemaRef | None:
@@ -73,11 +83,35 @@ def schema_ref_of(project: Project, addon_id: str | None) -> SchemaRef | None:
     return addon.schema_ref
 
 
+def _schema(ref: SchemaRef | None) -> DataPointSchema | None:
+    return None if ref is None else SchemaRegistry(get_settings().postgres_dsn).get(ref.schema_id, ref.version)
+
+
 def _fields(ref: SchemaRef | None) -> list[ResultField]:
-    if ref is None:
-        return []
-    schema = SchemaRegistry(get_settings().postgres_dsn).get(ref.schema_id, ref.version)
-    return [ResultField(field_id=f.field_id, name=f.name, unit=f.unit) for f in schema.fields]
+    schema = _schema(ref)
+    return [] if schema is None else [ResultField(field_id=f.field_id, name=f.name, unit=f.unit) for f in schema.fields]
+
+
+def _sectors(schema: DataPointSchema | None) -> list[SectorRef]:
+    """The sectors the schema has fields for, in the preset's sector order."""
+    have = {sector_of(f) for f in schema.fields} if schema else set()
+    return [SectorRef(id=s["id"], name=s["name"]) for s in SECTORS if s["id"] in have]
+
+
+def _in_sector(schema: DataPointSchema, sector: str, universe: list[tuple[str, str, str]]) -> tuple[list[FieldDefinition], list[tuple[str, str, str]]]:
+    """The sector's fields and the universe companies at least one of them applies to."""
+    fields = [f for f in schema.fields if sector_of(f) == sector]
+    if not fields:
+        raise Invalid(f"Unknown sector {sector}.")
+    with transaction() as session:
+        ids = [uuid.UUID(i) for i, _, _ in universe]
+        isic = dict(session.execute(select(Company.id, Company.isic_code).where(Company.id.in_(ids))).all())
+        activities = activity_codes(ids, min_pct=get_settings().sector_activity_min_pct, session=session)
+
+    def applies(rid: str, name: str) -> bool:
+        company = CompanyRef(company_id=rid, name=name, isic_code=isic.get(uuid.UUID(rid)), activity_codes=activities.get(uuid.UUID(rid), []))
+        return any(not_applicable_reason(f, company, schema.default_applicability) is None for f in fields)
+    return fields, [u for u in universe if applies(u[0], u[1])]
 
 
 def _universe(project: Project) -> list[tuple[str, str, str]]:
@@ -104,12 +138,19 @@ def _schema_version(run_store: RunStore, run_id: str, cache: dict[str, int | Non
     return cache[run_id]
 
 
-def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: str | None = None) -> ProjectResults:
+def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: str | None = None, sector: str | None = None) -> ProjectResults:
     ref = schema_ref_of(project, addon_id)
+    schema = _schema(ref)
     fields = _fields(ref)
     universe = _universe(project)
+    sectors = _sectors(schema)
+    if sector:
+        if schema is None:
+            raise Invalid(f"Unknown sector {sector}.")
+        defs, universe = _in_sector(schema, sector, universe)
+        fields = [ResultField(field_id=f.field_id, name=f.name, unit=f.unit) for f in defs]
     if not fields or not universe:
-        return ProjectResults(year=None, fields=fields, rows=[ResultRow(company_id=i, name=n, values={}) for i, n, _ in universe])
+        return ProjectResults(year=None, fields=fields, sectors=sectors, rows=[ResultRow(company_id=i, name=n, values={}) for i, n, _ in universe])
     grid = _grid_cells(ref, run_store, flows, universe, None)
     registry_id = {key.lower(): rid for rid, _, key in universe}
     wanted = {f.field_id for f in fields}
@@ -123,16 +164,16 @@ def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: s
             value=c.value, unit=c.unit, status=c.status, needs_review=c.status == "needs_you",
             schema_version=_schema_version(run_store, c.run_id, versions))
     return ProjectResults(
-        year=grid.year, fields=fields, rows=[ResultRow(company_id=i, name=n, values=values[i]) for i, n, _ in universe])
+        year=grid.year, fields=fields, sectors=sectors, rows=[ResultRow(company_id=i, name=n, values=values[i]) for i, n, _ in universe])
 
 
-def results_csv(project: Project, run_store: RunStore, flows: FlowStore, addon_id: str | None = None) -> str:
+def results_csv(project: Project, run_store: RunStore, flows: FlowStore, addon_id: str | None = None, sector: str | None = None) -> str:
     """The results table as CSV (RFC 4180, CRLF): a comment line naming project, schema and year, the header, then one row
     per universe company. Text goes through `csv_row`, so a cell never starts a spreadsheet formula."""
     ref = schema_ref_of(project, addon_id)
     if ref is None:
         raise Conflict("Copy a schema first.")
-    data = results(project, run_store, flows, addon_id)
+    data = results(project, run_store, flows, addon_id, sector)
     year = data.year if any(row.values for row in data.rows) else None
     name = " ".join(project.name.splitlines())
     out = io.StringIO()

@@ -1,16 +1,14 @@
 import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import { SignedInAs } from "../../../components/SignedInAs";
 import { Ballots } from "./Ballots";
 import { KpiStrip } from "./KpiStrip";
 import { Policy } from "./Policy";
 import { SecLab } from "./SecLab";
 import { Shadow } from "./Shadow";
-import { VotingAnalytics } from "./VotingAnalytics";
+import { VotingStats } from "./VotingStats";
 
 const TABS = [
   { id: "ballots", label: "Ballots and grounding", path: "" },
@@ -23,7 +21,6 @@ const TABS = [
 /** `#/proxybeacon` (Ballots and grounding), `/analytics`, `/lab`, `/policy` and `/shadow`; `?meeting=<id>` selects a meeting. */
 export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: string }) {
   const navigate = useNavigate();
-  const [activeDashName, setActiveDashName] = useState("Overview");
   const activeTab = TABS.find((t) => t.id === sub) ?? TABS[0];
   const tab = activeTab.id;
   const meeting = new URLSearchParams(search).get("meeting");
@@ -32,19 +29,17 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
   if (tab === "analytics") {
     return (
       <section className="page scr scr-page pb-page st-meridian pb-argus">
-        <ArgusScreenHead screen="ProxyDesk" crumbs={activeDashName}>
-          <SignedInAs compact />
-          <a className="vs-ghost" href="#/whatif">What-If Simulator</a>
+        <ArgusScreenHead title="Voting Analytics">
+          <a className="st-ghost" href="#/whatif">What-If Simulator</a>
         </ArgusScreenHead>
-        <VotingAnalytics onActiveDashboardName={setActiveDashName} />
+        <VotingStats />
       </section>
     );
   }
 
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
-      <ArgusScreenHead screen="ProxyDesk" crumbs={activeTab.label}>
-        <SignedInAs compact />
+      <ArgusScreenHead title={activeTab.label}>
         <a className="st-ghost" href="#/whatif">What-If Simulator</a>
       </ArgusScreenHead>
       <KpiStrip />

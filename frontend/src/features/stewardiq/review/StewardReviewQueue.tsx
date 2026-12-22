@@ -4,7 +4,6 @@ import "../../../styles/reviewQueue.css";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import { SignedInAs } from "../../../components/SignedInAs";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { queryKeys } from "../../../lib/queryClient";
 import { useMe } from "../../../lib/reviewer";
@@ -77,9 +76,7 @@ export function StewardReviewQueue() {
   useContextSelection(selection);
   return (
     <section className="page scr scr-page rq st-meridian">
-      <ArgusScreenHead screen="StewardIQ" crumbs="Review Queue">
-        <SignedInAs compact />
-      </ArgusScreenHead>
+      <ArgusScreenHead title="Review Queue" />
       {q.isError && <p className="error-text" role="alert">{errorDetail(q.error)}</p>}
       {q.isPending && <p className="muted" role="status">Loading…</p>}
       {q.data && (

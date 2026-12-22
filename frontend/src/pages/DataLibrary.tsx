@@ -36,7 +36,7 @@ export function DataLibrary({ initialTab = "results" }: { initialTab?: (typeof S
 
   return (
     <div className="page scr-page scr-flat">
-      <DataHubHead title={initialTab === "parsed" ? "Docs page" : "Data Library"} lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
+      <DataHubHead title={initialTab === "parsed" ? "Documents" : "Data Library"} lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
       <nav className="sub-nav">
         {SUB_TABS.map((t) => (
           <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} aria-pressed={t.id === sub} onClick={() => setSub(t.id)}>
@@ -416,13 +416,13 @@ function ParsedDocumentsView() {
         </div>
         {rows.length === 0 && <p className="muted">No cached documents yet.</p>}
         <div className="toolbar">
-          <button onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} disabled={offset === 0}>
+          <button className="secondary" onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} disabled={offset === 0}>
             Prev
           </button>
           <span className="muted">
             {offset + 1}-{Math.min(offset + PAGE_SIZE, total)} of {total}
           </span>
-          <button onClick={() => setOffset(offset + PAGE_SIZE)} disabled={offset + PAGE_SIZE >= total}>
+          <button className="secondary" onClick={() => setOffset(offset + PAGE_SIZE)} disabled={offset + PAGE_SIZE >= total}>
             Next
           </button>
         </div>

@@ -13,7 +13,7 @@ import pytest
 from arp.config import REPO_ROOT, Settings
 from arp.portfolio.mock_data import SNAPSHOT_DATES, generate_demo_dataset
 from arp.showcase.load import load
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 ON_MAIN = json.loads((Path(__file__).parent / "fixtures" / "demo_seed_on_main.json").read_text())
 
@@ -47,9 +47,9 @@ LOAD_ALONE_OBSERVATIONS_PER_FIELD = 6  # one simulated value a month, 2026-06 to
 DEUTSCHE_BANK = ("isin_DE0005140008", "DEUTSCHE BANK AG", "Germany", "Financials")
 
 
-@pytest.fixture(scope="module")
-def seeded(tmp_path_factory):
-    store = PortfolioStore(tmp_path_factory.mktemp("pf"))
+@pytest.fixture
+def seeded(pg):
+    store = PostgresPortfolioStore(pg)
     summary = asyncio.run(generate_demo_dataset(store))
     return store, summary
 
@@ -129,7 +129,7 @@ def pg_store(pg, tmp_path):
 
     settings = Settings(stewardship_streams_dir=tmp_path / "streams",
                         runs_dir=tmp_path / "runs")
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"))
+    store = PostgresPortfolioStore(pg)
 
     def run_load():
         lines = []

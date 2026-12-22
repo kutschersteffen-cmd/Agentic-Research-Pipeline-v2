@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from arp.agent import quant_loop, sandbox
+from arp.agent import loop, quant_loop, sandbox
 from arp.agent.explorations import ExplorationStore
 from arp.agent.narrative_check import unverified_numbers
 from arp.agent_board import checks
@@ -201,13 +201,38 @@ def test_a_board_live_table_renders_the_artifact_rows(pg, client, standins, sent
     assert view["rendered"]["rows"] == _artifact(pg, final)["payload_json"]["rows"]
 
 
-def test_single_turn_requests_stay_on_the_single_turn_path(pg, client, standins, sent):  # AC-22 / AC-65 shape
-    (standins / "explore.json").write_text(json.dumps({"q": [{"code": "rows:2"}]}))
-    body = client.post("/api/agent/explorations", json={"question": "q"}).json()
-    assert (body["status"], body["final_artifact_id"], body["turns"]) == ("done", None, [])
-    assert "max_result_bytes" not in sent[0]
+def test_a_one_turn_request_ends_on_its_first_run_and_records_one_turn(pg, client, standins, sent):  # AC-22 / AC-65 shape
+    body = _run(client, standins, [_code("rows:2")]).json()
+    assert (body["status"], len(body["turns"]), body["narrative"]) == ("done", 1, None)
+    assert body["final_artifact_id"] == body["turns"][0]["artifact_id"] and len(body["result"]) == 2
+    assert len(sent) == 1 and sent[0]["max_result_bytes"] == quant_loop.ARTIFACT_BYTES
     with ExplorationStore(pg).engine.connect() as conn:
-        assert conn.execute(text("SELECT count(*) FROM agent_artifacts")).scalar_one() == 0
+        assert conn.execute(text("SELECT count(*) FROM agent_artifacts")).scalar_one() == 1
+
+
+def test_a_failed_run_is_rewritten_and_the_next_one_that_works_ends_it(client, standins, sent):  # AC-30
+    body = _run(client, standins, [_code("fail"), _code("rows:1")]).json()
+    assert (body["status"], len(body["result"]), [t["status"] for t in body["turns"]]) == ("done", 1, ["failed", "done"])
+    assert "aggregate_holdings: sum is not allowed for waci" in _prompts(standins)[1]  # the rewrite sees the error
+
+
+def test_a_one_turn_request_gives_up_after_two_rewrites(client, standins, sent):  # AC-31
+    body = _run(client, standins, [_code("fail")]).json()
+    assert body["status"] == "failed" and "not allowed for waci" in body["error"] and len(body["turns"]) == 3
+    assert len(sent) == 3
+
+
+def test_a_one_turn_timeout_is_not_rewritten_and_keeps_its_status(client, standins, monkeypatch):
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"status": "timeout", "result": None,
+                                                                              "error": "execution exceeded 60 s"}))
+    monkeypatch.setattr(sandbox.httpx, "AsyncClient", lambda **kw: REAL_CLIENT(transport=transport, **kw))
+    body = _run(client, standins, [_code("loop")]).json()
+    assert (body["status"], len(body["turns"])) == ("timeout", 1)
+
+
+def test_two_turns_that_only_run_end_at_the_turn_limit(client, standins, sent):  # AC-45
+    body = _run(client, standins, [_code("rows:1")], max_turns=2).json()
+    assert (body["status"], body["error"], len(body["turns"])) == ("stopped", "turn limit reached (2)", 2)
 
 
 def test_summary_size_rule_drops_rows_then_columns():
@@ -226,8 +251,7 @@ def test_unverified_numbers():
 
 
 def test_a_single_turn_breach_is_reported(pg, client, standins, sent):  # AC-41 on the single-turn path
-    (standins / "explore.json").write_text(json.dumps({"q": [{"code": "breach"}]}))
-    body = client.post("/api/agent/explorations", json={"question": "q", "tier": "python"}).json()
+    body = _run(client, standins, [_code("breach")], tier="python").json()
     assert (body["status"], body["breach"]) == ("failed", "unlisted_operation:universe_build")
     assert client.get(f"/api/agent/explorations/{body['id']}").json()["breach"] == "unlisted_operation:universe_build"
 
@@ -267,7 +291,6 @@ def test_a_failed_turn_summary_never_passes_16384_bytes():
 def test_the_quant_system_prompt_carries_the_sdk_rules(fake_llm):  # AC-11
     import asyncio
 
-    from arp.agent.explorations import PYTHON_SYSTEM
     from arp.agent.quant_loop import QUANT_SYSTEM, QuantTurnAction, next_action
 
     llm = fake_llm({"QuantTurnAction": [QuantTurnAction(action="finish", final_artifact_id="a", narrative="n")]})
@@ -276,7 +299,7 @@ def test_the_quant_system_prompt_carries_the_sdk_rules(fake_llm):  # AC-11
     assert system == QUANT_SYSTEM
     for want in ["am_sdk.<name>(...)", "limit=5000", "SUPPLIES_TO", "FLOWS_TO", 'filters={"company_id": <uuid>}', "severity", "ambiguous",
                  "- holding_count: Holding count, aggregation count", "- market_value_eur: Market value (EUR), aggregation sum"]:
-        assert want in system and want in PYTHON_SYSTEM
+        assert want in system
 
 
 def test_a_model_error_on_a_later_turn_keeps_the_turns_that_ran(monkeypatch):  # B2-C04
@@ -303,7 +326,7 @@ def test_a_model_error_on_a_later_turn_keeps_the_turns_that_ran(monkeypatch):  #
 
     monkeypatch.setattr(quant_loop.sandbox, "execute", fake_execute)
     monkeypatch.setattr(quant_loop.sandbox, "exploration_call_count", lambda eid: 0)
-    out = asyncio.run(quant_loop.run_loop(Settings(standins_dir=None), "q", Principal(user_id="u", name="u", role="analyst"),
+    out = asyncio.run(loop.run_code(Settings(standins_dir=None), "q", Principal(user_id="u", name="u", role="analyst"),
                                           uuid.uuid4(), 3, LLM()))
     assert out["status"] == "failed" and "model call for turn 2 failed" in out["error"]
     assert len(out["turns"]) == 1 and out["cost_usd"] > 0

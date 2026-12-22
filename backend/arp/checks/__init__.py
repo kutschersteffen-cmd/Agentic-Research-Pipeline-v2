@@ -19,9 +19,10 @@ from arp.checks.plausibility import (
 )
 from arp.checks.prior_period import check_comparative_jump, check_last_decided, check_last_rejected
 from arp.checks.round_trip import check_round_trip
+from arp.checks.segments import check_segments
 
 runner.LAYERS[1] = [runner.check_format, check_action_id]
 runner.LAYERS[2] = [check_number_in_span, check_caption_scale, check_row_label, check_boolean_modality]
-runner.LAYERS[3] = [check_range, check_sign, check_percentage, check_part_of_whole, check_sum_identity, check_less_or_equal, check_sum_to_target, check_ratio, check_round_trip]
+runner.LAYERS[3] = [check_range, check_sign, check_percentage, check_part_of_whole, check_sum_identity, check_less_or_equal, check_sum_to_target, check_ratio, check_round_trip, check_segments]
 runner.LAYERS[4] = [check_comparative_jump, check_last_decided, check_last_rejected, check_entity, check_period]
 runner.LAYERS[5] = [check_cross_source, check_model_diversity]

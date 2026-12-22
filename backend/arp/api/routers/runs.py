@@ -113,7 +113,7 @@ def cancel_run(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dic
 
 
 @router.post("/{run_id}/resume", dependencies=[Depends(require_role("analyst"))])
-async def resume_run_endpoint(
+def resume_run_endpoint(
     run_id: str,
     use_current_settings: bool = False,
     settings: Settings = Depends(settings_dep),

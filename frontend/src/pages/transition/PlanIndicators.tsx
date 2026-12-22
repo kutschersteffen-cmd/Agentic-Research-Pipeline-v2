@@ -53,7 +53,6 @@ function Overview() {
   return (
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Plan Indicators"]]}
         title="Plan Indicators"
         lead="The walk/talk indicators the audit and scorecard read, with their validation rules. Analysts propose, approvers ratify; ratified edits flow into Evidence, Scorecard and Extraction Schemas."
         aside={<a className="button-link" href={href("new")}>+ Add Indicator</a>}

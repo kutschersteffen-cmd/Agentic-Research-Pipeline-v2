@@ -14,7 +14,7 @@ const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceo
 
 const DEFAULT_SCORING = {
   components: [["ambition", "Ambition", 25], ["levers", "Levers", 25], ["resources", "Resources", 20], ["governance", "Governance", 15], ["delivery", "Delivery", 15]]
-    .map(([id, name, weight]) => ({ id, name, weight, inputs: [] })),
+    .map(([id, name, weight]) => ({ id, name, weight, metrics: [] })),
   rules: [{ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks", action: "cap", amount: 55 }],
   grades: [{ grade: "A", min: 75 }, { grade: "B", min: 55 }, { grade: "C", min: 0 }],
 };
@@ -209,16 +209,16 @@ describe("Framework builder", () => {
     expect(document.querySelector("main ol.fw-steps, main .fw-n")).toBeNull();
   });
 
-  it("names Design Studio once in the breadcrumb, and shows the Rating Architecture on step 4 only (AC-35, AC-36)", async () => {
+  it("names the framework only in the head, and shows the rating scale on step 4 only (AC-35, AC-36)", async () => {
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
     renderAt("/transition/frameworks/fw_000000000001/4");
-    expect(await screen.findByRole("heading", { level: 2, name: /Rating Architecture/ })).toBeTruthy();
-    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
+    expect(await screen.findByRole("heading", { level: 2, name: "Rating Scale" })).toBeTruthy();
+    expect(document.querySelector(".page-bar")!.textContent).toBe(screen.getByRole("heading", { level: 1 }).textContent);
     expect(screen.getByRole("button", { name: "Open What-If" })).toBeTruthy();
     cleanup();
     renderAt("/transition/frameworks/fw_000000000001/3");
     await screen.findByRole("button", { name: "Next: Scoring" });
-    expect(screen.queryByRole("heading", { name: /Rating Architecture/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Rating Scale" })).toBeNull();
   });
 
   it("lists the criteria of the framework's project read-only and links to the Barriers page", async () => {

@@ -130,10 +130,6 @@ class WorklistScope(BaseModel):
     companies: int
 
 
-class WorklistScopes(BaseModel):
-    scopes: list[WorklistScope]
-
-
 class WeightsVersion(BaseModel):
     version: int
     activated_by: str | None
@@ -149,75 +145,8 @@ class Worklist(BaseModel):
     rows: list[WorklistRow]
 
 
-class SelectionRow(Selection):
-    issuer_id: str
-    company: str
-    in_scope: bool
-
-
-class SelectionList(BaseModel):
-    cycle: str
-    current: bool
-    rows: list[SelectionRow]
-
-
-class SelectionChange(BaseModel):
-    cycle: str | None = None  # the current cycle
-    scope: str = "house"
-    add: list[str] = []
-    remove: list[str] = []
-
-
-class SelectionConfirm(BaseModel):
-    cycle: str | None = None
-    scope: str = "house"
-
-
 class Confirmed(BaseModel):
     confirmed: int
-
-
-class SelectionConfirmed(BaseModel):
-    """The selection confirm: how many rows were confirmed, and the stored names of proposed rows dropped because their
-    company is no longer in the scope (sorted)."""
-
-    confirmed: int
-    dropped: list[str]
-
-
-class PriorityPreviewRequest(BaseModel):
-    content: dict
-
-
-class TopRow(BaseModel):
-    issuer_id: str
-    company: str
-    score: float
-    rank: int
-
-
-class RankMove(BaseModel):
-    issuer_id: str
-    company: str
-    rank_active: int
-    rank_candidate: int
-
-
-class ScoreChange(BaseModel):
-    issuer_id: str
-    company: str
-    active: float
-    candidate: float
-    change: float
-
-
-class PriorityPreview(BaseModel):
-    companies: int
-    top_active: list[TopRow]
-    top_candidate: list[TopRow]
-    entering_top: list[RankMove]
-    leaving_top: list[RankMove]
-    score_change: list[ScoreChange]
 
 
 class Programme(BaseModel):
@@ -275,42 +204,3 @@ class ProgrammeSuggestion(BaseModel):
 
 class ProgrammeSuggestions(BaseModel):
     suggestions: list[ProgrammeSuggestion]
-
-
-class NoteCreate(BaseModel):
-    company_id: str
-    text: str
-    scope: str = "house"
-
-
-class Note(BaseModel):
-    note_id: str
-    company_id: str
-    text: str
-    by: str
-    at: str
-    scope: str
-
-
-class NoteList(BaseModel):
-    notes: list[Note]
-
-
-class Vote(BaseModel):
-    meeting_date: str | None
-    meeting_type: str | None
-    item_number: str | None
-    description: str | None
-    proponent: str | None
-    management_recommendation: str | None
-    vote: str
-    vote_label: str | None
-    against_management: bool | None
-    rationale: str | None
-    source: str
-    demo: bool
-
-
-class VoteList(BaseModel):
-    votes: list[Vote]
-    total: int

@@ -4,7 +4,7 @@ import { roleText } from "../../../lib/themeTracking";
 import type { S } from "../../../types";
 import { graphUrl } from "../../../lib/themeGraphView";
 import { driverHash, throughText } from "../../../lib/drivers";
-import { SERIES_LABEL, exposureShareText, ledgerHref, pctText, relationText, sourceCountText, valueText } from "./ledgerFormat";
+import { SERIES_LABEL, exposureShareText, ledgerHref, pctText, relationText, sourceCountText, storedText, valueText, inBillions } from "./ledgerFormat";
 
 type OnFact = (factId: number, opener: HTMLElement) => void;
 type Row = S["ValueRow"];
@@ -18,11 +18,11 @@ const Marks = ({ marks }: { marks: string[] }) => (
 );
 
 /** A value; with a fact behind it, a button that opens the fact trail. */
-function Value({ row, onFact }: { row: Row | null; onFact: OnFact }) {
+function Value({ row, onFact, billions }: { row: Row | null; onFact: OnFact; billions?: boolean }) {
   if (!row) return <>—</>;
   return (
     <>
-      <button type="button" className="link-button mono" onClick={(e) => onFact(row.fact_id, e.currentTarget)}>{valueText(row.value, row.unit)}</button>
+      <button type="button" className="link-button mono" title={storedText(row.value, row.unit)} onClick={(e) => onFact(row.fact_id, e.currentTarget)}>{valueText(row.value, row.unit, billions)}</button>
       <Marks marks={row.marks} />
     </>
   );
@@ -163,34 +163,42 @@ function Series({ c, caption, cagr, onFact }: { c: S["SeriesContent"]; caption: 
     <>
       {cagr != null && <p className="muted">Revenue CAGR <strong className="mono">{cagr > 0 ? "+" : ""}{pctText(cagr)}</strong></p>}
       <Table caption={caption} head={["", ...c.years.map((y) => `FY${y}`)]}>
-      {Object.entries(c.series).map(([key, rows]) => (
-        <tr key={key}>
-          <th scope="row">{SERIES_LABEL[key] ?? key}</th>
-          {rows.map((r, i) => <td key={c.years[i]}><Value row={r} onFact={onFact} /></td>)}
-        </tr>
-      ))}
+      {Object.entries(c.series).map(([key, rows]) => {
+        const billions = rows.some((r) => r && inBillions([r.value], r.unit)); // one unit for all years of a series
+        return (
+          <tr key={key}>
+            <th scope="row">{SERIES_LABEL[key] ?? key}</th>
+            {rows.map((r, i) => <td key={c.years[i]}><Value row={r} onFact={onFact} billions={billions} /></td>)}
+          </tr>
+        );
+      })}
       </Table>
     </>
   );
 }
 
+const SEGMENT_UNIT = "USD million";
+
 function Segments({ c }: { c: S["SegmentsContent"] }) {
   if (!c.axes.length) return <p className="muted">{NONE}</p>;
   return (
     <>
-      {c.axes.map((a) => (
+      {c.axes.map((a) => {
+        const billions = a.items.some((x) => inBillions([x.value], x.unit ?? SEGMENT_UNIT));
+        return (
         <Section key={a.axis} title={`By ${a.axis}${c.fy != null ? ` · FY${c.fy}` : ""}`}>
           <Table caption={`Revenue by ${a.axis}`} head={["Segment", "Revenue", "Share"]}>
             {a.items.map((i) => (
               <tr key={i.name}>
                 <td>{i.name}</td>
-                <td className="mono">{valueText(i.value, "USD million")}</td>
+                <td className="mono" title={storedText(i.value, i.unit ?? SEGMENT_UNIT)}>{valueText(i.value, i.unit ?? SEGMENT_UNIT, billions)}</td>
                 <td className="mono">{i.share_pct != null ? pctText(i.share_pct) : "—"}</td>
               </tr>
             ))}
           </Table>
         </Section>
-      ))}
+        );
+      })}
     </>
   );
 }
@@ -272,10 +280,9 @@ function Holdings({ c }: { c: S["HoldingsContent"] }) {
 }
 
 function Sources({ c }: { c: S["SourcesContent"] }) {
-  if (!c.documents.length && !c.runs.length && !c.provider_loads.length && !c.argus_ledger) return <p className="muted">{NONE}</p>;
+  if (!c.documents.length && !c.runs.length && !c.provider_loads.length) return <p className="muted">{NONE}</p>;
   return (
     <>
-      {c.argus_ledger && <p><a href={`#/argus/ledger/${encodeURIComponent(c.argus_ledger)}`}>Open the Argus ledger</a></p>}
       {c.provider_loads.length > 0 && (
         <Section title="Provider data">
           <ul className="ledger-list">{c.provider_loads.map((p) => <li key={p.source_label}>{p.source_label} <span className="muted mono">as of {day(p.as_of)}</span></li>)}</ul>

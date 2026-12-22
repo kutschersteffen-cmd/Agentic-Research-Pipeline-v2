@@ -3,18 +3,17 @@ run through the engine, and the framework's barrier matrix with its criteria."""
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from arp.domains.transition.analysis import _coverage, _kinds, _preset_fields, _walk_talk
 from arp.domains.transition.argus_values import project_companies
 from arp.domains.transition.audit import lever_rows
 from arp.domains.transition.framework_engine import assess, criterion_pillar, framework_matrix
+from arp.domains.transition.framework_metrics import component_results, enum_field_ids, indicator_asks, with_metric_values
 from arp.domains.transition.frameworks import CLIMATE_ID, PILLARS
-from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
-from arp.domains.transition.overlays import barrier_matrix, propose_criterion, ratified_criterion_codes
-from arp.domains.transition.scorecard.engine import evaluate_scorecard
-from arp.domains.transition.scorecards import latest_ratified
-from arp.domains.transition.store import Conflict, Invalid
+from arp.domains.transition.inputs import stored_inputs
+from arp.domains.transition.overlays import barrier_matrix, indicators, propose_criterion, ratified_criterion_codes
+from arp.domains.transition.store import Invalid
 from arp.transition_barrier.dataset import load_criteria
 
 # a pillar's letter in a criterion code, and the category the older Transition Intel screens file it under
@@ -23,57 +22,43 @@ PILLAR_CATEGORY = {"regulation": "Regulation", "technology": "Technology", "dema
                    "economics": "Demand & Economics"}
 
 
-def _group_scores(project_id: str, every: dict[str, dict], raw_matrix: dict) -> dict[str, dict[str, float | None]]:
-    """company ref -> scorecard group id -> score, from one evaluation over all the companies (decision 4). Empty when the
-    project has no ratified scorecard, or its latest one is a rating of format 2."""
-    try:
-        _, _, definition = latest_ratified(project_id)
-    except (Conflict, ValidationError):
-        return {}
-    values = {ref: {**(inputs.get("indicators") or {}), **{f: inputs.get(f) for f in COMPANY_FIELDS},
-                    "abatement_on_l_or_m_tech_pct": lever_rows(inputs, raw_matrix)[1]} for ref, inputs in every.items()}
-    return {ref: {gid: group["score"] for gid, group in result["groups"].items()}
-            for ref, result in evaluate_scorecard(definition, values).items()}
-
-
-def scorecard_group_ids(project_id: str | None) -> set[str] | None:
-    """The group ids of the project's ratified scorecard: what a framework component's points are read from. None when
-    there is no such scorecard (or it is a rating of format 2), so nothing can be checked."""
-    if project_id is None:
-        return None
-    try:
-        _, _, definition = latest_ratified(project_id)
-    except (Conflict, ValidationError):
-        return None
-    return {group.id for group in definition.groups}
-
-
 def _members(framework: dict, field_ids: list[str]) -> dict[str, dict]:
     """issuer_ref -> inputs of the companies the framework has: all of the project's for Climate transition, only those
-    with stored inputs for any other framework."""
+    with stored inputs for any other framework. The Argus values of metric fields that are not preset fields come on top."""
     project_id = framework["project_id"]
-    every = project_companies(project_id, field_ids)
+    scoring = framework["scoring"]
+    every = project_companies(project_id, field_ids, enum_field_ids(scoring))
     if framework["framework_id"] != CLIMATE_ID:
         own = stored_inputs(project_id)
         every = {ref: inputs for ref, inputs in every.items() if ref in own or any(a in own for a in inputs.get("aliases", []))}
+    with_metric_values(every, scoring, set(field_ids))
     return every
 
 
 def company_details(framework: dict, only: str | None = None, what_if: dict[str, float] | None = None) -> dict[str, dict]:
     """issuer_ref -> the engine's detail for every company of the framework (or just `only`, whose group scores are still
     those of the whole project), by company name. `framework` is a live version, or one with a draft's scoring on trial;
-    `what_if` replaces those components' group scores of every company assessed."""
+    `what_if` replaces those components' scores of every company assessed. A component without metrics has no score."""
     project_id, framework_id = framework["project_id"], framework["framework_id"]
     preset_fields = _preset_fields()
     every = _members(framework, [f for fields in preset_fields.values() for f in fields])
     raw = barrier_matrix(project_id)
     matrix = framework_matrix(raw, framework_id, framework["pillar_map"], ratified_criterion_codes(project_id))
-    scores, kinds = _group_scores(project_id, every, raw), _kinds(project_id)
+    kinds = _kinds(project_id)
+    own = component_results(every, framework["scoring"])
+    questions = {i["id"]: i.get("question") for i in indicators(project_id)}
     details = {
-        ref: assess(framework, {**scores.get(ref, {}), **(what_if or {})}, matrix, inputs, _walk_talk(inputs, kinds),
-                    _coverage(inputs.get("indicators") or {}, inputs.get("coverage_pct"), preset_fields)["pct"], ref)
+        ref: {**assess(framework, {**{cid: r[0] for cid, r in own[ref].items()}, **(what_if or {})}, matrix, inputs, _walk_talk(inputs, kinds),
+                    _coverage(inputs.get("indicators") or {}, inputs.get("coverage_pct"), preset_fields)["pct"], ref),
+              "asks": [*indicator_asks(framework["scoring"], own[ref], questions), *_lever_asks(inputs, raw)]}
         for ref, inputs in every.items() if only in (None, ref)}
     return dict(sorted(details.items(), key=lambda item: item[1]["company"].casefold()))
+
+
+def _lever_asks(inputs: dict, raw_matrix: dict) -> list[dict]:
+    """The levers the audit finds depend on a technology barrier or are unfunded and delayed."""
+    return [{"kind": "lever", "lever": lever.get("name"), "verdict": lever["verdict"]}
+            for lever in lever_rows(inputs, raw_matrix)[0] if lever["verdict"] in ("tech_barrier_dependent", "unfunded_delayed")]
 
 
 def company_refs(framework: dict) -> list[str]:

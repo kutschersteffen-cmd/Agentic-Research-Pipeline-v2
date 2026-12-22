@@ -83,7 +83,7 @@ describe("PR 4 — Glass-Box What-If Scorecard & ESMA Annex III Governance", () 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const scoring = {
       ...BLANK_FIELDS.scoring,
-      components: [{ id: "ambition", name: "Ambition", weight: 50, inputs: [] }, { id: "levers", name: "Levers", weight: 50, inputs: [] }],
+      components: [{ id: "ambition", name: "Ambition", weight: 50, metrics: [] }, { id: "levers", name: "Levers", weight: 50, metrics: [] }],
     };
     render(
       <QueryClientProvider client={qc}>

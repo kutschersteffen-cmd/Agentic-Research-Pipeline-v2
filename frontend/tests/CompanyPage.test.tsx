@@ -58,7 +58,7 @@ beforeEach(() => {
         trends: { years: [2024, 2025], cagr_pct: null, series: { revenue: [{ fact_id: 1, field_id: "r", label: "Revenue", fy: 2024, value: 26000, unit: "USD million", marks: [] }, { fact_id: 2, field_id: "r", label: "Revenue", fy: 2025, value: 28000, unit: "USD million", marks: [] }], capex: [null, { fact_id: 3, field_id: "c", label: "Capex", fy: 2025, value: 5300, unit: "USD million", marks: [] }] } },
         holdings: { holders: [{ kind: "portfolio", holder_id: "pf_1", weight_pct: 1.5, as_of_date: "2026-11-30" }], holders_available: true },
         stewardship: { engagements: [{ engagement_id: "E1", status: "open", theme: "Coal exit" }, { engagement_id: "E2", status: "closed", theme: "Old" }], votes: [] },
-        sources: { documents: [{ doc_id: "d1", doc_type: "10-K", title: "RWE annual report", published_at: "2026-03-10" }], runs: [], provider_loads: [], argus_ledger: null },
+        sources: { documents: [{ doc_id: "d1", doc_type: "10-K", title: "RWE annual report", published_at: "2026-03-10" }], runs: [], provider_loads: [] },
       };
       if (providerless) {
         const row = (fact_id: number, fy: number, value: number) => ({ fact_id, field_id: "tp_capex", label: "Total capex", fy, value, unit: "USD million", marks: [] });
@@ -106,7 +106,8 @@ describe("the company page header (AC-25, AC-26)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "RWE AG" })).toBeTruthy();
     expect([...document.querySelectorAll(".key-figures dt")].map((d) => d.textContent)).toEqual(["Revenue", "Capex", "Capex %", "R&D %", "Rating"]);
     await waitFor(() => expect(document.querySelectorAll(".key-figures dd")[4].textContent).toBe("BB"));
-    expect(document.querySelectorAll(".key-figures dd")[0].textContent).toBe("28,000 USD m");
+    expect(document.querySelectorAll(".key-figures dd")[0].textContent).toBe("28.0 USD bn");
+    expect(document.querySelectorAll(".key-figures dd")[0].getAttribute("title")).toBe("28,000 USD million");
     expect(document.querySelectorAll(".key-figures dd")[3].textContent).toBe("—"); // no R&D: a dash, and no Source link
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Data and documents", "Transition", "Stewardship"]);
@@ -117,7 +118,7 @@ describe("the company page header (AC-25, AC-26)", () => {
   it("without Trends the Overview's Values are the Transition numbers, latest first, and the Data tab opens on Transition", async () => {
     providerless = true;
     renderPage("overview");
-    expect(await screen.findByText("3,422 USD m")).toBeTruthy();
+    expect(await screen.findByText("3.42 USD bn")).toBeTruthy();
     const rows = [...document.querySelectorAll("#main .co-table tbody tr")].map((r) => r.textContent);
     expect(rows).toHaveLength(1); // the yes/no row is not a number
     expect(rows[0]).toContain("Total capex");
@@ -155,15 +156,15 @@ describe("the four tabs (AC-27)", () => {
   it("Overview: Values, Ratings, Notes, Connections; a sparkline where the ledger has two years; the name once", async () => {
     renderPage("overview");
     await screen.findByRole("heading", { level: 1 });
-    await screen.findByRole("link", { name: "Transition rating" });
+    await screen.findByText("Transition rating");
     expect(h2s()).toEqual(["Values", "Ratings", "Notes", "Connections"]);
     const values = await screen.findByRole("table", { name: "Values" });
     const rows = within(values).getAllByRole("row").slice(1);
     expect(rows.map((r) => r.querySelector("td")!.textContent)).toEqual(["Revenue", "Capex"]);
     expect(rows[0].querySelector("svg")).toBeTruthy();
     expect(rows[1].querySelector("svg")).toBeNull(); // one year only
-    expect(rows[0].textContent).toContain("28,000 USD m");
-    expect(screen.getByRole("link", { name: "Transition rating" }).getAttribute("href")).toBe("#/argus/ratings/rt1/v/2");
+    expect(rows[0].textContent).toContain("28.0 USD bn");
+    expect(screen.queryByRole("link", { name: "Transition rating" })).toBeNull(); // the rating screens are gone, the stored rating still shows
     await screen.findByText("pf_1");
     expect(screen.getByRole("link", { name: "Utilities watch" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Coal exit" })).toBeTruthy();

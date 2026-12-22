@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
-from arp.api.routers import extraction
+from arp.api.routers import argus, extraction
 from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.db.fields import SchemaRegistry
@@ -272,6 +272,22 @@ def test_a_fresh_start_flag_still_blocks_start(client, fid, calls, settings):  #
     assert calls == []
 
 
+def test_a_company_added_while_a_start_is_prepared_stops_the_start(client, fid, calls, monkeypatch, settings):
+    _choose(client, fid, _schema(settings, released=True))
+    prepare = argus.start_request
+
+    def add_meanwhile(*args, **kwargs):
+        assert client.post(f"/api/argus/flows/{fid}/companies", json={"company": {"name": "Between AG"}}).status_code == 200
+        return prepare(*args, **kwargs)
+
+    monkeypatch.setattr(argus, "start_request", add_meanwhile)
+    r = client.post(f"/api/argus/flows/{fid}/start")
+    assert (r.status_code, r.json()["detail"]) == (409, "The companies changed while the extraction was starting. Press Start again.")
+    assert calls == []
+    monkeypatch.setattr(argus, "start_request", prepare)
+    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
+
+
 def test_a_kept_file_record_that_fails_leaves_no_job_and_a_failed_run(client, fid, calls, monkeypatch, settings, run_store, pg):  # replaces AC-44/154: enqueue last
     from sqlalchemy import create_engine, text
 
@@ -294,7 +310,7 @@ def test_a_flow_with_a_profile_starts_with_its_settings(client, fid, calls, sett
     from arp.argus.profiles import ProfileSettings, ProfileStore
 
     quick = {"mode": "cheap", "passages_per_field": 3, "batch_size": 2, "send_below_score": 0.6, "model": "m-1", "ocr": "always",
-             "cost_limit_usd": 1.0, "run_review": False}
+             "cost_limit_usd": 1.0}
     ProfileStore(settings.postgres_dsn).create("Quick", ProfileSettings(**quick))
     _choose(client, fid, _schema(settings, released=True), profile="Quick", overrides={"passages_per_field": 5}, evidence_passages=9)
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
@@ -303,7 +319,7 @@ def test_a_flow_with_a_profile_starts_with_its_settings(client, fid, calls, sett
     assert (used.evidence_max_chunks, used.extraction_group_size, used.llm_model) == (5, 2, "m-1")
     assert (used.confidence_review_threshold, used.vision_fallback_enabled, used.rerank_enabled) == (0.6, True, False)  # rerank: cheap's
     assert req.profile_params.settings_profile == "Quick (changed)"
-    assert (req.profile_params.cost_limit_usd, req.profile_params.run_review) == (1.0, False)
+    assert req.profile_params.cost_limit_usd == 1.0
 
 
 def test_a_flow_without_a_profile_starts_as_before(client, fid, calls, settings):
@@ -324,7 +340,7 @@ def test_an_override_the_extractor_equals_the_verifier_stops_the_start(client, f
     from arp.argus.profiles import ProfileSettings, ProfileStore
 
     s = {"mode": "max", "passages_per_field": 20, "batch_size": 0, "send_below_score": 0.8, "model": "gemini-4-argon", "ocr": "auto",
-         "cost_limit_usd": 25, "run_review": True}
+         "cost_limit_usd": 25}
     ProfileStore(settings.postgres_dsn).create("Opus", ProfileSettings(**s))
     _choose(client, fid, _schema(settings, released=True), profile="Opus", overrides={"mode": "normal"})
     r = client.post(f"/api/argus/flows/{fid}/start")

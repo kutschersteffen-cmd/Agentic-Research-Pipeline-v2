@@ -90,6 +90,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
   const list = runId ? own : shared;
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
+  const runNames = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, runLabel(r)])), [runs]);
   const allSorted = useMemo(() => {
     const raw = [...(list.data ?? [])];
     const sorted = all ? raw.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : raw.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
@@ -212,6 +213,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       ...(argusValue ? valueHead(chosen) : { title: chosen.company, detail: chosen.field }),
       ask,
       tabs: itemTabs(item, ctx, context.isError, argusValue),
+      actionsAtFoot: argusValue, // the decision stays in view below the excerpt, under a line
       actions: argusValue ? (
         <ItemHead key={chosen.key} overriding={overriding && canDecide} ready={canDecide} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
@@ -227,12 +229,13 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
 
   return (
     <section className="rv" aria-label="Review">
-      <header className="rv-head">
-        {!project && <h1>{all ? "Needs you" : "Review"} {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>}
-        <p className="rv-need">{shown.length} need you</p>
-      </header>
+      {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
       <div className="rv-body">
         <div className="rv-main">
+          <p className="page-what rv-what">
+            <span className={shown.length > 0 ? "rv-need" : undefined}>{shown.length} need you</span>
+            {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
+          </p>
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>
@@ -276,7 +279,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                 {rows.map((r, i) => (
                   <tr key={r.key} className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
                     onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                    <td>{r.company}{!runId && !all && <small>{r.item.run_id.slice(0, 8)}</small>}</td>
+                    <td>{r.company}{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
                     <td className="rv-dim">{r.field}</td>
                     <td className="rv-dim">{r.period}</td>
                     <td className="rv-num">{r.value}</td>

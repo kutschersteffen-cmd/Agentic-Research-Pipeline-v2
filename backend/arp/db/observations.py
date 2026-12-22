@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -17,6 +18,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
+from arp.core.computed_inputs import changed_inputs
 from arp.db.field_ensure import ensure_extracted_field
 from arp.db.models import (
     CompanyFact,
@@ -41,6 +43,8 @@ from arp.db.models import (
 )
 from arp.db.observation_types import RULE_NOT_APPLICABLE, CitationIn, ObservationIn  # noqa: F401
 from arp.db.section_hits import learn_sections
+from arp.normalise.parsing import to_number
+from arp.normalise.units import convert, lookup_scale, lookup_unit, split_unit
 
 logger = logging.getLogger(__name__)
 
@@ -97,11 +101,16 @@ def _numeric(v) -> Decimal | None:
 
 
 def _current(session: Session, obs: FieldObservation | ObservationIn) -> CompanyFact | None:
+    return _current_at(session, obs, obs.period_end)
+
+
+def _current_at(session: Session, obs: FieldObservation | ObservationIn, period_end: date | None) -> CompanyFact | None:
+    """The open fact of the observation's key at `period_end` (a reviewer's corrected period replaces the observation's)."""
     return session.scalar(
         select(CompanyFact)
         .where(
             CompanyFact.company_id == obs.company_id, CompanyFact.field_id == obs.field_id,
-            CompanyFact.period_end.is_not_distinct_from(obs.period_end), CompanyFact.basis == obs.basis,
+            CompanyFact.period_end.is_not_distinct_from(period_end), CompanyFact.basis == obs.basis,
             CompanyFact.valid_to.is_(None),
         )
         .with_for_update()
@@ -111,17 +120,19 @@ def _current(session: Session, obs: FieldObservation | ObservationIn) -> Company
 def _write_fact(
     session: Session, obs: FieldObservation, *, value, status: FactStatus, value_state: ValueState,
     canonical_value, canonical_unit, decision_id: int | None = None, conflicting: bool = False,
-    at: datetime | None = None, ingest: bool = False,
+    at: datetime | None = None, ingest: bool = False, period_end: date | None = None,
 ):
     """Applies `decide` to the key's current fact under a row lock. A concurrent first insert for
     the same key trips `uq_company_facts_current`; the savepoint is rolled back and the lookup
     retried once, which then sees the other writer's row. One clock_timestamp() closes the old
     version and opens the new one, so versions never overlap or leave a gap. `at` (the importer's
-    replay) dates the change instead, never before the current version opened."""
+    replay) dates the change instead, never before the current version opened. `period_end` is a reviewer's
+    corrected period, which then keys the fact instead of the observation's."""
+    period_end = obs.period_end if period_end is None else period_end
     for attempt in (1, 2):
         try:
             with session.begin_nested():
-                current = _current(session, obs)
+                current = _current(session, obs) if period_end == obs.period_end else _current_at(session, obs, period_end)
                 action = decide(current, value, status, value_state, by_rule=obs.method == RULE_NOT_APPLICABLE, ingest=ingest)
                 if action in ("noop", "keep", "conflict"):  # a retry after a lost first-insert race lands here too
                     return action, current
@@ -130,7 +141,7 @@ def _write_fact(
                     current.valid_to = ts
                     session.flush()
                 new = CompanyFact(
-                    company_id=obs.company_id, field_id=obs.field_id, period_end=obs.period_end, basis=obs.basis,
+                    company_id=obs.company_id, field_id=obs.field_id, period_end=period_end, basis=obs.basis,
                     value=value, canonical_value=canonical_value, canonical_unit=canonical_unit, status=status,
                     observation_id=obs.id, decision_id=decision_id, conflicting_sources=conflicting, valid_from=ts,
                 )
@@ -407,6 +418,69 @@ def _edited(obs: FieldObservation, edit, *, whole_record: bool):
     return edit.get("value", obs.value)
 
 
+_TYPED_NUMBER = re.compile(r"\s*(-?\d[\d.,]*)\s*(.*?)\s*")
+
+
+def _scaled(unit: str | None) -> tuple[float, str | None]:
+    """(scale, base unit) of a unit text; a scale word alone ("million") has no base unit."""
+    if not unit:
+        return 1.0, None
+    scale, _, base = split_unit(unit)
+    if lookup_unit(base) is None and (hit := lookup_scale(unit)):
+        return hit[0], None
+    return scale, base or None
+
+
+def _typed(value) -> tuple[float | None, str | None]:
+    """The number a reviewer typed and the unit text after it ("1,100 million" -> 1100, "million"); (None, None) when it is
+    no number, or its text after the number is no unit ("1100 (restated)", "5-7"), so it stays as typed."""
+    if isinstance(value, bool):
+        return None, None
+    if isinstance(value, int | float):
+        return value, None
+    if not isinstance(value, str):
+        return None, None
+    if (whole := to_number(value)) is not None:
+        return whole, None
+    typed = _TYPED_NUMBER.fullmatch(value)
+    number = to_number(typed[1]) if typed else None
+    if number is None or not typed[2]:
+        return None, None
+    scale, base = _scaled(typed[2])
+    return (number, typed[2]) if scale != 1.0 or lookup_unit(base) is not None else (None, None)
+
+
+def _corrected(session: Session, obs: FieldObservation, value, edit: dict) -> tuple[Any, Decimal | None, str | None, date | None]:
+    """A reviewer's correction of a numeric value as extraction would have stored it: the number, its canonical value
+    and canonical unit, and the corrected period. A correction in the unit the value was extracted in scales like the
+    extracted value did (the observation's own canonical value over its value: a scale in the raw text, a header unit,
+    an FX rate). One with a unit of its own, or for a value that was not found, is converted into the field's unit. A
+    correction that is no number, or whose unit cannot be converted, keeps what was typed and has no canonical value,
+    so a rating then reads the value as typed."""
+    try:
+        period_end = date.fromisoformat(edit["period_end"]) if edit.get("period_end") else None
+    except (TypeError, ValueError):  # a legacy row's text; the API now refuses these
+        period_end = None
+    canonical_value, canonical_unit = _numeric(edit.get("canonical_value")), edit.get("canonical_unit")
+    number, typed_unit = _typed(value)
+    if canonical_value is not None or number is None:
+        return value, canonical_value, canonical_unit, period_end
+    unit = typed_unit or (edit.get("unit") if edit.get("unit") != obs.unit else None)
+    own = obs.value if isinstance(obs.value, int | float) and not isinstance(obs.value, bool) else None
+    if unit is None and own and obs.canonical_value is not None:
+        return number, Decimal(repr(number)) * Decimal(obs.canonical_value) / Decimal(repr(own)), obs.canonical_unit, period_end
+    target = obs.canonical_unit or session.scalar(select(FieldDefinition.unit).where(
+        FieldDefinition.field_id == obs.field_id, FieldDefinition.version == obs.field_version))
+    scale, base = _scaled(unit or obs.unit)
+    base = base or _scaled(obs.unit)[1]  # a scale word alone keeps the observation's unit
+    amount = number * scale
+    if not target:
+        known = lookup_unit(base) if base else None
+        return number, _numeric(amount), (known.canonical if known and known.factor == 1 else base or None), period_end
+    converted = amount if not base else convert(amount, base, target).value  # no unit anywhere: taken as already in the field's unit
+    return number, _numeric(converted), target if converted is not None else None, period_end
+
+
 def _at(session: Session, at: datetime | None, current: CompanyFact | None) -> datetime:
     """When a fact change happens: `at`, but not before the current version opened; None is now."""
     if at is None:
@@ -441,6 +515,16 @@ def close_for_merge(session: Session, keep: UUID, drop: UUID) -> int:
     return closed
 
 
+def _close_other_periods(session: Session, obs: FieldObservation, period_end: date | None, at: datetime | None = None) -> None:
+    """A decision writing `obs`'s fact at `period_end` retires every open fact of this observation at another period
+    (a corrected period leaves the fact at the replaced one behind, whatever its status)."""
+    for old in session.scalars(select(CompanyFact).where(
+        CompanyFact.observation_id == obs.id, CompanyFact.valid_to.is_(None), CompanyFact.period_end.is_distinct_from(period_end),
+    ).with_for_update()):
+        old.valid_to = _at(session, at, old)
+    session.flush()
+
+
 def _reject(session: Session, obs: FieldObservation, at: datetime | None = None) -> None:
     """A rejected value that is the key's current pending fact stops being current; no other
     version takes its place."""
@@ -449,6 +533,34 @@ def _reject(session: Session, obs: FieldObservation, at: datetime | None = None)
         if current is not None and current.observation_id == obs.id and current.status == FactStatus.PENDING_REVIEW:
             current.valid_to = _at(session, at, current)
             session.flush()
+
+
+def _retire_computed(session: Session, item: ReviewItem, effective: dict) -> None:
+    """A final reject or edit of a value, unit or period that a computed row of the run was made from: the computed row's
+    fact stops being current (no other version takes its place), as a rejected pending fact does."""
+    field = (item.payload or {}).get("field") or {}
+    field_id = field.get("field_id") or item.payload.get("field_id")
+    if item.company_id is None or not field_id:
+        return
+    results = session.scalars(select(RunResult.result).where(
+        RunResult.run_id == item.run_id, RunResult.company_id == item.company_id,
+        RunResult.result.contains({"fields": [{"computed_used": [{"field_id": field_id}]}]}),
+    ))
+    for result in results:
+        for f in result.get("fields", []):
+            used = [u for u in f.get("computed_used") or [] if u["field_id"] == field_id and u.get("period_end") == field.get("period_end")]
+            if not used or not changed_inputs(lambda _field, _period: item.item_key, used, {item.item_key: effective}):
+                continue
+            period_end = date.fromisoformat(f["period_end"]) if f.get("period_end") else None
+            for obs in session.scalars(select(FieldObservation).where(
+                FieldObservation.run_id == item.run_id, FieldObservation.company_id == item.company_id,
+                FieldObservation.field_id == f["field_id"], FieldObservation.period_end.is_not_distinct_from(period_end),
+            )):
+                with session.begin_nested():
+                    current = _current(session, obs)
+                    if current is not None and current.observation_id == obs.id:
+                        current.valid_to = _at(session, None, current)
+                        session.flush()
 
 
 def applies_facts(run_params: dict | None) -> bool:
@@ -483,18 +595,53 @@ def apply_decision(
             _reject(session, obs, at)
             continue
         value, state = obs.value, obs.value_state
-        canonical_value, canonical_unit = obs.canonical_value, obs.canonical_unit
+        canonical_value, canonical_unit, period_end = obs.canonical_value, obs.canonical_unit, None
         if status == FactStatus.EDITED and edited_value is not None:
             value = _edited(obs, edited_value, whole_record=whole_record)
             if value is _SKIP:
                 continue
             edit = edited_value if isinstance(edited_value, dict) else {}
             state = ValueState.NOT_FOUND if value is None else ValueState.FOUND
-            canonical_value, canonical_unit = _numeric(edit.get("canonical_value")), edit.get("canonical_unit")
+            value, canonical_value, canonical_unit, period_end = _corrected(session, obs, value, edit)
+        _close_other_periods(session, obs, obs.period_end if period_end is None else period_end, at)
         _write_fact(
             session, obs, value=value, status=status, value_state=state, canonical_value=canonical_value,
-            canonical_unit=canonical_unit, decision_id=decision_id, at=at,
+            canonical_unit=canonical_unit, decision_id=decision_id, at=at, period_end=period_end,
         )
+
+
+def repair_edited_facts(session: Session, *, apply: bool) -> tuple[int, int]:
+    """Gives the current edited facts that a correction left as text without a canonical value the number and
+    canonical value `_corrected` now makes (S1-01), as a new version of the fact (the stored text stays in the closed
+    one). A correction whose canonical value cannot be made, or whose period is not the fact's, is left and counted.
+    Returns (facts changed, facts left); nothing is written unless `apply`."""
+    rows = session.execute(
+        select(CompanyFact, FieldObservation, ReviewDecision.edited_value)
+        .join(FieldObservation, FieldObservation.id == CompanyFact.observation_id)
+        .join(ReviewDecision, ReviewDecision.id == CompanyFact.decision_id)
+        .where(CompanyFact.status == FactStatus.EDITED, CompanyFact.valid_to.is_(None), CompanyFact.canonical_value.is_(None))
+    ).all()
+    changed = left = 0
+    for fact, obs, edited in rows:
+        edit = edited if isinstance(edited, dict) else {}
+        value, canonical_value, canonical_unit, period_end = _corrected(session, obs, fact.value, edit)
+        if canonical_value is None or period_end not in (None, fact.period_end):
+            left += 1
+            continue
+        changed += 1
+        if apply:
+            ts = _at(session, None, fact)
+            fact.valid_to = ts
+            session.flush()  # closed first: the partial unique index allows one open row
+            new = CompanyFact(
+                company_id=fact.company_id, field_id=fact.field_id, period_end=fact.period_end, basis=fact.basis, value=value,
+                canonical_value=canonical_value, canonical_unit=canonical_unit, status=fact.status, observation_id=fact.observation_id,
+                decision_id=fact.decision_id, conflicting_sources=fact.conflicting_sources, valid_from=ts,
+            )
+            session.add(new)
+            session.flush()
+            fact.superseded_by = new.id
+    return changed, left
 
 
 def queue_unqueued(session: Session, run_id: str, row: dict, *, queued_at) -> None:
@@ -549,3 +696,5 @@ def apply_review(
     decision_id = next(i for i, r in rows if r is eff)
     edited = eff.get("corrected_value") or eff.get("edited_value")
     apply_decision(session, item.id, DecisionKind(eff["decision"]), edited, decision_id, at=at)
+    if eff["decision"] in ("reject", "edit", "correct"):
+        _retire_computed(session, item, eff)

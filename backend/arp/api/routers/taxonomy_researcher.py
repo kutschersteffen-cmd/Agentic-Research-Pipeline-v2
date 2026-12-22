@@ -28,7 +28,7 @@ class TaxonomyResearchRunRequest(BaseModel):
 
 
 @router.post("/runs")
-async def start_taxonomy_research_run(
+def start_taxonomy_research_run(
     req: TaxonomyResearchRunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(_run_store),

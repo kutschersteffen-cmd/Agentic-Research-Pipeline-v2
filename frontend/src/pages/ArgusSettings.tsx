@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { ArgusProfileFields } from "../components/ArgusProfileFields";
 import { ArgusProfileTest } from "../components/ArgusProfileTest";
 import { ScreenHead } from "../components/ScreenHead";
+import { flowHref } from "../lib/argusFlow";
 import { errorDetail } from "../lib/barrier";
 import { SECTIONS, copyName, usageLine } from "../lib/argusProfiles";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,8 +12,8 @@ import type { ArgusProfile, ArgusProfileSettings, ArgusProfileTemplate, RunManif
 
 const same = (a: ArgusProfileSettings, b: ArgusProfileSettings) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
-/** #/argus/settings: the named settings profiles that step 3 offers, one of them the default. */
-export function ArgusSettings() {
+/** #/argus/settings: the named settings profiles that step 3 offers, one of them the default. Opened from an extraction (`?flow=`) it links back to it. */
+export function ArgusSettings({ flowId = null }: { flowId?: string | null }) {
   const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null);
   const [runs, setRuns] = useState<RunManifest[]>([]);
   const queryClient = useQueryClient();
@@ -65,11 +66,10 @@ export function ArgusSettings() {
   return (
     <div className="page hub argus-settings-page scr-page scr-flat">
       <ScreenHead
-        workspace={["Argus View", "#/argus"]}
-        crumbs={[["Extraction settings"]]}
         title="Extraction settings"
-        lead="Named sets of settings for an extraction. Step 3 offers them in a select; the default one is chosen at first."
+        lead="Named sets of settings for an extraction. The Extraction Profile page offers them in a select; the default one is chosen at first."
       />
+      {flowId && <p><a href={flowHref(flowId, 3)}>Back to the extraction</a></p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {profiles === null && !error && <p className="muted">Loading the profiles…</p>}
       {profiles && current && draft && (

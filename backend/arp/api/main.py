@@ -22,12 +22,10 @@ from arp.api.routers import (
     agent,
     agent_board,
     agent_export,
-    agents,
     argus,
     argus_profiles,
     argus_project_workbench,
     argus_projects,
-    argus_review,
     argus_schedules,
     ask,
     audit_package,
@@ -78,8 +76,9 @@ from arp.api.routers import (
     search,
     security_master,
     semantic,
+    standard_reports,
     stewardship,
-    stewardship_intake,
+    stewardship_case_studies,
     stewardship_worklist,
     taxonomies,
     taxonomy_researcher,
@@ -117,10 +116,8 @@ logger = logging.getLogger(__name__)
 
 
 def _fill_observations(settings) -> None:
-    """Starts filling the per-file observation cache (PortfolioStore.latest_observation) from
-    `observations_latest.json` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`, so the first
-    Workbench request after a restart is a warm one (spec workbench-review-fixes). Best effort: a failure only leaves
-    the cache cold."""
+    """Starts `universe.fill_observation_cache` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`
+    (spec workbench-review-fixes). Best effort: a failure only leaves the cache cold."""
     from arp.stewardship.universe import start_fill
     from arp.storage.portfolio_store_factory import build_portfolio_store
 
@@ -197,7 +194,6 @@ app.include_router(plans.router, dependencies=[Depends(authorize)])
 app.include_router(plans.templates_router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
-app.include_router(agents.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
@@ -215,7 +211,6 @@ app.include_router(design_studio_assess.router, dependencies=[Depends(authorize)
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
-app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
@@ -235,8 +230,8 @@ app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(stewardship.router, dependencies=[Depends(authorize)])
-app.include_router(stewardship_intake.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])
 app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
@@ -254,6 +249,7 @@ app.include_router(dossiers.router, dependencies=[Depends(authorize)])
 app.include_router(dossier_research.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomy_researcher.router, dependencies=[Depends(authorize)])
 app.include_router(calibration.router, dependencies=[Depends(authorize)])
+app.include_router(standard_reports.router, dependencies=[Depends(authorize)])  # before the builder's /{report_id} routes
 app.include_router(reporting.router, dependencies=[Depends(authorize)])
 app.include_router(review.router, dependencies=[Depends(authorize)])
 app.include_router(waiting.router, dependencies=[Depends(authorize)])

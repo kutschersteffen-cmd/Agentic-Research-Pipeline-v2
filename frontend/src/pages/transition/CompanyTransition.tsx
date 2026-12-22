@@ -38,7 +38,6 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
   return (
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Plan assessment", "#/transition/plans"], [company]]}
         title={company}
         id={head ? [head.sector, head.region, head.issuer_ref].filter(Boolean).join(" · ") : undefined}
         aside={choices && choices.length > 1 && (
@@ -62,7 +61,7 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
       <section id="ti-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="ti-panel">
         {current.error && <p className="error-text" role="alert">{current.error.message}</p>}
         {!current.error && !current.data && <p className="muted" role="status">Loading…</p>}
-        {f && tab === "overview" && <Overview d={f} />}
+        {f && tab === "overview" && <Overview d={f} frameworkId={chosen} />}
         {f && tab === "actions" && <ActionsAndBarriers d={f} frameworkId={chosen} />}
         {d && tab === "walk-talk" && <WalkTalk d={d} />}
         {d && tab === "capex" && <Capex d={d} />}

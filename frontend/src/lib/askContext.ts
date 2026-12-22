@@ -62,7 +62,7 @@ export function askContext(hash: string, title: string): AskPage {
   if (tab === "companies" && a) return { label: title, kind: "Company", context: { workspace: "data_hub", company_id: a } };
   if (tab === "taxonomy" && b && (a === "theme" || a === "graph")) return { label: title, kind: "Theme", context: { workspace: "rd_lab", taxonomy_id: b } };
   const id = workspaceOfRoute(hash) ?? (tab === "argus" ? "argus" : null);
-  if (id) return { label: WORKSPACES.find((w) => w.id === id)!.name, kind: "Workspace", context: { workspace: TURN_WORKSPACE[id] } };
+  if (id) return { label: tab === "portfolio-monitoring" ? "Portfolios" : WORKSPACES.find((w) => w.id === id)!.name, kind: "Workspace", context: { workspace: TURN_WORKSPACE[id] } };
   return { label: HOME_LABEL, kind: "Home", context: { workspace: "home" } };
 }
 

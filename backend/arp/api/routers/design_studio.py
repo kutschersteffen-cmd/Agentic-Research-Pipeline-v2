@@ -10,8 +10,6 @@ from arp.api.routers.extraction import list_presets, schemas_overview
 from arp.api.routers.semantic import list_metrics
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
-from arp.domains.transition.canvas_templates import CANVAS_TEMPLATES, CanvasTemplateList
-from arp.domains.transition.framework_companies import scorecard_group_ids
 from arp.domains.transition.framework_exports import render_framework_spec_md
 from arp.domains.transition.framework_store import FrameworkStore
 from arp.domains.transition.frameworks import (
@@ -89,7 +87,7 @@ def new_framework_version(framework_id: str, store: FrameworkStore = Depends(fra
 def submit_framework(framework_id: str, version: int, store: FrameworkStore = Depends(frameworks_dep),
                            user: Principal = Depends(current_user), settings: Settings = Depends(settings_dep),
                            taxonomies: TaxonomyStore = Depends(get_taxonomy_store)) -> dict:
-    return store.submit(framework_id, version, user, _known_schemas(settings, taxonomies), scorecard_group_ids)
+    return store.submit(framework_id, version, user, _known_schemas(settings, taxonomies))
 
 
 @router.post("/frameworks/{framework_id}/versions/{version}/return", response_model=FrameworkVersion)
@@ -194,11 +192,6 @@ def install_eu_taxonomy_schema(
     ]
     schema = DataPointSchema(schema_id=draft.schema_id, name=draft.name, description=draft.description, fields=fields)
     return SchemaRegistry(settings.postgres_dsn).save(schema)
-
-
-@router.get("/canvas-templates", response_model=CanvasTemplateList)
-def list_canvas_templates() -> CanvasTemplateList:
-    return CanvasTemplateList(templates=CANVAS_TEMPLATES)
 
 
 @router.get("/frameworks/{framework_id}/spec.md")

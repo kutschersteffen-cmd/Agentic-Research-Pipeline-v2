@@ -2,7 +2,7 @@ from arp.portfolio.climate import metrics as climate_metrics
 from arp.portfolio.climate.schemas import FIELD_CARBON_INTENSITY, FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import DataPointObservation, Holding, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
 def _seed_field(store, company_id, field_id, value):
@@ -15,8 +15,8 @@ def _holding(security_id, mv):
     return Holding(portfolio_id="p1", security_id=security_id, as_of_date="2026-01-01", quantity=1, price=mv, market_value=mv, fx_rate_to_eur=1.0, market_value_eur=mv)
 
 
-def test_compute_waci(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_compute_waci(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     _seed_field(store, "a", FIELD_CARBON_INTENSITY, 10.0)
     _seed_field(store, "b", FIELD_CARBON_INTENSITY, 30.0)
     securities = {
@@ -33,8 +33,8 @@ def test_compute_waci(tmp_path):
     assert result.rows[0].coverage_pct == 1.0
 
 
-def test_compute_financed_emissions(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_compute_financed_emissions(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     # EVIC is in EUR millions (FIELD_EVIC's unit); market_value_eur is plain
     # EUR, so a EUR 100M holding against a EUR 1000M (EUR 1B) EVIC.
     _seed_field(store, "a", FIELD_EVIC, 1000.0)
@@ -51,8 +51,8 @@ def test_compute_financed_emissions(tmp_path):
     assert result["coverage_pct"] == 1.0
 
 
-def test_compute_financed_emissions_excludes_uncovered_holdings(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_compute_financed_emissions_excludes_uncovered_holdings(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     securities = {"a_eq": SecurityRef(security_id="a_eq", name="A", asset_class="equity", currency="EUR", company_id="a")}
     holdings = [_holding("a_eq", 100.0)]
 
@@ -64,8 +64,8 @@ def test_compute_financed_emissions_excludes_uncovered_holdings(tmp_path):
     assert result["coverage_pct"] == 0.0
 
 
-def test_coverage_report(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_coverage_report(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     _seed_field(store, "a", FIELD_CARBON_INTENSITY, 10.0)
     securities = {
         "a_eq": SecurityRef(security_id="a_eq", name="A", asset_class="equity", currency="EUR", company_id="a"),

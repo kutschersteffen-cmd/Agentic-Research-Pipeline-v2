@@ -28,3 +28,5 @@ CVE-2026-96643 exp:2027-02-28
 CVE-2026-96644 exp:2027-02-28
 CVE-2026-96778 exp:2027-02-28
 GHSA-78g4-xqwv-q3g8 exp:2027-02-28
+# transformers 5.24.1 in the backend image, fixed in 5.25.0 (needs docling 2.144+). Affects only the `transformers serve` command, which ARP never runs. Same reason and date as in pip-audit.txt; review by 2026-12-29
+CVE-2026-145808 exp:2026-12-29

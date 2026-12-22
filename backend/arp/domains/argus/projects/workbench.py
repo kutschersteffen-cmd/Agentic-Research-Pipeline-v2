@@ -11,7 +11,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import String, cast, exists, select
 
 from arp.argus.profiles import ProfileOverrides, ProfileStore, RunParams, resolve, run_params, step_overrides
@@ -23,11 +23,13 @@ from arp.db.models import Company
 from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.domains.argus.projects import store
+from arp.domains.argus.projects import calibration, store
 from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSettings, ReviewRules
+from arp.domains.argus.projects.readiness import with_not_ready
 from arp.domains.argus.projects.rules import RulesBody, apply_rules, carry_first_audits, changed_fields, check_review_fields
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.extraction.check_report import compare_reference
+from arp.extraction.computed import reroute_computed
 from arp.extraction.pipeline import _route_and_derive
 from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.reference_cases import reference_cases
@@ -60,7 +62,14 @@ class DryRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     companies: list[str] = Field(min_length=MIN_COMPANIES, max_length=MAX_COMPANIES, description="Registry company ids of the project's universe.")
-    variant: Variant
+    variant: Variant | None = None
+    from_proposal: str | None = Field(default=None, description="A proposal of the project's latest finished calibration, used as the variant.")
+
+    @model_validator(mode="after")
+    def _one_of_variant_and_proposal(self) -> DryRunRequest:
+        if (self.variant is None) == (self.from_proposal is None):
+            raise ValueError("Give either variant or from_proposal.")
+        return self
 
 
 class AdoptRequest(BaseModel):
@@ -174,13 +183,25 @@ def _draft(registry: SchemaRegistry, project: Project, rules: RulesBody, by: str
     return SchemaRef(schema_id=saved.schema_id, version=saved.version)
 
 
+def _proposal_variant(project_id: str, proposal_id: str | None, settings: Settings) -> Variant:
+    """The change of a proposal of the project's latest finished calibration."""
+    try:
+        proposals = calibration.latest(project_id, settings).proposals
+    except NotFound:
+        proposals = []
+    found = next((p for p in proposals if p.proposal_id == proposal_id), None)
+    if found is None:
+        raise Invalid("Unknown proposal.")
+    return Variant.model_validate(found.change)
+
+
 def _start_request(
-    project: Project, ref: SchemaRef, overrides: ProfileOverrides, review: ReviewRules, wid: str, variant: str,
+    project: Project, ref: SchemaRef, overrides: ProfileOverrides, review: dict, wid: str, variant: str,
     companies: list, profiles: ProfileStore,
 ) -> StartRequest:
     used, label = resolve(profiles, profiles.default().name, overrides)
     params = RunParams(**run_params(used, label), project={
-        "project_id": project.project_id, "project_rev": project.rev, "project_review": review.model_dump(), "workbench_id": wid, "variant": variant})
+        "project_id": project.project_id, "project_rev": project.rev, "project_review": review, "workbench_id": wid, "variant": variant})
     return StartRequest(
         profile="custom", schema_ref=ref, trial=True, companies=companies, mode=used.mode, step_settings=step_overrides(used),
         profile_params=params)
@@ -190,25 +211,29 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
     """Saves the candidate's rules as a draft, starts the two trial runs and stores the dry run. `start` starts one run
     and returns its id; the router passes `POST /api/extraction/start`."""
     project = store.get_project(project_id)
+    variant = req.variant or _proposal_variant(project_id, req.from_proposal, settings)
     ids = _check_request(project, req, settings)
     registry = SchemaRegistry(settings.postgres_dsn)
     profiles = ProfileStore(settings.postgres_dsn)
-    candidate_settings = merged_settings(project.settings, req.variant.settings)
-    candidate_review = req.variant.review or project.review
+    candidate_settings = merged_settings(project.settings, variant.settings)
+    candidate_review = (variant.review or project.review).model_copy(update={"require_ready": project.review.require_ready})  # the workbench never changes it
     try:
         for overrides in (project.settings, candidate_settings):
             resolve(profiles, profiles.default().name, overrides)  # a settings combination a run would refuse is refused now
     except ValueError as exc:
         raise Invalid(str(exc)) from exc
     check_review_fields(project, candidate_review)
-    ref_b = _draft(registry, project, req.variant.rules, by) if req.variant.rules else project.schema_ref
+    ref_b = _draft(registry, project, variant.rules, by) if variant.rules else project.schema_ref
     companies = company_refs(ids, settings.postgres_dsn, settings.documents_dir)
     wid = new_id("wb")
     plan = {"A": (project.schema_ref, project.settings, project.review), "B": (ref_b, candidate_settings, candidate_review)}
+    # With `require_ready` a dry run routes as a real run would: the fields that are not ready now go to review in both variants.
+    now = with_not_ready(project.review.model_dump(), project_id, None, run_store) or {}
+    reviews = {n: {**r.model_dump(), **{k: now[k] for k in ("not_ready_fields",) if k in now}} for n, (_, _, r) in plan.items()}
     runs: dict[str, str] = {}
     try:
-        for name, (ref, overrides, review) in plan.items():
-            runs[name] = await start(_start_request(project, ref, overrides, review, wid, name, companies, profiles))
+        for name, (ref, overrides, _) in plan.items():
+            runs[name] = await start(_start_request(project, ref, overrides, reviews[name], wid, name, companies, profiles))
     except Exception:
         for run_id in runs.values():  # no run is left running for a dry run that does not exist
             JobManager(run_store).request_cancel(run_id)
@@ -217,7 +242,7 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
     _repo(settings).put(wid, {
         "workbench_id": wid, "project_id": project_id, "project_rev": project.rev, "companies": ids, "started_by": by,
         "started_at": datetime.now(UTC).isoformat(),
-        "variants": {n: {"run_id": runs[n], "schema_ref": plan[n][0].model_dump(), "review": plan[n][2].model_dump()} for n in VARIANTS},
+        "variants": {n: {"run_id": runs[n], "schema_ref": plan[n][0].model_dump(), "review": reviews[n]} for n in VARIANTS},
         "candidate": candidate.model_dump(mode="json")})
     return Started(workbench_id=wid, status="running")
 
@@ -249,14 +274,19 @@ def _routed(schema: DataPointSchema, record: dict, qualities: dict, review: dict
     id in the review sample, so both variants sample the same values."""
     released = schema.model_copy(update={"fields": [f.model_copy(update={"status": FieldStatus.RELEASED}) for f in schema.fields]})
     derived = {f.field_id for f in schema.fields if f.derived_rule}
-    rows = []
+    computed = {f.field_id for f in schema.fields if f.computed_from}
+    rows, computed_rows = [], []
     for raw in record.get("fields", []):
         row = ExtractedField.model_validate(raw)
-        if row.field_id not in derived or NOT_APPLICABLE in row.route_reasons:
+        if row.field_id in computed and NOT_APPLICABLE not in row.route_reasons and row.route != "hold":
+            computed_rows.append(row)  # routed again below, from the routed inputs
+        elif row.field_id not in derived or NOT_APPLICABLE in row.route_reasons:
             rows.append(row)
     all_held = bool(record.get("held_documents")) and not record.get("documents")
     rows = _route_and_derive(released, rows, qualities=qualities, all_held=all_held, trial=False, traces=None)
     rows = apply_project_review_rows(rows, review, run_id=seed, company_id=record["company_id"])
+    if computed_rows:
+        rows = reroute_computed(released, [*rows, *computed_rows], project_review=review, run_id=seed, company_id=record["company_id"])
     latest: dict[str, ExtractedField] = {}
     for r in rows:
         if r.field_id not in latest or (r.period_end or "") > (latest[r.field_id].period_end or ""):
@@ -273,7 +303,7 @@ def _cell(row: ExtractedField | None) -> Cell:
 def _by_company(run_store: RunStore, registry: SchemaRegistry, run_id: str, schema: DataPointSchema, review: dict, wid: str) -> dict:
     """registry company id -> field_id -> routed row, for one variant's run."""
     ids = {c.company_id: str(c.entity_id) for c in run_store.load_companies(run_id) or [] if c.entity_id}
-    qualities = {(f.field_id, f.version): registry.quality(f.field_id, f.version) for f in schema.fields}
+    qualities = registry.qualities({(f.field_id, f.version) for f in schema.fields})
     return {ids.get(rec["company_id"], rec["company_id"]): _routed(schema, rec, qualities, review, wid)
             for rec in run_store.read_results(run_id)}
 
@@ -345,6 +375,7 @@ def adopt(project_id: str, wid: str, by: str, settings: Settings, run_store: Run
     doc = _record(settings, project_id, wid)
     if _status(doc, run_store) != "done":
         raise Conflict("Only a finished dry run can be adopted.")
+    doc["candidate"].get("settings", {}).pop("run_review", None)  # a dry run stored before that setting was removed
     candidate = Candidate.model_validate(doc["candidate"])
 
     def equals_candidate(p: Project) -> bool:

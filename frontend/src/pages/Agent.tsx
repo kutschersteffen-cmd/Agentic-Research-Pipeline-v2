@@ -5,11 +5,10 @@ import { PanelHideContext, PanelShowContext, PANEL_DOCKED, useContextSelection, 
 import { queryKeys } from "../lib/queryClient";
 import { useNeedsYouCount } from "../lib/useInbox";
 import { AgentBoard } from "../components/AgentBoard";
-import { AgentMark } from "../components/AgentMark";
 import { AskCard } from "../components/AskCards";
 import { ExplorationCard } from "../components/ExplorationCard";
 import { MiniAppFrame } from "../components/MiniAppFrame";
-import { EMPTY_DRAFT, PresentControls, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
+import { EMPTY_DRAFT, PresentOptions, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine, useRefineThreads } from "../components/RefineThread";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { DotStepper } from "../components/workbench/DotStepper";
@@ -51,16 +50,16 @@ function TraceHost({ slot }: { slot: TraceSlot }) {
   return <div className="agent-trace">{slot.node}</div>;
 }
 
-/** Focus the element once it exists and is enabled; the panel renders a frame or two after the page asks for it. */
-function focusSoon(selector: string, frames = 30) {
-  requestAnimationFrame(() => {
+/** Focus the element once it exists and is enabled; React may draw it a frame or two later. Resolves then, or after `frames` tries. */
+async function focusSoon(selector: string, frames = 30) {
+  for (; frames >= 0; frames--) {
+    await new Promise(requestAnimationFrame);
     const el = document.querySelector<HTMLElement>(selector);
-    if (el && !(el instanceof HTMLButtonElement && el.disabled)) el.focus();
-    else if (frames > 0) focusSoon(selector, frames - 1);
-  });
+    if (el && !(el instanceof HTMLButtonElement && el.disabled)) return el.focus();
+  }
 }
 
-/** Notes & reports, the Agent page (spec research-workbench, slice 8): the head, a segment of modes, the conversation and its composer.
+/** Agent ARP, the Agent page (spec research-workbench, slice 8): the head, a segment of modes, the conversation and its composer.
  * Its threads are the list pane, and the selected thread's plan, board and audit are the Thread tab of the context panel. The
  * Presentation and RFP answers modes replace the conversation with the report builder and the RFP questions. */
 export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPendingAskTaken, search = "", onSearch = () => undefined }: {
@@ -216,7 +215,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     h?.scrollIntoView({ block: "start" });
     h?.focus({ preventScroll: true });
   }, [shownPlan]);
-  // When the stream grows, or its box shrinks under a taller composer, follow it down only if the reader was at the end.
+  // When the stream grows, or its box shrinks, follow it down only if the reader was at the end.
   useEffect(() => {
     const el = scroller.current;
     if (!el || !content.current) return;
@@ -236,13 +235,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     ro.observe(el);
     return () => ro.disconnect();
   }, [ownsPanel]); // the chat's scroller is only there outside the builder and RFP pages: observe the new one when it comes back
-  // The text box grows with its text; CSS caps it at about 8 lines, then it scrolls inside itself.
-  useLayoutEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
-  }, [text]);
   function onStreamScroll() {
     const el = scroller.current;
     if (!el) return;
@@ -458,6 +450,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       <ul>
         <li><a href="#/agent?mode=presentation" aria-current={builderPage ? "page" : undefined}>Presentations</a></li>
         <li><a href="#/agent?mode=rfp" aria-current={rfpPage ? "page" : undefined}>RFP answers</a></li>
+        <li><a href="#/reports">Standard reports</a></li>
       </ul>
     </>,
   );
@@ -544,7 +537,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     // The report builder and RFP pages, and a page with no thread, are addresses of their own; a thread keeps its address.
     if (m === "rfp" || m === "Present" || selected === null) onSearch(`?mode=${paramOfMode(m)}`);
   }
-  const headTitle = rfpPage ? "RFP answers" : builderPage ? "Presentation builder" : "Agent";
+  const headTitle = rfpPage ? "RFP answers" : builderPage ? "Presentation builder" : "Agent ARP";
   const segmentNode = (
     <div className="agent-modes" role="group" aria-label="Mode">
       {segment.map((m) => (
@@ -554,11 +547,14 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       ))}
     </div>
   );
+  const composerError = refine.doc ? refine.error : presentSel ? present.error : null;
+  // The same box at the same place in every mode: its text scrolls inside, the deck's options open over the page, and an error above it takes its room from the part that scrolls.
   const composerNode = (
+    <>
+      {composerError && <p className="error-text" role="alert">{composerError}</p>}
       <form className="agent-composer" data-box="chat" aria-label="Composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        {!fixed && mode === "Present" && <PresentControls draft={draft} onChange={setDraft} disabled={closed} />}
         <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
-        <textarea id="agent-brief" ref={input} rows={2} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
+        <textarea id="agent-brief" ref={input} rows={3} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
               e.preventDefault();
@@ -567,42 +563,45 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
           }}
           aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
         <div className="agent-composer-foot">
+          {!fixed && mode === "Present" && <PresentOptions draft={draft} onChange={setDraft} disabled={closed} />}
           <p id="agent-brief-help" className="muted">{copy.help}</p>
           <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
         </div>
-        {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
-        {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
       </form>
+    </>
   );
 
   const head = (
     <ScreenHead
       className="agent-head"
-      workspace={["Home", "#/home"]}
-      crumbs={[[headTitle]]}
       title={headTitle}
-      icon={<AgentMark size={56} named working={asking !== null} />}
       aside={ownsPanel ? undefined : (
         <button type="button" className="secondary" disabled={!hasTrace} onClick={() => showPanel("thread")}>Stage</button>
       )}
     />
   );
 
-  // The report builder and the RFP questions are pages, not a conversation: they scroll with the page, outside the chat's scroller.
+  // The report builder and the RFP questions are pages, not a conversation: they scroll in the conversation's place, above the composer.
   if (ownsPanel) {
     return (
-      <div className="page notes-page scr-page scr-flat">
+      <div className="page agent-page scr-page scr-flat">
         {head}
         {error && <p className="error-text" role="alert">{error}</p>}
-        {segmentNode}
-        {builderPage && canAsk && composerNode}
-        <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-          {rfpPage ? (
-            <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
-          ) : (
-            <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
-          )}
-        </Suspense>
+        <div className="agent-shell">
+          <section className="agent-stream" aria-label={headTitle}>
+            {segmentNode}
+            <div className="agent-scroll">
+              <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+                {rfpPage ? (
+                  <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
+                ) : (
+                  <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
+                )}
+              </Suspense>
+            </div>
+            {builderPage && canAsk && composerNode}
+          </section>
+        </div>
       </div>
     );
   }
@@ -624,11 +623,12 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
           ) : shownExploration ? (
             <ExplorationCard key={shownExploration.id} exploration={shownExploration} busy={busy} onAccept={() => act(() => api.acceptExploration(shownExploration.id))}
               onMiniapp={async () => {
+                const from = current.current;
                 const made = await act(() => api.createMiniapp(shownExploration.id));
+                if (!sameThread(current.current, from)) return; // the reader moved on: the panel stays as it is
                 // The button was disabled while it ran, so focus fell to <body>: it goes back to the button (where the panel,
                 // closed again, returns it), and on success on to the Mini-app tab.
-                await new Promise(requestAnimationFrame);
-                document.getElementById("agent-show-miniapp")?.focus();
+                await focusSoon("#agent-show-miniapp");
                 if (!made) return;
                 setTab("miniapp");
                 showPanel("thread");

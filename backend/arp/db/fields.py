@@ -7,12 +7,15 @@ from __future__ import annotations
 import re
 from datetime import UTC, date, datetime
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, tuple_
 from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
 from arp.db import models as m
-from arp.db.field_ensure import ensure_extracted_field  # noqa: F401  (re-exported)
+from arp.db.field_ensure import (
+    ensure_extracted_field,  # noqa: F401  (re-exported)
+    ensure_extracted_fields,
+)
 from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldQuality, FieldStatus
@@ -97,11 +100,14 @@ _NOT_CONTENT = {"status", "version", "effective_from"}
 def _content(schema: DataPointSchema) -> dict:
     """Everything a reader of the data could notice: the fields minus their
     lifecycle bookkeeping, plus the schema's name and description."""
-    return {
+    content = {
         "name": schema.name,
         "description": schema.description,
         "fields": [f.model_dump(mode="json", exclude=_NOT_CONTENT) for f in schema.fields],
     }
+    if schema.default_applicability is not None:
+        content["default_applicability"] = schema.default_applicability.model_dump(mode="json")
+    return content
 
 
 _LIFECYCLE = ("status", "effective_from", "version")
@@ -109,16 +115,19 @@ _LIFECYCLE = ("status", "effective_from", "version")
 
 def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
     """A field version that was ever released is immutable, whichever schema version carries it."""
+    keys = {(f.field_id, f.version) for f in schema.fields}
+    stored = {(r.field_id, r.version): r for r in s.scalars(
+        select(m.FieldDefinition).where(tuple_(m.FieldDefinition.field_id, m.FieldDefinition.version).in_(keys)))}
     for f in schema.fields:
-        row = s.get(m.FieldDefinition, (f.field_id, f.version))
+        row = stored.get((f.field_id, f.version))
         if row is None or row.released_at is None:
             continue
         inc = f.model_dump(mode="json")
-        stored = FieldDefinition.model_validate(row.definition).model_dump(mode="json")  # keys added since release take their default
+        kept = FieldDefinition.model_validate(row.definition).model_dump(mode="json")  # keys added since release take their default
         same = (
             (row.name, row.data_type, row.unit) == (f.name, str(f.data_type.value), f.unit)
             and {k: v for k, v in inc.items() if k not in _LIFECYCLE}
-            == {k: v for k, v in stored.items() if k not in _LIFECYCLE}
+            == {k: v for k, v in kept.items() if k not in _LIFECYCLE}
             and (not f.effective_from or f.effective_from == row.effective_from.isoformat())
         )
         if not same:
@@ -148,7 +157,7 @@ class SchemaRegistry:
         return row
 
     @staticmethod
-    def _write(s: Session, schema: DataPointSchema) -> None:
+    def _write(s: Session, schema: DataPointSchema) -> dict[tuple[str, int], m.FieldDefinition]:
         row = s.get(m.DataSchema, (schema.schema_id, schema.version))
         if row is None:
             row = m.DataSchema(schema_id=schema.schema_id, version=schema.version)
@@ -158,26 +167,28 @@ class SchemaRegistry:
         row.released_by = schema.released_by
         row.released_at = datetime.now(UTC) if schema.released_at else None
         s.flush()
-        for f in schema.fields:
-            fd = m.FieldDefinition(
-                field_id=f.field_id, version=f.version, name=f.name, data_type=str(f.data_type.value),
-                unit=f.unit, definition=f.model_dump(mode="json"),
-            )
-            ensure_extracted_field(s, f.field_id, fd)
+        defs = [
+            m.FieldDefinition(field_id=f.field_id, version=f.version, name=f.name, data_type=str(f.data_type.value),
+                              unit=f.unit, definition=f.model_dump(mode="json"))
+            for f in schema.fields
+        ]
+        stored = ensure_extracted_fields(s, defs)
+        linked = set(s.scalars(select(m.DataSchemaField.field_id).where(
+            m.DataSchemaField.schema_id == schema.schema_id, m.DataSchemaField.schema_version == schema.version)))
+        for f, fd in zip(schema.fields, defs, strict=True):
             # A draft's content may change without a version bump; a released version cannot (FieldVersionError).
-            cur = s.get(m.FieldDefinition, (f.field_id, f.version))
+            cur = stored[(f.field_id, f.version)]
             if cur.released_at is None:
                 cur.name, cur.data_type, cur.unit, cur.definition = fd.name, fd.data_type, fd.unit, fd.definition
                 if f.effective_from:
                     cur.effective_from = date.fromisoformat(f.effective_from)
-            if s.scalar(select(func.count()).select_from(m.DataSchemaField).where(
-                m.DataSchemaField.schema_id == schema.schema_id, m.DataSchemaField.schema_version == schema.version,
-                m.DataSchemaField.field_id == f.field_id,
-            )) == 0:
+            if f.field_id not in linked:
+                linked.add(f.field_id)
                 s.add(m.DataSchemaField(
                     schema_id=schema.schema_id, schema_version=schema.version, field_id=f.field_id, field_version=f.version
                 ))
         s.flush()
+        return stored
 
     def get(self, schema_id: str, version: int | None = None) -> DataPointSchema:
         with transaction(self.dsn) as s:
@@ -286,10 +297,10 @@ class SchemaRegistry:
             released = schema.model_copy(
                 update={"fields": fields, "release_flag": True, "released_by": released_by, "released_at": now_iso()}
             )
-            self._write(s, released)
+            rows = self._write(s, released)
             now = datetime.now(UTC)
             for f in released.fields:
-                row = s.get(m.FieldDefinition, (f.field_id, f.version))
+                row = rows[(f.field_id, f.version)]
                 if row.released_at is None:
                     row.released_at = now
             return released
@@ -300,6 +311,16 @@ class SchemaRegistry:
             if row is not None and row.quality:
                 return FieldQuality.model_validate(row.quality)
         return FieldQuality(field_id=field_id, version=int(version))
+
+    def qualities(self, keys: set[tuple[str, int]]) -> dict[tuple[str, int], FieldQuality]:
+        """`quality` of each (field_id, version) in `keys`, in one read."""
+        if not keys:
+            return {}
+        with transaction(self.dsn) as s:
+            rows = s.execute(select(m.FieldDefinition.field_id, m.FieldDefinition.version, m.FieldDefinition.quality).where(
+                tuple_(m.FieldDefinition.field_id, m.FieldDefinition.version).in_(keys), m.FieldDefinition.quality.is_not(None))).all()
+        found = {(f, v): FieldQuality.model_validate(q) for f, v, q in rows}
+        return {(f, v): found.get((f, v)) or FieldQuality(field_id=f, version=v) for f, v in keys}
 
     def record_first_audit(self, field_id: str, version: int, audited_by: str) -> FieldQuality:
         with transaction(self.dsn) as s:

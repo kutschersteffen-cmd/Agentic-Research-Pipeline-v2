@@ -13,7 +13,7 @@
 .tg-search li button:hover { background: var(--hover-fill); }
 
 .tg-body { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-start; }
-.tg-stage { flex: 1 1 560px; min-width: 0; overflow-x: auto; background: var(--well); border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-4); }
+.tg-stage { flex: 1 1 560px; min-width: 0; overflow-x: auto; padding: var(--s-4) 0; }
 .tg-canvas { position: relative; }
 .tg-canvas svg { position: absolute; inset: 0; }
 .tg-edge { fill: none; stroke: var(--neutral); stroke-width: 1.4; }

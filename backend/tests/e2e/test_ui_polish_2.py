@@ -84,9 +84,9 @@ def test_ac4c_kbd_normal(page):
 
 def test_ac5_heading_weights(page):
     _open(page, "/#/home")
-    # research-workbench slice 2: Home's h1 is Geist 32 px, weight 600; the workspace name on a link is 16 px, weight 500.
+    # research-workbench slice 2: the page title is Geist 14.5 px in the 44 px page bar, weight 600; the workspace name on a link is 16 px, weight 500.
     h1 = page.locator(".home h1")
-    assert _style(h1, "fontSize") == "32px" and _style(h1, "fontWeight") == "600"
+    assert _style(h1, "fontSize") == "14.5px" and _style(h1, "fontWeight") == "600"
     name = page.locator(".ws-link-name").first
     name.wait_for()
     assert float(_style(name, "fontSize")[:-2]) >= 16

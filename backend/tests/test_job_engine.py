@@ -373,7 +373,6 @@ def test_a_run_started_through_the_api_completes_in_the_process(pg, tmp_path, mo
         JobManager(store).finish_run(run_id)
 
     monkeypatch.setattr(pipeline, "execute_extraction_run", execute)  # the model-free end of the run; the Stack rows run it whole
-    monkeypatch.setattr("arp.runtime.job_kinds.review_after_run", lambda *_a: None)
     with TestClient(_app(settings, store)) as client:
         res = client.post("/api/extraction/runs", json=S1)
         assert res.status_code == 200, res.text
@@ -406,10 +405,10 @@ def test_without_a_model_key_the_start_is_a_503_and_leaves_no_rows(pg, tmp_path)
 def test_a_run_is_queued_with_its_settings_and_a_start_mode(pg, tmp_path):  # AC-3, AC-37c: the row a worker reads
     store = RunStore(pg, tmp_path / "runs")
     run_id = JobManager(store).create_run("extraction", {}, 1).run_id
-    job_id = enqueue_run(store, run_id, _settings(extraction_group_size=11, runs_dir=tmp_path / "runs"), review_after=True)
+    job_id = enqueue_run(store, run_id, _settings(extraction_group_size=11, runs_dir=tmp_path / "runs"))
     row = _row(pg, job_id)
     assert (row["kind"], row["status"], row["run_id"], row["max_attempts"], row["attempts"]) == ("run", "queued", run_id, 3, 0)
-    assert row["params"]["mode"] == "start" and row["params"]["review_after"] is True
+    assert row["params"]["mode"] == "start"
     assert row["params"]["settings"]["extraction_group_size"] == 11
 
 
@@ -432,7 +431,7 @@ def test_arp_runs_cancel_ends_a_run_whose_job_no_worker_took(pg, tmp_path, monke
 # --- kind `run`: what a retried or unreadable job does to its run ---
 
 def _run_params(run_id, attempt, **extra):
-    return {"mode": "start", "settings": {}, "review_after": False, "_run_id": run_id, "_attempt": attempt, **extra}
+    return {"mode": "start", "settings": {}, "_run_id": run_id, "_attempt": attempt, **extra}
 
 
 def _handler_never_runs(monkeypatch):
@@ -473,36 +472,3 @@ async def test_a_settings_patch_the_worker_cannot_read_fails_the_run(pg, tmp_pat
         await job_kinds._run_job(_run_params(run_id, 1, settings={"job_heartbeat_seconds": 1000}))
     manifest = store.load_manifest(run_id)
     assert manifest.status == JobStatus.FAILED and "Could not start the run" in manifest.error
-
-
-async def test_a_retried_company_gets_its_error_back_when_the_job_gives_up(pg, tmp_path):
-    from arp.runtime import job_kinds
-
-    store = RunStore(pg, tmp_path / "runs")
-    run_id = JobManager(store).create_run("extraction", {}, 1).run_id
-    store.append_error(run_id, {"key": "c1", "error": "old"})
-    error_row = {"key": "c2", "error": "kept"}
-    job_kinds._run_job_gave_up(_run_params(run_id, 3, settings={}, restore_errors=[{"key": "c1", "error": "old"}, error_row],
-                                           company_ids=["c2"]), "interrupted")
-    assert [r["key"] for r in store.read_errors(run_id)] == ["c1", "c2"]  # c1 had its row already; c2's came back once
-    assert store.load_manifest(run_id).status == JobStatus.FAILED
-
-
-async def test_a_retry_that_is_cancelled_keeps_retrying_until_the_job_ends(pg, tmp_path, monkeypatch):
-    from arp.runtime import job_kinds
-
-    async def cancelled(*_a, **_k):
-        raise asyncio.CancelledError
-
-    monkeypatch.setattr(job_kinds, "resume_run", cancelled)
-    store = RunStore(pg, tmp_path / "runs")
-    run_id = JobManager(store).create_run("extraction", {}, 1).run_id
-    manifest = store.load_manifest(run_id)
-    manifest.params["retrying"] = ["c1"]
-    store.save_manifest(manifest)
-    params = _run_params(run_id, 1, mode="resume", company_ids=["c1"])
-    with pytest.raises(asyncio.CancelledError):
-        await job_kinds._run_job(params)
-    assert store.load_manifest(run_id).params.get("retrying") == ["c1"]  # the job is retried: the company stays Waiting
-    job_kinds._run_job_gave_up(params, "interrupted")
-    assert "retrying" not in store.load_manifest(run_id).params

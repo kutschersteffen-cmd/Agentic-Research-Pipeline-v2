@@ -94,11 +94,16 @@ def check_sum_identity(spec: FieldDefinition, field: ExtractedField, ctx) -> lis
     if total is None or not cfg.sum_of or cfg.sum_target is not None or cfg.sum_target_field:
         return _result(cid, Severity.WARN, _NA)
     parts = [_same_period(ctx, pid, field.period_end) for pid in cfg.sum_of]
-    if any(p is None or numeric_of(p) is None or p.canonical_unit != field.canonical_unit for p in parts):
+    usable = [p for p in parts if p is not None and numeric_of(p) is not None and p.canonical_unit == field.canonical_unit]
+    if len(usable) < len(parts) and not (cfg.sum_partial and usable):
         return _result(cid, Severity.WARN, _NA)
-    vals = [numeric_of(p) for p in parts]
+    vals = [numeric_of(p) for p in usable]
     s = sum(vals)
     ref = threshold_ref(spec, "sum_tolerance")
+    if len(usable) < len(parts):  # a part is missing: only parts that exceed the total are wrong
+        if s - total > cfg.sum_tolerance * max(abs(total), 1e-9):
+            return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"parts found {'+'.join(f'{x:g}' for x in vals)}={s:g} exceed total {total:g}", ref)
+        return _result(cid, Severity.WARN, _NA)
     if abs(total - s) > cfg.sum_tolerance * max(abs(total), 1e-9):
         detail = f"total {total:g} vs parts {'+'.join(f'{x:g}' for x in vals)}={s:g}"
         return _result(cid, Severity.WARN, CheckOutcome.FAIL, detail, ref)

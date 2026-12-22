@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from types import SimpleNamespace
 
 import pytest
 
+from arp.agent import loop
 from arp.agent.router import TurnRouting
 from arp.api.routers import agent as agent_router
 from arp.config import Settings
@@ -64,7 +66,7 @@ async def test_stream_agent_turn_emits_status_delta_and_done(monkeypatch) -> Non
         reason="Policy lookup.",
     )
     monkeypatch.setattr(
-        agent_router,
+        loop,
         "run_read",
         lambda *_a, **_kw: {"status": "done", "result": {"answer_text": "AM opposes unequal voting rights."}},
     )
@@ -90,6 +92,39 @@ async def test_stream_agent_turn_emits_status_delta_and_done(monkeypatch) -> Non
     assert done_payload["route"] == "read"
     assert done_payload["result"]["answer_text"] == "AM opposes unequal voting rights."
     assert len(store.added) == 1
+
+
+@pytest.mark.asyncio
+async def test_stream_sends_the_data_of_a_read_before_the_answer_is_written(monkeypatch) -> None:
+    store = _FakeTurnStore()
+    read = TurnRouting(route="read", capability="query_votes", args={}, standalone_question="Q", reason="r", then_continue=True)
+    writing = asyncio.Event()
+
+    class _SlowWriter:
+        steps = 0
+
+        async def complete_structured(self, **_kw):
+            self.steps += 1
+            if self.steps > 1:
+                await writing.wait()  # the model writes until the test has seen the data
+            routing = read if self.steps == 1 else TurnRouting(route="answer", standalone_question="", reason="", text="We voted.")
+            return routing, LLMUsage(input_tokens=1, output_tokens=1, model="gemini-4-hydrogen")
+
+    monkeypatch.setattr(loop, "run_read", lambda *_a, **_kw: {"status": "done", "result": {"summary": {"total_items": 94}}})
+    resp = await agent_router.stream_agent_turn(
+        agent_router.AgentTurnRequest(question="How did we vote?", context={"workspace": "stewardiq"}), turns=store,
+        llm=_SlowWriter(), settings=Settings(), principal=Principal(user_id="u1", name="Analyst", role="analyst"),
+        reports=SimpleNamespace(), run_store=SimpleNamespace())
+    events = []
+    async for chunk in resp.body_iterator:
+        events += _parse_sse(chunk)
+        if events[-1][0] == "read":
+            assert store.added == []
+            writing.set()
+    assert [n for n, _ in events] == ["status", "status", "read", "status", "delta", "done"]
+    assert events[2][1] == {"capability": "query_votes", "result": {"summary": {"total_items": 94}}}
+    assert events[3][1]["label"] == "Writing the answer…"
+    assert events[-1][1]["narrative"] == "We voted."
 
 
 @pytest.mark.asyncio
@@ -149,13 +184,13 @@ async def test_dispatch_route_and_thread_history_branches(monkeypatch) -> None:
     # code and plan are not answered here: they are queued as `agent_turn` jobs (see test_agent_turn_job_pg.py)
     for route, key in [("documents", "desk_chat_id"), ("edit", "refine_turn_id")]:
         routing = TurnRouting(route=route, standalone_question="Q", reason="test")
-        out = await agent_router._dispatch_inline(routing, req, {}, None, s, principal, ns, ns, llm)
+        out = await agent_router._dispatch_inline(routing, "p", req, {}, None, s, principal, ns, ns, llm)
         assert key in out
 
     # Skill refusal path
     refusal_skill = SimpleNamespace(refusal=lambda _r, _c: "blocked by skill")
     out_refused = await agent_router._dispatch_inline(
-        TurnRouting(route="documents", standalone_question="Q", reason="test"), req, {}, refusal_skill, s, principal, ns, ns, llm,
+        TurnRouting(route="documents", standalone_question="Q", reason="test"), "p", req, {}, refusal_skill, s, principal, ns, ns, llm,
     )
     assert out_refused["status"] == "failed" and out_refused["error"] == "blocked by skill"
 

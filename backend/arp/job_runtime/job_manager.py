@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 
 from arp.db.runs import RunStore
-from arp.job_runtime.run_events import log_event
 from arp.platform.hooks import get_exposure_sync
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, new_id
+
+logger = logging.getLogger(__name__)
 
 # Set by a plan step's `start` around its run type's create call: the run's manifest stores it in
 # `params["launch_key"]`, in the same write that creates the run, so a resumed step finds the run again.
@@ -145,7 +147,7 @@ class JobManager:
         try:
             sync(self.store, run_id)
         except Exception as exc:  # noqa: BLE001 - the run is finished whatever the sync does
-            log_event(self.store, run_id, "", f"exposures not synced: {exc}")
+            logger.warning("run %s: exposures not synced: %s", run_id, exc)
 
     def set_started_by(self, run_id: str, user_id: str, name: str) -> RunManifest:
         """The id is what Only mine matches on; the name is what the start page shows."""

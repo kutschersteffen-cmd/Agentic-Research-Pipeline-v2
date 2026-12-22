@@ -92,7 +92,7 @@ class StoredFact:
 
 @runtime_checkable
 class FactSource(Protocol):
-    """Company facts from Postgres (`published_facts`, `company_facts`, `field_observations`) and PortfolioStore
+    """Company facts from Postgres (`published_facts`, `company_facts`, `field_observations`) and PostgresPortfolioStore
     data points. Returns every tiered candidate; the engine applies trust floor, entitlements and precedence."""
 
     def facts(

@@ -101,12 +101,12 @@ def test_refresh_coverage_is_honest_about_what_is_not_automated():
     assert coverage["enabled_patterns"] == ["legal_regulatory_text"]
 
 
-async def test_refresh_run_is_refused_while_the_feature_is_disabled(run_store):
+def test_refresh_run_is_refused_while_the_feature_is_disabled(run_store):
     settings = _settings(transition_barrier_refresh_enabled=False)
     assert settings.transition_barrier_refresh_enabled is False
 
     with pytest.raises(HTTPException) as exc:
-        await start_refresh_run(settings=settings, run_store=run_store)
+        start_refresh_run(settings=settings, run_store=run_store)
     assert exc.value.status_code == 409
     assert "disabled" in str(exc.value.detail).lower()
 
@@ -124,7 +124,7 @@ def test_create_refresh_run_counts_sources_when_enabled(run_store):
     assert manifest.company_count == 15, "the unit of work is one legal act, not one issuer"
 
 
-async def test_refresh_run_is_queued_as_a_job(run_store):
-    out = await start_refresh_run(settings=_settings(transition_barrier_refresh_enabled=True), run_store=run_store)
+def test_refresh_run_is_queued_as_a_job(run_store):
+    out = start_refresh_run(settings=_settings(transition_barrier_refresh_enabled=True), run_store=run_store)
     (job,) = jobs(run_store.dsn)
     assert (job["kind"], job["status"], job["run_id"]) == ("transition_refresh_run", "queued", out["run_id"])

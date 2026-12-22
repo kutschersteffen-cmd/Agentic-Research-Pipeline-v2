@@ -3,7 +3,7 @@ import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusPr
 // Argus settings profiles (#/argus/settings and step 3): what a flow's profile and its overrides come to.
 
 export const NO_OVERRIDES: ArgusProfileOverrides = {
-  mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null,
+  mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null,
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null,
 };
 
@@ -11,7 +11,7 @@ export const NO_OVERRIDES: ArgusProfileOverrides = {
 export const SECTIONS: { title: string; keys: (keyof ArgusProfileSettings)[] }[] = [
   { title: "READING", keys: ["parser", "ocr"] },
   { title: "FINDING AND EXTRACTING", keys: ["mode", "model", "search", "reranker", "rerank_candidates", "passages_per_field", "batch_size"] },
-  { title: "CHECKING", keys: ["verifier_model", "adjudicator_model", "send_below_score", "run_review"] },
+  { title: "CHECKING", keys: ["verifier_model", "adjudicator_model", "send_below_score"] },
   { title: "LIMITS", keys: ["cost_limit_usd"] },
 ];
 

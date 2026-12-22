@@ -11,12 +11,13 @@ import { CompanyOverview } from "./CompanyOverview";
 import { CompanyTransition } from "./CompanyTransition";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useCompanyRatings, useLedgerTab, useStoredFiles } from "./companyQueries";
-import { filingText, pctText, valueText, webUrl } from "./ledgerFormat";
+import { filingText, pctText, storedText, valueText, webUrl } from "./ledgerFormat";
 
 /** What a page asks the context panel's `Source` tab to show. */
 export type OpenSource = (source: { title: string; detail?: string; node: (close: () => void) => ReactNode }) => void;
 
 const money = (m: S["Money"] | null | undefined) => (m ? valueText(m.value, m.unit) : "");
+const stored = (m: S["Money"] | null | undefined) => (m ? storedText(m.value, m.unit) : undefined);
 
 /** The company's latest filing in the panel: the stored file when there is one, else the link the filing came from. */
 function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () => void }) {
@@ -57,22 +58,30 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
 
   if (ledger.isError) {
     const missing = ledger.error.message.startsWith("404");
-    return <p className="error-text" role="alert">{missing ? "Company not found." : ledger.error.message} <a href="#/companies">Back to the company list</a></p>;
+    return (
+      <div className="page wb-page">
+        <header className="page-bar"><h1>Company</h1></header>
+        <p className="error-text" role="alert">{missing ? "Company not found." : ledger.error.message} <a href="#/companies">Back to the company list</a></p>
+      </div>
+    );
   }
-  if (!head) return <p className="muted" role="status">Loading…</p>;
+  if (!head) return <div className="page wb-page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
 
   const filing = head.latest_filing;
   const onSource = filing ? () => openSource({ title: filingText(filing), detail: head.name, node: (close) => <FilingSource head={head} onClose={close} /> }) : undefined;
   const top = ratings.data?.[0];
   return (
     <div className="page wb-page">
-      <header className="wb-head wb-head-company">
+      <header className="page-bar">
         <h1>{head.name}</h1>
-        <p className="muted mono">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
       </header>
+      <div className="page-sub">
+        <p className="page-what">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
+        <p className="scr-actions"><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
+      </div>
       <KeyFigures figures={[
-        { label: "Revenue", value: money(head.revenue), onSource },
-        { label: "Capex", value: money(head.capex), onSource },
+        { label: "Revenue", value: money(head.revenue), title: stored(head.revenue), onSource },
+        { label: "Capex", value: money(head.capex), title: stored(head.capex), onSource },
         { label: "Capex %", value: head.capex_pct != null ? pctText(head.capex_pct) : "", onSource },
         { label: "R&D %", value: head.rnd_pct != null ? pctText(head.rnd_pct) : "", onSource },
         { label: "Rating", value: top ? top.letter : "" },

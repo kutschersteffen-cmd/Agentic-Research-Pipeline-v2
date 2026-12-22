@@ -28,7 +28,7 @@ import {
   type ResearchStepNum,
   type WorkbenchScreen,
 } from "../components/theme_lab/ThemeLabLeftPane";
-import { AuditPane, GlasboxDonePane, GlasboxWaterfallPane, NodePane, SourcePane, SummaryPane, type InspectorPane } from "../components/theme_lab/ThemeLabInspector";
+import { AuditPane, NodePane, SourcePane, SummaryPane, type InspectorPane } from "../components/theme_lab/ThemeLabInspector";
 import { ThemeLabSaveMenu } from "../components/theme_lab/ThemeLabSaveMenu";
 import { ThemeLabBuilderSteps } from "../components/theme_lab/ThemeLabBuilderSteps";
 import {
@@ -49,7 +49,6 @@ import {
   type FunnelParams,
   type ProposalDGraphNode,
   type RoleMode,
-  type ScopeIssuerRow,
   type SchemaFieldDef,
   type StandardizedDataRule,
   type Step2SchemaConfig,
@@ -57,9 +56,7 @@ import {
 import type { RadarTheme, Taxonomy } from "../types";
 
 type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
-// Glasbox rows come from the run's progress rows (spec theme-lab-real-data, slice 3); until then it lists none.
-const NO_GLASBOX_ROWS: ScopeIssuerRow[] = [];
-type UniverseSourceOption = { source_id: string; name: string; company_count: number };
+type UniverseSourceOption = { source_id: string; name: string; company_count: number | null };
 
 function parseCandidateParam(): string | null {
   const hash = window.location.hash;
@@ -93,6 +90,35 @@ function parseThemeLabAddress(pathname: string, search: string): { theme: string
     builderStep: (screen === "builder" && n >= 1 && n <= 4 ? n : 1) as BuilderStep,
     researchStep: (screen === "research" && n >= 1 && n <= 5 ? n : 1) as ResearchStepNum,
   };
+}
+
+/** One or two sentences under a step's title: what the step is for and what to do on it. The other screens explain themselves. */
+function stepIntro(screen: WorkbenchScreen, builderStep: BuilderStep, researchStep: ResearchStepNum, step2Tab: "graph" | "schema", ratified: boolean): string {
+  if (screen === "builder") {
+    if (builderStep === 1) {
+      return ratified
+        ? "This theme is ratified, so its activities are fixed. What is left to do here: choose which companies it looks at. Pick an index or portfolio and exclude what you don't want."
+        : "Choose which companies this theme looks at, then write down what belongs to the theme and what doesn't. Save the draft before you go on.";
+    }
+    if (builderStep === 2) {
+      return step2Tab === "graph"
+        ? "The Theme Graph shows how the theme's materials, technologies and activities feed into each other: inputs on the left, core activities in the middle, uses on the right. Click a box to see its source and approve it."
+        : "The schema is the list of values to look for in each company's filings. Switch off what you don't need and add your own KPIs.";
+    }
+    return builderStep === 3
+      ? "These companies pass the filters of Define & Pre-Screen. Check the list, switch single companies in or out, then start the run that reads their filings."
+      : `The result of the latest run: how much each company does in this theme. Check the ratings, correct what is wrong with Override, then submit ${ratified ? "the ratings" : "the theme"} for approval at the bottom.`;
+  }
+  if (screen === "research") {
+    return [
+      "Pick the questions your memo should cover. The selection is the memo's outline: the questions are listed at its top, and no model answers them for you.",
+      "The target MW sets the platinum and iridium need shown in Findings. The other settings are written into the memo as assumptions.",
+      "Nothing to do here: Findings reads the latest finished run of the theme. Start a new run in the Theme Builder under Issuer Scope & Filings.",
+      "The facts for your memo, for all your questions together: the rating per company from the latest run, and the material need from the bill of materials.",
+      "Write your conclusion and export it. The memo is not stored in ARP, so export before you leave.",
+    ][researchStep - 1];
+  }
+  return "";
 }
 
 /** The context panel's tab for a screen: the graph step is about its node, the evidence step and Research's findings about a source,
@@ -143,24 +169,29 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
   const lastStep = useRef({ builder: 1, research: 1 });
   if (screen === "builder") lastStep.current.builder = builderStep;
   if (screen === "research") lastStep.current.research = researchStep;
-  const goTo = useStableCallback((to: WorkbenchScreen, step?: number, theme?: string) => {
+  const goTo = useStableCallback((to: WorkbenchScreen, step?: number, theme?: string, view?: "schema") => {
     const n = step ?? (to === "builder" ? lastStep.current.builder : to === "research" ? lastStep.current.research : undefined);
     const query = new URLSearchParams();
     const id = theme ?? activeTheme?.taxonomy_id;
     if (id) query.set("theme", id);
     query.set("screen", to);
     if (n !== undefined) query.set("step", String(n));
+    if (view) query.set("view", view);
     navigate(`/rdLab?${query}`);
   });
   const setScreen = (to: WorkbenchScreen) => goTo(to);
   const setBuilderStep = (n: number) => goTo("builder", n);
+  // The second step has two views, also in the address: the graph (its start) and the schema.
+  const onSchema = screen === "builder" && builderStep === 2 && new URLSearchParams(location.search).get("view") === "schema";
+  const step2Tab = onSchema ? "schema" : "graph";
+  const setStep2Tab = (tab: "graph" | "schema") => goTo("builder", 2, undefined, tab === "schema" ? tab : undefined);
   const setResearchStep = (n: number) => goTo("research", n);
   const [builderOpen, setBuilderOpen] = useState(true);
   const [researchOpen, setResearchOpen] = useState(false);
   // An open panel shows what relates to the screen: moving to another screen or step opens the tab that screen is about.
   const panelShown = useContext(PanelShownContext);
   const followScreen = useStableCallback((tab: InspectorPane) => { if (panelShown) showPanel(`tl-${tab}`); });
-  useEffect(() => { if (screen !== "glasbox") followScreen(inspectorFor(screen, builderStep, researchStep)); }, [screen, builderStep, researchStep, followScreen]);
+  useEffect(() => { followScreen(inspectorFor(screen, builderStep, researchStep)); }, [screen, builderStep, researchStep, followScreen]);
   // The signed-in user's role (`GET /api/me`); signed out or still loading reads as viewer.
   const role: RoleMode = useMe()?.role ?? "viewer";
   const [scopeLens, setScopeLens] = useState<"activity" | "risk">("activity");
@@ -252,8 +283,19 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     // Read back what Save Draft stores, so the next save cannot overwrite it with defaults.
     setAuthoritySources(Array.isArray(ws.authority_sources) ? (ws.authority_sources as unknown as AuthoritySourceItem[]) : []);
     const sc = ws.schema_config as unknown as Step2SchemaConfig | null | undefined;
-    // The server stores `released` / `draft`; the screen says `Released` / `Draft`.
-    setSchemaConfig(sc && Array.isArray(sc.stdFields) && sc.funnelParams ? { ...sc, status: String(sc.status).toLowerCase() === "released" ? "Released" : "Draft" } : DEFAULT_SCHEMA_CONFIG);
+    // A partial stored config (written through the API) gets the defaults for what it lacks, so the Schema tab cannot crash.
+    setSchemaConfig(
+      sc && Array.isArray(sc.stdFields) && sc.funnelParams
+        ? {
+            ...DEFAULT_SCHEMA_CONFIG,
+            ...sc,
+            customKpis: Array.isArray(sc.customKpis) ? sc.customKpis : [],
+            addonPresets: Array.isArray(sc.addonPresets) ? sc.addonPresets : [],
+            // The server stores `released` / `draft`; the screen says `Released` / `Draft`.
+            status: String(sc.status).toLowerCase() === "released" ? "Released" : "Draft",
+          }
+        : DEFAULT_SCHEMA_CONFIG,
+    );
   }, [workspaceQ.data]);
 
   const rawGraphNodes: ProposalDGraphNode[] =
@@ -276,6 +318,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     ...n,
     status: n.status ? n.status.charAt(0).toUpperCase() + n.status.slice(1) : "Approved",
   }));
+  const graphEdges = (graphQ.data?.edges ?? []).filter((e) => e.status !== "rejected").map((e) => ({ from: e.from_node_id, to: e.to_node_id }));
   const graphReady = graphNodes.length > 0;
   const selectedNode = graphNodes.find((n) => n.id === selectedNodeId) ?? null;
 
@@ -417,21 +460,21 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     onError: (err) => showToast(`Discovery failed: ${errorDetail(err)}`),
   });
 
-  const synthMut = useMutation({
+  // Starts the theme's graph (its theme node); the nodes are proposed, reviewed and approved on the graph page.
+  const startGraphMut = useMutation({
     mutationFn: async () => {
       if (!activeTheme) return null;
       return unwrap(
-        await typedApi.POST("/api/theme-graph/{taxonomy_id}/{version}/synthesize", {
+        await typedApi.POST("/api/theme-graph/{taxonomy_id}/{version}/init", {
           params: { path: { taxonomy_id: activeTheme.taxonomy_id, version: activeTheme.version } },
-          body: { nodes: [], run_shacl: true },
         }),
       );
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["theme-graph", activeTheme?.taxonomy_id, activeTheme?.version] });
-      showToast("Synthesized ThemeGraph from Step 1 scope & authorities.");
+      showToast("Started the ThemeGraph.");
     },
-    onError: (err) => showToast(`Graph synthesis failed: ${errorDetail(err)}`),
+    onError: (err) => showToast(`Start graph failed: ${errorDetail(err)}`),
   });
 
   const uploadPdfMut = useMutation({
@@ -446,7 +489,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         authority: "Uploaded PDF",
         url: path, // the server path travels with the item, it is not shown (F4-16)
         selected: true,
-        sections: [{ heading: "Uploaded Document", text: "Uploaded. Ready for Step 2 ThemeGraph synthesis." }],
+        sections: [{ heading: "Uploaded Document", text: "Uploaded." }],
       };
       setAuthoritySources((prev) => [item, ...prev]);
       showToast(`Uploaded authority document "${name}".`);
@@ -464,6 +507,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               batch: false,
               topic: activeTheme?.name ?? "Clean Hydrogen Economy",
               search_terms: activityRules.filter((r) => r.kind === "include").map((r) => r.label),
+              companies: inScope.map((c) => ({ company_id: c.id, name: c.name, nace_rev: "2" as const })),
             },
           }),
         );
@@ -496,12 +540,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
   const promoteMut = useMutation({
     mutationFn: async (cand: { run_id: string; theme_id: string; label: string }) =>
-      api.promoteEmergingThemeCandidate(
-        cand.run_id,
-        cand.theme_id,
-        "Promoted from Theme Lab Radar",
-        activeTheme?.taxonomy_id ?? null,
-      ),
+      api.promoteEmergingThemeCandidate(cand.run_id, cand.theme_id, "Promoted from Theme Lab Radar", null),
     onSuccess: (_res, cand) => {
       void qc.invalidateQueries({ queryKey: ["emerging-themes-radar"] });
       void qc.invalidateQueries({ queryKey: ["taxonomies"] });
@@ -531,7 +570,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
     radarThemes.find((t) => t.radar_id === selectedCandidateId) ?? null;
 
   // The inspector's panes keep their state here, so the selection holds only stable hosts (see PanelHost) and repeats nothing.
-  const inGlasbox = screen === "glasbox";
   const contextSelection = useMemo<PanelSelection>(() => ({
     title: selectedCandidate?.label ?? "Inspector",
     detail: selectedCandidate ? flagLine(selectedCandidate) : undefined,
@@ -549,19 +587,12 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
             ),
           }]
         : []),
-      ...(inGlasbox
-        ? [
-            { id: "tl-waterfall", label: "Waterfall", content: <PanelHost id="tl-waterfall" className="tl-pd-pane" /> },
-            { id: "tl-done", label: "Done", content: <PanelHost id="tl-done" className="tl-pd-pane" /> },
-          ]
-        : [
-            { id: "tl-summary", label: "Summary", content: <PanelHost id="tl-summary" className="tl-pd-pane" /> },
-            { id: "tl-node", label: "Node", content: <PanelHost id="tl-node" className="tl-pd-pane" /> },
-            { id: "tl-source", label: "Source", content: <PanelHost id="tl-source" className="tl-pd-pane" /> },
-            { id: "tl-audit", label: "Audit", content: <PanelHost id="tl-audit" className="tl-pd-pane" /> },
-          ]),
+      { id: "tl-summary", label: "Summary", content: <PanelHost id="tl-summary" className="tl-pd-pane" /> },
+      { id: "tl-node", label: "Node", content: <PanelHost id="tl-node" className="tl-pd-pane" /> },
+      { id: "tl-source", label: "Source", content: <PanelHost id="tl-source" className="tl-pd-pane" /> },
+      { id: "tl-audit", label: "Audit", content: <PanelHost id="tl-audit" className="tl-pd-pane" /> },
     ],
-  }), [selectedCandidate, inGlasbox]);
+  }), [selectedCandidate]);
   useContextSelection(contextSelection);
 
   // Screen headline text (locked 44px .tl-pd-screen-head)
@@ -570,59 +601,52 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       ? "Themes & Radar"
       : screen === "builder"
         ? builderStep === 1
-          ? "1. Define & Pre-Screen"
+          ? "Define & Pre-Screen"
           : builderStep === 2
-            ? "2. ThemeGraph"
+            ? "Theme Graph"
             : builderStep === 3
-              ? "3. Issuer Scope & Filings"
-              : "4. Analytics & Ratify"
+              ? "Issuer Scope & Filings"
+              : "Analytics & Ratify"
         : screen === "research"
           ? researchStep === 1
-            ? "1. Select Questions"
+            ? "Select Questions"
             : researchStep === 2
-              ? "2. Design & Method"
+              ? "Design & Method"
               : researchStep === 3
-                ? "3. Execute Research"
+                ? "Execute Research"
                 : researchStep === 4
-                  ? "4. Findings & Evidence"
-                  : "5. Memo & Hypothesis"
+                  ? "Findings & Evidence"
+                  : "Memo & Hypothesis"
           : screen === "glasbox"
             ? "Glasbox Batch"
             : screen === "review"
               ? "Review & Overrides"
               : "Portfolios & Export";
 
-  const screenSubtitle =
-    screen === "builder"
-      ? `Theme Builder · Step ${builderStep} of 4`
-      : screen === "research"
-        ? `Research · Step ${researchStep} of 5`
-        : screen === "overview"
-          ? "Tracked themes & emerging signals"
-          : "Operations";
+  const intro = stepIntro(screen, builderStep, researchStep, step2Tab, activeTheme?.status === "ratified");
 
   const cmdkActions = [
     { label: "Go to Themes & Radar", run: () => setScreen("overview") },
-    { label: "Builder Step 1: Define & Pre-Screen", run: () => { goTo("builder", 1); } },
-    { label: "Builder Step 2: ThemeGraph & Schema", run: () => { goTo("builder", 2); } },
-    { label: "Builder Step 3: Issuer Scope & Filings", run: () => { goTo("builder", 3); } },
-    { label: "Builder Step 4: Analytics & Ratify", run: () => { goTo("builder", 4); } },
-    { label: "Research Step 1: Select Questions", run: () => { goTo("research", 1); } },
-    { label: "Research Step 4: Findings & Evidence", run: () => { goTo("research", 4); } },
+    { label: "Theme Builder: Define & Pre-Screen", run: () => { goTo("builder", 1); } },
+    { label: "Theme Builder: Theme Graph & Schema", run: () => { goTo("builder", 2); } },
+    { label: "Theme Builder: Issuer Scope & Filings", run: () => { goTo("builder", 3); } },
+    { label: "Theme Builder: Analytics & Ratify", run: () => { goTo("builder", 4); } },
+    { label: "Research: Select Questions", run: () => { goTo("research", 1); } },
+    { label: "Research: Findings & Evidence", run: () => { goTo("research", 4); } },
     { label: "Operations: Glasbox Batch", run: () => setScreen("glasbox") },
     { label: "Operations: Review & Overrides", run: () => setScreen("review") },
     { label: "Operations: Portfolios & Export", run: () => setScreen("portfolio") },
     { label: "Action: Save Draft Workspace", run: () => saveMut.mutate() },
-    { label: "Action: Synthesize ThemeGraph", run: () => synthMut.mutate() },
+    { label: "Action: Start ThemeGraph", run: () => startGraphMut.mutate() },
   ].filter((a) => !cmdkQuery.trim() || a.label.toLowerCase().includes(cmdkQuery.toLowerCase()));
 
   const universeList: UniverseSourceOption[] = (universeSourcesQ.data?.sources ?? []).map((u) => ({
     source_id: u.source_id,
     name: u.name,
-    company_count: u.company_count ?? 0,
+    company_count: u.company_count ?? null,
   }));
   const selectedUniverseName =
-    universeList.find((u) => u.source_id === selectedUniverseId)?.name ?? "MSCI ACWI Core";
+    universeList.find((u) => u.source_id === selectedUniverseId)?.name ?? "";
 
   const stepDots: Record<BuilderStep, DotState> = {
     1: "done",
@@ -666,145 +690,130 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       </LeftPane>
 
       <div className="tl-pd-body">
-        <header className="tl-pd-topbar">
-          <div className="tl-pd-brand">
-            <select
-              aria-label="Active theme"
-              className="tl-pd-select"
-              style={{ width: "auto", minWidth: 200, maxWidth: 260, fontWeight: 600 }}
-              value={activeTheme?.taxonomy_id ?? ""}
-              onChange={(e) => goTo(screen, undefined, e.target.value)}
-            >
-              {themes.length === 0 ? (
-                <option value="">Clean Hydrogen Economy (v1)</option>
-              ) : (
-                themes.map((t) => (
-                  <option key={t.taxonomy_id} value={t.taxonomy_id}>
-                    {t.name} (v{t.version})
-                  </option>
-                ))
-              )}
-            </select>
-            <span className="tl-pd-pill">{activeTheme?.status?.toUpperCase() ?? "DRAFT"}</span>
-          </div>
-
+        <header className="tl-pd-screen-head page-bar"><h1>{screenTitle}</h1></header>
+        <div className="tl-pd-topbar">
+          {screen !== "overview" && (
+            <div className="tl-pd-brand">
+              <select
+                aria-label="Active theme"
+                className="tl-pd-select"
+                value={activeTheme?.taxonomy_id ?? ""}
+                onChange={(e) => goTo(screen, undefined, e.target.value)}
+              >
+                {themes.length === 0 ? (
+                  <option value="">Clean Hydrogen Economy (v1)</option>
+                ) : (
+                  themes.map((t) => (
+                    <option key={t.taxonomy_id} value={t.taxonomy_id}>
+                      {t.name} (v{t.version})
+                    </option>
+                  ))
+                )}
+              </select>
+              <span className="tl-pd-pill">{activeTheme?.status?.toUpperCase() ?? "DRAFT"}</span>
+            </div>
+          )}
           <div className="tl-pd-top-actions">
-            <button type="button" className="tl-pd-btn" title="Open command palette" onClick={() => setCmdkOpen(true)}>
+            <button type="button" className="tl-pd-btn tl-pd-top-extra" title="Open command palette" onClick={() => setCmdkOpen(true)}>
               Jump to… ⌘K
             </button>
-            <button type="button" className="tl-pd-btn" onClick={() => { window.location.hash = "#/rdLab/new"; }}>
-              New theme
-            </button>
             {canAsk && (
-              <button type="button" className="tl-pd-btn" onClick={ask.show}>
+              <button type="button" className="tl-pd-btn tl-pd-top-extra" onClick={ask.show}>
                 Ask about Theme Lab
               </button>
             )}
-            <ThemeLabSaveMenu
-              items={[
-                {
-                  label: saveMut.isPending ? "Saving…" : "Save draft",
-                  disabled: readOnly || saveMut.isPending || workspaceQ.isPending,
-                  onSelect: () => saveMut.mutate(),
-                },
-                {
-                  label: "Publish theme",
-                  disabled: readOnly,
-                  onSelect: () => {
-                    goTo("builder", 4);
-                    showToast(
-                      role === "approver"
-                        ? "Ready to ratify and publish theme in Step 4."
-                        : "Opened Step 4 Analytics & Ratify. Publishing needs the approver role.",
-                    );
+            <button type="button" className={`tl-pd-btn ${screen === "overview" ? "pri" : "tl-pd-top-extra"}`} onClick={() => { window.location.hash = "#/rdLab/new"; }}>
+              New theme
+            </button>
+            {screen !== "overview" && (
+              <ThemeLabSaveMenu
+                items={[
+                  {
+                    label: saveMut.isPending ? "Saving…" : "Save draft",
+                    disabled: readOnly || saveMut.isPending || workspaceQ.isPending,
+                    onSelect: () => saveMut.mutate(),
                   },
-                },
-              ]}
-            />
+                  {
+                    label: "Publish theme",
+                    disabled: readOnly,
+                    onSelect: () => {
+                      goTo("builder", 4);
+                      showToast(
+                        role === "approver"
+                          ? "Submit or ratify the theme at the bottom of Analytics & Ratify."
+                          : "Opened Analytics & Ratify. Publishing needs the approver role.",
+                      );
+                    },
+                  },
+                ]}
+              />
+            )}
+            {screen === "builder" && builderStep > 1 && (
+              <button
+                type="button"
+                className="tl-pd-btn"
+                onClick={() => (onSchema ? setStep2Tab("graph") : builderStep === 3 ? setStep2Tab("schema") : setBuilderStep(builderStep - 1))}
+              >
+                Back
+              </button>
+            )}
+            {screen === "builder" && builderStep < 4 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => (builderStep === 2 && !onSchema ? setStep2Tab("schema") : setBuilderStep((builderStep + 1) as 2 | 3 | 4))}
+              >
+                Next:{" "}
+                {builderStep === 1
+                  ? "Theme Graph"
+                  : builderStep === 2
+                    ? onSchema ? "Issuer Scope" : "Schema"
+                    : "Analytics & Ratify"}
+              </button>
+            )}
+            {screen === "builder" && builderStep === 4 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => {
+                  goTo("research", 1);
+                }}
+              >
+                Open Research
+              </button>
+            )}
+            {screen === "research" && researchStep > 1 && (
+              <button
+                type="button"
+                className="tl-pd-btn"
+                onClick={() => setResearchStep((researchStep - 1) as 1 | 2 | 3 | 4)}
+              >
+                Back
+              </button>
+            )}
+            {screen === "research" && researchStep < 5 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => setResearchStep((researchStep + 1) as 2 | 3 | 4 | 5)}
+              >
+                Next:{" "}
+                {researchStep === 1
+                  ? "Design & Method"
+                  : researchStep === 2
+                    ? "Execute Research"
+                    : researchStep === 3
+                      ? "Findings & Evidence"
+                      : "Memo & Hypothesis"}
+              </button>
+            )}
           </div>
-        </header>
+        </div>
 
         <section className="tl-pd-center" aria-label="Theme Lab workspace">
-          <div className="tl-pd-screen-head">
-            <div className="tl-pd-head-l">
-              <h1>{screenTitle}</h1>
-              <span className="muted">{screenSubtitle}</span>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {screen === "builder" && builderStep > 1 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn"
-                  onClick={() => setBuilderStep((builderStep - 1) as 1 | 2 | 3)}
-                >
-                  ← Back
-                </button>
-              )}
-              {screen === "builder" && builderStep < 4 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => setBuilderStep((builderStep + 1) as 2 | 3 | 4)}
-                >
-                  Next:{" "}
-                  {builderStep === 1
-                    ? "ThemeGraph →"
-                    : builderStep === 2
-                      ? "Issuer Scope →"
-                      : "Analytics & Ratify →"}
-                </button>
-              )}
-              {screen === "builder" && builderStep === 4 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => {
-                    goTo("research", 1);
-                  }}
-                >
-                  Open Research →
-                </button>
-              )}
-              {screen === "research" && researchStep > 1 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn"
-                  onClick={() => setResearchStep((researchStep - 1) as 1 | 2 | 3 | 4)}
-                >
-                  ← Back
-                </button>
-              )}
-              {screen === "research" && researchStep < 5 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => setResearchStep((researchStep + 1) as 2 | 3 | 4 | 5)}
-                >
-                  Next:{" "}
-                  {researchStep === 1
-                    ? "Design & Method →"
-                    : researchStep === 2
-                      ? "Execute Research →"
-                      : researchStep === 3
-                        ? "Findings & Evidence →"
-                        : "Memo & Hypothesis →"}
-                </button>
-              )}
-              {screen === "overview" && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => {
-                    goTo("builder", 1);
-                  }}
-                >
-                  Open Theme Builder →
-                </button>
-              )}
-            </div>
-          </div>
 
           <div className="tl-pd-center-body">
+            {intro && <p className="tl-pd-intro">{intro}</p>}
             {screen === "overview" && (
               <div>
                 {/* Section 1: Active Research Themes (1:1 with Prototype) */}
@@ -816,76 +825,66 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     </div>
                     <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
                       <a href="#/taxonomy/library" className="tl-pd-btn">
-                        Library &amp; Compare →
+                        Library &amp; Compare
                       </a>
                     </div>
                   </div>
-                  <table className="tl-pd-table" aria-label="Active Research Themes">
-                    <thead>
-                      <tr>
-                        <th>Theme</th>
-                        <th style={{ width: 84 }}>Kind</th>
-                        <th style={{ width: 64 }}>Ver</th>
-                        <th style={{ width: 84 }}>Status</th>
-                        <th style={{ width: 64, textAlign: "right" }}>Acts</th>
-                        <th style={{ width: 88, textAlign: "right" }}>Open</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {themes.length === 0 ? (
+                  <div className="scroll-box">
+                    <table className="tl-pd-table" aria-label="Active Research Themes">
+                      <thead>
                         <tr>
-                          <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 14 }}>
-                            No active themes yet — click <strong>New theme</strong> to create one.
-                          </td>
+                          <th>Theme</th>
+                          <th style={{ width: 84 }}>Kind</th>
+                          <th style={{ width: 64 }}>Ver</th>
+                          <th style={{ width: 84 }}>Status</th>
+                          <th style={{ width: 80, textAlign: "right" }}>Activities</th>
                         </tr>
-                      ) : (
-                        themes.map((t) => {
-                          const isSelected = activeTheme?.taxonomy_id === t.taxonomy_id;
-                          const desc = t.theme?.description ?? "";
-                          const actCount = t.theme?.activities?.length ?? 0;
-                          return (
-                            <tr
-                              key={t.taxonomy_id}
-                              className={`click${isSelected ? " sel" : ""}`}
-                              onClick={() => {
-                                goTo("builder", 1, t.taxonomy_id);
-                              }}
-                            >
-                              <td>
-                                <div style={{ fontWeight: 600 }}>{t.name}</div>
-                                {desc && (
-                                  <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
-                                    {desc.length > 90 ? `${desc.slice(0, 90)}…` : desc}
-                                  </div>
-                                )}
-                              </td>
-                              <td>
-                                <span className="tl-pd-pill">Activity</span>
-                              </td>
-                              <td className="mono muted">v{t.version}</td>
-                              <td>
-                                <span className={`tl-pd-pill ${t.status === "ratified" ? "ok" : ""}`}>
-                                  {t.status}
-                                </span>
-                              </td>
-                              <td className="mono" style={{ textAlign: "right" }}>{actCount}</td>
-                              <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
-                                <button
-                                  type="button"
-                                  className="tl-pd-btn"
-                                  onClick={() => {
-                                    goTo("builder", 1, t.taxonomy_id);
-                                  }}
-                                >
-                                  Builder →
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {themes.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="muted" style={{ textAlign: "center", padding: 14 }}>
+                              No active themes yet — click <strong>New theme</strong> to create one.
+                            </td>
+                          </tr>
+                        ) : (
+                          themes.map((t) => {
+                            const isSelected = activeTheme?.taxonomy_id === t.taxonomy_id;
+                            const desc = t.theme?.description ?? "";
+                            const actCount = t.theme?.activities?.length ?? 0;
+                            return (
+                              <tr
+                                key={t.taxonomy_id}
+                                className={`click${isSelected ? " sel" : ""}`}
+                                onClick={() => {
+                                  goTo("builder", 1, t.taxonomy_id);
+                                }}
+                              >
+                                <td>
+                                  <button type="button" className="tl-pd-link">{t.name}</button>
+                                  {desc && (
+                                    <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
+                                      {desc.length > 90 ? `${desc.slice(0, 90)}…` : desc}
+                                    </div>
+                                  )}
+                                </td>
+                                <td>
+                                  <span className="tl-pd-pill">Activity</span>
+                                </td>
+                                <td className="mono muted">v{t.version}</td>
+                                <td>
+                                  <span className={`tl-pd-pill ${t.status === "ratified" ? "ok" : ""}`}>
+                                    {t.status}
+                                  </span>
+                                </td>
+                                <td className="mono" style={{ textAlign: "right" }}>{actCount}</td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </section>
 
                 {/* Section 2: Emerging Radar Signals (1:1 with Prototype) */}
@@ -905,7 +904,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                         {radarScanMut.isPending ? "Scanning…" : "Run Radar Scan"}
                       </button>
                       <a href="#/emergingThemes" className="tl-pd-btn">
-                        Schedules &amp; Signal Health →
+                        Schedules &amp; Signal Health
                       </a>
                     </div>
                   </div>
@@ -914,104 +913,104 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       The radar could not be loaded: {errorDetail(radarQ.error)}
                     </p>
                   )}
-                  <table className="tl-pd-table" aria-label="Candidates">
-                    <thead>
-                      <tr>
-                        <th>Signal</th>
-                        <th style={{ width: 100 }}>Flag</th>
-                        <th style={{ width: 72, textAlign: "right" }}>Burst</th>
-                        <th style={{ width: 64, textAlign: "right" }}>Issuers</th>
-                        <th style={{ width: 88 }}>Status</th>
-                        <th style={{ textAlign: "right" }}>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {radarThemes.length === 0 ? (
+                  <div className="scroll-box">
+                    <table className="tl-pd-table" aria-label="Candidates">
+                      <thead>
                         <tr>
-                          <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 14 }}>
-                            No radar signals yet — click <strong>Run Radar Scan</strong> to detect emerging themes.
-                          </td>
+                          <th>Signal</th>
+                          <th style={{ width: 100 }}>Flag</th>
+                          <th style={{ width: 72, textAlign: "right" }}>Burst</th>
+                          <th style={{ width: 64, textAlign: "right" }}>Issuers</th>
+                          <th style={{ width: 88 }}>Status</th>
+                          <th style={{ textAlign: "right" }}>Action</th>
                         </tr>
-                      ) : (
-                        radarThemes.map((t) => (
-                          <tr
-                            key={t.radar_id}
-                            className="click"
-                            onClick={() => {
-                              window.location.hash = `#/rdLab?candidate=${encodeURIComponent(t.radar_id)}`;
-                              setSelectedAuthority(null);
-                              setSelectedActivityRule(null);
-                              setSelectedSourceCitation(null);
-                              showPanel("tl-source");
-                              showPanel?.();
-                            }}
-                          >
-                            <td>{t.label}</td>
-                            <td>
-                              <span className="tl-pd-pill">{flagLabel(t.flag)}</span>
-                            </td>
-                            <td className="mono" style={{ textAlign: "right" }}>
-                              {Number.isFinite(t.burst) ? `+${t.burst.toFixed(1)}σ` : "—"}
-                            </td>
-                            <td className="mono" style={{ textAlign: "right" }}>
-                              {t.company_count ?? 0}
-                            </td>
-                            <td>
-                              <span className="tl-pd-pill">{statusLabel(t.status)}</span>
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              <div style={{ display: "inline-flex", gap: 6, flexWrap: "nowrap" }}>
-                                {t.candidate && !readOnly && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      className="tl-pd-btn pri"
-                                      disabled={promoteMut.isPending}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        promoteMut.mutate({
-                                          run_id: t.candidate!.run_id,
-                                          theme_id: t.candidate!.theme_id,
-                                          label: t.label,
-                                        });
-                                      }}
-                                    >
-                                      Promote
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="tl-pd-btn"
-                                      disabled={rejectMut.isPending}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        rejectMut.mutate({
-                                          run_id: t.candidate!.run_id,
-                                          theme_id: t.candidate!.theme_id,
-                                          label: t.label,
-                                        });
-                                      }}
-                                    >
-                                      Reject
-                                    </button>
-                                  </>
-                                )}
-                                <button
-                                  type="button"
-                                  className="tl-pd-btn"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    goTo("builder", 1);
-                                  }}
-                                >
-                                  Open in Builder
-                                </button>
-                              </div>
+                      </thead>
+                      <tbody>
+                        {radarThemes.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 14 }}>
+                              No radar signals yet — click <strong>Run Radar Scan</strong> to detect emerging themes.
                             </td>
                           </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                        ) : (
+                          radarThemes.map((t) => (
+                            <tr
+                              key={t.radar_id}
+                              className="click"
+                              onClick={() => {
+                                window.location.hash = `#/rdLab?candidate=${encodeURIComponent(t.radar_id)}`;
+                                setSelectedAuthority(null);
+                                setSelectedActivityRule(null);
+                                setSelectedSourceCitation(null);
+                                showPanel("tl-source");
+                                showPanel?.();
+                              }}
+                            >
+                              <td>{t.label}</td>
+                              <td>
+                                <span className="tl-pd-pill">{flagLabel(t.flag)}</span>
+                              </td>
+                              <td className="mono" style={{ textAlign: "right" }}>
+                                {Number.isFinite(t.burst) ? `+${t.burst.toFixed(1)}σ` : "—"}
+                              </td>
+                              <td className="mono" style={{ textAlign: "right" }}>
+                                {t.company_count ?? 0}
+                              </td>
+                              <td>
+                                <span className="tl-pd-pill">{statusLabel(t.status)}</span>
+                              </td>
+                              <td style={{ textAlign: "right" }}>
+                                <div style={{ display: "inline-flex", gap: 6, flexWrap: "nowrap" }}>
+                                  {t.candidate && !readOnly && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="tl-pd-btn pri"
+                                        disabled={promoteMut.isPending}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          promoteMut.mutate({
+                                            run_id: t.candidate!.run_id,
+                                            theme_id: t.candidate!.theme_id,
+                                            label: t.label,
+                                          });
+                                        }}
+                                      >
+                                        Promote
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="tl-pd-btn"
+                                        disabled={rejectMut.isPending}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          rejectMut.mutate({
+                                            run_id: t.candidate!.run_id,
+                                            theme_id: t.candidate!.theme_id,
+                                            label: t.label,
+                                          });
+                                        }}
+                                      >
+                                        Reject
+                                      </button>
+                                    </>
+                                  )}
+                                  <a
+                                    href={`#/rdLab/new?name=${encodeURIComponent(t.label)}`}
+                                    className="tl-pd-btn"
+                                    title="Start a new theme with this signal's name"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    New theme
+                                  </a>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </section>
               </div>
             )}
@@ -1020,6 +1019,8 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               <div className={builderStep === 1 ? undefined : "tl-pd-pad"}>
                 <ThemeLabBuilderSteps
                   step={builderStep}
+                  step2Tab={step2Tab}
+                  onStep2Tab={setStep2Tab}
                   activeTheme={activeTheme}
                   workspace={workspaceQ.data ?? null}
                   readOnly={readOnly}
@@ -1028,15 +1029,13 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   universeSources={universeList}
                   selectedUniverseId={selectedUniverseId}
                   onSelectUniverseId={setSelectedUniverseId}
-                  reuseCachedFilings={reuseCachedFilings}
-                  onToggleReuseCached={setReuseCachedFilings}
                   excludedRegions={excludedRegions}
                   onToggleRegion={(reg) => {
                     const prev = excludedRegions;
                     const next = prev.includes(reg) ? prev.filter((x) => x !== reg) : [...prev, reg];
                     setExcludedRegions(next);
                     showToast(
-                      next.includes(reg) ? `Excluded region ${reg} ($0).` : `Restored region ${reg}.`,
+                      next.includes(reg) ? `Excluded region ${reg}.` : `Restored region ${reg}.`,
                       () => setExcludedRegions(prev),
                     );
                   }}
@@ -1046,7 +1045,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     const next = prev.includes(sec) ? prev.filter((x) => x !== sec) : [...prev, sec];
                     setExcludedSectors(next);
                     showToast(
-                      next.includes(sec) ? `Excluded sector ${sec} ($0).` : `Restored sector ${sec}.`,
+                      next.includes(sec) ? `Excluded sector ${sec}.` : `Restored sector ${sec}.`,
                       () => setExcludedSectors(prev),
                     );
                   }}
@@ -1057,7 +1056,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                   dataRules={dataRules}
                   onAddDataRule={(rule) => {
                     setDataRules((prev) => [...prev, { ...rule, id: `rule_${Date.now()}` }]);
-                    showToast(`Added $0 data rule: ${rule.field} ${rule.op} ${rule.value}.`);
+                    showToast(`Added data rule: ${rule.field} ${rule.op} ${rule.value}.`);
                   }}
                   onToggleDataRule={(id) =>
                     setDataRules((prev) => prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)))
@@ -1074,13 +1073,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     setDataRules(prev.filter((r) => r.id !== id));
                     showToast("Removed data rule.", () => setDataRules(prev));
                   }}
-                  granularGraphRuleActive={granularGraphRuleActive}
-                  onToggleGranularGraphRule={() => setGranularGraphRuleActive((v) => !v)}
-                  graphReady={graphReady}
-                  onEvaluateCascade={() => {
-                    showPanel("tl-summary");
-                    showToast(`Cascade evaluated: ${scope.inScopeIds.size}/${scope.baseCount} issuers in scope ($0).`);
-                  }}
+                  onShowFilters={() => showPanel("tl-summary")}
                   authoritySources={authoritySources}
                   onToggleAuthority={(id) =>
                     setAuthoritySources((prev) => prev.map((a) => (a.id === id ? { ...a, selected: !a.selected } : a)))
@@ -1125,13 +1118,16 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                     showPanel("tl-source");
                   }}
                   graphNodes={graphNodes}
+                  graphEdges={graphEdges}
                   selectedNodeId={selectedNodeId}
                   onSelectNode={(node) => {
                     setSelectedNodeId(node.id);
                     showPanel("tl-node");
                   }}
-                  onSynthesizeGraph={() => synthMut.mutate()}
-                  synthesizing={synthMut.isPending}
+                  onStartGraph={() => startGraphMut.mutate()}
+                  startingGraph={startGraphMut.isPending}
+                  onReleaseSchema={() => saveMut.mutate(true)}
+                  releaseBusy={saveMut.isPending || workspaceQ.isPending}
                   schemaConfig={schemaConfig}
                   selectedSchemaFieldId={selectedSchemaFieldId}
                   onSelectSchemaField={(id) => {
@@ -1188,8 +1184,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                         : [...prev.addonPresets, presetId],
                     }))
                   }
-                  onReleaseSchema={() => saveMut.mutate(true)}
-                  releaseBusy={saveMut.isPending || workspaceQ.isPending}
                   scope={scope}
                   exposure={exposure}
                   exposureRows={exposureRows}
@@ -1222,7 +1216,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               <div className="tl-pd-pad">
                 <ResearchStepsPane
                   step={researchStep}
-                  onChangeStep={setResearchStep}
                   activeThemeName={activeTheme ? `${activeTheme.name} v${activeTheme.version}` : "Clean Hydrogen Economy v1"}
                   readOnly={readOnly}
                   exposure={exposure}
@@ -1268,7 +1261,7 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
             {screen === "portfolio" && (
               <div className="tl-pd-pad">
-                <ThemeLabPortfoliosPane activeTheme={activeTheme} />
+                <ThemeLabPortfoliosPane activeTheme={activeTheme} exposureRows={exposureRows} />
               </div>
             )}
           </div>
@@ -1276,8 +1269,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
 
       </div>
 
-      <PanelPortal id="tl-waterfall"><GlasboxWaterfallPane issuers={NO_GLASBOX_ROWS} /></PanelPortal>
-      <PanelPortal id="tl-done"><GlasboxDonePane issuers={NO_GLASBOX_ROWS} /></PanelPortal>
       <PanelPortal id="tl-summary">
         <SummaryPane
           activeTheme={activeTheme}
@@ -1289,7 +1280,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
           sectorsExcludedCount={excludedSectors.length}
           mcapMin={mcapMin}
           mcapMax={mcapMax}
-          graphReady={graphReady}
         />
       </PanelPortal>
       <PanelPortal id="tl-node">

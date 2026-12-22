@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import typer
+from sqlalchemy.exc import DBAPIError
 
 from arp.config import get_settings
 from arp.db.session import require_dsn
@@ -15,7 +16,7 @@ db_app = typer.Typer(
 
 
 def _upgrade_or_exit(dsn: str) -> None:
-    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) as a plain error line."""
+    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) or by a revision as a plain error line."""
     from arp.db.migrations import upgrade_head
 
     try:
@@ -23,6 +24,32 @@ def _upgrade_or_exit(dsn: str) -> None:
     except RuntimeError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+    except DBAPIError as exc:  # a revision that refuses with its own message (0044 while vds_* rows are not in vote_*)
+        typer.echo(str(exc.orig), err=True)
+        raise typer.Exit(1) from exc
+
+
+@db_app.command("vds-autoload-status")
+def db_vds_autoload_status() -> None:
+    """Prints what the worker's daily VDS load did per year: loaded (with counts), refused or failed (with the reason), or waiting."""
+    import json
+
+    from arp.db.json_document_repo import JsonDocumentRepo
+
+    state = JsonDocumentRepo(require_dsn(get_settings()), "vds_autoload").get("last")
+    typer.echo(json.dumps(state, indent=2) if state else "The daily VDS load has not run yet (it needs ARP_VDS_AUTO_LOAD=true).")
+
+
+@db_app.command("repair-edited-facts")
+def db_repair_edited_facts(apply: bool = typer.Option(False, "--apply", help="Write the changes; without it nothing is written.")) -> None:
+    """Gives corrected values that were stored as text, without a canonical value, the number and canonical value a correction gets now."""
+    from arp.db.observations import repair_edited_facts
+    from arp.db.session import transaction
+
+    with transaction(require_dsn(get_settings())) as session:
+        n, left = repair_edited_facts(session, apply=apply)
+    typer.echo(f"{'repaired' if apply else 'would repair'} {n} facts, {left} left as they are (no canonical value to make, or another period)"
+               + ("" if apply else " (dry run: nothing written)"))
 
 
 @db_app.command("init-postgres")

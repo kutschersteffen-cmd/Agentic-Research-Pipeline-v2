@@ -136,7 +136,6 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
   return (
     <div className="page ti-page scr-page fw-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Frameworks", "#/transition/frameworks"], [name]]}
         title={name}
         lead="Turn a theme into an assessment: pick the theme, say what to read, what blocks it, how to score and what to watch."
       />
@@ -154,7 +153,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
             {step === 0 && <ThemeStep {...stepProps} onTemplate={(t) => { pendingCriteria.current = t ? templateCriteria(t) : []; }} />}
             {step === 1 && <SchemaStep {...stepProps} choices={choices} draftFrom={canEdit && version ? { frameworkId: version.framework_id, name: version.name } : undefined} />}
             {step === 2 && <BarriersStep frameworkId={version?.framework_id} fields={fields} set={set} locked={locked} />}
-            {step === 3 && <ScoringStep {...stepProps} frameworkId={version?.framework_id} />}
+            {step === 3 && <ScoringStep {...stepProps} frameworkId={version?.framework_id} projectId={version?.project_id} />}
             {step === 4 && <RulesStep {...stepProps} />}
             {step === 5 && (
               <RatifyStep fields={fields} version={version} me={me} busy={busy} error={error} set={set} locked={locked}

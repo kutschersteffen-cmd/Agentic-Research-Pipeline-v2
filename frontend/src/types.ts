@@ -7,6 +7,7 @@ export type Served<T> = T extends (infer U)[] ? Served<U>[] : T extends object ?
 
 export type DocType =
   | "10-K"
+  | "annual_report"
   | "DEF-14A"
   | "sustainability_report"
   | "earnings_transcript"
@@ -30,6 +31,7 @@ export type InboxRow = Served<S["InboxRow"]>;
 /** One ask in an Agent screen ask thread (`GET /api/agent/asks`, `POST /api/agent/asks`). */
 export type AgentAsk = Served<S["AgentAsk"]>;
 export type AgentTurn = Served<S["AgentTurn"]>;
+export type EarlierRead = Served<S["EarlierRead"]>;
 /** One chat in the Ask drawer's list (`GET /api/agent/turn-threads`). */
 export type TurnThread = Served<S["TurnThread"]>;
 export type AgentSkill = S["SkillOut"];
@@ -47,9 +49,17 @@ export type ArgusProfileTemplate = Served<S["ProfileTemplate"]>;
 export type ArgusProfileTest = Served<S["ProfileTest"]>;
 export type ArgusProfileTestView = Served<S["ProfileTestView"]>;
 export type Project = Served<S["Project"]>; // an Argus project (spec argus-projects)
+export type Addon = Served<S["Addon"]>;
 export type ProjectSummary = Served<S["ProjectSummary"]>;
 export type ProjectResults = Served<S["ProjectResults"]>;
+export type Calibration = Served<S["Calibration"]>;
+export type CalibrationStarted = Served<S["CalibrationStarted"]>;
+export type Proposal = Served<S["Proposal"]>;
 export type ProjectPatch = S["ProjectPatch"];
+export type DryRunRequest = S["DryRunRequest"];
+// `require_ready` is left out of the answer while it was never set.
+export type ReviewRules = Omit<Served<S["ReviewRules"]>, "require_ready"> & { require_ready?: boolean };
+export type ProjectReadiness = Served<S["ProjectReadiness"]>;
 export type ArgusProfileOverrides = ArgusFlow["settings"]["overrides"]; // every key, null where nothing is overridden
 export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
@@ -57,21 +67,11 @@ export type FlowAssist = Served<S["AssistOut"]>;
 export type ItemAssist = Served<S["ItemAssistOut"]>;
 export type ItemPassages = Served<S["ItemPassagesOut"]>;
 export type RunWalkthrough = Served<S["RunWalkthroughOut"]>;
-/** One line of the live log on step 4; the server types the events loosely. */
-export interface RunLogEvent { at: string; company: string; text: string }
 export type RepeatRow = Served<S["RepeatRow"]>;
-export type FlowProgress = Served<S["FlowProgress"]>;
-export type RunReview = Served<S["RunReview"]>;
 export type RunReviewSuggestions = Served<S["RunReviewSuggestions"]>;
 export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
-export type Ledger = Served<S["Ledger"]>;
-export type LedgerCompany = Served<S["LedgerCompany"]>;
-/** The value one ledger cell shows with the cited pages of the run that wins it. */
-export type LedgerSource = Omit<Served<S["LedgerSource"]>, "evidence"> & { evidence: EvidenceSpan[] };
-export type LedgerGrid = Served<S["LedgerGrid"]>;
 /** One entry of `GET /api/ratings/by-company/{issuer_ref}`: the latest ratified version of a rating that covers the company. */
 export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
-export type CompanyProgress = Served<S["CompanyProgress"]>;
 export type Dossier = Served<S["DossierView"]>;
 export type DossierItem = Served<S["DossierItem"]>;
 export type DossierStepState = Dossier["steps"][number]["state"];
@@ -308,7 +308,23 @@ export type FieldRule =
   | (FieldRuleBase & { kind: "threshold"; conditions: { field: string; op: ">=" | "<=" | ">" | "<" | "="; value: number }[] })
   | (FieldRuleBase & { kind: "series"; field: string; years: number; trend?: "none" | "down" | "up" })
   | (FieldRuleBase & { kind: "label"; field: string; not_in: string[] })
-  | (FieldRuleBase & { kind: "computed"; formula: "ratio_pct" | "sum"; inputs: string[]; tolerance?: number });
+  | (FieldRuleBase & {
+      kind: "computed";
+      formula:
+        | "ratio_pct"
+        | "sum"
+        | "difference"
+        | "quotient"
+        | "roll_forward"
+        | "annual_reduction_pct"
+        | "actual_reduction_pct"
+        | "path_gap_pct";
+      inputs: string[];
+      tolerance?: number;
+      tolerance_pct?: number | null;
+      factor?: number | null;
+      skip_missing?: boolean;
+    });
 
 export type RuleSuggestions = Served<S["RuleSuggestions"]>;
 
@@ -334,8 +350,13 @@ export interface FieldDefinition {
   effective_from?: string | null;
   rules?: FieldRule[];
   document_routing?: S["DocumentRouting"] | null;
+  applicability_rules?: S["ApplicabilityRules"] | null;
   check_config?: S["CheckConfig"];
+  /** Confidence from which a value that passes every check is accepted without review. */
+  auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
+  computed_from?: S["ComputedFrom"] | null;
+  source_field_id?: string | null;
   planned_field_id?: string | null;
   /** Where in a standard the field was drafted from (schema from a document); empty for every other field. */
   source_refs?: S["SourceRef"][];
@@ -427,6 +448,8 @@ export interface Correction {
 }
 
 export interface ExtractedField {
+  /** On a run page row only: how a reviewer decided on the value (approve, correct, reject); the value is then the reviewed one. */
+  review_status?: string;
   field_id: string;
   field_name: string;
   value: string | number | boolean | null;
@@ -1707,7 +1730,6 @@ export type StewardPolicyId = "monitoring_rules" | "coverage_rules" | "escalatio
 export type Worklist = Served<S["Worklist"]>;
 export type WorklistRow = Served<S["WorklistRow"]>;
 export type WorklistScope = Served<S["WorklistScope"]>;
-export type SelectionList = Served<S["SelectionList"]>;
 export type WorkProgramme = Served<S["Programme"]>;
 export type ProgrammeDetail = Served<S["ProgrammeDetail"]>;
 export type PortfolioGroup = Served<S["PortfolioGroup"]>;

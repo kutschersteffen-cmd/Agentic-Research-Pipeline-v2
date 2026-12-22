@@ -1,4 +1,4 @@
-"""Executive Word (.docx) exporter for ARP Agent turns (`POST /api/agent/turns/export-docx`).
+"""Executive Word (.docx) exporter for ARP Agent turns (`POST /api/agent/turns/export/docx`).
 
 Produces a cleanly laid-out, shareable brief with title, metadata strip, KPI summary cards,
 formatted narrative (headings, bullets, bold runs), styled data table, and provenance / VOICE

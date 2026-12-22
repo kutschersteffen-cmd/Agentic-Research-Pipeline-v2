@@ -174,7 +174,7 @@ function SlideEditor({ index, slide, last, approved, templated, onPatch, onMove,
   );
 }
 
-/** The report builder, a mode of Notes & reports (`#/agent?mode=presentation`). `openId` (`&id=<report_id>`, e.g. a Present thread's
+/** The report builder, a mode of Agent ARP (`#/agent?mode=presentation`). `openId` (`&id=<report_id>`, e.g. a Present thread's
  * **Open in Report Builder**) opens that report; `onOpen` moves the address to a report (null: to the builder). The report's sections
  * (a house deck's slides) are a list, and the one picked is edited in the panel's `Slide` tab. `onSelection` takes what the page puts
  * in the panel. */

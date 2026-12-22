@@ -154,6 +154,16 @@ describe("the list pane", () => {
     expect(within(pane).getByRole("heading", { name: "Saved groups" })).toBeTruthy();
   });
 
+  it("marks Alerts & Rules only on its own address; Holdings Intake sits under All portfolios", async () => {
+    stub();
+    const { unmount } = wrap(<PortfolioListPane hash="#/portfolio-monitoring/holdings" search="" onPick={() => {}} />);
+    expect((await screen.findByRole("link", { name: /All portfolios/ })).getAttribute("aria-current")).toBe("true");
+    expect(screen.getByRole("link", { name: "Alerts & Rules" }).getAttribute("aria-current")).toBeNull();
+    unmount();
+    wrap(<PortfolioListPane hash="#/portfolio-monitoring/monitoring" search="" onPick={() => {}} />);
+    expect((await screen.findByRole("link", { name: "Alerts & Rules" })).getAttribute("aria-current")).toBe("page");
+  });
+
   it("marks All portfolios as where a portfolio's page sits", async () => {
     stub();
     wrap(<PortfolioListPane hash="#/portfolios/p1/holdings" search="" onPick={() => {}} />);

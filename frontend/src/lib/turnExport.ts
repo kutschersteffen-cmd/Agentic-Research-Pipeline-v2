@@ -1,8 +1,6 @@
 /** Nicely laid-out sharing & export helpers for ARP Agent turns:
  * - Rich HTML + Markdown clipboard copy (pastes cleanly into Outlook, Word, Teams)
- * - Print / Save-as-PDF executive brief window
- * - Native Word (.docx) download via POST /api/agent/turns/export-docx
- * - PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
+ * - Word, PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
 import { API_BASE, fetchFile, saveBlob } from "../api/client";
 import type { AgentTurn } from "../types";
@@ -59,6 +57,35 @@ function extractTable(result: unknown): { columns: string[]; rows: Row[] } | nul
   return null;
 }
 
+type Table = NonNullable<ReturnType<typeof extractTable>>;
+
+function tableMarkdown(table: Table): string[] {
+  return [
+    `| ${table.columns.map(prettyKey).join(" | ")} |`,
+    `| ${table.columns.map(() => "---").join(" | ")} |`,
+    ...table.rows.map((r) => `| ${table.columns.map((c) => cellStr(r[c]).replace(/\|/g, "\\|")).join(" | ")} |`),
+    "",
+  ];
+}
+
+function tableHtml(table: Table): string {
+  return `<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;"><thead><tr>${table.columns.map((c) =>
+    `<th style="text-align:left;padding:7px 9px;background:#0f2b46;color:#fff;font-weight:600;border-bottom:1px solid #cbd5e1;">${escHtml(prettyKey(c))}</th>`,
+  ).join("")}</tr></thead><tbody>${table.rows.map((r, i) =>
+    `<tr style="background:${i % 2 === 1 ? "#f8fafc" : "#fff"};">${table.columns.map((c) =>
+      `<td style="padding:6px 9px;border-bottom:1px solid #e2e8f0;color:#1e293b;">${escHtml(cellStr(r[c]))}</td>`,
+    ).join("")}</tr>`,
+  ).join("")}</tbody></table>`;
+}
+
+/** The tables of the earlier reads of a turn, oldest first, each under its capability (spec one-ask-loop). */
+function earlierTables(turn: AgentTurn): { capability: string; table: Table }[] {
+  return (turn.earlier_reads ?? []).flatMap((r) => {
+    const table = extractTable(r.result);
+    return table ? [{ capability: r.capability, table }] : [];
+  });
+}
+
 function inlineMdToHtml(text: string): string {
   return escHtml(text)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
@@ -100,14 +127,12 @@ export function buildTurnMarkdown(turn: AgentTurn): string {
     || (isRow(turn.result) && typeof turn.result.answer_text === "string" ? turn.result.answer_text.trim() : "");
   if (body) lines.push(body, "");
 
+  const earlier = earlierTables(turn);
+  for (const { capability, table } of earlier) lines.push(`## ${prettyKey(capability)}`, ...tableMarkdown(table));
   const table = extractTable(turn.result);
   if (table) {
-    lines.push(`| ${table.columns.map(prettyKey).join(" | ")} |`);
-    lines.push(`| ${table.columns.map(() => "---").join(" | ")} |`);
-    for (const r of table.rows) {
-      lines.push(`| ${table.columns.map((c) => cellStr(r[c]).replace(/\|/g, "\\|")).join(" | ")} |`);
-    }
-    lines.push("");
+    if (earlier.length) lines.push(`## ${prettyKey(turn.capability ?? "result")}`);
+    lines.push(...tableMarkdown(table));
   }
   if (isRow(turn.result)) {
     const notes: string[] = [];
@@ -139,15 +164,10 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
     ).join("")}</div>`
     : "";
 
-  const tableHtml = table
-    ? `<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;"><thead><tr>${table.columns.map((c) =>
-      `<th style="text-align:left;padding:7px 9px;background:#0f2b46;color:#fff;font-weight:600;border-bottom:1px solid #cbd5e1;">${escHtml(prettyKey(c))}</th>`,
-    ).join("")}</tr></thead><tbody>${table.rows.map((r, i) =>
-      `<tr style="background:${i % 2 === 1 ? "#f8fafc" : "#fff"};">${table.columns.map((c) =>
-        `<td style="padding:6px 9px;border-bottom:1px solid #e2e8f0;color:#1e293b;">${escHtml(cellStr(r[c]))}</td>`,
-      ).join("")}</tr>`,
-    ).join("")}</tbody></table>`
-    : "";
+  const heading = (capability: string) => `<h3 style="margin:14px 0 4px;font-size:13px;color:#0f2b46;">${escHtml(prettyKey(capability))}</h3>`;
+  const earlier = earlierTables(turn);
+  const tablesHtml = earlier.map((e) => heading(e.capability) + tableHtml(e.table)).join("")
+    + (table ? (earlier.length ? heading(turn.capability ?? "result") : "") + tableHtml(table) : "");
 
   const notes: string[] = [`Route: ${turn.route}`];
   if (turn.skill) notes.push(`Skill: ${turn.skill}`);
@@ -171,7 +191,7 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
     + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:10px 0 14px;" />`
     + kpiHtml
     + (body ? markdownBodyToHtml(body) : "")
-    + tableHtml
+    + tablesHtml
     + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:18px 0 8px;" />`
     + `<div style="font-size:11px;color:#64748b;">${escHtml(notes.join(" · "))}</div>`
     + `</body></html>`;
@@ -200,18 +220,6 @@ export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "te
   return "text";
 }
 
-/** Open a clean print-ready executive brief window (for Print or Save as PDF). */
-export function printTurnBrief(turn: AgentTurn): boolean {
-  const win = window.open("", "_blank", "width=900,height=720");
-  if (!win) return false;
-  win.document.open();
-  win.document.write(buildTurnHtmlDocument(turn));
-  win.document.close();
-  win.focus();
-  win.print();
-  return true;
-}
-
 /** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
 async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise<void> {
   const { blob } = await fetchFile(`${API_BASE}${url}`, {
@@ -223,16 +231,13 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise
     narrative: turn.narrative ?? null,
     narrative_unverified: turn.narrative_unverified ?? [],
     result: turn.result ?? null,
+    earlier_reads: turn.earlier_reads ?? [],
   });
   saveBlob(blob, name);
 }
 
-/** Download a native formatted Word (.docx) executive brief from the backend. */
-export const downloadTurnDocx = (turn: AgentTurn) =>
-  saveTurnFile("/api/agent/turns/export-docx", `arp-brief-${turn.turn_id.slice(0, 8)}.docx`, turn);
+export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf";
 
-export type TurnFileFormat = "pptx" | "xlsx" | "pdf";
-
-/** Download the answer as PowerPoint, Excel or PDF from the backend (spec answer-export). */
+/** Download the answer as Word, PowerPoint, Excel or PDF from the backend (spec answer-export). */
 export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat) =>
-  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-answer-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);
+  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);

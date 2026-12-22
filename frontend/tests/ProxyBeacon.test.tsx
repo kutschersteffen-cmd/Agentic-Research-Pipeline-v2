@@ -5,13 +5,11 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
-import { api } from "../src/api/client";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import {
   actionsFor, benchmarkText, datesLine, dateText, dateTimeText, directionWord, frozenLine, ordinal, around, votesApi,
   type MeetingDetail, type MeetingItem, type Recommendation,
 } from "../src/features/stewardiq/proxybeacon/votes";
-import { VotesToDecide } from "../src/components/VotesToDecide";
 import { WithPanel } from "./panelHarness";
 
 const rec = (over: Partial<Recommendation> = {}): Recommendation => ({
@@ -40,12 +38,14 @@ const row = (open_items: number) => ({
   items: 3, open_items, open_recommendations: open_items, against_items: 1,
 });
 const ME = { user_id: "approver2", name: "approver2", role: "approver" as const };
+const gaps = (over = {}) => ({ meeting_id: "M1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, results: [], documents: [], ...over });
 
 function setup(m: MeetingDetail, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, route = "/proxybeacon", sub?: string, byId?: Record<string, MeetingDetail>) {
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
   vi.spyOn(votesApi, "meetings").mockResolvedValue([row(m.items.filter((i) => !i.recommendation || i.recommendation.status !== "approved").length)]);
   vi.spyOn(votesApi, "meeting").mockImplementation((id) => Promise.resolve(byId?.[id] ?? m));
   vi.spyOn(votesApi, "guidelinesVersion").mockResolvedValue(1);
+  vi.spyOn(votesApi, "gaps").mockResolvedValue(gaps());
   vi.spyOn(votesApi, "document").mockResolvedValue({ document_id: "D1", title: "Test Corp 2025 Proxy Statement", form: "DEF 14A", filed_at: null, source_url: null, text: "Intro. Test Corp board_independence_pct: 45. Outro." });
   const utils = render(
     <QueryClientProvider client={createQueryClient()}>
@@ -106,7 +106,7 @@ describe("votes helpers", () => {
 describe("Ballots and grounding", () => {
   it("lists the meeting, counts the tabs and opens an item with its trace and the quote of a fact", async () => {
     setup(meeting());
-    expect(await screen.findByRole("heading", { name: /ProxyDesk/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Ballots and grounding" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ballots and grounding" }).getAttribute("aria-current")).toBe("page");
     expect(await screen.findByText("14 May 2025 · 3 items")).toBeTruthy();
     expect(screen.getByText(/Needs you/).textContent).toContain("3");
@@ -203,6 +203,46 @@ describe("Ballots and grounding", () => {
     await waitFor(() => expect(doFreeze).toHaveBeenCalledWith("M1"));
   });
 
+  it("starts a search for missing facts, shows it running and what it gave, and reloads the meeting when it ends", async () => {
+    setup(meeting());
+    const log = vi.spyOn(votesApi, "gaps").mockResolvedValue(gaps());
+    const find = vi.spyOn(votesApi, "findGaps").mockResolvedValue({ meeting_id: "M1", status: "queued" } as never);
+    fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
+    log.mockResolvedValue(gaps({ status: "running" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Find missing facts" }));
+    await waitFor(() => expect(find).toHaveBeenCalledWith("M1"));
+    expect((await screen.findByText("Searching the other filings …")).getAttribute("role")).toBe("status");
+    expect((screen.getByRole("button", { name: "Find missing facts" }) as HTMLButtonElement).disabled).toBe(true);
+    const reload = vi.spyOn(votesApi, "meeting");
+    const calls = reload.mock.calls.length;
+    log.mockResolvedValue(gaps({ status: "done", results: [
+      { fact_key: "qualified_opinion", director: null, status: "found", documents: ["Test Corp 10-K"] },
+      { fact_key: "targets_disclosed", director: null, status: "not_found", documents: [] },
+      { fact_key: "attendance_pct", director: "Anna Berg", status: "error", documents: [] },
+    ] }));
+    const done = await screen.findByText("Search done · 1 found · 1 not disclosed · 1 not read", {}, { timeout: 5000 });
+    expect(done.getAttribute("role")).toBe("status");  // the counts come first, the keys behind them
+    expect(screen.getByText("Not read: attendance_pct (Anna Berg)")).toBeTruthy();
+    expect(screen.getByText("Found: qualified_opinion")).toBeTruthy();
+    await waitFor(() => expect(reload.mock.calls.length).toBeGreaterThan(calls));
+  });
+
+  it("says a search failed and why, also for a viewer, who has no button", async () => {
+    setup(meeting(), { user_id: "viewer1", name: "viewer1", role: "viewer" });
+    vi.spyOn(votesApi, "gaps").mockResolvedValue(gaps({ status: "failed", error: "EDGAR could not be reached" }));
+    fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Search failed: EDGAR could not be reached");
+    expect(screen.queryByRole("button", { name: "Find missing facts" })).toBeNull();
+  });
+
+  it("shows a refused search's message", async () => {
+    setup(meeting());
+    vi.spyOn(votesApi, "findGaps").mockRejectedValue(new Error("409: The active guidelines have no rules"));
+    fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
+    fireEvent.click(await screen.findByRole("button", { name: "Find missing facts" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The active guidelines have no rules");
+  });
+
   it("shows the frozen line and no evaluate or freeze buttons on a frozen meeting", async () => {
     setup(meeting({ frozen_at: "2025-05-01T09:30:00Z" }), ME, "/proxybeacon?meeting=M1");
     vi.spyOn(votesApi, "freeze").mockResolvedValue({ meeting_id: "M1", frozen_at: "2025-05-01T09:30:00Z", frozen_by: "analyst1", policy_version: 1, sha256: "abcd".padEnd(64, "0") + "", snapshot: [], valid: true, version: 1, change_reason: null, reopened_at: null, reopened_by: null, versions: [] });
@@ -239,6 +279,26 @@ describe("Ballots and grounding", () => {
     fireEvent.click(screen.getByRole("button", { name: "board_independence_pct" }));
     expect(await screen.findByText("Not grounded, not used")).toBeTruthy();
     expect(document.querySelector("mark")).toBeNull();
+  });
+
+  it("shows each rule of a version with rules on its own row and the decision under the trace", async () => {
+    const entry = { rule_id: null, level: null, result: null, value: null, limit: null, basis: null, rationale: null };
+    const m = meeting();
+    m.items[0] = item(1, "Elect Director Anna Berg", rec({ trace: [
+      { issue_id: "board.overboarding", outcome: "fired", reason: "mandates 6 is above the limit 5", fact_ids: [], ...entry, rule_id: "board.overboarding.non_executive", level: "house", result: "against" },
+      { issue_id: "board.overboarding", outcome: "not_applicable", reason: "is_executive is false", fact_ids: [], ...entry, rule_id: "board.overboarding.executive", level: "house" },
+      { issue_id: "general.default_management", outcome: "fired", reason: "default", fact_ids: [], ...entry, rule_id: "default.director_election", level: "default", result: "for" },
+      { issue_id: "engine.decision", outcome: "decided", reason: "house rule: board.overboarding.non_executive", fact_ids: [], ...entry },
+    ] }));
+    setup(m);
+    fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
+    expect(await screen.findByText("board.overboarding")).toBeTruthy(); // the item list names the deciding position only, not the default
+    expect(screen.queryByText("general.default_management")).toBeNull();
+    fireEvent.click(await screen.findByText("Elect Director Anna Berg"));
+    expect(screen.getByText("board.overboarding.non_executive")).toBeTruthy();
+    expect(screen.getByText("Not applicable")).toBeTruthy();
+    expect(screen.getByText("Decision: house rule: board.overboarding.non_executive")).toBeTruthy();
+    expect(screen.queryByText("engine.decision")).toBeNull();
   });
 
   it("filters by tab and keeps a meeting named in the address that is not open", async () => {
@@ -283,23 +343,5 @@ describe("SEC lab", () => {
     expect(await screen.findByRole("option", { name: "Test Corp · 14 May 2025" })).toBeTruthy();
     expect(screen.queryByText("Extracted facts with verbatim quotes")).toBeNull();
     expect(screen.queryByRole("button", { name: "Fetch and extract" })).toBeNull();
-  });
-});
-
-describe("Votes to decide", () => {
-  it("shows the count of ballots, the earliest open meeting and the way in", async () => {
-    vi.spyOn(api, "getWaiting").mockResolvedValue({ review: 0, decisions: 0, ballots: 7, total: 7 });
-    vi.spyOn(votesApi, "meetings").mockResolvedValue([row(7), { ...row(1), meeting_id: "M2", meeting_date: "2025-06-01T00:00:00Z" }]);
-    render(<QueryClientProvider client={createQueryClient()}><VotesToDecide /></QueryClientProvider>);
-    expect(await screen.findByText(/Earliest meeting 14 May 2025/)).toBeTruthy();
-    expect(screen.getByText("7")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon");
-  });
-
-  it("says when nothing waits", async () => {
-    vi.spyOn(api, "getWaiting").mockResolvedValue({ review: 0, decisions: 0, ballots: 0, total: 0 });
-    vi.spyOn(votesApi, "meetings").mockResolvedValue([]);
-    render(<QueryClientProvider client={createQueryClient()}><VotesToDecide /></QueryClientProvider>);
-    expect(await screen.findByText("No vote waits on a person.")).toBeTruthy();
   });
 });

@@ -561,7 +561,7 @@ class StwPolicyActivationModel(Base):
 
 
 class ProjectModel(Base):
-    """One Argus project (spec argus-projects, slice 1): configuration on top of the standard Argus process. The four rows
+    """One Argus project (spec argus-projects, slice 1): configuration on top of the standard Argus process. The first four
     are inserted by the migration; `rev` rises whenever `settings`, `schema_ref` or `review` change."""
 
     __tablename__ = "projects"
@@ -1033,6 +1033,29 @@ class VoteMeetingModel(Base):
     record_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # set by an analyst (shadow season, A6)
     cutoff_at: Mapped[datetime | None] = _ts()
     market_tz: Mapped[str | None] = _text()
+    country: Mapped[str | None] = _text()  # ISO code; ISS VDS files carry it (spec one-voting-store)
+
+
+class VoteFundModel(Base):
+    """A fund of an ISS VDS export; `fund_id` is `<customer_id>:<FundID>`, `family_name` the legal entity."""
+
+    __tablename__ = "vote_funds"
+
+    fund_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    source: Mapped[str] = _src()
+    name: Mapped[str] = mapped_column(Text)
+    family_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    family_name: Mapped[str | None] = _text()
+
+
+class VoteMeetingFundModel(Base):
+    """The funds that held a meeting; the house vote of a meeting is the vote of each of them."""
+
+    __tablename__ = "vote_meeting_funds"
+    __table_args__ = (Index("ix_vote_meeting_funds_fund_id", "fund_id"),)
+
+    meeting_id: Mapped[str] = mapped_column(Text, ForeignKey("vote_meetings.meeting_id"), primary_key=True)
+    fund_id: Mapped[str] = mapped_column(Text, ForeignKey("vote_funds.fund_id"), primary_key=True)
 
 
 class VoteItemModel(Base):
@@ -1237,85 +1260,6 @@ class VoteProviderRecommendationModel(Base):
     item_id: Mapped[str | None] = _fk("vote_items", "item_id", nullable=True)
     status: Mapped[str] = mapped_column(Text)
     reason: Mapped[str | None] = _text()
-
-
-class VdsFundModel(Base):
-    """ISS VDS fund registry. `customer_id` is the ISS customer id of the export (ARP_VDS_CUSTOMER_ID)."""
-
-    __tablename__ = "vds_funds"
-
-    fund_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    fund_name: Mapped[str] = mapped_column(Text, nullable=False)
-    fund_family_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    fund_family_name: Mapped[str | None] = _text()
-    customer_id: Mapped[int] = mapped_column(Integer, nullable=False)
-
-
-class VdsMeetingModel(Base):
-    """Deduplicated shareholder meeting from ISS VDS (2023-2026)."""
-
-    __tablename__ = "vds_meetings"
-    __table_args__ = (
-        Index("ix_vds_meetings_year", "year"),
-        Index("ix_vds_meetings_country", "country"),
-        Index("ix_vds_meetings_date", "meeting_date"),
-        Index("ix_vds_meetings_type", "meeting_type"),
-    )
-
-    meeting_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    year: Mapped[int] = mapped_column(Integer, nullable=False)
-    company_name: Mapped[str] = mapped_column(Text, nullable=False)
-    ticker: Mapped[str | None] = _text()
-    security_id: Mapped[str | None] = _text()
-    country: Mapped[str | None] = _text()
-    sector: Mapped[str | None] = _text()
-    meeting_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    record_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    meeting_type: Mapped[str | None] = _text()
-    voting_policy: Mapped[str | None] = _text()
-    fund_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    customer_id: Mapped[int] = mapped_column(Integer, nullable=False)
-
-
-class VdsMeetingFundModel(Base):
-    """Many-to-many link between a VDS meeting and each participating fund."""
-
-    __tablename__ = "vds_meeting_funds"
-    __table_args__ = (Index("ix_vds_meeting_funds_fund_id", "fund_id"),)
-
-    meeting_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    fund_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    year: Mapped[int] = mapped_column(Integer, nullable=False)
-
-
-class VdsBallotItemModel(Base):
-    """Proposal-level vote decision and policy-clause rationale from ISS VDS."""
-
-    __tablename__ = "vds_ballot_items"
-    __table_args__ = (
-        Index("ix_vds_ballot_items_meeting_id", "meeting_id"),
-        Index("ix_vds_ballot_items_year", "year"),
-        Index("ix_vds_ballot_items_vote", "house_vote"),
-        Index("ix_vds_ballot_items_clause", "policy_clause"),
-        Index("ix_vds_ballot_items_against", "voted_against_mgmt"),
-        Index("ix_vds_ballot_items_esg", "esg_pillar"),
-        Index("ix_vds_ballot_items_sponsor", "sponsor"),
-        Index("ix_vds_ballot_items_category", "proposal_category"),
-    )
-
-    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True)
-    meeting_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    year: Mapped[int] = mapped_column(Integer, nullable=False)
-    item_number: Mapped[str | None] = _text()
-    proposal_text: Mapped[str] = mapped_column(Text, nullable=False)
-    mgmt_rec: Mapped[str | None] = _text()
-    house_vote: Mapped[str | None] = _text()
-    voted_against_mgmt: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    esg_pillar: Mapped[str] = mapped_column(Text, nullable=False, default="G")
-    sponsor: Mapped[str] = mapped_column(Text, nullable=False, default="Management")
-    proposal_category: Mapped[str] = mapped_column(Text, nullable=False, default="Other / Routine")
-    policy_clause: Mapped[str | None] = _text()
-    rationale: Mapped[str | None] = _text()
 
 
 class SignalItemModel(Base):

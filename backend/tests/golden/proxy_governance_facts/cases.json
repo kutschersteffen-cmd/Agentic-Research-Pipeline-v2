@@ -9,7 +9,7 @@
   "expected": [
    {
     "field_id": "board_independence_pct",
-    "value": 87.5,
+    "value": 87.0,
     "value_state": "found"
    },
    {
@@ -168,8 +168,7 @@
   "expected": [
    {
     "field_id": "board_independence_pct",
-    "value": 72.7,
-    "value_state": "found"
+    "value_state": "not_found"
    },
    {
     "field_id": "audit_committee_independence_pct",

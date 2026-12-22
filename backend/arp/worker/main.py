@@ -39,6 +39,7 @@ from arp.runtime.schedulers import (
 from arp.worker.scheduled_runs import scheduled_runs
 from arp.worker.trace_attempts import trace_attempts
 from arp.worker.trace_retention import trace_retention
+from arp.worker.vds_autoload import vds_autoload
 
 wire_runtime()
 
@@ -164,6 +165,7 @@ async def _lead_once(cfg: Settings, dsn: str, stop: asyncio.Event, retry_seconds
         retention = asyncio.create_task(trace_retention(cfg))
         attempt_check = asyncio.create_task(trace_attempts(RunStore(dsn, cfg.runs_dir)))
         scheduled = asyncio.create_task(scheduled_runs(cfg))
+        vds = asyncio.create_task(vds_autoload(cfg))
         try:
             for sched in _build_schedulers():
                 sched.start()
@@ -172,7 +174,7 @@ async def _lead_once(cfg: Settings, dsn: str, stop: asyncio.Event, retry_seconds
                 plan_worker = start_plan_worker(cfg)
             await _lock_lost(conn, stop)
         finally:
-            for task in (plan_worker, retention, attempt_check, scheduled):
+            for task in (plan_worker, retention, attempt_check, scheduled, vds):
                 if task is not None:
                     task.cancel()
                     with suppress(asyncio.CancelledError):

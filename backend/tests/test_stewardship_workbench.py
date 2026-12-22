@@ -4,7 +4,6 @@ Fixture W is the synthetic sample universe; the fund tests load two small funds 
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, date, datetime
 
 import pytest
@@ -12,9 +11,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.api.deps import get_portfolio_store, get_stream_store, settings_dep
+from arp.api.deps import get_portfolio_store, get_stream_store
 from arp.api.main import app
-from arp.config import Settings, get_settings
+from arp.config import get_settings
 from arp.db.engine import get_engine
 from arp.db.postgres_models import AppLogRowModel
 from arp.schemas.common import CompanyRef
@@ -22,7 +21,9 @@ from arp.schemas.engagement import CorrespondenceEntry, EngagementIssue, Engagem
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef, SecurityResolution
 from arp.stewardship import worklist
 from arp.stewardship.config_store import StreamStore
-from arp.stewardship.intake import intake_votes
+from arp.stewardship.intake import intake_engagements
+from arp.stewardship.notes import NoteLog
+from arp.stewardship.sample import load_sample
 from arp.stewardship.universe import HouseUniverseSetting
 from arp.storage.portfolio_store_factory import build_portfolio_store
 
@@ -76,8 +77,7 @@ def test_engaged_from_intake_activity(client, pg):
         "engagements": [{"external_id": "e1", "company_id": "SYN06", "theme": "board_governance"}],
         "activities": [{"external_id": "a1", "engagement_external_id": "e1", "occurred_at": "2026-09-12T10:00:00Z"}],
     }
-    r = client.post("/api/stewardship/intake/engagements", json=batch)
-    assert r.status_code == 200, r.text
+    assert intake_engagements(batch, pg, "api").rejected == []
     row = _rows(client)["SYN06"]
     assert row["engaged"] == {"yes": True, "last": "2026-09-12"} and row["last_topics"] == ["board_governance"]
 
@@ -113,91 +113,46 @@ def test_fund_scopes_need_the_portfolio_universe(client):
     assert (r.status_code, r.json()["detail"]) == (422, "Groups of securities are not a workbench scope")
     assert client.get("/api/stewardship/worklist", params={"scope": "group:nope"}).status_code == 404
     assert client.get("/api/stewardship/worklist", params={"scope": "nope"}).status_code == 422
-    assert client.get("/api/stewardship/selection", params={"scope": "group:nope"}).status_code == 404
-    # with the sample universe only the house and groups of companies are scopes
-    companies = _group(client, "companies", ["SYN01"], name="c")
-    scopes = client.get("/api/stewardship/worklist/scopes").json()["scopes"]
-    assert scopes == [{"key": "house", "label": "All house holdings", "kind": "house", "companies": 12},
-                      {"key": f"group:{companies}", "label": "c", "kind": "group", "companies": 1}]  # fmt: skip
 
 
-def test_selection_per_scope(client):
+def test_selection_per_scope(client, pg):
     # AC-71, AC-73, AC-74, AC-97, AC-75, AC-76
     g = _group(client, "companies", ["SYN01", "SYN02"])
     assert set(_rows(client, f"group:{g}")) == {"SYN01", "SYN02"}
-    r = client.post("/api/stewardship/selection", json={"cycle": Q, "scope": f"group:{g}", "add": ["SYN05"]})
-    assert (r.status_code, r.json()["detail"]) == (422, f"not in scope group:{g}: SYN05")
-    assert client.post("/api/stewardship/selection", json={"cycle": Q, "scope": f"group:{g}", "add": ["SYN01"]}).status_code == 200
+    log, today = worklist.SelectionLog(pg), datetime.now(UTC).date()
+    names = {i["issuer_id"]: i["name"] for i in load_sample()["issuers"]}
+    scope, members = f"group:{g}", {"SYN01", "SYN02"}
+    with pytest.raises(ValueError, match=f"not in scope group:{g}: SYN05"):
+        log.change(Q, today, names, ["SYN05"], [], "Test", 0, scope, members)
+    log.change(Q, today, names, ["SYN01"], [], "Test", 0, scope, members)
     syn01 = _rows(client)["SYN01"]
     assert syn01["selected_elsewhere"] == [{"scope": f"group:{g}", "label": "g", "status": "proposed"}]
     assert syn01["selection"] is None
     assert _rows(client, f"group:{g}")["SYN01"]["selection"]["status"] == "proposed"
-    assert client.post("/api/stewardship/selection", json={"cycle": Q, "scope": "house", "add": ["SYN02"]}).status_code == 200
+    log.change(Q, today, names, ["SYN02"], [], "Test", 0)
     # stewardship-decisions-round-2 supersedes AC-75's body: `dropped` lists rows whose company left the scope
-    assert client.post("/api/stewardship/selection/confirm", json={"cycle": Q, "scope": "house"}).json() == {"confirmed": 1, "dropped": []}
-    rows = client.get("/api/stewardship/selection", params={"cycle": Q, "scope": f"group:{g}"}).json()["rows"]
-    assert [(r["issuer_id"], r["status"], r["in_scope"]) for r in rows] == [("SYN01", "proposed", True)]
+    assert log.confirm(Q, today, "Test", 0) == (1, [])
+    assert [(r["issuer_id"], r["status"]) for r in log.rows(Q, scope)] == [("SYN01", "proposed")]
     assert _rows(client, f"group:{g}")["SYN02"]["selected_elsewhere"] == [{"scope": "house", "label": "All house holdings", "status": "confirmed"}]
 
 
-def test_notes(client):
+def test_notes(client, pg):
     # AC-77 to AC-83, AC-98, AC-101
     before = {k: r["score"] for k, r in _rows(client).items()}
-    r = client.post("/api/stewardship/notes", json={"company_id": "SYN04", "text": "  Board change expected  "})
-    assert r.status_code == 200, r.text
-    assert (r.json()["text"], r.json()["by"], r.json()["scope"]) == ("Board change expected", "Test", "house")
+    log = NoteLog(pg)
+    note = log.add("SYN04", "  Board change expected  ", "Test", "house")
+    assert (note["text"], note["by"], note["scope"]) == ("Board change expected", "Test", "house")
     for text in ("   ", "x" * 2001):
-        r = client.post("/api/stewardship/notes", json={"company_id": "SYN04", "text": text})
-        assert (r.status_code, r.json()["detail"]) == (422, "A note needs 1 to 2,000 characters")
-    assert client.post("/api/stewardship/notes", json={"company_id": "SYN99", "text": "x"}).json()["detail"] == "unknown company"
-    assert client.post("/api/stewardship/notes", json={"company_id": "SYN04", "text": "x", "scope": "group:nope"}).status_code == 404
-    assert client.post("/api/stewardship/notes", json={"company_id": "SYN04", "text": "x" * 2000}).status_code == 200
-    client.post("/api/stewardship/notes", json={"company_id": "SYN04", "text": "second"})
-    notes = client.get("/api/stewardship/notes", params={"company_id": "SYN04"}).json()["notes"]
-    assert [n["text"] for n in notes] == ["second", "x" * 2000, "Board change expected"]
-    for method in ("put", "delete"):
-        assert getattr(client, method)(f"/api/stewardship/notes/{notes[0]['note_id']}").status_code in (404, 405)
+        with pytest.raises(ValueError, match="A note needs 1 to 2,000 characters"):
+            log.add("SYN04", text, "Test", "house")
+    log.add("SYN04", "x" * 2000, "Test", "house")
+    log.add("SYN04", "second", "Test", "house")
+    assert [n["text"] for n in log.notes("SYN04")] == ["second", "x" * 2000, "Board change expected"]
     row = _rows(client)["SYN04"]
     assert row["notes"]["count"] == 3 and row["notes"]["latest"]["text"] == "second"
     assert {k: r["score"] for k, r in _rows(client).items()} == before
-    assert client.post("/api/stewardship/notes", json={"company_id": "SYN05", "text": "y" * 300}).status_code == 200
+    log.add("SYN05", "y" * 300, "Test", "house")
     assert _rows(client)["SYN05"]["notes"]["latest"]["text"] == "y" * 120
-
-
-def test_viewer_cannot_add_a_note(tmp_path):
-    # AC-84
-    users = tmp_path / "users.json"
-    users.write_text(json.dumps({"users": [{"token": "tv", "user_id": "u", "name": "V", "role": "viewer"}]}))
-    app.dependency_overrides.clear()  # an autouse fixture signs everyone in
-    app.dependency_overrides[settings_dep] = lambda: Settings(users_file=users, auth_mode="local")
-    try:
-        r = TestClient(app).post("/api/stewardship/notes", json={"company_id": "SYN01", "text": "x"}, headers={"Authorization": "Bearer tv"})
-    finally:
-        app.dependency_overrides.clear()
-    assert r.status_code == 403
-
-
-def test_votes_of_a_company(client, pg):
-    # AC-85, AC-86, AC-100
-    assert client.post("/api/engagement/records", json={"company_id": "SYN04", "name": "SYN04"}).status_code == 200
-
-    def vote(n, day, item, **extra):
-        return {"external_id": f"d{n}", "company_id": "SYN04", "meeting_date": day, "item_number": item, "description": "x",
-                "management_recommendation": "for", "vote": "for", **extra}  # fmt: skip
-
-    rows = [vote(1, "2025-05-01", "1"), vote(2, "2026-05-01", "10"), vote(3, "2026-05-01", "2")]
-    assert intake_votes(rows, pg, "api").rejected == []
-    assert intake_votes([vote(4, "2024-05-01", "1")], pg, "npx_urth_demo").rejected == []
-    body = client.get("/api/stewardship/votes", params={"company_id": "SYN04"}).json()
-    assert body["total"] == 4
-    assert [(v["meeting_date"], v["item_number"], v["demo"]) for v in body["votes"]] == [
-        ("2026-05-01", "2", False), ("2026-05-01", "10", False), ("2025-05-01", "1", False), ("2024-05-01", "1", True)
-    ]  # fmt: skip
-    assert client.get("/api/stewardship/votes", params={"company_id": "SYN05"}).json() == {"votes": [], "total": 0}
-    # two meetings on one date (one per source): each meeting's items stay together, not 1, 2, 3, 10 interleaved
-    assert intake_votes([vote(5, "2026-05-01", "1"), vote(6, "2026-05-01", "3")], pg, "npx_urth_demo").rejected == []
-    same_day = [(v["item_number"], v["demo"]) for v in client.get("/api/stewardship/votes", params={"company_id": "SYN04"}).json()["votes"][:4]]
-    assert same_day in ([("2", False), ("10", False), ("1", True), ("3", True)], [("1", True), ("3", True), ("2", False), ("10", False)])
 
 
 @pytest.fixture
@@ -228,12 +183,8 @@ def test_funds_are_ordered_by_portfolio_id_whatever_order_the_store_returns(fund
     assert list(worklist.fund_holdings(funds)) == ["P1", "P2"]
 
 
-def test_fund_scopes(client, funds):
+def test_fund_scopes(client, funds, pg):
     # AC-66, AC-68, AC-69, AC-70, AC-111, AC-112 (on two small funds)
-    scopes = client.get("/api/stewardship/worklist/scopes").json()["scopes"]
-    assert [(s["key"], s["label"], s["companies"]) for s in scopes] == [
-        ("house", "All house holdings", 2), ("portfolio:P1", "Fund P1", 2), ("portfolio:P2", "Fund P2", 1)
-    ]  # fmt: skip
     p1 = _rows(client, "portfolio:P1")
     assert sum(r["holdings_weight_pct"] for r in p1.values()) == pytest.approx(100, abs=0.1)
     assert all("P1" in [h["portfolio_id"] for h in r["held_in"]] for r in p1.values())
@@ -251,8 +202,10 @@ def test_fund_scopes(client, funds):
     for cid in ("open_triggers", "overdue_commitments", "escalated", "transition_grade"):
         assert [p for p in p1["B"]["parts"] if p["id"] == cid][0]["normalised"] == [p for p in house["B"]["parts"] if p["id"] == cid][0]["normalised"]
     # a fund selection shows in held_in and selected_elsewhere of every other scope
-    assert client.post("/api/stewardship/selection", json={"scope": "portfolio:P2", "add": ["A"]}).json()["detail"] == "not in scope portfolio:P2: A"
-    assert client.post("/api/stewardship/selection", json={"scope": "portfolio:P2", "add": ["B"]}).status_code == 200
+    log, today, names = worklist.SelectionLog(pg), datetime.now(UTC).date(), {"A": "A", "B": "B"}
+    with pytest.raises(ValueError, match="not in scope portfolio:P2: A"):
+        log.change(Q, today, names, ["A"], [], "Test", 0, "portfolio:P2", {"B"})
+    log.change(Q, today, names, ["B"], [], "Test", 0, "portfolio:P2", {"B"})
     b = _rows(client)["B"]
     assert [h["selection_status"] for h in b["held_in"]] == [None, "proposed"]
     assert b["selected_elsewhere"] == [{"scope": "portfolio:P2", "label": "Fund P2", "status": "proposed"}]
@@ -283,15 +236,3 @@ def test_selection_of_an_odd_group_id_stays_in_the_cycle(pg):
     with Session(get_engine(pg)) as s:
         assert s.scalars(select(AppLogRowModel.scope).where(AppLogRowModel.log == "stewardship_selection")).all() == ["2026-Q4/group__..%2F..%2Fx"]
     assert list(log.all_rows("2026-Q4")) == ["group:../../x"]
-
-
-def test_confirm_in_a_scope_with_no_holdings_changes_nothing(client, monkeypatch):  # #568 code review B1
-    from arp.api.routers import stewardship_worklist as route
-
-    g = _group(client, "companies", ["SYN01", "SYN02"])
-    assert client.post("/api/stewardship/selection", json={"cycle": Q, "scope": f"group:{g}", "add": ["SYN01"]}).status_code == 200
-    monkeypatch.setattr(route.worklist, "scope_issuers", lambda *_a, **_k: [])  # the group's funds hold nothing right now
-    r = client.post("/api/stewardship/selection/confirm", json={"cycle": Q, "scope": f"group:{g}"})
-    assert (r.status_code, r.json()["detail"]) == (409, "No holdings are loaded for this scope, so nothing was confirmed.")
-    rows = client.get("/api/stewardship/selection", params={"cycle": Q, "scope": f"group:{g}"}).json()["rows"]
-    assert [(s["issuer_id"], s["status"]) for s in rows] == [("SYN01", "proposed")]

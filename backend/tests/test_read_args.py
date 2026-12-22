@@ -54,6 +54,7 @@ def test_a_metric_name_or_synonym_brings_every_metric_of_that_name(metrics):  # 
     assert fields("Scope 1 emissions") == ["scope1_emissions", "tp_h_scope1_emissions"]
     assert fields("GHG scope 1") == ["scope1_emissions", "tp_h_scope1_emissions"]
     assert fields("scope1_emissions", "tp_h_scope1_emissions") == ["scope1_emissions", "tp_h_scope1_emissions"]
+    assert fields("scope_1_ghg_emissions", "ghg_scope_1", "scope_1") == ["scope1_emissions", "tp_h_scope1_emissions"]
 
 
 def test_a_metric_nothing_matches_stays_as_given(metrics):  # AC-4
@@ -63,6 +64,7 @@ def test_a_metric_nothing_matches_stays_as_given(metrics):  # AC-4
 def test_a_single_metric_name_takes_the_builtin_and_refuses_a_tie(metrics):  # AC-26, AC-27
     assert resolve_read_args("aggregate_holdings", {"metric_id": "Scope 1 emissions"}, WHO)["metric_id"] == "scope1_emissions"
     assert resolve_read_args("aggregate_holdings", {"metric_id": "waci"}, WHO)["metric_id"] == "waci"
+    assert resolve_read_args("aggregate_holdings", {"metric_id": "holding_value"}, WHO)["metric_id"] == "market_value_eur"
     with pytest.raises(ReadArgError) as tie:
         resolve_read_args("aggregate_holdings", {"metric_id": "capex"}, WHO)
     assert str(tie.value) == 'Several metrics are called "capex": a_capex, b_capex'
@@ -137,6 +139,21 @@ def _portfolio(portfolio_id, name):
         s.add(PortfolioModel(portfolio_id=portfolio_id, name=name, tags=[]))
 
 
+def test_names_in_holdings_filters_resolve_and_unknown_ones_say_so(pg):
+    rwe, basf = _company("RWE AG", "RWE"), _company("BASF SE", "BAS")
+    _portfolio("portfolio_dax", "DAX")
+
+    def filters(**given):
+        return resolve_read_args("aggregate_holdings", {"metric_id": "weight", "filters": given}, WHO)
+
+    assert filters(company_id="RWE")["filters"] == {"company_id": rwe}
+    assert filters(company_id=["RWE", "BASF SE"], portfolio_id="DAX", sector="Utilities")["filters"] == {
+        "company_id": [rwe, basf], "portfolio_id": "portfolio_dax", "sector": "Utilities"}
+    assert filters()["metric_id"] == "portfolio_weight_pct"
+    with pytest.raises(ReadArgError, match='No company matches "Zzyzx Nonexistent".'):
+        filters(company_id="Zzyzx Nonexistent")
+
+
 def test_portfolio_names_resolve_in_both_argument_shapes(pg):  # AC-9, AC-23, AC-42
     _portfolio("portfolio_dax", "DAX (public ETF holdings, 2026-11-02)")
     _portfolio("portfolio_mdax", "MDAX (public ETF holdings, 2026-11-02)")
@@ -185,3 +202,9 @@ def test_the_router_prompt_says_names_work_and_shows_enum_values():  # AC-14, AC
     assert "\nIn args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.\ncode:" in prompt
     line = next(x for x in prompt.splitlines() if x.startswith("describe_ontology: "))
     assert '"entity_kind":{"enum":[' in line and "null" not in line.split('"entity_kind"')[1].split("]")[0]
+
+
+@pytest.mark.parametrize("later", [False, True])
+def test_the_router_prompt_names_the_holdings_filters(later):
+    assert ('"filters":{"type":"object","keys":["portfolio_id","company_id","sector","country","currency","asset_class"],'
+            '"values":"string or list of strings"}') in system_prompt(False, later=later)

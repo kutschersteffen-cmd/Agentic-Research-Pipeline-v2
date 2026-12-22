@@ -39,19 +39,18 @@ describe("Design Studio slice 1", () => {
     expect((screen.getByLabelText("Grade 3") as HTMLInputElement).value).toBe("C");
   });
 
-  it("leaves the grade minimums as typed while the scale max is retyped (S6-04)", () => {
+  it("edits the rating scale: even spread, an added and a removed label (moved from RatingArchitect.test)", () => {
     render(<ScaleHarness />);
-    fireEvent.change(screen.getByLabelText("Scale max"), { target: { value: "10" } });
-    fireEvent.change(screen.getByLabelText("Scale max"), { target: { value: "100" } });
-    expect((screen.getByLabelText("Minimum of grade A") as HTMLInputElement).value).toBe("75");
-    expect((screen.getByLabelText("Minimum of grade B") as HTMLInputElement).value).toBe("55");
-  });
-
-  it("says a scale other than 0 to 100 is not scored yet, and stays quiet on 0 to 100", () => {
-    const { rerender } = render(<RatingScaleEditor scoring={{ ...BLANK_FIELDS.scoring, scale_config: { min: 0, max: 100, unit: "%" } }} change={() => {}} locked={false} />);
-    expect(screen.queryByText(/Not scored yet: rating scale/)).toBeNull();
-    rerender(<RatingScaleEditor scoring={{ ...BLANK_FIELDS.scoring, scale_config: { min: 0, max: 10, unit: "%" } }} change={() => {}} locked={false} />);
-    expect(screen.getByRole("status").textContent).toContain("Not scored yet: rating scale 0 to 10.");
+    expect(screen.queryByLabelText("Scale min")).toBeNull(); // AC-30: no scale bounds
+    expect(screen.queryByLabelText("Scale max")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Evenly distribute/i }));
+    fireEvent.click(screen.getByRole("button", { name: /\+ Add label/i }));
+    expect(screen.getByLabelText("Grade 4")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Grade 1"), { target: { value: "Leader" } });
+    fireEvent.change(screen.getByLabelText("Minimum of grade Leader"), { target: { value: "4.2" } });
+    expect((screen.getByLabelText("Minimum of grade Leader") as HTMLInputElement).value).toBe("4.2");
+    fireEvent.click(screen.getByRole("button", { name: /Remove grade Tier 4/i }));
+    expect(screen.queryByLabelText("Grade 4")).toBeNull();
   });
 
   it("shows empty ESMA fields as not documented and the readiness as optional (F3-23)", () => {

@@ -47,5 +47,5 @@ def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Set
     saved = req.model_copy(update={"step_settings": StepSettings.effective(settings)})
     run_store.put_input(run_id, "start_request", saved.model_dump(mode="json"))
 
-    enqueue_new_run(run_store, run_id, settings, review_after=True)
+    enqueue_new_run(run_store, run_id, settings)
     return run_id

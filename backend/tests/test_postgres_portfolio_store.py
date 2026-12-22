@@ -19,7 +19,7 @@ import pytest
 
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef, SecurityResolution
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.postgres_helpers import reset_postgres_tables
 
 DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
@@ -29,11 +29,10 @@ pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -
 @pytest.fixture
 def store(tmp_path):
     from arp.db.migrations import upgrade_head
-    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     upgrade_head(DSN)
     reset_postgres_tables(DSN)  # own the scratch database for this test
-    pg = PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "files"))
+    pg = PostgresPortfolioStore(DSN)
     yield pg
     # Clean up so re-runs against the same scratch DB are repeatable.
     from sqlalchemy import delete
@@ -155,7 +154,7 @@ def test_aggregate_holdings_by_sector_uses_the_company_join(store):
 
 def test_observations_and_news_delegate_to_file_store(store):
     """Non-relational surfaces (observations/news/flags/analytics) are
-    delegated to a wrapped PortfolioStore, not reimplemented -- proven by
+    delegated to a wrapped PostgresPortfolioStore, not reimplemented -- proven by
     round-tripping through the Postgres-backed facade."""
     from arp.schemas.portfolio import DataPointObservation
 

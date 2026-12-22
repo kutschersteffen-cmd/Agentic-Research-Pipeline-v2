@@ -92,7 +92,7 @@ function renderLab() {
   );
 }
 async function open(name: string | RegExp) {
-  fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[0]);
+  fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[0]);
   fireEvent.click(await screen.findByRole("button", { name }));
 }
 
@@ -220,7 +220,7 @@ describe("Release Schema", () => {
     let answer!: () => void;
     mockPut.mockImplementation(() => new Promise((r) => (answer = () => r({ data: workspace() }))));
     renderLab();
-    await open("Next: ThemeGraph →");
+    await open("Next: Theme Graph");
     fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
     fireEvent.click(screen.getByRole("button", { name: "Release Schema" }));
     await waitFor(() => expect(mockPut).toHaveBeenCalled());
@@ -233,7 +233,7 @@ describe("Release Schema", () => {
   it("sends one PUT for a double click", async () => {
     mockPut.mockImplementation(() => new Promise(() => {}));
     renderLab();
-    await open("Next: ThemeGraph →");
+    await open("Next: Theme Graph");
     fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
     const button = screen.getByRole("button", { name: "Release Schema" });
     fireEvent.click(button);
@@ -251,7 +251,7 @@ describe("Release Schema", () => {
         : res;
     });
     renderLab();
-    await open("Next: ThemeGraph →");
+    await open("Next: Theme Graph");
     expect(await screen.findByText("Schema: Released")).toBeTruthy();
   });
 });

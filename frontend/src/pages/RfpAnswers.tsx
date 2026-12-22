@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, downloadFile } from "../api/client";
+import { typedApi, unwrap } from "../api/typedClient";
 import { ElapsedLine } from "../components/ElapsedLine";
 import { announce } from "../lib/announce";
 import { activatable } from "../lib/activatable";
@@ -13,6 +14,13 @@ import type { RfpDocument, RfpLibraryEntry, RfpProject, RfpProjectSummary, RfpQu
 
 const RUNNING = new Set(["detecting", "drafting"]);
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
+/** What the tick box of each flag says. */
+const FLAG_CHECKED: Record<string, string> = {
+  "check figure": "Figures checked",
+  "disclosure wording": "Disclosure wording checked",
+  "similar question": "Similar question checked",
+  "several answers": "Answer chosen between several",
+};
 
 interface Props {
   /** The RFP in the address (`&project=7`); null opens the newest one. */
@@ -22,7 +30,7 @@ interface Props {
   onSelection: (selection: PanelSelection | null) => void;
 }
 
-/** RFP answers, a mode of Notes & reports (`#/agent?mode=rfp`): the questions of one RFP as a table with a status chip each. A
+/** RFP answers, a mode of Agent ARP (`#/agent?mode=rfp`): the questions of one RFP as a table with a status chip each. A
  * question opens in the panel's `Answer` tab; the `Library` tab holds the RFPs, the answer library and the reference documents. */
 export function RfpAnswers({ projectId, onOpen, onSelection }: Props) {
   const publish = onSelection;
@@ -304,6 +312,7 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   const [liveStewardship, setLiveStewardship] = useState(false);
   const [confirmExport, setConfirmExport] = useState(false);
   const [selected, setSelected] = useState<number | null>(null); // the question open in the panel's Answer tab
+  const [ticked, setTicked] = useState<string | null>(null); // the answers with figures the approver has checked, as ids
 
   const running = project !== null && RUNNING.has(project.run_status);
   useEffect(() => {
@@ -317,7 +326,7 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
     const timer = setInterval(() => {
       const seen = actions.current;
       api.getRfpProject(id).then((p) => seen === actions.current && setProject(p), (e: Error) => setError(e.message));
-    }, 3000);
+    }, 2000); // answers are stored one by one while the run works
     return () => clearInterval(timer);
   }, [id, running]);
 
@@ -345,6 +354,29 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   if (!project) return error ? <p className="error-text" role="alert">{error}</p> : <p className="muted">Loading…</p>;
   const unapproved = project.question_count - project.approved_count;
   const shown = mine ? project.questions.filter((q) => q.assignee === me?.user_id) : project.questions;
+  // "Approve all unchanged" sends the questions the table shows, so an answer that arrived later is never approved unseen
+  const unchanged = shown.filter((q) => q.unchanged);
+  const figureIds = unchanged.filter((q) => q.flags.includes("check figure")).map((q) => q.id);
+  const withFigures = figureIds.length;
+  const figuresChecked = ticked === figureIds.join(","); // another answer with figures arriving clears the tick
+  const approveUnchanged = () =>
+    act(async () => {
+      const done = unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/approve-unchanged", {
+        params: { path: { project_id: id } },
+        body: { question_ids: unchanged.map((q) => q.id), confirm_figures: figuresChecked },
+      }));
+      setTicked(null);
+      announce(`${done.approved} approved, ${done.skipped} skipped`);
+      return done.project as RfpProject; // the typed client's optional fields read as the served type
+    });
+  const readTheRest = () =>
+    act(async () => {
+      const started = unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/autofill", {
+        params: { path: { project_id: id } },
+        body: { include_live_stewardship: liveStewardship, only_not_checked: true },
+      }));
+      return started as RfpProject; // the typed client's optional fields read as the served type
+    });
   const download = () => {
     setConfirmExport(false);
     downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message));
@@ -353,10 +385,20 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   return (
     <div className="rfp-page">
       <p className="help-text">
-        <strong>{project.investor}</strong> · {project.filename}{project.due_date ? ` · due ${project.due_date}` : ""} · {project.question_count} questions ·{" "}
-        {project.approved_count} approved · {project.not_located} not located · {project.run_status}
+        <strong>{project.investor}</strong> · {project.filename}{project.due_date ? ` · due ${project.due_date}` : ""} ·{" "}
+        {project.answered_count} of {project.question_count} answered · {project.approved_count} approved · {project.not_located} not located · {project.run_status}
       </p>
       {error && <p className="error-text" role="alert">{error}</p>}
+      {(project.not_checked ?? []).length > 0 && (
+        <div className="toolbar rfp-not-read">
+          <p className="help-text">
+            {(project.not_checked ?? []).map((r) => `Part of the file was not read: ${r.first} to ${r.last}.`).join(" ")}
+          </p>
+          {me && rank[me.role] >= rank.analyst && !running && (
+            <button className="secondary" onClick={() => void readTheRest()}>Read the rest</button>
+          )}
+        </div>
+      )}
       <div className="toolbar">
         <label className="field-label checkbox-label">
           <input id="rfp-mine" type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Assigned to me
@@ -381,6 +423,19 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
         <a href={`#/agent/refine/rfp/${id}`} className="button-link secondary">Refine in Agent</a>
         <button type="button" className="secondary" onClick={onLibrary}>Library</button>
       </div>
+      {me?.role === "approver" && unchanged.length > 0 && (
+        <div className="toolbar rfp-approve-unchanged">
+          {withFigures > 0 && (
+            <label className="field-label checkbox-label">
+              <input id="rfp-figures-checked" type="checkbox" checked={figuresChecked} onChange={(e) => setTicked(e.target.checked ? figureIds.join(",") : null)} />{" "}
+              {withFigures} of these {withFigures === 1 ? "answers contains" : "answers contain"} figures. I have checked them.
+            </label>
+          )}
+          <button disabled={withFigures > 0 && !figuresChecked} onClick={() => void approveUnchanged()}>
+            Approve {unchanged.length} unchanged {unchanged.length === 1 ? "answer" : "answers"}
+          </button>
+        </div>
+      )}
       {confirmExport && (
         <div className="card" role="alertdialog" aria-label="Unapproved questions">
           <p>
@@ -521,7 +576,7 @@ function QuestionCard({ q, projectId, act }: { q: RfpQuestion; projectId: number
             {q.flags.map((f) => (
               <label key={f}>
                 <input type="checkbox" checked={confirmed.includes(f)} onChange={(e) => setConfirmed(e.target.checked ? [...confirmed, f] : confirmed.filter((x) => x !== f))} />
-                {f === "check figure" ? "Figures checked" : f === "disclosure wording" ? "Disclosure wording checked" : "Stale source checked"}
+                {FLAG_CHECKED[f] ?? "Stale source checked"}
               </label>
             ))}
             <button disabled={q.flags.some((f) => !confirmed.includes(f))} onClick={() => void act(() => api.approveRfp(projectId, q.id, confirmed))}>

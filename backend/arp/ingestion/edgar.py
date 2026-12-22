@@ -96,12 +96,14 @@ class EdgarDocumentSource(DocumentSource):
         self._indexing_config = indexing_config
 
     async def fetch(
-        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None
+        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None, strict: bool = False
     ) -> list[SourceDocument]:
-        """`filed_by` (an ISO date) skips filings after it, so the newest one on or before that day comes back."""
+        """`filed_by` (an ISO date) skips filings after it, so the newest one on or before that day comes back. `strict`: a
+        filing that is listed but whose download fails raises (httpx.HTTPError) instead of being left out, so a caller can
+        tell "no such filing" from "not loaded"."""
         error: Exception | None = None
         try:
-            live = await self._fetch_live(company, doc_types, filed_by)
+            live = await self._fetch_live(company, doc_types, filed_by, strict)
         except (httpx.HTTPError, ValueError) as exc:  # unreachable, or a proxy's block page where JSON should be
             live, error = None, exc
         if live is not None:
@@ -139,7 +141,7 @@ class EdgarDocumentSource(DocumentSource):
         ]
 
     async def _fetch_live(
-        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None
+        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None, strict: bool = False
     ) -> list[SourceDocument] | None:
         """None when SEC has no submissions to give (a 404, which a blocking proxy also answers)."""
         wanted_forms = [f for f, dt in _FORM_TO_DOCTYPE.items() if not doc_types or dt in doc_types]
@@ -180,6 +182,8 @@ class EdgarDocumentSource(DocumentSource):
                 url = _ARCHIVES_BASE.format(cik_int=int(cik), accession_nodash=accession, primary_doc=primary_doc)
                 text, content_key, raw_bytes = await self._get_filing_text(client, url, accession, primary_doc)
                 if not text or not text.strip():
+                    if strict:
+                        raise httpx.HTTPError(f"The {forms[idx]} filed {filing_date} is listed but could not be loaded")
                     continue
 
                 doc_type = _FORM_TO_DOCTYPE[form]

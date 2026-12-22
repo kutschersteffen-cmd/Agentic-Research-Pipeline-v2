@@ -44,7 +44,8 @@ CLEAR = (
     "DELETE FROM vote_shadow_disagreements; DELETE FROM vote_meeting_freezes; DELETE FROM vote_npx_rows; "
     "DELETE FROM vote_provider_recommendations; DELETE FROM vote_recommendation_events; DELETE FROM vote_recommendations; DELETE FROM vote_governance_facts; "
     "DELETE FROM vote_documents; DELETE FROM vote_decisions; DELETE FROM vote_items; DELETE FROM vote_meetings; "
-    "DELETE FROM stw_engagements; DELETE FROM stw_companies; DELETE FROM companies; DELETE FROM stw_policy_activations; DELETE FROM stw_policy_versions;"
+    "DELETE FROM stw_engagements; DELETE FROM stw_companies; DELETE FROM companies; DELETE FROM stw_policy_activations; DELETE FROM stw_policy_versions; "
+    "DELETE FROM app_documents WHERE namespace = 'vote_backtests';"
 )
 
 
@@ -90,6 +91,7 @@ def db(head_db, monkeypatch, tmp_path):
         body = " ".join(quote(*f) for f in FACTS)
         conn.execute(text("INSERT INTO vote_documents (document_id, company_id, title, form, sha256, text) VALUES ('D1', 'TC1', 'Test Corp 2025 Proxy Statement', 'DEF 14A', 'x', :t)"), {"t": body})  # fmt: skip
     monkeypatch.setenv("ARP_POSTGRES_DSN", head_db)
+    monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "1")
     monkeypatch.setenv("ARP_STEWARDSHIP_STREAMS_DIR", str(tmp_path / "streams"))
     get_settings.cache_clear()
     get_stream_store.cache_clear()  # the policy files live under the streams dir of this test
@@ -257,13 +259,11 @@ def test_evaluating_again_changes_nothing(db, evaluated):  # AC-15
     assert one(db, "SELECT count(*) FROM vote_recommendation_events") == events == 7
 
 
-def test_fact_validation_and_documents(db):  # AC-142, AC-23a, AC-23c
-    r = post_fact("ceo_tweets", None, 1)
-    assert r.status_code == 422 and r.json()["detail"] == (
-        "Unknown fact key 'ceo_tweets'; allowed: board_independence_pct, controlled_company, audit_committee_independence_pct, "
-        "women_on_board_pct, ceo_pay_peer_percentile, prior_say_on_pay_support_pct, auditor_tenure_years, non_audit_to_audit_fee_ratio, "
-        "issuance_without_preemption_pct, independent, is_executive, mandates, attendance_pct, roles, audit_fees, non_audit_fees"
-    )
+def test_fact_validation_and_documents(db):  # AC-20 (was AC-142), AC-23a, AC-23c
+    r = post_fact("ceo_tweets", None, 1)  # AC-20 replaces the exact list of AC-142
+    detail = r.json()["detail"]
+    assert r.status_code == 422 and detail.startswith("Unknown fact key 'ceo_tweets'; allowed: ")
+    assert "plan_new_shares" in detail and "plan_dilution_pct" not in detail
     r = post_fact("attendance_pct", "Anna Berg", 96)
     assert r.status_code == 201 and r.json()["grounded"] is True and r.json()["source"] == "manual" and r.json()["created_by"] == "analyst1"
     assert post_fact("attendance_pct", None, 96).status_code == 422  # a director fact names its director
@@ -445,9 +445,10 @@ def test_load_demo_is_idempotent_and_grounds_quotes(db, tmp_path):
     assert html_text("<p>a</p> <script>b</script><p>c   d</p>") == "a c d"
     with db.begin() as conn:
         conn.execute(text("UPDATE vote_meetings SET isin = 'US0000000001' WHERE meeting_id = 'M1'"))
+        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date) VALUES ('OWN', 'vds', 'US0000000001', '2025-05-14T00:00:00+00')"))
     folder = demo_dir(tmp_path)
     dsn = db.url.render_as_string(hide_password=False)
-    assert load_demo(folder, dsn) == {"documents": 1, "facts": 2}
+    assert load_demo(folder, dsn) == {"documents": 1, "facts": 2}  # our own votes on the same meeting are no second candidate
     assert load_demo(folder, dsn) == {"documents": 0, "facts": 0}
     facts = {f["fact_key"]: f for f in _as("viewer1").get(f"{BASE}/meetings/M1").json()["facts"]}
     assert (facts["attendance_pct"]["grounded"], facts["mandates"]["grounded"]) == (True, False)
@@ -501,3 +502,274 @@ def test_load_demo_reports_a_bad_fact_and_a_missing_field(db, tmp_path):
     (folder / "facts.json").write_text(json.dumps([{k: v for k, v in facts[0].items() if k != "isin"}]))
     r = CliRunner().invoke(cli.app, ["voting", "load-demo", str(folder)])
     assert r.exit_code == 1 and "no 'isin'" in r.output
+
+
+# --- Guidelines with rules (voting-rules-engine slice 1) -----------------------------------------------------------
+
+
+VERSIONS, ACTIVATE = "/api/stewardship/policies/voting_guidelines/versions", "/api/stewardship/policies/voting_guidelines/activate"
+
+
+def backtest(body=None, user="analyst1") -> dict:
+    """Start a backtest and wait for the in-process job to end it; the finished document."""
+    from arp.job_runtime.jobs import join_in_process_jobs
+
+    r = _as(user).post(f"{BASE}/backtests", json=body or {"version": 1, "baseline_version": 0, "seasons": [2025]})
+    assert r.status_code == 202, r.text
+    join_in_process_jobs()
+    return _as(user).get(f"{BASE}/backtests/{r.json()['backtest_id']}").json()
+
+
+def activate_starter(db):
+    from arp.stewardship import voting_rules
+
+    assert _as("approver1").post(VERSIONS, json={"content": voting_rules.starter()}).json() == {"version": 1}
+    assert backtest()["status"] == "done"
+    assert _as("approver2").post(ACTIVATE, json={"version": 1}).status_code == 200
+
+
+def test_saving_rules_refuses_an_unknown_fact(db):  # AC-21
+    from arp.stewardship import voting_rules
+
+    bad = voting_rules.starter()
+    bad["rules"][0]["fires_if"] = {"fact": "ceo_tweets", "op": ">", "value": 1}
+    r = _as("analyst1").post("/api/stewardship/policies/voting_guidelines/versions", json={"content": bad})
+    assert r.status_code == 422 and "ceo_tweets" in r.json()["detail"]
+    assert [v["version"] for v in _as("analyst1").get("/api/stewardship/policies/voting_guidelines").json()["versions"]] == [0]
+
+
+def test_a_shareholder_proponent_makes_the_election_contested(db):  # AC-22, meeting_context
+    seed_facts()
+    activate_starter(db)
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_items SET proponent = 'shareholder' WHERE meeting_id = 'M1' AND item_id = 'M1-2'"))
+    evaluate()
+    directors = [v for v in items().values() if v["kind"] == "director_election"]
+    assert directors and all(d["recommendation"]["policy_direction"] == "refer" for d in directors)
+    assert all(d["recommendation"]["trace"][-1]["reason"] == "constraint: board.contested" for d in directors)
+
+
+def test_rules_decide_the_meeting_and_the_csv_names_the_deciding_positions(db):  # AC-24, AC-24a
+    seed_facts()
+    activate_starter(db)
+    assert evaluate()["policy_version"] == 1
+    got = items()
+    assert {k: v["recommendation"]["policy_direction"] for k, v in got.items() if k in ("M1-3", "M1-4", "M1-5", "M1-6")} == {
+        "M1-3": "against", "M1-4": "for", "M1-5": "for", "M1-6": "refer",
+    }  # fmt: skip
+    last = got["M1-3"]["recommendation"]["trace"][-1]
+    assert last["issue_id"] == "engine.decision" and last["reason"] == "house rule: pay.quantum" and last["rule_id"] is None
+    assert got["M1-3"]["recommendation"]["trace"][0].get("rule_id") and got["M1-3"]["kind"] == "say_on_pay"
+    rows = _as("analyst1").get(f"{BASE}/export.csv?meeting_id=M1").text.splitlines()
+    by_item = {line.split(",")[2]: line.split(",") for line in rows[1:]}
+    assert by_item["3"][8] == "pay.quantum" and by_item["4"][8] == ""
+
+
+def starter_without(test_filter=None, **change):
+    from arp.stewardship import voting_rules
+
+    content = voting_rules.starter()
+    if test_filter:
+        content["tests"] = [t for t in content["tests"] if test_filter(t)]
+    return {**content, **change}
+
+
+def test_rules_check_endpoint_runs_the_tests(db):  # AC-25, AC-26, AC-26a
+    from arp.stewardship import voting_rules
+
+    body = _as("analyst1").post(f"{BASE}/rules/check", json={"content": voting_rules.starter()}).json()
+    assert body["errors"] == [] and body["untested"] == [] and body["tests"] and all(t["ok"] for t in body["tests"])
+    content = starter_without(lambda t: not (t["rule_id"] == "board.attendance" and t["expect"] == "missing"))
+    assert _as("analyst1").post(f"{BASE}/rules/check", json={"content": content}).json()["untested"] == [{"rule_id": "board.attendance", "needs": ["missing"]}]
+    bad = _as("analyst1").post(f"{BASE}/rules/check", json={"content": {**voting_rules.starter(), "rules": "x"}})
+    assert bad.status_code == 200 and bad.json()["errors"] and bad.json()["tests"] == []
+    assert _as("viewer1").post(f"{BASE}/rules/check", json={"content": {}}).status_code == 403
+
+
+def test_malformed_tests_are_errors_not_a_crash(db):
+    from arp.stewardship import voting_rules
+
+    good = voting_rules.starter()["tests"][0]
+    for broken in ({"facts": 5}, {"facts": ["a"]}, {"rule_id": ["a"]}, {"name": 3}, {"sector": 5}, {"market": ["EU"]}, {"roles": 5}, {"roles": [1]}):
+        content = {**voting_rules.starter(), "tests": [{**good, **broken}]}
+        body = _as("analyst1").post(f"{BASE}/rules/check", json={"content": content})
+        assert body.status_code == 200 and body.json()["errors"] and body.json()["tests"] == [], broken
+        assert _as("analyst1").post("/api/stewardship/policies/voting_guidelines/versions", json={"content": content, "note": ""}).status_code == 422, broken
+    for tests in (5, "x", {"a": 1}):
+        body = _as("analyst1").post(f"{BASE}/rules/check", json={"content": {**voting_rules.starter(), "tests": tests}}).json()
+        assert body["errors"] == ["tests must be a list of tests"]
+
+
+def test_starter_and_fact_catalogue_endpoints(db):
+    starter = _as("viewer1").get(f"{BASE}/rules/starter").json()
+    assert len(starter["positions"]) == 46 and starter["rules"] and starter["tests"]
+    facts = {f["key"]: f for f in _as("viewer1").get(f"{BASE}/rules/facts").json()}
+    assert facts["plan_new_shares"]["sources"] == ["DEF 14A"] and "prompt" not in facts["plan_new_shares"]
+
+
+def test_activation_needs_tested_rules(db):  # AC-27, AC-28
+    failing = starter_without()
+    next(t for t in failing["tests"] if t["rule_id"] == "board.attendance" and t["expect"] == "passed")["facts"] = {"attendance_pct": 10}
+    assert _as("approver1").post(VERSIONS, json={"content": failing}).json() == {"version": 1}
+    r = _as("approver2").post(ACTIVATE, json={"version": 1})
+    assert (r.status_code, r.json()["detail"]) == (422, "Rules are not tested: 0 tests missing, 1 failing")
+    assert _as("analyst1").get("/api/stewardship/policies/voting_guidelines").json()["active_version"] == 0
+    plain = _as("approver1").get("/api/stewardship/policies/voting_guidelines").json()["active"]
+    assert _as("approver1").post(VERSIONS, json={"content": plain}).json() == {"version": 2}
+    assert _as("approver2").post(ACTIVATE, json={"version": 2}).status_code == 200
+
+
+# --- Backtests (voting-rules-engine slice 3) ---------------------------------------------------------------------
+
+
+def test_a_backtest_counts_the_season_and_changes_nothing(db):  # AC-33, AC-34
+    from arp.stewardship import voting_rules
+
+    seed_facts()
+    assert _as("approver1").post(VERSIONS, json={"content": voting_rules.starter()}).status_code == 200
+    recs, events = one(db, "SELECT count(*) FROM vote_recommendations"), one(db, "SELECT count(*) FROM vote_recommendation_events")
+    done = backtest()
+    assert done["status"] == "done" and done["version"] == 1 and done["baseline_version"] == 0 and done["years"] == [2025]
+    season = done["seasons"]["2025"]
+    assert season["items"] == one(db, "SELECT count(*) FROM vote_items i JOIN vote_meetings m USING (meeting_id) WHERE extract(year from m.meeting_date) = 2025")
+    assert season["conflicts"] == [] and done["total"]["items"] == season["items"] and season["baseline"]["items"] == season["items"]
+    change = next(c for c in done["changes"] if c["item_id"] == "M1-3")
+    assert (change["from"], change["to"], change["company"], change["season"], change["kind"]) == ("refer", "against", "Test Corp", 2025, "say_on_pay")
+    assert change["rule_ids"] == ["pay.quantum"] and done["changes_total"] == len(done["changes"])
+    assert (one(db, "SELECT count(*) FROM vote_recommendations"), one(db, "SELECT count(*) FROM vote_recommendation_events")) == (recs, events)
+    assert [b["backtest_id"] for b in _as("viewer1").get(f"{BASE}/backtests?version=1").json()] == [done["backtest_id"]]
+    assert _as("viewer1").get(f"{BASE}/backtests?version=1").json()[0]["changes"] == []
+    assert _as("viewer1").get(f"{BASE}/backtests?version=2").json() == []
+
+
+def test_a_backtest_needs_seasons_and_a_known_version(db):  # AC-38
+    r = _as("analyst1").post(f"{BASE}/backtests", json={"version": 0, "seasons": []})
+    assert r.status_code == 422 and r.json()["detail"] == "seasons must name at least one year"
+    r = _as("analyst1").post(f"{BASE}/backtests", json={"version": 7, "seasons": [2025]})
+    assert (r.status_code, r.json()["detail"]) == (404, "Unknown version 7")
+    r = _as("analyst1").post(f"{BASE}/backtests", json={"version": 0, "baseline_version": 9, "seasons": [2025]})
+    assert (r.status_code, r.json()["detail"]) == (404, "Unknown version 9")
+    r = _as("analyst1").post(f"{BASE}/backtests", json={"version": 0, "seasons": [2025], "vote_source": "provider"})
+    assert r.status_code == 422
+    assert _as("viewer1").post(f"{BASE}/backtests", json={"version": 0, "seasons": [2025]}).status_code == 403
+    assert _as("viewer1").get(f"{BASE}/backtests/vbt_nope").status_code == 404
+
+
+def test_rules_need_a_finished_backtest_to_be_activated(db):  # AC-37
+    from arp.stewardship import voting_backtest, voting_rules
+
+    assert _as("approver1").post(VERSIONS, json={"content": voting_rules.starter()}).json() == {"version": 1}
+    refused = _as("approver2").post(ACTIVATE, json={"version": 1})
+    assert (refused.status_code, refused.json()["detail"]) == (422, "Rules need a finished backtest without conflicts")
+    assert backtest({"version": 1, "baseline_version": None, "seasons": [2031]})["total"]["items"] == 0  # no item: not enough
+    assert _as("approver2").post(ACTIVATE, json={"version": 1}).status_code == 422
+    done = backtest()
+    assert voting_backtest.gate_message(os.environ["ARP_POSTGRES_DSN"], 1) is None and done["status"] == "done"
+    assert _as("approver2").post(ACTIVATE, json={"version": 1}).status_code == 200
+
+
+def test_a_conflict_in_the_backtest_blocks_the_activation(db):
+    from arp.stewardship import voting_rules
+
+    content = voting_rules.starter()
+    for rule_id, result in (("c.a", "for"), ("c.b", "against")):
+        content["rules"].append({"rule_id": rule_id, "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["director_election"],
+                                 "fires_if": None, "result": result, "rationale": "x"})  # fmt: skip
+        content["tests"].append({"rule_id": rule_id, "name": "fires", "facts": {}, "expect": "fired"})
+    for rule_id in ("c.d", "c.e"):  # two rules that agree are no conflict
+        content["rules"].append({"rule_id": rule_id, "issue_id": "audit.auditor_tenure", "level": "constraint", "kinds": ["auditor_ratification"],
+                                 "fires_if": None, "result": "against", "rationale": "x"})  # fmt: skip
+        content["tests"].append({"rule_id": rule_id, "name": "fires", "facts": {}, "expect": "fired"})
+    assert _as("approver1").post(VERSIONS, json={"content": content}).status_code == 200
+    done = backtest()
+    assert done["status"] == "done" and {c["item_id"] for c in done["total"]["conflicts"]} == {"M1-1", "M1-2"}  # the two elections, no other item
+    assert all(c["rule_ids"] == ["c.a", "c.b"] for c in done["total"]["conflicts"])
+    assert _as("approver2").post(ACTIVATE, json={"version": 1}).status_code == 422
+
+
+def test_a_backtest_can_compare_with_a_provider(db):
+    with db.begin() as conn:
+        conn.execute(text("INSERT INTO vote_provider_recommendations (file, line, item_id, provider, recommendation, status) VALUES ('f', 1, 'M1-1', 'ISS', 'for', 'accepted')"))
+    seed_facts()
+    done = backtest({"version": 0, "seasons": [2025], "provider": "ISS"})
+    assert done["baseline_version"] is None and done["seasons"]["2025"]["baseline"] is None
+    # the filed votes (N-PX) stay the first source; the one provider row is the only one compared with the provider
+    assert done["total"]["vs_provider"]["checked"] == 1 and done["total"]["vs_votes"]["checked"] > 1
+    by_provider = backtest({"version": 0, "seasons": [2025], "provider": "ISS", "vote_source": "provider"})
+    assert by_provider["total"]["vs_votes"] == by_provider["total"]["vs_provider"] and by_provider["total"]["vs_votes"]["checked"] == 1
+
+
+def test_a_job_given_up_ends_the_backtest_after_two_attempts(db):
+    from arp.job_runtime import jobs
+    from arp.runtime import job_handlers, job_kinds
+    from arp.stewardship import voting_backtest
+
+    job_kinds.register_job_kinds()
+    assert jobs._KINDS["vote_backtest"].max_attempts == 2 and jobs._KINDS["vote_backtest"].on_fail is job_handlers.vote_backtest_gave_up
+    dsn = os.environ["ARP_POSTGRES_DSN"]
+    queued = voting_backtest.create(dsn, {"version": 0, "baseline_version": None, "seasons": [2025], "vote_source": "npx", "provider": None}, "analyst1")
+    job_handlers.vote_backtest_gave_up({"backtest_id": queued, "settings": jobs.settings_patch(get_settings())}, "interrupted")
+    assert voting_backtest.get(dsn, queued)["status"] == "failed" and voting_backtest.get(dsn, queued)["error"] == "interrupted"
+
+
+def test_a_withhold_of_the_policy_counts_as_against_in_both_versions(db):
+    from arp.stewardship import voting_rules
+
+    content = voting_rules.starter()
+    content["rules"].append({"rule_id": "w.rule", "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["auditor_ratification"],
+                             "fires_if": None, "result": "withhold", "rationale": "x"})  # fmt: skip
+    content["tests"].append({"rule_id": "w.rule", "name": "fires", "facts": {}, "expect": "fired"})
+    assert _as("approver1").post(VERSIONS, json={"content": content}).status_code == 200
+    assert _as("approver1").post(VERSIONS, json={"content": content}).status_code == 200
+    seed_facts()
+    done = backtest({"version": 1, "baseline_version": 2, "seasons": [2025]})
+    allowed = {"for", "against", "refer", "abstain"}
+    assert set(done["total"]["directions"]) <= allowed and set(done["total"]["baseline"]["directions"]) <= allowed
+    assert done["total"]["directions"] == done["total"]["baseline"]["directions"] and done["changes"] == []
+
+
+def test_a_backtest_that_raises_ends_as_failed(db, monkeypatch):
+    from arp.domains.stewardiq import vote_backtest
+
+    def boom(*_args):
+        raise RuntimeError("database lost")
+
+    monkeypatch.setattr(vote_backtest, "evaluate_rows", boom)
+    done = backtest({"version": 0, "seasons": [2025]})
+    assert done["status"] == "failed" and done["error"] == "RuntimeError: database lost"
+
+
+def test_a_backtest_counts_the_season_in_utc_and_ignores_the_engagement_state(db):
+    """No look-ahead: the engagement escalation of today does not change a past season. Meetings count in UTC."""
+    from arp.db.session import engine
+    from arp.stewardship import voting_rules
+
+    with db.begin() as conn:
+        name = conn.execute(text("SELECT current_database()")).scalar()
+        conn.execute(text("UPDATE vote_meetings SET meeting_date = '2025-12-31T22:00:00-05'"))  # 1 January 2026, 03:00 UTC
+        conn.execute(text("INSERT INTO stw_engagements (engagement_id, source, company_id, status, escalation_stage) VALUES ('E1', 't', 'TC1', 'open', 'public_statement')"))
+    plain, with_rule = voting_rules.starter(), voting_rules.starter()
+    with_rule["rules"].append({"rule_id": "esc.rule", "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["auditor_ratification"],
+                               "fires_if": {"fact": "engagement_escalating", "op": "==", "value": True}, "result": "against", "rationale": "x"})  # fmt: skip
+    with_rule["tests"].append({"rule_id": "esc.rule", "name": "fires", "facts": {"engagement_escalating": True}, "expect": "fired"})
+    assert [_as("approver1").post(VERSIONS, json={"content": c}).json() for c in (plain, with_rule)] == [{"version": 1}, {"version": 2}]
+    seed_facts()
+    with db.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:  # a session in another time zone must not move the season
+        conn.execute(text(f"ALTER DATABASE {name} SET timezone TO 'America/New_York'"))
+    engine().dispose()  # the pooled connections keep the old setting
+    try:
+        assert backtest({"version": 1, "seasons": [2025]})["total"]["items"] == 0
+        one_year, other = backtest({"version": 1, "seasons": [2026]}), backtest({"version": 2, "seasons": [2026]})
+    finally:
+        with db.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            conn.execute(text(f"ALTER DATABASE {name} RESET timezone"))
+        engine().dispose()
+    assert one_year["total"]["items"] == len(ITEMS) and one_year["seasons"].keys() == {"2026"}
+    assert one_year["total"]["directions"] == other["total"]["directions"]  # the escalation of today is not applied to the past
+    assert one_year["total"]["directions"]["for"] >= 1
+
+
+def test_backtests_are_listed_newest_first_and_years_are_bounded(db):
+    first, second = backtest({"version": 0, "seasons": [2025]}), backtest({"version": 0, "seasons": [2024]})
+    assert [b["backtest_id"] for b in _as("viewer1").get(f"{BASE}/backtests?version=0").json()] == [second["backtest_id"], first["backtest_id"]]
+    assert _as("analyst1").post(f"{BASE}/backtests", json={"version": 0, "seasons": [1000000000000]}).status_code == 422

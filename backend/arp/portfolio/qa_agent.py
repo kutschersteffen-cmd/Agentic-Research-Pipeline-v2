@@ -11,7 +11,7 @@ from arp.portfolio.aggregation import DIMENSIONS, _passes_filter
 from arp.portfolio.climate.schemas import build_climate_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import AggregationResult, AnalyticSpec, SecurityRef, TrendPoint
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 _SYSTEM_PROMPT = f"""\
 You translate a portfolio-risk question in plain language into a
@@ -85,7 +85,7 @@ def _values(companies: dict[str, CompanyRef]) -> dict[str, list[str]]:
 async def answer_question(
     question: str,
     llm: LLMClient,
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     securities: dict[str, SecurityRef],
     companies: dict[str, CompanyRef],
     *,
@@ -197,7 +197,7 @@ async def answer_question(
 
 
 def _simulated_note(
-    store: PortfolioStore, securities: dict[str, SecurityRef], companies: dict[str, CompanyRef], spec: AnalyticSpec, as_of: str
+    store: PostgresPortfolioStore, securities: dict[str, SecurityRef], companies: dict[str, CompanyRef], spec: AnalyticSpec, as_of: str
 ) -> str:
     """A last answer line when the data point values of the companies the answer covers at `as_of` are simulated; else ""."""
     if spec.metric != "weighted_avg_datapoint":

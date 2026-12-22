@@ -5,7 +5,7 @@ import { errorDetail } from "../../lib/themeLayers";
 
 type Listing = { documents: { doc_type: string; filename: string }[]; registered: { local_path?: string | null; title?: string | null }[] };
 
-/** The server's annual-report type (`DocType.ANNUAL_REPORT_10K`); the spec's `annual_report` is not one of its values and answers 422. */
+/** The server's annual-report type (`DocType.ANNUAL_REPORT_10K`); a Theme Lab filing stays a 10-K, not the project kind `annual_report`. */
 const ATTACHED_DOC_TYPE = "10-K";
 
 const basename = (path: string) => path.split(/[\\/]/).pop() ?? path;

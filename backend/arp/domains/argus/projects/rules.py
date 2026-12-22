@@ -110,9 +110,11 @@ def changed_fields(before: DataPointSchema, after: DataPointSchema) -> list[str]
 def carry_first_audits(registry: SchemaRegistry, before: DataPointSchema, after: DataPointSchema, audited_by: str) -> None:
     """A changed field keeps the first audit its previous version passed: the rules are the project's own."""
     old = {f.field_id: f for f in before.fields}
-    for field_id in changed_fields(before, after):
+    changed = changed_fields(before, after)
+    qualities = registry.qualities({(i, old[i].version) for i in changed})
+    for field_id in changed:
         prev = old[field_id]
-        if registry.quality(field_id, prev.version).first_audit_passed:
+        if qualities[(field_id, prev.version)].first_audit_passed:
             registry.record_first_audit(field_id, next(f.version for f in after.fields if f.field_id == field_id), audited_by)
 
 

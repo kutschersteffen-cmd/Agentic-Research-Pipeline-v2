@@ -19,7 +19,8 @@ class Labels:
         self.case = case
 
     async def complete_structured(self, *, prompt, output_model, **_):
-        lines = dict(line[1:].split("] ", 1) for line in prompt.splitlines())
+        block = prompt.split("Lines to check:\n", 1)[1].split("\n\n", 1)[0]
+        lines = dict(line[1:].split("] ", 1) for line in block.splitlines())
         return DetectedQuestions(questions=[
             ReportedQuestion(location=lb["location"], question=lines[lb["location"]], answer_location=lb["answer_location"])
             for lb in self.case["labels"]

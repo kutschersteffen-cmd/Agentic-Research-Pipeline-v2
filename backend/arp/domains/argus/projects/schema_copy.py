@@ -40,9 +40,11 @@ def _copy_field(f: FieldDefinition, new: Callable[[str], str]) -> FieldDefinitio
         "sum_target_field": new(c.sum_target_field) if c.sum_target_field else None})
     d = f.derived_rule
     derived = d.model_copy(update={"all_of": [new(i) for i in d.all_of], "any_of": [new(i) for i in d.any_of]}) if d else None
+    computed = f.computed_from.model_copy(update={"inputs": [new(i) for i in f.computed_from.inputs]}) if f.computed_from else None
     return f.model_copy(deep=True, update={
         "field_id": new(f.field_id), "version": 1, "status": FieldStatus.DRAFT, "effective_from": None, "check_config": check,
-        "derived_rule": derived, "rules": [_rename_rule(r, new) for r in f.rules],
+        "derived_rule": derived, "rules": [_rename_rule(r, new) for r in f.rules], "computed_from": computed,
+        "source_field_id": f.source_field_id or f.field_id,  # a copy of a copy keeps the id of the first schema
         "planned_field_id": new(f.planned_field_id) if f.planned_field_id else None})
 
 
@@ -75,8 +77,9 @@ def register_copy(source_ref: SchemaRef, make: Callable[[DataPointSchema], DataP
         raise Invalid("Release this version first.")
     saved = registry.save(make(source))
     released = registry.release(saved.schema_id, saved.version, released_by=by)
+    qualities = registry.qualities({(f.field_id, f.version) for f in source.fields})
     for old, new in zip(source.fields, released.fields, strict=True):
-        if registry.quality(old.field_id, old.version).first_audit_passed:
+        if qualities[(old.field_id, old.version)].first_audit_passed:
             registry.record_first_audit(new.field_id, new.version, f"copied from {source.schema_id}")
     return released
 

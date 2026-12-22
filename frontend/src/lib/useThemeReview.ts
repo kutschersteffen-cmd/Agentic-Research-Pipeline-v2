@@ -65,7 +65,10 @@ export function useThemeReview(runId: string | null, onDecided: (message: string
       }),
     onSuccess: async (_, v) => {
       setError(null);
-      await qc.invalidateQueries({ queryKey: ["rd-lab-review-queue", runId] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["rd-lab-review-queue", runId] }),
+        qc.invalidateQueries({ queryKey: ["rd-lab-theme-results"] }), // Step 4 and Research read the decided tier
+      ]);
       onDecided(`Recorded ${v.decision} for ${v.itemKey}.`);
     },
     onError: (err) => setError(errorDetail(err)),

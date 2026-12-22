@@ -354,3 +354,13 @@ def test_the_storage_uri_file_wins_over_the_blob_store(client, seeded, tmp_path)
     blob.write_bytes(b"other")
     d = _document(client, seeded)
     assert (d["bytes_source"], d["document_sha256"]) == ("storage_uri", KEY)
+
+
+def test_ids_are_shown_neutral_and_the_texts_of_a_call_stay_as_hashed(client, seeded):
+    sent = "Report prov:strata_jrc:revenue"
+    with transaction() as s:
+        s.execute(update(ModelCall).where(ModelCall.call_id == seeded.calls[0])
+                  .values(prompt=sent, field_ids=["scope1_emissions", "prov:strata_jrc:revenue"]))
+    call = next(c for c in _package(client, seeded)["model_calls"] if c["call_id"] == seeded.calls[0])
+    assert call["field_ids"] == ["scope1_emissions", "prov:jrc:revenue"]
+    assert (call["prompt"], call["prompt_sha256"]) == (sent, sha(sent))
