@@ -71,8 +71,10 @@
 .stp-docs .argus-docs-setup > :is(.argus-uploads, .row-actions) { grid-column: 1 / -1; }
 .stp-docs .argus-sources { position: relative; gap: 6px 20px; font-size: 13px; }
 .stp-docs .argus-sources legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* read out only: the Documents heading stands right above */
-.stp-docs .argus-year { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); font-size: 13px; }
-.stp-docs .argus-year input { width: 68px; height: 30px; min-height: 0; margin: 0; padding: 0 8px; font-size: 13px; }
+.stp-docs :is(.argus-year, label:has(> #argus-upload-type)) { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); font-size: 13px; }
+.stp-docs :is(.argus-year input, #argus-upload-type) { width: 68px; height: 30px; min-height: 0; margin: 0; padding: 0 8px; font-size: 13px; }
+.stp-docs #argus-upload-type { width: auto; }
+@media (pointer: coarse) { .stp-docs :is(.argus-year input, #argus-upload-type) { height: 44px; } }
 .stp-docs .argus-upload-row { padding: 4px 2px; border-color: var(--arp-line); }
 .stp-docs .argus-upload-rows { border-color: var(--arp-line); }
 .stp-docs .argus-upload-co { color: var(--arp-ink); font-size: 14px; }
