@@ -93,6 +93,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
       add([...(e.dataTransfer?.files ?? [])], companyId || undefined);
     },
   });
+  const before = new Map((flow.rows ?? []).map((r) => [r.company_id, r.extracted_before?.date]));
   const assigned = waiting.filter((w) => w.company_id);
 
   return (
@@ -161,7 +162,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
         <div className="argus-drop" data-drop-active={over === "" ? "true" : undefined}>
           <p>
             <strong>Drop many documents here at once</strong>
-            <span className="muted">Each goes to the company its file name names; you pick the company for the rest.</span>
+            <span className="muted">ARP reads the company from each file name. You choose it for the rest.</span>
           </p>
           <label className="field-label">
             Type
@@ -270,6 +271,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
                       <div>
                         <span>{c.name}</span>
                         {!has && <span className="await-text">No document yet</span>}
+                        {before.get(c.company_id) && <span className="muted argus-doc-before">extracted {before.get(c.company_id)}</span>}
                         <button
                           type="button"
                           className="link-button"

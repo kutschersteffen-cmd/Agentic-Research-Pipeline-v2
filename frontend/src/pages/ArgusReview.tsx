@@ -213,7 +213,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       ...(argusValue ? valueHead(chosen) : { title: chosen.company, detail: chosen.field }),
       ask,
       tabs: itemTabs(item, ctx, context.isError, argusValue),
-      actionsAtFoot: argusValue, // the decision and the excerpt it is about are one box
+      actionsAtFoot: argusValue, // the decision stays in view below the excerpt, under a line
       actions: argusValue ? (
         <ItemHead key={chosen.key} overriding={overriding && canDecide} ready={canDecide} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />

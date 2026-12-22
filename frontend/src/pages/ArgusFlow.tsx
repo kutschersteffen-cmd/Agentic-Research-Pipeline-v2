@@ -179,6 +179,9 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     starting.current = true;
     void act(async () => {
       try {
+        // a company extracted before runs again unless the Check step says Skip; the server wants that said for each one
+        if (!canStart(flow.repeat_rows, flow.repeat))
+          await api.patchArgusFlow(flow.flow_id, { repeat: { ...Object.fromEntries(flow.repeat_rows.filter((r) => r.kind === "same").map((r) => [r.company_id, "run" as const])), ...flow.repeat } });
         const f = await api.startArgusFlow(flow.flow_id);
         window.location.hash = `#/argus/run/${encodeURIComponent(f.run_id ?? "")}`;
         return f;
@@ -222,11 +225,11 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         {step === 1 && (
           <button type="button" disabled={busy || n === 0 || !confirmed || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
         )}
-        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0 || !canStart(flow.repeat_rows, flow.repeat)} title={canStart(flow.repeat_rows, flow.repeat) ? undefined : "Choose Skip or Run again for every company extracted before"} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
+        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
-        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onStart={start} />
+        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))} />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} />
       ) : (
@@ -347,7 +350,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                       <td data-label="Company">
                         <div>
                           <span className="xbrl-name">{r.name}</span>
-                          {r.central_id && <span className="xbrl-sub mono">Central ID {r.central_id}</span>}
+                          {r.central_id && <span className="xbrl-sub mono stp-central" title={r.central_id}>Central ID {r.central_id}</span>}
                           {/* shown in place of the Sector and Country columns where the table is narrow (argusSetup.css) */}
                           <span className="stp-where">{[r.sector, r.country].filter(Boolean).join(" · ")}</span>
                         </div>
@@ -359,7 +362,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                       </td>
                       <td data-label="Sector">{r.sector ?? ""}</td>
                       <td data-label="Country">{r.country ?? ""}</td>
-                      <td data-label="Extracted before">{extractedBeforeText(r.extracted_before)}</td>
+                      <td data-label="Extracted before" title={extractedBeforeText(r.extracted_before)}>{r.extracted_before?.date ?? "Never"}</td>
                       <td data-label="Documents on file">{documentsText(r.documents, r.document_types)}</td>
                       {!confirmed && (
                         <td>

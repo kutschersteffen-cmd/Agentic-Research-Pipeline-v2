@@ -29,9 +29,11 @@
 /* Identifiers one per line and the long columns in 13 px: beside the Setup panel the table is narrow. */
 .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { display: block; margin: 0; white-space: nowrap; }
 .argus-flow .stp .data-table td:is([data-label="Extracted before"], [data-label="Documents on file"], [data-label="Matched"]) { font-size: 13px; }
-.argus-flow .stp .data-table td[data-label="Extracted before"] { min-width: 9rem; }
+.argus-flow .stp .data-table td:is([data-label="Extracted before"], [data-label="Matched"]) { white-space: nowrap; }
+.argus-flow .stp .data-table td .stp-central { max-width: 13.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.argus-flow .stp .data-table td { padding-top: 6px; padding-bottom: 6px; }
+.argus-flow .stp .data-table td:last-child .row-actions { flex-direction: column; align-items: flex-start; gap: 2px; }
 .argus-flow .stp .data-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
-.argus-flow .stp .data-table td:last-child .row-actions { flex-direction: column; align-items: flex-start; gap: 4px; }
 .argus-flow :is(.stp, .stp-docs) .data-table tbody tr:hover { background: var(--arp-hover); }
 .argus-flow :is(.stp, .stp-docs) .data-table .xbrl-name { display: block; color: var(--arp-ink); font-size: 15px; }
 .argus-flow :is(.stp, .stp-docs) .data-table .xbrl-sub { display: inline; margin-right: 10px; color: var(--arp-ink3); font: 12px var(--font-mono); }
@@ -95,24 +97,28 @@
 .argus-flow .stp-docs .data-table .argus-doc-co th { padding: 8px 0; background: var(--arp-hover); color: var(--arp-ink); font: 600 13px/1.4 var(--font-sans); text-align: left; }
 .argus-doc-co th > div { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 0 8px; }
 .argus-doc-co button { margin: 0 0 0 auto; }
-.argus-doc-co .await-text { font-weight: 400; }
+.argus-doc-co :is(.await-text, .argus-doc-before) { font-weight: 400; }
 .argus-flow .stp-docs .data-table td { padding: 7px 8px; font-size: 13px; }
 .argus-flow .stp-docs .data-table .xbrl-sub { display: block; margin: 0; }
+.argus-flow .stp-docs .data-table td:first-child { padding-left: 8px; }
 @media (pointer: coarse) { .stp-docs :is(.field-label select, .argus-file + td select) { height: 44px; } }
 
 /* Beside the open Setup panel the table has about 630 px: sector and country move under the company's name and a
    LEI goes below its label, so Edit and Remove stay on screen. A phone shows cards instead (stack-on-phone). */
+@container stp (max-width: 1040px) {
+  @media (min-width: 721px) {
+    .argus-flow .stp .data-table :is(th:nth-child(4), th:nth-child(5), td[data-label="Sector"], td[data-label="Country"]) { display: none; }
+    .argus-flow .stp .data-table th { white-space: normal; }
+    .stp-where { display: block; color: var(--arp-ink2); font-size: 13px; }
+  }
+}
 @container stp (max-width: 860px) {
   .stp-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stp-rail > .argus-study-loader { grid-column: 1 / -1; }
   .stp-rail .argus-add > .field-label { grid-row: 3; }
   .stp-rail .argus-add .help-text { grid-row: 4; }
   @media (min-width: 721px) {
-    .argus-flow .stp .data-table :is(th:nth-child(4), th:nth-child(5), td[data-label="Sector"], td[data-label="Country"]) { display: none; }
-    .argus-flow .stp .data-table th { white-space: normal; }
-    .stp-where { display: block; color: var(--arp-ink2); font-size: 13px; }
     .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { margin: 0; white-space: normal; }
-    .argus-flow .stp .data-table td[data-label="Extracted before"] { min-width: 0; }
   }
 }
 @container stp (min-width: 861px) {
@@ -163,10 +169,11 @@
 .argus-schema-fields .xbrl-sub { display: block; margin: 2px 0 0; color: var(--arp-ink3); font: 12px var(--font-mono); }
 @media (max-width: 1100px) and (min-width: 561px) { .argus-flow .argus-schema-fields .data-table { min-width: 720px; } }
 /* The Check step: two columns to read, then the bar that starts the run. */
-.flow-check-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.flow-check-cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 24px; }
 .flow-check-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; }
 .flow-check-head h2 { margin: 0; font: 600 13px/20px var(--font-sans); }
 .flow-check-head a { font-size: 13px; }
+.flow-check-table table.plain-table.plain-table td:last-child { white-space: normal; } /* a narrow laptop wraps it: no sideways scroll */
 .flow-check-settings { margin: 0; border-top: 1px solid var(--arp-line); }
 .flow-check-settings > div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; line-height: 18px; }
 .flow-check-settings dt { color: var(--arp-ink3); }

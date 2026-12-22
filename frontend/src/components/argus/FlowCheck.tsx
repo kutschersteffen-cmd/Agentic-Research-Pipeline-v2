@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
-import { canStart, companiesLocked, draftHint, flowHref } from "../../lib/argusFlow";
+import { companiesLocked, draftHint, flowHref } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusProfiles";
 import { SETTING_ROWS, settingText } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, ArgusProfile, DataPointSchema } from "../../types";
 
 const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** The Check step of an extraction: an overview of its companies, whether each has its documents, and every setting. Nothing is
- * changed here; the bar at the bottom says whether the run can start, and starts it (Steffen 2026-12-22). */
-export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: {
+/** The Check step of an extraction: an overview of its companies, whether each has its documents, and every setting. Only
+ * a company extracted before can be skipped here; the bar at the bottom says whether the run can start, and starts it (Steffen 2026-12-22). */
+export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, onRepeat }: {
   flow: Flow;
   schema: DataPointSchema | null;
   canRelease: boolean;
@@ -17,6 +17,8 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: 
   lastRun: string | null;
   busy: boolean;
   onStart: () => void;
+  /** A company extracted before with the same schema and files: leave it out of this run, or take it back in. */
+  onRepeat: (companyId: string, to: "skip" | "run") => void;
 }) {
   const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null);
   useEffect(() => {
@@ -30,6 +32,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: 
     id: c.company_id,
     name: c.name,
     documents: kept.filter((f) => f.company_id === c.company_id).length,
+    before: flow.repeat_rows.find((r) => r.kind === "same" && r.company_id === c.company_id),
     skipped: flow.repeat[c.company_id] === "skip" && flow.repeat_rows.some((r) => r.kind === "same" && r.company_id === c.company_id),
   }));
   const read = rows.filter((r) => r.documents > 0 && !r.skipped);
@@ -37,8 +40,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: 
   const started = companiesLocked(flow); // a second start would replace the run this study points to
   const missing = [
     !flow.schema_choice && "choose what to extract",
-    read.length === 0 && "keep a document for at least one company",
-    !canStart(flow.repeat_rows, flow.repeat) && "choose Skip or Run again for companies extracted before",
+    read.length === 0 && (rows.some((r) => r.skipped) ? "run at least one company again" : "keep a document for at least one company"),
   ].filter(Boolean);
   const version = flow.schema_choice?.version;
   const note = schema ? draftHint(!!schema.release_flag, read.length, canRelease) : null;
@@ -59,7 +61,23 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: 
                   <tr key={r.id}>
                     <td>{r.name}</td>
                     <td className={r.documents ? undefined : "await-text"}>{r.documents || "None"}</td>
-                    <td>{r.skipped ? "Skipped, extracted before" : r.documents ? "Yes" : "No"}</td>
+                    <td>
+                      {r.skipped ? "Skipped" : r.documents ? "Yes" : "No"}
+                      {r.before && (
+                        <span className="muted">
+                          {" · "}
+                          <a href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`} title={`${r.before.approved} approved, ${r.before.waiting} waiting`}>extracted {r.before.date}</a>
+                          {!started && (
+                            <>
+                              {" · "}
+                              <button type="button" className="link-button" disabled={busy} aria-label={`${r.skipped ? "Run again" : "Skip"} ${r.name}`} onClick={() => onRepeat(r.id, r.skipped ? "run" : "skip")}>
+                                {r.skipped ? "Run again" : "Skip"}
+                              </button>
+                            </>
+                          )}
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

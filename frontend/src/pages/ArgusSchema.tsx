@@ -62,14 +62,14 @@ function Entry({ label, children }: { label: string; children?: ReactNode }) {
 function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldDefinition[] }) {
   const docs = f.document_routing?.doc_types?.length ? f.document_routing.doc_types : f.source_doc_types;
   const only = f.applicability_rules;
-  const applies = [...(only?.sector_codes ?? []).map((x) => `sector ${x}`), ...(only?.countries ?? []), ...(only?.regimes ?? [])];
+  const applies = [only?.sector_codes?.length ? `sectors ${only.sector_codes.join(", ")}` : "", ...(only?.countries ?? []), ...(only?.regimes ?? [])].filter(Boolean);
   const checks = fieldChecks(f, fields);
   return (
     <tr>
       <td data-label="Field">
         <div>
           <span className="xbrl-name">{f.name}</span>
-          <span className="xbrl-sub">{[f.data_type, f.unit, f.required ? "required" : null].filter(Boolean).join(" · ")}</span>
+          <span className="xbrl-sub">{[f.data_type.replaceAll("_", " "), f.unit, f.required ? "required" : null].filter(Boolean).join(" · ")}</span>
           {!!f.allowed_values?.length && <span className="xbrl-sub">{f.allowed_values.join(", ")}</span>}
         </div>
       </td>
@@ -97,8 +97,8 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
   );
 }
 
-/** The Profile step of an Argus flow: the schema to extract with (chosen here, made and changed in the Schema Workbench), its
- * fields and the repeat warning. The settings are beside it. */
+/** The Profile step of an Argus flow: the schema to extract with (chosen here, made and changed in the Schema Workbench) and
+ * everything its fields say. The settings are beside it. */
 export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
   const [saved, setSaved] = useState<SavedSchema[]>([]);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
@@ -110,7 +110,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
   useEffect(() => {
     api.listSchemas().then((s) => setSaved(newestVersions(s)), (e: Error) => setLoadError(errorDetail(e)));
   }, []);
-  const runType = "extraction";
   useEffect(() => {
     setSchema(null);
     if (choice?.kind) setGone(false);
@@ -129,8 +128,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
 
   const choose = (c: Partial<Choice> & Pick<Choice, "kind">) =>
     act(() => api.patchArgusFlow(id, { schema_choice: asChoice(c), repeat: {} }));
-  const same = flow.repeat_rows.filter((r) => r.kind === "same");
-  const nameOf = (cid: string) => flow.companies.find((c) => c.company_id === cid)?.name ?? cid;
   const isChosen = (s: SavedSchema) => choice?.kind === "schema" && choice.schema_id === s.schema_id && choice.version === s.version;
 
   return (
@@ -166,7 +163,8 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
                         if (s) choose({ kind: "schema", schema_id: s.schema_id, version: s.version });
                       }}
                     >
-                      <option value="-1" disabled>Choose one…</option>
+                      {/* the study keeps the version it was set up with, also when a newer one exists */}
+                      <option value="-1" disabled>{schema ? `${schema.name} v${schema.version} · not the newest version` : "Choose one…"}</option>
                       {[true, false].map((rel) => (
                         <optgroup key={String(rel)} label={rel ? "Released" : "Draft"}>
                           {saved.map((s, i) => !!s.release_flag === rel && (
@@ -221,32 +219,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
           <FlowSetup flow={flow} busy={busy} act={act} />
         </aside>
       </div>
-
-      {same.length > 0 && (
-        <section className="banner banner-warning argus-repeat" aria-label="Extracted before from the same files">
-          <p>These companies were extracted before with this version from the same files. Choose for each one:</p>
-          <ul>
-            {same.map((r) => (
-              <li key={r.company_id}>
-                <span>
-                  <strong>{nameOf(r.company_id)}</strong> · {r.date} · {r.approved} approved · {r.waiting} waiting
-                </span>
-                <span className="argus-repeat-choices">
-                  <button type="button" className="secondary" aria-pressed={flow.repeat[r.company_id] === "skip"} disabled={busy}
-                    onClick={() => act(() => api.patchArgusFlow(id, { repeat: { ...flow.repeat, [r.company_id]: "skip" } }))}>
-                    Skip, keep earlier results
-                  </button>
-                  <button type="button" className="secondary" aria-pressed={flow.repeat[r.company_id] === "run"} disabled={busy}
-                    onClick={() => act(() => api.patchArgusFlow(id, { repeat: { ...flow.repeat, [r.company_id]: "run" } }))}>
-                    Run again
-                  </button>
-                  <a href={`#/review/${runType}/${encodeURIComponent(r.run_id)}`}>See earlier results</a>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }

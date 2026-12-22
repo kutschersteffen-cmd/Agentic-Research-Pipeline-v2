@@ -55,8 +55,8 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
           {!tab ? <p className="muted ctx-empty">Pick something on the page to see its details here.</p>
             : tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : pane ? <div className="ctx-pane">{pane.content}</div> : selection?.tabs[tab as "source"]}
         </div>
-        {atFoot && <div className="ctx-foot">{selection.actions}</div>}
       </div>
+      {atFoot && <div className="ctx-foot">{selection.actions}</div>}
     </aside>
   );
 }
