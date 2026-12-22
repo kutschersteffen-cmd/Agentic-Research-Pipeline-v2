@@ -121,3 +121,15 @@ hectare,m2,10000,area,0
 hectares,m2,10000,area,0
 gCO2,tCO2e,0.000001,emissions,0
 gCO2e,tCO2e,0.000001,emissions,0
+megalitres,m3,1000,volume,0
+megaliters,m3,1000,volume,0
+megaliter,m3,1000,volume,0
+cubic metres,m3,1,volume,0
+cubic meters,m3,1,volume,0
+cubic metre,m3,1,volume,0
+cubic meter,m3,1,volume,0
+metric tons,t,1,mass,0
+metric tonnes,t,1,mass,0
+acres,m2,4046.856,area,0
+kilometres,km,1,distance,0
+kilometers,km,1,distance,0
