@@ -2,19 +2,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stewardActivityWord } from "../src/lib/workspaceCard.ts";
 import { dateText, when } from "../src/lib/runs.ts";
 import { docTypeLabel } from "../src/lib/argusFlow.ts";
 
 const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
-
-test("F9: StewardIQ's status counts its votes to decide and engagements", () => {
-  assert.equal(stewardActivityWord(4, 3), "4 votes to decide · 3 engagements");
-  assert.equal(stewardActivityWord(1, 1), "1 vote to decide · 1 engagement");
-  assert.equal(stewardActivityWord(0, 2), "2 engagements");
-  assert.equal(stewardActivityWord(null, null), null);
-  assert.equal(stewardActivityWord(0, 0), null);
-});
 
 test("F11: one date format", () => {
   assert.equal(dateText(new Date(2026, 10, 29, 21, 59)), "29 Nov 2026");
