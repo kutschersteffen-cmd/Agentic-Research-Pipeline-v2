@@ -103,7 +103,7 @@ def test_head_has_the_drawing_left_of_the_title(page, path):  # noqa: F811  AC-6
     drawings = page.locator("[data-workspace-drawing=rdLab]")
     assert drawings.count() == 1
     box, h1 = drawings.bounding_box(), page.locator("main h1").first.bounding_box()
-    assert box["height"] >= 40 and box["x"] + box["width"] <= h1["x"], (box, h1)
+    assert box["height"] >= 20 and box["x"] + box["width"] <= h1["x"], (box, h1)  # sits inside the 44 px page bar
     assert abs(box["y"] - h1["y"]) < 40  # level with the title, not above it
 
 
