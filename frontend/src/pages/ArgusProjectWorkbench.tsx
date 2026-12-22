@@ -219,7 +219,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
 
   return (
     <div className="aprj-body">
-      {!project.schema_ref && <p className="scr-empty">This project has no schema yet. Copy one first.</p>}
+      {!project.schema_ref && <p className="scr-empty"><a href={projectHref(project.project_id, "rules")}>This project has no schema yet. Copy one first.</a></p>}
       <section aria-labelledby="aprj-wb-companies">
         <h2 id="aprj-wb-companies" className="aprj-sub">Companies for the dry run</h2>
         {project.universe.length === 0 && <p className="muted">No companies yet. Choose them in <a href={projectHref(id, "settings")}>Settings</a>.</p>}

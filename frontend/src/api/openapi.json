@@ -1770,6 +1770,31 @@
     "title": "AggregationRow",
     "type": "object"
    },
+   "Agreement": {
+    "properties": {
+     "agreement_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement Pct"
+     },
+     "checked": {
+      "title": "Checked",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "checked",
+     "agreement_pct"
+    ],
+    "title": "Agreement",
+    "type": "object"
+   },
    "Alert": {
     "description": "One raised breach or news-controversy trigger. `snapshot_date` and\n`data_point_values` are the audit inputs `_classify_aggregate_drift`\ncompares a new portfolio_aggregate_threshold breach against -- kept on\nthe record itself (small: one float per company in-scope), same\nphilosophy as DataPointObservation keeping `conflicting_value` alongside\n`value` rather than just a flag.",
     "properties": {
@@ -2532,6 +2557,16 @@
       },
       "title": "Sector Codes",
       "type": "array"
+     },
+     "unknown_sector": {
+      "default": "include",
+      "description": "`exclude`: a company with no ISIC or activity code gets `not_applicable`.",
+      "enum": [
+       "include",
+       "exclude"
+      ],
+      "title": "Unknown Sector",
+      "type": "string"
      }
     },
     "title": "ApplicabilityRules",
@@ -4189,6 +4224,428 @@
      "links"
     ],
     "title": "BackboneCode",
+    "type": "object"
+   },
+   "Backtest": {
+    "properties": {
+     "backtest_id": {
+      "title": "Backtest Id",
+      "type": "string"
+     },
+     "baseline_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline Version"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/BacktestChange"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "changes_total": {
+      "title": "Changes Total",
+      "type": "integer"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "seasons": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/BacktestBlock"
+      },
+      "title": "Seasons",
+      "type": "object"
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BacktestBlock"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "vote_source": {
+      "title": "Vote Source",
+      "type": "string"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "backtest_id",
+     "status",
+     "version",
+     "baseline_version",
+     "years",
+     "vote_source",
+     "provider",
+     "created_by",
+     "created_at",
+     "error",
+     "seasons",
+     "total",
+     "changes",
+     "changes_total"
+    ],
+    "title": "Backtest",
+    "type": "object"
+   },
+   "BacktestBlock": {
+    "properties": {
+     "against_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Against Pct"
+     },
+     "baseline": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BacktestSide"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "by_kind": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/KindCount"
+      },
+      "title": "By Kind",
+      "type": "object"
+     },
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "changed_companies": {
+      "title": "Changed Companies",
+      "type": "integer"
+     },
+     "conflicts": {
+      "items": {
+       "$ref": "#/components/schemas/BacktestConflict"
+      },
+      "title": "Conflicts",
+      "type": "array"
+     },
+     "directions": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Directions",
+      "type": "object"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "refer_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refer Pct"
+     },
+     "vs_provider": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Agreement"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vs_votes": {
+      "$ref": "#/components/schemas/Agreement"
+     }
+    },
+    "required": [
+     "items",
+     "meetings",
+     "directions",
+     "refer_pct",
+     "against_pct",
+     "vs_votes",
+     "vs_provider",
+     "changed",
+     "changed_companies",
+     "conflicts",
+     "by_kind",
+     "baseline"
+    ],
+    "title": "BacktestBlock",
+    "type": "object"
+   },
+   "BacktestChange": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "rule_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Rule Ids",
+      "type": "array"
+     },
+     "season": {
+      "title": "Season",
+      "type": "integer"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "company",
+     "season",
+     "kind",
+     "from",
+     "to",
+     "rule_ids"
+    ],
+    "title": "BacktestChange",
+    "type": "object"
+   },
+   "BacktestConflict": {
+    "properties": {
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "rule_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Rule Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "item_id",
+     "rule_ids"
+    ],
+    "title": "BacktestConflict",
+    "type": "object"
+   },
+   "BacktestIn": {
+    "properties": {
+     "baseline_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline Version"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "seasons": {
+      "items": {
+       "maximum": 2100.0,
+       "minimum": 1990.0,
+       "type": "integer"
+      },
+      "title": "Seasons",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "vote_source": {
+      "default": "npx",
+      "enum": [
+       "npx",
+       "provider"
+      ],
+      "title": "Vote Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "seasons"
+    ],
+    "title": "BacktestIn",
+    "type": "object"
+   },
+   "BacktestSide": {
+    "properties": {
+     "against_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Against Pct"
+     },
+     "directions": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Directions",
+      "type": "object"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "refer_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refer Pct"
+     },
+     "vs_provider": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Agreement"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vs_votes": {
+      "$ref": "#/components/schemas/Agreement"
+     }
+    },
+    "required": [
+     "items",
+     "meetings",
+     "directions",
+     "refer_pct",
+     "against_pct",
+     "vs_votes",
+     "vs_provider"
+    ],
+    "title": "BacktestSide",
     "type": "object"
    },
    "BarrierCriterion": {
@@ -7991,6 +8448,12 @@
       "title": "Sum Of",
       "type": "array"
      },
+     "sum_partial": {
+      "default": false,
+      "description": "With `sum_of`: a missing part does not skip the check; it fails when the parts found exceed the total.",
+      "title": "Sum Partial",
+      "type": "boolean"
+     },
      "sum_target": {
       "anyOf": [
        {
@@ -9062,6 +9525,50 @@
      "company_id"
     ],
     "title": "CohortRow",
+    "type": "object"
+   },
+   "Collection": {
+    "properties": {
+     "format": {
+      "enum": [
+       "pptx",
+       "docx",
+       "pdf"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CollectionItem"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items",
+     "format"
+    ],
+    "title": "Collection",
+    "type": "object"
+   },
+   "CollectionItem": {
+    "properties": {
+     "anonymous": {
+      "default": false,
+      "title": "Anonymous",
+      "type": "boolean"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issue_id"
+    ],
+    "title": "CollectionItem",
     "type": "object"
    },
    "ColumnKind": {
@@ -10395,6 +10902,14 @@
    "CompanyRef": {
     "description": "Minimal identity for a company, as supplied by the user's universe file.",
     "properties": {
+     "activity_codes": {
+      "description": "ISIC Rev.4 codes of activities with a large revenue share, from published segment facts.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Activity Codes",
+      "type": "array"
+     },
      "cik": {
       "anyOf": [
        {
@@ -10988,12 +11503,74 @@
     "title": "ComparisonRow",
     "type": "object"
    },
-   "ComputedRule": {
+   "ComputedFrom": {
+    "description": "A field made from other fields of the same schema by a formula, never sent to the model.",
     "properties": {
+     "factor": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Factor"
+     },
      "formula": {
       "enum": [
        "ratio_pct",
-       "sum"
+       "sum",
+       "difference",
+       "quotient",
+       "annual_reduction_pct",
+       "actual_reduction_pct",
+       "path_gap_pct",
+       "all_found"
+      ],
+      "title": "Formula",
+      "type": "string"
+     },
+     "inputs": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Inputs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "formula",
+     "inputs"
+    ],
+    "title": "ComputedFrom",
+    "type": "object"
+   },
+   "ComputedRule": {
+    "properties": {
+     "factor": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "quotient only: multiplies the result.",
+      "title": "Factor"
+     },
+     "formula": {
+      "enum": [
+       "ratio_pct",
+       "sum",
+       "difference",
+       "quotient",
+       "roll_forward",
+       "annual_reduction_pct",
+       "actual_reduction_pct",
+       "path_gap_pct"
       ],
       "title": "Formula",
       "type": "string"
@@ -11014,10 +11591,28 @@
       "title": "Rule Id",
       "type": "string"
      },
+     "skip_missing": {
+      "default": false,
+      "description": "A missing input makes the rule not applicable instead of failing it.",
+      "title": "Skip Missing",
+      "type": "boolean"
+     },
      "tolerance": {
       "default": 0,
       "title": "Tolerance",
       "type": "number"
+     },
+     "tolerance_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Relative to the expected value; the larger of tolerance and this counts.",
+      "title": "Tolerance Pct"
      },
      "when": {
       "anyOf": [
@@ -11885,6 +12480,17 @@
      "created_at": {
       "title": "Created At",
       "type": "string"
+     },
+     "default_applicability": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicabilityRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Checked before every field's own applicability rules."
      },
      "description": {
       "default": "",
@@ -18059,6 +18665,70 @@
     "title": "Fact",
     "type": "object"
    },
+   "FactEntry": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "level": {
+      "enum": [
+       "company",
+       "director"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "period_field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period Field"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "type": {
+      "enum": [
+       "number",
+       "bool",
+       "text"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "key",
+     "type",
+     "level",
+     "unit",
+     "period_field",
+     "sources"
+    ],
+    "title": "FactEntry",
+    "type": "object"
+   },
    "FactIn": {
     "properties": {
      "director_name": {
@@ -18539,6 +19209,17 @@
      "check_config": {
       "$ref": "#/components/schemas/CheckConfig"
      },
+     "computed_from": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ComputedFrom"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Made from other fields of the schema by a formula, with no model call."
+     },
      "data_type": {
       "$ref": "#/components/schemas/FieldDataType"
      },
@@ -18704,6 +19385,18 @@
       },
       "title": "Source Doc Types",
       "type": "array"
+     },
+     "source_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The id this field had in the schema first copied (bundled or not); empty outside a project copy.",
+      "title": "Source Field Id"
      },
      "source_refs": {
       "description": "Where the field comes from in a source document (at most 5); empty for most fields.",
@@ -24773,6 +25466,34 @@
     ],
     "title": "JobStatus",
     "type": "string"
+   },
+   "KindCount": {
+    "properties": {
+     "against": {
+      "title": "Against",
+      "type": "integer"
+     },
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "refer": {
+      "title": "Refer",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "refer",
+     "against",
+     "changed"
+    ],
+    "title": "KindCount",
+    "type": "object"
    },
    "KpiDefOut": {
     "properties": {
@@ -32954,6 +33675,14 @@
       "title": "Rows",
       "type": "array"
      },
+     "sectors": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SectorRef"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
      "year": {
       "anyOf": [
        {
@@ -38261,6 +38990,49 @@
     "title": "RfpApproveIn",
     "type": "object"
    },
+   "RfpApproveUnchangedIn": {
+    "properties": {
+     "confirm_figures": {
+      "default": false,
+      "title": "Confirm Figures",
+      "type": "boolean"
+     },
+     "question_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Question Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "question_ids"
+    ],
+    "title": "RfpApproveUnchangedIn",
+    "type": "object"
+   },
+   "RfpApproveUnchangedOut": {
+    "properties": {
+     "approved": {
+      "title": "Approved",
+      "type": "integer"
+     },
+     "project": {
+      "$ref": "#/components/schemas/RfpProjectOut"
+     },
+     "skipped": {
+      "title": "Skipped",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "approved",
+     "skipped",
+     "project"
+    ],
+    "title": "RfpApproveUnchangedOut",
+    "type": "object"
+   },
    "RfpAssigneeIn": {
     "properties": {
      "user_id": {
@@ -38286,6 +39058,11 @@
      "include_live_stewardship": {
       "default": false,
       "title": "Include Live Stewardship",
+      "type": "boolean"
+     },
+     "only_not_checked": {
+      "default": false,
+      "title": "Only Not Checked",
       "type": "boolean"
      }
     },
@@ -38592,6 +39369,10 @@
    },
    "RfpProjectOut": {
     "properties": {
+     "answered_count": {
+      "title": "Answered Count",
+      "type": "integer"
+     },
      "approved_count": {
       "title": "Approved Count",
       "type": "integer"
@@ -38620,8 +39401,19 @@
       "title": "Investor",
       "type": "string"
      },
+     "not_checked": {
+      "items": {
+       "$ref": "#/components/schemas/RfpRange"
+      },
+      "title": "Not Checked",
+      "type": "array"
+     },
      "not_located": {
       "title": "Not Located",
+      "type": "integer"
+     },
+     "open_count": {
+      "title": "Open Count",
       "type": "integer"
      },
      "question_count": {
@@ -38649,7 +39441,10 @@
      "not_located",
      "question_count",
      "approved_count",
-     "questions"
+     "questions",
+     "answered_count",
+     "open_count",
+     "not_checked"
     ],
     "title": "RfpProjectOut",
     "type": "object"
@@ -38811,6 +39606,10 @@
      "status": {
       "title": "Status",
       "type": "string"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "boolean"
      }
     },
     "required": [
@@ -38827,9 +39626,28 @@
      "document_priority",
      "base_entry_id",
      "kept_share",
-     "segments"
+     "segments",
+     "unchanged"
     ],
     "title": "RfpQuestionOut",
+    "type": "object"
+   },
+   "RfpRange": {
+    "properties": {
+     "first": {
+      "title": "First",
+      "type": "string"
+     },
+     "last": {
+      "title": "Last",
+      "type": "string"
+     }
+    },
+    "required": [
+     "first",
+     "last"
+    ],
+    "title": "RfpRange",
     "type": "object"
    },
    "RfpSegment": {
@@ -39651,6 +40469,39 @@
     "title": "RuleSuggestions",
     "type": "object"
    },
+   "RuleTestResult": {
+    "properties": {
+     "expect": {
+      "title": "Expect",
+      "type": "string"
+     },
+     "got": {
+      "title": "Got",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     },
+     "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rule_id",
+     "name",
+     "expect",
+     "got",
+     "ok"
+    ],
+    "title": "RuleTestResult",
+    "type": "object"
+   },
    "RulesBody": {
     "additionalProperties": false,
     "properties": {
@@ -39666,6 +40517,81 @@
      "fields"
     ],
     "title": "RulesBody",
+    "type": "object"
+   },
+   "RulesCheck": {
+    "properties": {
+     "errors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "tests": {
+      "items": {
+       "$ref": "#/components/schemas/RuleTestResult"
+      },
+      "title": "Tests",
+      "type": "array"
+     },
+     "untested": {
+      "items": {
+       "$ref": "#/components/schemas/Untested"
+      },
+      "title": "Untested",
+      "type": "array"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "errors",
+     "warnings",
+     "tests",
+     "untested"
+    ],
+    "title": "RulesCheck",
+    "type": "object"
+   },
+   "RulesContent": {
+    "properties": {
+     "positions": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Positions",
+      "type": "array"
+     },
+     "rules": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "tests": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Tests",
+      "type": "array"
+     }
+    },
+    "required": [
+     "positions",
+     "rules",
+     "tests"
+    ],
+    "title": "RulesContent",
     "type": "object"
    },
    "RunCompanyProgress": {
@@ -42456,6 +43382,24 @@
      "total"
     ],
     "title": "SectorGapReport",
+    "type": "object"
+   },
+   "SectorRef": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "SectorRef",
     "type": "object"
    },
    "SegmentAxis": {
@@ -48887,6 +49831,27 @@
      "reason"
     ],
     "title": "UnreadSource",
+    "type": "object"
+   },
+   "Untested": {
+    "properties": {
+     "needs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Needs",
+      "type": "array"
+     },
+     "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rule_id",
+     "needs"
+    ],
+    "title": "Untested",
     "type": "object"
    },
    "UpdateDraftRequest": {
@@ -55863,7 +56828,7 @@
   },
   "/api/argus/projects/{project_id}/addons": {
    "post": {
-    "description": "Copies a released schema version into the project as an add-on schema (at most 3).",
+    "description": "Copies a released schema version into the project as an add-on schema (at most 5).",
     "operationId": "add_addon_api_argus_projects__project_id__addons_post",
     "parameters": [
      {
@@ -56250,6 +57215,22 @@
        ],
        "title": "Addon"
       }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
      }
     ],
     "responses": {
@@ -56307,6 +57288,22 @@
         }
        ],
        "title": "Addon"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
       }
      }
     ],
@@ -73139,9 +74136,62 @@
     ]
    }
   },
+  "/api/rfp/projects/{project_id}/approve-unchanged": {
+   "post": {
+    "description": "Approves the shown questions that are unchanged copies of an approved answer; the others are skipped. One\ntransaction, each question locked and checked again, so an answer that arrived later is never approved unseen.",
+    "operationId": "approve_unchanged_api_rfp_projects__project_id__approve_unchanged_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RfpApproveUnchangedIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RfpApproveUnchangedOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Unchanged",
+    "tags": [
+     "rfp"
+    ]
+   }
+  },
   "/api/rfp/projects/{project_id}/autofill": {
    "post": {
-    "description": "Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet\n(its detection failed) finds them first.",
+    "description": "Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not\nall found (its detection failed, or parts of the file were not read) finds them first; `only_not_checked` reads only\nthose parts and drafts only the questions that adds.",
     "operationId": "autofill_project_api_rfp_projects__project_id__autofill_post",
     "parameters": [
      {
@@ -75727,6 +76777,45 @@
     ]
    }
   },
+  "/api/stewardship/case-studies/collection": {
+   "post": {
+    "operationId": "download_collection_api_stewardship_case_studies_collection_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Collection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.presentationml.presentation": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Download Collection",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/case-studies/{company_id}/{issue_id}": {
    "get": {
     "operationId": "get_case_study_api_stewardship_case_studies__company_id___issue_id__get",
@@ -75836,6 +76925,89 @@
      }
     },
     "summary": "Edit Case Study",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/case-studies/{company_id}/{issue_id}/file": {
+   "get": {
+    "operationId": "download_case_study_api_stewardship_case_studies__company_id___issue_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "issue_id",
+      "required": true,
+      "schema": {
+       "title": "Issue Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": true,
+      "schema": {
+       "enum": [
+        "pptx",
+        "docx",
+        "pdf"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "anonymous",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Anonymous",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "draft",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Draft",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.presentationml.presentation": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Download Case Study",
     "tags": [
      "stewardship"
     ]
@@ -78016,6 +79188,142 @@
     ]
    }
   },
+  "/api/stewardship/voting/backtests": {
+   "get": {
+    "operationId": "list_backtests_api_stewardship_voting_backtests_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Backtest"
+         },
+         "title": "Response List Backtests Api Stewardship Voting Backtests Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Backtests",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "operationId": "post_backtest_api_stewardship_voting_backtests_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BacktestIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Post Backtest Api Stewardship Voting Backtests Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Backtest",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/backtests/{backtest_id}": {
+   "get": {
+    "operationId": "get_backtest_api_stewardship_voting_backtests__backtest_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "backtest_id",
+      "required": true,
+      "schema": {
+       "title": "Backtest Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Backtest"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Backtest",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/catalogue": {
    "get": {
     "operationId": "get_catalogue_api_stewardship_voting_catalogue_get",
@@ -79103,6 +80411,96 @@
      }
     },
     "summary": "Get Rule Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/rules/check": {
+   "post": {
+    "description": "Errors and warnings of the rules in a version's content, and its tests run: 200 even with errors (no tests then).",
+    "operationId": "post_rules_check_api_stewardship_voting_rules_check_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Rules Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/rules/facts": {
+   "get": {
+    "description": "The fact catalogue a rule may read, without the extraction prompts.",
+    "operationId": "get_rules_facts_api_stewardship_voting_rules_facts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FactEntry"
+         },
+         "title": "Response Get Rules Facts Api Stewardship Voting Rules Facts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Rules Facts",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/rules/starter": {
+   "get": {
+    "description": "The active positions with the bundled starter rules and their tests.",
+    "operationId": "get_rules_starter_api_stewardship_voting_rules_starter_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesContent"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Rules Starter",
     "tags": [
      "stewardship"
     ]

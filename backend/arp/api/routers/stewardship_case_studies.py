@@ -2,18 +2,27 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from arp.api.auth import Principal, current_user, require_role
+from arp.api.auth import ROLE_RANK, Principal, current_user, require_role
 from arp.api.deps import get_engagement_store
-from arp.domains.stewardiq.public import ApprovalRefused, CaseStudies, case_study_document
+from arp.domains.stewardiq.public import ApprovalRefused, CaseStudies, case_study_document, case_study_files
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
+MEDIA = {
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pdf": "application/pdf",
+}
+FileFormat = Literal["pptx", "docx", "pdf"]
 router = APIRouter(prefix="/api/stewardship/case-studies", tags=["stewardship"])
+# The collection is a POST that only reads: it sits apart so that the router-wide "a change needs an analyst" does not hold it (viewer and up).
+collection_router = APIRouter(prefix="/api/stewardship/case-studies", tags=["stewardship"])
 Part = Literal["theme", "reason", "goal", "result", "next_step"]
 
 
@@ -44,6 +53,28 @@ class CaseStudyWithdraw(BaseModel):
     anonymous: bool = False
 
 
+class CollectionItem(BaseModel):
+    issue_id: str
+    anonymous: bool = False
+
+
+class Collection(BaseModel):
+    items: list[CollectionItem]
+    format: FileFormat
+
+
+def _file_response(make) -> Response:
+    try:
+        data, name = make()
+    except case_study_files.FileRefused as exc:
+        if exc.status == 409 and exc.misses:
+            return JSONResponse({"detail": exc.detail, "misses": exc.misses}, status_code=409)
+        raise HTTPException(exc.status, exc.detail) from exc
+    return Response(
+        data, media_type=MEDIA[name.rsplit(".", 1)[1]], headers={"Content-Disposition": f'attachment; filename="{name}"'}
+    )
+
+
 def _unknown(exc: LookupError) -> HTTPException:
     return HTTPException(404, "Unknown engagement")
 
@@ -53,12 +84,36 @@ def list_case_studies(_: Principal = Depends(current_user), service: CaseStudies
     return service.list()
 
 
+@collection_router.post("/collection", response_class=Response, responses={200: {"content": {t: {} for t in MEDIA.values()}}})
+def download_collection(
+    body: Collection, _: Principal = Depends(current_user), service: CaseStudies = Depends(_service)
+) -> Response:
+    items = [(i.issue_id, i.anonymous) for i in body.items]
+    return _file_response(lambda: case_study_files.collection_file(service, items, body.format, today=date.today()))
+
+
 @router.get("/{company_id}/{issue_id}")
 def get_case_study(company_id: str, issue_id: str, _: Principal = Depends(current_user), service: CaseStudies = Depends(_service)) -> dict:
     try:
         return service.get(company_id, issue_id)
     except LookupError as exc:
         raise _unknown(exc) from exc
+
+
+@router.get(
+    "/{company_id}/{issue_id}/file", response_class=Response, responses={200: {"content": {t: {} for t in MEDIA.values()}}}
+)
+def download_case_study(
+    company_id: str, issue_id: str, format: FileFormat, anonymous: bool = False, draft: bool = False,
+    principal: Principal = Depends(current_user), service: CaseStudies = Depends(_service),
+) -> Response:  # fmt: skip
+    if draft and ROLE_RANK[principal.role] < ROLE_RANK["analyst"]:
+        raise HTTPException(403, "Requires role 'analyst' or higher for a draft")
+    return _file_response(
+        lambda: case_study_files.case_file(
+            service, company_id, issue_id, format, anonymous=anonymous, draft=draft, today=date.today()
+        )
+    )
 
 
 @router.put("/{company_id}/{issue_id}")

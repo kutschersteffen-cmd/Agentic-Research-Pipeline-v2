@@ -23,14 +23,54 @@ export const ledgerHref = (id: string): string => `#/companies/${encodeURICompon
 
 const grouped = (n: number): string => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-/** `USD million` reads `USD m`; other units are shown as stored. */
-const unitText = (unit: string | null): string => (unit ?? "").replace(/ million$/i, " m");
+const CURRENCY = "[A-Z]{3}|[€$£]";
+const SCALE = "[Mm]illions?|[Bb]illions?|m|bn";
+/** `USD million`, `€m`, `in €m`, `million €`, and `in millions`, which names no currency. */
+const MONEY = [new RegExp(`^(?:in )?(?<currency>${CURRENCY}) ?(?:in )?(?<scale>${SCALE})$`), new RegExp(`^(?:in )?(?<scale>[Mm]illions?|[Bb]illions?)(?: (?<currency>${CURRENCY}))?$`)];
+const CODE: Record<string, string> = { "€": "EUR", "£": "GBP" }; // a bare $ may be any dollar, so it stays
 
-/** A number with its unit, e.g. `34,000 USD m`; a text value as it is. */
-export function valueText(value: unknown, unit: string | null): string {
-  if (value == null) return "—";
-  return typeof value === "number" ? [grouped(value), unitText(unit)].filter(Boolean).join(" ") : String(value);
+/** The currency of an amount (empty when its unit names none) and how many millions one of its units is (`EUR billion` is 1,000), or null for any other unit. */
+function money(unit: string | null): { currency: string; millions: number } | null {
+  const hit = MONEY.map((re) => re.exec(unit ?? "")?.groups).find(Boolean);
+  if (!hit) return null;
+  const currency = hit.currency ?? "";
+  return { currency: CODE[currency] ?? currency, millions: /^b/i.test(hit.scale) ? 1000 : 1 };
 }
+
+/** Whether amounts shown side by side (a table row, a column) read in billions: when the largest is a billion or more. */
+export const inBillions = (values: unknown[], unit: string | null): boolean => {
+  const m = money(unit);
+  return !!m && values.some((v) => typeof v === "number" && Math.abs(v) * m.millions >= 1000);
+};
+
+/** One decimal from 10 billion, two below; an amount too small for that keeps its first two digits, so it never reads 0.00. */
+function billionsText(n: number): string {
+  const size = Math.abs(n);
+  if (size > 0 && size < 0.1) return n.toLocaleString("en-US", { maximumSignificantDigits: 2 });
+  const digits = size >= 10 ? 1 : 2;
+  return n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+/** A number with its unit, e.g. `716.9 USD bn` or `512 USD m`; a text value as it is. `billions` makes an amount follow its neighbours. */
+export function valueText(value: unknown, unit: string | null, billions = inBillions([value], unit)): string {
+  if (value == null) return "—";
+  if (typeof value !== "number") return String(value);
+  const m = money(unit);
+  if (!m) return [grouped(value), unit].filter(Boolean).join(" ");
+  const inMillions = value * m.millions;
+  return [billions ? billionsText(inMillions / 1000) : grouped(inMillions), m.currency, billions ? "bn" : "m"].filter(Boolean).join(" ");
+}
+
+/** An amount the API sends as text (`9576 EUR million`) in the same form; any other text as it is. */
+export function shownAmount(shown: string): string {
+  const [, value, unit] = /^(-?[\d.,]+) (.+)$/.exec(shown) ?? [];
+  const n = Number(value?.replace(/,/g, ""));
+  return unit && money(unit) && Number.isFinite(n) ? valueText(n, unit) : shown;
+}
+
+/** The amount as it is stored, for the tooltip of a shortened one. */
+export const storedText = (value: unknown, unit: string | null): string | undefined =>
+  typeof value === "number" && money(unit) ? `${value.toLocaleString("en-US", { maximumFractionDigits: 20 })} ${unit}` : undefined;
 
 export const pctText = (p: number): string => `${p.toFixed(1)}%`;
 

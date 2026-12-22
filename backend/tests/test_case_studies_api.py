@@ -133,6 +133,7 @@ def test_a_person_edits_and_a_stale_version_is_refused_ac19_20_22_26(client, pg)
     first = as_(client, ANALYST).put(path(issue), json={"version": 0, "texts": {"reason": "Emissions had no target."}})
     assert first.status_code == 200 and first.json()["version"] == 1
     assert first.json()["named"]["content"]["reason"] == "Emissions had no target."
+    assert first.json()["overridden"] == ["reason"] and len(first.json()["authors"]) == 1  # the screen offers "Back to the record" and no Release to them
     stale = client.put(path(issue), json={"version": 0, "texts": {"reason": "Other."}})
     assert stale.status_code == 409 and stale.json()["version"] == 1
     assert stale.json()["named"]["content"]["reason"] == "Emissions had no target."
@@ -142,6 +143,7 @@ def test_a_person_edits_and_a_stale_version_is_refused_ac19_20_22_26(client, pg)
     assert [(p["code"], p["value"]) for p in number["named"]["problems"]] == [("number", "45")]
     back = client.put(path(issue), json={"version": 2, "texts": {"reason": None}}).json()
     assert back["named"]["content"]["reason"] == "No target for scope 1 emissions."
+    assert back["overridden"] == ["result"]
 
 
 def test_the_figure_is_chosen_from_the_ledger_ac27_30_31(client, pg):

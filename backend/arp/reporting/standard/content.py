@@ -24,13 +24,15 @@ _DIGIT = re.compile(r"\d")
 
 @dataclass(frozen=True)
 class Num:
-    """`value` is what is stored; `fmt` says how it is shown. `parts` makes it a sum: `value` must equal their total."""
+    """`value` is what is stored; `fmt` says how it is shown. `parts` makes it a sum: `value` must equal their total.
+    `of` makes it a change in percent: `value` must equal (b - a) / a * 100 of the two values."""
 
     value: float
     fmt: Fmt
     source: str
     unit: str = ""
     parts: tuple[Num, ...] = ()
+    of: tuple[Num, Num] | None = None
 
 
 @dataclass(frozen=True)
@@ -170,6 +172,12 @@ def all_nums(content: ReportContent) -> Iterator[Num]:
             yield from _nums_of_table(sec.table)
         if sec.chart:
             yield from (v for s in sec.chart.series for v in s.values if v is not None)
+
+
+def with_closing(content: ReportContent) -> ReportContent:
+    """The content with its last line: the date and how many figures there are to check (every `Num` before it)."""
+    n = sum(1 for _ in all_nums(content))
+    return replace(content, closing=said("Data as of ", Label(content.as_of.isoformat()), ". ", Label(str(n)), " figures checked against the data."))
 
 
 def cut_text(text: str) -> str:

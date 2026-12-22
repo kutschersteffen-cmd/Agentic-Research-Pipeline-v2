@@ -1,4 +1,4 @@
-// #/argus/settings and the settings of a flow, now the panel's Setup tab (argus-target-state slice 8, AC-64 to AC-66; research-workbench slice 5).
+// #/argus/settings and the settings of a flow, on its Profile step (argus-target-state slice 8, AC-64 to AC-66; research-workbench slice 5).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
@@ -39,6 +39,16 @@ function settingsPage(role = "analyst") {
 }
 
 describe("Extraction settings page", () => {
+  it("opened from an extraction it links back to that extraction's Profile step", () => {
+    vi.spyOn(api, "listArgusProfiles").mockResolvedValue(PROFILES);
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs } as never);
+    vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role: "analyst" } as never);
+    vi.spyOn(api, "listArgusProfileTemplates").mockResolvedValue([]);
+    pipeline();
+    render(<ArgusSettings flowId="F1" />);
+    expect(screen.getByRole("link", { name: "Back to the extraction" }).getAttribute("href")).toBe("#/argus/F1/3");
+  });
+
   it("lists the profiles, the default with how many runs used it, and the editor's sections (AC-64)", async () => {
     settingsPage();
     const list = await screen.findByRole("region", { name: "Profiles" });

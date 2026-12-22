@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import arp.domains.stewardiq.overlay as overlay
 from arp.domains.stewardiq.case_studies import document as case_study_document
+from arp.domains.stewardiq.case_studies import files as case_study_files
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.engagement_report import issue_lines
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
@@ -43,6 +44,7 @@ __all__ = [
     "VoteFilter",
     "UnknownTriageItem",
     "case_study_document",
+    "case_study_files",
     "check_approval",
     "from_portfolio",
     "issue_lines",

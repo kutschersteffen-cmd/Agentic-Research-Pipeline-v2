@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, model_serializer
@@ -19,9 +19,20 @@ from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_edgar_source, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import overlay, vote_lab, vote_report, vote_shadow, vote_split, vote_store, vote_workflow
+from arp.domains.stewardiq import (
+    overlay,
+    vote_backtest,
+    vote_lab,
+    vote_report,
+    vote_shadow,
+    vote_split,
+    vote_store,
+    vote_workflow,
+)
 from arp.domains.stewardiq.public import ApprovalRefused
 from arp.ingestion.edgar import EdgarDocumentSource
+from arp.job_runtime.jobs import enqueue, settings_patch
+from arp.stewardship import voting, voting_backtest, voting_rules, voting_rules_tests
 from arp.stewardship.config_store import PolicyStore, validate_voting_guidelines
 from arp.storage.portfolio_store_factory import build_portfolio_store
 
@@ -372,6 +383,112 @@ class PreviewIn(BaseModel):
     content: dict
 
 
+class RulesContent(BaseModel):
+    positions: list[dict]
+    rules: list[dict]
+    tests: list[dict]
+
+
+class FactEntry(BaseModel):
+    key: str
+    type: Literal["number", "bool", "text"]
+    level: Literal["company", "director"]
+    unit: str | None
+    period_field: str | None
+    sources: list[str]
+
+
+class RuleTestResult(BaseModel):
+    rule_id: str
+    name: str
+    expect: str
+    got: str
+    ok: bool
+
+
+class Untested(BaseModel):
+    rule_id: str
+    needs: list[str]
+
+
+class RulesCheck(BaseModel):
+    errors: list[str]
+    warnings: list[str]
+    tests: list[RuleTestResult]
+    untested: list[Untested]
+
+
+class BacktestIn(BaseModel):
+    version: int
+    baseline_version: int | None = None
+    seasons: list[Annotated[int, Field(ge=1990, le=2100)]]
+    vote_source: Literal["npx", "provider"] = "npx"
+    provider: str | None = None
+
+
+class Agreement(BaseModel):
+    checked: int
+    agreement_pct: float | None
+
+
+class BacktestSide(BaseModel):
+    items: int
+    meetings: int
+    directions: dict[str, int]
+    refer_pct: float | None
+    against_pct: float | None
+    vs_votes: Agreement
+    vs_provider: Agreement | None
+
+
+class KindCount(BaseModel):
+    items: int
+    refer: int
+    against: int
+    changed: int
+
+
+class BacktestConflict(BaseModel):
+    item_id: str
+    rule_ids: list[str]
+
+
+class BacktestBlock(BacktestSide):
+    changed: int
+    changed_companies: int
+    conflicts: list[BacktestConflict]
+    by_kind: dict[str, KindCount]
+    baseline: BacktestSide | None
+
+
+class BacktestChange(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    item_id: str
+    company: str | None
+    season: int
+    kind: str
+    from_: str | None = Field(alias="from")
+    to: str
+    rule_ids: list[str]
+
+
+class Backtest(BaseModel):
+    backtest_id: str
+    status: Literal["queued", "running", "done", "failed"]
+    version: int
+    baseline_version: int | None
+    years: list[int]
+    vote_source: str
+    provider: str | None
+    created_by: str
+    created_at: str
+    error: str | None
+    seasons: dict[str, BacktestBlock]
+    total: BacktestBlock | None
+    changes: list[BacktestChange]
+    changes_total: int
+
+
 class PreviewChange(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -608,6 +725,65 @@ def post_preview(body: PreviewIn, settings: Settings = Depends(settings_dep),
     except (ValueError, KeyError, TypeError) as e:
         raise HTTPException(422, str(e)) from None
     return _run(settings, vote_report.preview, PolicyStore(require_dsn(settings)).active(POLICY), body.content)
+
+
+@router.get("/rules/starter", response_model=RulesContent)
+def get_rules_starter(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    """The active positions with the bundled starter rules and their tests."""
+    return voting_rules.starter(PolicyStore(require_dsn(settings)).active(POLICY)["positions"])
+
+
+@router.get("/rules/facts", response_model=list[FactEntry])
+def get_rules_facts(_: Principal = Depends(current_user)) -> list[dict]:
+    """The fact catalogue a rule may read, without the extraction prompts."""
+    return [{k: v for k, v in e.items() if k != "prompt"} for e in voting.CATALOGUE.values()]
+
+
+@router.post("/rules/check", response_model=RulesCheck)
+def post_rules_check(body: PreviewIn, _: Principal = Depends(require_role("analyst"))) -> dict:
+    """Errors and warnings of the rules in a version's content, and its tests run: 200 even with errors (no tests then)."""
+    checked = voting_rules.check(body.content)
+    ran = [] if checked.errors else voting_rules_tests.run_tests(body.content)
+    left = [] if checked.errors else voting_rules_tests.untested(body.content, ran)
+    return {**checked, "tests": ran, "untested": left}
+
+
+def _backtest_out(doc: dict, with_changes: bool) -> dict:
+    result = doc.get("result") or {"seasons": {}, "total": None, "changes": [], "changes_total": 0}
+    keys = ("backtest_id", "status", "version", "baseline_version", "vote_source", "provider", "created_by", "created_at", "error")
+    out = {**{k: doc[k] for k in keys}, "years": doc["seasons"], **result}
+    return out if with_changes else {**out, "changes": []}
+
+
+@router.post("/backtests", status_code=202)
+def post_backtest(body: BacktestIn, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    dsn = require_dsn(settings)
+    try:
+        vote_backtest.check_request(dsn, body.model_dump())
+    except vote_store.NotFound as e:
+        raise HTTPException(404, str(e)) from None
+    except vote_backtest.BadBacktest as e:
+        raise HTTPException(422, str(e)) from None
+    backtest_id = voting_backtest.create(dsn, body.model_dump(), principal.user_id)
+    try:
+        enqueue(dsn, "vote_backtest", {"backtest_id": backtest_id, "settings": settings_patch(settings)})
+    except Exception:  # no job: nothing would ever end the backtest
+        voting_backtest.fail(dsn, backtest_id, "The backtest could not be started")
+        raise
+    return {"backtest_id": backtest_id}
+
+
+@router.get("/backtests", response_model=list[Backtest])
+def list_backtests(version: int | None = None, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> list[dict]:
+    return [_backtest_out(d, False) for d in voting_backtest.listed(require_dsn(settings), version)]
+
+
+@router.get("/backtests/{backtest_id}", response_model=Backtest)
+def get_backtest(backtest_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    doc = voting_backtest.get(require_dsn(settings), backtest_id)
+    if doc is None:
+        raise HTTPException(404, f"Unknown backtest {backtest_id}")
+    return _backtest_out(doc, True)
 
 
 @router.get("/audit/events", response_model=list[AuditEvent])

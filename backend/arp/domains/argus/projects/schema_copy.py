@@ -40,9 +40,11 @@ def _copy_field(f: FieldDefinition, new: Callable[[str], str]) -> FieldDefinitio
         "sum_target_field": new(c.sum_target_field) if c.sum_target_field else None})
     d = f.derived_rule
     derived = d.model_copy(update={"all_of": [new(i) for i in d.all_of], "any_of": [new(i) for i in d.any_of]}) if d else None
+    computed = f.computed_from.model_copy(update={"inputs": [new(i) for i in f.computed_from.inputs]}) if f.computed_from else None
     return f.model_copy(deep=True, update={
         "field_id": new(f.field_id), "version": 1, "status": FieldStatus.DRAFT, "effective_from": None, "check_config": check,
-        "derived_rule": derived, "rules": [_rename_rule(r, new) for r in f.rules],
+        "derived_rule": derived, "rules": [_rename_rule(r, new) for r in f.rules], "computed_from": computed,
+        "source_field_id": f.source_field_id or f.field_id,  # a copy of a copy keeps the id of the first schema
         "planned_field_id": new(f.planned_field_id) if f.planned_field_id else None})
 
 

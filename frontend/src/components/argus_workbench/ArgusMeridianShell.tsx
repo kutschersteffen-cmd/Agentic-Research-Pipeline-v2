@@ -5,6 +5,7 @@ import { isActive, newestFirst } from "../../lib/runTrace";
 import { runListQuery } from "../../lib/sharedQueries";
 import { ARGUS_SCREENS } from "../../lib/sidebar";
 import { computeStatusDots } from "../../lib/workbenchGuidance";
+import { settingsFlow } from "../workbench/flowSteps";
 import { LeftPane } from "../workbench/WorkbenchShell";
 import { ArgusMeridianLeftPane } from "./ArgusMeridianLeftPane";
 import "../../styles/argusMeridian.css";
@@ -43,9 +44,11 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
 
   const parts = hash.replace(/^#\/?/, "").split("/");
   const isFlowRoute = parts[0] === "argus" && (parts[1] === "new" || (!!parts[1] && !ARGUS_SCREENS.has(parts[1])));
-  const routeRunId = (parts[1] === "glasbox" || parts[1] === "run" || parts[1] === "review" || parts[1] === "inspector") && parts[2]
+  const routeRunId = (parts[1] === "glasbox" || parts[1] === "run" || parts[1] === "run-review" || parts[1] === "review" || parts[1] === "inspector") && parts[2]
     ? decodeURIComponent(parts[2])
     : new URLSearchParams(search).get("run");
+
+  const runFlow = useMemo(() => (routeRunId ? flowsQuery.data?.flows.find((f) => f.run_id === routeRunId) : null) ?? null, [flowsQuery.data, routeRunId]);
 
   // A study is an extraction run: the selector never offers (or falls back to) a theme or RFP run (F1-12).
   const studies = useMemo(() => runs.filter((r) => r.run_type === "extraction"), [runs]);
@@ -53,7 +56,9 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
     () => runs.find((r) => r.run_id === routeRunId) ?? studies[0] ?? null,
     [runs, studies, routeRunId],
   );
-  const flowRouteId = isFlowRoute && parts[1] !== "new" ? decodeURIComponent(parts[1]) : null;
+  const flowRouteId = isFlowRoute && parts[1] !== "new" ? decodeURIComponent(parts[1]) : settingsFlow(parts, search);
+  // An extraction already started is known by its run, whatever step of it is on screen.
+  const flowRunId = flowRouteId ? flowsQuery.data?.flows.find((f) => f.flow_id === flowRouteId)?.run_id : null;
 
   const onSelectContext = useCallback((value: string) => {
     if (!value) return;
@@ -66,11 +71,12 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
     else if (parts[1] === "inspector") window.location.hash = `#/argus/inspector/${encodeURIComponent(runId)}`;
     else if (parts[1] === "review") window.location.hash = `#/argus/review/${encodeURIComponent(runId)}`;
     else if (parts[1] === "run" || parts[1] === "run-review") window.location.hash = `#/argus/${parts[1]}/${encodeURIComponent(runId)}`; // the same page for the new study (F1-16)
-    else window.location.hash = `#/argus?run=${encodeURIComponent(runId)}`;
+    else if (parts[0] === "argus" && !parts[1]) window.location.hash = `#/argus?run=${encodeURIComponent(runId)}`;
+    else window.location.hash = `#/argus/run/${encodeURIComponent(runId)}`; // a page about no run: the chosen study's own page, not the overview
   }, [parts]);
 
   const selectValue = flowRouteId && drafts.some((d) => d.flow_id === flowRouteId) ? `flow:${flowRouteId}`
-    : activeRun ? `run:${activeRun.run_id}` : drafts[0] ? `flow:${drafts[0].flow_id}` : "";
+    : flowRunId ? `run:${flowRunId}` : activeRun ? `run:${activeRun.run_id}` : drafts[0] ? `flow:${drafts[0].flow_id}` : "";
 
   return (
     <div className="ag-pd" data-testid="argus-meridian-workbench">
@@ -80,6 +86,7 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
           search={search}
           runs={runs}
           drafts={drafts}
+          runFlow={runFlow}
           inboxCount={inboxCount}
           selectValue={selectValue}
           onSelectContext={onSelectContext}

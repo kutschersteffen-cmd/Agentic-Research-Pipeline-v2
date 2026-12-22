@@ -70,6 +70,11 @@ def field_item_key(issuer_key: str, field_id: str, period: str = "unspecified") 
     return f"{issuer_key}:{field_id}:{period}"
 
 
+def input_item_key(issuer_key: str):
+    """`(field_id, period_end) -> item key` of a computed row's inputs (rows without a basis)."""
+    return lambda field_id, period_end: field_item_key(issuer_key, field_id, period_key({"period_end": period_end}))
+
+
 def results_field_key(record: dict, f: dict) -> str:
     """The review item key of a results field; a record without `issuer_key` falls back to `<company_id>:<field_id>`."""
     if record.get("issuer_key"):

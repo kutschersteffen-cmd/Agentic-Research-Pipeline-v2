@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
-import { API_BASE, downloadFile } from "../../../api/client";
+import { API_BASE, downloadFile, type ReportMiss } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { projectApi } from "../../../lib/argusProjects";
 import { companyListPage, companyLedger } from "../../data_hub/companies/api";
@@ -49,10 +49,24 @@ function Field({ name, label, value, onChange }: { name: string; label: string; 
   );
 }
 
+function RefusedReport({ error }: { error: Error & { misses?: ReportMiss[] } }) {
+  return (
+    <div className="error-text" role="alert">
+      <p>{error.message}</p>
+      {error.misses?.length ? (
+        <ul className="stdrep-misses">
+          {error.misses.map((m, i) => <li key={i}>{m.where}: {m.text ? `"${m.text}"` : "nothing"}{m.expected ? `, the data says "${m.expected}"` : ""} ({m.reason})</li>)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function ReportCard({ report, initial }: { report: Report; initial: Scope }) {
   const [scope, setScope] = useState<Scope>(initial); // the card is keyed by its link, so a new link starts a new card
+  // the scope travels with the click: a mutationFn that reads it from the render is taken over in an effect, one render late
   const build = useMutation({
-    mutationFn: (f: Format) => downloadFile(`${API_BASE}/api/reports/standard/${report.id}`, `${report.id}.${f}`, { format: f, scope }),
+    mutationFn: ({ f, scope }: { f: Format; scope: Scope }) => downloadFile(`${API_BASE}/api/reports/standard/${report.id}`, `${report.id}.${f}`, { format: f, scope }),
   });
   const missing = report.scope.some((f) => f.required && !scope[f.name]);
   return (
@@ -61,12 +75,12 @@ function ReportCard({ report, initial }: { report: Report; initial: Scope }) {
       {report.scope.map((f) => <Field key={f.name} name={f.name} label={f.label} value={scope[f.name] ?? ""} onChange={(v) => setScope((s) => ({ ...s, [f.name]: v }))} />)}
       <div className="stdrep-formats" role="group" aria-label={`${report.title} format`}>
         {FORMATS.map(([id, label]) => (
-          <button key={id} type="button" className="secondary" disabled={missing || build.isPending} aria-busy={build.isPending && build.variables === id} onClick={() => build.mutate(id)}>
-            {build.isPending && build.variables === id ? "Building…" : label}
+          <button key={id} type="button" className="secondary" disabled={missing || build.isPending} aria-busy={build.isPending && build.variables?.f === id} onClick={() => build.mutate({ f: id, scope })}>
+            {build.isPending && build.variables?.f === id ? "Building…" : label}
           </button>
         ))}
       </div>
-      {build.isError && <p className="error-text" role="alert">{build.error.message}</p>}
+      {build.isError && <RefusedReport error={build.error as Error & { misses?: ReportMiss[] }} />}
     </section>
   );
 }

@@ -207,3 +207,28 @@
 .pb-widget h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--arp-ink); }
 .pb-export { display: inline-flex; align-items: center; gap: 6px; }
 .pb-widget-form { align-items: flex-end; margin: 16px 0; padding: 12px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
+
+/* Rules view (voting-rules-engine slice 2) */
+.pb-tablewrap { overflow-x: auto; max-width: 100%; }
+.pb-positions th.pb-cat { padding-top: 14px; font-size: 12px; text-transform: capitalize; letter-spacing: 0; }
+.pb-ruleform fieldset { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.pb-ruleform .pb-checks { border: 1px solid var(--arp-line); padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.pb-ruleform .pb-checks legend { font-size: 13px; color: var(--arp-ink2); padding: 0 4px; }
+.pb-ruleform .pb-check-field { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.pb-ruleform textarea { min-height: 64px; width: 100%; }
+.pb-ruleform input, .pb-ruleform select { max-width: 100%; }
+.pb-cond-group { display: flex; flex-direction: column; gap: 8px; border-left: 2px solid var(--arp-line); padding-left: 10px; }
+.pb-cond-nested { margin-left: 8px; }
+.pb-cond-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pb-cond-row input[type="number"], .pb-cond-row input[type="text"] { width: 96px; }
+.pb-json { overflow-x: auto; font-size: 12px; margin: 0; }
+.pb-tests { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pb-test { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pb-test input[aria-label="Test facts (JSON)"] { flex: 1 1 140px; min-width: 0; }
+.pb-test input[aria-invalid="true"] { border-color: var(--arp-amber, currentColor); }
+.pb-rules-table { min-width: 760px; }
+.pb-test { align-items: flex-start; }
+.pb-test input[aria-label="Test market"], .pb-test input[aria-label="Test sector"], .pb-test input[aria-label="Test roles"] { flex: 1 1 110px; min-width: 0; }
+.pb-backtest-table { min-width: 640px; }
+.pb-backtest-table th, .pb-backtest-table td { white-space: nowrap; }
+.pb-backtest-table td.pb-rules { white-space: normal; min-width: 14rem; }

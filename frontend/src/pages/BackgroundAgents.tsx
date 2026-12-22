@@ -196,7 +196,7 @@ function TaxonomyResearcherPanel() {
               )}
             </div>
           )}
-          <button onClick={saveSchedule} disabled={busy}>
+          <button className="secondary" onClick={saveSchedule} disabled={busy}>
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
@@ -379,7 +379,7 @@ function CalibrationPanel() {
             />
             {intervalError && <span className="error-text">{intervalError}</span>}
           </label>
-          <button onClick={saveSchedule} disabled={busy}>
+          <button className="secondary" onClick={saveSchedule} disabled={busy}>
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}

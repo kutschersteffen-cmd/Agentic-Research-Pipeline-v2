@@ -99,6 +99,7 @@ function renameReferences(field: FieldDefinition, rename: (id: string) => string
   const renamed: FieldDefinition = { ...field, field_id: rename(field.field_id) };
   if (field.rules) renamed.rules = field.rules.map((r) => renameRule(r, rename));
   if (field.planned_field_id) renamed.planned_field_id = rename(field.planned_field_id);
+  if (field.computed_from) renamed.computed_from = { ...field.computed_from, inputs: field.computed_from.inputs.map(rename) };
   if (derived) renamed.derived_rule = { ...derived, all_of: derived.all_of?.map(rename), any_of: derived.any_of?.map(rename) };
   if (check) {
     renamed.check_config = {

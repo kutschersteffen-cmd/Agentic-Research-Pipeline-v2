@@ -29,6 +29,8 @@ export const voteKeys = {
   readiness: ["stewardiq", "vote", "readiness"] as const,
   significant: ["stewardiq", "vote", "significant"] as const,
   providers: ["stewardiq", "vote", "providers"] as const,
+  backtests: (version: number) => ["stewardiq", "vote", "backtests", version] as const,
+  backtest: (id: string) => ["stewardiq", "vote", "backtest", id] as const,
   npx: ["stewardiq", "vote", "npx"] as const,
   audit: ["stewardiq", "vote", "audit"] as const,
   policy: ["stewardiq", "vote", "policy"] as const,
@@ -42,13 +44,30 @@ const POLICY = { params: { path: { policy_id: "voting_guidelines" } } };
 
 /** One position of the guidelines, as the policy routes store it. */
 export type Position = { issue_id: string; action: string; vote_target: string; parameters: Record<string, unknown>; rationale: string };
-export type Guidelines = { positions: Position[] };
+export type Guidelines = { positions: Position[]; rules?: Rule[]; tests?: RuleTest[] };
+export type Leaf = { fact: string; op: string; value?: unknown };
+export type Condition = Leaf | { all: Condition[] } | { any: Condition[] };
+/** One rule of a version's `rules`; the engine's rule format (arp/stewardship/voting_rules_check.py). */
+export type Rule = {
+  rule_id: string; issue_id: string; level: string; kinds: string[]; roles?: string[]; markets?: string[]; sectors?: string[];
+  valid_from?: string | null; valid_to?: string | null; when?: Condition | null; fires_if?: Condition | null;
+  result?: string | null; on_missing?: string; overrides?: string[]; rationale?: string;
+};
+export type RuleTest = { rule_id: string; name: string; facts: Record<string, unknown>; market?: string; sector?: string; roles?: string[]; expect: string };
+export type RulesCheck = S["RulesCheck"];
+export type Backtest = S["Backtest"];
+export type BacktestBlock = S["BacktestBlock"];
+export type BacktestChange = S["BacktestChange"];
+export type FactEntry = S["FactEntry"];
 export type PolicyState = {
   active_version: number;
   active: Guidelines;
   versions: { version: number; note: string; created_by: string; created_at: string | null }[];
   activations: { version: number; approved_by: string; approved_at: string }[];
 };
+
+const policyVersion = (version: number) =>
+  typedApi.GET("/api/stewardship/policies/{policy_id}/versions/{version}", { params: { path: { policy_id: "voting_guidelines", version } } }).then((r) => unwrap(r) as unknown as Guidelines);
 
 export const votesApi = {
   meetings: () => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "open" } } }).then((r) => unwrap(r)),
@@ -85,6 +104,22 @@ export const votesApi = {
     typedApi.POST("/api/stewardship/policies/{policy_id}/versions", { ...POLICY, body: { content, note: "" } }).then((r) => unwrap(r) as { version: number }),
   activate: (version: number) =>
     typedApi.POST("/api/stewardship/policies/{policy_id}/activate", { ...POLICY, body: { version } }).then((r) => unwrap(r)),
+  rulesStarter: () => typedApi.GET("/api/stewardship/voting/rules/starter").then((r) => unwrap(r) as unknown as Guidelines),
+  rulesFacts: () => typedApi.GET("/api/stewardship/voting/rules/facts").then((r) => unwrap(r)),
+  rulesCheck: (content: Guidelines) => typedApi.POST("/api/stewardship/voting/rules/check", { body: { content } }).then((r) => unwrap(r)),
+  backtests: (version: number) => typedApi.GET("/api/stewardship/voting/backtests", { params: { query: { version } } }).then((r) => unwrap(r)),
+  backtest: (id: string) => typedApi.GET("/api/stewardship/voting/backtests/{backtest_id}", { params: { path: { backtest_id: id } } }).then((r) => unwrap(r)),
+  startBacktest: (body: { version: number; baseline_version: number | null; seasons: number[]; vote_source: "npx" | "provider"; provider: string | null }) =>
+    typedApi.POST("/api/stewardship/voting/backtests", { body }).then((r) => unwrap(r) as unknown as { backtest_id: string }),
+  version: policyVersion,
+  /** The newest saved version that has rules (the policy route has no response model), or null. */
+  newestWithRules: async (versions: number[]): Promise<{ version: number; content: Guidelines } | null> => {
+    for (const version of [...versions].sort((a, b) => b - a)) {
+      const content = await policyVersion(version);
+      if (content.rules) return { version, content };
+    }
+    return null;
+  },
   split: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/split", meetingPath(id)).then((r) => unwrap(r)),
   splitSummary: () => typedApi.GET("/api/stewardship/voting/split-summary").then((r) => unwrap(r)),
   /** The client mandates' ids and labels (no holdings are read for them). */
