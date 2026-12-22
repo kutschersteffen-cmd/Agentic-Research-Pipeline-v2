@@ -1,0 +1,91 @@
+import "../../../styles/portfolios.css";
+import { useQuery } from "@tanstack/react-query";
+import { FileLink } from "../../../components/FileLink";
+import { api } from "../../../api/client";
+import { ageLabel } from "../../../lib/holdings";
+import { EsgUpload } from "./EsgUpload";
+import { formatCount } from "./format";
+import { HoldingsUpload } from "./HoldingsUpload";
+import { legalEntityOf, styleLabel, styleOf } from "./labels";
+import { MonthlyRun } from "./MonthlyRun";
+import { holdersQuery, portfoliosQuery, summaryQuery } from "./queries";
+
+/** `#/portfolios/load` (spec portfolios-workspace): load a holdings or ESG file, see what is loaded, start the monthly run. */
+export function LoadHoldingsPage() {
+  return (
+    <div className="page wb-page pf-page">
+      <header><div className="page-bar"><h1>Load holdings</h1></div></header>
+      <p><a href="#/portfolios">Back to portfolios</a></p>
+      <div className="pf-load">
+        <HoldingsUpload />
+        <div>
+          <EsgUpload />
+          <Templates />
+        </div>
+      </div>
+      <WhatIsLoaded />
+      <MonthlyRun />
+    </div>
+  );
+}
+
+const TEMPLATES = [
+  ...["portfolio", "index"].flatMap((kind) => ["csv", "xlsx"].map((format) => (
+    { label: `${kind} template (.${format})`, url: api.holdingsTemplateUrl(kind, format), file: `holdings-template-${kind}.${format}` }))),
+  ...["csv", "xlsx"].map((format) => ({ label: `ESG template (.${format})`, url: api.esgTemplateUrl(format), file: `esg-template.${format}` })),
+];
+
+function Templates() {
+  return (
+    <section>
+      <h2>Templates</h2>
+      <ul className="pf-templates">
+        {TEMPLATES.map((t) => <li key={t.file}><FileLink url={t.url} name={t.file}>{t.label}</FileLink></li>)}
+      </ul>
+    </section>
+  );
+}
+
+/** Every portfolio and index with its newest holdings. Without holdings access the number of holdings is a dash. */
+function WhatIsLoaded() {
+  const holders = useQuery(holdersQuery);
+  const portfolios = useQuery(portfoliosQuery).data ?? [];
+  const summary = useQuery(summaryQuery).data ?? [];
+  return (
+    <section>
+      <h2>What is loaded</h2>
+      {holders.isError && <p className="error-text" role="alert">{holders.error.message}</p>}
+      <div className="table-wrap pf-scroll">
+        <table className="data-table pf-table pf-figures">
+          <thead>
+            <tr>
+              <th>Portfolio</th><th>Kind</th><th>Legal entity</th><th>Style</th><th>Holdings as of</th><th>Age</th>
+              <th className="r">Holdings</th><th>Source</th><th>Last pull</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {holders.data?.length === 0 && <tr><td colSpan={10} className="muted">Nothing is loaded yet. Upload a file to create a portfolio.</td></tr>}
+            {holders.data?.map((h) => {
+              const portfolio = h.kind === "portfolio" ? portfolios.find((p) => p.portfolio_id === h.holder_id) : undefined;
+              const figures = portfolio && summary.find((s) => s.portfolio_id === h.holder_id);
+              return (
+                <tr key={`${h.kind}/${h.holder_id}`}>
+                  <td>{h.name || h.holder_id}</td>
+                  <td>{h.kind}</td>
+                  <td>{(portfolio && legalEntityOf(portfolio)) ?? "–"}</td>
+                  <td>{(portfolio && styleLabel(styleOf(portfolio))) ?? "–"}</td>
+                  <td>{h.as_of ?? "–"}</td>
+                  <td>{ageLabel(h.age_days)}</td>
+                  <td className="r">{formatCount(figures?.holdings)}</td>
+                  <td>{h.source ?? "–"}</td>
+                  <td>{h.last_pull_at ? new Date(h.last_pull_at).toLocaleString() : "–"}</td>
+                  <td><span className={h.stale ? "badge badge-low" : "badge badge-neutral"} title={h.last_error ?? undefined}>{h.stale ? "Stale" : "Current"}</span></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

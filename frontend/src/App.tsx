@@ -52,7 +52,7 @@ import {
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
-import { PortfolioPage, PortfolioRiskMonitoringTool, Portfolios, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
+import { PortfolioPage, PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
   AuthorityTaxonomyRun,
   DesignStrategy,
@@ -70,7 +70,7 @@ import {
   ThemeLab,
   ThemeNew,
 } from "./features/rd_lab";
-import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
+import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, LoadHoldingsPage, PortfolioListPage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -119,6 +119,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: t.id === "taxonomy" ? "#/taxonomy/library" : `#/${t.id}` })), // `#/taxonomy` itself is New theme
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
+  { label: "Load holdings", hint: "Portfolios", href: "#/portfolios/load" },
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
 ];
@@ -330,7 +331,7 @@ function App() {
         ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
         : list.name
           ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
-          : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
+          : <PortfolioListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
       {list.workspace === "transitionIntel" && <DesignStudioList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
@@ -448,7 +449,9 @@ function App() {
         {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
-        {active === "portfolios" && (route.params[0] ? <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} /> : <Portfolios group={new URLSearchParams(location.search).get("group")} />)}
+        {active === "portfolios" && !route.params[0] && <PortfolioListPage />}
+        {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
+        {active === "portfolios" && route.params[0] && route.params[0] !== "load" && <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} />}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus} pendingAsk={agentAsk}

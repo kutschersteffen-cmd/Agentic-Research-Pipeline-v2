@@ -23152,6 +23152,8 @@ export interface components {
             coverage: number | null;
             /** Esg */
             esg: number | null;
+            /** Esg Coverage */
+            esg_coverage: number | null;
             /** Financed Emissions Tco2E */
             financed_emissions_tco2e: number | null;
             /** Financed Per Eur M */
@@ -23172,6 +23174,8 @@ export interface components {
             style: string | null;
             /** Waci */
             waci: number | null;
+            /** Waci Coverage */
+            waci_coverage: number | null;
         };
         /**
          * PortfolioThemeInputs
