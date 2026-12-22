@@ -67,8 +67,13 @@ def _row(fid, value, period="2025-12-31", *, state=None, reason=None, unit=None,
     )
 
 
-async def _run(tmp_path, monkeypatch, schema, quality, script, *, project_review=None, trial=False):
+async def _run(tmp_path, monkeypatch, schema, quality, script, *, project_review=None, trial=False, docs=None):
     asked = []
+    source = _Docs()
+    if docs:
+        async def fetch(company, doc_types=None):
+            return docs
+        source.fetch = fetch
 
     async def _stub(company_name, field, **_):
         asked.append(field.field_id)
@@ -76,7 +81,7 @@ async def _run(tmp_path, monkeypatch, schema, quality, script, *, project_review
 
     monkeypatch.setattr(pipeline, "extract_one_field", _stub)
     result = await _extract_company(
-        COMPANY, schema, registry=DocumentSourceRegistry([_Docs()]), llm=None, settings=_settings(tmp_path), qualities=quality,
+        COMPANY, schema, registry=DocumentSourceRegistry([source]), llm=None, settings=_settings(tmp_path), qualities=quality,
         project_review=project_review, run_id="r1", trial=trial,
     )
     return {f.field_id: [r for r in result.record.fields if r.field_id == f.field_id] for f in schema.fields}, asked
@@ -237,6 +242,16 @@ async def test_ac20_all_found_true(tmp_path, monkeypatch):
     schema, quality = _all_found_schema()
     rows, _ = await _run(tmp_path, monkeypatch, schema, quality, {"A": [_row("A", 1)], "B": [_row("B", 2)]})
     assert rows["D"][0].value is True
+
+
+async def test_a_target_year_in_a_document_title_does_not_date_the_yes_no_fact(tmp_path, monkeypatch):
+    schema, quality = _all_found_schema()
+    docs = [SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title=t, full_text=f"{t}. Acme Corp.")
+            for t in ("Annual report 2025", "Climate Transition Plan 2030")]
+    rows, _ = await _run(tmp_path, monkeypatch, schema, quality, {"A": [_row("A", 1)], "B": [_row("B", 2)]}, docs=docs)
+    assert [(r.value, r.period_end) for r in rows["D"]] == [(True, "2025-12-31")]
+    rows, _ = await _run(tmp_path, monkeypatch, schema, quality, {"A": [_row("A", 1)], "B": [_row("B", 2)]})  # no year in any title
+    assert [(r.value, r.period_end) for r in rows["D"]] == [(True, "2025-12-31")]
 
 
 @pytest.mark.parametrize("reason, want", [("passages_silent", False), ("extraction_failed", None)])

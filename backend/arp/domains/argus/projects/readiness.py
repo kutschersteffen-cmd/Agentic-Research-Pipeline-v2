@@ -17,7 +17,7 @@ from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.results import schema_ref_of
 from arp.domains.argus.projects.store import Conflict
 from arp.presets.sector_kpis import sector_of
-from arp.schemas.datapoints import FieldDefinition
+from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.segment_fields import canonical_id
 
 MIN_DECIDED = 20
@@ -51,12 +51,13 @@ def _field(f: FieldDefinition, decided: int, right: int) -> ProjectFieldReadines
     return ProjectFieldReadiness(field_id=f.field_id, name=f.name, sector=sector_of(f), decided=decided, right=right, right_pct=right_pct, status=status)
 
 
-def readiness(project: Project, run_store: RunStore, addon_id: str | None = None) -> ProjectReadiness:
-    """The readiness of each field of the project's schema (or of add-on `addon_id`), in schema order."""
+def readiness(project: Project, run_store: RunStore, addon_id: str | None = None, schema: DataPointSchema | None = None) -> ProjectReadiness:
+    """The readiness of each field of the project's schema (or of add-on `addon_id`), in schema order. `schema` is the schema
+    a run is about to use when it is not the project's own (a flow may pick another): its fields have no decisions yet."""
     ref = schema_ref_of(project, addon_id)
     if ref is None:
         raise Conflict("Copy a schema first.")
-    schema = SchemaRegistry(get_settings().postgres_dsn).get(ref.schema_id, ref.version)
+    schema = schema or SchemaRegistry(get_settings().postgres_dsn).get(ref.schema_id, ref.version)
     fields = [f for f in schema.fields if _counts_for_readiness(f)] if schema else []
     values = [v for v in read_values(project_runs(project.project_id, run_store, addon_id), {f.field_id for f in fields}, run_store) if v.found]
     decided = Counter(v.field_id for v in values)
@@ -64,14 +65,14 @@ def readiness(project: Project, run_store: RunStore, addon_id: str | None = None
     return ProjectReadiness(fields=[_field(f, decided[f.field_id], right[f.field_id]) for f in fields])
 
 
-def not_ready_fields(project: Project, run_store: RunStore, addon_id: str | None = None) -> list[str]:
+def not_ready_fields(project: Project, run_store: RunStore, addon_id: str | None = None, schema: DataPointSchema | None = None) -> list[str]:
     """The ids of the fields that are not `ready` now."""
-    return [f.field_id for f in readiness(project, run_store, addon_id).fields if f.status != "ready"]
+    return [f.field_id for f in readiness(project, run_store, addon_id, schema).fields if f.status != "ready"]
 
 
-def with_not_ready(review: dict | None, project_id: str, addon_id: str | None, run_store: RunStore) -> dict | None:
+def with_not_ready(review: dict | None, project_id: str, addon_id: str | None, run_store: RunStore, schema: DataPointSchema | None = None) -> dict | None:
     """The review rules of a run that is starting now: with `require_ready`, plus the fields that are not ready at this moment.
     The list is fixed here and stored with the run, so a field that becomes ready or falls back later does not change it."""
     if not review or not review.get("require_ready"):
         return review
-    return {**review, "not_ready_fields": not_ready_fields(store.get_project(project_id), run_store, addon_id)}
+    return {**review, "not_ready_fields": not_ready_fields(store.get_project(project_id), run_store, addon_id, schema)}
