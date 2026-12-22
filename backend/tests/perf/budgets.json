@@ -599,7 +599,7 @@
   },
   "GET /api/stewardship/voting/votes/stats": {
     "flat": true,
-    "max_sql": 2,
+    "max_sql": 1,
     "query": {
       "group_by": "year"
     }
