@@ -286,7 +286,10 @@ def _sha(data: bytes) -> str:
 
 
 def _zip(package: dict) -> bytes:
-    package = shown_json(package)
+    shown = shown_json(package)
+    # the texts of a call stay as they were sent and received: their hashes are in the package
+    texts = [{k: c[k] for k in ("system", "prompt", "answer")} for c in package["model_calls"]]
+    package = {**shown, "model_calls": [{**c, **t} for c, t in zip(shown["model_calls"], texts, strict=True)]}
     package_json = json.dumps(package, indent=2, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
     index_html = render_html(package).encode("utf-8")
     sums = f"{_sha(package_json)}  package.json\n{_sha(index_html)}  index.html\n".encode()
