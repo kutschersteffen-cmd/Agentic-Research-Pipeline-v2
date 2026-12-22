@@ -96,13 +96,10 @@ def test_mutating_unknown_company_raises(store):
         store.set_issue_status("nope", "iss_nope", IssueStatus.CLOSED)
 
 
-def test_api_and_cli_build_postgres_store(pg, monkeypatch):
+def test_api_builds_postgres_store(pg, monkeypatch):
     from arp.api import deps
-    from arp.cli import _shared
     from arp.config import Settings
 
     settings = Settings(postgres_dsn=pg)
     monkeypatch.setattr(deps, "get_settings", lambda: settings)
-    monkeypatch.setattr(_shared, "get_settings", lambda: settings)
     assert isinstance(deps.get_engagement_store.__wrapped__(), PostgresEngagementStore)
-    assert isinstance(_shared._engagement_store(), PostgresEngagementStore)

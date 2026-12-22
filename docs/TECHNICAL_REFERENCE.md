@@ -453,14 +453,13 @@ arp extract draft-schema | run [--run-id R] | financials-run
 arp identity resolve | review-queue | review
 arp discover run | schedule
 arp xbrl fetch | screen | tags | select | files | verify | taxonomy update
-arp engagement issue-open | trigger-scan | dossier-draft | issue-escalate | record-show | report
 arp voting run | ballots | review | cast
-arp portfolio seed-demo | list | review-queue | aggregate | ask | classify-news
-arp climate waci | financed-emissions | coverage
+arp portfolio seed-demo | chart
+arp climate waci
 arp emerging-themes run | candidates | show | promote | reject | disconfirm | schedule
 arp transition-plan indicators
 arp transition-barrier criteria | scores | sources | staleness | coverage | refresh
-arp report draft | plan | render | templates
+arp report run | plan | approve | rerun
 arp replicate extract | backtest | compare | discover-papers | score-sentiment | pbo | regime-report | sanity-check | golden-set
 arp signals evaluate | run | list | compare | decide | pull-news-text | text-manifest | ingest-transcripts | build-panel
 arp taxonomy-researcher run | schedule

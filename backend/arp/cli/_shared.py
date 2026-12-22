@@ -19,7 +19,6 @@ from arp.schemas.taxonomy import TaxonomyRef
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
 from arp.storage.portfolio_store_factory import build_portfolio_store
-from arp.storage.postgres_engagement_store import PostgresEngagementStore
 from arp.storage.reporting_store import ReportingStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
@@ -50,11 +49,6 @@ def _exit_if_failed(run_store: RunStore, run_id: str) -> None:
     if (manifest := run_store.load_manifest(run_id)).status == JobStatus.FAILED:
         typer.echo(manifest.error or "The run failed.", err=True)
         raise typer.Exit(1)
-
-
-def _engagement_store() -> PostgresEngagementStore:
-    return PostgresEngagementStore(require_dsn(get_settings()))
-
 
 
 def _reporting_store() -> ReportingStore:

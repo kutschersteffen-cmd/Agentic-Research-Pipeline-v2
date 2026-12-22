@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import shutil
 from pathlib import Path
 from typing import Literal
@@ -11,7 +10,6 @@ import typer
 from arp.cli._shared import _reporting_store
 from arp.config import get_settings
 from arp.llm.factory import build_llm_client
-from arp.reporting.datasets import parse_tabular_upload
 from arp.reporting.service import ReportingService
 from arp.reporting.storyline import content_cap
 from arp.schemas.reporting import (
@@ -21,7 +19,6 @@ from arp.schemas.reporting import (
     OutputFormat,
     QuantitativeDataset,
     ReportImageIn,
-    ReportPlan,
     ReportRequest,
     RunRef,
 )
@@ -29,32 +26,6 @@ from arp.storage.report_images import ImageError, check_known, check_name, check
 from arp.storage.reporting_store import ReportingStore
 
 reporting_app = typer.Typer(help="Presentation & Reporting Tool: LLM-drafted content plan, deterministically rendered to pptx/docx/pdf.")
-
-
-@reporting_app.command("ingest-template")
-def reporting_ingest_template(pptx_path: Path = typer.Argument(..., exists=True, help="A .pptx template to extract the house style from.")) -> None:
-    from arp.reporting.style_profile import ingest_template
-
-    style = ingest_template(_reporting_store(), pptx_path, pptx_path.name)
-    typer.echo(f"Ingested template {style.template_id} ({len(style.layouts)} layouts, {len(style.theme_colors)} theme colors)")
-    typer.echo(json.dumps(style.model_dump(mode="json"), indent=2))
-
-
-@reporting_app.command("templates")
-def reporting_list_templates() -> None:
-    for t in _reporting_store().list_template_styles():
-        typer.echo(f"{t.template_id}\t{t.source_filename}\t{len(t.layouts)} layout(s)")
-
-
-@reporting_app.command("add-dataset")
-def reporting_add_dataset(
-    file: Path = typer.Argument(..., exists=True, help="CSV or XLSX file."),
-    out: Path = typer.Option(..., help="Where to write the parsed QuantitativeDataset JSON -- pass to `arp report run/plan --data`."),
-    name: str = typer.Option(None, help="Dataset name; defaults to the filename."),
-) -> None:
-    dataset = parse_tabular_upload(file.name, file.read_bytes(), name=name)
-    out.write_text(dataset.model_dump_json(indent=2))
-    typer.echo(f"Wrote dataset {dataset.dataset_id} ({len(dataset.rows)} rows, {len(dataset.columns)} columns) to {out}")
 
 
 def _build_request(
@@ -218,61 +189,6 @@ def reporting_plan(
     typer.echo(f"When ready: arp report render {manifest.report_id} --out <output file>")
 
 
-@reporting_app.command("show-plan")
-def reporting_show_plan(
-    report_id: str,
-    out: Path = typer.Option(None, help="Also write the plan JSON to this file."),
-) -> None:
-    """Prints (and optionally saves) the plan currently stored for a
-    report -- the one that `render` will use, including any prior edits
-    made via `update-plan`."""
-    store = _reporting_store()
-    plan = store.load_plan(report_id)
-    if plan is None:
-        typer.echo("No plan found for this report_id", err=True)
-        raise typer.Exit(1)
-    text = plan.model_dump_json(indent=2)
-    if out:
-        out.write_text(text)
-        typer.echo(f"Wrote plan to {out}")
-    else:
-        typer.echo(text)
-
-
-@reporting_app.command("update-plan")
-def reporting_update_plan(report_id: str, plan_file: Path = typer.Argument(..., exists=True, help="An edited ReportPlan JSON file.")) -> None:
-    """Overwrites the stored plan for a report with a hand-edited version
-    -- reorder sections, swap a chart_type, rewrite narrative text,
-    anything in the ReportPlan schema. The next `arp report render` call
-    renders exactly this."""
-    store = _reporting_store()
-    if store.load_manifest(report_id) is None:
-        typer.echo("Unknown report_id", err=True)
-        raise typer.Exit(1)
-    plan = ReportPlan.model_validate_json(plan_file.read_text())
-    store.save_plan(report_id, plan)
-    typer.echo(f"Updated plan for {report_id} ({len(plan.sections)} section(s)).")
-
-
-@reporting_app.command("render")
-def reporting_render(report_id: str, out: Path = typer.Option(..., help="Where to write the rendered output file.")) -> None:
-    """Deterministically renders whatever plan is currently stored for
-    this report -- no LLM call. Run this after `arp report plan` (and any
-    `update-plan` edits) once the plan looks right."""
-    store = _reporting_store()
-    service = ReportingService(store)
-    try:
-        manifest = asyncio.run(service.render_from_plan(report_id))
-    except ValueError as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(1) from exc
-    if manifest.status.value == "failed":
-        typer.echo(f"Failed: {manifest.error}", err=True)
-        raise typer.Exit(1)
-    _copy_rendered_output(store, manifest, out)
-    typer.echo(f"Report {manifest.report_id} rendered to {out}")
-
-
 @reporting_app.command("approve")
 def reporting_approve(report_id: str) -> None:
     """House deck: approves the drafted storyline and builds the deck: output.pdf, output.pptx and slide previews."""
@@ -338,69 +254,3 @@ def reporting_run(
     _copy_rendered_output(store, manifest, out)
     typer.echo(f"Report {manifest.report_id} rendered to {out}")
 
-
-@reporting_app.command("list")
-def reporting_list() -> None:
-    for m in _reporting_store().list_reports():
-        typer.echo(f"{m.report_id}\t{m.status.value}\t{m.output_format.value}\t{m.title}")
-
-
-@reporting_app.command("show")
-def reporting_show(report_id: str) -> None:
-    manifest = _reporting_store().load_manifest(report_id)
-    if manifest is None:
-        typer.echo("Not found", err=True)
-        raise typer.Exit(1)
-    typer.echo(json.dumps(manifest.model_dump(mode="json"), indent=2))
-
-
-@reporting_app.command("sheet")
-def reporting_sheet(out: Path = typer.Option(..., help="Directory for the review sheet PNGs.")) -> None:
-    """Renders the slide-component review sheet: one 1920×1080 PNG per fixture slide, named like the mockups, plus sheet.png."""
-    from arp.reporting.sheet import write_sheet
-
-    paths = write_sheet(out)
-    typer.echo(f"Wrote {len(paths)} PNGs to {out}")
-
-
-@reporting_app.command("flow")
-def reporting_flow(
-    file: Path = typer.Argument(..., exists=True, dir_okay=False, help="A Mermaid flowchart (.mmd)."),
-    out: str = typer.Option(..., help="Directory for flow.pptx, flow.pdf and flow.png; created if missing."),
-    headline: str | None = typer.Option(None, help="Slide headline; default: FILE's name without its extension."),
-    kicker: str = typer.Option("", help="Slide kicker."),
-    theme: Literal["light", "dark"] = typer.Option("light", metavar="light|dark", help="Colour mode."),
-) -> None:
-    """Turns one Mermaid flowchart into one house slide (PPTX, PDF, 1920×1080 PNG); no report, database or model."""
-    from arp.reporting.browser import write_pdf, write_pngs
-    from arp.reporting.flow_layout import layout_flows
-    from arp.reporting.house_pptx import build_house_pptx
-    from arp.reporting.house_style import load_tokens
-    from arp.reporting.html_render import render_deck_html
-    from arp.reporting.mermaid_flow import MermaidError, parse_mermaid
-    from arp.schemas.reporting import Deck, SlideContent
-    from arp.schemas.visuals import Flow
-
-    text = file.read_text(encoding="utf-8")
-    try:
-        parse_mermaid(text)
-    except MermaidError as exc:  # the parser's message is the whole error; nothing is written
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(1) from exc
-    title = file.stem if headline is None else headline
-    deck = Deck(title=title, slides=[SlideContent(headline=title, kicker=kicker, visual=Flow(mermaid=text))])
-    tokens = load_tokens()
-    dest = Path(out)
-
-    async def write() -> list:
-        laid, findings = await layout_flows(deck, tokens, theme)
-        html = render_deck_html(laid, [], tokens, theme)
-        await write_pdf(html, dest / "flow.pdf")
-        (page,) = await write_pngs(html, dest, scale=1)
-        page.replace(dest / "flow.png")
-        build_house_pptx(laid, [], dest / "flow.pptx", tokens, theme)
-        return findings
-
-    for f in asyncio.run(write()):
-        typer.echo(f"{f.rule}: {f.message}", err=True)
-    typer.echo(f"Wrote flow.pptx, flow.pdf, flow.png to {out}")

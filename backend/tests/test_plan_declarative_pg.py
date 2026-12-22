@@ -12,7 +12,7 @@ from arp.api.auth import Principal, current_user
 from arp.api.routers import plans
 from arp.cli import plan as plan_cli
 from arp.db.plan_models import ResearchPlanTemplate
-from arp.orchestration import plan_worker
+from arp.orchestration import plan_spec, plan_worker
 from arp.orchestration.plan_executor import run_plan
 from arp.orchestration.plan_spec import RETIRED
 from arp.orchestration.plan_store import PlanStore
@@ -163,26 +163,20 @@ def test_a_retired_template_cannot_be_instantiated(client, store, pg):  # AC-14e
     assert (res.status_code, res.json()) == (409, {"detail": RETIRED})
 
 
-@pytest.mark.parametrize("command", ["approve", "run", "resume", "replan"])
-def test_cli_refuses_a_retired_plan_and_leaves_its_status(store, monkeypatch, command):  # AC-14f
+def test_cli_refuses_to_run_a_retired_plan_and_leaves_its_status(store, monkeypatch):  # AC-14f
     monkeypatch.setattr(plan_cli, "_runtime", lambda: (Stubs().all(), lambda c: True))
     plan_id = _retired(store, "approved")
-    args = [command, plan_id] + (["--user", "alice"] if command == "approve" else [])
-    result = CliRunner().invoke(plan_cli.plan_app, args)
+    result = CliRunner().invoke(plan_cli.plan_app, ["run", plan_id])
     assert result.exit_code == 1 and RETIRED in result.stdout
     assert store.get(plan_id)["status"] == "approved"
 
 
-def test_check_command(tmp_path):  # AC-23, AC-24
-    good, bad = tmp_path / "good.json", tmp_path / "bad.json"
+def test_a_script_is_checked_before_it_is_stored(tmp_path):  # AC-23, AC-24
     steps = [universe(), step("d", "document_discovery", universe_run_id=ref("u"))]
-    good.write_text(plan(*steps))
+    plan_spec.dry_run(plan(*steps))
     steps[1] = step("d", "document_discovery", universe_run_id=ref("x"))
-    bad.write_text(plan(*steps))
-    ok = CliRunner().invoke(plan_cli.plan_app, ["check", str(good)])
-    assert (ok.exit_code, ok.stdout.strip()) == (0, "ok")
-    refused = CliRunner().invoke(plan_cli.plan_app, ["check", str(bad)])
-    assert refused.exit_code == 1 and "step d: unknown ref" in refused.stdout
+    with pytest.raises(ValueError, match="step d: unknown ref"):
+        plan_spec.dry_run(plan(*steps))
 
 
 def test_seed_demo_stores_steps(pg):  # AC-13b

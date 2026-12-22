@@ -1,5 +1,5 @@
 """The slide-component review sheet: one fixture slide per visual, numbered like the mockups in
-docs/superpowers/specs/assets/slide-components/, and `write_sheet` for `arp report sheet`.
+docs/superpowers/specs/assets/slide-components/.
 
 Every number on a slide is in the datasets or NOTES, so lint finds nothing on the sheet.
 Spec: docs/superpowers/specs/2026-11-15-slide-components-design.md, "Review sheet" and "Acceptance".
@@ -7,15 +7,9 @@ Spec: docs/superpowers/specs/2026-11-15-slide-components-design.md, "Review shee
 
 from __future__ import annotations
 
-import asyncio
 import dataclasses
-from pathlib import Path
 
-from PIL import Image
-
-from arp.reporting.browser import write_pngs
 from arp.reporting.house_style import load_tokens
-from arp.reporting.html_render import render_deck_html
 from arp.reporting.render_model import render_slide
 from arp.schemas.chart_specs import ChartSpec, TableSpec
 from arp.schemas.reporting import DatasetColumn, Deck, QuantitativeDataset, SlideContent
@@ -148,17 +142,3 @@ def sheet_snapshot(mode: str = "light") -> list[list[dict]]:
 def _fields(p) -> dict:
     """The primitive's fields, less a Line's unset glue (`start`, `end`: flow arrows only), so the snapshot stays as it was."""
     return {k: v for k, v in dataclasses.asdict(p).items() if not (k in ("start", "end") and v is None)}
-
-
-def write_sheet(out: Path) -> list[Path]:
-    """One 1920×1080 PNG per sheet slide, named like the mockups, plus `sheet.png`: two columns at half size."""
-    deck, data, _ = sheet_deck()
-    pages = asyncio.run(write_pngs(render_deck_html(deck, data), out, scale=1))
-    paths = [page.replace(out / f"{name}.png") for page, name in zip(pages, SHEET_NAMES, strict=True)]
-    w, h = 960, 540
-    sheet = Image.new("RGB", (2 * w, h * ((len(paths) + 1) // 2)), "white")
-    for i, p in enumerate(paths):
-        with Image.open(p) as im:
-            sheet.paste(im.convert("RGB").resize((w, h), Image.LANCZOS), ((i % 2) * w, (i // 2) * h))
-    sheet.save(out / "sheet.png")
-    return [*paths, out / "sheet.png"]

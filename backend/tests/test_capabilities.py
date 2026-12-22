@@ -2,11 +2,11 @@
 10 semantic primitives of agent-semantic-layer-ontology AC-60, AC-60b, AC-66)."""
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
-from typer.testing import CliRunner
 
 from arp.api.main import app
-from arp.cli import plan as plan_cli
+from arp.orchestration import plan_spec
 from arp.orchestration.plan_api import steps
 from arp.orchestration.plan_planner import SYSTEM, step_schemas
 from tests.plan_fixtures import plan, ref, step, universe
@@ -37,29 +37,23 @@ def test_steps_are_the_plan_lane():
     assert sorted(steps()) == PLAN
 
 
-def _check(tmp_path, script: str):
-    path = tmp_path / "s.json"
-    path.write_text(script)
-    return CliRunner().invoke(plan_cli.plan_app, ["check", str(path)])
+def _error(script: str) -> str:
+    """The message `plan_spec.dry_run` refuses the script with."""
+    with pytest.raises(ValueError) as refused:
+        plan_spec.dry_run(script)
+    return str(refused.value)
 
 
-def test_check_refuses_a_sandbox_capability(tmp_path):  # AC-60 (was AC-13)
-    result = _check(tmp_path, plan(step("q", "query_facts", field_ids=["x"])))
-    assert result.exit_code == 1
-    assert "step q: unknown kind query_facts" in result.stdout
+def test_check_refuses_a_sandbox_capability():  # AC-60 (was AC-13)
+    assert "step q: unknown kind query_facts" in _error(plan(step("q", "query_facts", field_ids=["x"])))
 
 
-def test_check_accepts_identity_resolution(tmp_path):  # AC-14
-    result = _check(tmp_path, plan(universe(source="s.csv"),
-                                   step("i", "identity_resolution", universe_run_id=ref("u"))))
-    assert result.exit_code == 0
-    assert result.stdout.strip() == "ok"
+def test_check_accepts_identity_resolution():  # AC-14
+    plan_spec.dry_run(plan(universe(source="s.csv"), step("i", "identity_resolution", universe_run_id=ref("u"))))
 
 
-def test_check_refuses_unknown_step_argument(tmp_path):  # AC-15
-    result = _check(tmp_path, plan(step("i", "identity_resolution", universe_run_id="r", foo=1)))
-    assert result.exit_code == 1
-    assert "step i: foo: Extra inputs are not permitted" in result.stdout
+def test_check_refuses_unknown_step_argument():  # AC-15
+    assert "step i: foo: Extra inputs are not permitted" in _error(plan(step("i", "identity_resolution", universe_run_id="r", foo=1)))
 
 
 def test_planner_prompt_lists_the_plan_lane_only():  # AC-60b (was AC-16; the prompt draft_plan sends)

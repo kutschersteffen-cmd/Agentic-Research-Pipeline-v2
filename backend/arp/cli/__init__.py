@@ -14,7 +14,6 @@ from arp.cli.db import db_app
 from arp.cli.discovery import discover_app
 from arp.cli.documents import documents_app
 from arp.cli.drivers import drivers_app
-from arp.cli.engagement import engagement_app
 from arp.cli.evidence import evidence_app
 from arp.cli.extraction import extract_app
 from arp.cli.golden_set import golden_set_app
@@ -137,7 +136,6 @@ app.add_typer(runs_app, name="runs")
 app.add_typer(jobs_app, name="jobs")
 app.add_typer(scale_app, name="scale")
 app.add_typer(universe_app, name="universe")
-app.add_typer(engagement_app, name="engagement")
 app.add_typer(stewardship_app, name="stewardship")
 app.add_typer(voting_app, name="voting")
 app.add_typer(portfolio_app, name="portfolio")

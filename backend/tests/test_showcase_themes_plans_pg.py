@@ -204,36 +204,6 @@ def test_worker_refuses_a_source_outside_without_reading_it(store, runs_dir, run
     assert "not valid JSON" not in plan["error"]
 
 
-def test_cli_draft_refuses_a_source_outside(store, runs_dir, tmp_path, fake_llm, monkeypatch):  # AC-35
-    from typer.testing import CliRunner
-
-    from arp.cli import plan as plan_cli
-
-    source = _outside(tmp_path)
-    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [_script(source), _script(source)]}))
-    monkeypatch.setattr(plan_cli, "_context", lambda: "CTX")
-    result = CliRunner().invoke(plan_cli.plan_app, ["draft", "b"])
-    assert result.exit_code != 0
-    assert "is not a saved universe" in result.stdout
-    assert store.list() == []
-
-
-def test_cli_replan_refuses_a_source_outside(store, runs_dir, tmp_path, fake_llm, monkeypatch):  # AC-58
-    from typer.testing import CliRunner
-
-    from arp.cli import plan as plan_cli
-
-    plan_id = store.create("b", plan(step("e", "extraction", universe_run_id="r", schema_id="s")))
-    store.set_status(plan_id, "failed", error="boom")
-    source = _outside(tmp_path)
-    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [_script(source), _script(source)]}))
-    monkeypatch.setattr(plan_cli, "_context", lambda: "CTX")
-    result = CliRunner().invoke(plan_cli.plan_app, ["replan", plan_id])
-    assert result.exit_code != 0
-    assert "is not a saved universe" in result.stdout
-    assert store.get(plan_id)["status"] == "failed"
-
-
 def test_edit_refuses_a_source_outside(client, store, runs_dir, tmp_path):  # AC-59
     _save(runs_dir, "u.csv", [])
     plan_id = store.create("b", plan(universe()))
