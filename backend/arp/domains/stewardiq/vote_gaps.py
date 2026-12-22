@@ -34,7 +34,7 @@ FORMS = {"DEF 14A": DocType.PROXY_DEF14A, "10-K": DocType.ANNUAL_REPORT_10K}  # 
 WINDOW_DAYS = {"DEF 14A": 180, "10-K": 450}
 BATCH = 12  # fact keys read, and their facts saved, at a time
 PARALLEL = 6  # batches read at the same time: each one reads the whole filing again, a minute or more with a real model
-SPECIAL_MEETING_DAYS = 3  # a proxy statement whose period of report is further from the meeting date is another meeting's
+SPECIAL_MEETING_DAYS = 3  # a period of report after the filing date and further than this from the meeting date is another meeting's
 NO_RULES = "The active guidelines have no rules"
 NO_EDGAR = "EDGAR could not be reached"
 NO_MODEL = "The model could not be reached"
@@ -132,11 +132,18 @@ async def _fetch(dsn: str, source: EdgarDocumentSource, target: vote_lab._Target
     filed = vote_lab.filed(found) if found else None
     if found is None or (day and filed and (day - filed).days > WINDOW_DAYS[form]):  # none, or the one of an earlier year
         return _Filing(error=f"No {form} of {target.name} filed for the meeting of {day or 'this date'}")
-    period = re.search(r"\(period (\d{4}-\d{2}-\d{2})\)", found.title)  # EDGAR's period of report: a proxy statement's meeting
-    if form == "DEF 14A" and day and period and abs((date.fromisoformat(period.group(1)) - day).days) > SPECIAL_MEETING_DAYS:
-        return _Filing(error=f"No {form} of {target.name} filed for the meeting of {day}")  # that of another meeting
+    if form == "DEF 14A" and day and filed and _other_meeting(found.title, filed, day):
+        return _Filing(error=f"No {form} of {target.name} filed for the meeting of {day}")
     document_id = await asyncio.to_thread(vote_lab._keep, dsn, found, target.stw_company_id, form)
     return _Filing(document_id, found.title, filed)
+
+
+def _other_meeting(title: str, filed: date, day: date) -> bool:
+    """Whether EDGAR's period of report (in the title) names a meeting that is not this one. Many companies enter their fiscal
+    year end or the filing date there instead, so only a period after the filing date, which can only be a meeting, counts."""
+    match = re.search(r"\(period (\d{4}-\d{2}-\d{2})\)", title)
+    period = date.fromisoformat(match.group(1)) if match else None
+    return period is not None and period > filed and abs((period - day).days) > SPECIAL_MEETING_DAYS
 
 
 async def _read(

@@ -338,7 +338,7 @@ facts are `context`; ballot facts have no stage (`basis` null when a rule uses n
    evaluates the meeting as the user who started it. The log (`app_documents`, namespace `vote_gaps`, key = meeting id)
    has `status` (`queued`, `running`, `done`, `failed`) and per fact key and director `found`, `not_found` or `error`
    with the documents searched. `not_found` only when every listed source was loaded, belongs to the meeting (the DEF 14A filed up to 180 days
-   before it with a period of report within 3 days of it, the 10-K up to 450 days), was read without an error and the model gave no value for the key. A filing that is not
+   before it and, when its period of report lies after the filing date, within 3 days of it (many companies enter the fiscal year end or the filing date there), the 10-K up to 450 days), was read without an error and the model gave no value for the key. A filing that is not
    there, is last year's, whose download fails or whose reading fails, and a value that gives no grounded fact (its quote is not
    in the filing, no fiscal period, no number, a director spelled otherwise than on the ballot) give `error` for the keys
    affected, never `not_found`, and nothing is stored from a filing that is not the meeting's. One filing that fails gives `error` for its keys and the search

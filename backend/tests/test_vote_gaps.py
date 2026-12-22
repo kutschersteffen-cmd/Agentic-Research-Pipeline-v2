@@ -470,12 +470,12 @@ def test_a_value_for_a_nominee_who_was_not_asked_leaves_the_others_not_found(rea
 def test_the_proxy_statement_of_a_special_meeting_is_not_this_meetings(ready, db, monkeypatch):
     statements_item(db)  # a 10-K key, so a search reads one
     model(monkeypatch, {})
-    special = filing(day="2025-04-01", period=" (period 2025-02-01)")  # filed in the window, but for another meeting
-    log = search(db, Filings([special, filing(DocType.ANNUAL_REPORT_10K)]))
-    assert results(log)[("targets_disclosed", None)] == "error"
-    own = filing(day="2025-04-01", period=" (period 2025-05-14)")
-    log = search(db, Filings([own, filing(DocType.ANNUAL_REPORT_10K)]))
-    assert results(log)[("targets_disclosed", None)] == "not_found"
+    # EDGAR's period of report is the meeting date of the statement, or often the fiscal year end or the filing date
+    for period, own in (("2025-06-20", False), ("2025-05-14", True), ("2024-12-31", True), ("2025-04-01", True)):
+        voting_gaps.repo(dsn(db)).delete("M1")
+        statement = filing(day="2025-04-01", period=f" (period {period})")  # the meeting of the test is on 2025-05-14
+        log = search(db, Filings([statement, filing(DocType.ANNUAL_REPORT_10K)]))
+        assert results(log)[("targets_disclosed", None)] == ("not_found" if own else "error"), period
 
 
 def test_a_computed_key_with_one_input_found_is_not_found_and_a_stored_input_is_not_asked_again(ready, db, monkeypatch):
