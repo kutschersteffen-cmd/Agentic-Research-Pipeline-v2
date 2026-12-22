@@ -29,6 +29,7 @@ from arp.db.trace_models import RUN_INPUT_NAMES
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.run_outputs import RunOutput, page_field
+from arp.extraction.run_rules import RunRules
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
 from arp.ingestion.registry import KEPT_NAMES, ONLY_DOCUMENTS
@@ -210,6 +211,7 @@ class RunRequest(BaseModel):
     companies: list[CompanyRef] | None = None
     universe_path: str | None = None
     profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
+    run_rules: RunRules | None = Field(default=None, description="Argus: rules this run uses instead of the schema's own.")
     outputs: list[RunOutput] = Field(
         default=["database"], description="What the run writes: facts to the database, an Excel file, a CSV file.",
     )
@@ -238,7 +240,7 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
     params["outputs"] = req.outputs
     build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: a missing key answers 503 before any run exists
     run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
-                                   already_registered=req.schema_ref is not None, extra_params=params)
+                                   already_registered=req.schema_ref is not None, extra_params=params, run_rules=req.run_rules)
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     return run_id, companies
 
@@ -357,7 +359,7 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
         raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
     run_id, companies = _create_run(
         RunRequest(datapoint_schema=schema, schema_ref=req.schema_ref, trial=req.trial, profile_params=req.profile_params,
-                   outputs=req.outputs, companies=companies, batch=req.batch),
+                   run_rules=req.run_rules, outputs=req.outputs, companies=companies, batch=req.batch),
         settings, run_store, principal)
     try:  # what the handler reads goes in before the job: if a file cannot be written no job will ever end the run
         _write_run_files(run_store, run_id, req, companies, settings, files)

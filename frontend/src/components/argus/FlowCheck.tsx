@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { companiesLocked, draftHint, flowHref } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusProfiles";
+import { useAppSettings } from "../../lib/appSettings";
+import { rulesLine } from "../../lib/argusFlowRules";
 import { SETTING_ROWS, settingText } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, ArgusProfile, DataPointSchema } from "../../types";
 
@@ -26,6 +28,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   }, []);
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
   const settings = picked && effectiveSettings(picked.settings, flow.settings.overrides ?? NO_OVERRIDES);
+  const appSettings = useAppSettings(settings);
 
   const kept = flow.files.filter((f) => f.state === "kept" && f.content_key);
   const rows = flow.companies.map((c) => ({
@@ -86,15 +89,16 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
         </div>
         <div>
           <div className="flow-check-head">
-            <h2>Schema and settings</h2>
+            <h2>Schema, rules and settings</h2>
             <a href={flowHref(flow.flow_id, 3)}>Change</a>
           </div>
           <dl className="flow-check-settings">
             <div><dt>Schema</dt><dd>{schema ? `${schema.name}${version ? ` v${version}` : ""}` : "Not chosen yet"}</dd></div>
             {schema && <div><dt>Fields</dt><dd>{schema.fields?.length ?? 0}</dd></div>}
+            {schema && <div><dt>Rules</dt><dd>{rulesLine(flow)}</dd></div>}
             <div><dt>Profile</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
             <div><dt>Speed</dt><dd>{flow.settings.batch ? "Batch" : "Live"}</dd></div>
-            {settings && SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settingText(row, settings[row.key])}</dd></div>)}
+            {settings && SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settingText(row, settings[row.key], appSettings)}</dd></div>)}
           </dl>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
+import { useAppSettings } from "../lib/appSettings";
 import { ArgusProfileFields } from "../components/ArgusProfileFields";
 import { ArgusProfileTest } from "../components/ArgusProfileTest";
 import { ScreenHead } from "../components/ScreenHead";
@@ -26,6 +27,8 @@ export function ArgusSettings({ flowId = null }: { flowId?: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+
+  const appSettings = useAppSettings(draft);
 
   const load = useCallback(async (select?: string) => {
     const list = await api.listArgusProfiles();
@@ -105,7 +108,7 @@ export function ArgusSettings({ flowId = null }: { flowId?: string | null }) {
               {SECTIONS.map((s) => (
                 <fieldset key={s.title} className="argus-profile-section">
                   <legend>{s.title}</legend>
-                  <ArgusProfileFields modes={modes} value={draft} keys={s.keys} prefix="profile" disabled={busy || !canEdit} onChange={(patch) => { setSaved(false); setDraft({ ...draft, ...patch }); }} />
+                  <ArgusProfileFields appSettings={appSettings} modes={modes} value={draft} keys={s.keys} prefix="profile" disabled={busy || !canEdit} onChange={(patch) => { setSaved(false); setDraft({ ...draft, ...patch }); }} />
                 </fieldset>
               ))}
             </div>

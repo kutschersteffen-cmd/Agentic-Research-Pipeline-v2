@@ -114,9 +114,10 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "send_below_score", label: "Send to review below score", kind: "number", min: 0, max: 1, step: 0.05 },
 ];
 
-/** A setting as one cell shows it: a choice by its label, a flag as Yes or No, nothing as "App setting". */
-export function settingText(row: SettingRow, value: unknown): string {
-  if (value === null || value === undefined || value === "") return "App setting";
+/** A setting as one cell shows it: a choice by its label, a flag as Yes or No, nothing as what the app uses then
+ * (`app`), marked as its default. */
+export function settingText(row: SettingRow, value: unknown, app: Partial<Record<SettingRow["key"], unknown>> = {}): string {
+  if (value === null || value === undefined || value === "") return app[row.key] == null ? "Default" : `${settingText(row, app[row.key])} (default)`;
   if (row.kind === "flag") return value ? "Yes" : "No";
   return row.choices?.find(([v]) => v === value)?.[1] ?? String(value);
 }

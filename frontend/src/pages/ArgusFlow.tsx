@@ -284,6 +284,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
               added={new Set(flow.companies.flatMap((c) => c.entity_id ?? []))}
               onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
               onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
+              onAddList={(list_id) => act(() => api.addFlowCompanies(flow.flow_id, { list_id }))}
               onAddHeld={(company_ids) => act(() => api.addFlowCompanies(flow.flow_id, { company_ids }))}
             />}
             {!confirmed && <AskArpCard

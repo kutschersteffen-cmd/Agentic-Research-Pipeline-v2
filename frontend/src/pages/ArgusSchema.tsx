@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { FlowSetup } from "../components/argus/FlowSetup";
+import { FlowRules } from "../components/argus/FlowRules";
+import { rulesLine } from "../lib/argusFlowRules";
 import { errorDetail } from "../lib/barrier";
 import { docTypeLabel, newestVersions } from "../lib/argusFlow";
 import { ruleSentence } from "../lib/ruleSentence";
@@ -98,14 +100,32 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
   );
 }
 
-/** The Profile step of an Argus flow: the schema to extract with (chosen here, made and changed in the Schema Workbench) and
- * everything its fields say. The settings are beside it. */
+/** One of the three parts of the Extraction Profile: closed it says in one line what is chosen, open it shows the details. */
+function Part({ n, title, line, startOpen = false, children }: { n: number; title: string; line: string; startOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <details className="argus-part" aria-label={title} open={open} onToggle={(e) => e.target === e.currentTarget && setOpen(e.currentTarget.open)}>
+      <summary><h2><i>{n}</i>{title}</h2><span>{line}</span></summary>
+      <div className="argus-part-body">{children}</div>
+    </details>
+  );
+}
+
+/** The closed Settings part in one line. */
+function settingsLine({ settings }: Flow): string {
+  const n = Object.values(settings.overrides ?? {}).filter((v) => v !== null && v !== undefined).length;
+  return `${settings.profile ?? "Standard"}${n ? ` · ${n} ${n === 1 ? "setting" : "settings"} changed for this extraction` : ""}`;
+}
+
+/** The Profile step of an Argus flow in three parts: the schema to extract with (chosen here, made and changed in the Schema
+ * Workbench) with everything its fields say, the settings of the run, and the rules its values must meet. */
 export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
   const [saved, setSaved] = useState<SavedSchema[]>([]);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const id = flow.flow_id;
   const [gone, setGone] = useState(false); // the chosen schema no longer exists
   const [loadError, setLoadError] = useState("");
+  const [unsaved, setUnsaved] = useState(false); // rules changed and not saved
   const choice = flow.schema_choice ?? null;
 
   useEffect(() => {
@@ -145,16 +165,15 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
         </section>
       )}
       <div className="argus-profile">
-        <div className="argus-profile-main">
+        <Part n={1} title="Schema" line={schema ? `${schema.name} v${schema.version} · ${schema.release_flag ? "released" : "draft"} · ${schema.fields.length} ${schema.fields.length === 1 ? "field" : "fields"}` : "Not chosen yet"} startOpen>
           <div className="argus-schema-cols">
             <section className="card argus-schema-pick" aria-label="What to extract">
               <div className="argus-schema-way">
-                <h2>Schema</h2>
                 {saved.length === 0 ? (
                   <p className="muted">No schema yet. Create the first one in the Schema Workbench.</p>
                 ) : (
                   <label className="field-label">
-                    <span className="visually-hidden">Saved schema</span>
+                    <span>Saved schema</span>
                     <select
                       id="argus-saved-schema"
                       value={String(saved.findIndex(isChosen))}
@@ -190,10 +209,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
                 <p className="muted">Choose a schema. Its fields are listed here.</p>
               ) : (
                 <>
-                  <h2>
-                    {schema.name}
-                    <span className="muted"> v{schema.version} · {schema.release_flag ? "released" : "draft"} · {schema.fields.length} {schema.fields.length === 1 ? "field" : "fields"}</span>
-                  </h2>
                   <div className="table-wrap" tabIndex={0} role="region" aria-label="Fields of the schema">
                     <table className="data-table stack-on-phone" aria-label="Fields to extract">
                       <thead>
@@ -214,11 +229,13 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
               )}
             </section>
           </div>
-        </div>
-        <aside className="argus-profile-settings" aria-label="Settings">
-          <h2>Settings</h2>
+        </Part>
+        <Part n={2} title="Settings" line={settingsLine(flow)}>
           <FlowSetup flow={flow} busy={busy} act={act} />
-        </aside>
+        </Part>
+        <Part n={3} title="Rules" line={schema ? `${rulesLine(flow)}${unsaved ? " · not saved yet" : ""}` : "Choose a schema first"}>
+          {schema ? <FlowRules flow={flow} schema={schema} busy={busy} act={act} onDirty={setUnsaved} /> : <p className="muted">Choose a schema first. Its rules are listed here.</p>}
+        </Part>
       </div>
     </div>
   );

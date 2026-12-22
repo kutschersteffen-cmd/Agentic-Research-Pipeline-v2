@@ -119,8 +119,8 @@ describe("New extraction setup", () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow() as never);
     mount("3");
     await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
-    const settings = await screen.findByRole("complementary", { name: "Settings" });
-    expect(screen.getByRole("heading", { name: "Schema" })).toBeTruthy(); // schema and settings on one page
+    const settings = await screen.findByRole("group", { name: "Settings" });
+    expect(screen.getByRole("group", { name: "Schema" })).toBeTruthy(); // schema and settings on one page
     const mode = (await within(settings).findByLabelText("Mode")) as HTMLSelectElement;
     await new Promise((r) => setTimeout(r, 0));
     fireEvent.change(mode, { target: { value: "max" } });
@@ -283,7 +283,7 @@ describe("New extraction setup", () => {
       { id: "id-a", name: "Acme", sector: "Steel", country: "US" }, { id: "id-r", name: "RWE AG", sector: "Utilities", country: "DE" },
       { id: "id-e", name: "E.ON SE", sector: "Utilities", country: "DE" }, { id: "id-s", name: "SAP SE", sector: "Software", country: "DE" }]);
     mount("1");
-    const box = within(await screen.findByRole("group", { name: "Companies in your portfolios" }));
+    const box = within(await screen.findByRole("group", { name: "Single companies" }));
     const acme = (await box.findByRole("checkbox", { name: /Acme/ })) as HTMLInputElement;
     expect([acme.checked, acme.disabled]).toEqual([true, true]);
     expect((box.getByRole("button", { name: "Add 0 companies" }) as HTMLButtonElement).disabled).toBe(true);
@@ -297,6 +297,29 @@ describe("New extraction setup", () => {
     await box.findByRole("button", { name: "Add 0 companies" });
     fireEvent.change(box.getByRole("searchbox"), { target: { value: "nobody" } });
     expect(box.getByRole("status").textContent).toBe("No company matches.");
+  });
+
+  it("a whole index, portfolio or saved universe is chosen in one list and added together", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [{ kind: "universe", id: "runs/_universes/eu.json", name: "EU utilities", version: null, as_of: null, status: "saved", by: null, count: 12, used_by: [] }] } as never);
+    vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({
+      data: path === "/api/argus/company-lists" ? [{ kind: "portfolio", id: "portfolio:p1", name: "Core Equity", companies: 1 }, { kind: "index", id: "portfolio:dax", name: "DAX", companies: 40 }] : [],
+      response: new Response(),
+    })) as never);
+    const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue(flow() as never);
+    mount("1");
+    const select = (await screen.findByLabelText("Index, portfolio or saved universe")) as HTMLSelectElement;
+    await waitFor(() => expect(select.options.length).toBe(4));
+    expect([...select.querySelectorAll("optgroup")].map((g) => [g.label, [...g.querySelectorAll("option")].map((o) => o.textContent)])).toEqual([
+      ["Indices", ["DAX · 40 companies"]], ["Portfolios", ["Core Equity · 1 company"]], ["Saved universes", ["EU utilities · 12 companies"]]]);
+    fireEvent.change(select, { target: { value: "list:portfolio:dax" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add 40 companies" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith("F", { list_id: "portfolio:dax" }));
+    await waitFor(() => expect(select.value).toBe("")); // added: ready for the next one
+    fireEvent.change(select, { target: { value: "universe:runs/_universes/eu.json" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add 12 companies" }));
+    await waitFor(() => expect(add).toHaveBeenLastCalledWith("F", { universe_path: "runs/_universes/eu.json" }));
   });
 
   it("the companies are confirmed first: then the documents open and the list is closed; Change companies opens it again", async () => {

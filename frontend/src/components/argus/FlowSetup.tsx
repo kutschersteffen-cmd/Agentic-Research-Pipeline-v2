@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { ChoiceOptions } from "../ArgusProfileFields";
 import { NO_OVERRIDES, PARSERS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
+import { useAppSettings } from "../../lib/appSettings";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, StepSettings } from "../../types";
 
 const PASSAGES = [1, 3, 5, 8, 10, 15, 20, 30, 50];
@@ -32,6 +33,7 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
   const overrides: ArgusProfileOverrides = flow.settings.overrides ?? NO_OVERRIDES;
   const now = picked ? effectiveSettings(picked.settings, overrides) : null;
+  const appSettings = useAppSettings(now);
   const save = (name: string, o: ArgusProfileOverrides) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, profile: name, overrides: o } }));
   const change = (patch: Partial<ArgusProfileSettings>) => {
     if (!picked) return;
@@ -69,14 +71,14 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
           <h3>Documents</h3>
           <Row id="fs-parser" label="PDF reader">
             <select id="fs-parser" value={now.parser ?? ""} disabled={busy} onChange={(e) => change({ parser: (e.target.value || null) as typeof now.parser })}>
-              <ChoiceOptions list={PARSERS} appSetting={app("parser")} />
+              <ChoiceOptions list={PARSERS} appSetting={app("parser")} app={appSettings.parser} value={now.parser} />
             </select>
           </Row>
 
           <h3>Extraction</h3>
           <Row id="fs-search" label="Search">
             <select id="fs-search" value={now.search ?? ""} disabled={busy} onChange={(e) => change({ search: (e.target.value || null) as typeof now.search })}>
-              <ChoiceOptions list={SEARCHES} appSetting={app("search")} />
+              <ChoiceOptions list={SEARCHES} appSetting={app("search")} app={appSettings.search} value={now.search} />
             </select>
           </Row>
           <Row id="fs-passages" label="Passages per field">
@@ -94,13 +96,13 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
           <h3>Verification</h3>
           <Row id="fs-reranker" label="Reranker">
             <select id="fs-reranker" value={now.reranker ?? ""} disabled={busy} onChange={(e) => change({ reranker: (e.target.value || null) as typeof now.reranker })}>
-              <ChoiceOptions list={RERANKERS} appSetting={app("reranker")} />
+              <ChoiceOptions list={RERANKERS} appSetting={app("reranker")} app={appSettings.reranker} value={now.reranker} />
             </select>
           </Row>
           <Row id="fs-candidates" label="Passages the reranker sees">
             <select id="fs-candidates" value={now.rerank_candidates ?? ""} disabled={busy} onChange={(e) => change({ rerank_candidates: number(e.target.value) })}>
-              <option value="">App setting</option>
-              {withCurrent(CANDIDATES, now.rerank_candidates).map((n) => <option key={n} value={n}>{n}</option>)}
+              {app("rerank_candidates") && <option value="">{appSettings.rerank_candidates ? `${appSettings.rerank_candidates} (default)` : "Default"}</option>}
+              {withCurrent(CANDIDATES, now.rerank_candidates).filter((n) => !app("rerank_candidates") || n !== appSettings.rerank_candidates || n === now.rerank_candidates).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </Row>
 

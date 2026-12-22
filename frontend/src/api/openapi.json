@@ -983,6 +983,18 @@
       "title": "Company Ids",
       "type": "array"
      },
+     "list_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "An index or a portfolio of `GET /api/argus/company-lists`: all its companies.",
+      "title": "List Id"
+     },
      "universe_path": {
       "anyOf": [
        {
@@ -2541,6 +2553,65 @@
     "title": "AnalyticsViewList",
     "type": "object"
    },
+   "AppSettings": {
+    "description": "What a run uses for each key a profile leaves empty.",
+    "properties": {
+     "adjudicator_model": {
+      "title": "Adjudicator Model",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "parser": {
+      "enum": [
+       "docling",
+       "hybrid",
+       "text"
+      ],
+      "title": "Parser",
+      "type": "string"
+     },
+     "rerank_candidates": {
+      "title": "Rerank Candidates",
+      "type": "integer"
+     },
+     "reranker": {
+      "enum": [
+       "off",
+       "cross-encoder",
+       "minilm-en",
+       "colbert"
+      ],
+      "title": "Reranker",
+      "type": "string"
+     },
+     "search": {
+      "enum": [
+       "words",
+       "words_and_meaning"
+      ],
+      "title": "Search",
+      "type": "string"
+     },
+     "verifier_model": {
+      "title": "Verifier Model",
+      "type": "string"
+     }
+    },
+    "required": [
+     "parser",
+     "search",
+     "reranker",
+     "rerank_candidates",
+     "model",
+     "verifier_model",
+     "adjudicator_model"
+    ],
+    "title": "AppSettings",
+    "type": "object"
+   },
    "ApplicabilityRules": {
     "description": "A field applies only to companies matching every non-empty list; unknown company attributes never exclude.",
     "properties": {
@@ -2754,6 +2825,15 @@
       "title": "Doc Types",
       "type": "array"
      },
+     "field_rules": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "default": {},
+      "title": "Field Rules",
+      "type": "object"
+     },
      "flow_id": {
       "title": "Flow Id",
       "type": "string"
@@ -2855,6 +2935,18 @@
        }
       ],
       "title": "Reporting Year"
+     },
+     "review_rules": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Rules"
      },
      "run_id": {
       "anyOf": [
@@ -3053,6 +3145,15 @@
       "title": "Doc Types",
       "type": "array"
      },
+     "field_rules": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "default": {},
+      "title": "Field Rules",
+      "type": "object"
+     },
      "files": {
       "default": [],
       "items": {
@@ -3180,6 +3281,18 @@
        }
       ],
       "title": "Reporting Year"
+     },
+     "review_rules": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Rules"
      },
      "rows": {
       "default": [],
@@ -5034,6 +5147,17 @@
        }
       ],
       "description": "Argus: the settings profile the run was started with."
+     },
+     "run_rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: rules this run uses instead of the schema's own."
      },
      "schema_ref": {
       "anyOf": [
@@ -10364,35 +10488,6 @@
      }
     },
     "title": "CompanyInputs",
-    "type": "object"
-   },
-   "CompanyList": {
-    "properties": {
-     "countries": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Countries",
-      "type": "array"
-     },
-     "rows": {
-      "items": {
-       "$ref": "#/components/schemas/CompanyListRow"
-      },
-      "title": "Rows",
-      "type": "array"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "total",
-     "rows",
-     "countries"
-    ],
-    "title": "CompanyList",
     "type": "object"
    },
    "CompanyListRow": {
@@ -20265,6 +20360,30 @@
      "document_types"
     ],
     "title": "FlowRow",
+    "type": "object"
+   },
+   "FlowRules": {
+    "additionalProperties": false,
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldChange"
+      },
+      "title": "Fields",
+      "type": "object"
+     },
+     "review": {
+      "$ref": "#/components/schemas/ReviewRules",
+      "default": {
+       "always_review_fields": [],
+       "sample_pct": 0.0
+      }
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "title": "FlowRules",
     "type": "object"
    },
    "FlowSettings": {
@@ -40834,6 +40953,60 @@
     "title": "RunFailure",
     "type": "object"
    },
+   "RunFieldRules": {
+    "description": "One field's rules in full, not as changes.",
+    "properties": {
+     "auto_accept_min": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Auto Accept Min",
+      "type": "number"
+     },
+     "check_config": {
+      "$ref": "#/components/schemas/CheckConfig"
+     },
+     "rules": {
+      "default": [],
+      "items": {
+       "discriminator": {
+        "mapping": {
+         "computed": "#/components/schemas/ComputedRule",
+         "label": "#/components/schemas/LabelRule",
+         "requires": "#/components/schemas/RequiresRule",
+         "series": "#/components/schemas/SeriesRule",
+         "threshold": "#/components/schemas/ThresholdRule"
+        },
+        "propertyName": "kind"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/RequiresRule"
+        },
+        {
+         "$ref": "#/components/schemas/ThresholdRule"
+        },
+        {
+         "$ref": "#/components/schemas/SeriesRule"
+        },
+        {
+         "$ref": "#/components/schemas/LabelRule"
+        },
+        {
+         "$ref": "#/components/schemas/ComputedRule"
+        }
+       ]
+      },
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "check_config",
+     "auto_accept_min"
+    ],
+    "title": "RunFieldRules",
+    "type": "object"
+   },
    "RunLine": {
     "properties": {
      "created_at": {
@@ -41118,6 +41291,33 @@
      "cost_by_stage"
     ],
     "title": "RunReviewSuggestions",
+    "type": "object"
+   },
+   "RunRules": {
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/RunFieldRules"
+      },
+      "default": {},
+      "title": "Fields",
+      "type": "object"
+     },
+     "review": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`{\"sample_pct\", \"always_review_fields\"}`, applied after routing.",
+      "title": "Review"
+     }
+    },
+    "title": "RunRules",
     "type": "object"
    },
    "RunStageProgress": {
@@ -44704,6 +44904,17 @@
        }
       ],
       "description": "Argus: the settings profile the run was started with."
+     },
+     "run_rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: rules this run uses instead of the schema's own."
      },
      "schema_ref": {
       "anyOf": [
@@ -54142,6 +54353,17 @@
       ],
       "description": "Argus: the settings profile the run was started with."
      },
+     "run_rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: rules this run uses instead of the schema's own."
+     },
      "schema_ref": {
       "anyOf": [
        {
@@ -54427,6 +54649,68 @@
      "question"
     ],
     "title": "AskRequest",
+    "type": "object"
+   },
+   "arp__db__company_ledger_models__CompanyList": {
+    "properties": {
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Countries",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyListRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows",
+     "countries"
+    ],
+    "title": "CompanyList",
+    "type": "object"
+   },
+   "arp__domains__argus__companies__CompanyList": {
+    "description": "An index or a portfolio whose companies step 1 can add together.",
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "portfolio",
+       "index"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id",
+     "name",
+     "companies"
+    ],
+    "title": "CompanyList",
     "type": "object"
    },
    "arp__domains__argus__projects__model__NewProject": {
@@ -55611,6 +55895,32 @@
     ]
    }
   },
+  "/api/argus/company-lists": {
+   "get": {
+    "description": "The indices and portfolios whose companies step 1 can add together.",
+    "operationId": "list_company_lists_api_argus_company_lists_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/arp__domains__argus__companies__CompanyList"
+         },
+         "title": "Response List Company Lists Api Argus Company Lists Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Company Lists",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/flows": {
    "get": {
     "operationId": "list_flows_api_argus_flows_get",
@@ -56289,6 +56599,59 @@
     ]
    }
   },
+  "/api/argus/flows/{flow_id}/rules": {
+   "put": {
+    "description": "Replaces the rules this extraction uses instead of its schema's own. The saved schema does not change.",
+    "operationId": "save_flow_rules_api_argus_flows__flow_id__rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FlowRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlowView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Flow Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/flows/{flow_id}/start": {
    "post": {
     "description": "Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files.",
@@ -56461,6 +56824,32 @@
      }
     },
     "summary": "Create Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles/app-settings": {
+   "get": {
+    "description": "Per mode: what a run uses for a key its profile leaves empty.",
+    "operationId": "get_app_settings_api_argus_profiles_app_settings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "$ref": "#/components/schemas/AppSettings"
+         },
+         "title": "Response Get App Settings Api Argus Profiles App Settings Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get App Settings",
     "tags": [
      "argus"
     ]
@@ -60234,7 +60623,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/CompanyList"
+         "$ref": "#/components/schemas/arp__db__company_ledger_models__CompanyList"
         }
        }
       },

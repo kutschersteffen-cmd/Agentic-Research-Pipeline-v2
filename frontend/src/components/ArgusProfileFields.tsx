@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { MODES, OCR, PARSERS, RERANKERS, SECTIONS, SEARCHES, modePatch } from "../lib/argusProfiles";
+import type { AppSettings } from "../lib/appSettings";
 import type { ArgusProfileSettings, StepSettings } from "../types";
 
 type Key = keyof ArgusProfileSettings;
@@ -11,9 +12,11 @@ const IDS: Record<Key, string> = {
   parser: "parser", search: "search", reranker: "reranker", rerank_candidates: "rerank-top", verifier_model: "verifier", adjudicator_model: "adjudicator",
 };
 
-/** The options of a select whose key may be left to the app's own setting (`null`). */
-export function ChoiceOptions({ list, appSetting }: { list: readonly (readonly [string, string])[]; appSetting: boolean }) {
-  return <>{appSetting && <option value="">App setting</option>}{list.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
+/** The options of a select whose key may be left empty (`null`): the first one then names what the app uses, and that value is not
+ * listed twice unless it is the one chosen. */
+export function ChoiceOptions({ list, appSetting, app, value }: { list: readonly (readonly [string, string])[]; appSetting: boolean; app?: string | null; value?: string | null }) {
+  const own = appSetting ? list.find(([v]) => v === app) : undefined;
+  return <>{appSetting && <option value="">{own ? `${own[1]} (default)` : "Default"}</option>}{list.filter((x) => x !== own || value === x[0]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
 }
 
 /** A number that is typed freely and taken when it is a whole or decimal value inside the range. */
@@ -54,22 +57,22 @@ const LLM_MODEL_OPTIONS = [
 ] as const;
 
 /** A model name picked from Gemini/Claude presets or typed freely; empty is `null`, the quality's own choice. */
-function ModelField({ id, label, hint, value, disabled, onChange, onBlur }: {
-  id: string; label: string; hint: string; value: string | null; disabled?: boolean; onChange: (v: string | null) => void; onBlur?: () => void;
+function ModelField({ id, label, hint, value, app, disabled, onChange, onBlur }: {
+  app?: string; id: string; label: string; hint: string; value: string | null; disabled?: boolean; onChange: (v: string | null) => void; onBlur?: () => void;
 }) {
   return (
     <label className="field-label">
       {label}
-      <input id={id} type="text" list="arp-llm-models" value={value ?? ""} placeholder="as the quality sets it" disabled={disabled}
+      <input id={id} type="text" list="arp-llm-models" value={value ?? ""} placeholder={app ? `${app} (default)` : "as the quality sets it"} disabled={disabled}
         onChange={(e) => onChange(e.target.value.trim() || null)} onBlur={onBlur} />
       <span className="muted">{hint}</span>
     </label>
   );
 }
 
-/** A whole number that may be left empty (`null`, the app's setting). */
-function OptionalNumber({ id, label, hint, value, min, max, disabled, onChange, onBlur }: {
-  id: string; label: string; hint: string; value: number | null; min: number; max: number; disabled?: boolean; onChange: (n: number | null) => void; onBlur?: () => void;
+/** A whole number that may be left empty (`null`, the app's default). */
+function OptionalNumber({ id, label, hint, value, app, min, max, disabled, onChange, onBlur }: {
+  id: string; label: string; hint: string; value: number | null; app?: number; min: number; max: number; disabled?: boolean; onChange: (n: number | null) => void; onBlur?: () => void;
 }) {
   const [text, setText] = useState(value === null ? "" : String(value));
   useEffect(() => setText(value === null ? "" : String(value)), [value]);
@@ -77,7 +80,7 @@ function OptionalNumber({ id, label, hint, value, min, max, disabled, onChange, 
     <label className="field-label">
       {label}
       <input
-        id={id} type="number" min={min} max={max} step={1} value={text} placeholder="app setting" disabled={disabled}
+        id={id} type="number" min={min} max={max} step={1} value={text} placeholder={app ? `${app} (default)` : "default"} disabled={disabled}
         onChange={(e) => {
           setText(e.target.value);
           const n = Number(e.target.value);
@@ -93,10 +96,12 @@ function OptionalNumber({ id, label, hint, value, min, max, disabled, onChange, 
 
 /** The settings of one profile as form rows. `onChange` takes each change at once (`now`: a choice, to be saved right away);
  * `onCommit` is a typed field left. `base` is the profile a run's overrides sit on (step 3): a key the profile has set can
- * only be changed to another value there, so "App setting" is offered for the keys whose profile value is `null`. */
-export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix, keys, modes = null, base }: {
+ * only be changed to another value there, so the app's default is offered for the keys whose profile value is `null`. */
+export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix, keys, modes = null, base, appSettings = {} }: {
   modes?: Record<string, StepSettings> | null; value: ArgusProfileSettings; onChange: (patch: Patch, now?: boolean) => void; onCommit?: () => void; disabled?: boolean; prefix: string; keys?: Key[];
   base?: ArgusProfileSettings;
+  /** What the app uses for a key left empty. */
+  appSettings?: AppSettings;
 }) {
   const id = (k: Key) => `${prefix}-${IDS[k]}`;
   const app = (k: Key) => !base || base[k] == null;
@@ -105,7 +110,7 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
       <label className="field-label" key="parser">
         PDF reader
         <select id={id("parser")} value={value.parser ?? ""} disabled={disabled} onChange={(e) => onChange({ parser: (e.target.value || null) as ArgusProfileSettings["parser"] }, true)}>
-          <ChoiceOptions list={PARSERS} appSetting={app("parser")} />
+          <ChoiceOptions list={PARSERS} appSetting={app("parser")} app={appSettings.parser} value={value.parser} />
         </select>
         <span className="muted">How a PDF is read. Docling is the most accurate on tables; Text only is the fastest and reads no tables or scans.</span>
       </label>
@@ -114,7 +119,7 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
       <label className="field-label" key="search">
         Search
         <select id={id("search")} value={value.search ?? ""} disabled={disabled} onChange={(e) => onChange({ search: (e.target.value || null) as ArgusProfileSettings["search"] }, true)}>
-          <ChoiceOptions list={SEARCHES} appSetting={app("search")} />
+          <ChoiceOptions list={SEARCHES} appSetting={app("search")} app={appSettings.search} value={value.search} />
         </select>
         <span className="muted">Whether passages are found by their words only or by words and meaning.</span>
       </label>
@@ -123,16 +128,16 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
       <label className="field-label" key="reranker">
         Reranker
         <select id={id("reranker")} value={value.reranker ?? ""} disabled={disabled} onChange={(e) => onChange({ reranker: (e.target.value || null) as ArgusProfileSettings["reranker"] }, true)}>
-          <ChoiceOptions list={RERANKERS} appSetting={app("reranker")} />
+          <ChoiceOptions list={RERANKERS} appSetting={app("reranker")} app={appSettings.reranker} value={value.reranker} />
         </select>
         <span className="muted">Orders the found passages again, more precisely and more slowly. Needs search by words and meaning.</span>
       </label>
     ),
-    rerank_candidates: <OptionalNumber key="rc" id={id("rerank_candidates")} label="Passages the reranker sees" hint="Passages handed to the reranker, 5 to 200." value={value.rerank_candidates} min={5} max={200} disabled={disabled}
+    rerank_candidates: <OptionalNumber key="rc" id={id("rerank_candidates")} label="Passages the reranker sees" hint="Passages handed to the reranker, 5 to 200." value={value.rerank_candidates} app={appSettings.rerank_candidates} min={5} max={200} disabled={disabled}
       onChange={(n) => onChange({ rerank_candidates: n })} onBlur={onCommit} />,
-    verifier_model: <ModelField key="vm" id={id("verifier_model")} label="Verifier model" hint="Must differ from the extractor model. Leave empty to use the model the quality picks." value={value.verifier_model} disabled={disabled}
+    verifier_model: <ModelField key="vm" id={id("verifier_model")} label="Verifier model" hint="Must differ from the extractor model. Leave empty to use the model the quality picks." value={value.verifier_model} app={appSettings.verifier_model} disabled={disabled}
       onChange={(v) => onChange({ verifier_model: v })} onBlur={onCommit} />,
-    adjudicator_model: <ModelField key="am" id={id("adjudicator_model")} label="Adjudicator model" hint="Settles a value the extractor and the verifier disagree on. Leave empty to use the model the quality picks." value={value.adjudicator_model} disabled={disabled}
+    adjudicator_model: <ModelField key="am" id={id("adjudicator_model")} label="Adjudicator model" hint="Settles a value the extractor and the verifier disagree on. Leave empty to use the model the quality picks." value={value.adjudicator_model} app={appSettings.adjudicator_model} disabled={disabled}
       onChange={(v) => onChange({ adjudicator_model: v })} onBlur={onCommit} />,
     mode: (
       <label className="field-label" key="mode">
@@ -146,7 +151,7 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
     model: (
       <label className="field-label" key="model">
         Extractor model
-        <input id={id("model")} type="text" list="arp-llm-models" value={value.model ?? ""} placeholder="as the quality sets it" disabled={disabled}
+        <input id={id("model")} type="text" list="arp-llm-models" value={value.model ?? ""} placeholder={appSettings.model ? `${appSettings.model} (default)` : "as the quality sets it"} disabled={disabled}
           onChange={(e) => onChange({ model: e.target.value.trim() ? e.target.value : null })} onBlur={onCommit} />
         <span className="muted">Pick a Gemini or Claude model, or leave empty to use the model the quality picks.</span>
       </label>

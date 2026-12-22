@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
+import { typedApi } from "../src/api/typedClient";
 import { api } from "../src/api/client";
 import { ArgusSettings } from "../src/pages/ArgusSettings";
 import { FlowSetup } from "../src/components/argus/FlowSetup";
@@ -33,6 +34,7 @@ function settingsPage(role = "analyst") {
   vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role } as never);
   vi.spyOn(api, "listRuns").mockResolvedValue({ runs } as never);
   pipeline();
+  vi.spyOn(typedApi, "GET").mockResolvedValue({ data: { normal: { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30 } }, response: new Response() } as never);
   if (!vi.isMockFunction(api.getArgusProfileTest)) vi.spyOn(api, "getArgusProfileTest").mockResolvedValue({ profile: null, standard: null });
   if (!vi.isMockFunction(api.listArgusProfileTemplates)) vi.spyOn(api, "listArgusProfileTemplates").mockResolvedValue([]);
   render(<ArgusSettings />);
@@ -102,7 +104,7 @@ describe("Extraction settings page", () => {
     expect((editor.querySelector("#profile-score") as HTMLInputElement).value).toBe("0.8");
   });
 
-  it("shows the PDF reader, search, reranker and model rows in their groups, App setting selected (AC-23)", async () => {
+  it("shows the PDF reader, search, reranker and model rows in their groups, the app's default selected (AC-23)", async () => {
     settingsPage();
     const editor = await screen.findByRole("region", { name: "Settings of Standard" });
     const groups = [...editor.querySelectorAll("fieldset")].map((f) => [f.querySelector("legend")!.textContent, [...f.querySelectorAll("label")].map((l) => [...l.childNodes].find((n) => n.nodeType === 3)?.textContent?.trim())]);
@@ -113,11 +115,11 @@ describe("Extraction settings page", () => {
       ["LIMITS", ["Stop a run at (USD)"]],
     ]);
     const reader = editor.querySelector("#profile-parser") as HTMLSelectElement;
-    expect(reader.selectedOptions[0].textContent).toBe("App setting");
-    expect([...reader.options].map((o) => o.textContent)).toEqual(["App setting", "Docling", "Hybrid (fast pages + Docling tables)", "Text only (fastest, no tables)"]);
+    await waitFor(() => expect(reader.selectedOptions[0].textContent).toBe("Docling (default)"));
+    expect([...reader.options].map((o) => o.textContent)).toEqual(["Docling (default)", "Hybrid (fast pages + Docling tables)", "Text only (fastest, no tables)"]);
   });
 
-  it("saves the chosen PDF reader, and null again for App setting (AC-24, AC-25)", async () => {
+  it("saves the chosen PDF reader, and null again for the default (AC-24, AC-25)", async () => {
     settingsPage();
     const put = vi.spyOn(api, "updateArgusProfile").mockResolvedValue(PROFILES[0]);
     const editor = await screen.findByRole("region", { name: "Settings of Standard" });
@@ -284,7 +286,7 @@ describe("The flow's Setup tab: profile and rows", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("offers App setting only for a key the profile leaves unset", async () => {
+  it("offers the default only for a key the profile leaves unset", async () => {
     setup(flow(), [{ name: "Standard", default: true, settings: { ...base, parser: "hybrid" } }]);
     await screen.findByLabelText("Profile");
     expect([...(screen.getByLabelText("PDF reader") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text"]);
