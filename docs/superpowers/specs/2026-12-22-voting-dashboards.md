@@ -127,7 +127,7 @@ have fund 1 (as F's meetings file). Items of F: meeting 1 has three (`Elect Jane
 | AC-4 | The demo-pack app, Overview | Choose `Heat map` on the category table | A cell for every category and year; the cell `DIRECTOR ELECTIONS` / `2025` shows the same number as `GET /votes/stats?group_by=category&then_by=year` gives for that pair | evaluator |
 | AC-5 | The demo-pack app, Overview | Open `Show as` of the category table | It lists `Table`, `Bars`, `Lines`, `Ranking bars`, `Lollipop ranking`, `Stacked share`, `Donut`, `Treemap`, `Waffle`, `For vs against`, `Scatter`, `Heat map`, `Small multiples` | unit |
 | AC-6 | The demo-pack app | Choose each of the 12 charts in the dark and the light theme, at 1440 px and 390 px | Each draws an SVG within 2 s; no console error; no `<text>` lies outside its SVG's `viewBox` | evaluator |
-| AC-7 | First render of Overview | Count | Each stats block has one `<table>`, no chart `<svg>`; `Show as` reads `Table` | unit |
+| AC-7 | First render of Overview | Count | The Year block draws one bar chart `<svg>` and the Category block one heat map `<svg>` (category by year); `Show as` reads `Bars` and `Heat map`; choosing `Table` shows one `<table>` per block. Benchmark and Categories views still open as tables. "Save as dashboard" saves these two charts | unit |
 | AC-8 | A database at the head before this revision | `arp db upgrade` | Exit 0; tables `vote_funds` and `vote_meeting_funds` exist | unit |
 | AC-9 | Same | `arp db upgrade` twice, then downgrade one revision and upgrade | Each exit 0; no error from the second run | unit |
 | AC-10 | No `vds` rows | Load G | Output `funds.created` 2, `meeting_funds.created` 4; `meetings.created` 3 | holdout |
