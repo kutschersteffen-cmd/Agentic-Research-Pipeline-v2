@@ -173,7 +173,7 @@ describe("RFP answers: the open project", () => {
 });
 
 describe("the builder pages sit outside the conversation", () => {
-  it("renders the report builder and RFP answers as pages, the deck brief first, the by-hand steps folded", async () => {
+  it("renders the report builder and RFP answers as pages, the deck brief below them, the by-hand steps folded", async () => {
     routeFetch({ ...base, "GET /api/rfp/projects": () => [] });
     const { unmount } = render(<Screen search="?mode=presentation" />);
     const composer = await screen.findByRole("form", { name: "Composer" });
@@ -181,7 +181,19 @@ describe("the builder pages sit outside the conversation", () => {
     const hand = document.querySelector("details.plan-by-hand") as HTMLDetailsElement;
     expect(hand.open).toBe(false);
     expect(hand.querySelector("summary")?.textContent).toBe("Build the plan by hand");
-    expect(composer.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // the brief comes first
+    expect(composer.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy(); // the composer is last, where every mode has it
+    const options = composer.querySelector("details.present-options") as HTMLDetailsElement;
+    expect(options.open).toBe(false); // the options are folded: the box keeps its height
+    options.open = true;
+    options.querySelector("select")!.focus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(options.open).toBe(false);
+    expect(document.activeElement).toBe(options.querySelector("summary"));
+    options.open = true;
+    fireEvent.pointerDown(options);
+    expect(options.open).toBe(true); // a press inside keeps it open
+    fireEvent.pointerDown(document.body);
+    expect(options.open).toBe(false);
     unmount();
     render(<Screen search="?mode=rfp" />);
     await screen.findByText("No RFPs yet. Upload one in the Library.");

@@ -13,6 +13,8 @@ interface Props {
   initialWorkspace: Workspace;
   companyCount: number;
   exportRows?: ExportRowInput[];
+  /** The theme's definition is ratified already, so this review is about its ratings only. */
+  themeRatified?: boolean;
 }
 
 const STATE_LABEL: Record<string, string> = {
@@ -22,7 +24,7 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 /** Four-Eyes workspace governance, mandatory-rationale exposure overrides, and MNPI-redacted export (AC-11, AC-12, AC-20, AC-23). */
-export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount, exportRows = [] }: Props) {
+export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount, exportRows = [], themeRatified = false }: Props) {
   const me = useMe();
   const [ws, setWs] = useState<Workspace>(initialWorkspace);
   const [companyId, setCompanyId] = useState<string>("");
@@ -113,9 +115,16 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
 
   return (
     <section aria-label="Workspace governance">
-      <h3>Governance & MNPI controls</h3>
+      <h3>Approval and export</h3>
+      <p className="muted">
+        {themeRatified
+          ? "The theme's definition is ratified. Its ratings have a review of their own: submit them here; a second person with the approver role then ratifies them."
+          : "A theme counts only after a second person has ratified it. Submit it for review here; an approver then ratifies it."}{" "}
+        MNPI is non-public,
+        price-sensitive information: rows marked MNPI are left out of a public export.
+      </p>
       <p className="muted" role="status">
-        {STATE_LABEL[state] ?? state} · v{taxVersion}
+        {themeRatified && "Ratings: "}{STATE_LABEL[state] ?? state} · v{taxVersion}
         {ws.submitted_by ? ` · submitted by ${ws.submitted_by}` : ""}
         {ws.ratified_by ? ` · ratified by ${ws.ratified_by}` : ""}
       </p>
@@ -146,6 +155,7 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
               Submit for review
             </button>
           )}
+          {state === "draft" && companyCount <= 0 && <span className="muted">Nothing to submit yet: the list above has no companies.</span>}
           {state === "in_review" && isApprover && (
             <button
               type="button"
