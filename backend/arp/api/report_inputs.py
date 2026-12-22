@@ -107,27 +107,42 @@ def _metric(field_id: str) -> str | None:
 
 
 def _extracted_money(f: view.CompanyFactRow) -> company.Money | None:
-    """An extracted total in its canonical value and unit, shown in millions like the provider figures."""
+    """An extracted total in its canonical value and unit; money is shown in millions like the provider figures."""
     if f.canonical_value is None:
         return None
-    return (f.canonical_value / 1e6, f"{f.canonical_unit} million") if f.canonical_unit == "EUR" else (f.canonical_value, f.canonical_unit or "")
+    unit = f.canonical_unit or ""
+    return (f.canonical_value / 1e6, f"{unit} million") if len(unit) == 3 and unit.isupper() else (f.canonical_value, unit)
 
 
-def _totals(facts: list[view.CompanyFactRow], metric: str, provider: bool) -> dict[int, company.Money]:
-    """Per year the total whose period end is latest in that year: provider figures, or the extracted ones that stand in for them."""
+def _provider_totals(facts: list[view.CompanyFactRow], metric: str) -> dict[int, company.Money]:
+    """Per year the provider total (basis empty) whose period end is latest in that year."""
     best: dict[int, company.Money] = {}
-    for f in sorted((f for f in facts if _metric(f.field_id) == metric and f.basis == "" and f.period_end), key=lambda f: (f.period_end, f.field_id)):
-        if (metric_of(f.field_id) is not None) != provider:
-            continue
-        money = (float(f.value), f.unit or "") if provider and _number(f.value) is not None else None if provider else _extracted_money(f)
-        if money is not None:
-            best[f.period_end.year] = money
+    for f in sorted((f for f in facts if metric_of(f.field_id) == metric and f.basis == "" and f.period_end and _number(f.value) is not None), key=lambda f: (f.period_end, f.field_id)):
+        best[f.period_end.year] = (float(f.value), f.unit or "")
     return best
+
+
+def _extracted_totals(facts: list[view.CompanyFactRow], metric: str) -> dict[int, company.Money]:
+    """Per year the extracted total that stands in for a provider total, whatever its basis text. A year whose latest period
+    end holds two different values gets none: there is no way to choose between them."""
+    ends: dict[int, date] = {}
+    values: dict[int, set[company.Money]] = {}
+    for f in facts:
+        money = _extracted_money(f) if metric_of(f.field_id) is None and _metric(f.field_id) == metric and f.period_end else None
+        if money is None:
+            continue
+        year = f.period_end.year
+        if f.period_end > ends.get(year, f.period_end):
+            values[year] = set()
+        ends[year] = max(f.period_end, ends.get(year, f.period_end))
+        if f.period_end == ends[year]:
+            values.setdefault(year, set()).add(money)
+    return {year: next(iter(v)) for year, v in values.items() if len(v) == 1}
 
 
 def _latest_per_year(facts: list[view.CompanyFactRow], metric: str) -> dict[int, company.Money]:
     """The provider total of each year; where a year has none, the approved extracted total."""
-    return _totals(facts, metric, provider=False) | _totals(facts, metric, provider=True)
+    return _extracted_totals(facts, metric) | _provider_totals(facts, metric)
 
 
 def _segments(facts: list[view.CompanyFactRow]) -> tuple[int | None, list[company.Segment]]:
@@ -160,7 +175,7 @@ def company_report(dsn: str, ref: str, today: date) -> ReportContent:
         in_review = [f for f in all_facts if f.fact_id not in simulated and f.status in _NOT_SHOWN]
         shown = [f for f in all_facts if f.fact_id not in simulated and f.status not in _NOT_SHOWN]
         wanted = [f for f in shown if _metric(f.field_id) in _METRICS]
-        pending = frozenset(k for f in in_review if f.basis == "" and (k := _metric(f.field_id)) in _METRICS)
+        pending = frozenset(k for f in in_review if (f.basis == "" or metric_of(f.field_id) is None) and (k := _metric(f.field_id)) in _METRICS)
         segment_year, segments = _segments(wanted)
         flt = VoteFilter(company=[row.name])
         votes = _figures(vote_figures(session, flt, group_by="year")["totals"])

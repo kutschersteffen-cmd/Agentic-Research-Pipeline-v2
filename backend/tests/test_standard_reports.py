@@ -362,7 +362,25 @@ def test_twelve_long_rows_fit_a_slide_in_pdf_and_pptx():
     for i in range(12):
         assert f"R{i:02d}C0" in pdf and f"R{i:02d}C5" in pptx
     shapes = [sh for sl in Presentation(io.BytesIO(render_pptx(content))).slides for sh in sl.shapes if sh.has_table]
-    assert sum(c.width for c in shapes[0].table.columns) == shapes[0].width
+    assert [c.width / shapes[0].width for c in shapes[0].table.columns] == pytest.approx(table_slides[0].widths, abs=1e-4)
+
+
+def test_a_mixed_table_cuts_only_its_wide_column():
+    import asyncio
+
+    from arp.reporting.browser import measure
+    from arp.reporting.standard.deck import deck_html, render_pdf, render_pptx, slides_of
+
+    columns = ("Date", "Vote", "Against", "Rationale")
+    rows = tuple((Label(f"2026-05-{i + 1:02d}"), Label("against"), Label("12"), Label("The board did not explain the pay rise " * 5)) for i in range(12))
+    content = prepare(ReportContent("Mixed", "Rows", date(2026, 12, 22), (Section("Votes", table=Table(columns, rows)),)), "pdf")
+    spec = next(sp for sp in slides_of(content) if sp.kind == "table")
+    assert [r[:3] for r in spec.rows] == [r[:3] for r in [tuple(c.text for c in row[:3]) for row in rows]]  # date, vote and number whole
+    assert spec.rows[0][3].endswith("…") and asyncio.run(measure(deck_html(content))) == []
+    assert all(f"2026-05-{i + 1:02d}" in _text_of("pdf", render_pdf(content)) for i in range(12))
+    table = next(sh for sl in Presentation(io.BytesIO(render_pptx(content))).slides for sh in sl.shapes if sh.has_table)
+    assert [c.width / table.width for c in table.table.columns] == pytest.approx(spec.widths, abs=1e-4)
+    assert min(spec.widths) > 0.05
 
 
 def test_a_year_outside_the_calendar_is_a_422(client):
@@ -441,14 +459,14 @@ def test_a_long_chart_label_wraps_or_ends_in_an_ellipsis():
     assert _label("Tax", 560, two_lines=False) == ["Tax"]
 
 
-def _extracted_capex(pg, company_id: str, status, year: int = 2025):
-    """An extracted `tc_capex_total` of EUR 11.9 billion, next to the provider figures."""
+def _extracted_capex(pg, company_id: str, status, year: int = 2025, value: float = 11_900_000_000, unit: str = "EUR"):
+    """An extracted `tc_capex_total`, next to the provider figures; its basis is a text, as in the demo pack."""
     _, observation_id = _fact(pg, company_id, "capex", year)[0]
     with transaction(pg) as s:
         s.merge(m.Field(field_id="tc_capex_total", kind=m.FieldKind.EXTRACTED))
         s.flush()
-        s.add(m.CompanyFact(company_id=company_id, field_id="tc_capex_total", period_end=date(year, 12, 31), basis="", value=11.9, canonical_value=11_900_000_000,
-                            canonical_unit="EUR", status=status, observation_id=observation_id))
+        s.add(m.CompanyFact(company_id=company_id, field_id="tc_capex_total", period_end=date(year, 12, 31), basis="Total CapEx pursuant to the Taxonomy Regulation", value=value / 1e9, canonical_value=value,
+                            canonical_unit=unit, status=status, observation_id=observation_id))
 
 
 def _without_provider_capex(pg, company_id: str):
@@ -477,3 +495,21 @@ def test_the_provider_capex_wins_over_an_extracted_one(client, pg, alpha):
     _extracted_capex(pg, alpha, m.FactStatus.APPROVED)
     text = _sheet_text(_post(client, "company", "xlsx", company=alpha))
     assert "100" in text and "11900" not in text
+
+
+def test_extracted_capex_in_dollars_is_shown_in_millions(client, pg, alpha):
+    _without_provider_capex(pg, alpha)
+    _extracted_capex(pg, alpha, m.FactStatus.APPROVED, value=3_422_000_000, unit="USD")
+    text = _sheet_text(_post(client, "company", "xlsx", company=alpha))
+    assert "3422" in text and "3422000000" not in text
+
+
+def test_two_different_extracted_capex_values_for_a_year_show_none(client, pg, alpha):
+    _without_provider_capex(pg, alpha)
+    _extracted_capex(pg, alpha, m.FactStatus.APPROVED, value=3_422_000_000, unit="USD")
+    with transaction(pg) as s:
+        fact = s.scalars(select(m.CompanyFact).where(m.CompanyFact.field_id == "tc_capex_total")).one()
+        s.add(m.CompanyFact(company_id=alpha, field_id="tc_capex_total", period_end=fact.period_end, basis="Eligible CapEx", value=1.0, canonical_value=1_000_000_000,
+                            canonical_unit="USD", status=m.FactStatus.APPROVED, observation_id=fact.observation_id))
+    text = _sheet_text(_post(client, "company", "xlsx", company=alpha))
+    assert "3422" not in text

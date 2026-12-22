@@ -29,8 +29,7 @@ from arp.schemas.reporting import (
 ROWS_PER_SLIDE = 12
 SENTENCES_PER_SLIDE = 5
 CHART_SIZE = (1728, 489)  # the `full` chart slot of the house layout
-TABLE_PX = 1728  # the table slot's width; its text is 20 px, a character takes 12 px at most, a cell has 24 px of padding
-CHAR_PX, PAD_PX, MIN_CHARS = 12, 24, 6
+TABLE_PX, PAD_PX = 1728, 26  # the table slot's width and a cell's padding; table text is 20 px
 _KIND = {"bar": ChartType.BAR, "column": ChartType.COLUMN, "line": ChartType.LINE}
 
 
@@ -62,14 +61,34 @@ def _again(headline: str, n: int) -> str:
     return headline if n == 0 else f"{headline} (continued)"
 
 
+def _px(text: str, header: bool = False) -> int:
+    """How wide a text is at most in the table's 20 px font; headers are spaced out, capitals are wider."""
+    return sum(16 if header or c.isupper() or c in "MWmw…%" else 12 for c in text)
+
+
+def _cut_to(text: str, px: int) -> str:
+    if _px(text) <= px:
+        return text
+    while text and _px(text + "…") > px:
+        text = text[:-1]
+    return text + "…"
+
+
 def _fit(columns: tuple[str, ...], rows: list[tuple[str, ...]]) -> tuple[list[tuple[str, ...]], tuple[float, ...]]:
-    """Columns as wide as their text asks, and every cell cut to one line of its column, so 12 rows fit a slide as 12 rows.
-    The Excel file has the full texts."""
-    total = (TABLE_PX - PAD_PX * len(columns)) // CHAR_PX
-    want = [max(len(c), *(len(r[i]) for r in rows), MIN_CHARS) if rows else max(len(c), MIN_CHARS) for i, c in enumerate(columns)]
-    room = [w if sum(want) <= total else max(MIN_CHARS, total * w // sum(want)) for w in want]
-    cut = [tuple(t if len(t) <= room[i] else t[: room[i] - 1] + "…" for i, t in enumerate(r)) for r in rows]
-    return cut, tuple(r / sum(room) for r in room)
+    """Every cell on one line, so 12 rows fit a slide. A column gets the width its text asks for; only when that is too
+    much do the widest columns shrink to one common width, so dates and numbers are never cut. Excel has the full texts."""
+    want = [max([_px(c, header=True), *(_px(r[i]) for r in rows)]) for i, c in enumerate(columns)]
+    room, left = TABLE_PX - PAD_PX * len(columns), len(columns)
+    limit = room
+    for w in sorted(want):
+        limit = room // left
+        if w > limit:
+            break
+        room, left = room - w, left - 1
+    widths = [min(w, limit) if left else w for w in want]
+    cut = [tuple(_cut_to(t, widths[i]) for i, t in enumerate(r)) for r in rows]
+    total = sum(widths) + PAD_PX * len(widths)
+    return cut, tuple((w + PAD_PX) / total for w in widths)
 
 
 def slides_of(content: ReportContent) -> list[SlideSpec]:
@@ -142,13 +161,10 @@ def _native_chart(frame, chart: Chart) -> None:
 
 
 def _widths(table, shares: tuple[float, ...]) -> None:
-    """The columns take the table's width in the shares of their text; the last one takes what is left."""
-    cols = list(table.table.columns)
-    left = table.width
-    for col, share in zip(cols[:-1], shares, strict=False):
-        col.width = int(table.width * share)
-        left -= col.width
-    cols[-1].width = left
+    """The columns take the table's width in the shares of their text."""
+    full = table.width  # read once: python-pptx sets it to the sum of the columns on every change below
+    for col, share in zip(table.table.columns, shares, strict=True):
+        col.width = int(full * share)
 
 
 def render_pptx(content: ReportContent) -> bytes:
