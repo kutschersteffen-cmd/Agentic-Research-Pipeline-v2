@@ -131,7 +131,7 @@ def test_a_refused_turn_shows_its_detail(page, api):  # spec: any response other
     box = page.get_by_label("Instruction")
     box.fill("shorter")
     box.press("Enter")
-    page.locator("form.agent-composer").get_by_text("A change is already running on this document.").wait_for()
+    page.get_by_role("alert").get_by_text("A change is already running on this document.").wait_for()
     assert box.input_value() == "shorter"
 
 

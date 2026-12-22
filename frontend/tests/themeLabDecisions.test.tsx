@@ -110,11 +110,11 @@ function renderLab() {
 }
 
 async function openReview() {
-  fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[0]);
+  fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[0]);
   fireEvent.click(await screen.findByRole("button", { name: "Review & Overrides" }));
 }
 async function openStep4() {
-  fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[0]);
+  fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[0]);
   fireEvent.click(await screen.findByRole("button", { name: /Analytics & Ratify/ }));
 }
 const btn = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -255,8 +255,8 @@ describe("Theme Lab Step 4 override", () => {
 
 describe("Theme Lab Approve Node", () => {
   async function selectNode() {
-    fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[0]);
-    fireEvent.click(await screen.findByRole("button", { name: "Next: ThemeGraph →" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Theme Graph" }));
     fireEvent.click(await screen.findByText("Stack"));
   }
 
