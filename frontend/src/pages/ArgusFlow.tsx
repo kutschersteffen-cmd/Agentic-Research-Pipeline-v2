@@ -286,29 +286,29 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                 </div>
               </div>
             )}
-            <CompanyPicker
+            {!locked && <CompanyPicker
               busy={busy}
               onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
               onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
               onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
-            />
-            <AskArpCard
+            />}
+            {locked ? <p className="muted">This extraction has started. Make a new one to change its companies.</p> : <AskArpCard
               flowId={flow.flow_id}
               step={1}
               watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
-              disabled={busy || locked}
+              disabled={busy}
               onAction={(a) => {
                 const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
                 if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id ?? "" });
               }}
-            />
+            />}
             <div className="row-actions argus-flow-actions">
-              {identity && (
+              {!locked && identity && (
                 <span role="status">
                   {identity.text} <a href="#/argus/runs">Open identity runs</a>
                 </span>
               )}
-              {unmatched.length > 0 && (!identity || identity.again) && (
+              {!locked && unmatched.length > 0 && (!identity || identity.again) && (
                 <button
                   type="button"
                   className="secondary"

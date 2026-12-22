@@ -6,7 +6,7 @@
   overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .argus-flow .setup-chain a { padding-bottom: 2px; }
 
-.stp { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); container: stp / inline-size; }
+.stp { display: grid; reading-flow: grid-order; gap: 14px; grid-template-columns: minmax(0, 1fr); container: stp / inline-size; }
 .stp-main { display: grid; gap: 14px; min-width: 0; }
 .stp-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; align-items: start; min-width: 0; padding-bottom: 6px; }
 .stp-rail > * { grid-column: 1 / -1; }
@@ -43,9 +43,9 @@
 .stp-rail .argus-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 16px; border-top: 1px solid var(--arp-line); }
 .stp-rail .argus-ask-head { margin: 0; color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
 .stp-rail .argus-ask-head .muted { font: inherit; }
-/* A list with many unmatched companies names them all, one button each: two lines and two rows, so the table stays in view. */
+/* A list with many unmatched companies names them all, one button each: two lines and two rows of buttons, so the table stays in view. */
 .stp-rail .argus-ask > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 0; color: var(--arp-ink2); font-size: 13px; }
-.stp-rail .argus-ask .row-actions { max-height: 92px; margin: 0; overflow-y: auto; }
+.stp-rail .argus-ask .row-actions { max-height: 104px; margin: 0 -3px; padding: 3px; overflow-y: auto; } /* the third row shows its top: there is more */
 .stp-rail .argus-ask .row-actions button.secondary { margin: 0; padding: 7px 12px; border: 1px solid var(--arp-amber); border-radius: 6px; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; }
 .stp-rail .argus-ask .row-actions button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 /* The sources share the band's columns: a saved study, a list, a saved universe; then one company on a row of its own. */
