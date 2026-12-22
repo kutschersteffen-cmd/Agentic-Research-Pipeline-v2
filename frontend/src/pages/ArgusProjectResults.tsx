@@ -17,6 +17,7 @@ export function ArgusProjectResults({ project }: { project: Project }) {
   const results = useQuery(projectResultsQuery(project.project_id, addon));
   const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, addon) });
   const [picked, setPicked] = useState<Picked | null>(null);
+  const switchTo = (id: string | undefined) => { setAddon(id); setPicked(null); };
   const showPanel = useShowPanel();
   const data = results.data;
   const hasValues = !!data?.rows.some((r) => Object.keys(r.values).length > 0);
@@ -46,9 +47,9 @@ export function ArgusProjectResults({ project }: { project: Project }) {
       <div className="aprj-results-head">
         {project.addons.length > 0 && (
           <div className="wb-chips" role="group" aria-label="Schema">
-            <button type="button" className="wb-chip-button" aria-pressed={!addon} onClick={() => setAddon(undefined)}>Main schema</button>
+            <button type="button" className="wb-chip-button" aria-pressed={!addon} onClick={() => switchTo(undefined)}>Main schema</button>
             {project.addons.map((a) => (
-              <button key={a.addon_id} type="button" className="wb-chip-button" aria-pressed={addon === a.addon_id} onClick={() => setAddon(a.addon_id)}>{a.label}</button>
+              <button key={a.addon_id} type="button" className="wb-chip-button" aria-pressed={addon === a.addon_id} onClick={() => switchTo(a.addon_id)}>{a.label}</button>
             ))}
           </div>
         )}
@@ -62,36 +63,36 @@ export function ArgusProjectResults({ project }: { project: Project }) {
       {data && hasRows && (
         <>
           {!hasValues && <p className="scr-empty">No values yet. Start an extraction.</p>}
-        <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
-          <table className="plain-table">
-            <thead>
-              <tr>
-                <th scope="col">Company</th>
-                {data.fields.map((f) => <th key={f.field_id} scope="col" title={f.name}>{f.name}{f.unit && <small> {f.unit}</small>}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((r) => (
-                <tr key={r.company_id}>
-                  <th scope="row">{r.name}</th>
-                  {data.fields.map((f) => {
-                    const cell = r.values[f.field_id];
-                    if (!cell) return <td key={f.field_id} className="aprj-cell aprj-none">–</td>;
-                    const pick = () => { setPicked({ company: r.name, field: f.name, cell }); showPanel(); };
-                    return (
-                      <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
-                        <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
-                          <span className="mono">{cellText(cell.value)}</span>
-                          {cell.needs_review && <span className="visually-hidden"> needs review</span>}
-                        </button>
-                      </td>
-                    );
-                  })}
+          <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
+            <table className="plain-table">
+              <thead>
+                <tr>
+                  <th scope="col">Company</th>
+                  {data.fields.map((f) => <th key={f.field_id} scope="col" title={f.name}>{f.name}{f.unit && <small> {f.unit}</small>}</th>)}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {data.rows.map((r) => (
+                  <tr key={r.company_id}>
+                    <th scope="row">{r.name}</th>
+                    {data.fields.map((f) => {
+                      const cell = r.values[f.field_id];
+                      if (!cell) return <td key={f.field_id} className="aprj-cell aprj-none">–</td>;
+                      const pick = () => { setPicked({ company: r.name, field: f.name, cell }); showPanel(); };
+                      return (
+                        <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
+                          <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
+                            <span className="mono">{cellText(cell.value)}</span>
+                            {cell.needs_review && <span className="visually-hidden"> needs review</span>}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

@@ -189,4 +189,22 @@ describe("results and start", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/argus/flow-9/1"));
     expect(calls(w, "POST", "/api/argus/projects/esg/flows")[0].body).toBeUndefined();
   });
+
+  it("the start menu moves focus to its first entry, follows the arrow keys and Escape returns to the button", async () => {
+    const w = world({ project: project({ addons: [addon("a1", "Allocation")] }) });
+    mount(w);
+    const button = await screen.findByRole("button", { name: "Start extraction" });
+    fireEvent.click(button);
+    const [main, allocation] = screen.getAllByRole("menuitem");
+    expect(document.activeElement).toBe(main);
+    fireEvent.keyDown(document, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(allocation);
+    fireEvent.keyDown(document, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(main);
+    fireEvent.keyDown(document, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(allocation);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
 });
