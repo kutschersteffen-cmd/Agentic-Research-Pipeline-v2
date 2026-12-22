@@ -42,9 +42,9 @@ def _sheet_name(title: str, taken: set[str]) -> str:
 
 
 def _set_cell(ws, row: int, col: int, value: Any) -> None:
-    """Numbers stay numbers; a string is never read as a formula; a dict or list shows as `…`."""
+    """Numbers stay numbers; a string is never read as a formula; a list of scalars is joined, a dict shows as `…`."""
     if value is not None and not isinstance(value, (str, int, float, bool)):
-        value = "…"
+        value = format_value("", value)
     if isinstance(value, str):
         value = ILLEGAL_CHARACTERS_RE.sub("", value)
     cell = ws.cell(row=row, column=col, value=value)
@@ -105,7 +105,7 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
 
     result = payload.get("result")
     figures = answer_figures(result)
-    narrative = plain_lines(narrative_text(payload))[:_SLIDE_TEXT_LINES]
+    narrative = plain_lines(narrative_text(payload))
     tables = answer_tables(result, company_names(result))[:MAX_TABLES]
 
     prs = Presentation()
@@ -128,9 +128,13 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
         place(slide.shapes.title, *wide)
         return slide
 
-    if figures or narrative:
-        slide = table_only_slide("Key figures")
-        lines = [f"{label}: {format_value(key, value)}" for key, label, value in figures] + narrative
+    figure_lines = [f"{label}: {format_value(key, value)}" for key, label, value in figures]
+    pages = [narrative[i:i + _SLIDE_TEXT_LINES] for i in range(0, len(narrative), _SLIDE_TEXT_LINES)] or [[]]
+    for n, page in enumerate(pages, 1):
+        lines = (figure_lines if n == 1 else []) + page
+        if not lines:
+            continue
+        slide = table_only_slide("Key figures" if n == 1 else f"Key figures ({n})")
         box = slide.shapes.add_textbox(Inches(0.6), Inches(1.6), Inches(12.1), Inches(5.4))
         box.text_frame.word_wrap = True
         size = Pt(14 if len(lines) <= 10 else 11)

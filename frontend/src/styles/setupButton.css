@@ -1,0 +1,5 @@
+/* The Setup button (components/workbench/SetupButton). Colours come from the --arp-* palette only. */
+.wsp-btn { display: inline-flex; align-items: center; height: 36px; margin: 0; padding: 0 16px; border: 1px solid var(--arp-btn); border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font: 500 14px/1 inherit; text-decoration: none; cursor: pointer; }
+.wsp-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.wsp-ghost, .wsp-ghost:hover:not(:disabled) { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
+.wsp-ghost:hover:not(:disabled) { background: var(--arp-hover); }

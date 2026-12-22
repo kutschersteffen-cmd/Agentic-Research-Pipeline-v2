@@ -1101,6 +1101,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Calibration
+         * @description Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`.
+         */
+        post: operations["start_calibration_api_argus_projects__project_id__calibration_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calibration/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Calibration */
+        get: operations["latest_calibration_api_argus_projects__project_id__calibration_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calibration/{calibration_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calibration */
+        get: operations["get_calibration_api_argus_projects__project_id__calibration__calibration_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/flows": {
         parameters: {
             query?: never;
@@ -1210,6 +1264,63 @@ export interface paths {
          */
         put: operations["save_rules_api_argus_projects__project_id__schema_rules_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/workbench": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Dry Run
+         * @description Two trial runs, the project as it is (A) and with the candidate's changes (B), on 3 to 5 of its companies.
+         */
+        post: operations["start_dry_run_api_argus_projects__project_id__workbench_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/workbench/{workbench_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dry Run */
+        get: operations["get_dry_run_api_argus_projects__project_id__workbench__workbench_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/workbench/{workbench_id}/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt
+         * @description Variant B becomes the project's settings, review rules and rules version.
+         */
+        post: operations["adopt_api_argus_projects__project_id__workbench__workbench_id__adopt_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12530,6 +12641,14 @@ export interface components {
             schema_ref: components["schemas"]["SchemaRef"];
             source_schema_ref: components["schemas"]["SchemaRef"];
         };
+        /** AdoptRequest */
+        AdoptRequest: {
+            /**
+             * Variant
+             * @constant
+             */
+            variant: "B";
+        };
         /** AgentAsk */
         AgentAsk: {
             /** Asked By */
@@ -14699,6 +14818,32 @@ export interface components {
             /** Item Key */
             item_key: string;
         };
+        /** Calibration */
+        Calibration: {
+            /** Calibration Id */
+            calibration_id: string;
+            /** Error */
+            error?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Proposals
+             * @default []
+             */
+            proposals: components["schemas"]["Proposal"][];
+            /**
+             * Runs Read
+             * @default 0
+             */
+            runs_read: number;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+        };
         /**
          * CalibrationScheduleConfig
          * @description Persisted to <calibration_agent_state_dir>/schedule.json -- same
@@ -14717,6 +14862,17 @@ export interface components {
             interval_hours: number;
             /** Last Run Id */
             last_run_id?: string | null;
+        };
+        /** CalibrationStarted */
+        CalibrationStarted: {
+            /** Calibration Id */
+            calibration_id: string;
+            /**
+             * Status
+             * @default running
+             * @constant
+             */
+            status: "running";
         };
         /** CallChunk */
         CallChunk: {
@@ -15096,6 +15252,18 @@ export interface components {
             issue_id: string;
             /** Title */
             title: string;
+        };
+        /**
+         * Cell
+         * @description One variant's value for one company and field.
+         */
+        Cell: {
+            /** Failed Checks */
+            failed_checks: string[];
+            /** Route */
+            route: string | null;
+            /** Value */
+            value: string | number | boolean | null;
         };
         /** CellProposal */
         CellProposal: {
@@ -16651,6 +16819,15 @@ export interface components {
             /** Item Key */
             item_key: string;
         };
+        /** Counts */
+        Counts: {
+            /** Failed */
+            failed: number;
+            /** Review */
+            review: number;
+            /** Values */
+            values: number;
+        };
         /** CoverageActionOut */
         CoverageActionOut: {
             /** Key */
@@ -18155,6 +18332,55 @@ export interface components {
             history: components["schemas"]["arp__domains__rd_lab__drivers__TrendPoint"][];
             /** Share */
             share: number;
+        };
+        /** DryRow */
+        DryRow: {
+            a: components["schemas"]["Cell"];
+            b: components["schemas"]["Cell"];
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Differs */
+            differs: boolean;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            reference: components["schemas"]["Reference"] | null;
+        };
+        /** DryRun */
+        DryRun: {
+            /**
+             * Rows
+             * @description Empty until status is done.
+             */
+            rows: components["schemas"]["DryRow"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Variants */
+            variants: {
+                [key: string]: components["schemas"]["VariantRun"];
+            };
+            /** Workbench Id */
+            workbench_id: string;
+        };
+        /** DryRunRequest */
+        DryRunRequest: {
+            /**
+             * Companies
+             * @description Registry company ids of the project's universe.
+             */
+            companies: string[];
+            /**
+             * From Proposal
+             * @description A proposal of the project's latest finished calibration, used as the variant.
+             */
+            from_proposal?: string | null;
+            variant?: components["schemas"]["Variant"] | null;
         };
         /** DuplicateDashboardIn */
         DuplicateDashboardIn: {
@@ -24049,6 +24275,26 @@ export interface components {
             /** Taxonomy Id */
             taxonomy_id?: string | null;
         };
+        /** Proposal */
+        Proposal: {
+            /** Change */
+            change: {
+                [key: string]: unknown;
+            };
+            /** Evidence */
+            evidence: string[];
+            /** Field Id */
+            field_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "widen_check" | "always_review" | "verifier_disagrees";
+            /** Proposal Id */
+            proposal_id: string;
+            /** Sentence */
+            sentence: string;
+        };
         /** ProposalRowOut */
         ProposalRowOut: {
             /** Company Name */
@@ -25307,6 +25553,18 @@ export interface components {
             status: "breached" | "not breached" | "no disclosure";
             /** Text */
             text: string;
+        };
+        /**
+         * Reference
+         * @description A second-reviewed value for the cell, and whether each variant reproduces it.
+         */
+        Reference: {
+            /** A Matches */
+            a_matches: boolean;
+            /** B Matches */
+            b_matches: boolean;
+            /** Value */
+            value: string | number | boolean | null;
         };
         /** ReferenceCaseRequest */
         ReferenceCaseRequest: {
@@ -28697,6 +28955,16 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** Started */
+        Started: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "running";
+            /** Workbench Id */
+            workbench_id: string;
+        };
         /**
          * StepSettings
          * @description Per-run overrides; a field left out keeps the app's setting.
@@ -30969,6 +31237,25 @@ export interface components {
          * @enum {string}
          */
         ValueState: "found" | "zero" | "not_found" | "not_applicable";
+        /**
+         * Variant
+         * @description What the candidate changes. `settings` keys are merged over the project's (a null key changes nothing, so a deviation
+         *     cannot be dropped here), `review` replaces them, `rules` is the body of the rules save.
+         */
+        Variant: {
+            review?: components["schemas"]["ReviewRules"] | null;
+            rules?: components["schemas"]["RulesBody"] | null;
+            settings?: components["schemas"]["ProjectSettings"] | null;
+        };
+        /** VariantRun */
+        VariantRun: {
+            /** Cost Usd */
+            cost_usd: number;
+            /** @description Null until both runs have finished. */
+            counts: components["schemas"]["Counts"] | null;
+            /** Run Id */
+            run_id: string;
+        };
         /** VerifyCommitmentRequest */
         VerifyCommitmentRequest: {
             /** Commitment Id */
@@ -33952,6 +34239,100 @@ export interface operations {
             };
         };
     };
+    start_calibration_api_argus_projects__project_id__calibration_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_calibration_api_argus_projects__project_id__calibration_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calibration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calibration_api_argus_projects__project_id__calibration__calibration_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calibration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calibration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_project_flow_api_argus_projects__project_id__flows_post: {
         parameters: {
             query?: never;
@@ -34133,6 +34514,109 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RulesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_dry_run_api_argus_projects__project_id__workbench_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DryRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dry_run_api_argus_projects__project_id__workbench__workbench_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workbench_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adopt_api_argus_projects__project_id__workbench__workbench_id__adopt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workbench_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdoptRequest"];
             };
         };
         responses: {

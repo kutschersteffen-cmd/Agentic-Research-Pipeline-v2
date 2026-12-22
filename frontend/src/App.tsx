@@ -6,9 +6,8 @@ import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
 import { ProcessBar } from "./pages/ProcessHub";
 import { WorkbenchOverview } from "./pages/WorkbenchOverview";
-import { WorkspacePage } from "./pages/WorkspacePage";
 import { singleFlight } from "./lib/argusFlow";
-import { WORKSPACES, workspaceOfProcess, type WorkspaceId } from "./lib/processes";
+import { workspaceOfProcess } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
 import { SUB_TABS as RISK_TABS } from "./lib/subTabs";
 import { CommandPalette } from "./components/CommandPalette";
@@ -18,9 +17,7 @@ import { dropRadar } from "./lib/useRadar";
 import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
-import { RunsList } from "./components/workbench/RunsList";
 import { DesignStudioList } from "./components/workbench/DesignStudioList";
-import { FlowStepList } from "./components/workbench/FlowStepList";
 import { StewardIQList } from "./components/workbench/StewardIQList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
@@ -115,11 +112,9 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-const isWorkspace = (id: string): id is WorkspaceId => WORKSPACES.some((w) => w.id === id);
-
 // The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and Portfolio analytics tabs.
 const PALETTE_ITEMS: PaletteItem[] = [
-  ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
+  ...TABS.map((t) => ({ label: t.label, href: t.id === "taxonomy" ? "#/taxonomy/library" : `#/${t.id}` })), // `#/taxonomy` itself is New theme
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent", href: "#/agent/refine" },
@@ -240,7 +235,7 @@ function App() {
   const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
   const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
-  const list = listOf(areaOf(`#${location.pathname}`), `#${location.pathname}`);
+  const list = listOf(areaOf(`#${location.pathname}`));
   const [picked, setPicked] = useState(false);
   // On a phone the rail's "Workspace pane" button brings the left pane back over the page.
   const phone = useNarrow("(max-width: 759px)");
@@ -325,7 +320,7 @@ function App() {
   // Argus and Theme Lab's own page keep their left pane's state: they render it into the shell's left column (`LeftPane`).
   const pageOwnsLeftPane = active === "argus" || (active === "rdLab" && !["new", "match"].includes(route.params[0]));
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
-  const listShown = !!list && !leftHidden && !autoHideLeft;
+  const listShown = !!list && (phone || (!leftHidden && !autoHideLeft)); // a phone always has the pane to show: the hide switch is for wide screens
   const statusDots = useMemo(() => computeStatusDots(recentRuns, inboxCount), [recentRuns, inboxCount]);
 
   // The workspace's own list pane, for every screen that is not a page of Argus or Theme Lab with its own left pane state.
@@ -338,10 +333,8 @@ function App() {
           : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "runs" && <RunsList selected={new URLSearchParams(location.search).get("run")} onPick={() => setPicked(true)} statusDots={statusDots} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.kind === "flow" && <FlowStepList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
       {list.workspace === "transitionIntel" && <DesignStudioList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "transitionIntel" && list.kind === "links" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "transitionIntel" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
     </>
   );
 
@@ -439,7 +432,6 @@ function App() {
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "results" && <ThemeBuilder key={route.params[1]} initialRunId={route.params[1]} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={null} onPendingTaxonomyTaken={() => undefined} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && <StewardCockpit />}
-        {isWorkspace(active) && active !== "argus" && active !== "stewardiq" && active !== "rdLab" && active !== "transitionIntel" && active !== "dataHub" && <WorkspacePage key={active} id={active} canAsk={canAsk} />}
         {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}

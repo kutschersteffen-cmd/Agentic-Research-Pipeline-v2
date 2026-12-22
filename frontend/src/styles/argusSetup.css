@@ -5,7 +5,6 @@
   /* A phone: the chain stays on its one line and scrolls, it does not wrap under its bar. */
   overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .argus-flow .setup-chain a { padding-bottom: 2px; }
-.argus-flow .set-wrap { margin-top: 20px; }
 
 .stp { display: grid; grid-template-columns: minmax(0, 1fr) 300px; margin: 0 calc(-1 * var(--pad-x)) -80px; min-height: calc(100vh - 88px); }
 .stp-main { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 14px var(--pad-x) 24px; }
@@ -16,9 +15,6 @@
 .stp-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 .stp-strip b { color: var(--arp-ink); font: 500 13px var(--font-mono); }
 .stp-strip .stp-strip-end { margin-left: auto; color: var(--arp-ink3); font-family: var(--font-mono); }
-.stp-chip { display: inline-block; padding: 1px 9px; border: 1px solid var(--arp-segEdge); border-radius: 999px; color: var(--arp-ink2); font: 12px var(--font-mono); white-space: nowrap; }
-.stp-chip.ok { border-color: var(--arp-green); color: var(--arp-green); }
-.stp-chip.warn { border-color: var(--arp-amber); color: var(--arp-amber); }
 
 /* Tables in the board's look: mono column heads, 1 px lines, no card. */
 .argus-flow :is(.stp, .stp-docs) .table-wrap { border: 0; border-radius: 0; background: none; box-shadow: none; overflow-x: auto; }
@@ -111,7 +107,7 @@
 .argus-flow .argus-schema-fields .data-table th { padding: 8px 10px; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink3); font: 400 12px var(--font-mono); letter-spacing: 0; text-transform: none; }
 .argus-flow .argus-schema-fields .data-table td { padding: 10px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .argus-flow .argus-schema-fields .data-table td:first-child { color: var(--arp-ink); }
-.argus-flow .argus-settings, .argus-flow .argus-run-list { margin-top: 0; }
+.argus-flow .argus-run-list { margin-top: 0; }
 @media (max-width: 900px) {
   .argus-flow .argus-schema-cols { grid-template-columns: minmax(0, 1fr); }
   .argus-flow .argus-schema-pick { border-right: 0; border-bottom: 1px solid var(--arp-line); padding-right: var(--pad-x); }

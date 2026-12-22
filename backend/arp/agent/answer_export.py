@@ -20,6 +20,9 @@ MAX_ROWS = 100
 _FORMAT_RE = re.compile(r"\s*\[Output format:\s*([^\]]+)\]\s*$")
 _MARKERS_RE = re.compile(r"\*\*|`")
 _INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`)")
+_HEADING_RE = re.compile(r"^#{1,6}\s+")
+_BULLET_RE = re.compile(r"^[-*]\s+")
+_TABLE_RULE_RE = re.compile(r"^\|[\s|:-]+\|?$")  # the `|---|---|` line under a Markdown table header
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")  # not allowed in Word or PowerPoint XML
 
 
@@ -63,6 +66,8 @@ def format_value(key: str, value: Any) -> str:
         text = str(value) if abs(value) < 10000 else f"{value:,}"
     elif isinstance(value, float):
         text = _float_text(value)
+    elif isinstance(value, list) and all(is_scalar(v) for v in value):
+        return ", ".join(format_value("", v) for v in value) or "—"
     else:
         return "…"
     return f"{text} %" if key.endswith("_pct") else text
@@ -131,14 +136,28 @@ def _is_company_column(col: str) -> bool:
     return col == "company_id" or col.endswith("_company_id")
 
 
+# A Word table or a slide shows the first columns only, so a table with a date leads with when, who, what and the value (a vote:
+# issuer, description, vote, recommendation) and ends with ids and citations. The rest keeps the result's order, which
+# a reopened chat has changed (JSONB). `provenance` is raw JSON: never shown.
+_LEAD = ("meeting_date", "period_end", "date", "issuer_name", "field_id", "description", "vote", "management_recommendation",
+         "against_management", "company", "value", "unit")
+_NEVER = {"provenance"}
+
+
+def _ordered(columns: list[str]) -> list[str]:
+    lead = [c for c in _LEAD if c in columns] if any(c in columns for c in _LEAD[:3]) else []  # only tables with a date
+    trail = [c for c in columns if (c == "id" or c.endswith("_id") or c == "citations") and c not in lead]
+    return [*lead, *(c for c in columns if c not in lead and c not in trail), *trail]
+
+
 def answer_tables(result: Any, names: dict[str, str]) -> list[tuple[str, list[dict]]]:
     """`(title, rows)` for every table of the answer; company ids become names (an unknown id stays as it is)."""
     out = []
     for title, rows in _list_tables(result):
-        shown = _column_names(list(rows[0]))
-        out.append((title, [
-            {new: _company_name(names, col, row.get(col)) for col, new in shown.items() if new is not None} for row in rows
-        ]))
+        shown = _column_names([c for c in rows[0] if c not in _NEVER])
+        source = {new: col for col, new in shown.items() if new is not None}
+        out.append((title, [{new: _company_name(names, source[new], row.get(source[new])) for new in _ordered(list(source))}
+                            for row in rows]))
     return out
 
 
@@ -184,8 +203,18 @@ def narrative_text(payload: dict[str, Any]) -> str:
 
 
 def plain_lines(text: str) -> list[str]:
-    """Non-empty lines with the Markdown bold and code markers removed."""
-    return [line for raw in text.splitlines() if (line := _MARKERS_RE.sub("", raw).strip())]
+    """Non-empty lines as plain text: bold and code markers, heading hashes and table pipes removed, bullets as `•`."""
+    out = []
+    for raw in text.splitlines():
+        line = _MARKERS_RE.sub("", raw).strip()
+        if _TABLE_RULE_RE.match(line):
+            continue
+        if line.startswith("|"):
+            line = "  ·  ".join(cell.strip() for cell in line.strip("|").split("|"))
+        line = _BULLET_RE.sub("• ", _HEADING_RE.sub("", line))
+        if line:
+            out.append(line)
+    return out
 
 
 def badges(payload: dict[str, Any]) -> list[str]:

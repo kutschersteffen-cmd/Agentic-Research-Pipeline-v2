@@ -84,22 +84,8 @@
 }
 
 /* ---------- Dossier detail: four step cards ---------- */
-.scr-page.rdl-dossier .dossier-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
-@media (min-width: 761px) { .scr-page.rdl-dossier .dossier-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .scr-page.rdl-dossier .dossier-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.scr-page.rdl-dossier .dossier-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 4px 12px; padding: 16px; }
-.scr-page.rdl-dossier .dossier-step > div { min-width: 0; }
-.scr-page.rdl-dossier .dossier-step p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--arp-ink2); }
-.scr-page.rdl-dossier .dossier-step .stepper-num { width: 24px; height: 24px; border: 0; border-radius: 6px; background: var(--arp-chip); color: var(--arp-ink2); font-family: var(--font-mono); font-size: 12px; }
 .scr-page.rdl-dossier .dossier-step p:has(.status-pill) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.scr-page.rdl-dossier .dossier-step .muted { color: var(--arp-ink3); }
-.scr-page.rdl-dossier .dossier-step p .mono { font-family: var(--font-display); font-size: 13px; color: var(--arp-ink2); }
-.scr-page.rdl-dossier .dossier-step a { display: inline-block; margin-top: 8px; font-size: 14px; }
-.scr-page.rdl-dossier .dossier-step form.inline-fields { display: grid; gap: 8px; margin-top: 12px; }
 .scr-page.rdl-dossier .dossier-step form.inline-fields > :is(label, select, button) { margin: 0; width: 100%; max-width: none; }
-.scr-page.rdl-dossier .dossier-step form.inline-fields > label { font-size: 13px; color: var(--arp-ink2); }
-.scr-page.rdl-dossier .dossier-step button { margin-top: 8px; }
-.scr-page.rdl-dossier .dossier-step form.inline-fields > button { margin-top: 0; }
 .scr-page.rdl-dossier form.card.inline-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; padding: 12px 16px; }
 .scr-page.rdl-dossier form.card.inline-fields > label { flex: none; margin: 0; font-size: 14px; color: var(--arp-ink2); }
 .scr-page.rdl-dossier form.card.inline-fields > input { flex: 1 1 16rem; margin: 0; }

@@ -1,9 +1,9 @@
 import type { CompanyRef, DiscoveryCompanyResult, JobStatus, ReviewDecision, RunManifest } from "../types";
 
-export type StageId = "identify" | "documents";
+type StageId = "identify" | "documents";
 export type FlowStep = "companies" | StageId | "schema" | "extract";
-export type Handover = "manual" | "auto" | "skip";
-export type StageState = "idle" | "running" | "review" | "ready" | "done" | "skipped" | "stale" | "failed";
+type Handover = "manual" | "auto" | "skip";
+type StageState = "idle" | "running" | "review" | "ready" | "done" | "skipped" | "stale" | "failed";
 /** `companies` is set when the output was built from records (readiness, handovers). */
 export interface StageOutput { path: string; count: number; companies?: CompanyRef[] }
 export interface Stage {
@@ -51,8 +51,6 @@ export type FlowAction =
 
 export const STAGES: StageId[] = ["identify", "documents"];
 
-/** What a mounted stage component lets its parent trigger (the overview chart's Start / Continue). */
-export interface StageHandle { start(): void; carryOn(): Promise<void> }
 
 const idleStage: Stage = { handover: "manual", state: "idle", runId: null, output: null, flagged: 0, note: null };
 
@@ -243,7 +241,7 @@ export const runScope = (m: RunManifest): "batch" | "single" => (m.company_count
 export const runEndedAt = (m: RunManifest): string | null =>
   m.status === "running" || m.status === "pending" ? null : m.updated_at;
 
-export interface DocRow {
+interface DocRow {
   companyId: string;
   name: string;
   discovered: number;
@@ -291,11 +289,11 @@ export function flagReason(r: DocRow): string {
   return `No documents found on ${r.homepageUsed}`;
 }
 
-export interface CompanyDocs {
+interface CompanyDocs {
   documents: { doc_type: string; filename: string; size_bytes: number }[];
   registered?: { doc_id: string; doc_type: string; title: string; source_url: string | null; local_path: string | null; published_at: string | null; last_seen_at: string | null }[];
 }
-export interface DocListRow { key: string; title: string; docType: string; format: string; source: string; date: string | null; url: string | null; filename: string | null }
+interface DocListRow { key: string; title: string; docType: string; format: string; source: string; date: string | null; url: string | null; filename: string | null }
 
 const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 const formatOf = (name: string) => {

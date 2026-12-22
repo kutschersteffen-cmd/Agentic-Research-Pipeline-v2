@@ -117,12 +117,13 @@ def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
 
 def system_prompt(has_document: bool, skill: Skill | None = None) -> str:
     """With a skill: only its routes and read capabilities, plus compact schemas for <3s routing latency."""
-    if skill is None:
+    limit = skill.limited_capabilities if skill else None
+    if skill is None or skill.advisory:
         routes = "Routes: read, code, documents, plan" + (", edit" if has_document else "")
     else:
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"
-             for c in catalog() if _is_read(c) and (skill is None or c.id in skill.capabilities)]
+             for c in catalog() if _is_read(c) and (limit is None or c.id in limit)]
     prompt = SYSTEM.format(routes=routes, capabilities="\n".join(reads))
     return prompt if skill is None else prompt + skill.prompt_block()
 
@@ -151,7 +152,7 @@ def try_fast_route(
         return None
 
     def allowed(cap_id: str) -> bool:
-        if skill is not None and ("read" not in skill.routes or cap_id not in skill.capabilities):
+        if skill is not None and not skill.advisory and ("read" not in skill.routes or cap_id not in skill.capabilities):
             return False
         return any(c.id == cap_id and _is_read(c) for c in catalog())
 

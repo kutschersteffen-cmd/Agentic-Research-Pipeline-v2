@@ -6,8 +6,8 @@ import { MemoryRouter } from "react-router-dom";
 import { ArgusRunPage } from "../src/pages/ArgusRunPage";
 import { ArgusView } from "../src/pages/ArgusView";
 import { RunHistory } from "../src/pages/RunHistory";
-import { FlowStepList, flowSteps } from "../src/components/workbench/FlowStepList";
-import { RunsList, listedRuns } from "../src/components/workbench/RunsList";
+import { flowSteps } from "../src/components/workbench/flowSteps";
+import { listedRuns } from "../src/lib/runTrace";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 
@@ -303,25 +303,6 @@ describe("Run History (AC-44)", () => {
 });
 
 describe("the list panes (AC-39)", () => {
-  it("FlowStepList: six steps, the first three linked once the flow exists", async () => {
-    stub([], { "GET /api/argus/flows/F1": { flow_id: "F1", run_id: null, step: 1 } });
-    render(<QueryClientProvider client={createQueryClient()}><FlowStepList hash="#/argus/F1/1" onPick={() => {}} /></QueryClientProvider>);
-    const steps = [...document.querySelectorAll("aside.wb-list ol.dot-stepper > li")];
-    expect(steps.map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]);
-    expect(steps[0].getAttribute("aria-current")).toBe("step");
-    await waitFor(() => expect(within(steps[1] as HTMLElement).getByRole("link").getAttribute("href")).toBe("#/argus/F1/3"));
-  });
-
-  it("RunsList: the running run first, each with its steps; a flow without a run is In setup", async () => {
-    stub([run("rB"), run("rA", { status: "running" })], { "GET /api/argus/flows": { flows: [{ flow_id: "F9", run_id: null, step: 1, companies: [] }, { flow_id: "F8", run_id: "rB", step: 5, companies: [] }] } });
-    render(<QueryClientProvider client={createQueryClient()}><RunsList selected="rA" onPick={() => {}} /></QueryClientProvider>);
-    await screen.findByRole("heading", { name: "In setup" });
-    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/argus?run="));
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/argus?run=rA", "#/argus?run=rB"]);
-    expect(links[0].getAttribute("aria-current")).toBe("true");
-    expect(links[0].querySelector("ol.dot-stepper")).toBeTruthy();
-  });
-
   it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
     const before = flowSteps("F1", "3", null);
     expect(before.map((s) => s.state)).toEqual(["done", "now", "idle", "idle", "idle", "idle"]);
