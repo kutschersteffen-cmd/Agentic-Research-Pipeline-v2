@@ -560,6 +560,19 @@ def missing_facts(content: dict, item: Item, facts: list[dict], context: Meeting
     ]
 
 
+def proposal(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> str | None:
+    """The direction the item would get if the missing entries were left out and no position had to be checked: what an analyst
+    can start from. None for a merger, a contested election, a version without rules and an item with no default rule."""
+    if "rules" not in content:
+        return None
+    kind, director = classify(item.description, list(item.categories), item.proponent)
+    if kind == "merger_acquisition" or (kind == "director_election" and context.contested):
+        return None
+    values = _Values(kind, director, item, facts, context, tenure_limit({p["issue_id"]: p for p in content["positions"]}))
+    entries = [e for e in _rule_entries(content, kind, values) if e.outcome != "missing"]
+    return _direction(entries, [], kind)[0] if any(e.level == "default" for e in entries) else None
+
+
 def starter(positions: list[dict] | None = None) -> dict:
     """The bundled starter rules on top of `positions` (default: the bundled draft positions). An illustrative draft like
     the positions, not an approved house policy."""
