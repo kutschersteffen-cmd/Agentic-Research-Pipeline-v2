@@ -94,6 +94,8 @@ def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     study.locator(f'option[value="flow:{flow_id}"]', has_text="Draft · 1 company").wait_for(state="attached")
     study.select_option(f"flow:{flow_id}")
     page.wait_for_url(f"**/#/argus/{flow_id}/*")
+    page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
+    assert _names(page) == ["Listed Draft Co"]
     assert page.console_errors == []
 
 
