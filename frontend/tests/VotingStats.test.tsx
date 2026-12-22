@@ -243,4 +243,30 @@ describe("StewardIQList", () => {
     fireEvent.change(showAs[1], { target: { value: "heatmap" } }); // the category block
     await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "year" })));
   });
+
+  it("downloads the Excel report of a fund within the screen's filters, on Overview and Company but not Benchmark", async () => {
+    mockApi();
+    vi.spyOn(votingStatsApi, "funds").mockResolvedValue([
+      { fund_id: "1:1", name: "Alpha Growth", legal_entity: "Alpha Asset Management", meetings: 3 },
+      { fund_id: "1:2", name: "Beta Index 600", legal_entity: "Beta Funds S.A.", meetings: 1 },
+    ]);
+    vi.spyOn(votingStatsApi, "fundGroups").mockResolvedValue([{ name: "Beta only", fund_ids: ["1:2"] }]);
+    renderAt("/proxybeacon/analytics?source=vds");
+    fireEvent.click(await screen.findByRole("button", { name: "Excel report" }));
+    const panel = screen.getByRole("group", { name: "Excel report" });
+    expect((within(panel).getByRole("button", { name: "Download report" }) as HTMLButtonElement).disabled).toBe(false); // all funds
+    fireEvent.change(within(panel).getByLabelText("Report for"), { target: { value: "fund" } });
+    expect((within(panel).getByRole("button", { name: "Download report" }) as HTMLButtonElement).disabled).toBe(true);
+    await within(panel).findByRole("option", { name: "Alpha Growth" });
+    fireEvent.change(within(panel).getByLabelText("Fund"), { target: { value: "1:1" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Download report" }));
+    await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(1));
+    const url = new URL(vi.mocked(downloadFile).mock.calls[0][0]);
+    expect(url.pathname).toBe("/api/stewardship/voting/votes/report");
+    expect([url.searchParams.get("format"), url.searchParams.get("fund"), url.searchParams.get("source")]).toEqual(["xlsx", "1:1", "vds"]);
+    cleanup();
+    renderAt("/proxybeacon/analytics?view=benchmark");
+    await screen.findByText("Europe (ex-UK)");
+    expect(screen.queryByRole("button", { name: "Excel report" })).toBeNull();
+  });
 });
