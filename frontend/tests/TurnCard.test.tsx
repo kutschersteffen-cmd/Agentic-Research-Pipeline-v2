@@ -239,3 +239,26 @@ describe("proxy-vote answers (spec ask-voting-answers)", () => {
     expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
   });
 });
+
+describe("a turn that read more than once (spec one-ask-loop)", () => {
+  const two = (over: Parameters<typeof turn>[0] = {}) => turn({
+    capability: "query_stewardship", narrative: "Both read.", narrative_unverified: [],
+    result: { rows: [{ company_name: "RWE AG" }] },
+    earlier_reads: [{ capability: "query_facts", result: { rows: [{ field_id: "scope1", value: 1 }, { field_id: "scope1", value: 2 }, { field_id: "scope1", value: 3 }] } }],
+    ...over,
+  });
+
+  it("shows the earlier read's table above the last one, with the narrative text", () => {
+    const { container } = render(<TurnCard turn={two()} />);
+    const tables = container.querySelectorAll("table");
+    expect(tables).toHaveLength(2);
+    expect(tables[0].querySelectorAll("tbody tr")).toHaveLength(3);
+    expect(tables[1].textContent).toContain("RWE AG");
+    expect(screen.getByText("Both read.")).toBeTruthy();
+  });
+
+  it("shows one table for a turn with no earlier reads", () => {
+    const { container } = render(<TurnCard turn={two({ earlier_reads: [] })} />);
+    expect(container.querySelectorAll("table")).toHaveLength(1);
+  });
+});

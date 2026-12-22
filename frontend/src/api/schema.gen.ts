@@ -12698,6 +12698,11 @@ export interface components {
             desk_chat_id?: number | null;
             /** Desk Turn Id */
             desk_turn_id?: number | null;
+            /**
+             * Earlier Reads
+             * @default []
+             */
+            earlier_reads: components["schemas"]["EarlierRead"][];
             /** Error */
             error?: string | null;
             /** Exploration Id */
@@ -18289,6 +18294,16 @@ export interface components {
         DuplicateDashboardIn: {
             /** Name */
             name?: string | null;
+        };
+        /**
+         * EarlierRead
+         * @description A read of a turn that went on after it (spec one-ask-loop): the turn's own `capability` and `result` are the last.
+         */
+        EarlierRead: {
+            /** Capability */
+            capability: string;
+            /** Result */
+            result?: unknown;
         };
         /** EdgeIn */
         EdgeIn: {
@@ -30565,6 +30580,11 @@ export interface components {
             allow_blocked: boolean;
             /** Capability */
             capability?: string | null;
+            /**
+             * Earlier Reads
+             * @default []
+             */
+            earlier_reads: components["schemas"]["EarlierRead"][];
             /** Narrative */
             narrative?: string | null;
             /**

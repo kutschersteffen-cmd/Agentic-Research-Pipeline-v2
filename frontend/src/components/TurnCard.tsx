@@ -291,7 +291,18 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   if (t.status === "running" && (t.route === "code" || t.route === "plan")) {
     return <p className="ask-working" role="status">{t.route === "code" ? "Running analysis…" : "Drafting plan…"}</p>;
   }
-  if (t.route === "read") return <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} turn={t} />;
+  if (t.route === "read") {
+    return (
+      <>
+        {(t.earlier_reads ?? []).map((r, i) => (
+          <section key={`${r.capability}-${i}`} className="ask-earlier-read" aria-label={r.capability}>
+            <ReadResult result={r.result} csvName={`${r.capability}-${t.turn_id.slice(0, 8)}.csv`} />
+          </section>
+        ))}
+        <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} turn={t} />
+      </>
+    );
+  }
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;
