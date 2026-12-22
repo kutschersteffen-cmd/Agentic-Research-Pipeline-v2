@@ -89,6 +89,8 @@ def _step_prompt(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> st
     parts = [ask.base_prompt, "Reads so far, oldest first:"]
     parts += [f"Read {i}: {r['capability']} {json.dumps(r['args'], default=str, ensure_ascii=False)}\n{shown(r['result'])}"
               for i, r in enumerate(reads, 1)] or ["(none)"]
+    if reads and reads[-1]["capability"] == "query_themes":  # else the model reads all holdings first and runs out of steps
+        parts.append("To read holdings of these companies, pass their ids in filters.company_id at once.")
     if error:
         parts.append(f"The last read failed: {error}\nCorrect the call, or answer from the reads above.")
     return "\n".join(parts)

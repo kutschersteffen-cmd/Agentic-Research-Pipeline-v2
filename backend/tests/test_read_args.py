@@ -54,6 +54,7 @@ def test_a_metric_name_or_synonym_brings_every_metric_of_that_name(metrics):  # 
     assert fields("Scope 1 emissions") == ["scope1_emissions", "tp_h_scope1_emissions"]
     assert fields("GHG scope 1") == ["scope1_emissions", "tp_h_scope1_emissions"]
     assert fields("scope1_emissions", "tp_h_scope1_emissions") == ["scope1_emissions", "tp_h_scope1_emissions"]
+    assert fields("scope_1_ghg_emissions", "ghg_scope_1", "scope_1") == ["scope1_emissions", "tp_h_scope1_emissions"]
 
 
 def test_a_metric_nothing_matches_stays_as_given(metrics):  # AC-4

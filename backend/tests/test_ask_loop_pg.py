@@ -135,6 +135,13 @@ def test_numbers_are_checked_against_every_read_of_the_turn(client, llm, reads):
     assert ask(client)["narrative_unverified"] == []
 
 
+def test_after_a_theme_the_model_is_told_to_filter_holdings_by_its_companies(client, llm, reads):
+    reads.outcomes["query_themes"] = {"status": "done", "result": {"exposures": []}}
+    llm.steps = [read("query_themes", more=True), read(more=True), answer("Done.")]
+    ask(client)
+    assert ["pass their ids in filters.company_id" in prompt for _, prompt in llm.calls] == [False, True, False]
+
+
 def test_a_wrongly_called_read_goes_back_to_the_model_once(client, llm, reads):  # AC-11, AC-12
     llm.steps = [read("nope"), read()]
     turn = ask(client)
