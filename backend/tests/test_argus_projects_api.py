@@ -77,6 +77,24 @@ def test_four_projects_listed_and_one_read(client):  # AC-1, AC-2, AC-3
     assert client.get(f"{PROJECTS}/nope").status_code == 404
 
 
+def test_a_person_adds_a_project(client, settings):
+    r = client.post(PROJECTS, json={"name": "  Water & Risk "})
+    assert r.status_code == 201
+    assert (r.json()["project_id"], r.json()["name"], r.json()["universe"], r.json()["schema_ref"], r.json()["rev"]) == ("water-risk", "Water & Risk", [], None, 1)
+    assert client.get(f"{PROJECTS}/water-risk").json() == r.json()
+    assert client.post(PROJECTS, json={"name": "water & risk"}).status_code == 409  # the same name again
+    assert client.post(PROJECTS, json={"name": "Water / Risk"}).json()["project_id"] == "water-risk-2"  # another name, the same id
+    assert client.post(PROJECTS, json={"name": "New"}).json()["project_id"] == "new-2"  # `new` is the form's address
+    assert client.post(PROJECTS, json={"name": "水"}).json()["project_id"] == "project"
+    assert [p["name"] for p in client.get(PROJECTS).json()["projects"]] == [
+        "Proxy USA", "ESG", "Green Bonds", "Themes", "New", "Water & Risk", "Water / Risk", "水"]
+    for bad in ({"name": "   "}, {"name": "x" * 61}, {}, {"name": "A", "universe": []}):
+        assert client.post(PROJECTS, json=bad).status_code == 422
+    source = _source(settings)
+    copied = _copy(client, source, "water-risk")  # an added project works like the first four
+    assert copied.status_code == 200 and copied.json()["schema_ref"]["schema_id"].startswith("water-risk__")
+
+
 def test_patch_replaces_settings_whole_and_validates(client):  # AC-4..6, AC-8, AC-9
     a, b = _company("Alpha"), _company("Beta")
     r = client.patch(f"{PROJECTS}/esg", json={"universe": [a, b], "document_kinds": ["10-K", "DEF-14A"]})

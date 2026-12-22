@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
+import { errorDetail } from "../lib/barrier";
 import { useShowPanel } from "../lib/contextPanel";
 import { activatable } from "../lib/activatable";
-import { PROJECT_IDS, PROJECT_TABS, isProjectRun, projectApi, projectHref, projectQuery, projectsQuery } from "../lib/argusProjects";
+import { PROJECT_IDS, PROJECT_TABS, isProjectRun, projectApi, projectHref, projectKeys, projectQuery, projectsQuery } from "../lib/argusProjects";
 import type { Project, ProjectSummary } from "../types";
 import { when } from "../lib/runs";
 import { runPercent } from "../lib/runTrace";
@@ -18,12 +19,11 @@ import { ArgusProjectSettings } from "./ArgusProjectSettings";
 import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
 import { RunHistory } from "./RunHistory";
 
-/** The head of a project's pages: its name and the page, then the links between its pages. */
+/** The head of a project's pages: its name, then the links between its pages. */
 function ProjectHead({ project, tab }: { project: Pick<Project, "project_id" | "name">; tab: string }) {
-  const label = PROJECT_TABS.find(([t]) => t === tab)?.[1] ?? "Overview";
   return (
     <>
-      <ScreenHead screen={project.name} crumbs={label} />
+      <ScreenHead title={project.name} />
       <nav className="aprj-tabs" aria-label={`${project.name} pages`}>
         {PROJECT_TABS.map(([t, text]) => (
           <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined}>{text}</a>
@@ -137,25 +137,54 @@ function Overview({ project, summary }: { project: Project; summary: ProjectSumm
   );
 }
 
-/** `#/argus/projects[/<id>[/results|settings|rules|runs|review|workbench|calibration]]`: one of the four Argus projects. */
+/** `#/argus/projects/new`: a project needs a name; its companies, settings and schema follow on its own pages. */
+function NewProject() {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const create = useMutation({
+    mutationFn: () => projectApi.create(name.trim()),
+    onSuccess: (p) => {
+      queryClient.setQueryData(projectKeys.one(p.project_id), p);
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all, exact: true });
+      window.location.hash = projectHref(p.project_id);
+    },
+  });
+  return (
+    <section className="scr aprj" aria-label="New project">
+      <ScreenHead title="New project" />
+      <form className="aprj-new" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !create.isPending) create.mutate(); }}>
+        <label className="field-label">
+          Name
+          <input value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
+        </label>
+        <p className="muted">You choose its companies, settings and schema on the project's own pages.</p>
+        {create.isError && <p className="error-text" role="alert">{errorDetail(create.error)}</p>}
+        <button type="submit" disabled={!name.trim() || create.isPending}>Create project</button>
+      </form>
+    </section>
+  );
+}
+
+/** `#/argus/projects[/<id>[/results|settings|rules|runs|review|workbench|calibration]]`: one Argus project. */
 export function ArgusProject({ params, search }: { params: string[]; search: string }) {
   const [id, tab = ""] = params;
-  const known = !!id && (PROJECT_IDS as readonly string[]).includes(id);
+  const isNew = id === "new";
   useEffect(() => {
     if (!id) window.location.replace(projectHref(PROJECT_IDS[0]));
   }, [id]);
-  const project = useQuery({ ...projectQuery(id ?? ""), enabled: known });
+  const project = useQuery({ ...projectQuery(id ?? ""), enabled: !!id && !isNew });
   const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === id);
 
-  if (!id) return <p className="muted" role="status">Loading…</p>;
-  if (!known || project.error?.message.startsWith("404")) {
-    return <section className="scr"><ScreenHead screen="Argus View" crumbs="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;
+  if (!id) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
+  if (isNew) return <NewProject />;
+  if (project.error?.message.startsWith("404")) {
+    return <section className="scr"><ScreenHead title="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;
   }
   if (project.isError) {
-    return <section className="scr"><ScreenHead screen="Argus View" crumbs="Projects" /><p className="error-text" role="alert">The project could not be loaded: {project.error.message}.</p></section>;
+    return <section className="scr"><ScreenHead title="Projects" /><p className="error-text" role="alert">The project could not be loaded: {project.error.message}.</p></section>;
   }
   const p = project.data;
-  if (!p) return <p className="muted" role="status">Loading…</p>;
+  if (!p) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
 
   return (
     <section className="scr aprj" aria-label={p.name}>

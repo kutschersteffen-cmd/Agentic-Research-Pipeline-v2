@@ -561,7 +561,7 @@ class StwPolicyActivationModel(Base):
 
 
 class ProjectModel(Base):
-    """One Argus project (spec argus-projects, slice 1): configuration on top of the standard Argus process. The four rows
+    """One Argus project (spec argus-projects, slice 1): configuration on top of the standard Argus process. The first four
     are inserted by the migration; `rev` rises whenever `settings`, `schema_ref` or `review` change."""
 
     __tablename__ = "projects"

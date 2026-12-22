@@ -4,8 +4,9 @@ import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, DataPointSchema, DryRunRequest, FieldRule, Project, ProjectPatch, ProjectReadiness, ProjectResults, ProjectSummary, ReviewRules, RunManifest, S, SchemaRef } from "../types";
 
-// Argus projects (spec argus-projects, slice 3): four teams run the standard Argus process with their own companies, settings and schema.
+// Argus projects (spec argus-projects, slice 3): teams run the standard Argus process with their own companies, settings and schema.
 
+/** The projects ARP comes with; people add more (`#/argus/projects/new`). */
 export const PROJECT_IDS = ["proxy-usa", "esg", "green-bonds", "themes"] as const;
 export const PROJECT_NAMES: Record<string, string> = { "proxy-usa": "Proxy USA", esg: "ESG", "green-bonds": "Green Bonds", themes: "Themes" };
 
@@ -33,6 +34,7 @@ const at = (id: string) => ({ params: { path: { project_id: id } } });
 
 export const projectApi = {
   list: () => typedApi.GET("/api/argus/projects").then((r) => unwrap(r).projects as ProjectSummary[]),
+  create: (name: string) => typedApi.POST("/api/argus/projects", { body: { name } }).then((r) => unwrap(r) as Project),
   get: (id: string) => typedApi.GET("/api/argus/projects/{project_id}", at(id)).then((r) => unwrap(r) as Project),
   patch: (id: string, body: ProjectPatch) => typedApi.PATCH("/api/argus/projects/{project_id}", { ...at(id), body }).then((r) => unwrap(r) as Project),
   results: (id: string, addon?: string, sector?: string) =>

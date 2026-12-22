@@ -143,12 +143,12 @@ function renderScreen() {
 describe("Design Studio ReferenceLibrary", () => {
   afterEach(cleanup);
 
-  it("puts the inspector in the right pane's Inspector tab, not in the page, and names Design Studio once (AC-34, AC-35)", async () => {
+  it("puts the inspector in the right pane's Inspector tab, not in the page, and the head names the screen, not Design Studio (AC-34, AC-35)", async () => {
     renderScreen();
     const tab = await screen.findByRole("tabpanel", { name: "Inspector" });
     expect(await within(tab).findByLabelText("Activity Inspector")).toBeTruthy();
     expect(document.querySelector("main .rl-inspector, .rl-split .rl-inspector")).toBeNull();
-    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
+    expect(document.querySelector(".page-bar")!.textContent).toMatch(/^Reference Library & Crosswalk/);
     fireEvent.click(screen.getByRole("tab", { name: /Indicator Bank/i }));
     expect(await within(await screen.findByRole("tabpanel", { name: "Inspector" })).findByLabelText("Indicator Methodology Inspector")).toBeTruthy();
     // a row's name is a button, so the keyboard can pick the row

@@ -33,7 +33,7 @@ export function RunHistory({ search, project }: { search: string; project?: Proj
   return (
     <section className="scr">
       {!project && (
-        <ScreenHead screen="Argus View" crumbs="Run history">
+        <ScreenHead title="Run history">
           <a className="button-link secondary" href="#/backgroundAgents">Background Agents</a>
         </ScreenHead>
       )}
@@ -57,7 +57,7 @@ export function RunHistory({ search, project }: { search: string; project?: Proj
       </div>
       {shownError && <p className="error-text" role="alert">{shownError}</p>}
       {summary && <p role="alert">{summary}</p>}
-      <div className="wb-scroll" role="region" aria-label="Runs" tabIndex={0}>
+      <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
         <table className="plain-table">
           <thead>
             <tr>

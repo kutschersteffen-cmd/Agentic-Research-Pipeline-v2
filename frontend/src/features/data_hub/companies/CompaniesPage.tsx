@@ -28,7 +28,9 @@ function useNearEnd(onNear: () => void, enabled: boolean) {
   useEffect(() => {
     const el = end.current;
     if (!enabled || !el || typeof IntersectionObserver === "undefined") return;
-    const watch = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && latest.current(), { rootMargin: "200px" });
+    const box = el.closest(".scroll-box");
+    const root = box && box.scrollHeight > box.clientHeight ? box : null; // on a phone the page scrolls, not the table
+    const watch = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && latest.current(), { root, rootMargin: "200px" });
     watch.observe(el);
     return () => watch.disconnect();
   }, [enabled]);
@@ -86,49 +88,53 @@ export function CompaniesPage() {
 
   return (
     <div className="page wb-page">
-      <header className="wb-head">
-        <h1>Companies</h1>
-        <fieldset className="co-scope">
-          <legend className="visually-hidden">Scope</legend>
-          {radios.map(([id, label]) => (
-            <label key={id}>
-              <input type="radio" name="scope" checked={shown === id} onChange={() => pick(id)} />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <FilterButton groups={[
-          { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
-          { name: "Country", options: countries.map((c) => ({ value: c, label: c })), value: country, onChange: setCountry },
-        ]} />
+      <header>
+        <div className="page-bar"><h1>Companies</h1></div>
+        <div className="wb-toolbar">
+          <fieldset className="co-scope">
+            <legend className="visually-hidden">Scope</legend>
+            {radios.map(([id, label]) => (
+              <label key={id}>
+                <input type="radio" name="scope" checked={shown === id} onChange={() => pick(id)} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <FilterButton groups={[
+            { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
+            { name: "Country", options: countries.map((c) => ({ value: c, label: c })), value: country, onChange: setCountry },
+          ]} />
+        </div>
       </header>
-      <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" value={typed} onChange={(e) => setTyped(e.target.value)} />
       {saved && <p className="muted">{saved.name}</p>}
       {error && <p className="error-text" role="alert">{error.message}</p>}
       {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && <p className="muted">{typed || nace || country ? "No company matches." : EMPTY[shown ?? "all"]}</p>}
       {rows.length > 0 && (
-        <table className="co-table">
-          <caption className="visually-hidden">Companies</caption>
-          <thead>
-            <tr><th scope="col">Company</th><th scope="col">Ticker</th><th scope="col">Sector</th><th scope="col">Country</th><th scope="col">Revenue</th><th scope="col">Capex %</th><th scope="col">R&amp;D %</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) window.location.hash = ledgerHref(r.id).slice(1); }}>
-                <td><a href={ledgerHref(r.id)}>{r.name}</a></td>
-                <td className="mono">{r.ticker ?? "—"}</td>
-                <td>{r.sector ?? "—"}</td>
-                <td>{r.country ?? "—"}</td>
-                {/* always billions: rows load as the list scrolls, and a column that mixes m and bn is easily misread */}
-                <td className="mono" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>
-                <td className="mono">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>
-                <td className="mono">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="scroll-box scroll-page">
+          <table className="co-table">
+            <caption className="visually-hidden">Companies</caption>
+            <thead>
+              <tr><th scope="col">Company</th><th scope="col">Ticker</th><th scope="col">Sector</th><th scope="col">Country</th><th scope="col">Revenue</th><th scope="col">Capex %</th><th scope="col">R&amp;D %</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) window.location.hash = ledgerHref(r.id).slice(1); }}>
+                  <td><a href={ledgerHref(r.id)}>{r.name}</a></td>
+                  <td className="mono">{r.ticker ?? "—"}</td>
+                  <td>{r.sector ?? "—"}</td>
+                  <td>{r.country ?? "—"}</td>
+                  {/* always billions: rows load as the list scrolls, and a column that mixes m and bn is easily misread */}
+                  <td className="mono" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>
+                  <td className="mono">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>
+                  <td className="mono">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div ref={end} aria-hidden="true" />
+        </div>
       )}
-      <div ref={end} aria-hidden="true" />
       {onServer && list.isFetchingNextPage && <p className="muted" role="status">Loading more…</p>}
       {onServer && list.isPending && !error && <p className="muted" role="status">Loading…</p>}
     </div>

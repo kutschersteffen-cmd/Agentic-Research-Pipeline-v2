@@ -70,7 +70,7 @@ describe("Issuer 360", () => {
     window.location.hash = "#/issuer360";
     show([]);
     expect(await screen.findByText("None yet.")).toBeTruthy();
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/StewardIQ \/ Issuer 360/i);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Issuer 360");
     expect(window.location.hash).toBe("#/issuer360");
   });
 

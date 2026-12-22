@@ -453,3 +453,8 @@
 .aprj-prop-own {
   font-size: 13px;
 }
+
+/* The form of a new project */
+.aprj-new { display: grid; justify-items: start; gap: 12px; max-width: 420px; }
+.aprj-new .field-label, .aprj-new input { width: 100%; }
+.aprj-new > * { margin: 0; }

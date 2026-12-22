@@ -53,9 +53,8 @@ def test_the_ways_to_add_companies_span_the_page_above_the_table(page, width):
     page.set_viewport_size({"width": width, "height": 900})
     flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     page.goto(f"{URL}/#/argus/{flow_id}/1")
-    band = page.get_by_role("complementary", name="Selected companies")
-    page.locator("#argus-one-name").fill("Unknown Holding SE")
-    band.get_by_role("button", name="Add", exact=True).click()
+    band = page.get_by_role("complementary", name="Companies of this study")
+    page.locator('.stp-rail input[type="file"]').set_input_files({"name": "one.csv", "mimeType": "text/csv", "buffer": b"name\nUnknown Holding SE\n"})
     page.get_by_role("table", name="Companies").get_by_text("Unknown Holding SE").wait_for()
     add, table, flow = (loc.bounding_box() for loc in (band, page.locator(".stp-main .table-wrap"), page.locator(".argus-flow .stp")))
     assert abs(add["width"] - flow["width"]) <= 1 and abs(table["width"] - flow["width"]) <= 1
@@ -78,21 +77,21 @@ def test_many_unmatched_companies_leave_the_table_on_the_screen(page, tmp_path):
 
 def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
-    # the flow's steps are a dot stepper in the list pane (spec research-workbench, slice 5): setup steps, then the steps after the start
-    bar = page.locator("aside.wb-list ol.dot-stepper > li")
-    assert [i.inner_text() for i in bar.all()] == ["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]
-    assert bar.nth(0).get_attribute("aria-current") == "step"
+    # the study's pages are a group in the list pane: the setup pages, then the ones it reaches after the start
+    bar = page.get_by_role("group", name="Extraction", exact=True).locator("li")
+    assert [i.inner_text() for i in bar.all()] == ["Overview", "Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]
+    assert bar.nth(1).locator("a").get_attribute("aria-current") == "page"
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0
     # the run list names a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
-    page.locator("#argus-one-name").fill("Listed Draft Co")
-    page.get_by_role("button", name="Add", exact=True).click()
+    page.locator('.stp-rail input[type="file"]').set_input_files({"name": "one.csv", "mimeType": "text/csv", "buffer": b"name\nListed Draft Co\n"})
     page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
     page.goto(URL + "/#/argus")
-    # the overview's extraction stepper also links to the newest draft's step 1; the draft's own row is in "In setup"
-    row = page.get_by_role("complementary", name="Argus View").locator(".ag-pd-mini-list").locator(f'a[href="#/argus/{flow_id}/1"]')
-    row.wait_for()
-    assert row.inner_text() == "Listed Draft Co"
+    # Overview lists the draft; its row opens it
+    page.locator(f'a[href="#/argus/{flow_id}/1"]', has_text="Continue").click()
+    page.wait_for_url(f"**/#/argus/{flow_id}/*")
+    page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
+    assert _names(page) == ["Listed Draft Co"]
     assert page.console_errors == []
 
 
@@ -112,7 +111,7 @@ def test_upload_shows_rows_and_survives_reload(page, tmp_path):
     assert "ISIN US0378331005" in rows.nth(0).inner_text() and "LEI HWUPKR0MPOU8FGXBT394" in rows.nth(0).inner_text()
     assert "argus-row-await" in rows.nth(3).get_attribute("class")
     assert "No identifier: add an ISIN, LEI or CIK" in rows.nth(3).inner_text()
-    assert page.get_by_role("button", name="Continue to profile").is_disabled()  # the profile step needs a kept file, and none is uploaded yet
+    assert page.get_by_role("button", name="Continue to extraction profile").is_disabled()  # the profile step needs a kept file, and none is uploaded yet
     page.reload()
     table.get_by_text("Acme").wait_for()
     assert _names(page) == ["Apple", "Microsoft", "SAP", "Acme"]

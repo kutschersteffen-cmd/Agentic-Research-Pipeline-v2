@@ -74,12 +74,12 @@ export function ThemeResearch({ id }: { id: string }) {
   );
 
   if (error) return <div className="page scr-page rdl-research"><p className="error-text" role="alert">The research could not be loaded: {error}.</p><a href={dossierHref(id)}>Back to the dossier</a></div>;
-  if (!view) return <p className="muted" role="status">Loading…</p>;
+  if (!view) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
   const earlier = view.rounds.slice(0, -1).reverse();
   return (
     <div className="page scr-page rdl-research">
-      <p><a href={dossierHref(id)}>Back to the dossier</a></p>
-      <h1>Research{name && `: ${name}`}</h1>
+      <header className="page-bar"><h1>Research{name && `: ${name}`}</h1></header>
+      <p className="page-what"><a href={dossierHref(id)}>Back to the dossier</a></p>
       <p className="help-text">Sources come only from intergovernmental agencies, official statistics, central banks or regulators, and academic research. Every statement in the note quotes one of the approved sources.</p>
       {actionError && <p className="error-text" role="alert">{actionError}</p>}
       {canPropose(latest) && (

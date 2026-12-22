@@ -1,4 +1,4 @@
-// The Profile step of an Argus flow: choose what to extract, change its fields, save and release them.
+// The Extraction Profile step of an Argus flow: choose a schema and read what it extracts. Schemas are made and changed in the Schema Workbench.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api } from "../src/api/client";
@@ -22,25 +22,20 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  sessionStorage.clear(); // an unsaved draft is kept per flow in the tab
 });
 
-function profileStep(f: ArgusFlow = flow()) {
+function profileStep(f: ArgusFlow = flow(), schema: DataPointSchema | null = V1, saved: unknown[] = SAVED) {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(f);
   vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
-  vi.spyOn(api, "listSchemas").mockResolvedValue(SAVED as never);
-  vi.spyOn(api, "listPresets").mockResolvedValue([{ preset_id: "p1", name: "Green Bonds", field_count: 5 }] as never);
-  vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role: "approver" } as never);
-  vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([] as never);
+  vi.spyOn(api, "listSchemas").mockResolvedValue(saved as never);
   vi.spyOn(api, "listArgusProfiles").mockResolvedValue([{ name: "Standard", default: true, settings }] as never);
   vi.spyOn(api, "getExtractionPipeline").mockResolvedValue({ modes: {} } as never);
-  vi.spyOn(api, "getSchema").mockResolvedValue(V1);
-  vi.spyOn(api, "suggestRules").mockResolvedValue({ rules: [], helper_fields: [] } as never);
-  const register = vi.spyOn(api, "registerSchema").mockImplementation(async (s) => ({ ...s, version: 2 }) as never);
-  const onReleased = vi.fn();
-  render(<ArgusSchema flow={f} busy={false} act={((fn: () => Promise<unknown>) => void fn()) as never} onReleased={onReleased} />);
-  return { patch, register, onReleased };
+  const get = vi.spyOn(api, "getSchema");
+  if (schema) get.mockResolvedValue(schema);
+  else get.mockRejectedValue(new Error("404: Schema not found"));
+  render(<ArgusSchema flow={f} busy={false} act={((fn: () => Promise<unknown>) => void fn()) as never} />);
+  return { patch };
 }
 
 describe("the Profile step", () => {
@@ -53,65 +48,50 @@ describe("the Profile step", () => {
 
   it("choosing a saved schema stores it on the flow", async () => {
     const { patch } = profileStep(flow({ schema_choice: null }));
-    expect(screen.getByText(/Choose a saved schema or a template/)).toBeTruthy();
+    expect(screen.getByText("Choose a schema. Its fields are listed here.")).toBeTruthy();
     const select = (await screen.findByLabelText("Saved schema")) as HTMLSelectElement;
     const water = [...select.options].find((o) => o.textContent === "Water v3 · 4 fields")!;
     fireEvent.change(select, { target: { value: water.value } });
     await waitFor(() => expect(patch).toHaveBeenCalledWith("f1", expect.objectContaining({ schema_choice: expect.objectContaining({ schema_id: "sch2", version: 3 }) })));
   });
 
-  it("choosing a template installs it and stores the installed schema", async () => {
-    const install = vi.spyOn(api, "installPreset").mockResolvedValue({ schema_id: "sch_p1", version: 1 } as never);
-    const { patch } = profileStep(flow({ schema_choice: null }));
-    await screen.findByRole("option", { name: /Green Bonds/ });
-    fireEvent.change(screen.getByLabelText("Template"), { target: { value: "p:p1" } });
-    await waitFor(() => expect(patch).toHaveBeenCalledWith("f1", expect.objectContaining({ schema_choice: expect.objectContaining({ schema_id: "sch_p1" }) })));
-    expect(install).toHaveBeenCalledWith("p1");
-  });
-
-  it("Add field saves nothing until Save as v2, which keeps the named fields only", async () => {
-    const { register } = profileStep();
+  it("offers a saved schema only: no template, no description, no editing; the Schema Workbench is one link away", async () => {
+    profileStep();
     await screen.findByRole("table", { name: "Fields to extract" });
-    fireEvent.click(screen.getByRole("button", { name: "Add field" }));
-    fireEvent.change(await screen.findByLabelText("Field 2 name"), { target: { value: "Grid capex" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add field" })); // left blank
-    expect(register).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Save as v2" }));
-    await waitFor(() => expect(register).toHaveBeenCalledTimes(1));
-    expect((register.mock.calls[0][0] as DataPointSchema).fields.map((f) => f.name)).toEqual(["Total capex", "Grid capex"]);
+    expect(screen.queryByLabelText("Template")).toBeNull();
+    expect(screen.queryByLabelText("What should be extracted?")).toBeNull();
+    for (const name of ["Add field", "Edit as v2", "Release", "Draft fields"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.getByRole("link", { name: "Create a new schema" }).getAttribute("href")).toBe("#/definitions/extraction");
+    expect(screen.getByRole("link", { name: "Open this schema in Schema Workbench" }).getAttribute("href")).toBe("#/definitions/extraction/sch1");
   });
 
-  it("Cancel drops the unsaved fields", async () => {
-    const { register } = profileStep();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit as v2" }));
-    expect(screen.getByRole("heading", { name: /not saved/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(await screen.findByRole("table", { name: "Fields to extract" })).toBeTruthy();
-    expect(register).not.toHaveBeenCalled();
+  it("shows each field as the Schema Workbench defines it: instructions, keywords, queries, where to look, checks", async () => {
+    const full = {
+      ...field("Green capex"), description: "Capex for clean assets.", seed_keywords: ["capex", "taxonomy"], search_queries: ["green capex 2025"],
+      document_routing: { doc_types: ["annual_report"], sections: ["Investments"] }, applicability_rules: { sector_codes: ["35"], countries: ["DE"], regimes: [] },
+      check_config: { non_negative: true, max_value: 100, part_of: "fld_Total capex" },
+    };
+    profileStep(flow(), { ...V1, fields: [...V1.fields, full] } as never);
+    const row = (await screen.findByText("Green capex")).closest("tr")!;
+    for (const text of ["Capex for clean assets.", "Find it.", "capex, taxonomy", "green capex 2025", "Annual report", "Investments", "sectors 35, DE", "Not negative.", "At most 100.", "Part of Total capex."])
+      expect(row.textContent).toContain(text);
+    const plain = screen.getByText("Total capex", { selector: ".xbrl-name" }).closest("tr")!;
+    expect(plain.textContent).toContain("All companies");
   });
 
-  it("Draft fields turns the description into an unsaved draft and asks for its rules", async () => {
-    const drafted = { ...V1, schema_id: "sch_new", name: "Drafted", fields: [field("Green capex")] };
-    const draft = vi.spyOn(api, "draftSchema").mockResolvedValue(drafted as never);
-    const { register } = profileStep(flow({ schema_choice: null }));
-    fireEvent.change(screen.getByLabelText("What should be extracted?"), { target: { value: "green capex" } });
-    fireEvent.click(screen.getByRole("button", { name: "Draft fields" }));
-    expect(((await screen.findByLabelText("Field 1 name")) as HTMLInputElement).value).toBe("Green capex");
-    expect(draft).toHaveBeenCalledWith("green capex");
-    await waitFor(() => expect(vi.mocked(api.suggestRules)).toHaveBeenCalledWith(drafted));
-    expect(register).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Save as a draft schema" })).toBeTruthy();
+  it("keeps the version the study was set up with, and says a newer one exists", async () => {
+    profileStep(flow({ schema_choice: { ...CHOSEN, schema_id: "sch2", version: 2 } as never }), { ...V1, schema_id: "sch2", name: "Water", version: 2 } as never);
+    expect(await screen.findByRole("option", { name: "Water v2 · not the newest version" })).toBeTruthy();
   });
 
-  it("Release asks first, then hands the released schema to the Check step", async () => {
-    const release = vi.spyOn(api, "releaseSchema").mockResolvedValue({ ...V1, release_flag: true });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    const { onReleased } = profileStep();
-    fireEvent.click(await screen.findByRole("button", { name: "Release" }));
-    expect(release).not.toHaveBeenCalled();
-    expect(confirm.mock.calls[0][0]).toContain("Release Capex v1?");
-    fireEvent.click(screen.getByRole("button", { name: "Release" }));
-    await waitFor(() => expect(onReleased).toHaveBeenCalledWith(expect.objectContaining({ release_flag: true })));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Release" })).toBeNull());
+  it("says so when the chosen schema is gone", async () => {
+    profileStep(flow(), null);
+    expect(await screen.findByText("The schema chosen earlier no longer exists. Choose another.")).toBeTruthy();
+  });
+
+  it("sends you to the Schema Workbench when there is no schema yet", async () => {
+    profileStep(flow({ schema_choice: null }), V1, []);
+    expect(await screen.findByText("No schema yet. Create the first one in the Schema Workbench.")).toBeTruthy();
+    expect(screen.queryByLabelText("Saved schema")).toBeNull();
   });
 });
