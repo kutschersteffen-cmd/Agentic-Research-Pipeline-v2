@@ -50,6 +50,8 @@ export type Project = Served<S["Project"]>; // an Argus project (spec argus-proj
 export type ProjectSummary = Served<S["ProjectSummary"]>;
 export type ProjectResults = Served<S["ProjectResults"]>;
 export type ProjectPatch = S["ProjectPatch"];
+export type DryRunRequest = S["DryRunRequest"];
+export type ReviewRules = Served<S["ReviewRules"]>;
 export type ArgusProfileOverrides = ArgusFlow["settings"]["overrides"]; // every key, null where nothing is overridden
 export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
@@ -335,6 +337,8 @@ export interface FieldDefinition {
   rules?: FieldRule[];
   document_routing?: S["DocumentRouting"] | null;
   check_config?: S["CheckConfig"];
+  /** Confidence from which a value that passes every check is accepted without review. */
+  auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
   planned_field_id?: string | null;
   /** Where in a standard the field was drafted from (schema from a document); empty for every other field. */

@@ -7,9 +7,8 @@ import { useMe } from "../lib/reviewer";
 import type { ArgusProfileOverrides, ArgusProfileSettings, Project } from "../types";
 
 /** The cell of one setting in the project's column: a control, empty meaning "as the default profile". */
-function SettingControl({ row, value, profile, disabled, onChange }: { row: SettingRow; value: unknown; profile: ArgusProfileSettings; disabled: boolean; onChange: (v: unknown) => void }) {
-  const label = `${row.label} for this project`;
-  const same = `Standard: ${settingText(row, profile[row.key])}`;
+export function SettingControl({ row, value, profile, disabled, onChange, label = `${row.label} for this project`, blank }: { row: SettingRow; value: unknown; profile: ArgusProfileSettings; disabled: boolean; onChange: (v: unknown) => void; label?: string; blank?: string }) {
+  const same = blank ?? `Standard: ${settingText(row, profile[row.key])}`;
   if (row.kind === "choice" || row.kind === "flag") {
     const options: readonly (readonly [string, string])[] = row.kind === "flag" ? [["true", "Yes"], ["false", "No"]] : row.choices!;
     const current = value === null || value === undefined ? "" : String(value);
