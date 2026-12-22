@@ -712,6 +712,22 @@ def test_a_job_given_up_ends_the_backtest_after_two_attempts(db):
     assert voting_backtest.get(dsn, queued)["status"] == "failed" and voting_backtest.get(dsn, queued)["error"] == "interrupted"
 
 
+def test_a_withhold_of_the_policy_counts_as_against_in_both_versions(db):
+    from arp.stewardship import voting_rules
+
+    content = voting_rules.starter()
+    content["rules"].append({"rule_id": "w.rule", "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["auditor_ratification"],
+                             "fires_if": None, "result": "withhold", "rationale": "x"})  # fmt: skip
+    content["tests"].append({"rule_id": "w.rule", "name": "fires", "facts": {}, "expect": "fired"})
+    assert _as("approver1").post(VERSIONS, json={"content": content}).status_code == 200
+    assert _as("approver1").post(VERSIONS, json={"content": content}).status_code == 200
+    seed_facts()
+    done = backtest({"version": 1, "baseline_version": 2, "seasons": [2025]})
+    allowed = {"for", "against", "refer", "abstain"}
+    assert set(done["total"]["directions"]) <= allowed and set(done["total"]["baseline"]["directions"]) <= allowed
+    assert done["total"]["directions"] == done["total"]["baseline"]["directions"] and done["changes"] == []
+
+
 def test_a_backtest_that_raises_ends_as_failed(db, monkeypatch):
     from arp.domains.stewardiq import vote_backtest
 
