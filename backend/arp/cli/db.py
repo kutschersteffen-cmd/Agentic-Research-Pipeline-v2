@@ -366,12 +366,15 @@ def db_verdict_migrate(
         raise typer.Exit(2)
     counts = run(out, apply, author)
     typer.echo(f"{counts['diff']} results in {out / 'diff.csv'}, {counts['not_carried']} items not carried, {counts['live_grades']} live grades.")
-    typer.echo("A score that moves by 0.1 with the same grade is rounding: the old score used scorecard group scores rounded to one decimal.")
+    if counts["rounded"]:
+        typer.echo(f"{counts['rounded']} scores move by 0.1 with the same grade: rounding, the old score used scorecard group scores rounded to one decimal.")
     if apply:
         typer.echo(f"Drafts created: {counts['framework_drafts']} frameworks, {counts['rating_drafts']} ratings."
                    + (" A second person ratifies them." if counts["framework_drafts"] or counts["rating_drafts"] else ""))
-        for fid, bare in counts["bare"].items():
-            typer.echo(f"Before {fid} can be submitted, remove these components or give them metrics: {', '.join(bare)}.")
+        for fid, draft in counts["bare"].items():
+            weights = ", ".join(f"{name} {weight:g}" for name, weight in draft["weights"].items())
+            typer.echo(f"Before {fid} can be submitted, remove these components or give them metrics: {', '.join(draft['bare'])}."
+                       + (f" Then set the weights {weights} (the same scores)." if weights else ""))
 
 
 @db_app.command("upgrade")

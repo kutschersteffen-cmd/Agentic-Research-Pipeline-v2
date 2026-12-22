@@ -94,6 +94,15 @@ def _framework_plan(live: dict, definition: ScorecardDefinition | None) -> tuple
     return scoring, rows
 
 
+def _bare(scoring: dict) -> dict:
+    """The components of a draft that have no metrics (to remove before submit) and the weights the rest must get to
+    add up to 100 without moving a score."""
+    kept = [c for c in scoring["components"] if c.get("metrics")]
+    total = sum(c["weight"] for c in kept)
+    return {"bare": [c["name"] for c in scoring["components"] if not c.get("metrics")],
+            "weights": {c["name"]: round(c["weight"] * 100 / total, 2) for c in kept} if total else {}}
+
+
 def _scorecard_of(project_id: str) -> ScorecardDefinition | None:
     try:
         return latest_ratified(project_id)[2]
@@ -128,11 +137,10 @@ def _frameworks(store: FrameworkStore) -> tuple[list[list], list[list], dict[str
         if no_open and scoring != live["scoring"]:
             try:
                 check_metrics(scoring, live["project_id"])
-            except Invalid as error:
-                not_carried.append(["framework", fid, "metrics", str(error)])
+            except Invalid:
+                not_carried.append(["framework", fid, "metrics", "setting not scored"])
                 continue
-            drafts.append({"framework_id": fid, "scoring": scoring,
-                           "bare": [c["name"] for c in scoring["components"] if not c.get("metrics")]})
+            drafts.append({"framework_id": fid, "scoring": scoring, **_bare(scoring)})
     return diff, not_carried, grades, drafts
 
 
@@ -158,7 +166,7 @@ def _format2(stored: dict) -> tuple[dict | None, list[tuple[str, str]]]:
     try:
         ratings._checked2(raw, for_save=True)  # noqa: SLF001 - the check the draft's save will run
     except Invalid as error:
-        return None, [*left_out, ("definition", str(error))]
+        return None, [*left_out, ("definition", "weights not whole" if "whole numbers" in str(error) else "setting not scored")]
     return raw, left_out
 
 
@@ -231,7 +239,8 @@ def _create_drafts(store: FrameworkStore, framework_drafts: list[dict], rating_d
 
 def run(out: Path, apply: bool = False, author: str | None = None) -> dict:
     """Writes the report into `out`; with `apply`, creates the drafts as `author`. Returns the number of rows per file,
-    and `bare`: per framework draft the components that have no metrics, which must be removed or given some before submit."""
+    `bare`: per framework draft the components without metrics (remove them or give them some before submit) and the
+    weights the others then need, and `rounded`: the rows that move by 0.1 with the same grade."""
     if apply and not author:
         raise ValueError("--apply needs --author.")
     store = FrameworkStore(get_settings().postgres_dsn)
@@ -247,7 +256,9 @@ def run(out: Path, apply: bool = False, author: str | None = None) -> dict:
         _create_drafts(store, fw_drafts, rt_drafts, author)
     return {"diff": len(fw_diff) + len(rt_diff), "not_carried": len(not_carried), "live_grades": len(live),
             "framework_drafts": len(fw_drafts) if apply else 0, "rating_drafts": len(rt_drafts) if apply else 0,
-            "bare": {d["framework_id"]: d["bare"] for d in fw_drafts if d["bare"]} if apply else {}}
+            "bare": {d["framework_id"]: d for d in fw_drafts if d["bare"]} if apply else {},
+            "rounded": sum(1 for r in [*fw_diff, *rt_diff] if r[5] is not None and r[7] is not None and r[6] == r[8]
+                           and 0 < abs(r[5] - r[7]) <= 0.15)}
 
 
 

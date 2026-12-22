@@ -170,7 +170,7 @@ def test_a_rating_with_a_fractional_indicator_weight_is_listed_and_apply_finishe
     rid = make_rating(api, facts, weight=0.5)
     assert migrate(tmp_path).exit_code == 0
     listed = [r for r in rows(tmp_path / "not_carried.csv") if r["id"] == rid]
-    assert listed and "whole numbers" in listed[0]["reason"]
+    assert listed and listed[0]["reason"] == "weights not whole"
     assert migrate(tmp_path, "--apply", "--author", "analyst1").exit_code == 0
     assert len(call(api, ANALYST, "get", f"/api/ratings/{rid}").json()["versions"]) == 1
 
@@ -188,3 +188,4 @@ def test_apply_names_the_components_that_still_have_no_metrics(api, live_fw, tmp
     result = migrate(tmp_path, "--apply", "--author", "analyst1")
     assert result.exit_code == 0
     assert f"Before {live_fw['framework_id']} can be submitted, remove these components or give them metrics" in result.output
+    assert "Then set the weights" in result.output
