@@ -102,4 +102,15 @@ describe("standard reports page", () => {
     expect((await stewardship.findByRole("alert")).textContent).toContain("This report needs real holdings.");
     await waitFor(() => expect((stewardship.getByRole("button", { name: "PDF" }) as HTMLButtonElement).disabled).toBe(false));
   });
+
+  it("lists the figures the release check refused", async () => {
+    const misses = [{ where: "Sheet 1, B4", text: "32.8", expected: "38.2", reason: "different" }];
+    stub([], () => json({ detail: "The report was not released: 1 figures do not match the data.", misses }, 409));
+    mount();
+    const stewardship = await card("Stewardship");
+    fireEvent.click(stewardship.getByRole("button", { name: "Excel" }));
+    const alert = await stewardship.findByRole("alert");
+    expect(alert.textContent).toContain("The report was not released");
+    expect(within(alert).getByRole("listitem").textContent).toBe('Sheet 1, B4: "32.8", the data says "38.2" (different)');
+  });
 });

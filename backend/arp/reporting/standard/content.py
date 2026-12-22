@@ -172,6 +172,12 @@ def all_nums(content: ReportContent) -> Iterator[Num]:
             yield from (v for s in sec.chart.series for v in s.values if v is not None)
 
 
+def with_closing(content: ReportContent) -> ReportContent:
+    """The content with its last line: the date and how many figures there are to check (every `Num` before it)."""
+    n = sum(1 for _ in all_nums(content))
+    return replace(content, closing=said("Data as of ", Label(content.as_of.isoformat()), ". ", Label(str(n)), " figures checked against the data."))
+
+
 def cut_text(text: str) -> str:
     return text if len(text) <= MAX_CELL else text[: MAX_CELL - 1] + "…"
 
