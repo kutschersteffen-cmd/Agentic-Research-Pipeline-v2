@@ -27066,6 +27066,8 @@ export interface components {
             fund?: string | null;
             /** Project */
             project?: string | null;
+            /** Sector */
+            sector?: string | null;
             /** Year */
             year?: number | null;
         };
@@ -27512,6 +27514,8 @@ export interface components {
             name: string;
             /** Share Pct */
             share_pct: number | null;
+            /** Unit */
+            unit?: string | null;
             /** Value */
             value: number;
         };

@@ -183,19 +183,22 @@ function Segments({ c }: { c: S["SegmentsContent"] }) {
   if (!c.axes.length) return <p className="muted">{NONE}</p>;
   return (
     <>
-      {c.axes.map((a) => (
+      {c.axes.map((a) => {
+        const billions = a.items.some((x) => inBillions([x.value], x.unit ?? SEGMENT_UNIT));
+        return (
         <Section key={a.axis} title={`By ${a.axis}${c.fy != null ? ` · FY${c.fy}` : ""}`}>
           <Table caption={`Revenue by ${a.axis}`} head={["Segment", "Revenue", "Share"]}>
             {a.items.map((i) => (
               <tr key={i.name}>
                 <td>{i.name}</td>
-                <td className="mono" title={storedText(i.value, SEGMENT_UNIT)}>{valueText(i.value, SEGMENT_UNIT, inBillions(a.items.map((x) => x.value), SEGMENT_UNIT))}</td>
+                <td className="mono" title={storedText(i.value, i.unit ?? SEGMENT_UNIT)}>{valueText(i.value, i.unit ?? SEGMENT_UNIT, billions)}</td>
                 <td className="mono">{i.share_pct != null ? pctText(i.share_pct) : "—"}</td>
               </tr>
             ))}
           </Table>
         </Section>
-      ))}
+        );
+      })}
     </>
   );
 }

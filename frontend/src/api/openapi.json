@@ -42553,6 +42553,17 @@
       ],
       "title": "Project"
      },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
      "year": {
       "anyOf": [
        {
@@ -43762,6 +43773,17 @@
        }
       ],
       "title": "Share Pct"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
      },
      "value": {
       "title": "Value",

@@ -510,6 +510,8 @@ class Settings(BaseSettings):
     theme_revenue_share_enabled: bool = Field(default=False, description="Theme runs read XBRL segment revenue as reported/modelled shares.")
     revenue_share_modelled_low_factor: float = Field(default=0.3)
     revenue_share_modelled_high_factor: float = Field(default=0.5)
+    sector_activity_min_pct: float = Field(
+        default=10, description="A NACE class counts as an activity of a company (`CompanyRef.activity_codes`) from this share of its published group revenue.")
 
     # Company exposure tiers (arp/research/company_exposure.py), checked per request, not at app start.
     theme_tier_pure_play: float = Field(default=0.70)

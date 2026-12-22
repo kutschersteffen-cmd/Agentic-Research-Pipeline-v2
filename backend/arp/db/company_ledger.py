@@ -46,9 +46,11 @@ from arp.db.company_ledger_models import (
     VoteMeetingLine,
 )
 from arp.db.company_list import HEAD_METRICS, latest_filings, metric_of, metrics_of, pct, strata_like, strata_points
+from arp.db.origin_facts import segment_facts
 from arp.db.postgres_models import ThemeGraphNodeModel
 from arp.db.theme_exposure_read import current_exposures
 from arp.db.to_observations import theme_field_id
+from arp.schemas.segment_fields import EXTERNAL, GROUP
 
 TREND_METRICS = HEAD_METRICS
 FINANCE_METRICS = ("operating_income", "free_cash_flow", "net_debt")
@@ -199,7 +201,26 @@ def _finances(ctx: Ctx) -> SeriesContent:
     return SeriesContent(years=years, series=_aligned(ctx, picked, years, FINANCE_METRICS))
 
 
+def _published_segments(ctx: Ctx) -> SegmentsContent | None:
+    """The published `seg_revenue_external` of the latest year, one run per year (`segment_facts`); none when there is none."""
+    facts = segment_facts([ctx.company_id], session=ctx.session)
+    external = [f for f in facts if f.origin_id == EXTERNAL and f.period_end and isinstance(f.value, int | float)]
+    if not external:
+        return None
+    end = max(f.period_end for f in external)
+
+    def amount(f) -> float:  # canonical, so segments in millions and a group in billions still compare
+        return float(f.value if f.canonical_value is None else f.canonical_value)
+
+    total = next((amount(f) for f in facts if f.origin_id == GROUP and f.period_end == end and isinstance(f.value, int | float)), None)
+    items = [SegmentItem(name=f.basis.removeprefix("segment:"), value=f.value, share_pct=None if total is None else pct(amount(f), total), unit=f.unit)
+             for f in sorted((f for f in external if f.period_end == end), key=lambda f: (-amount(f), f.basis))]
+    return SegmentsContent(fy=end.year, axes=[SegmentAxis(axis="segment", items=items)])
+
+
 def _segments(ctx: Ctx) -> SegmentsContent:
+    if (published := _published_segments(ctx)) is not None:
+        return published
     facts = _facts_like(ctx, strata_like("revenue"))
     parts = [f for f in facts if metric_of(f.field_id) == "revenue" and f.basis and f.period_end and isinstance(f.value, int | float)]
     if not parts:

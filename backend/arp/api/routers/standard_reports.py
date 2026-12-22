@@ -37,7 +37,7 @@ REPORTS = {
     "stewardship": ("Stewardship", [("year", "Year", True)]),
     "voting-season": ("Voting season", [("year", "Year", True), ("fund", "Fund", False)]),
     "company": ("Company", [("company", "Company", True)]),
-    "project-results": ("Project results", [("project", "Project", True), ("addon", "Add-on", False)]),
+    "project-results": ("Project results", [("project", "Project", True), ("addon", "Add-on", False), ("sector", "Sector", False)]),
 }
 
 
@@ -60,6 +60,7 @@ class Scope(BaseModel):
     company: str | None = None
     project: str | None = None
     addon: str | None = None
+    sector: str | None = None
 
 
 class Request(BaseModel):
@@ -80,7 +81,7 @@ def _content(report: str, scope: Scope, settings: Settings, run_store: RunStore,
         return report_inputs.voting_report(dsn, scope.year, scope.fund or None, today)
     if report == "company":
         return report_inputs.company_report(dsn, scope.company, today)
-    return report_inputs.project_report_content(scope.project, scope.addon or None, run_store, flows, today)
+    return report_inputs.project_report_content(scope.project, scope.addon or None, scope.sector or None, run_store, flows, today)
 
 
 def _render(fmt: str, content: ReportContent) -> bytes:

@@ -114,3 +114,10 @@ employees,1,1,count,0
 suppliers,1,1,count,0
 trials,1,1,count,0
 recalls,1,1,count,0
+litres,m3,0.001,volume,0
+liter,m3,0.001,volume,0
+liters,m3,0.001,volume,0
+hectare,m2,10000,area,0
+hectares,m2,10000,area,0
+gCO2,tCO2e,0.000001,emissions,0
+gCO2e,tCO2e,0.000001,emissions,0

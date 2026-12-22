@@ -69,3 +69,22 @@ def test_a_project_without_the_sector_schema_has_no_sectors(client, settings):
     assert _copy(client, _source(settings)).status_code == 200
     assert client.get(f"{PROJECTS}/esg/results").json()["sectors"] == []
     assert client.get(f"{PROJECTS}/esg/results", params={"sector": "power"}).status_code == 422
+
+
+def test_the_report_follows_the_chosen_sector(client, settings, run_store):  # AC-41
+    import io
+
+    from openpyxl import load_workbook
+
+    _project(client, settings, run_store)
+
+    def sheet(**scope):
+        r = client.post("/api/reports/standard/project-results", json={"format": "xlsx", "scope": {"project": "esg", **scope}})
+        assert r.status_code == 200, r.text
+        return " ".join(str(c.value) for row in load_workbook(io.BytesIO(r.content)).active.iter_rows() for c in row if c.value is not None)
+
+    cement = sheet(sector="cement")
+    assert "Cement Co" in cement and "Power Co" not in cement
+    assert "Power Co" in sheet()
+    r = client.post("/api/reports/standard/project-results", json={"format": "xlsx", "scope": {"project": "esg", "sector": "space"}})
+    assert (r.status_code, r.json()["detail"]) == (404, "Unknown sector.")
