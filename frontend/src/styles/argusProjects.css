@@ -341,6 +341,12 @@
   gap: 8px 16px;
 }
 
+.aprj-sector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .aprj-results-head .aprj-export {
   margin-left: auto;
 }
