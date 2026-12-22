@@ -15,7 +15,7 @@ from tests.test_desk_api import env  # noqa: F401 -- the fixture
 KNOWN = [KnownCompany(i, n, r) for i, n, r in [
     ("RWE", "RWE AG", 1), ("EOAN", "E.ON SE", 1), ("TKA", "thyssenkrupp AG", 1), ("HEI", "Heidelberg Materials AG", 1),
     ("SIE", "Siemens AG", 1), ("ENR", "Siemens Energy AG", 1), ("GHS", "Green Hydrogen Systems A/S", 1), ("SHEL", "Shell plc", 1),
-    ("NOREP", "Duke Realty Corp", 0), ("ENI", "ENI SPA", 0), ("TIM", "TIM SA", 0), ("NXT", "NEXT PLC", 0), ("EH2", "Electric Hydrogen Co", 1), ("DUK", "Duke Energy Corporation", 1), ("GOOG", "Alphabet Inc. Class C", 0)]]
+    ("NOREP", "Duke Realty Corp", 0), ("ENI", "ENI SPA", 0), ("TIM", "TIM SA", 0), ("NXT", "NEXT PLC", 0), ("TGT", "TARGET CORP", 0), ("EH2", "Electric Hydrogen Co", 1), ("DUK", "Duke Energy Corporation", 1), ("GOOG", "Alphabet Inc. Class C", 0)]]
 
 
 @pytest.mark.parametrize(("question", "ids"), [
@@ -32,6 +32,8 @@ KNOWN = [KnownCompany(i, n, r) for i, n, r in [
     ("What does Electric Hydrogen build?", ["EH2"]),
     ("Next year's capex plans?", []),  # a sentence starts with a capital anyway
     ("What does Next plan?", ["NXT"]),
+    ("What is each company's Net Zero Target?", []),
+    ("Welche Unternehmen haben ein Target für 2030?", []),
     ("Compare RWE and Eni on coal", ["RWE", "ENI"]),  # the registry stores ENI
     ("Has Tim or TIM a target?", ["TIM"]),
 ])

@@ -18,6 +18,7 @@ _GENERIC_WORDS = {"advanced", "american", "block", "capital", "clean", "coherent
                   "first", "fuel", "fusion", "general", "global", "green", "hydrogen", "international", "investor", "match",
                   "national", "news", "next", "power", "public", "rational", "renewable", "solar", "southern", "standard",
                   "strategy", "target", "united", "water", "waters", "wind"}
+_QUESTION_WORDS = {"investor", "strategy", "target"}  # what questions are about ("Net Zero Target"): alone never a company
 _SHORT_WORDS = {"apr", "bid", "gem", "rec", "tim"}  # short names stored in capitals that are also words: only their capitals name them
 MIN_SHORT_NAME = 4
 
@@ -115,6 +116,8 @@ def _written_as_name(question: str, hit: re.Match[str], alias: str) -> bool:
     """A name needs its capitals: "Shell", not "shell", and "Electric Hydrogen", not "electric hydrogen". The registry
     stores many names in capitals, so "Eni" is ENI too."""
     words = hit.group().split()
+    if alias.lower() in _QUESTION_WORDS:
+        return False
     if alias[0].islower():
         return True
     if words[0][0].islower() or words[-1][0].islower():
