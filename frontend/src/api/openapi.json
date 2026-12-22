@@ -22047,16 +22047,6 @@
       },
       "title": "Rules",
       "type": "array"
-     },
-     "scale_config": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/ScaleConfig"
-       },
-       {
-        "type": "null"
-       }
-      ]
      }
     },
     "required": [
@@ -42139,27 +42129,6 @@
      "markdown"
     ],
     "title": "SaveRunRequest",
-    "type": "object"
-   },
-   "ScaleConfig": {
-    "properties": {
-     "max": {
-      "default": 100.0,
-      "title": "Max",
-      "type": "number"
-     },
-     "min": {
-      "default": 0.0,
-      "title": "Min",
-      "type": "number"
-     },
-     "unit": {
-      "default": "%",
-      "title": "Unit",
-      "type": "string"
-     }
-    },
-    "title": "ScaleConfig",
     "type": "object"
    },
    "ScenarioGroupOut": {

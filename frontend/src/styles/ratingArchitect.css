@@ -1,6 +1,5 @@
 /* Rating scale editor (grades table and proportional bar) — Meridian × Argus Flow tokens */
 .ra-scale-sec { display: flex; flex-direction: column; gap: 10px; }
-.ra-scale-bounds { display: grid; grid-template-columns: repeat(3, minmax(0, 140px)); gap: 10px; }
 .ra-scale-bar {
   display: flex; height: 24px; border-radius: 2px; overflow: hidden; border: 1px solid var(--arp-line);
 }

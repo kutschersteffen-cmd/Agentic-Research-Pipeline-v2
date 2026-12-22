@@ -20039,7 +20039,6 @@ export interface components {
             grades: components["schemas"]["ScoringGrade"][];
             /** Rules */
             rules: components["schemas"]["ScoringRule"][];
-            scale_config?: components["schemas"]["ScaleConfig"] | null;
         };
         /** FrameworkSkipped */
         FrameworkSkipped: {
@@ -27204,24 +27203,6 @@ export interface components {
             /** Markdown */
             markdown: string;
             toggles?: components["schemas"]["LayerBToggles"];
-        };
-        /** ScaleConfig */
-        ScaleConfig: {
-            /**
-             * Max
-             * @default 100
-             */
-            max: number;
-            /**
-             * Min
-             * @default 0
-             */
-            min: number;
-            /**
-             * Unit
-             * @default %
-             */
-            unit: string;
         };
         /** ScenarioGroupOut */
         ScenarioGroupOut: {

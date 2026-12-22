@@ -1,6 +1,6 @@
-"""Theme framework versions (spec design-studio-redesign AC-47, FW1..FW8): the real FrameworkStore on Postgres, one
+"""Theme framework versions (spec design-studio-redesign AC-47, FW1..FW7; FW8, the scale bounds, left with them in one-verdict-engine slice 5): the real FrameworkStore on Postgres, one
 framework per run, created, edited, submitted, returned, ratified, versioned and deleted by four people. Edits include
-the multi-architecture scoring scale, the indicator list and the ESMA disclosures (design-studio PR 2); FW6 is the
+the scoring, the indicator list and the ESMA disclosures (design-studio PR 2); FW6 is the
 design-studio-one-engine rule that nothing the engine does not score is submitted or live."""
 
 from __future__ import annotations
@@ -84,21 +84,6 @@ class FrameworkMachine(RuleBasedStateMachine):
                 assert created[key] == newest[key] or "FW7" in KNOWN_BROKEN, f"FW7: version {created['version']} did not carry {key} over"
 
     # Deleting the only version ends the run (nothing left to check), so a delete needs a second version.
-    @rule(person=st.sampled_from(sorted(PEOPLE)), version=st.integers(1, 3), low=st.sampled_from([0, 10]), high=st.sampled_from([5, 10, 100]),
-          floor=st.sampled_from([0, 10]))
-    def edit_scale(self, person, version, low, high, floor):
-        """A rating scale and grades that may or may not fit it: the store must refuse the ones that do not (FW8)."""
-        scoring = {**default_scoring(), "scale_config": {"min": low, "max": high, "unit": "%"},
-                   "grades": [{"grade": "A", "min": 75}, {"grade": "B", "min": 55}, {"grade": "C", "min": floor}]}
-        self.step(lambda: self.store.edit(self.framework_id, version, {"scoring": scoring}, PEOPLE[person], _anyone_known))
-
-    @rule(high=st.sampled_from([5, 10]))
-    def author_saves_reversed_scale_on_newest(self, high):
-        """A scale whose max is not above its min, with grades that fit the min: only the scale check can refuse it."""
-        scoring = {**default_scoring(), "scale_config": {"min": 10, "max": high, "unit": "%"},
-                   "grades": [{"grade": "A", "min": 75}, {"grade": "B", "min": 55}, {"grade": "C", "min": 10}]}
-        self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))
-
     @rule(person=st.sampled_from(sorted(PEOPLE)), version=st.integers(1, 3), name=st.sampled_from(["Capex share", "Scope 1"]))
     def edit_indicators(self, person, version, name):
         indicator = {"key": name.lower().replace(" ", "_"), "name": name, "type": "percentage", "unit": "%", "pass_op": ">=", "pass_value": 30}
@@ -124,14 +109,13 @@ class FrameworkMachine(RuleBasedStateMachine):
     def author_edits_newest(self, unit):
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"unit": unit}, who, _anyone_known))
 
-    @rule(scoring=st.sampled_from([default_scoring(), {**default_scoring(), "scale_config": {"min": 0, "max": 100, "unit": "pts"}}]))
+    @rule(scoring=st.sampled_from([default_scoring(), {**default_scoring(), "rules": []}]))
     def author_saves_scoring_on_newest(self, scoring):
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))
 
-    @rule(scoring=st.sampled_from([{**default_scoring(), "scale_config": {"min": 0, "max": 5, "unit": "%"}, "grades": [{"grade": "A", "min": 3}, {"grade": "C", "min": 0}]},
-                                   {**default_scoring(), "scale_config": {"min": 0, "max": 10, "unit": "%"}}]))
+    @rule(scoring=st.sampled_from([{**default_scoring(), "architecture": "flat"}, {**default_scoring(), "scale_config": {"min": 0, "max": 10, "unit": "%"}}]))
     def author_saves_unscored_and_submits(self, scoring):
-        """The path FW6 guards, in one step (the edit rules above make a random walk reach it less often)."""
+        """The path FW6 guards, in one step; the stored keys are older versions' (the API no longer saves them), seeded here directly."""
         self.on_newest(None, lambda fid, version, who: self.store.edit(fid, version, {"scoring": scoring}, who, _anyone_known))
         self.on_newest(None, lambda fid, version, who: self.store.submit(fid, version, who, SCHEMAS))
 
@@ -177,15 +161,6 @@ class FrameworkMachine(RuleBasedStateMachine):
         for v in self.versions():
             assert v["status"] in ("draft", "retired") or not unscored_settings(v["scoring"]) or "FW6" in KNOWN_BROKEN, \
                 f"FW6: version {v['version']} ({v['status']}) has settings the engine does not score"
-
-    @invariant()
-    def fw8_stored_scoring_fits_its_scale(self):
-        """Written out here, not by the production check, so a bug in that check cannot hide itself."""
-        for v in self.versions():
-            scale = v["scoring"].get("scale_config") or {"min": 0, "max": 100}
-            floor = v["scoring"]["grades"][-1]["min"]
-            ok = scale["max"] > scale["min"] and floor == scale["min"]
-            assert ok or "FW8" in KNOWN_BROKEN, f"FW8: version {v['version']} stores scale {scale} with the lowest grade at {floor}"
 
     @invariant()
     def fw5_one_project_for_all_versions(self):

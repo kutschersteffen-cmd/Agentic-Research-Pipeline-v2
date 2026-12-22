@@ -56,7 +56,6 @@ export const BLANK_FIELDS: Fields = {
   name: "", theme: { source: "blank" }, description: "", standards: [], sectors: [], regions: [], unit: "", schema_id: null,
   scoring: {
     components: [], rules: [], grades: [],
-    scale_config: { min: 0, max: 100, unit: "%" },
   },
   rule_ids: [], pillar_map: {},
 };

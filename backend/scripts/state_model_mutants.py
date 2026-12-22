@@ -125,8 +125,6 @@ BUGS: list[dict] = [
     {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
     {"id": "FW6-1", "file": FW_RULES, "find": '    check_scored(doc["scoring"])\n    if scorecard_groups is not None:', "replace": '    if scorecard_groups is not None:', "test": FRAMEWORKS},
     {"id": "FW5-1", "file": FW_RULES, "find": 'newest["version"] + 1, user.user_id, newest["project_id"])', "replace": 'newest["version"] + 1, user.user_id, "prj_other")', "test": FRAMEWORKS},
-    {"id": "FW8-1", "file": FW_RULES, "find": "if s_max <= s_min:", "replace": "if False:", "test": FRAMEWORKS},
-    {"id": "FW8-2", "file": FW_RULES, "find": "abs(mins[-1] - s_min) > 1e-6", "replace": "False", "test": FRAMEWORKS},
     {"id": "FW7-1", "file": FW_RULES, "find": "fields = {k: copy.deepcopy(newest.get(k, defaults[k])) for k in EDITABLE}",
      "replace": 'fields = {k: copy.deepcopy(defaults[k] if k == "indicators" else newest.get(k, defaults[k])) for k in EDITABLE}', "test": FRAMEWORKS},
     {"id": "FW4-1", "file": FW_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": FRAMEWORKS},

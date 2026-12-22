@@ -96,12 +96,6 @@ class ScoringGrade(BaseModel):
         return data
 
 
-class ScaleConfig(BaseModel):
-    min: float = 0.0
-    max: float = 100.0
-    unit: str = "%"
-
-
 class EsmaDisclosures(BaseModel):
     objective: str = ""
     methodology_version: str = ""
@@ -137,14 +131,6 @@ class FrameworkScoring(BaseModel):
     components: list[ScoringComponent]
     rules: list[ScoringRule]
     grades: list[ScoringGrade]
-    scale_config: ScaleConfig | None = None
-
-    @model_serializer(mode="wrap")
-    def _serialize(self, handler: SerializerFunctionWrapHandler):
-        data = handler(self)
-        if data.get("scale_config") is None:
-            data.pop("scale_config", None)
-        return data
 
 
 class FrameworkEdit(BaseModel):
@@ -258,24 +244,22 @@ def seed_document() -> dict:
 
 
 def check_scoring(scoring: dict) -> None:
-    """The rules the types cannot state: scale bounds, barrier values, grade letters, and grades stepping down to floor."""
-    scale = scoring.get("scale_config") or {"min": 0.0, "max": 100.0}
-    s_min = float(scale.get("min", 0.0))
-    s_max = float(scale.get("max", 100.0))
-    if s_max <= s_min:
-        raise Invalid("Rating scale max must be greater than min.")
+    """The rules the types cannot state: barrier values, grade letters, and grades stepping down to 0."""
     letters = {g["grade"] for g in scoring["grades"]}
     for rule in scoring["rules"]:
         _check_rule(rule, letters)
     mins = [g["min"] for g in scoring["grades"]]
-    if not mins or abs(mins[-1] - s_min) > 1e-6 or any(a <= b for a, b in zip(mins, mins[1:], strict=False)):
-        raise Invalid(f"Grades must step down to {s_min:g}.")
+    if not mins or mins[-1] != 0 or any(a <= b for a, b in zip(mins, mins[1:], strict=False)):
+        raise Invalid("Grades must step down to 0.")
 
 
 def unscored_settings(scoring: dict) -> list[str]:
-    """What a draft saves that `framework_engine` does not read: a scale other than 0 to 100, rules with several
-    conditions. A draft with any of these can be saved but not tried, submitted or ratified."""
+    """What a stored draft holds that `framework_engine` does not read: another architecture or a scale other than 0 to
+    100 (keys older versions saved; a new save drops them), rules with several conditions. A draft with any of these
+    can be saved but not tried, submitted or ratified."""
     found = []
+    if scoring.get("architecture") not in (None, "pillar"):
+        found.append(f"architecture {scoring['architecture']}")
     s_min, s_max = (scoring.get("scale_config") or {}).get("min", 0.0), (scoring.get("scale_config") or {}).get("max", 100.0)
     if (s_min, s_max) != (0.0, 100.0):
         found.append(f"rating scale {s_min:g} to {s_max:g}")
