@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { FilterButton } from "../../../components/workbench/FilterButton";
 import { companyListPage, heldIssuers } from "./api";
 import { NACE_SECTIONS, filterRows, fromIssuer, fromList, type CompanyRow, type Scope } from "./companyRows";
-import { ledgerHref, pctText, valueText } from "./ledgerFormat";
+import { ledgerHref, pctText, storedText, valueText } from "./ledgerFormat";
 import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
 
 const SEARCH_DELAY_MS = 300;
@@ -119,7 +119,8 @@ export function CompaniesPage() {
                 <td className="mono">{r.ticker ?? "—"}</td>
                 <td>{r.sector ?? "—"}</td>
                 <td>{r.country ?? "—"}</td>
-                <td className="mono">{r.revenue ? valueText(r.revenue.value, r.revenue.unit) : "—"}</td>
+                {/* always billions: rows load as the list scrolls, and a column that mixes m and bn is easily misread */}
+                <td className="mono" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>
                 <td className="mono">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>
                 <td className="mono">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>
               </tr>

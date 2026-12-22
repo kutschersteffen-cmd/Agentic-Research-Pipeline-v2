@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { S } from "../../../types";
 import { useCompanyGroups } from "./useCompanyGroups";
 import { useCompanyRatings, useLedgerTab } from "./companyQueries";
-import { SERIES_LABEL, valueText } from "./ledgerFormat";
+import { SERIES_LABEL, storedText, valueText } from "./ledgerFormat";
 
 type Row = S["ValueRow"];
 const CLOSED = /closed|complete|done|withdrawn/i;
@@ -47,7 +47,7 @@ function Values({ company }: { company: string }) {
         {rows.map(({ key, label, latest, values }) => (
           <tr key={key}>
             <td>{label}</td>
-            <td className="mono">{valueText(latest.value, latest.unit)}</td>
+            <td className="mono" title={storedText(latest.value, latest.unit)}>{valueText(latest.value, latest.unit)}</td>
             <td className="mono">{latest.fy != null ? `FY${latest.fy}` : "—"}</td>
             <td><Sparkline values={values} /></td>
           </tr>
