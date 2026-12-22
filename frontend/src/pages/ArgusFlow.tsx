@@ -243,114 +243,10 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       ) : (
         <>
         <div className="stp">
-          <div className="stp-main">
-            <div className="table-wrap">
-              <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
-                <thead>
-                  <tr>
-                    <th scope="col">Company</th>
-                    <th scope="col">Matched</th>
-                    <th scope="col">Identifiers</th>
-                    <th scope="col">Sector</th>
-                    <th scope="col">Country</th>
-                    <th scope="col">Extracted before</th>
-                    <th scope="col">Documents on file</th>
-                    {!locked && <th scope="col"><span className="visually-hidden">Actions</span></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {flow.rows.map((r, i) => !locked && editing?.row === i && editing.name === r.name && flow.companies.some((c) => c.company_id === r.company_id) ? (
-                    <EditCompanyRow
-                      key={`edit:${editing.opened}`}
-                      company={flow.companies.find((c) => c.company_id === r.company_id)!}
-                      busy={busy}
-                      onCancel={() => (setEditing(null), focusRow(r.company_id))}
-                      onSave={async (company) => {
-                        if (!(await act(() => api.updateFlowCompany(flow.flow_id, r.company_id, company)))) return;
-                        setEditing(null);
-                        focusRow(r.company_id); // a row whose key the edit changed is not found: the table takes focus
-                      }}
-                    />
-                  ) : (
-                    <tr key={r.company_id} data-row={r.company_id} className={r.problem ? "argus-row-await argus-row-issue" : undefined}>
-                      <td data-label="Company">
-                        <div>
-                          <span className="xbrl-name">{r.name}</span>
-                          {r.central_id && <span className="xbrl-sub mono">Central ID {r.central_id}</span>}
-                        </div>
-                      </td>
-                      <td data-label="Matched" className={r.problem ? "await-text" : undefined}>{matchedText(r.problem)}</td>
-                      <td data-label="Identifiers" className="mono">
-                        {/* one block, so the identifiers stack inside a phone's label/value row */}
-                        {identifierList(r).length > 0 && <div>{identifierList(r).map((x) => <span key={x} className="xbrl-sub">{x}</span>)}</div>}
-                      </td>
-                      <td data-label="Sector">{r.sector ?? ""}</td>
-                      <td data-label="Country">{r.country ?? ""}</td>
-                      <td data-label="Extracted before">{extractedBeforeText(r.extracted_before)}</td>
-                      <td data-label="Documents on file">{documentsText(r.documents, r.document_types)}</td>
-                      {!locked && (
-                        <td>
-                          <span className="row-actions">
-                            <button type="button" className="link-button" aria-label={`Edit ${r.name}`} disabled={busy} onClick={() => setEditing({ row: i, name: r.name, opened: r.company_id })}>Edit</button>
-                            <button
-                              type="button"
-                              className="link-button"
-                              aria-label={`Remove ${r.name}`}
-                              aria-disabled={busy} // as Save: the button keeps the focus while, and after, a Remove fails
-                              onClick={async () => {
-                                if (busy || !(await act(() => api.removeFlowCompany(flow.flow_id, r.company_id)))) return;
-                                setEditing((e) => (e && i < e.row ? { ...e, row: e.row - 1 } : e)); // a form open further down moves up with its row
-                                focusRow(neighbour(flow.rows, i)?.company_id);
-                              }}
-                            >
-                              Remove
-                            </button>
-                          </span>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {n === 0 && <p className="muted">No companies yet. Upload a list, pick a saved universe or add one company.</p>}
-          </div>
           <aside className="stp-rail" aria-label="Selected companies">
             <div className="stp-rail-head">
               <h2>Selected</h2>
               <span className="mono">{n}</span>
-            </div>
-            <AskArpCard
-              flowId={flow.flow_id}
-              step={1}
-              watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
-              disabled={busy || locked}
-              onAction={(a) => {
-                const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
-                if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id ?? "" });
-              }}
-            />
-            <div className="row-actions argus-flow-actions">
-              {identity && (
-                <span role="status">
-                  {identity.text} <a href="#/argus/runs">Open identity runs</a>
-                </span>
-              )}
-              {unmatched.length > 0 && (!identity || identity.again) && (
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    act(async () => {
-                      const run = await api.startIdentityRun({ companies: unmatchedCompanies });
-                      return api.patchArgusFlow(flow.flow_id, { identity_run_id: run.run_id });
-                    })
-                  }
-                >
-                  Resolve identities
-                </button>
-              )}
             </div>
             {!locked && savedStudies.length > 0 && (
               <div className="argus-study-loader">
@@ -396,7 +292,113 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
               onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
               onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
             />
+            <AskArpCard
+              flowId={flow.flow_id}
+              step={1}
+              watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
+              disabled={busy || locked}
+              onAction={(a) => {
+                const i = flow.rows.findIndex((r) => r.company_id === a.company_id);
+                if (i >= 0) setEditing({ row: i, name: flow.rows[i].name, opened: a.company_id ?? "" });
+              }}
+            />
+            <div className="row-actions argus-flow-actions">
+              {identity && (
+                <span role="status">
+                  {identity.text} <a href="#/argus/runs">Open identity runs</a>
+                </span>
+              )}
+              {unmatched.length > 0 && (!identity || identity.again) && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    act(async () => {
+                      const run = await api.startIdentityRun({ companies: unmatchedCompanies });
+                      return api.patchArgusFlow(flow.flow_id, { identity_run_id: run.run_id });
+                    })
+                  }
+                >
+                  Resolve identities
+                </button>
+              )}
+            </div>
           </aside>
+          <div className="stp-main">
+            <div className="table-wrap">
+              <table ref={companiesTable} tabIndex={-1} className="data-table stack-on-phone argus-companies" aria-label="Companies">
+                <thead>
+                  <tr>
+                    <th scope="col">Company</th>
+                    <th scope="col">Matched</th>
+                    <th scope="col">Identifiers</th>
+                    <th scope="col">Sector</th>
+                    <th scope="col">Country</th>
+                    <th scope="col">Extracted before</th>
+                    <th scope="col">Documents on file</th>
+                    {!locked && <th scope="col"><span className="visually-hidden">Actions</span></th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {flow.rows.map((r, i) => !locked && editing?.row === i && editing.name === r.name && flow.companies.some((c) => c.company_id === r.company_id) ? (
+                    <EditCompanyRow
+                      key={`edit:${editing.opened}`}
+                      company={flow.companies.find((c) => c.company_id === r.company_id)!}
+                      busy={busy}
+                      onCancel={() => (setEditing(null), focusRow(r.company_id))}
+                      onSave={async (company) => {
+                        if (!(await act(() => api.updateFlowCompany(flow.flow_id, r.company_id, company)))) return;
+                        setEditing(null);
+                        focusRow(r.company_id); // a row whose key the edit changed is not found: the table takes focus
+                      }}
+                    />
+                  ) : (
+                    <tr key={r.company_id} data-row={r.company_id} className={r.problem ? "argus-row-await argus-row-issue" : undefined}>
+                      <td data-label="Company">
+                        <div>
+                          <span className="xbrl-name">{r.name}</span>
+                          {r.central_id && <span className="xbrl-sub mono">Central ID {r.central_id}</span>}
+                          {/* shown in place of the Sector and Country columns where the table is narrow (argusSetup.css) */}
+                          <span className="stp-where">{[r.sector, r.country].filter(Boolean).join(" · ")}</span>
+                        </div>
+                      </td>
+                      <td data-label="Matched" className={r.problem ? "await-text" : undefined}>{matchedText(r.problem)}</td>
+                      <td data-label="Identifiers" className="mono">
+                        {/* one block, so the identifiers stack inside a phone's label/value row */}
+                        {identifierList(r).length > 0 && <div>{identifierList(r).map((x) => <span key={x} className="xbrl-sub">{x}</span>)}</div>}
+                      </td>
+                      <td data-label="Sector">{r.sector ?? ""}</td>
+                      <td data-label="Country">{r.country ?? ""}</td>
+                      <td data-label="Extracted before">{extractedBeforeText(r.extracted_before)}</td>
+                      <td data-label="Documents on file">{documentsText(r.documents, r.document_types)}</td>
+                      {!locked && (
+                        <td>
+                          <span className="row-actions">
+                            <button type="button" className="link-button" aria-label={`Edit ${r.name}`} disabled={busy} onClick={() => setEditing({ row: i, name: r.name, opened: r.company_id })}>Edit</button>
+                            <button
+                              type="button"
+                              className="link-button"
+                              aria-label={`Remove ${r.name}`}
+                              aria-disabled={busy} // as Save: the button keeps the focus while, and after, a Remove fails
+                              onClick={async () => {
+                                if (busy || !(await act(() => api.removeFlowCompany(flow.flow_id, r.company_id)))) return;
+                                setEditing((e) => (e && i < e.row ? { ...e, row: e.row - 1 } : e)); // a form open further down moves up with its row
+                                focusRow(neighbour(flow.rows, i)?.company_id);
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </span>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {n === 0 && <p className="muted">No companies yet. Upload a list, pick a saved universe or add one company.</p>}
+          </div>
         </div>
         <h2 className="argus-docs-head">Documents</h2>
         <ArgusDocuments flow={flow} busy={busy} act={act} refresh={refresh} />
