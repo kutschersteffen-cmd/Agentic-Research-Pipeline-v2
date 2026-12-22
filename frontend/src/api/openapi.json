@@ -58535,6 +58535,7 @@
   },
   "/api/argus/projects/{project_id}/review-rules": {
    "put": {
+    "description": "Replaces the project's review rules: the sample of auto-accepted values and the always-reviewed fields.",
     "operationId": "save_review_rules_api_argus_projects__project_id__review_rules_put",
     "parameters": [
      {
@@ -58640,6 +58641,7 @@
   },
   "/api/argus/projects/{project_id}/schema/rules": {
    "put": {
+    "description": "The next released version of the project's own schema with these rule changes.",
     "operationId": "save_rules_api_argus_projects__project_id__schema_rules_put",
     "parameters": [
      {
