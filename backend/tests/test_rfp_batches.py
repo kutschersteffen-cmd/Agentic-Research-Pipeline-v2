@@ -35,11 +35,13 @@ class Batched(Standin):
         super().__init__(questions=[], **kw)
         self.asks, self.fail, self.hold, self.boom, self.eid = asks or {}, set(fail), hold or {}, set(boom), eid
         self.checked: list[list[str]] = []  # the lines of every finding call
+        self.prompts: list[str] = []  # and its whole prompt
 
     async def complete_structured(self, *, system, prompt, output_model, **kw):
         if output_model is DetectedQuestions:
             own = lines_to_check(prompt)
             self.checked.append(list(own))
+            self.prompts.append(prompt)
             if next(iter(own)) in self.fail:
                 raise RuntimeError("the model is down")
             return DetectedQuestions(questions=[ReportedQuestion(location=loc, question=text, answer_location=self.asks[loc])
@@ -82,7 +84,7 @@ def not_checked(p) -> list[tuple[str, str]]:
 
 
 def test_a_file_is_read_in_batches(env):  # AC-42
-    # 320 cells in A plus 6 placeholders in B: the question in A150 is the 150th line, its placeholder the 151st
+    # 320 cells in A plus 6 placeholders in B: 326 lines, so the question in A150 is line 152, inside the second batch
     rows = {10: 1, 60: 2, 150: 3, 200: 4, 260: 5, 300: 6}
     llm = Batched(asks={f"RFP!A{r}": f"RFP!B{r}" for r in rows})
     body = upload(env, sheet(320, {r: question(n) for r, n in rows.items()}), llm)
@@ -102,6 +104,9 @@ def test_the_answer_place_may_lie_in_the_next_batch(env):  # AC-42
     env.run_jobs()
     (q,) = project(env, body["id"])["questions"]
     assert (q["location"], q["answer_location"]) == ("RFP!A150", "RFP!A151") and len(llm.checked) == 2
+    assert "RFP!A151" not in llm.checked[0], "the placeholder is not one of the lines to check in the first batch"
+    first = llm.prompts[0]
+    assert "[RFP!A151] " + PLACEHOLDER in first.split("Context after", 1)[1], "but the model sees it as context"
 
 
 def two_batches_fail(env, healthy=True):
@@ -214,6 +219,14 @@ def test_an_answer_shows_as_soon_as_it_is_ready(env):  # AC-46
         job.join(30)
     p = project(env, pid)
     assert (p["answered_count"], p["open_count"], p["run_status"]) == (3, 0, "done")
+
+
+def test_every_draft_failing_ends_the_run_failed(env):  # AC-47
+    pid, llm = three_unknown(env, boom={question(1), question(2), question(3)})
+    env.run_jobs()
+    p = project(env, pid)
+    assert p["run_status"] == "failed" and p["answered_count"] == 0 and p["open_count"] == 0
+    assert {q["status"] for q in p["questions"]} == {"no source"}
 
 
 def test_a_failed_draft_leaves_that_question_without_source(env):  # AC-47

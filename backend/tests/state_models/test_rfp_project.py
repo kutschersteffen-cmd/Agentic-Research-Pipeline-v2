@@ -93,6 +93,8 @@ def _file() -> bytes:
 DATA = _file()
 LAYOUT = Layout(DATA, ".xlsx")
 BATCH_FIRSTS = [LAYOUT.items[i][0] for i in range(0, len(LAYOUT.items), 150)]
+# which batches fail: none, one, the first and the third (the second is read in between), all
+FAILING = [set(), {BATCH_FIRSTS[0]}, {BATCH_FIRSTS[1]}, {BATCH_FIRSTS[0], BATCH_FIRSTS[2]}, set(BATCH_FIRSTS)]
 
 
 def covered_by(ranges: list[dict]) -> set[str]:
@@ -206,7 +208,7 @@ class RfpProjectMachine(RuleBasedStateMachine):
             if "similar question" in b["flags"] and "similar question" not in a["flags"] and b["id"] not in self.locked:
                 assert check != "error", "F2: the check failed and the flag `similar question` still went"
 
-    @rule(fail=st.sets(st.sampled_from(BATCH_FIRSTS)), rest=st.booleans(), sloppy=st.booleans(), draft=st.sampled_from(["none", "some"]))
+    @rule(fail=st.sampled_from(FAILING), rest=st.booleans(), sloppy=st.booleans(), draft=st.sampled_from(["none", "some"]))
     def job_finds(self, fail, rest, sloppy, draft):
         """The finding job: "Auto-fill again" (`rest` False) or "Read the rest" (True), as the route would start it, with
         some of the batches failing. A location is stored as a question once (F3)."""
@@ -215,7 +217,7 @@ class RfpProjectMachine(RuleBasedStateMachine):
         if (rest and not left) or (not rest and notes.get().get("finding_done") and not left):
             return  # the route starts no finding job then
         before, params = self.rows(), notes.get()
-        llm = Finder(fail, sloppy, draft, self.entry_id)
+        llm = Finder(fail, sloppy, "some" if rest else draft, self.entry_id)  # a stray draft must show in "Read the rest"
         try:
             asyncio.run(store.detect_and_fill(self.project, DATA, ".xlsx", llm, llm, None, only_new=rest, notes=notes))
         except RuntimeError:

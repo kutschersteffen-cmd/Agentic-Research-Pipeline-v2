@@ -131,7 +131,7 @@ class _Remembered:
         self._store = store
 
     def lookup_embeddings(self, keys: list[str], model: str) -> dict:
-        found = {k: _VECTORS[model, k] for k in keys if (model, k) in _VECTORS}
+        found = {k: v for k in keys if (v := _VECTORS.get((model, k))) is not None}
         rest = [k for k in keys if k not in found]
         if rest:
             got = self._store.lookup_embeddings(rest, model)

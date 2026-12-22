@@ -178,6 +178,12 @@ class RunNotes:
         if self.run_store is not None and self.run_id:
             JobManager(self.run_store)._update(self.run_id, lambda manifest: change(manifest.params))
 
+    def open(self, ids: list[int]) -> None:
+        self.update(lambda params: params.__setitem__("open_ids", ids))
+
+    def finished(self, qid: int) -> None:
+        self.update(lambda params: params["open_ids"].remove(qid) if qid in params.get("open_ids", []) else None)
+
 
 def _store_draft(qid: int, d: Draft) -> None:
     """One answer, in its own transaction, as soon as it is ready."""
@@ -195,7 +201,8 @@ async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, setting
                    notes: RunNotes | None = None) -> None:
     """Fills `no source` questions from identical library questions by code, checks the answers copied for similar
     ones, then drafts every `no source` question again from the active library and reference documents, each answer
-    stored when it is ready; never touches edited, approved, left blank. A question whose draft fails stays `no source`.
+    stored when it is ready; never touches edited, approved, left blank. A question whose draft fails stays `no source`;
+    when every draft fails the error is raised, so the run ends `failed`.
     `only_ids`: only these questions."""
     notes = notes or RunNotes()
     limit = asyncio.Semaphore(settings.rfp_max_concurrent_llm_calls if settings is not None else 4)
@@ -206,8 +213,9 @@ async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, setting
     with transaction() as s:
         docs = active_documents(s)
         todo = [(q.id, q.question) for q in s.scalars(_of_project(project_id, NO_SOURCE, only_ids).order_by(m.RfpQuestion.position))]
-    notes.update(lambda params: params.__setitem__("open_ids", [qid for qid, _ in todo]))
+    notes.open([qid for qid, _ in todo])
     day = today()
+    errors: list[Exception] = []
 
     async def one(qid: int, question: str) -> None:
         try:
@@ -215,15 +223,18 @@ async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, setting
                 d = await draft_answer(question, entries, llm, verifier, today=day, settings=settings, documents=docs,
                                        include_live_stewardship=include_live_stewardship)
             _store_draft(qid, d)
-        except Exception:  # noqa: BLE001 - this question stays `no source`, the others go on
+        except Exception as exc:  # noqa: BLE001 - this question stays `no source`, the others go on
             logger.exception("RFP question %s could not be drafted", qid)
+            errors.append(exc)
         finally:
-            notes.update(lambda params: params["open_ids"].remove(qid) if qid in params.get("open_ids", []) else None)
+            notes.finished(qid)
 
     try:
         await asyncio.gather(*(one(qid, question) for qid, question in todo))
     finally:
-        notes.update(lambda params: params.__setitem__("open_ids", []))
+        notes.open([])
+    if todo and len(errors) == len(todo):  # an expired key must not look like an empty library
+        raise errors[0]
 
 
 def run_params(run_store, run_id: str | None) -> dict:
