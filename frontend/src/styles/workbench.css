@@ -312,14 +312,22 @@
 .wb-charts .card { padding: 0; border: 0; background: none; box-shadow: none; }
 /* Every control of the Portfolios pages has the size of Theme Lab's (.tl-pd-btn, .tl-pd-select): 28px high, 12px text. */
 .page.pf-page :is(button, a.button-link):not(.link-button, .wb-chip *, .wb-newgroup li *) { height: 28px; min-height: 28px; padding: 0 10px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; }
+.wb-page.pf-page button.link-button { height: auto; padding: 0; border: 0; color: var(--arp-teal); }
+.wb-page.pf-page .selection-pane { margin-top: var(--s-6); }
 .page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 28px; min-height: 28px; padding: 0 8px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 500 12px/1 var(--font-sans); }
 .page.pf-page input[type="file"] { height: auto; margin: 0; padding: 0; font-size: 12px; }
 .page.pf-page ::file-selector-button { height: 28px; padding: 0 10px; font-size: 12px; }
 .wb-page .pf-picker input { height: auto; padding: 0; }
 .pf-page .wb-scope { height: 28px; padding: 0 10px; font-size: 12px; font-weight: 500; }
 .pf-page .wb-groupby { font-size: 12px; }
+/* Touch: fields and buttons in one row keep the 44px target of index.css. */
+@media (pointer: coarse) {
+  .page.pf-page :is(button, a.button-link):not(.link-button, .wb-chip *, .wb-newgroup li *),
+  .page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select),
+  .pf-page .wb-scope { min-height: 44px; }
+}
 /* A list of portfolios shows about 7.5 rows (the cut row says there is more), then scrolls under its fixed column heads. */
-.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; scroll-padding-top: 33px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
 .pf-scroll .pf-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
 .pf-page .pf-scroll .pf-table thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
 .pf-picker { max-height: calc(7.5 * 27px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
