@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arp.core.computed_inputs import changed_inputs
 from arp.job_runtime.review_queue import effective_decisions, item_states, latest_decisions
 from arp.publish.facts import FactCandidate
 from arp.schemas.common import Citation
 from arp.schemas.review import field_item_key, period_key
+
+
+def _input_key(issuer_key: str):
+    return lambda field_id, period_end: field_item_key(issuer_key, field_id, period_key({"period_end": period_end}))
+
 
 _STATE = {"approve": "approved", "correct": "edited", "edit": "edited"}
 
@@ -140,8 +146,12 @@ def run_candidates(run_store, run_id: str) -> tuple[list[FactCandidate], list[Sk
         for f in row.get("fields", []):
             key = field_item_key(row["issuer_key"], f["field_id"], period_key(f))
             rows_by_key[key] = (row, f)
-            if key not in rst:  # only the restatement branch may publish this key
-                _evaluate_field_candidate(row, f, key, decisions.get(key), in_review, skips, emit)
+            if key in rst:  # only the restatement branch may publish this key
+                continue
+            if f.get("computed_used") and changed_inputs(_input_key(row["issuer_key"]), f["computed_used"], decisions):
+                skips.append(Skip(key, "input_changed"))  # also a row that was accepted before the input changed
+                continue
+            _evaluate_field_candidate(row, f, key, decisions.get(key), in_review, skips, emit)
 
     _collect_restatements(run_store, run_id, rst, decisions, rows_by_key, skips, emit)
     return cands, skips

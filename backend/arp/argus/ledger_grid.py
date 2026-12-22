@@ -103,7 +103,7 @@ def _run_candidates(run_store: RunStore, m: RunManifest, flow_year: int | None) 
     states = item_states(run_store, m.run_id)
     queued = {r["item_key"] for r in run_store.read_review_queue(m.run_id) if r.get("item_key")}
     schema = load_run_schema(run_store, m.run_id)
-    derived = {f.field_id for f in schema.fields if f.derived_rule} if schema else set()
+    derived = {f.field_id for f in schema.fields if f.derived_rule or f.computed_from} if schema else set()
     best: dict[tuple[str, str, int], tuple[str, _Candidate]] = {}
     for full in run_store.read_results(m.run_id):
         company_id = str(full.get("company_id") or "")

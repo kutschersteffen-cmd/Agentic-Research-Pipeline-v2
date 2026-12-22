@@ -315,7 +315,23 @@ export type FieldRule =
   | (FieldRuleBase & { kind: "threshold"; conditions: { field: string; op: ">=" | "<=" | ">" | "<" | "="; value: number }[] })
   | (FieldRuleBase & { kind: "series"; field: string; years: number; trend?: "none" | "down" | "up" })
   | (FieldRuleBase & { kind: "label"; field: string; not_in: string[] })
-  | (FieldRuleBase & { kind: "computed"; formula: "ratio_pct" | "sum"; inputs: string[]; tolerance?: number });
+  | (FieldRuleBase & {
+      kind: "computed";
+      formula:
+        | "ratio_pct"
+        | "sum"
+        | "difference"
+        | "quotient"
+        | "roll_forward"
+        | "annual_reduction_pct"
+        | "actual_reduction_pct"
+        | "path_gap_pct";
+      inputs: string[];
+      tolerance?: number;
+      tolerance_pct?: number | null;
+      factor?: number | null;
+      skip_missing?: boolean;
+    });
 
 export type RuleSuggestions = Served<S["RuleSuggestions"]>;
 

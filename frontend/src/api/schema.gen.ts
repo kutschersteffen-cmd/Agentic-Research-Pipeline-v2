@@ -15196,6 +15196,12 @@ export interface components {
              */
             sum_of?: string[];
             /**
+             * Sum Partial
+             * @description With `sum_of`: a missing part does not skip the check; it fails when the parts found exceed the total.
+             * @default false
+             */
+            sum_partial: boolean;
+            /**
              * Sum Target
              * @description The `sum_of` parts plus this field add up to this (tolerance relative to it).
              */
@@ -16492,13 +16498,33 @@ export interface components {
             /** Stage */
             stage?: ("document" | "parsing" | "ranking" | "extraction" | "verification") | null;
         };
-        /** ComputedRule */
-        ComputedRule: {
+        /**
+         * ComputedFrom
+         * @description A field made from other fields of the same schema by a formula, never sent to the model.
+         */
+        ComputedFrom: {
+            /** Factor */
+            factor?: number | null;
             /**
              * Formula
              * @enum {string}
              */
-            formula: "ratio_pct" | "sum";
+            formula: "ratio_pct" | "sum" | "difference" | "quotient" | "annual_reduction_pct" | "actual_reduction_pct" | "path_gap_pct" | "all_found";
+            /** Inputs */
+            inputs: string[];
+        };
+        /** ComputedRule */
+        ComputedRule: {
+            /**
+             * Factor
+             * @description quotient only: multiplies the result.
+             */
+            factor?: number | null;
+            /**
+             * Formula
+             * @enum {string}
+             */
+            formula: "ratio_pct" | "sum" | "difference" | "quotient" | "roll_forward" | "annual_reduction_pct" | "actual_reduction_pct" | "path_gap_pct";
             /** Inputs */
             inputs: string[];
             /**
@@ -16509,10 +16535,21 @@ export interface components {
             /** Rule Id */
             rule_id: string;
             /**
+             * Skip Missing
+             * @description A missing input makes the rule not applicable instead of failing it.
+             * @default false
+             */
+            skip_missing: boolean;
+            /**
              * Tolerance
              * @default 0
              */
             tolerance: number;
+            /**
+             * Tolerance Pct
+             * @description Relative to the expected value; the larger of tolerance and this counts.
+             */
+            tolerance_pct?: number | null;
             /**
              * When
              * @description Applies only when the checked field has this value; empty = whenever found.
@@ -19214,6 +19251,8 @@ export interface components {
              */
             auto_accept_min: number;
             check_config?: components["schemas"]["CheckConfig"];
+            /** @description Made from other fields of the schema by a formula, with no model call. */
+            computed_from?: components["schemas"]["ComputedFrom"] | null;
             data_type: components["schemas"]["FieldDataType"];
             /** @description Boolean fields only: computed from other fields by rule, with no model call. */
             derived_rule?: components["schemas"]["DerivedRule"] | null;
@@ -19287,6 +19326,11 @@ export interface components {
              * @description Preferred document types to search; empty = search all available.
              */
             source_doc_types?: components["schemas"]["DocType"][];
+            /**
+             * Source Field Id
+             * @description The id this field had in the schema first copied (bundled or not); empty outside a project copy.
+             */
+            source_field_id?: string | null;
             /**
              * Source Refs
              * @description Where the field comes from in a source document (at most 5); empty for most fields.
