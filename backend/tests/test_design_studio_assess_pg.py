@@ -275,7 +275,7 @@ def test_an_assessment_is_stored_listed_exported_and_handed_off(client):
     assert lines[0] == ("issuer_ref,company,sector,region,credibility,feasibility,blocked_share_pct,regulation,technology,demand,"
                         "economics,final_score,capped,grade,stewardiq_grade,conclusion,provisional,override_status")
     assert lines[1] == (f'{ALPHA},F2 Alpha,Steel,European Union,70.0,39.9,100.0,blocks,partly,partly,blocks,55.0,true,B,B,'
-                        '"High risk, weak plan meets hard barriers",true')  # AC-222
+                        '"High risk, weak plan meets hard barriers",true,')  # AC-222
     assert next(csv.reader(io.StringIO(lines[2])))[:3] == [BETA, "F2 Beta", "Steel"]
 
     sent = post(client, fw, f"/assessments/{body['assessment_id']}/handoff", {"issuer_refs": None})
