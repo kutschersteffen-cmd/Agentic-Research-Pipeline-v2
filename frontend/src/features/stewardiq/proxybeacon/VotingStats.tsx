@@ -111,7 +111,7 @@ function CompanyPicker({ scope, picked, seed, onPick }: { scope: Filters; picked
       {!search && <p className="muted">Pick a company.</p>}
       <ul className="pb-meetings">
         {found.data?.rows.map((r) => (
-          <li key={r.key}><button type="button" className="pb-meeting" onClick={() => onPick(r.key)}>{r.key} <span className="muted">{n(r.items)} items</span></button></li>
+          <li key={r.key}><button type="button" className="pb-meeting" onClick={() => onPick(r.key)}>{r.key}</button> <span className="muted">{n(r.items)} items</span></li>
         ))}
       </ul>
       {found.data && found.data.rows.length === 0 && <p className="muted">No company matches.</p>}
@@ -135,6 +135,8 @@ export function VotingStats() {
     }, { replace: true });
   const scope: Filters = { year: get("year"), source: get("source"), q: get("q"), againstOnly: params.get("against") === "1" };
   const [search, setSearch] = useState(scope.q ?? "");
+  const [against, setAgainst] = useState(scope.againstOnly); // ticks at once; the address follows a render later
+  useEffect(() => setAgainst(scope.againstOnly), [scope.againstOnly]);
   useEffect(() => {
     const timer = setTimeout(() => {
       if (search !== (scope.q ?? "")) set({ q: search });
@@ -182,11 +184,11 @@ export function VotingStats() {
 
   return (
     <div className="pb-vs">
-      <nav className="pb-tabs st-seg" aria-label="Voting analytics views">
+      <div className="st-seg" role="group" aria-label="Voting analytics views">
         {VIEWS.map((v) => (
-          <a key={v.id} href={`#/proxybeacon/analytics?${new URLSearchParams({ ...Object.fromEntries(params), view: v.id })}`} aria-current={v.id === view ? "page" : undefined}>{v.label}</a>
+          <button key={v.id} type="button" aria-pressed={v.id === view} onClick={() => set({ view: v.id })}>{v.label}</button>
         ))}
-      </nav>
+      </div>
       <div className="pb-bar2">
         {field("Year", "year", years.data.rows.map((r) => r.key), "All years")}
         {field("Source", "source", sources.data?.rows.map((r) => r.key) ?? [], "All sources")}
@@ -194,7 +196,7 @@ export function VotingStats() {
           <input type="search" value={search} placeholder="Company, ISIN, item, rationale" onChange={(e) => setSearch(e.target.value)} />
         </label>
         <label className="pb-field pb-check-field">
-          <input type="checkbox" checked={scope.againstOnly} onChange={(e) => set({ against: e.target.checked ? "1" : null })} />
+          <input type="checkbox" checked={against} onChange={(e) => { setAgainst(e.target.checked); set({ against: e.target.checked ? "1" : null }); }} />
           Against management only
         </label>
         <button type="button" className="secondary" onClick={() => save("csv")}>Download CSV</button>
