@@ -7,12 +7,12 @@ html { overflow-y: scroll; }
    itself scrolls, since one list inside another is hard to use with a finger. `.scroll-page` fills the window. */
 .scroll-box { max-width: 100%; overflow-x: auto; }
 @media (min-width: 760px) {
-  #main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, .wb-page .table-wrap, .i360-timeline, .defs-fields, .rdl-dossier .plain-list) {
-    max-height: 560px;
+  #main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .i360-timeline, .defs-fields, .rdl-dossier .plain-list) {
+    max-height: var(--scroll-h, 560px);
     overflow: auto;
   }
-  #main :is(.scroll-page, .rv-table, .rl-list) { max-height: max(360px, calc(100dvh - 180px)); }
-  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, .wb-page .table-wrap) > table > thead > tr > th {
+  :is(.scroll-page, .rv-table, .rl-list) { --scroll-h: max(360px, calc(100dvh - 180px)); }
+  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap) > table > thead > tr > th {
     position: sticky;
     top: 0;
     z-index: 1;
