@@ -48,6 +48,7 @@ import {
   Issuer360,
   ProxyBeacon,
   WhatIf,
+  StandardReports,
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
@@ -97,6 +98,7 @@ const TABS = [
   { id: "transition", label: "Plan assessment" },
   { id: "inbox", label: "Inbox" },
   { id: "agent", label: "Agent" },
+  { id: "reports", label: "Standard reports" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagements", label: "Engagements" },
   { id: "valueChain", label: "Value Chain Explorer" },
@@ -456,6 +458,7 @@ function App() {
             onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
+        {active === "reports" && <StandardReports />}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagements" && <Engagements sub={route.params[0]} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}

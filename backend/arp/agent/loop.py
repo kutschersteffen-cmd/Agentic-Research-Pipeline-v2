@@ -9,6 +9,7 @@ import asyncio
 import json
 import re
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -62,6 +63,7 @@ class Ask:
     llm: Any
     base_prompt: str
     has_document: bool = False
+    on_read: Callable[[dict[str, Any]], None] | None = None  # told of each read the model still writes about
 
 
 def _plain(result: Any) -> Any:
@@ -164,10 +166,13 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
         if outcome["status"] == "done":
             reads.append({"capability": routing.capability, "args": routing.args or {}, "result": _plain(outcome["result"])})
             error = None
-            if not (routing.then_continue or _BRIEF.search(ask.question)):
-                return _done(reads)
+            more = routing.then_continue or _BRIEF.search(ask.question) is not None
             if calls >= MAX_STEPS:
-                return _done(reads, f"Incomplete: step limit reached ({MAX_STEPS})")
+                return _done(reads, f"Incomplete: step limit reached ({MAX_STEPS})" if more else None)
+            if not more and len(reads) == 1:  # one table answers; a question that took several reads gets words too
+                return _done(reads)
+            if ask.on_read:
+                ask.on_read({"capability": reads[-1]["capability"], "result": reads[-1]["result"]})
         else:
             error = outcome["error"]
             if not outcome.get("retry") or retried or calls >= MAX_STEPS:

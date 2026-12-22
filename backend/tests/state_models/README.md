@@ -27,6 +27,7 @@ break: it is not a proof.
 | `test_computed_fields.py` | a computed row's inputs approved, rejected or edited in any order, and the run read for publication | C1, C1x |
 | `test_case_study.py` | an engagement case study: texts and figure written by four people, record changes, release and withdrawal of the named and anonymous version | C1, C2 |
 | `test_calibration.py` | a project's calibration analyses: start, worker runs or loses the job, time passes, sweep | K1, K2 |
+| `test_rfp_project.py` | an RFP project's answers: copies by code, the check of similar answers, drafting, people editing, approving or leaving blank meanwhile | F1, F2 |
 
 ## Run
 

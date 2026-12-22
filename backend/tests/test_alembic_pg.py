@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0043_vote_funds"
+HEAD_REV = "0044_drop_vds_tables"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0042_one_verdict_guard"
+    assert head_script.down_revision == "0043_vote_funds"
     assert script.get_revision("0036_iso_date_checks").down_revision == "0035_vds_neutral_vote_column"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
@@ -594,6 +594,8 @@ def test_0035_vds_vote_column_renamed_and_roundtrips_with_data(pg):
     cfg = alembic_config(pg)
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
+        command.downgrade(cfg, "0035_vds_neutral_vote_column")  # the vds_* tables are gone at head (0044); 0035 is their last shape
+
         def cols(table):
             return {c["name"]: c for c in inspect(engine).get_columns(table)}
 
@@ -612,7 +614,7 @@ def test_0035_vds_vote_column_renamed_and_roundtrips_with_data(pg):
                 "INSERT INTO rfp_library_entries (question, answer, source_file, approved_on, review_by, has_figures) "
                 "VALUES ('q', 'a', 'D' || 'WS Stewardship Statement', now(), now(), false), ('q2', 'a2', 'AM Stewardship Statement', now(), now(), false)"
             ))
-        command.upgrade(cfg, "head")
+        command.upgrade(cfg, "0040_vote_meeting_country")  # 0044 refuses to drop vds_* rows that were not loaded into vote_*
         with engine.connect() as conn:
             assert conn.execute(text("SELECT house_vote FROM vds_ballot_items")).scalar_one() == "For"
             assert conn.execute(text("SELECT payload FROM app_documents WHERE doc_key = 'd1'")).scalar_one() == {
@@ -621,6 +623,7 @@ def test_0035_vds_vote_column_renamed_and_roundtrips_with_data(pg):
             assert conn.execute(text("SELECT source_file FROM rfp_library_entries")).scalars().all() == ["AM Stewardship Statement"]
     finally:
         engine.dispose()
+        rebuild_database(pg)
 
 
 def test_0039_project_addons_column_is_idempotent_and_keeps_rows(pg):

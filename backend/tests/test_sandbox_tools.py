@@ -46,8 +46,7 @@ def test_sandbox_lane_is_the_thirteen_primitives():
     assert sorted(sandbox.sandbox_capabilities()) == sorted(sandbox.PRIMITIVES) == [
         "aggregate_holdings", "describe_ontology", "driver_impact", "ontology_context", "query_facts", "query_operations",
         "query_stewardship", "query_stewardship_brief", "query_stewardship_policy", "query_theme_graph", "query_themes",
-        "query_vds_benchmarks", "query_vds_voting", "query_voice_ledger",
-        "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations"]
+        "query_voice_ledger", "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations"]
 
 
 def test_plan_lane_capability_has_no_route(client):  # AC-46
