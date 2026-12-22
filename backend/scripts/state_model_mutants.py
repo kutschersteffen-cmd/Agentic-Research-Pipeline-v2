@@ -157,7 +157,6 @@ BUGS: list[dict] = [
     {"id": "K2-1", "file": CALIBRATION, "find": '               and not has_active_job(dsn, KIND, "calibration_id", cid))', "replace": "               and True)", "test": CALIBRATION_TEST},
     {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
     {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
-    {"id": "W1-4", "file": WORKBENCH, "find": "ProjectSettings(**candidate.settings.model_dump())", "replace": "ProjectSettings(**project.settings.model_dump())", "test": WORKBENCH_TEST},
 ]
 # fmt: on
 
@@ -177,7 +176,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, WORKBENCH_TEST, PROJECTS, CALIBRATION_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

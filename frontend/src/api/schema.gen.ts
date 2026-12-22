@@ -15252,6 +15252,18 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * Cell
+         * @description One variant's value for one company and field.
+         */
+        Cell: {
+            /** Failed Checks */
+            failed_checks: string[];
+            /** Route */
+            route: string | null;
+            /** Value */
+            value: string | number | boolean | null;
+        };
         /** CellProposal */
         CellProposal: {
             /** Confidence */
@@ -16806,6 +16818,15 @@ export interface components {
             /** Item Key */
             item_key: string;
         };
+        /** Counts */
+        Counts: {
+            /** Failed */
+            failed: number;
+            /** Review */
+            review: number;
+            /** Values */
+            values: number;
+        };
         /** CoverageActionOut */
         CoverageActionOut: {
             /** Key */
@@ -18310,6 +18331,41 @@ export interface components {
             history: components["schemas"]["arp__domains__rd_lab__drivers__TrendPoint"][];
             /** Share */
             share: number;
+        };
+        /** DryRow */
+        DryRow: {
+            a: components["schemas"]["Cell"];
+            b: components["schemas"]["Cell"];
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Differs */
+            differs: boolean;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            reference: components["schemas"]["Reference"] | null;
+        };
+        /** DryRun */
+        DryRun: {
+            /**
+             * Rows
+             * @description Empty until status is done.
+             */
+            rows: components["schemas"]["DryRow"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Variants */
+            variants: {
+                [key: string]: components["schemas"]["VariantRun"];
+            };
+            /** Workbench Id */
+            workbench_id: string;
         };
         /** DryRunRequest */
         DryRunRequest: {
@@ -25497,6 +25553,18 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * Reference
+         * @description A second-reviewed value for the cell, and whether each variant reproduces it.
+         */
+        Reference: {
+            /** A Matches */
+            a_matches: boolean;
+            /** B Matches */
+            b_matches: boolean;
+            /** Value */
+            value: string | number | boolean | null;
+        };
         /** ReferenceCaseRequest */
         ReferenceCaseRequest: {
             /**
@@ -28886,6 +28954,16 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** Started */
+        Started: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "running";
+            /** Workbench Id */
+            workbench_id: string;
+        };
         /**
          * StepSettings
          * @description Per-run overrides; a field left out keeps the app's setting.
@@ -31160,13 +31238,22 @@ export interface components {
         ValueState: "found" | "zero" | "not_found" | "not_applicable";
         /**
          * Variant
-         * @description What the candidate changes. `settings` keys are merged over the project's, `review` replaces them, `rules` is the
-         *     body of the rules save.
+         * @description What the candidate changes. `settings` keys are merged over the project's (a null key changes nothing, so a deviation
+         *     cannot be dropped here), `review` replaces them, `rules` is the body of the rules save.
          */
         Variant: {
             review?: components["schemas"]["ReviewRules"] | null;
             rules?: components["schemas"]["RulesBody"] | null;
-            settings?: components["schemas"]["ProfileOverrides"] | null;
+            settings?: components["schemas"]["ProjectSettings"] | null;
+        };
+        /** VariantRun */
+        VariantRun: {
+            /** Cost Usd */
+            cost_usd: number;
+            /** @description Null until both runs have finished. */
+            counts: components["schemas"]["Counts"] | null;
+            /** Run Id */
+            run_id: string;
         };
         /** VerifyCommitmentRequest */
         VerifyCommitmentRequest: {
@@ -34470,9 +34557,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Started"];
                 };
             };
             /** @description Validation Error */
@@ -34504,9 +34589,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DryRun"];
                 };
             };
             /** @description Validation Error */

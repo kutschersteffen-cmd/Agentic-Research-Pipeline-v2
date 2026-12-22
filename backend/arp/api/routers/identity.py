@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_edgar_source, get_run_store, settings_dep
+from arp.api.deps import Limit, Offset, get_edgar_source, get_run_store, settings_dep
 from arp.api.run_scheduling import schedule_job
 from arp.api.saved_universe import load_saved_universe
 from arp.config import Settings
@@ -55,7 +55,7 @@ async def start_identity_run(
 
 @router.get("/runs/{run_id}/results")
 def get_identity_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
+    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(get_run_store)
 ) -> dict:
     total, rows = run_store.read_results_page(run_id, offset, limit)
     return {"total": total, "results": rows}

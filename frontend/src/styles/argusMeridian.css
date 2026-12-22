@@ -407,6 +407,13 @@
   color: var(--arp-ink);
 }
 
+/* A project's open-review count in the list pane: amber, pushed right (spec argus-projects). */
+.ag-pd-left.wb-list a.ag-mini-link .ag-mini-count {
+  margin-left: auto;
+  color: var(--arp-amber);
+  font-size: 11px;
+}
+
 /* Pinned DONE WHEN Guidance Footer (1:1 arpv2_workbench_v2.html) */
 
 
