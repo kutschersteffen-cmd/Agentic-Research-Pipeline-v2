@@ -38551,6 +38551,49 @@
     "title": "RfpApproveIn",
     "type": "object"
    },
+   "RfpApproveUnchangedIn": {
+    "properties": {
+     "confirm_figures": {
+      "default": false,
+      "title": "Confirm Figures",
+      "type": "boolean"
+     },
+     "question_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Question Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "question_ids"
+    ],
+    "title": "RfpApproveUnchangedIn",
+    "type": "object"
+   },
+   "RfpApproveUnchangedOut": {
+    "properties": {
+     "approved": {
+      "title": "Approved",
+      "type": "integer"
+     },
+     "project": {
+      "$ref": "#/components/schemas/RfpProjectOut"
+     },
+     "skipped": {
+      "title": "Skipped",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "approved",
+     "skipped",
+     "project"
+    ],
+    "title": "RfpApproveUnchangedOut",
+    "type": "object"
+   },
    "RfpAssigneeIn": {
     "properties": {
      "user_id": {
@@ -39101,6 +39144,10 @@
      "status": {
       "title": "Status",
       "type": "string"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "boolean"
      }
     },
     "required": [
@@ -39117,7 +39164,8 @@
      "document_priority",
      "base_entry_id",
      "kept_share",
-     "segments"
+     "segments",
+     "unchanged"
     ],
     "title": "RfpQuestionOut",
     "type": "object"
@@ -74693,9 +74741,62 @@
     ]
    }
   },
+  "/api/rfp/projects/{project_id}/approve-unchanged": {
+   "post": {
+    "description": "Approves the shown questions that are unchanged copies of an approved answer; the others are skipped. One\ntransaction, each question locked and checked again, so an answer that arrived later is never approved unseen.",
+    "operationId": "approve_unchanged_api_rfp_projects__project_id__approve_unchanged_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RfpApproveUnchangedIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RfpApproveUnchangedOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Unchanged",
+    "tags": [
+     "rfp"
+    ]
+   }
+  },
   "/api/rfp/projects/{project_id}/autofill": {
    "post": {
-    "description": "Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet\n(its detection failed) finds them first.",
+    "description": "Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not\nall found (its detection failed) finds them first.",
     "operationId": "autofill_project_api_rfp_projects__project_id__autofill_post",
     "parameters": [
      {
