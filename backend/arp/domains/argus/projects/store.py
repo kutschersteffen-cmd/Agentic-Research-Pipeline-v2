@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
+from arp.argus.profiles import ProfileOverrides, check_models
 from arp.db.models import Company
 from arp.db.postgres_models import ProjectModel
 from arp.db.session import transaction
@@ -90,6 +91,13 @@ def _registry_ids(session, universe: list[str]) -> list[str]:
     return [str(k) for k in keys]
 
 
+def _fixed_models(settings: ProfileOverrides) -> None:
+    try:
+        check_models(settings)
+    except ValueError as exc:
+        raise Invalid(str(exc)) from exc
+
+
 def update_project(
     project_id: str,
     by: str,
@@ -118,6 +126,7 @@ def update_project(
             row.document_kinds = [str(k) for k in dict.fromkeys(patch.document_kinds)]
         changed = False
         if patch.settings is not None:
+            _fixed_models(patch.settings)
             settings = patch.settings.model_dump(mode="json")
             changed |= settings != _project(row).settings.model_dump(mode="json")
             row.settings = settings
