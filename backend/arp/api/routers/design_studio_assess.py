@@ -34,6 +34,7 @@ from arp.domains.transition.framework_companies import (
 )
 from arp.domains.transition.framework_engine import FrameworkCompanyDetail, FrameworkCompanyRow
 from arp.domains.transition.framework_exports import render_company_report_md
+from arp.domains.transition.framework_metrics import check_metrics
 from arp.domains.transition.framework_store import FrameworkStore
 from arp.domains.transition.framework_templates import TEMPLATES, FrameworkTemplateList
 from arp.domains.transition.frameworks import FrameworkScoring, check_scored, check_scoring
@@ -109,6 +110,7 @@ def try_scoring(framework_id: str, ref: str, req: FrameworkTryRequest, store: Fr
     scoring = req.scoring.model_dump()
     check_scoring(scoring)
     check_scored(scoring)
+    check_metrics(scoring, live["project_id"])
     scores = _scores(req.scores, scoring)
     found = company_details({**live, "scoring": scoring}, ref, scores).get(ref)
     if found is None:
