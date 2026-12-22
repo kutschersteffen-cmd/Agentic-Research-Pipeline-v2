@@ -24,7 +24,14 @@ from arp.schemas.vote_ledger import VoteValue
 from arp.stewardship.npx_load import _VOTE, registry_company
 
 SOURCE = "vds"
-DEFAULT_YEARS = (2023, 2024, 2025, 2026)
+
+
+def default_years() -> tuple[int, ...]:
+    """The years the loader reads when none are named: 2023 up to the current year (the files of a new year load from 1 January)."""
+    return tuple(range(2023, date.today().year + 1))
+
+
+DEFAULT_YEARS = default_years()
 
 COUNTRY_CODES = {
     "Germany": "DE", "France": "FR", "Italy": "IT", "Switzerland": "CH", "Netherlands": "NL", "Spain": "ES",

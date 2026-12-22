@@ -29,6 +29,17 @@ def _upgrade_or_exit(dsn: str) -> None:
         raise typer.Exit(1) from exc
 
 
+@db_app.command("vds-autoload-status")
+def db_vds_autoload_status() -> None:
+    """Prints what the worker's daily VDS load did per year: loaded (with counts), refused or failed (with the reason), or waiting."""
+    import json
+
+    from arp.db.json_document_repo import JsonDocumentRepo
+
+    state = JsonDocumentRepo(require_dsn(get_settings()), "vds_autoload").get("last")
+    typer.echo(json.dumps(state, indent=2) if state else "The daily VDS load has not run yet (it needs ARP_VDS_AUTO_LOAD=true).")
+
+
 @db_app.command("repair-edited-facts")
 def db_repair_edited_facts(apply: bool = typer.Option(False, "--apply", help="Write the changes; without it nothing is written.")) -> None:
     """Gives corrected values that were stored as text, without a canonical value, the number and canonical value a correction gets now."""
