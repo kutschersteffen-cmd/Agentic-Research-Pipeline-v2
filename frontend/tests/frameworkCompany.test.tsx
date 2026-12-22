@@ -71,7 +71,9 @@ describe("Company screen, Overview", () => {
     expect(screen.getByText(/Grade B · High risk, weak plan meets hard barriers/)).toBeTruthy();
     expect(screen.getByText("Provisional")).toBeTruthy();
     expect(screen.getByText("No score")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Scorecard Builder" }).getAttribute("href")).toBe("#/transition/scorecard?tab=builder");
+    expect(screen.queryByRole("link", { name: "Scorecard Builder" })).toBeNull();
+    expect(screen.getByText(/Component points come from the framework's metrics\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Scoring" }).getAttribute("href")).toMatch(/^#\/transition\/scorecard/);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Overview", "Actions and barriers"]);
     expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
   });

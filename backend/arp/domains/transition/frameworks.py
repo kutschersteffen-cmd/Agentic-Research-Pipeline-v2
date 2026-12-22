@@ -359,8 +359,7 @@ def edit(doc: dict, patch: dict, user: Principal) -> dict:
     return changed
 
 
-def submit(doc: dict, user: Principal, known_schemas: set[str], scorecard_groups: set[str] | None = None) -> dict:
-    """`scorecard_groups`: the group ids of the project's ratified scorecard, or None when it has none."""
+def submit(doc: dict, user: Principal, known_schemas: set[str]) -> dict:
     _own_draft(doc, user, "submit")
     if not doc["sectors"]:
         raise Invalid("Pick at least one sector.")
@@ -371,12 +370,6 @@ def submit(doc: dict, user: Principal, known_schemas: set[str], scorecard_groups
     if doc["schema_id"] not in known_schemas:
         raise Invalid(f"Unknown schema: {doc['schema_id']}.")
     check_scored(doc["scoring"])
-    if scorecard_groups is not None:
-        unread = [f"{c['name']} ({c['id']})" for c in doc["scoring"]["components"]
-                  if not c.get("metrics") and c["id"] not in scorecard_groups]
-        if unread:
-            raise Invalid(f"No scorecard group has the id of: {', '.join(unread)}. Add a group with that id in the Scorecard Builder, "
-                          f"or remove the component. The ratified scorecard has: {', '.join(sorted(scorecard_groups))}.")
     return {**doc, "status": "to_ratify", "submitted_at": _now()}
 
 

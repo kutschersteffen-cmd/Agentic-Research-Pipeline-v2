@@ -2368,18 +2368,10 @@ button.desk-cite:hover:not(:disabled), .desk-cite[aria-pressed="true"] { backgro
 /* Selection Workbench (StewardIQ slice 6) */
 
 /* --- Transition Intel workbench, slice 6: Scorecard, Assessments & Rankings, Extraction Schemas --- */
-.ti-sc-bar { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
-.ti-sc-bar > p { flex-basis: 100%; margin: 0; }
-.ti-versions { display: flex; gap: var(--s-1_5); align-items: center; flex-wrap: wrap; }
 button.ti-ver { display: inline-flex; align-items: center; gap: var(--s-1); padding: var(--s-1) var(--s-2); background: transparent; color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-sm); font-family: var(--font-mono); cursor: pointer; }
 button.ti-ver.on { border-color: var(--text); background: var(--accent-tint); }
 button.ti-ver .ti-status.proposed-tag { margin: 0; }
-.ti-layer { margin: var(--s-5) 0 var(--s-2); font-size: var(--text-sm); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-.ti-group-head, .ti-cap-row, .ti-meta { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
-.ti-group-name { font-weight: 600; align-self: center; flex: 1 1 10rem; }
-.ti-cap-row { margin-top: var(--s-2); padding: var(--s-2); border: 1px solid var(--panel-border); }
-.ti-sc-table td { vertical-align: top; }
-.ti-sc-table input[list] { min-width: 14rem; }
+.ti-meta { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
 .ti-rule { display: flex; flex-direction: column; gap: var(--s-1); min-width: 16rem; }
 .ti-lines { width: 100%; min-width: 14rem; font-size: var(--text-xs); }
 .ti-gates { display: flex; flex-direction: column; gap: var(--s-2); border: 1px solid var(--panel-border); padding: var(--s-3); margin: 0; }

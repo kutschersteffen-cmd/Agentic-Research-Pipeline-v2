@@ -9,9 +9,6 @@ import { frameworksApi, PILLARS, type FrameworkSummary, type Scoring } from "./f
 
 import { PROJECT as CLIMATE_PROJECT } from "./transitionWorkbench";
 
-/** The Scorecard Builder, a tab of the Scoring screen that stays as it was (spec design-studio-part2, slice 11). */
-export const SCORECARD_BUILDER_HREF = "#/transition/scorecard?tab=builder";
-
 export type CompanyRow = Served<S["FrameworkCompanyRow"]>;
 export type CompanyDetail = Served<S["FrameworkCompanyDetail"]>;
 export type SavedAssessment = Served<S["FrameworkAssessment"]>;
