@@ -8,9 +8,10 @@ import type { DataPointSchema, S, Served } from "../../../types";
 const at = (schema_id: string) => ({ params: { path: { schema_id } } });
 
 /** The latest version of a schema. It is read when the page opens and after a save here, never in between: a save sends it back as the
- * version the person worked from, so the server can refuse to overwrite a change made elsewhere meanwhile. */
+ * version the person worked from, so the server can refuse to overwrite a change made elsewhere meanwhile. Not kept after the page is left:
+ * work must not start from an old copy. */
 export const useLatest = (schemaId: string) =>
-  useQuery({ queryKey: ["schema", schemaId, "latest"], queryFn: () => api.getSchema(schemaId), staleTime: Infinity, refetchOnMount: "always" });
+  useQuery({ queryKey: ["schema", schemaId, "latest"], queryFn: () => api.getSchema(schemaId), staleTime: Infinity, gcTime: 0, refetchOnMount: "always" });
 
 /** An earlier version. Its content never changes, so it is read once; null or 0 reads nothing. */
 export const useEarlier = (schemaId: string, version: number | null) =>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
@@ -28,20 +28,30 @@ function workNote(latest: DataPointSchema, from: number | undefined): string {
 /** One schema: its fields on the left, the chosen field or its form on the right. With `part` `versions` its versions instead. */
 export function SchemaView({ schemaId, part, row }: { schemaId: string; part: string | undefined; row: SchemaOverviewRow | undefined }) {
   const latest = useLatest(schemaId);
-  if (latest.data) return <LoadedSchema latest={latest.data} part={part} row={row} />;
+  if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
   if (!isNotFound(latest.error)) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
   return <p>No schema {schemaId}. <a href="#/transition/workbench">Show all schemas</a></p>;
 }
 
-function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {
+function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {
   const me = useMe();
   const navigate = useNavigate();
+  const [latest, setLatest] = useState(stored);
   const { shown, work, note, error, busy, setError, start, drop, keep, store, refresh } = useSchemaWork(latest);
   const [fieldId, setFieldId] = useState(latest.fields[0]?.field_id ?? "");
   const [side, setSide] = useState<Side>("read");
   const [form, setForm] = useState<FieldForm>(EMPTY_FORM);
   const [missing, setMissing] = useState<string | null>(null);
+  const [turn, setTurn] = useState(0); // counts what the right side was asked to show
+  const right = useRef<HTMLElement>(null);
+  // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
+  if (stored !== latest && side === "read" && !work) setLatest(stored);
+  useEffect(() => {
+    if (!turn || !right.current) return;
+    if (window.matchMedia?.("(max-width: 999px)").matches) right.current.scrollIntoView({ block: "start" }); // it stands below the list there
+    if (document.activeElement === document.body) right.current.focus({ preventScroll: true }); // the button that was used is gone
+  }, [turn]);
 
   const mayEdit = !!me && me.role !== "viewer" && latest.schema_id !== RULEBOOK_SCHEMA_ID;
   const field = shown.fields.find((f) => f.field_id === fieldId) ?? shown.fields[0];
@@ -50,10 +60,11 @@ function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: st
   const tags = useMemo(() => (compared ? fieldTags(schemaChanges(compared, shown)) : undefined), [compared, shown]);
 
   const formOpen = side === "edit" || side === "new";
-  const formChanged = formOpen && !sameForm(form, side === "edit" && field ? formOf(field) : EMPTY_FORM);
+  // The question before a field is deleted keeps what was typed, so `Keep it` can go back to it.
+  const formChanged = side !== "read" && !sameForm(form, side !== "new" && field ? formOf(field) : EMPTY_FORM);
   const unsaved = formChanged || !!work?.changed;
 
-  const show = (next: Side, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setError(null); };
+  const show = (next: Side, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setError(null); setTurn((n) => n + 1); };
   const dropWork = () => { drop(); show("read"); };
   const { ask, question } = useLeaveQuestion(unsaved, dropWork);
   /** Runs `then`, after the question when the open form holds input that is not saved. */
@@ -83,7 +94,7 @@ function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: st
   };
   const askDelete = () => {
     const why = field && deletionBlocked(field, shown.fields);
-    if (why) setError(why); else show("delete");
+    if (why) setError(why); else show("delete", form);
   };
   const remove = async () => { if (await keep(shown.fields.filter((f) => f !== field))) show("read"); };
 
@@ -97,8 +108,8 @@ function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: st
     );
   }
 
-  const message = work ? workNote(latest, work.schema.version) : side === "new" ? "The new field is added at the end of the list." : note;
-  const savable = unsaved || shown.version !== latest.version;
+  const message = side === "new" ? "The new field is added at the end of the list." : work ? workNote(latest, work.schema.version) : note;
+  const savable = side !== "delete" && (unsaved || shown.version !== latest.version);
   return (
     <div className="swb-split">
       <section className="swb-left" aria-label="Schema">
@@ -113,7 +124,7 @@ function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: st
           onChoose={(id) => { if (id !== field?.field_id || side !== "edit") leaveForm(() => choose(shown, id, !!work)); }}
         />
       </section>
-      <section className="swb-right" aria-label="Field">
+      <section className="swb-right" aria-label="Field" ref={right} tabIndex={-1}>
         {side === "delete" && field && (
           <>
             <h2>Delete this field?</h2>
@@ -121,7 +132,7 @@ function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: st
             <p className="muted">Released versions keep their fields.</p>
             <div className="toolbar">
               <button type="button" className="danger-outline" disabled={busy} onClick={() => void remove()}>Delete field</button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => show("read")}>Keep it</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => (formChanged ? show("edit", form) : show("read"))}>Keep it</button>
             </div>
           </>
         )}
@@ -136,7 +147,7 @@ function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: st
           <>
             <h2>{side === "new" ? "New field" : "Edit field"}</h2>
             <FieldEditor
-              key={side === "new" ? "new" : field?.field_id} form={form} onForm={setForm} missing={missing} onSubmit={() => void submit(keep)}
+              key={side === "new" ? "new" : field?.field_id} form={form} onForm={(next) => { setForm(next); setMissing(null); }} missing={missing} busy={busy} onSubmit={() => void submit(keep)}
               preview={<PreviewHitsButton schemaId={latest.schema_id} version={latest.version} keywords={form.seed_keywords} docTypes={form.doc_types} />}
             >
               {error && <p className="error-text" role="alert">{error}</p>}

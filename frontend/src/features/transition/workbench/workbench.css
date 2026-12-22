@@ -34,7 +34,7 @@
 .swb-split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .swb-split-wide { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
 .swb-left { min-width: 0; padding: 14px 22px 14px 0; }
-.swb-right { min-width: 0; padding: 14px 0 14px 22px; }
+.swb-right { min-width: 0; padding: 14px 0 14px 22px; outline: none; }
 .swb-line { margin: 0; color: var(--arp-ink2); font-size: 13px; line-height: 20px; }
 /* The description and the message about it share one place, so the list below stays where it is. */
 .swb-note { display: grid; margin-bottom: 8px; font-size: 14px; line-height: 20px; }
@@ -54,6 +54,7 @@
 .swb-word button.link-button { padding: 0 0 0 6px; color: var(--arp-ink2); }
 
 .swb-form { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.swb-inputs { display: contents; }
 .swb-form label { display: block; margin: 0; }
 .swb-form :is(input:not([type="checkbox"]), select, textarea) { box-sizing: border-box; width: 100%; margin: 0; }
 .swb-form .swb-words input { width: 150px; }
@@ -91,10 +92,14 @@
 @media (max-width: 999px) {
   .swb-split.swb-split { grid-template-columns: minmax(0, 1fr); }
   .swb-left { padding-right: 0; }
-  .swb-right { padding-left: 0; border-top: 1px solid var(--arp-line); }
+  .swb-right { padding-left: 0; border-top: 1px solid var(--arp-line); scroll-margin-top: 84px; }
+  .swb-window :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
+}
+@media (max-width: 1199px) {
+  .swb-fields :is(th, td):nth-child(2) { width: 84px; }
+  .swb-fields :is(th, td):nth-child(3) { width: 60px; }
 }
 @media (max-width: 759px) {
-  .swb-window :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
   .swb-window :is(th, td):nth-child(4) { width: 96px; }
   .swb-window table > thead > tr > th { position: sticky; top: 0; background: var(--arp-ground); }
   .swb-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
