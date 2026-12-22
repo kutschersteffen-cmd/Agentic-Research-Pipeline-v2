@@ -8,7 +8,7 @@ import { toCsv } from "../../../lib/board";
 
 export type ExportFormat = "xlsx" | "pptx" | "pdf" | "csv";
 type Cell = string | number | null;
-export type ExportWidget = { title: string; subtitle: string; columns: string[]; rows: Cell[][]; chart: WidgetChartType; figure: Figure };
+export type ExportWidget = { title: string; subtitle: string; columns: string[]; rows: Cell[][]; chart: WidgetChartType; /** Left out: the file has the table only. */ figure?: Figure };
 
 /** A page or a slide does not scroll: it takes the first rows and columns. */
 const PAGE_ROWS = 50;
@@ -24,7 +24,7 @@ export async function exportWidgets(title: string, widgets: ExportWidget[], form
 }
 
 async function forServer({ title, subtitle, columns, rows, chart, figure }: ExportWidget, format: ExportFormat, colors: CSSProperties) {
-  const png = rows.length ? await widgetPng(drawable(chart, figure), figure, colors) : null;
+  const png = figure && rows.length ? await widgetPng(drawable(chart, figure), figure, colors) : null;
   if (format === "xlsx") return { title, subtitle, columns, rows, png };
   return {
     title,

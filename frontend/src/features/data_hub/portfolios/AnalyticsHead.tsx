@@ -1,0 +1,57 @@
+import { useQuery } from "@tanstack/react-query";
+import type { S } from "../../../types";
+import { SideMark } from "./FigureTable";
+import { styleLabel } from "./labels";
+import { portfoliosQuery } from "./queries";
+import { SIDE_COLORS } from "./widgets";
+
+export const ALL = "all";
+type Portfolio = S["PortfolioPositions"];
+/** What the address says: which portfolio is open, in which view, and beside which other one. */
+export type Shown = { portfolioId: string; view: string; compare: string | null };
+export const addressOf = ({ portfolioId, view, compare }: Shown) =>
+  `#/portfolios/${encodeURIComponent(portfolioId)}/${view}${compare && compare !== portfolioId ? `?compare=${encodeURIComponent(compare)}` : ""}`;
+
+/** Which portfolio, what it is compared with, and the buttons for the whole page. It stands while the figures load. */
+export function AnalyticsHead({ shown, portfolio, compared, onPanel }: {
+  shown: Shown;
+  portfolio: Portfolio | undefined;
+  /** The second portfolio, once it is loaded. */
+  compared: Portfolio | undefined;
+  onPanel: (kind: "style" | "export" | "details") => void;
+}) {
+  const names = useQuery(portfoliosQuery).data ?? [];
+  const { portfolioId, compare } = shown;
+  const go = (change: Partial<Shown>) => { window.location.hash = addressOf({ ...shown, ...change }); };
+  const options = [{ portfolio_id: ALL, name: "All portfolios" }, ...names].map((p) => ({ id: p.portfolio_id, option: <option key={p.portfolio_id} value={p.portfolio_id}>{p.name}</option> }));
+  return (
+    <>
+      <div className="pf-filters">
+        <label className="pf-field pf-wide">Portfolio
+          <select value={portfolioId} onChange={(e) => go({ portfolioId: e.target.value })}>{options.map((o) => o.option)}</select>
+        </label>
+        <label className="pf-field pf-wide">Compare with
+          <select value={compare ?? ""} onChange={(e) => go({ compare: e.target.value || null })}>
+            <option value="">No comparison</option>
+            {options.filter((o) => o.id !== portfolioId).map((o) => o.option)}
+          </select>
+        </label>
+        {compare && <button type="button" onClick={() => go({ portfolioId: compare, compare: portfolioId })}>Swap</button>}
+        <span className="pf-end wg-actions">
+          <button type="button" className="wg-button" onClick={() => onPanel("style")}>Style</button>
+          <button type="button" className="wg-button" disabled={!portfolio?.positions.length} onClick={() => onPanel("export")}>Export</button>
+        </span>
+      </div>
+      <p className="pf-details">
+        <span>{compared && <SideMark color={SIDE_COLORS[0]} />}{portfolio ? details(portfolio, names.length, !!compared) : "\u00a0"}</span>
+        {portfolio && portfolioId !== ALL && <button type="button" className="link-button" onClick={() => onPanel("details")}>Edit details</button>}
+      </p>
+      {compared && <p className="pf-details"><span><SideMark color={SIDE_COLORS[1]} />{details(compared, names.length, true)}</span></p>}
+    </>
+  );
+}
+
+function details({ portfolio_id, name, legal_entity, style, as_of }: Portfolio, portfolios: number, named: boolean): string {
+  const what = portfolio_id === ALL ? [`${portfolios} portfolios`] : [legal_entity ?? "–", styleLabel(style) ?? "–"];
+  return [...(named ? [name] : []), ...what, as_of ? `holdings as of ${as_of}` : "no holdings"].join(" · ");
+}

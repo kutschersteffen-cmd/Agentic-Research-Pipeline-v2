@@ -3,9 +3,15 @@ import type { S } from "../../../types";
 import { showsParts, showsSplit, splitSeries, whyNot, type Figure, type Offer } from "../../../components/charts/widget/figure";
 import type { FileColumn } from "./FigureTable";
 import { groupRows, type Group, type GroupRow, type Measure, type Position } from "./figures";
-import { formatCount, formatIntensity, formatScore, formatShare, formatSmallShare, formatTonnes, formatVolume } from "./format";
+import { formatCount, formatDifference, formatIntensity, formatPoints, formatScore, formatShare, formatSmallShare, formatTonnes, formatVolume } from "./format";
 
 export type PortfolioWidget = S["PortfolioWidget"];
+/** A portfolio on the page: the chosen one, or the one it is compared with. */
+export type Side = { name: string; positions: Position[] };
+/** A row over one or two portfolios. `sides` has its figures in each of them, the chosen one first. */
+export type WidgetRow = GroupRow & { sides: GroupRow["figures"][] };
+/** Opens what stands behind a row: the holdings of a group, or a company. */
+export type OpenRow = (group: Group, row: { key: string; label: string }) => void;
 
 type MeasureText = {
   label: string;
@@ -58,9 +64,9 @@ export function measureText(group: Group, measure: Measure): MeasureText {
 /** `Sector` in the middle of a sentence; ESG stays in capitals. */
 export const lower = (label: string) => (label.startsWith("ESG") || label.startsWith("WACI") ? label : label[0].toLowerCase() + label.slice(1));
 
-export function offerOf(group: Group): Offer {
+export function offerOf(group: Group, compared = 1): Offer {
   const { noParts, splits } = GROUPS[group];
-  return { compared: 1, additive: !noParts, splits: splits.length > 0, dots: !noParts };
+  return { compared, additive: !noParts, splits: splits.length > 0, dots: !noParts };
 }
 
 /** The measures the widget can show as it is drawn now: parts of a whole need one that adds up. */
@@ -69,10 +75,10 @@ export function measuresFor({ group, show, chart }: PortfolioWidget): Measure[] 
   return show === "chart" && showsParts(chart) ? measures.filter((m) => MEASURES[m].additive) : measures;
 }
 
-/** The second grouping that is drawn, or null when the chart type shows none. */
-export function splitOf({ group, chart, split_by }: PortfolioWidget): Group | null {
+/** The second grouping that is drawn, or null when the chart type shows none. Two portfolios take the place of a split. */
+function splitOf({ group, chart, split_by }: PortfolioWidget, compared: number): Group | null {
   const { splits } = GROUPS[group];
-  if (!showsSplit(chart)) return null;
+  if (compared > 1 || !showsSplit(chart)) return null;
   return splits.find((s) => s === split_by) ?? splits[0] ?? null;
 }
 
@@ -80,10 +86,10 @@ const titleFor = (group: Group, measure: Measure) => `${measureText(group, measu
 export const titleOf = (widget: PortfolioWidget) => widget.title.trim() || titleFor(widget.group, widget.measure);
 
 /** The widget after a change of its settings, with what no longer fits put right. A new group names the widget anew; so does a new
- * measure, unless a person has written the title (`named` lists the titles that are ours). */
-export function changed(widget: PortfolioWidget, change: Partial<PortfolioWidget>, named: string[] = []): PortfolioWidget {
+ * measure, unless a person has written the title (`named` lists the titles that are ours). `compared` is the number of portfolios. */
+export function changed(widget: PortfolioWidget, change: Partial<PortfolioWidget>, named: string[] = [], compared = 1): PortfolioWidget {
   const next = { ...widget, ...change };
-  if (whyNot(next.chart, offerOf(next.group))) next.chart = "ranking";
+  if (whyNot(next.chart, offerOf(next.group, compared))) next.chart = "ranking";
   const measures = measuresFor(next);
   if (!measures.includes(next.measure)) next.measure = measures[0];
   const ours = [titleFor(widget.group, widget.measure), ...named].includes(titleOf(widget));
@@ -91,40 +97,64 @@ export function changed(widget: PortfolioWidget, change: Partial<PortfolioWidget
   return next;
 }
 
-export function subtitleOf(widget: PortfolioWidget): string {
+export function subtitleOf(widget: PortfolioWidget, compared = 1): string {
   const group = lower(GROUPS[widget.group].label);
-  if (widget.show === "table") return `Key figures by ${group}`;
+  if (widget.show === "table") return compared > 1 ? titleFor(widget.group, widget.measure) : `Key figures by ${group}`;
   if (widget.chart === "scatter") return "ESG score against carbon intensity";
-  const split = splitOf(widget);
+  const split = splitOf(widget, compared);
   return `${titleFor(widget.group, widget.measure)}${split ? ` and ${lower(GROUPS[split].label)}` : ""}`;
 }
 
 const MOST_COMPANIES = 10;
 const MOST_SPLIT_ROWS = 12;
 
-/** The rows of the widget, in the order it shows them: the largest first unless the labels have an order of their own. */
-export function rowsOf(positions: Position[], { group, measure }: PortfolioWidget): GroupRow[] {
-  const rows = groupRows(positions, group);
-  return GROUPS[group].ordered ? rows : rows.sort((a, b) => (b.figures[measure] ?? -1) - (a.figures[measure] ?? -1));
+const NOT_HELD: GroupRow["figures"] = { weight: 0, market_value: 0, financed_emissions: 0, holdings: 0, per_eur_m: null, esg: null, waci: null };
+
+/** Every row that one of the portfolios has. */
+export function joinedRows(sides: Side[], group: Group): WidgetRow[] {
+  const bySide = sides.map((side) => new Map(groupRows(side.positions, group).map((row) => [row.key, row])));
+  const all = new Map([...bySide].reverse().flatMap((rows) => [...rows]));
+  const rows = [...all].map(([key, row]) => ({ ...row, sides: bySide.map((own) => own.get(key)?.figures ?? NOT_HELD) }));
+  return group === "transition_grade" ? rows.sort((a, b) => a.key.localeCompare(b.key)) : rows;
 }
 
-export function figureOf(positions: Position[], widget: PortfolioWidget): Figure {
+/** The largest first; with two portfolios the larger of the two values counts. */
+export function largestFirst(rows: WidgetRow[], measure: Measure): WidgetRow[] {
+  const size = (row: WidgetRow) => Math.max(...row.sides.map((figures) => figures[measure] ?? -1));
+  return [...rows].sort((a, b) => size(b) - size(a));
+}
+
+/** The rows of the widget, in the order it shows them: the largest first unless the labels have an order of their own. */
+export function rowsOf(sides: Side[], { group, measure }: PortfolioWidget): WidgetRow[] {
+  const rows = joinedRows(sides, group);
+  return GROUPS[group].ordered ? rows : largestFirst(rows, measure);
+}
+
+/** The colours of the two portfolios in every chart, and of the marks beside their names. */
+export const SIDE_COLORS = [0, 3];
+/** Groups whose rows open something: their holdings, or the company. */
+export const OPENS: Group[] = ["sector", "region", "country", "company"];
+
+export function figureOf(sides: Side[], widget: PortfolioWidget, onOpen?: OpenRow, all = rowsOf(sides, widget)): Figure {
   const { group, measure } = widget;
+  const compared = sides.length > 1;
   const { label, format, additive, max } = measureText(group, measure);
-  const split = splitOf(widget);
-  const all = rowsOf(positions, widget);
+  const split = splitOf(widget, sides.length);
   const rows = split ? all.slice(0, MOST_SPLIT_ROWS) : all;
-  const parts = split && splitParts(rows, split, measure, positions);
+  const parts = split && splitParts(rows, split, measure, sides[0].positions);
   return {
-    title: subtitleOf({ ...widget, show: "chart" }),
+    title: subtitleOf({ ...widget, show: "chart" }, sides.length),
     rows: rows.map((row, i) => ({
       key: row.key,
       label: row.label,
-      values: parts ? parts.values[i] : [row.figures[measure]],
-      dots: [{ x: row.figures.esg, y: row.figures.waci, size: row.figures.market_value ?? 0 }],
+      values: parts ? parts.values[i] : row.sides.map((figures) => figures[measure]),
+      dots: row.sides.map(({ esg, waci, market_value }) => ({ x: esg, y: waci, size: market_value ?? 0 })),
+      onOpen: onOpen && OPENS.includes(group) ? () => onOpen(group, row) : undefined,
     })),
     ordered: GROUPS[group].ordered,
-    series: parts ? parts.names.map((name, i) => ({ name, color: i })) : [{ name: label, color: 0 }],
+    series: parts ? parts.names.map((name, i) => ({ name, color: i }))
+      : sides.map((side, i) => ({ name: compared ? side.name : label, color: SIDE_COLORS[i] })),
+    compared,
     format,
     additive: additive && !GROUPS[group].noParts,
     share: measure === "weight",
@@ -150,17 +180,35 @@ function splitParts(rows: GroupRow[], split: Group, measure: Measure, positions:
   return splitSeries(by((r) => (measure === "weight" ? size(r) / whole : r.figures[measure])));
 }
 
-export function columnsOf({ group, measure, width }: PortfolioWidget): FileColumn<GroupRow>[] {
-  const figures = (...measures: Measure[]) => [...new Set(measures)].map((id): FileColumn<GroupRow> => {
-    const { label, fileLabel, format, percent } = measureText(group, id);
-    const value = (row: GroupRow) => row.figures[id];
-    return { label, fileLabel, figure: true, text: (row) => format(value(row)), value: (row) => (percent ? inPercent(value(row)) : value(row)) };
-  });
+/** The measure in each of two portfolios, and the first minus the second. */
+export function comparedColumns(group: Group, measure: Measure, sides: Side[]): FileColumn<WidgetRow>[] {
+  const { format, fileLabel, percent } = measureText(group, measure);
+  const inUnit = (value: number | null) => (percent ? inPercent(value) : value);
+  const ofSide = (i: number) => (row: WidgetRow) => row.sides[i][measure];
+  const [a, b] = [ofSide(0), ofSide(1)];
+  const difference = (row: WidgetRow) => {
+    const [x, y] = [a(row), b(row)];
+    return x === null || y === null ? null : inUnit(x - y);
+  };
+  return [
+    ...sides.map((side, i): FileColumn<WidgetRow> => ({
+      label: side.name, mark: SIDE_COLORS[i], fileLabel: `${side.name}, ${fileLabel}`, figure: true, text: (row) => format(ofSide(i)(row)), value: (row) => inUnit(ofSide(i)(row)),
+    })),
+    {
+      label: "Difference", fileLabel: percent ? "Difference (percentage points)" : `Difference, ${fileLabel}`, figure: true,
+      text: (row) => formatDifference(a(row), b(row), percent ? formatPoints : format), value: difference,
+    },
+  ];
+}
+
+const SECTOR: FileColumn<WidgetRow> = { label: "Sector", fileLabel: "Sector", text: (row) => row.positions[0].sector, value: (row) => row.positions[0].sector };
+
+export function columnsOf({ group, measure, width }: PortfolioWidget, sides: Side[]): FileColumn<WidgetRow>[] {
+  if (sides.length > 1) return [...(group === "company" ? [SECTOR] : []), ...comparedColumns(group, measure, sides)];
+  const figures = (...measures: Measure[]) => measureColumns(group, measures);
   switch (group) {
-    case "company": {
-      const sector = (row: GroupRow) => row.positions[0].sector;
-      return [{ label: "Sector", fileLabel: "Sector", text: sector, value: sector }, ...figures("weight", measure === "weight" ? "esg" : measure)];
-    }
+    case "company":
+      return [SECTOR, ...figures("weight", measure === "weight" ? "esg" : measure)];
     case "transition_grade":
       return figures("weight", "holdings", "financed_emissions");
     case "esg_criterion":
@@ -173,5 +221,14 @@ export function columnsOf({ group, measure, width }: PortfolioWidget): FileColum
   }
 }
 
+/** A column for each measure of the one portfolio. */
+export function measureColumns(group: Group, measures: Measure[]): FileColumn<WidgetRow>[] {
+  return [...new Set(measures)].map((id) => {
+    const { label, fileLabel, format, percent } = measureText(group, id);
+    const value = (row: WidgetRow) => row.figures[id];
+    return { label, fileLabel, figure: true, text: (row) => format(value(row)), value: (row) => (percent ? inPercent(value(row)) : value(row)) };
+  });
+}
+
 /** 0.07 as 7, without the noise of binary fractions. */
-const inPercent = (share: number | null) => (share === null ? null : Number((share * 100).toFixed(6)));
+export const inPercent = (share: number | null) => (share === null ? null : Number((share * 100).toFixed(6)));

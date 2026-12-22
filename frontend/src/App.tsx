@@ -470,7 +470,7 @@ function App() {
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && !route.params[0] && <PortfolioListPage />}
         {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
-        {active === "portfolios" && route.params[0] && route.params[0] !== "load" && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} />}
+        {active === "portfolios" && route.params[0] && route.params[0] !== "load" && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}

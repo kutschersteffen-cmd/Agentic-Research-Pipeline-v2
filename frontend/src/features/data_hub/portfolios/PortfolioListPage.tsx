@@ -148,7 +148,7 @@ function ListFilters({ portfolios, filters, onChange }: { portfolios: Portfolio[
   return (
     <>
       <label className="pf-field">Search
-        <input type="search" placeholder="Portfolio name" value={filters.search} onChange={(e) => onChange({ ...filters, search: e.target.value })} />
+        <input type="search" placeholder="Name" value={filters.search} onChange={(e) => onChange({ ...filters, search: e.target.value })} />
       </label>
       {choice("Legal entity", filters.legalEntity, filterValues(portfolios, "legal_entity"), (legalEntity) => onChange({ ...filters, legalEntity }))}
       {choice("Style", filters.style, filterValues(portfolios, "style"), (style) => onChange({ ...filters, style }))}

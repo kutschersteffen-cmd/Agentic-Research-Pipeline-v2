@@ -12,8 +12,8 @@
 
 /* The key figures and the filters stay on one line when the right panel takes its share, so that nothing below them moves. */
 .wb-page.pf-page .key-figures { gap: 4px 6px; }
-.wb-page.pf-page .key-figures div { flex: 1 1 auto; column-gap: 0; max-width: 170px; }
-.wb-page.pf-page .key-figures dt { letter-spacing: normal; }
+.wb-page.pf-page .key-figures div { flex: 1 1 auto; column-gap: 0; min-width: 0; max-width: 200px; }
+.wb-page.pf-page .key-figures dt { overflow: hidden; letter-spacing: normal; text-overflow: ellipsis; white-space: nowrap; }
 .wb-page.pf-page .key-figures dd { font-size: 17px; }
 
 /* Long names wrap, so that the figures of a row fit beside them. */
@@ -34,7 +34,7 @@
 .pf-templates { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
 
 /* Portfolio Analytics */
-.pf-filters .pf-wide { flex: 1 1 240px; max-width: 280px; }
+.pf-filters .pf-wide { flex: 1 1 190px; max-width: 280px; }
 .page.pf-page .pf-end { margin-left: auto; }
 .pf-details { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; color: var(--arp-ink2); font-size: 13px; }
 .pf-palettes { display: grid; gap: 6px; }
@@ -42,3 +42,26 @@
 .pf-palettes span { display: flex; }
 .pf-palettes i { width: 14px; height: 14px; }
 .pf-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pf-choices { display: grid; gap: 6px; }
+.pf-choices .wg-button { text-align: left; }
+
+/* Two portfolios: the mark has the colour the portfolio has in the charts. */
+.pf-mark { display: inline-block; width: 10px; height: 10px; margin: 0 6px 0 0; border-radius: 2px; }
+.page.pf-page .pf-compared { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; }
+.page.pf-page .pf-compared > div { display: block; }
+.page.pf-page .pf-compared dt { letter-spacing: normal; }
+.pf-page .pf-compared ~ p.muted { margin: 6px 0 0; }
+.page.pf-page .pf-compared dt small { display: block; min-height: 16px; text-transform: none; }
+.pf-compared dt:not(:has(small))::after { content: ""; display: block; height: 16px; }
+.page.pf-page .pf-compared dd { white-space: nowrap; }
+.page.pf-page .pf-compared .pf-distance { padding-left: 16px; color: var(--arp-ink2); font: 400 13px/1.5 var(--font-sans); }
+.pf-name { display: inline-block; overflow: hidden; max-width: 116px; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.pf-stale > :not(header, .pf-filters) { opacity: .5; }
+.pf-facts { display: grid; gap: 0; margin: 0; font-size: 13px; }
+.pf-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.pf-facts dt { color: var(--arp-ink2); }
+.pf-facts dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.wg-note .pf-mark { margin-left: 8px; }
+.wg-edit > :is(h3, p, a.button-link), .wg-edit section > h3 { margin: 0; }
+.wg-edit section > h3 { margin-bottom: 4px; }
+.wg-edit > a.button-link { display: inline-flex; align-items: center; justify-self: start; }

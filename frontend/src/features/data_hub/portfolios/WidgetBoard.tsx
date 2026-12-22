@@ -4,47 +4,54 @@ import { Widget } from "../../../components/charts/widget/Widget";
 import { WidgetGrid, moved } from "../../../components/charts/widget/WidgetGrid";
 import { SidePanel } from "../../../components/workbench/SidePanel";
 import { FigureTable, inFile } from "./FigureTable";
-import type { Group, Position } from "./figures";
+import type { Group } from "./figures";
 import type { ExportWidget } from "./exportFile";
 import { OUR_TITLES, copyOf } from "./dashboards";
-import { GROUPS, changed, columnsOf, figureOf, measureText, measuresFor, offerOf, rowsOf, subtitleOf, titleOf, type PortfolioWidget } from "./widgets";
+import { GROUPS, OPENS, changed, columnsOf, figureOf, measureText, measuresFor, offerOf, rowsOf, subtitleOf, titleOf, type OpenRow, type PortfolioWidget, type Side } from "./widgets";
 
-/** The widgets of a view over the holdings of a portfolio: moved by their grip, changed in the right panel. */
-export function WidgetBoard({ widgets, onChange, positions, values, editing, onEdit, onExport, free = false }: {
+/** The widgets of a view over the holdings of a portfolio, or of two side by side: moved by their grip, changed in the right panel. */
+export function WidgetBoard({ widgets, onChange, sides, values, editing, onEdit, onExport, onOpen, free = false, drawn }: {
   widgets: PortfolioWidget[];
   onChange: (widgets: PortfolioWidget[]) => void;
-  positions: Position[];
+  sides: Side[];
   /** Write the numbers on the charts. */
   values: boolean;
   /** The id of the widget whose settings are open. */
   editing: string | null;
   onEdit: (id: string | null) => void;
   onExport: (id: string) => void;
+  onOpen: OpenRow;
   /** The widgets of a dashboard: each can show anything, and widgets can be copied and removed. */
   free?: boolean;
+  /** A widget that the view draws itself; null for all others. */
+  drawn?: (widget: PortfolioWidget, grip: ReactNode) => ReactNode;
 }) {
-  const edit = (id: string, change: Partial<PortfolioWidget>) => onChange(widgets.map((w) => (w.id === id ? changed(w, change, OUR_TITLES) : w)));
+  const edit = (id: string, change: Partial<PortfolioWidget>) => onChange(widgets.map((w) => (w.id === id ? changed(w, change, OUR_TITLES, sides.length) : w)));
   const order = (ids: string[]) => onChange(ids.map((id) => widgets.find((w) => w.id === id)!));
   const edited = widgets.find((w) => w.id === editing);
   return (
     <>
       <WidgetGrid items={widgets.map((w) => ({ ...w, title: titleOf(w) }))} onOrder={order}>
-        {({ id }, grip) => (
-          <PortfolioFigure
-            widget={widgets.find((w) => w.id === id)!}
-            grip={grip}
-            positions={positions}
-            values={values}
-            editing={id === editing}
-            onShow={(show) => edit(id, { show })}
-            onEdit={() => onEdit(id === editing ? null : id)}
-            onExport={() => onExport(id)}
-          />
-        )}
+        {({ id }, grip) => {
+          const widget = widgets.find((w) => w.id === id)!;
+          return drawn?.(widget, grip) ?? (
+            <PortfolioFigure
+              widget={widget}
+              grip={grip}
+              sides={sides}
+              values={values}
+              editing={id === editing}
+              onShow={(show) => edit(id, { show })}
+              onEdit={() => onEdit(id === editing ? null : id)}
+              onExport={() => onExport(id)}
+              onOpen={onOpen}
+            />
+          );
+        }}
       </WidgetGrid>
       {edited && (
         <SidePanel title="Edit widget" tab="Widget" onClose={() => onEdit(null)}>
-          <EditPanel widget={edited} widgets={widgets} free={free} onEdit={onEdit} onEdited={(change) => edit(edited.id, change)} onChange={onChange} onOrder={order} />
+          <EditPanel widget={edited} widgets={widgets} compared={sides.length} free={free} onEdit={onEdit} onEdited={(change) => edit(edited.id, change)} onChange={onChange} onOrder={order} />
         </SidePanel>
       )}
     </>
@@ -53,29 +60,37 @@ export function WidgetBoard({ widgets, onChange, positions, values, editing, onE
 
 const MOST_TABLE_ROWS = 200;
 
-function PortfolioFigure({ widget, grip, positions, values, editing, onShow, onEdit, onExport }: {
+function PortfolioFigure({ widget, grip, sides, values, editing, onShow, onEdit, onExport, onOpen }: {
   widget: PortfolioWidget;
   grip: ReactNode;
-  positions: Position[];
+  sides: Side[];
   values: boolean;
   editing: boolean;
   onShow: (show: PortfolioWidget["show"]) => void;
   onEdit: () => void;
   onExport: () => void;
+  onOpen: OpenRow;
 }) {
-  const figure = useMemo(() => figureOf(positions, widget), [positions, widget]);
-  const rows = useMemo(() => rowsOf(positions, widget), [positions, widget]);
+  const rows = useMemo(() => rowsOf(sides, widget), [sides, widget]);
+  const { group } = widget;
   const cut = widget.show === "table" && rows.length > MOST_TABLE_ROWS;
   return (
     <Widget
       title={titleOf(widget)}
-      subtitle={subtitleOf(widget)}
+      subtitle={subtitleOf(widget, sides.length)}
       show={widget.show}
       onShow={onShow}
       chart={widget.chart}
-      figure={figure}
+      figure={figureOf(sides, widget, onOpen, rows)}
       values={values}
-      table={<FigureTable name={GROUPS[widget.group].label} rows={rows.slice(0, MOST_TABLE_ROWS)} columns={columnsOf(widget)} />}
+      table={
+        <FigureTable
+          name={GROUPS[group].label}
+          rows={rows.slice(0, MOST_TABLE_ROWS)}
+          columns={columnsOf(widget, sides)}
+          onOpen={OPENS.includes(group) ? (row) => onOpen(group, row) : undefined}
+        />
+      }
       grip={grip}
       editing={editing}
       onEdit={onEdit}
@@ -85,11 +100,13 @@ function PortfolioFigure({ widget, grip, positions, values, editing, onShow, onE
   );
 }
 
+export const COMPARED_BY = "The two portfolios";
 const option = (group: Group) => ({ id: group, label: GROUPS[group].label });
 
-function EditPanel({ widget, widgets, free, onEdit, onEdited, onChange, onOrder }: {
+function EditPanel({ widget, widgets, compared, free, onEdit, onEdited, onChange, onOrder }: {
   widget: PortfolioWidget;
   widgets: PortfolioWidget[];
+  compared: number;
   free: boolean;
   onEdit: (id: string | null) => void;
   onEdited: (change: Partial<PortfolioWidget>) => void;
@@ -112,7 +129,8 @@ function EditPanel({ widget, widgets, free, onEdit, onEdited, onChange, onOrder 
     <EditWidgetPanel
       settings={{ ...settings, group: free ? group : undefined, splitBy: split_by ?? null }}
       onChange={({ splitBy, ...change }) => onEdited({ ...(change as Partial<PortfolioWidget>), ...(splitBy !== undefined && { split_by: splitBy as Group | null }) })}
-      offer={offerOf(group)}
+      offer={offerOf(group, compared)}
+      comparedBy={compared > 1 ? COMPARED_BY : undefined}
       groups={free ? (Object.keys(GROUPS) as Group[]).map(option) : undefined}
       measures={measuresFor(widget).map((m) => ({ id: m, label: measureText(group, m).label }))}
       splits={GROUPS[group].splits.map(option)}
@@ -130,12 +148,12 @@ function EditPanel({ widget, widgets, free, onEdit, onEdited, onChange, onOrder 
 }
 
 /** A widget as it goes into a file: all rows, with bare numbers. */
-export function inExport(widget: PortfolioWidget, positions: Position[]): ExportWidget {
+export function inExport(widget: PortfolioWidget, sides: Side[]): ExportWidget {
   return {
     title: titleOf(widget),
-    subtitle: subtitleOf(widget),
-    ...inFile(GROUPS[widget.group].label, rowsOf(positions, widget), columnsOf(widget)),
+    subtitle: subtitleOf(widget, sides.length),
+    ...inFile(GROUPS[widget.group].label, rowsOf(sides, widget), columnsOf(widget, sides)),
     chart: widget.chart,
-    figure: figureOf(positions, widget),
+    figure: figureOf(sides, widget),
   };
 }

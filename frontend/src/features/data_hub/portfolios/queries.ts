@@ -13,6 +13,14 @@ export const positionsQuery = (portfolioId: string) => ({
   queryKey: ["portfolios", "positions", portfolioId] as const,
   queryFn: () => typedApi.GET("/api/portfolio/positions", { params: { query: { portfolio_id: portfolioId } } }).then((r) => unwrap(r)),
 });
+const HOLDINGS_VIEWS = { kind: "holdings-views" } as const;
+/** Saved sets of extra columns, shared by everybody. Not under "portfolios": a new holdings file changes none. */
+export const holdingsViewsQuery = {
+  queryKey: ["portfolio-holdings-views"] as const,
+  queryFn: () => typedApi.GET("/api/portfolio/workspace/{kind}", { params: { path: HOLDINGS_VIEWS } }).then((r) => unwrap(r) as S["HoldingsView"][]),
+};
+export const saveHoldingsView = ({ id, ...body }: S["HoldingsView"]) =>
+  typedApi.PUT("/api/portfolio/workspace/{kind}/{document_id}", { params: { path: { ...HOLDINGS_VIEWS, document_id: id } }, body }).then((r) => unwrap(r));
 export const holdersQuery = { queryKey: ["portfolios", "holders"] as const, queryFn: () => api.listHolders().then((r) => r.holders) };
 export const monthlyRunQuery = (month: string) => ({
   queryKey: ["portfolios", "monthly-run", month] as const,

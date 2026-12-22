@@ -98,7 +98,7 @@ export function drawable(type: WidgetChartType, figure: Figure): WidgetChartType
   return overTime ? "line" : "ranking";
 }
 
-const ONE_LINE_PER_ROW: WidgetChartType[] = ["ranking", "lollipop", "bar", "diverging"];
+export const ONE_LINE_PER_ROW: WidgetChartType[] = ["ranking", "lollipop", "bar", "diverging"];
 const MOST_PARTS = 6;
 
 export const sum = (values: (number | null)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0);

@@ -78,7 +78,7 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
   const shareOf = (r: FigureRow, j: number) => percent(r.values[j] ?? 0, totals[j]);
   const height = 2 * radius + top + 4;
   const listLeft = drawn + 30;
-  if (width < listLeft + 190) {
+  if (width < listLeft + (many ? 280 : 190)) {
     return (
       <>
         <Svg title={title} width={Math.min(width, drawn)} height={height}>{pictures}</Svg>

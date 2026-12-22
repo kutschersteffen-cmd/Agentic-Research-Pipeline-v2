@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-// Portfolio Analytics (spec portfolios-workspace, slice 4), on the answers of the API for Fixture P.
+// Portfolio Analytics (spec portfolios-workspace, slices 4 and 5), on the answers of the API for Fixture P.
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
-const typed = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn(), PATCH: vi.fn(), DELETE: vi.fn() }));
+const typed = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn(), PATCH: vi.fn(), POST: vi.fn(), DELETE: vi.fn() }));
 const files = vi.hoisted(() => ({ downloadFile: vi.fn(), saveBlob: vi.fn() }));
 vi.mock("../src/api/typedClient", () => ({
   typedApi: typed,
@@ -26,14 +26,15 @@ const P0 = { ...P2, portfolio_id: "P0", name: "Empty Fund", as_of: null, simulat
 
 Element.prototype.scrollIntoView = () => {}; // jsdom has none
 
-type Saved = { id: string; name: string; widgets: { title: string }[] };
+type Saved = { id: string; name: string; widgets: { title: string }[]; columns?: string[] };
 let saved: Saved[] = [];
 let positions: Record<string, unknown> = {};
 beforeEach(() => {
   saved = [];
   positions = { P0: { data: P0 }, P1: { data: P1 }, P2: { data: P2 } };
   typed.GET.mockImplementation(async (path: string, options: { params: { query: { portfolio_id: string } } }) =>
-    path.includes("workspace") ? { data: saved } : positions[options.params.query.portfolio_id]);
+    path.includes("workspace") ? { data: saved } : path.includes("programmes") ? { data: { programmes: [] } } : positions[options.params.query.portfolio_id]);
+  typed.POST.mockImplementation(async (_: string, { body }: { body: { company_ids: string[] } }) => ({ data: { path: "u.json", company_count: body.company_ids.length, skipped: [] } }));
   typed.PUT.mockImplementation(async (_: string, { params, body }: { params: { path: { document_id: string } }; body: Omit<Saved, "id"> }) => {
     saved = [{ ...body, id: params.path.document_id }];
     return { data: saved[0] };
@@ -43,18 +44,20 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); localStorage.clear(); sessionStorage.clear(); window.location.hash = ""; });
 
+const sendUniverse = vi.fn();
 /** The page with the right panel beside it, as the app shows them. */
-function Shown({ id, view }: { id: string; view?: string }) {
+function Shown({ id, view, compare = null }: { id: string; view?: string; compare?: string | null }) {
   const [panel, setPanel] = useState<PanelSelection | null>(null);
   return (
     <PanelSelectionContext.Provider value={setPanel}>
-      <AnalyticsPage portfolioId={id} view={view} />
+      <AnalyticsPage portfolioId={id} view={view} compare={compare} onSendUniverse={sendUniverse} />
       <aside aria-label="Panel">{panel?.panes?.[0].content}</aside>
     </PanelSelectionContext.Provider>
   );
 }
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const show = (id: string, view = "overview") => render(<QueryClientProvider client={client()}><Shown id={id} view={view} /></QueryClientProvider>);
+const show = (id: string, view = "overview", compare: string | null = null) =>
+  render(<QueryClientProvider client={client()}><Shown id={id} view={view} compare={compare} /></QueryClientProvider>);
 const titles = () => screen.getAllByRole("region").map((r) => within(r).getByRole("heading").textContent);
 const press = (name: string, where = screen as Pick<typeof screen, "getByRole">) => fireEvent.click(where.getByRole("button", { name }));
 const panel = () => within(screen.getByRole("complementary", { name: "Panel" }));
@@ -210,6 +213,151 @@ describe("Sectors & regions", () => {
     expect(titles()).toEqual(["Sector by region", "By sector"]);
     fireEvent.change(screen.getByLabelText("Group by"), { target: { value: "country" } });
     expect(screen.getByRole("region", { name: "By country" })).toBeTruthy();
+  });
+});
+
+const tableRows = (of: ReturnType<typeof within> | typeof screen = screen) => within(of.getByRole("table")).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
+const choose = (label: string, value: string, where: Pick<typeof screen, "getByLabelText"> = screen) => fireEvent.change(where.getByLabelText(label), { target: { value } });
+
+describe("a comparison", () => {
+  it("shows both portfolios in the key figures and says that the volumes differ (AC-46)", async () => {
+    show("P1", "overview", "P2");
+    await screen.findByText("The volumes differ: EUR 160.0m and EUR 50.0m. Compare emissions per EUR m invested, not the totals.");
+    const volume = screen.getByText("Volume").closest("div")!;
+    expect([...volume.querySelectorAll("dd")].map((d) => d.textContent)).toEqual(["EUR 160.0m", "EUR 50.0m", "+220.0%"]);
+    expect(screen.getByRole("link", { name: "Holdings" }).getAttribute("href")).toBe("#/portfolios/P1/holdings?compare=P2");
+    press("Table", within(screen.getByRole("region", { name: "Sector allocation" })));
+    expect(tableRows()[0]).toEqual(["Utilities", "62.5%", "40.0%", "+22.5 pp"]);
+  });
+
+  it("is chosen, swapped and ended in the address (AC-46, AC-48)", async () => {
+    show("P1", "overview", "P2");
+    await screen.findByText(/The volumes differ/);
+    press("Swap");
+    expect(window.location.hash).toBe("#/portfolios/P2/overview?compare=P1");
+    choose("Compare with", "");
+    expect(window.location.hash).toBe("#/portfolios/P1/overview");
+    choose("Portfolio", "P2");
+    expect(window.location.hash).toBe("#/portfolios/P2/overview");
+  });
+
+  it("leaves the first portfolio alone when the second cannot be loaded, until it can (AC-86)", async () => {
+    positions.P2 = { error: "500: broken" };
+    show("P1", "overview", "P2");
+    expect((await screen.findByRole("alert")).textContent).toBe("The comparison with Fund Two could not be loaded. You see Fund One alone.");
+    expect(document.querySelector(".key-figures dd")!.textContent).toBe("EUR 160.0m");
+    positions.P2 = { data: P2 };
+    press("Try again");
+    expect(await screen.findByText(/The volumes differ/)).toBeTruthy();
+  });
+
+  it("says when there is nothing to compare", async () => {
+    show("P1", "overview", "P0");
+    expect(await screen.findByText("Empty Fund has no holdings yet, so there is nothing to compare. Load its holdings or pick another portfolio.")).toBeTruthy();
+  });
+
+  it("shows where the weights differ by sector and region", async () => {
+    show("P1", "allocation", "P2");
+    const map = within(await screen.findByRole("region", { name: "Sector by region, difference in weight" }));
+    const heads = map.getAllByRole("columnheader").map((h) => h.textContent);
+    const technology = within(map.getByRole("cell", { name: "Information Technology" }).closest("tr")!).getAllByRole("cell").map((c) => c.textContent);
+    expect(technology[heads.indexOf("North America")]).toBe("−60.0");
+    expect(technology[heads.indexOf("Europe ex UK")]).toBe("");
+    press("Export", map);
+    fireEvent.change(panel().getByLabelText("Format"), { target: { value: "csv" } });
+    press("Create file", panel());
+    await waitFor(() => expect(files.saveBlob).toHaveBeenCalled());
+    const file: string = await files.saveBlob.mock.calls[0][0].text();
+    expect(file.split(/\r?\n/).find((line) => line.startsWith("Information Technology"))!.split(",").map(Number)).toContain(-60);
+  });
+
+  it("holds the room of the comparison while another second portfolio loads", async () => {
+    const queryClient = client();
+    const page = (compare: string) => <QueryClientProvider client={queryClient}><Shown id="P1" view="overview" compare={compare} /></QueryClientProvider>;
+    const { rerender } = render(page("P2"));
+    await screen.findByText(/The volumes differ/);
+    positions.all = new Promise(() => {}) as never;
+    rerender(page("all"));
+    expect(screen.getByText(/The volumes differ/)).toBeTruthy();
+    expect(document.querySelector(".pf-page")!.getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByText("Loading All portfolios…")).toBeNull();
+  });
+});
+
+describe("the Holdings", () => {
+  const holdings = async (compare: string | null = null) => {
+    show("P1", "holdings", compare);
+    await loaded();
+  };
+
+  it("are filtered; weights stay shares of the whole portfolio (AC-51)", async () => {
+    await holdings();
+    choose("Sector", "Materials");
+    expect(tableRows()).toEqual([["Beta Steel", "Materials", "France", "EUR 50.0m", "31.3%", "6.00", "200.0", "2,500 t"]]);
+    choose("Search", "nothing");
+    expect(screen.getByText("No holdings match.")).toBeTruthy();
+  });
+
+  it("open from a group with its filter (AC-42)", async () => {
+    show("P1", "allocation");
+    await loaded();
+    choose("Group by", "region");
+    const widget = within(screen.getByRole("region", { name: "By region" }));
+    press("Table", widget);
+    fireEvent.click(widget.getByRole("button", { name: "Europe ex UK" }));
+    expect(window.location.hash).toBe("#/portfolios/P1/holdings");
+  });
+
+  it("show a company in the panel with its facts and its holders (AC-52)", async () => {
+    await holdings();
+    fireEvent.click(screen.getByRole("button", { name: "Alpha Power" }));
+    const fact = (label: string) => panel().getByText(label).nextElementSibling!.textContent;
+    expect([fact("ESG score"), fact("Controversy level"), fact("Coal revenue"), fact("Social")]).toEqual(["3.00", "4", "10.0%", "–"]);
+    await panel().findByText("Fund Two");
+    expect([fact("Fund One"), fact("Fund Two")]).toEqual(["62.50%", "40.00%"]);
+    expect(panel().getByRole("link", { name: "Open company page" }).getAttribute("href")).toBe(`#/companies/${P1.positions[0].company_id}`);
+  });
+
+  it("take extra columns, and saved views of them (AC-53)", async () => {
+    await holdings();
+    press("Columns and views");
+    fireEvent.click(panel().getByLabelText("Transition grade"));
+    expect(tableRows()[0].at(-1)).toBe("D");
+    choose("Save these columns as a view", "V 1", panel());
+    press("Save view", panel());
+    await panel().findByText("View saved. Everybody finds it here.");
+    expect(saved[0]).toMatchObject({ name: "V 1", columns: ["transition_grade"] });
+    press("Standard", panel());
+    expect(tableRows()[0]).toHaveLength(8);
+    press("V 1", panel());
+    expect(tableRows()[0]).toHaveLength(9);
+  });
+
+  it("send the companies that the filters show (AC-54)", async () => {
+    await holdings();
+    expect(screen.getByRole("button", { name: "Send 2 companies to …" })).toBeTruthy(); // cash is no company
+    choose("Sector", "Materials");
+    press("Send 1 companies to …");
+    choose("To", "universe", panel());
+    choose("Name of the universe", "U 1", panel());
+    press("Send", panel());
+    await panel().findByText("Saved 1 companies as a universe.");
+    expect(typed.POST.mock.calls).toEqual([["/api/design-studio/universe", { body: { company_ids: [P1.positions[1].company_id], name: "U 1" } }]]);
+    expect(sendUniverse).not.toHaveBeenCalled();
+    choose("To", "argus", panel());
+    press("Send", panel());
+    await waitFor(() => expect(sendUniverse).toHaveBeenCalledWith("argus", "u.json"));
+  });
+
+  it("show 50 rows, then 100 more (AC-87)", async () => {
+    const many = Array.from({ length: 160 }, (_, i) => ({ ...P1.positions[1], key: `k${i}`, name: `Company ${i}`, market_value_eur: 1000 + i }));
+    positions.P1 = { data: { ...P1, positions: [...P1.positions, ...many] } };
+    await holdings();
+    expect(tableRows()).toHaveLength(50);
+    press("Show 100 more");
+    expect(tableRows()).toHaveLength(150);
+    press("Show 13 more");
+    expect(tableRows()).toHaveLength(163);
   });
 });
 

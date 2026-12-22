@@ -13,5 +13,14 @@ export const formatIntensity = orDash((tonnesPerEurM) => ONE.format(tonnesPerEur
 export const formatCount = orDash((count) => WHOLE.format(count));
 /** A share of 1 as `31.3%`. */
 export const formatShare = orDash((share) => `${ONE.format(share * 100)}%`);
+/** The distance of two shares, in percentage points. */
+export const formatPoints = orDash((share) => `${ONE.format(share * 100)} pp`);
+/** `a` minus `b` with its sign, for example `+22.5 pp`; no sign when it rounds to zero. */
+export function formatDifference(a: Figure, b: Figure, write: (value: number) => string): string {
+  if (a == null || b == null) return "–";
+  const text = write(Math.abs(a - b));
+  if (!/[1-9]/.test(text)) return text;
+  return `${a < b ? "−" : "+"}${text}`;
+}
 /** A share that is often below 1 %: `0.73%`. */
 export const formatSmallShare = orDash((share) => `${TWO.format(share * 100)}%`);

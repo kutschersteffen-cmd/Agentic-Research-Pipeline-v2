@@ -1,5 +1,5 @@
-/** The table side of a widget: one row per thing, its name first, figures right-aligned. A row with an `href` opens it. */
-export type Column<Row> = { label: string; text: (row: Row) => string; figure?: boolean };
+/** The table side of a widget: one row per thing, its name first, figures right-aligned. A row with an `href` or `onOpen` opens. */
+export type Column<Row> = { label: string; text: (row: Row) => string; figure?: boolean; /** The palette colour that marks the head. */ mark?: number };
 /** A column that also goes into a file, where a number stands alone and the head names its unit. */
 export type FileColumn<Row> = Column<Row> & { fileLabel: string; value: (row: Row) => string | number | null };
 type Named = { key: string; label: string };
@@ -10,21 +10,25 @@ export const inFile = <Row extends Named>(name: string, rows: Row[], columns: Fi
   rows: rows.map((row) => [row.label, ...columns.map((c) => c.value(row))]),
 });
 
-export function FigureTable<Row extends Named>({ name, rows, columns, hrefOf }: {
+export function FigureTable<Row extends Named>({ name, rows, columns, hrefOf, onOpen }: {
   /** What a row is; the head of the first column. */
   name: string;
   rows: Row[];
   columns: Column<Row>[];
   hrefOf?: (row: Row) => string;
+  onOpen?: (row: Row) => void;
 }) {
+  const open = onOpen ?? (hrefOf && ((row: Row) => { window.location.hash = hrefOf(row); }));
+  // A click on the name reaches the row.
+  const label = (row: Row) => (hrefOf ? <a href={hrefOf(row)}>{row.label}</a> : onOpen ? <button type="button" className="link-button">{row.label}</button> : row.label);
   return (
     <div className="table-wrap pf-scroll">
       <table className="data-table pf-table pf-figures">
-        <thead><tr><th>{name}</th>{columns.map((c) => <th key={c.label} className={c.figure ? "r" : undefined}>{c.label}</th>)}</tr></thead>
+        <thead><tr><th>{name}</th>{columns.map((c) => <th key={c.label} className={c.figure ? "r" : undefined}>{c.mark === undefined ? c.label : <span className="pf-name" title={c.label}><SideMark color={c.mark} />{c.label}</span>}</th>)}</tr></thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.key} onClick={hrefOf && (() => { window.location.hash = hrefOf(row); })}>
-              <td>{hrefOf ? <a href={hrefOf(row)}>{row.label}</a> : row.label}</td>
+            <tr key={row.key} onClick={open && (() => open(row))}>
+              <td>{label(row)}</td>
               {columns.map((c) => <td key={c.label} className={c.figure ? "r" : undefined}>{c.text(row)}</td>)}
             </tr>
           ))}
@@ -33,3 +37,6 @@ export function FigureTable<Row extends Named>({ name, rows, columns, hrefOf }: 
     </div>
   );
 }
+
+/** The square in the colour a portfolio has in the charts. */
+export const SideMark = ({ color }: { color: number }) => <i className="pf-mark" aria-hidden="true" style={{ background: `var(--c${color})` }} />;
