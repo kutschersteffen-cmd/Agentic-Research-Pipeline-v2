@@ -640,3 +640,17 @@ def test_a_value_filled_in_where_none_was_found_gets_the_fields_unit(run_store, 
         s.execute(update(m.FieldDefinition).where(m.FieldDefinition.field_id == "revenue").values(unit="tCO2e"))
     _edit(run_store, key, "1,100")
     assert _fact_row(pg, cid) == (FY24, 1100.0, 1100.0, "tCO2e", m.FactStatus.EDITED)
+
+
+def test_a_typed_value_is_cut_only_at_a_known_unit(run_store, pg):
+    """Review of #816 B4: "1 100" is 1100; text that is no number plus a unit stays as typed, with no canonical value."""
+    from arp.db.observations import _typed
+
+    assert _typed("1 100") == (1100.0, None)
+    assert _typed("12 345 678") == (12345678.0, None)
+    assert _typed("1,100 million") == (1100.0, "million")
+    for text in ("1'100", "5-7", "1100 (restated)"):
+        assert _typed(text) == (None, None), text
+    cid, key = _write_with_unit(run_store, pg, 1234.0)
+    _edit(run_store, key, "1100 (restated)")
+    assert _fact_row(pg, cid) == (FY24, "1100 (restated)", None, None, m.FactStatus.EDITED)

@@ -420,19 +420,6 @@ def _edited(obs: FieldObservation, edit, *, whole_record: bool):
 _TYPED_NUMBER = re.compile(r"\s*(-?\d[\d.,]*)\s*(.*?)\s*")
 
 
-def _typed(value) -> tuple[float | None, str | None]:
-    """The number a reviewer typed and the unit text after it ("1,100 million" -> 1100, "million"); (None, None) when it is no number."""
-    if isinstance(value, bool):
-        return None, None
-    if isinstance(value, int | float):
-        return value, None
-    if not isinstance(value, str):
-        return None, None
-    typed = _TYPED_NUMBER.fullmatch(value)
-    number = to_number(typed[1]) if typed else None
-    return number, (typed[2] or None) if number is not None else None
-
-
 def _scaled(unit: str | None) -> tuple[float, str | None]:
     """(scale, base unit) of a unit text; a scale word alone ("million") has no base unit."""
     if not unit:
@@ -441,6 +428,25 @@ def _scaled(unit: str | None) -> tuple[float, str | None]:
     if lookup_unit(base) is None and (hit := lookup_scale(unit)):
         return hit[0], None
     return scale, base or None
+
+
+def _typed(value) -> tuple[float | None, str | None]:
+    """The number a reviewer typed and the unit text after it ("1,100 million" -> 1100, "million"); (None, None) when it is
+    no number, or its text after the number is no unit ("1100 (restated)", "5-7"), so it stays as typed."""
+    if isinstance(value, bool):
+        return None, None
+    if isinstance(value, int | float):
+        return value, None
+    if not isinstance(value, str):
+        return None, None
+    if (whole := to_number(value)) is not None:
+        return whole, None
+    typed = _TYPED_NUMBER.fullmatch(value)
+    number = to_number(typed[1]) if typed else None
+    if number is None or not typed[2]:
+        return None, None
+    scale, base = _scaled(typed[2])
+    return (number, typed[2]) if scale != 1.0 or lookup_unit(base) is not None else (None, None)
 
 
 def _corrected(session: Session, obs: FieldObservation, value, edit: dict) -> tuple[Any, Decimal | None, str | None, date | None]:
