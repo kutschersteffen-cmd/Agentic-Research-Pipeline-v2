@@ -14,6 +14,7 @@ import { ArgusReview } from "./ArgusReview";
 import { ArgusProjectResults } from "./ArgusProjectResults";
 import { ArgusProjectRules } from "./ArgusProjectRules";
 import { ArgusProjectSettings } from "./ArgusProjectSettings";
+import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
 import { RunHistory } from "./RunHistory";
 
 /** The head of a project's pages: its name and the page, then the links between its pages. */
@@ -135,7 +136,7 @@ function Overview({ project, summary }: { project: Project; summary: ProjectSumm
   );
 }
 
-/** `#/argus/projects[/<id>[/results|settings|rules|runs|review]]`: one of the four Argus projects. */
+/** `#/argus/projects[/<id>[/results|settings|rules|runs|review|workbench]]`: one of the four Argus projects. */
 export function ArgusProject({ params, search }: { params: string[]; search: string }) {
   const [id, tab = ""] = params;
   const known = !!id && (PROJECT_IDS as readonly string[]).includes(id);
@@ -164,6 +165,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
       {tab === "rules" && <ArgusProjectRules project={p} />}
       {tab === "runs" && <RunHistory search={search} project={p} />}
       {tab === "review" && <ArgusReview runId={null} itemKey={null} project={p} />}
+      {tab === "workbench" && <ArgusProjectWorkbench project={p} />}
       {!PROJECT_TABS.some(([t]) => t === tab) && <p className="scr-empty">There is no such page. <a href={projectHref(p.project_id)}>Back to the overview</a>.</p>}
     </section>
   );

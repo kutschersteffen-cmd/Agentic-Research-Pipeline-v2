@@ -51,6 +51,7 @@ export type Addon = Served<S["Addon"]>;
 export type ProjectSummary = Served<S["ProjectSummary"]>;
 export type ProjectResults = Served<S["ProjectResults"]>;
 export type ProjectPatch = S["ProjectPatch"];
+export type DryRunRequest = S["DryRunRequest"];
 export type ReviewRules = Served<S["ReviewRules"]>;
 export type ArgusProfileOverrides = ArgusFlow["settings"]["overrides"]; // every key, null where nothing is overridden
 export type FlowRow = Served<S["FlowRow"]>;
