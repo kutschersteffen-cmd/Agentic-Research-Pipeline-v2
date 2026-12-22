@@ -20,7 +20,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 
 # The production files this model checks (from backend/) and the commit they were last read against.
 COVERS = ("arp/domains/stewardiq/vote_reviews.py",)
-SYNC = "5058d8e2"
+SYNC = "253cbb98"
 ITEMS = ("I1", "I2")
 RECOMMENDATIONS = "SELECT row_to_json(r)::text FROM vote_recommendations r ORDER BY item_id"
 SEED = (
