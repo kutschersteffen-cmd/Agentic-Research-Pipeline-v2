@@ -22,14 +22,14 @@ from arp.db.postgres_models import AssessmentIssuerScoreModel, AssessmentSnapsho
 from arp.domains.transition import ratings
 from arp.domains.transition.assessments import export_csv
 from arp.domains.transition.framework_companies import company_details
-from arp.domains.transition.framework_metrics import data_types
+from arp.domains.transition.framework_metrics import check_metrics, data_types
 from arp.domains.transition.framework_store import FrameworkStore
 from arp.domains.transition.frameworks import unscored_settings
 from arp.domains.transition.handoffs import GRADES, _grade_rows
 from arp.domains.transition.ratings_engine import Definition2
 from arp.domains.transition.scorecard.definition import GroupSpec, ScorecardDefinition
 from arp.domains.transition.scorecards import latest_ratified
-from arp.domains.transition.store import Conflict, tx
+from arp.domains.transition.store import Conflict, Invalid, tx
 
 DIFF_HEADER = ["kind", "id", "version", "company", "issuer_ref", "old_score", "old_grade", "new_score", "new_grade"]
 NOT_CARRIED_HEADER = ["kind", "id", "item", "reason"]
@@ -105,7 +105,7 @@ def _result(detail: dict | None) -> list:
     return [None, None] if detail is None else [detail["final_score"], detail["grade"]]
 
 
-def _frameworks(store: FrameworkStore, author: str | None) -> tuple[list[list], list[list], dict[str, dict], list[dict]]:
+def _frameworks(store: FrameworkStore) -> tuple[list[list], list[list], dict[str, dict], list[dict]]:
     """(diff rows, not-carried rows, project id -> {issuer ref -> converted grade}, the drafts to create)."""
     diff, not_carried, grades, drafts = [], [], {}, []
     for summary in store.list_latest():
@@ -126,7 +126,13 @@ def _frameworks(store: FrameworkStore, author: str | None) -> tuple[list[list], 
         diff += [["framework", fid, live["version"], d["company"], ref, *_result(d), *_result(new.get(ref))] for ref, d in old.items()]
         no_open = not any(v["status"] in ("draft", "to_ratify") for v in versions)
         if no_open and scoring != live["scoring"]:
-            drafts.append({"framework_id": fid, "scoring": scoring})
+            try:
+                check_metrics(scoring, live["project_id"])
+            except Invalid as error:
+                not_carried.append(["framework", fid, "metrics", str(error)])
+                continue
+            drafts.append({"framework_id": fid, "scoring": scoring,
+                           "bare": [c["name"] for c in scoring["components"] if not c.get("metrics")]})
     return diff, not_carried, grades, drafts
 
 
@@ -148,11 +154,11 @@ def _format2(stored: dict) -> tuple[dict | None, list[tuple[str, str]]]:
         left_out += dropped
         pillars.append({"id": g.id, "name": g.id, "weight": g.weight,
                         "themes": [{"id": g.id, "name": g.id, "weight": 100, "metrics": metrics}]})
-    raw = {"pillars": pillars, "rating_scale": definition.rating_scale.model_dump(mode="json") if hasattr(definition.rating_scale, "model_dump") else definition.rating_scale}
+    raw = {"pillars": pillars, "rating_scale": definition.model_dump(mode="json")["rating_scale"]}
     try:
-        Definition2.model_validate(raw)
-    except ValidationError as error:
-        return None, [*left_out, (error.errors()[0]["loc"][-1], "setting not scored")]
+        ratings._checked2(raw, for_save=True)  # noqa: SLF001 - the check the draft's save will run
+    except Invalid as error:
+        return None, [*left_out, ("definition", str(error))]
     return raw, left_out
 
 
@@ -176,7 +182,11 @@ def _ratings() -> tuple[list[list], list[list], list[dict]]:
         raw, left_out = _format2(ratified[-1]["definition"])
         not_carried += [["rating", rating["id"], item, reason] for item, reason in left_out]
         diff += _rating_rows(rating, ratified[-1], raw)
-        if raw is not None and "groups" in rating["versions"][-1]["definition"]:
+        if raw is None:
+            continue
+        if rating["versions"][-1]["status"] != "ratified":
+            not_carried.append(["rating", rating["id"], f"v{rating['versions'][-1]['version']}", "open version"])
+        else:
             drafts.append({"rating_id": rating["id"], "definition": raw})
     return diff, not_carried, drafts
 
@@ -219,13 +229,14 @@ def _create_drafts(store: FrameworkStore, framework_drafts: list[dict], rating_d
         ratings.new_version(draft["rating_id"], {"definition": draft["definition"]}, author)
 
 
-def run(out: Path, apply: bool = False, author: str | None = None) -> dict[str, int]:
-    """Writes the report into `out`; with `apply`, creates the drafts as `author`. Returns the number of rows per file."""
+def run(out: Path, apply: bool = False, author: str | None = None) -> dict:
+    """Writes the report into `out`; with `apply`, creates the drafts as `author`. Returns the number of rows per file,
+    and `bare`: per framework draft the components that have no metrics, which must be removed or given some before submit."""
     if apply and not author:
         raise ValueError("--apply needs --author.")
     store = FrameworkStore(get_settings().postgres_dsn)
     out.mkdir(parents=True, exist_ok=True)
-    fw_diff, fw_not, converted, fw_drafts = _frameworks(store, author)
+    fw_diff, fw_not, converted, fw_drafts = _frameworks(store)
     rt_diff, rt_not, rt_drafts = _ratings()
     not_carried = [*fw_not, *rt_not, *_assessments(out)]
     live = _live_grades(converted)
@@ -235,7 +246,8 @@ def run(out: Path, apply: bool = False, author: str | None = None) -> dict[str, 
     if apply:
         _create_drafts(store, fw_drafts, rt_drafts, author)
     return {"diff": len(fw_diff) + len(rt_diff), "not_carried": len(not_carried), "live_grades": len(live),
-            "framework_drafts": len(fw_drafts) if apply else 0, "rating_drafts": len(rt_drafts) if apply else 0}
+            "framework_drafts": len(fw_drafts) if apply else 0, "rating_drafts": len(rt_drafts) if apply else 0,
+            "bare": {d["framework_id"]: d["bare"] for d in fw_drafts if d["bare"]} if apply else {}}
 
 
 

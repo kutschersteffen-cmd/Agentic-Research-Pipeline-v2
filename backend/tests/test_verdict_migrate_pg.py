@@ -154,3 +154,37 @@ def test_an_open_version_and_an_unscored_setting_are_listed_and_skipped(api, liv
     assert {"kind": "framework", "id": live_fw["framework_id"], "item": "v2", "reason": "open version"} in listed
     assert any(r["reason"] == "setting not scored" and r["item"] == "v2 architecture flat" for r in listed)
     assert call(api, ANALYST, "get", f"{FW}/{live_fw['framework_id']}").json()["version"] == 2
+
+
+def make_rating(api, facts, weight: float = 1) -> str:
+    facts("X", "f_pct", 50)
+    facts("X", "f_bool", True)
+    body = rating_body()
+    body["definition"]["groups"][0]["indicators"][0]["weight"] = weight
+    rid = call(api, ANALYST, "post", "/api/ratings", body).json()["scorecard_id"]
+    assert call(api, APPROVER, "post", f"/api/ratings/{rid}/versions/1/ratify").status_code == 200
+    return rid
+
+
+def test_a_rating_with_a_fractional_indicator_weight_is_listed_and_apply_finishes(api, facts, live_fw, tmp_path):
+    rid = make_rating(api, facts, weight=0.5)
+    assert migrate(tmp_path).exit_code == 0
+    listed = [r for r in rows(tmp_path / "not_carried.csv") if r["id"] == rid]
+    assert listed and "whole numbers" in listed[0]["reason"]
+    assert migrate(tmp_path, "--apply", "--author", "analyst1").exit_code == 0
+    assert len(call(api, ANALYST, "get", f"/api/ratings/{rid}").json()["versions"]) == 1
+
+
+def test_a_rating_with_an_open_draft_gets_no_second_draft(api, facts, tmp_path):
+    rid = make_rating(api, facts)
+    assert call(api, ANALYST, "post", f"/api/ratings/{rid}/versions").status_code == 201
+    assert migrate(tmp_path, "--apply", "--author", "analyst1").exit_code == 0
+    assert [v["status"] for v in call(api, ANALYST, "get", f"/api/ratings/{rid}").json()["versions"]] == ["ratified", "draft"]
+    assert any(r["id"] == rid and r["reason"] == "open version" for r in rows(tmp_path / "not_carried.csv"))
+
+
+def test_apply_names_the_components_that_still_have_no_metrics(api, live_fw, tmp_path):
+    ratified_scorecard(api, live_fw["project_id"], group("ambition", "i1", "i2"))
+    result = migrate(tmp_path, "--apply", "--author", "analyst1")
+    assert result.exit_code == 0
+    assert f"Before {live_fw['framework_id']} can be submitted, remove these components or give them metrics" in result.output
