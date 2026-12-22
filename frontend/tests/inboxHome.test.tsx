@@ -81,7 +81,7 @@ function SourceHarness() {
     <QueryClientProvider client={createQueryClient()}>
       <PanelSelectionContext.Provider value={setSel}>
         <PanelShowContext.Provider value={() => undefined}>
-          <Inbox search="" />
+          <MemoryRouter initialEntries={["/inbox"]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside>{sel?.tabs?.source}</aside>
       </PanelSelectionContext.Provider>
