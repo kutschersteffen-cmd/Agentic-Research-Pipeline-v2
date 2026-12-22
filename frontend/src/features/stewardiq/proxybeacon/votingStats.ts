@@ -22,7 +22,7 @@ export type Filters = {
 
 const one = (v: string | undefined) => (v ? [v] : undefined);
 
-function query(f: Filters) {
+export function query(f: Filters) {
   return {
     year: f.year ? [Number(f.year)] : undefined,
     source: one(f.source),
@@ -34,6 +34,10 @@ function query(f: Filters) {
     against_only: f.againstOnly || undefined,
   };
 }
+
+export const GROUP_LABELS: Record<Group, string> = {
+  year: "Year", category: "Category", country: "Country", region: "Region", sector: "Sector", company: "Company", source: "Source", proponent: "Proponent",
+};
 
 export const PAGE = 100;
 

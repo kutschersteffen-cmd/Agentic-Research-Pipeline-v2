@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from typer.testing import CliRunner
 
 from arp.api.auth import current_user
@@ -45,10 +46,10 @@ def _company(s, name, **ids) -> SimpleNamespace:
     return SimpleNamespace(id=c.id)  # the row is detached once the transaction ends
 
 
-def _meeting(s, issuer, day="2025-06-01", isin=None, cusip=None, company=None) -> str:
+def _meeting(s, issuer, day="2025-06-01", isin=None, cusip=None, company=None, source="t") -> str:
     mid = f"mtg{next(_n)}"
     y, mo, d = map(int, day.split("-"))
-    s.add(VoteMeetingModel(meeting_id=mid, source="t", external_id=mid, issuer_name=issuer, isin=isin, cusip=cusip,
+    s.add(VoteMeetingModel(meeting_id=mid, source=source, external_id=mid, issuer_name=issuer, isin=isin, cusip=cusip,
                            meeting_date=datetime(y, mo, d, tzinfo=UTC), company_uuid=company.id if company else None))
     s.flush()
     return mid
@@ -135,6 +136,32 @@ def test_governance_covers_every_governance_category(client, pg):
     for typed in ("governance", "Governance"):
         assert _votes(client, companies=["Meta"], category=typed)["summary"]["by_category"] == dict.fromkeys(cats, 1)
     assert _votes(client, companies=["Meta"], category="corporate governance")["summary"]["by_category"] == {"CORPORATE GOVERNANCE": 1}
+
+
+def test_house_votes_win_over_the_public_fund_filing(client, pg):
+    with transaction(pg) as s:
+        filing = _meeting(s, "Alpha Corp", source="npx_urth_demo")
+        _item(s, filing)
+        only_filing = _meeting(s, "Beta Corp", source="npx_urth_demo")
+        _item(s, only_filing)
+        house = _meeting(s, "Alpha Corp", source="vds")
+        _item(s, house, votes=(("withhold", True),))
+    both = _votes(client, companies=["Alpha", "Beta"])
+    assert [(r["meeting_id"], r["vote"]) for r in both["rows"]] == [(house, "withhold")]
+    assert (both["summary"]["against_count"], both["summary"]["withhold_count"]) == (0, 1)
+    assert both["summary"]["against_management_by_company"] == {"Alpha Corp": 1}
+    assert both["voted_by"] == ["our own funds"]
+    assert both["provenance"]["warnings"] == ['No votes found for "Beta".']
+    beta = _votes(client, companies=["Beta"])
+    assert beta["summary"]["total_items"] == 1 and "not our own funds" in beta["voted_by"][0]
+
+
+def test_more_votes_than_postgres_takes_as_parameters(client, pg):
+    with transaction(pg) as s:
+        meeting = _meeting(s, "Alpha Corp")
+        s.execute(text("INSERT INTO vote_items (item_id, source, external_id, meeting_id, description, categories) "
+                       "SELECT 'big' || i, 't', 'big' || i, :m, 'Item', '{}' FROM generate_series(1, 65536) i"), {"m": meeting})
+    assert _votes(client, summary_only=True)["summary"]["total_items"] == 65536
 
 
 def test_votes_dates_year_figures_and_decisions(client, pg):

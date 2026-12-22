@@ -6,9 +6,16 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { downloadFile } from "../src/api/client";
 import { StewardIQList } from "../src/components/workbench/StewardIQList";
 import { VotingStats } from "../src/features/stewardiq/proxybeacon/VotingStats";
+import { dashboardsApi, downloadExport, widgetRows, type Dashboard, type Widget } from "../src/features/stewardiq/proxybeacon/dashboards";
 import { votingStatsApi, type Stats } from "../src/features/stewardiq/proxybeacon/votingStats";
 
 vi.mock("../src/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/api/client")>()), downloadFile: vi.fn().mockResolvedValue(undefined) }));
+
+vi.mock("../src/features/stewardiq/proxybeacon/dashboards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/features/stewardiq/proxybeacon/dashboards")>()),
+  widgetRows: vi.fn(),
+  downloadExport: vi.fn().mockResolvedValue(undefined),
+}));
 
 afterEach(() => {
   cleanup();
@@ -157,11 +164,73 @@ describe("VotingStats", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("boom");
   });
 
-  it("has no dashboard, fund-group, PowerPoint, Word, PDF or split-vote controls", async () => {
+  it("has no split-vote controls", async () => {
     mockApi();
     renderAt("/proxybeacon/analytics");
     await screen.findByText("Vote lines (1)");
-    expect(screen.queryByText(/dashboard|widget|fund group|PowerPoint|Word|PDF|split/i)).toBeNull();
+    expect(screen.queryByText(/split.?vote/i)).toBeNull();
+  });
+
+  it("copies the tables and filters of a view into a new dashboard and shows it on the Dashboards tab", async () => {
+    mockApi();
+    const stored: Dashboard[] = [];
+    const put = vi.spyOn(dashboardsApi, "put").mockImplementation(async (d) => { stored.push(d); return d; });
+    vi.spyOn(dashboardsApi, "list").mockImplementation(async () => stored.map((d) => ({ id: d.id, title: d.title, widgets: d.widgets.length })));
+    vi.spyOn(dashboardsApi, "get").mockImplementation(async (id) => stored.find((d) => d.id === id)!);
+    renderAt("/proxybeacon/analytics?source=vds");
+    fireEvent.click(await screen.findByRole("button", { name: "Save as dashboard" }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    const saved = put.mock.calls[0][0];
+    expect(saved.widgets.map((w) => [w.group_by, w.chart, w.filters.source])).toEqual([["year", "table", ["vds"]], ["category", "table", ["vds"]]]);
+    expect(await screen.findByRole("button", { name: "+ Add widget" })).toBeTruthy();
+  });
+});
+
+describe("Dashboards tab", () => {
+  const widget = (title: string, group_by: Widget["group_by"] = "year"): Widget => ({ title, group_by, measure: "items", chart: "table", filters: { year: [], company: [], category: [], country: [], region: [], sector: [], source: [], proponent: [], fund: [], legal_entity: [], against_only: false, q: null } });
+  const stored = { id: "d1", title: "T1", widgets: [widget("W1"), widget("W2", "category"), widget("W3", "region")] };
+
+  function openDashboard() {
+    mockApi();
+    vi.mocked(widgetRows).mockResolvedValue([row("2025", 5, 2)]);
+    vi.spyOn(dashboardsApi, "list").mockResolvedValue([{ id: "d1", title: "T1", widgets: 3 }]);
+    vi.spyOn(dashboardsApi, "get").mockResolvedValue(stored);
+    return renderAt("/proxybeacon/analytics?view=dashboards&id=d1");
+  }
+
+  it("removes a widget, saves, and keeps the others in their order", async () => {
+    const put = vi.spyOn(dashboardsApi, "put").mockImplementation(async (d) => d);
+    openDashboard();
+    await screen.findByRole("region", { name: "W2" });
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["W1", "W2", "W3"]);
+    fireEvent.click(within(screen.getByRole("region", { name: "W2" })).getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(put.mock.calls[0][0].widgets.map((w) => w.title)).toEqual(["W1", "W3"]);
+  });
+
+  it("exports one widget as PowerPoint and the whole dashboard as Excel", async () => {
+    openDashboard();
+    const card = await screen.findByRole("region", { name: "W1" });
+    fireEvent.click(within(within(card).getByRole("group", { name: "Export W1" })).getByRole("button", { name: "PPTX" }));
+    await waitFor(() => expect(downloadExport).toHaveBeenCalledWith("W1", [stored.widgets[0]], "pptx"));
+    fireEvent.click(within(screen.getByRole("group", { name: "Export dashboard" })).getByRole("button", { name: "XLSX" }));
+    await waitFor(() => expect(downloadExport).toHaveBeenCalledWith("T1", stored.widgets, "xlsx"));
+  });
+
+  it("adds a heat map widget that needs a second group", async () => {
+    const put = vi.spyOn(dashboardsApi, "put").mockImplementation(async (d) => d);
+    openDashboard();
+    await screen.findByRole("region", { name: "W1" });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add widget" }));
+    const form = screen.getByRole("form", { name: "Widget" });
+    fireEvent.change(within(form).getByLabelText("Group by"), { target: { value: "category" } });
+    fireEvent.change(within(form).getByLabelText("Show as"), { target: { value: "heatmap" } });
+    expect((within(form).getByLabelText("Split by") as HTMLSelectElement).value).toBe("year");
+    fireEvent.click(within(form).getByRole("button", { name: "Add widget" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(put.mock.calls[0][0].widgets[3]).toMatchObject({ title: "Category by year", group_by: "category", then_by: "year", chart: "heatmap" });
   });
 
   it("asks for every category and year for a heat map, and says when other charts show only the largest groups", async () => {

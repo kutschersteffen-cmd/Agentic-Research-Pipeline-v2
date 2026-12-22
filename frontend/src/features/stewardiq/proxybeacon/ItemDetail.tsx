@@ -2,11 +2,13 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me } from "../../../lib/reviewKeys";
 import { queryKeys } from "../../../lib/queryClient";
-import { actionsFor, benchmarkText, errorDetail, isCompanyNumber, notChecked, outsidePilot, positions, votesApi, type MeetingDetail, type MeetingItem, type Recommendation } from "./votes";
+import { actionsFor, benchmarkText, decisionReason, entryKey, errorDetail, isCompanyNumber, notChecked, outsidePilot, positions, votesApi, type MeetingDetail, type MeetingItem, type Recommendation } from "./votes";
 
 const DIRECTIONS = ["for", "against", "abstain", "withhold"];
 const MIN_REASON = 20;
-const OUTCOME_WORD: Record<string, string> = { fired: "Fired", passed: "Passed", missing: "Missing fact", skipped: "Skipped" };
+const OUTCOME_WORD: Record<string, string> = {
+  fired: "Fired", passed: "Passed", missing: "Missing fact", skipped: "Skipped", not_applicable: "Not applicable", excepted: "Lifted by an exception", undisclosed: "Not disclosed",
+};
 
 /** An item's detail, in the panel's Item tab: the trace, the benchmarks of the facts it used, the audit line and the sign-off actions. */
 export function ItemDetail({ item, meeting, me, frozen, pickedFact, onPickFact }: {
@@ -32,8 +34,8 @@ export function ItemDetail({ item, meeting, me, frozen, pickedFact, onPickFact }
         <thead><tr><th>Position</th><th>Outcome</th><th>Why</th><th>Facts</th></tr></thead>
         <tbody>
           {positions(rec).filter((t) => t.outcome !== "not_checked").map((t) => (
-            <tr key={t.issue_id}>
-              <td>{t.issue_id}</td>
+            <tr key={entryKey(t)}>
+              <td>{entryKey(t)}</td>
               <td className={t.outcome === "missing" ? "pb-amber" : undefined}>{OUTCOME_WORD[t.outcome] ?? t.outcome}</td>
               <td>{t.reason}</td>
               <td>
@@ -47,6 +49,7 @@ export function ItemDetail({ item, meeting, me, frozen, pickedFact, onPickFact }
           ))}
         </tbody>
       </table>
+      {decisionReason(rec) && <p className="muted">Decision: {decisionReason(rec)}</p>}
       {left.length > 0 && <p className="muted">Not checked automatically: {left.join(", ")}</p>}
       {benchmarked.map((f) => (
         <p key={f.fact_id} className="pb-bench"><span className="pb-key">{f.fact_key}</span> {benchmarkText(f)}</p>

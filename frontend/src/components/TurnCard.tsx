@@ -123,7 +123,7 @@ function VoteTiles({ found }: { found: Row }) {
   );
 }
 
-/** `Scope: <companies> · <from> to <to>[ · <category>]`: what a `query_votes` answer covered. */
+/** `Scope: <companies> · <from> to <to>[ · <category>][ · votes of <whom>]`: what a `query_votes` answer covered. */
 function VoteScope({ found }: { found: Row }) {
   const scope = isRow(found.scope) ? found.scope : {};
   const companies = (Array.isArray(scope.companies) ? scope.companies : []).filter(isRow).map((c) => {
@@ -132,7 +132,8 @@ function VoteScope({ found }: { found: Row }) {
   });
   const dates = `${typeof scope.date_from === "string" ? scope.date_from : "all dates"} to ${typeof scope.date_to === "string" ? scope.date_to : "today"}`;
   const category = typeof scope.category === "string" && scope.category ? ` · ${scope.category}` : "";
-  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"} · ${dates}${category}`}</p>;
+  const by = Array.isArray(found.voted_by) && found.voted_by.length > 0 ? ` · votes of ${found.voted_by.join(" and ")}` : "";
+  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"} · ${dates}${category}${by}`}</p>;
 }
 
 function Warnings({ found }: { found: Row }) {

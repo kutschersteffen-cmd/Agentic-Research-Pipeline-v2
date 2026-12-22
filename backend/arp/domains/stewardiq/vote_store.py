@@ -17,6 +17,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import (
+    CompanyModel,
     StwCompanyModel,
     StwEngagementModel,
     VoteDecisionModel,
@@ -32,10 +33,11 @@ from arp.domains.stewardiq import vote_season
 from arp.domains.stewardiq import vote_workflow as wf
 from arp.grounding import is_grounded
 from arp.schemas.common import new_id
-from arp.stewardship import voting
+from arp.stewardship import voting, voting_rules
 
 _LOCK = "vote_recommendations"
 MIN_PEERS = 5
+CONTESTING = ("shareholder", "security holder")  # proponents of a contested election
 _NUMERIC_COMPANY_KEYS = tuple(k for k in voting.COMPANY_FACT_KEYS if k not in voting.BOOL_FACT_KEYS)
 
 
@@ -188,10 +190,11 @@ def meeting_detail(s: Session, meeting_id: str) -> dict:
     items = []
     for i in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id)):
         kind, director = voting.classify(i.description, i.categories or [], i.proponent)
+        rec = recs.get(i.item_id)
         items.append({
-            "item_id": i.item_id, "item_number": i.item_number, "description": i.description, "kind": kind,
+            "item_id": i.item_id, "item_number": i.item_number, "description": i.description, "kind": rec["item_kind"] if rec else kind,
             "director_name": director, "management_recommendation": i.management_recommendation,
-            "recommendation": recs.get(i.item_id), "filed_votes": filed.get(i.item_id, []),
+            "recommendation": rec, "filed_votes": filed.get(i.item_id, []),
         })  # fmt: skip
     facts = _facts(s, meeting_id)
     benchmarks = _benchmarks(s, meeting, company.sector if company else None, facts)
@@ -226,7 +229,7 @@ def validate_fact(fact: dict) -> None:
     key = fact["fact_key"]
     if key not in voting.FACT_KEYS:
         raise BadFact(f"Unknown fact key '{key}'; allowed: {', '.join(voting.FACT_KEYS)}")
-    vote_season.check_fiscal_period(key, fact.get("fiscal_period"), required=key in voting.FEE_FACT_KEYS)
+    vote_season.check_fiscal_period(key, fact.get("fiscal_period"), required=key in voting.PERIOD_FACT_KEYS)
     field = "value_bool" if key in voting.BOOL_FACT_KEYS else "value_text" if key in voting.TEXT_FACT_KEYS else "value_num"
     if fact.get(field) is None:
         raise BadFact(f"Fact '{key}' needs {field}")
@@ -288,24 +291,45 @@ def _write_event(s: Session, rec_id: str, action: str, actor: str, role: str, at
     s.add(VoteRecommendationEventModel(**event))
 
 
-def evaluate_meeting(s: Session, meeting_id: str, positions: list[dict], policy_version: int, actor: str,
-                     role: str) -> dict:  # fmt: skip
-    """Evaluate every item of the meeting against the active guidelines and store what changed."""
+def _contested(s: Session, meeting_id: str) -> bool:
+    """Whether one director election of the meeting has a shareholder as proponent."""
+    q = select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id, func.lower(VoteItemModel.proponent).in_(CONTESTING))
+    return any(voting.classify(i.description, i.categories or [], i.proponent)[0] == "director_election" for i in s.scalars(q))
+
+
+def meeting_context(s: Session, meeting: VoteMeetingModel) -> voting_rules.MeetingContext:
+    """What the rules need to know about a meeting besides its facts: market, sector, date, escalation, contested election."""
+    country = meeting.country or (meeting.isin or "")[:2]
+    company = s.get(CompanyModel, meeting.company_uuid) if meeting.company_uuid else None
+    stw = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
+    sector = (company.sector if company else None) or (stw.sector if stw else None)
+    return voting_rules.MeetingContext(
+        market=country.upper() or None, sector=sector, meeting_date=utc(meeting.meeting_date).date() if meeting.meeting_date else None,
+        escalating=_escalating(s, meeting.company_id), contested=_contested(s, meeting.meeting_id),
+    )  # fmt: skip
+
+
+def item_text(item: VoteItemModel) -> voting_rules.Item:
+    return voting_rules.Item(item.description, item.categories or [], item.proponent)
+
+
+def evaluate_meeting(s: Session, meeting_id: str, content: dict, policy_version: int, actor: str, role: str) -> dict:
+    """Evaluate every item of the meeting against the active guidelines (`content` of the version) and store what changed."""
     _lock(s)
     meeting = _meeting(s, meeting_id)
     latest = latest_freeze(s, meeting_id)
     vote_season.require_unfrozen(latest and _row(latest))
     facts = _facts(s, meeting_id)
-    escalating = _escalating(s, meeting.company_id)
+    context = meeting_context(s, meeting)
     existing = {r.item_id: _row(r) for r in s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.meeting_id == meeting_id))}
     now = datetime.now(UTC)
     counts = {"evaluated": 0, "unchanged": 0, "skipped_approved": 0, "skipped_override": 0}
     for item in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id).order_by(VoteItemModel.item_id)):
-        kind, director = voting.classify(item.description, item.categories or [], item.proponent)
-        result = voting.evaluate(kind, director, facts, positions, escalating)
+        result = voting_rules.evaluate_item(content, item_text(item), facts, context)
         before = existing.get(item.item_id)
-        meta = {"rec_id": new_id("vrec"), "item_id": item.item_id, "meeting_id": meeting_id, "item_kind": kind, "director_name": director}
-        outcome, row = wf.after_evaluation(before, result, meta, policy_version, actor, now)
+        meta = {"rec_id": new_id("vrec"), "item_id": item.item_id, "meeting_id": meeting_id, "item_kind": result.kind,
+                "director_name": result.director}  # fmt: skip
+        outcome, row = wf.after_evaluation(before, result.evaluation, meta, policy_version, actor, now)
         counts[outcome] += 1
         if row is not None:
             _save(s, row)
