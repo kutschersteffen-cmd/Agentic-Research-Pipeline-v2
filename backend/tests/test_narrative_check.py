@@ -25,6 +25,17 @@ from arp.agent.narrative_check import unverified_numbers
     ("Es waren -1.234 Punkte.", {"points": -1234}, []),
     ("SAP holds about 11.8% of it.", {"weight_pct": 11.765}, []),  # stated at one decimal
     ("SAP holds about 11.9% of it.", {"weight_pct": 11.765}, [11.9]),
+    ("SAP hält 11,7651 % und RWE 0,305 %.", {"sap": 11.7651, "rwe": 0.305}, []),  # German decimals of any length
+    ("Es waren 11,7651 und 0,305.", {}, [11.7651, 0.305]),
+    ("Es waren 1,234 Punkte.", {"points": 1.234}, []),
+    ("RWE meldet 51.891.063 t und 1.234.567,89 EUR.", {"t": 51891063, "eur": 1234567.89}, []),
+    ("RWE meldet 51.891.064 t.", {"t": 51891063}, [51891064.0]),
+    ("Der Umsatz lag bei 3,1 Mrd. EUR und 250 Mio. EUR.", {"a_eur": 3.1e9, "b_eur": 2.5e8}, []),
+    ("Der Umsatz lag bei 3,1 Milliarden EUR.", {"a_eur": 3.2e9}, [3.1e9]),
+    ("1. RWE\n2. BASF\n 3) E.ON", {}, []),  # list numbers
+    ("SECTION 14A SAY-ON-PAY VOTES: 5", {"n": 5}, []),
+    ("Revenue was $3.1B, 500M in cash and 300K in fees.", {}, [3.1, 500.0, 300.0]),  # an amount, not a name
+    ("LONGi (b311370c-455b-4849-adaf-dc7c4b30a687) holds 5.", {"n": 5}, []),
 ])
 def test_unverified_numbers(narrative, payload, expected):  # B2-C05
     assert unverified_numbers(narrative, payload) == expected

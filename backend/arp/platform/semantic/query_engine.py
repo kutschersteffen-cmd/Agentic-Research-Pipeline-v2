@@ -341,6 +341,7 @@ class VoteSummary(BaseModel):
     for_count: int = 0
     against_count: int = 0
     abstain_count: int = 0
+    withhold_count: int = 0
     against_management_count: int = 0
     override_count: int = 0
     linked_to_engagement_count: int = 0
@@ -348,6 +349,7 @@ class VoteSummary(BaseModel):
     by_category: dict[str, int] = {}
     by_year: dict[str, dict[str, Any]] = {}
     against_management_pct: float = 0.0
+    against_management_by_company: dict[str, int] = {}
     against_management_by_category: dict[str, int] = {}
     notable: list[NotableVote] = []
 
@@ -379,6 +381,7 @@ class QueryVotesResponse(BaseModel):
     total_matching: int
     truncated: bool = False
     rows: list[VoteRow] = []
+    voted_by: list[str] = []  # whose votes these are, when the store knows
     scope: VoteScope = VoteScope()
     provenance: ProvenanceEnvelope
 
@@ -944,6 +947,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     for key in req.filters:
         if key not in GROUP_DIMENSIONS:
             raise SemanticQueryError(f"unknown filter dimension: {key}; allowed: {', '.join(GROUP_DIMENSIONS)}")
+        if not req.filters[key]:
+            raise SemanticQueryError(f"filter {key} is empty; give a value or leave the filter out")
     source = registry.get("HoldingsSource")
     pids = source.portfolio_ids() if req.portfolio_ids is None else req.portfolio_ids
     holdings_date = req.as_of
@@ -956,7 +961,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     wanted = {k: {v} if isinstance(v, str) else set(v) for k, v in req.filters.items()}
     holdings = [h for h in everything if all(h.dimensions.get(k) in values for k, values in wanted.items())]
     # A portfolio_id filter narrows the total the way group_by portfolio_id does.
-    scope_total = sum(total for pid, total in totals.items() if pid in wanted.get("portfolio_id", totals))
+    in_scope = wanted.get("portfolio_id", set(totals))
+    scope_total = sum(total for pid, total in totals.items() if pid in in_scope)
     res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, weight_total=scope_total)
     groups = None
     if req.group_by:
@@ -1087,6 +1093,7 @@ def query_votes(req: QueryVotesRequest, principal: Principal) -> QueryVotesRespo
         summary=VoteSummary(**data["summary"]), total_matching=int(data["total_matching"]),
         truncated=bool(data.get("truncated", False)), rows=rows, provenance=envelope,
         scope=VoteScope(companies=companies, date_from=req.date_from, date_to=req.date_to, category=req.category),
+        voted_by=data.get("voted_by", []),
     )
 
 

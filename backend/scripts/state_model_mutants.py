@@ -52,6 +52,7 @@ CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/d
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
 COMPUTED_TEST, CANDIDATES, COMPUTED_INPUTS = (
     "tests/state_models/test_computed_fields.py", "arp/publish/candidates.py", "arp/core/computed_inputs.py")
+CASE_STUDY, CASE_DOC = "tests/state_models/test_case_study.py", "arp/domains/stewardiq/case_studies/document.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -166,6 +167,11 @@ BUGS: list[dict] = [
     {"id": "C1-2", "file": COMPUTED_INPUTS, "find": 'if kind == "reject":', "replace": "if False:", "test": COMPUTED_TEST},
     {"id": "C1-3", "file": COMPUTED_INPUTS, "find": 'if not same_value(value, u.get("value")):', "replace": "if False:", "test": COMPUTED_TEST},
     {"id": "C1x-1", "file": COMPUTED_INPUTS, "find": 'if not same_value(value, u.get("value")):', "replace": "if True:", "test": COMPUTED_TEST},
+    {"id": "C1-1", "file": CASE_DOC, "find": '    out["released"][slot_of(anonymous)] = None', "replace": '    out["released"] = dict.fromkeys(SLOTS)', "test": CASE_STUDY},
+    {"id": "C1-2", "file": CASE_DOC, "find": '    out["version"] += 1\n    return out', "replace": '    out["version"] += 1\n    out["released"] = dict.fromkeys(SLOTS)\n    return out', "test": CASE_STUDY},
+    {"id": "C2-1", "file": CASE_DOC, "find": "check_approval(authors=authors(doc),", "replace": "check_approval(authors=[],", "test": CASE_STUDY},
+    {"id": "C2-2", "file": CASE_DOC, "find": '([doc["figure"]["authors"]] if doc["figure"] else [])', "replace": "[]", "test": CASE_STUDY},
+    {"id": "C2-3", "file": CASE_DOC, "find": "return people if user in people else [*people, user]", "replace": "return people if people else [user]", "test": CASE_STUDY},
 ]
 # fmt: on
 
@@ -185,7 +191,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST, CASE_STUDY):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

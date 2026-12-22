@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from arp.db.engine import get_engine
 from arp.db.postgres_models import StwPolicyActivationModel as Activation
 from arp.db.postgres_models import StwPolicyVersionModel as Version
-from arp.stewardship import monitoring, style
+from arp.stewardship import monitoring, style, voting_rules
 from arp.stewardship.style import load
 
 
@@ -94,6 +94,8 @@ def validate_voting_guidelines(content: dict, _sample: dict | None = None) -> No
             raise ValueError(f"Position {issue_id}: parameters must be an object")
         if not isinstance(p.get("rationale"), str) or not p["rationale"].strip():
             raise ValueError(f"Position {issue_id} needs a rationale")
+    if "rules" in content and (errors := voting_rules.check(content).errors):
+        raise ValueError(errors[0])
 
 
 POLICIES: dict[str, dict[str, Callable]] = {

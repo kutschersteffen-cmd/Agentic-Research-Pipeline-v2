@@ -862,6 +862,12 @@ def test_a_filter_takes_a_list_of_values(pg, client, weights):
     assert _weight(client, filters={"portfolio_id": ["P"], "company_id": weights})["value"] == 30.0
 
 
+@pytest.mark.parametrize("empty", [[], ""])
+def test_an_empty_filter_is_refused(client, weights, empty):
+    r = _post(client, "aggregate-holdings", {"metric_id": "portfolio_weight_pct", "filters": {"company_id": empty}})
+    assert r.status_code == 422 and "filter company_id is empty" in r.text
+
+
 def test_a_weight_with_no_holdings_is_null(client, weights):
     body = _weight(client, portfolio_ids=["P"], group_by="portfolio_id")
     assert [g["value"] for g in body["groups"]] == [100.0]

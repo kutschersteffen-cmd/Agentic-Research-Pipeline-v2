@@ -13,7 +13,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_edgar_source, settings_dep
@@ -76,11 +76,31 @@ class MeetingFact(Fact):
     benchmark: Benchmark | None = None
 
 
+_RULE_KEYS = ("rule_id", "level", "result", "value", "limit", "basis", "rationale")
+
+
 class TraceEntry(BaseModel):
     issue_id: str
-    outcome: Literal["fired", "passed", "missing", "skipped", "not_checked", "out_of_scope"]
+    outcome: Literal[
+        "fired", "passed", "missing", "skipped", "not_checked", "out_of_scope", "not_applicable", "excepted", "undisclosed", "decided"
+    ]
     reason: str
     fact_ids: list[str]
+    rule_id: str | None = None  # the rest is set only by a version with rules
+    level: str | None = None
+    result: str | None = None
+    value: str | None = None
+    limit: str | None = None
+    basis: str | None = None
+    rationale: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _only_what_the_engine_set(self, handler):
+        """An entry of a version without rules shows none of the rule keys, as before."""
+        data = handler(self)
+        if not self.model_fields_set & set(_RULE_KEYS):
+            data = {k: v for k, v in data.items() if k not in _RULE_KEYS}
+        return data
 
 
 class Recommendation(BaseModel):
@@ -449,8 +469,8 @@ def evaluate_meeting(
 ) -> dict:
     policies = PolicyStore(require_dsn(settings))
     version = policies.active_version(POLICY)
-    positions = policies.content(POLICY, version)["positions"]
-    return _run(settings, vote_store.evaluate_meeting, meeting_id, positions, version, principal.user_id, principal.role)
+    content = policies.content(POLICY, version)
+    return _run(settings, vote_store.evaluate_meeting, meeting_id, content, version, principal.user_id, principal.role)
 
 
 @router.post("/meetings/{meeting_id}/facts", response_model=Fact, status_code=201)
@@ -587,7 +607,7 @@ def post_preview(body: PreviewIn, settings: Settings = Depends(settings_dep),
         validate_voting_guidelines(body.content)
     except (ValueError, KeyError, TypeError) as e:
         raise HTTPException(422, str(e)) from None
-    return _run(settings, vote_report.preview, PolicyStore(require_dsn(settings)).active(POLICY)["positions"], body.content)
+    return _run(settings, vote_report.preview, PolicyStore(require_dsn(settings)).active(POLICY), body.content)
 
 
 @router.get("/audit/events", response_model=list[AuditEvent])
