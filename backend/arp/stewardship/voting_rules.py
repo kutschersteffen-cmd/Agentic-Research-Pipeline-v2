@@ -10,7 +10,7 @@ was checked. A missing fact sends the item to an analyst."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
@@ -23,9 +23,19 @@ __all__ = ["Item", "MeetingContext", "Result", "check", "classify", "deciding_is
 
 _BASIS = ("proxy statement", "other document", "computed", "context", "not disclosed")  # the later, the weaker
 _LIVE = ("fired", "undisclosed")
-_ORDER_WORDS = {"<": ("below", "at or above"), "<=": ("at or below", "above"), ">": ("above", "within"), ">=": ("at or above", "below")}
+_ORDER_WORDS = {
+    "<": ("below", "at or above"),
+    "<=": ("at or below", "above"),
+    ">": ("above", "within"),
+    ">=": ("at or above", "below"),
+}
 _UNKNOWNS = ("roles", "market", "sector")
 TEST_DIRECTOR = "Test Director"  # the director whose facts a rule test gives
+MIN_PEERS = 5  # sector peers needed for `ceo_pay_peer_percentile`
+TENURE_LIMIT = (
+    "board.independence",
+    "max_tenure_for_independence_years",
+)  # the position parameter that ends a director's independence
 
 
 @dataclass(frozen=True)
@@ -44,6 +54,15 @@ class MeetingContext:
     meeting_date: date | None = None
     escalating: bool = False
     contested: bool = False
+    # Slice 4: what the database knows beyond the facts. None means "not known" (the fact is missing).
+    peer_pay: dict[str, tuple[float, ...]] = field(default_factory=dict)  # fiscal period -> CEO pay of the sector peers
+    nominees: tuple[str, ...] = ()  # the directors up for election at this meeting
+    missed_commitments: int | None = None
+    months_without_progress: int | None = None
+    esg: dict[str, bool] = field(default_factory=dict)  # fact key -> published value, for the keys that have one
+    not_found: frozenset[tuple[str, str | None]] = (
+        frozenset()
+    )  # (fact key, director or None) a search read every source for and did not find
 
 
 @dataclass(frozen=True)
@@ -63,6 +82,7 @@ class Got:
     value: Any = None
     ids: tuple[str, ...] = ()
     basis: str | None = None
+    formula: str | None = None  # the sum behind a computed value, in numbers
 
 
 def _show(value: Any) -> str | None:
@@ -79,12 +99,18 @@ def _show(value: Any) -> str | None:
 class _Values:
     """The facts of one item: stored facts, and the keys the engine derives from the ballot, the sector or other facts."""
 
-    def __init__(self, kind: str, director: str | None, item: Item, facts: list[dict], context: MeetingContext) -> None:
+    def __init__(self, kind: str, director: str | None, item: Item, facts: list[dict], context: MeetingContext,
+                 tenure_limit: float | None = None) -> None:  # fmt: skip
         self.facts = voting.Context(kind, director, facts, {}, context.escalating)
-        self.item, self.context = item, context
+        self.item, self.context, self.all_facts, self.tenure_limit, self.director = item, context, facts, tenure_limit, director
 
     def roles(self) -> set[str] | None:
         return self.facts.roles()
+
+    def not_found(self, key: str) -> bool:
+        """Whether a search read every source for this fact (of this director, for a director fact) and did not find it."""
+        mine = (self.director or "").strip().casefold()
+        return any(k == key and (d is None or d.casefold() == mine) for k, d in self.context.not_found)
 
     def get(self, key: str) -> Got:
         entry = voting.CATALOGUE[key]
@@ -100,9 +126,28 @@ class _Values:
             return self._stored(key)
         if key == "board_tenure_years":
             return self._tenure()
+        if (computed := self._derived(key)) is not None:
+            return computed
+        if entry["sources"] == ["esg"]:
+            return self._esg(key)
+        return self._sector(entry) if "true_for" in entry else self._stored(key)
+
+    def _derived(self, key: str) -> Got | None:
+        """A value computed from other facts or from what the database knows; None when `key` has no such rule."""
+        context = self.context
         if key == "prior_say_on_pay_dissent_pct":
             return self._dissent()
-        return self._sector(entry) if "true_for" in entry else self._stored(key)
+        if key in _FORMULAS:
+            return getattr(self, _FORMULAS[key])()
+        if key == "missed_commitments":
+            return Got(context.missed_commitments, (), "context")
+        if key == "months_without_progress":
+            return Got(context.months_without_progress, (), "context")
+        return None
+
+    def _esg(self, key: str) -> Got:
+        value = self.context.esg.get(key)
+        return Got(value, (), None if value is None else "context")
 
     def _stored(self, key: str) -> Got:
         fact, ids = self.facts.fact(key), self.facts.ids(key)
@@ -121,6 +166,72 @@ class _Values:
             return Got(None, since.ids, "computed")
         return Got(day.year - since.value, since.ids, "computed")
 
+    def _numbers(self, *keys: str) -> tuple[list[float], tuple[str, ...]] | None:
+        """The values of these company facts and their fact ids, or None when one of them is missing."""
+        facts = [self.facts.fact(k) for k in keys]
+        if any(f is None or f["value_num"] is None for f in facts):
+            return None
+        return [f["value_num"] for f in facts], self.facts.ids(*keys)  # type: ignore[index]
+
+    def _same_period(self, *keys: str) -> bool:
+        return len({(self.facts.fact(k) or {}).get("fiscal_period") for k in keys}) == 1
+
+    def _plan_dilution(self) -> Got:
+        got = self._numbers("plan_new_shares", "plan_available_shares", "awards_outstanding", "shares_outstanding")
+        if got is None or got[0][3] <= 0:
+            return Got(None, got[1] if got else ())
+        (new, available, awards, shares), ids = got
+        value = (new + available + awards) / shares * 100
+        return Got(
+            value,
+            ids,
+            "computed",
+            f"({_show(new)} + {_show(available)} + {_show(awards)}) / {_show(shares)} × 100 = {_show(value)}",
+        )
+
+    def _tsr_gap(self) -> Got:
+        got = self._numbers("tsr_company_value", "tsr_peer_value")
+        if got is None or not self._same_period("tsr_company_value", "tsr_peer_value") or got[0][1] <= 0:
+            return Got(None, got[1] if got else ())
+        (company, peers), ids = got
+        value = (company - peers) / peers * 100
+        return Got(value, ids, "computed", f"({_show(company)} - {_show(peers)}) / {_show(peers)} × 100 = {_show(value)}")
+
+    def _pay_percentile(self) -> Got:
+        pay = self.facts.fact("ceo_total_pay")
+        if pay is None or pay["value_num"] is None:
+            return Got(None)
+        ids, peers = self.facts.ids("ceo_total_pay"), self.context.peer_pay.get(pay.get("fiscal_period") or "", ())
+        if len(peers) < MIN_PEERS:
+            return Got(None, ids)
+        lower = sum(p < pay["value_num"] for p in peers)
+        value = round(lower / len(peers) * 100)
+        return Got(value, ids, "computed", f"{lower} of {len(peers)} sector peers earn less, × 100 = {value}")
+
+    def _board_independence(self) -> Got:
+        names = list(dict.fromkeys(n.strip() for n in self.context.nominees if n and n.strip()))
+        if not names:
+            return Got(None)
+        ids: list[str] = []
+        independent = 0
+        for name in names:
+            mine = [
+                f for f in self.all_facts if f["grounded"] and (f["director_name"] or "").strip().casefold() == name.casefold()
+            ]
+            flag = [f for f in mine if f["fact_key"] == "independent"]
+            if not flag:
+                return Got(None, tuple(ids))
+            ids += [f["fact_id"] for f in mine if f["fact_key"] in ("independent", "director_since_year")]
+            independent += bool(flag[-1]["value_bool"]) and not self._too_long(mine)
+        value = independent / len(names) * 100
+        return Got(value, tuple(ids), "computed", f"{independent} of {len(names)} nominees independent × 100 = {_show(value)}")
+
+    def _too_long(self, mine: list[dict]) -> bool:
+        """Whether a director has served longer than the version's tenure limit for independence."""
+        since = [f for f in mine if f["fact_key"] == "director_since_year" and f["value_num"] is not None]
+        day = self.context.meeting_date
+        return bool(self.tenure_limit is not None and since and day and day.year - since[-1]["value_num"] > self.tenure_limit)
+
     def _sector(self, entry: dict) -> Got:
         sector = (self.context.sector or "").strip().casefold()
         for value, labels in ((True, entry["true_for"]), (False, entry["false_for"])):
@@ -138,6 +249,10 @@ class _Values:
         if not same_period or not audit["value_num"] or audit["value_num"] <= 0 or other["value_num"] is None:
             return Got(None, ids)
         return Got(other["value_num"] / audit["value_num"], ids, "computed")
+
+
+_FORMULAS = {"plan_dilution_pct": "_plan_dilution", "tsr_gap_pct": "_tsr_gap", "ceo_pay_peer_percentile": "_pay_percentile",
+             "board_independence_pct": "_board_independence"}  # fmt: skip
 
 
 # --- One condition -----------------------------------------------------------------------------------------------
@@ -198,7 +313,8 @@ def _leaf(leaf: dict, values: _Values, parameters: dict) -> _Eval:
     if got.value is None:
         return _Eval(None, missing=(key,), **base)
     truth = _compare(op, got.value, limit)
-    return _Eval(truth, leaf=(_show(got.value), _show(limit), _reason(key, op, got.value, limit, truth)), **base)
+    reason = _reason(key, op, got.value, limit, truth) + (f" ({got.formula})" if got.formula else "")
+    return _Eval(truth, leaf=(_show(got.value), _show(limit), reason), **base)
 
 
 def _eval(node: dict, values: _Values, parameters: dict) -> _Eval:
@@ -308,10 +424,23 @@ def _rule_entry(rule: dict, kind: str, values: _Values, positions: dict[str, dic
         return Entry(outcome="skipped", reason="the parameter is null in the active guidelines", **base)
     missing = (*unknown, *(when.missing if when.truth is None else ()), *(fires.missing if fires.truth is None else ()))
     if missing:
+        if not unknown and rule.get("on_missing", "refer") != "refer" and all(values.not_found(k) for k in missing):
+            return _undisclosed(rule, missing, base)
         return Entry(outcome="missing", reason="; ".join(_missing_text(k) for k in missing), missing=missing, **base)
     value, limit, reason = fires.leaf
     outcome = "fired" if fires.truth else "passed"
-    return Entry(outcome=outcome, reason=reason, result=rule.get("result") if fires.truth else None, value=value, limit=limit, **base)
+    return Entry(
+        outcome=outcome, reason=reason, result=rule.get("result") if fires.truth else None, value=value, limit=limit, **base
+    )
+
+
+def _undisclosed(rule: dict, missing: tuple[str, ...], base: dict) -> Entry:
+    """A rule whose facts a search did not find anywhere: `on_missing` says whether that counts against or as passed."""
+    said = f"not disclosed: {', '.join(missing)}"
+    base = {**base, "basis": "not disclosed"}
+    if rule["on_missing"] == "against":
+        return Entry(outcome="undisclosed", reason=said, result="against", **base)
+    return Entry(outcome="passed", reason=f"{said}; counts as passed", **base)
 
 
 def _lift(entries: list[Entry]) -> list[Entry]:
@@ -342,7 +471,11 @@ def _missing_reason(entries: list[Entry]) -> tuple[str, str]:
 def _blocking(entries: list[Entry]) -> list[Entry]:
     """Missing constraints, and missing exceptions that would lift a rule which fired."""
     fired = {e.rule_id for e in entries if e.outcome in _LIVE}
-    return [e for e in entries if e.outcome == "missing" and (e.level == "constraint" or (e.level == "exception" and fired & set(e.overrides)))]
+    return [
+        e
+        for e in entries
+        if e.outcome == "missing" and (e.level == "constraint" or (e.level == "exception" and fired & set(e.overrides)))
+    ]
 
 
 def _direction(entries: list[Entry], unchecked: list[str], kind: str) -> tuple[str, str]:
@@ -375,6 +508,12 @@ def _not_checked(positions: list[dict], entries: list[Entry], kind: str, roles: 
             if p["issue_id"] not in checked and covers(p["vote_target"], kind, roles)]  # fmt: skip
 
 
+def tenure_limit(positions: dict[str, dict]) -> float | None:
+    """The years after which a director no longer counts as independent in the computed board independence, if the version sets one."""
+    limit = ((positions.get(TENURE_LIMIT[0]) or {}).get("parameters") or {}).get(TENURE_LIMIT[1])
+    return limit if is_number(limit) else None
+
+
 def _evaluate(content: dict, kind: str, values: _Values) -> voting.Evaluation:
     positions = {p["issue_id"]: p for p in content["positions"]}
     entries = [e for rule in content["rules"] if (e := _rule_entry(rule, kind, values, positions)) is not None]
@@ -394,7 +533,8 @@ def evaluate_item(content: dict, item: Item, facts: list[dict], context: Meeting
         kind, director = voting.classify(item.description, list(item.categories), item.proponent)
         return Result(kind, director, voting.evaluate(kind, director, facts, content["positions"], context.escalating))
     kind, director = classify(item.description, list(item.categories), item.proponent)
-    return Result(kind, director, _evaluate(content, kind, _Values(kind, director, item, facts, context)))
+    limit = tenure_limit({p["issue_id"]: p for p in content["positions"]})
+    return Result(kind, director, _evaluate(content, kind, _Values(kind, director, item, facts, context, limit)))
 
 
 def starter(positions: list[dict] | None = None) -> dict:
@@ -433,6 +573,6 @@ def _decides(entry: dict, direction: str) -> bool:
 def rule_outcome(content: dict, rule: dict, item: Item, facts: list[dict], context: MeetingContext) -> str:
     """The outcome of one rule on one item (`no_entry` when the rule does not apply to it); what the rule tests run."""
     positions = {p["issue_id"]: p for p in content["positions"]}
-    values = _Values(rule["kinds"][0], TEST_DIRECTOR, item, facts, context)
+    values = _Values(rule["kinds"][0], TEST_DIRECTOR, item, facts, context, tenure_limit(positions))
     entry = _rule_entry(rule, rule["kinds"][0], values, positions)
     return entry.outcome if entry else "no_entry"

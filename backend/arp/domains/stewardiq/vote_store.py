@@ -29,7 +29,7 @@ from arp.db.postgres_models import (
     VoteRecommendationEventModel,
     VoteRecommendationModel,
 )
-from arp.domains.stewardiq import vote_season
+from arp.domains.stewardiq import vote_context, vote_season
 from arp.domains.stewardiq import vote_workflow as wf
 from arp.grounding import is_grounded
 from arp.schemas.common import new_id
@@ -303,9 +303,13 @@ def meeting_context(s: Session, meeting: VoteMeetingModel) -> voting_rules.Meeti
     company = s.get(CompanyModel, meeting.company_uuid) if meeting.company_uuid else None
     stw = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
     sector = (company.sector if company else None) or (stw.sector if stw else None)
+    day = utc(meeting.meeting_date).date() if meeting.meeting_date else None
+    missed, months = vote_context.engagement(s, meeting.company_id, day)
     return voting_rules.MeetingContext(
-        market=country.upper() or None, sector=sector, meeting_date=utc(meeting.meeting_date).date() if meeting.meeting_date else None,
-        escalating=_escalating(s, meeting.company_id), contested=_contested(s, meeting.meeting_id),
+        market=country.upper() or None, sector=sector, meeting_date=day, escalating=_escalating(s, meeting.company_id),
+        contested=_contested(s, meeting.meeting_id), peer_pay=vote_context.peer_pay(s, meeting, sector),
+        nominees=vote_context.nominees(s, meeting.meeting_id), missed_commitments=missed, months_without_progress=months,
+        esg=vote_context.esg(meeting.company_uuid, day),
     )  # fmt: skip
 
 
