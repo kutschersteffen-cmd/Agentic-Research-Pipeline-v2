@@ -86,7 +86,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
 describe("areaOf", () => {
   it("names the research objects and the workspaces, with their old addresses", () => {
     const area = (h: string) => areaOf(h);
-    expect([area("#/home"), area("#/inbox"), area("#/companies/RWE/data"), area("#/portfolios"), area("#/agent/ask/a1")]).toEqual(["home", "inbox", "companies", "portfolios", "agent"]);
+    expect([area("#/home"), area("#/inbox"), area("#/companies/RWE/ledger"), area("#/portfolios"), area("#/agent/ask/a1")]).toEqual(["home", "inbox", "companies", "portfolios", "agent"]);
     expect([area("#/argus/new"), area("#/backgroundAgents"), area("#/theme/R1"), area("#/taxonomy/theme/x"), area("#/proxybeacon"), area("#/stewardship/review"), area("#/transition/plans"), area("#/dataHub")])
       .toEqual(["argus", "argus", "rdLab", "rdLab", "stewardiq", "stewardiq", "transitionIntel", "dataHub"]);
     expect([area("#/review"), area("#/whatif2")]).toEqual([null, null]);

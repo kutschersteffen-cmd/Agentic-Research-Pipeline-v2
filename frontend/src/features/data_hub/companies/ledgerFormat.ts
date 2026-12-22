@@ -37,6 +37,9 @@ function money(unit: string | null): { currency: string; millions: number } | nu
   return { currency: CODE[currency] ?? currency, millions: /^b/i.test(hit.scale) ? 1000 : 1 };
 }
 
+/** The currency an amount's unit names; empty when it names none. */
+export const currencyOf = (unit: string | null): string => money(unit)?.currency ?? "";
+
 /** Whether amounts shown side by side (a table row, a column) read in billions: when the largest is a billion or more. */
 export const inBillions = (values: unknown[], unit: string | null): boolean => {
   const m = money(unit);
@@ -92,6 +95,21 @@ export const webUrl = (u: string | null | undefined): string | null => (u && /^h
 export const SERIES_LABEL: Record<string, string> = {
   revenue: "Revenue", capex: "Capex", rnd: "R&D", operating_income: "Operating income", free_cash_flow: "Free cash flow", net_debt: "Net debt",
 };
+
+/** The unit of a segment that names none: provider rows. */
+export const SEGMENT_UNIT = "USD million";
+
+/** The segment axes in the order they are shown; an extracted breakdown is `segment`, a provider's `operating_segment`. */
+export const AXIS_LABEL: Record<string, string> = {
+  segment: "By segment", operating_segment: "By segment", geography: "By region", product_company: "By product line", product_standard: "Products and services",
+};
+
+/** A segment's name as a filing tags it, made readable: `UNITED STATES` as `United States`, `North America Segment` without its last word. */
+export function segmentName(name: string): string {
+  if (name === "Non-US") return "Rest of the world";
+  const words = name.replace(/ Segment$/, "");
+  return words.length > 3 && words === words.toUpperCase() ? words.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()) : words;
+}
 
 const RELATION_OUT: Record<string, string> = { supplier_of: "Supplies", parent_of: "Parent of", ppa_supplier_of: "PPA supplier of" };
 const RELATION_IN: Record<string, string> = { supplier_of: "Supplied by", parent_of: "Subsidiary of", ppa_supplier_of: "PPA customer of" };

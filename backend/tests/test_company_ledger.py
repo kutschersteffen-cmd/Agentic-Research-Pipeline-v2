@@ -13,9 +13,10 @@ from typer.testing import CliRunner
 from arp.api.main import app
 from arp.cli.db import db_app
 from arp.cli.theme import theme_app
+from arp.core.nace import nace_title
 from arp.db import models as m
 from arp.db.companies import resolve
-from arp.db.company_ledger import ledger
+from arp.db.company_ledger import _class_title, ledger
 from arp.db.company_list import Point, metrics_of, top_segment
 from arp.db.observations import ObservationIn, record
 from arp.db.session import transaction
@@ -155,6 +156,7 @@ def test_finances_tab_has_a_null_per_year_without_values(ledger_fixture):
 def test_activities_tab(ledger_fixture):  # AC-100
     classes = {c["scheme"]: c for c in _tab(ledger_fixture, ALPHA, "activities")["classifications"]}
     assert classes["NACE2.1"]["marks"] == ["mapped"] and classes["GICS"]["marks"] == []
+    assert classes["NACE2.1"]["title"] == nace_title(classes["NACE2.1"]["code"], "2.1") and classes["GICS"]["title"]
     assert _tab(ledger_fixture, ALPHA, "activities")["themes"] == []
 
 
@@ -307,3 +309,10 @@ def test_a_revenue_that_is_not_a_number_does_not_break_the_list(ledger_fixture, 
                        " AND company_id = (SELECT company_id FROM company_identifiers WHERE value = 'FR0000000005')"))
     r = _get(ledger_fixture, "/api/company-list")
     assert r.status_code == 200 and r.json()["total"] == 3
+
+
+def test_class_titles_use_the_2023_gics_names():  # company-page AC-61
+    assert _class_title("GICS", "255030") == "Broadline Retail"
+    assert _class_title("GICS", "15") == "Materials"
+    assert _class_title("NACE2.1", "20.14") == nace_title("20.14", "2.1")
+    assert _class_title("SIC", "2800") is None

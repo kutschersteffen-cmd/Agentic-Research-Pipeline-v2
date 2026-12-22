@@ -10,6 +10,7 @@ import { companyTabOf, type CompanyTab } from "../src/features/data_hub/companie
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
+const value = (fact_id: number, v: number) => ({ fact_id, field_id: "f", label: "f", fy: 2025, value: v, unit: "USD million", marks: [] });
 const money = (value: number) => ({ value, unit: "USD million", fy: 2025 });
 
 const FILING = { doc_id: "d1", doc_type: "10-K", fiscal_year: 2025, source_url: "https://sec.example/rwe" };
@@ -55,19 +56,28 @@ beforeEach(() => {
       const tab = url.searchParams.get("tab") ?? "profile";
       const content: Record<string, unknown> = {
         profile: { risks: [], risk_count: 0, concentration: { top_segment: null } },
-        trends: { years: [2024, 2025], cagr_pct: null, series: { revenue: [{ fact_id: 1, field_id: "r", label: "Revenue", fy: 2024, value: 26000, unit: "USD million", marks: [] }, { fact_id: 2, field_id: "r", label: "Revenue", fy: 2025, value: 28000, unit: "USD million", marks: [] }], capex: [null, { fact_id: 3, field_id: "c", label: "Capex", fy: 2025, value: 5300, unit: "USD million", marks: [] }] } },
+        trends: { years: [2024, 2025], cagr_pct: 7.7, series: { revenue: [{ fact_id: 1, field_id: "r", label: "Revenue", fy: 2024, value: 26000, unit: "USD million", marks: [] }, { fact_id: 2, field_id: "r", label: "Revenue", fy: 2025, value: 28000, unit: "USD million", marks: [] }], capex: [null, { fact_id: 3, field_id: "c", label: "Capex", fy: 2025, value: 5300, unit: "USD million", marks: [] }] } },
+        finances: { years: [2024, 2025], series: { operating_income: [null, value(4, 5600)], net_debt: [null, value(5, -2000)], free_cash_flow: [null, null] } },
+        segments: { fy: 2025, axes: [
+          { axis: "geography", items: [{ name: "Germany", value: 9000, share_pct: 32.1 }] }, { axis: "operating_segment", items: [{ name: "Grids", value: 16660, share_pct: 59.5 }] },
+          { axis: "product_company", items: [{ name: "Power", value: 8000, share_pct: 28.6 }] }, { axis: "product_standard", items: [{ name: "Service", value: 7000, share_pct: 25 }] }] },
+        activities: { classifications: [{ scheme: "GICS", code: "551010", title: "Electric Utilities", share_pct: null, basis: "reported", source: "x", marks: [] }], themes: [] },
         holdings: { holders: [{ kind: "portfolio", holder_id: "pf_1", weight_pct: 1.5, as_of_date: "2026-11-30" }], holders_available: true },
-        stewardship: { engagements: [{ engagement_id: "E1", status: "open", theme: "Coal exit" }, { engagement_id: "E2", status: "closed", theme: "Old" }], votes: [] },
+        stewardship: { engagements: [{ engagement_id: "E1", status: "open", theme: "Coal exit" }, { engagement_id: "E2", status: "closed", theme: "Old" }], votes: [{ meeting_id: "m2", meeting_date: "2099-05-01T00:00:00Z", meeting_type: "Annual", items: 3 }, { meeting_id: "m1", meeting_date: "2026-04-30T00:00:00Z", meeting_type: "Annual", items: 9 }] },
         sources: { documents: [{ doc_id: "d1", doc_type: "10-K", title: "RWE annual report", published_at: "2026-03-10" }], runs: [], provider_loads: [] },
       };
       if (providerless) {
         const row = (fact_id: number, fy: number, value: number) => ({ fact_id, field_id: "tp_capex", label: "Total capex", fy, value, unit: "USD million", marks: [] });
+        content.segments = { fy: null, axes: [] };
+        content.finances = { years: [], series: {} };
         content.trends = { years: [], cagr_pct: null, series: { revenue: [], capex: [], rnd: [] } };
         content.transition = { rows: [row(7, 2025, 3422), row(8, 2024, 3173), { ...row(9, 2025, 1), field_id: "tp_flag", label: "New blast furnace", value: true }] };
       }
       return json({ head: HEAD, tab, content: content[tab] ?? {} });
     }
     if (p === "/api/ratings/by-company/isin_DE0007037129") return json([{ rating_id: "rt1", name: "Transition rating", version: 2, letter: "BB", score: 55, provisional: false }]);
+    if (p === "/api/companies/c-rwe/risk-factors") return json({ filing: null, risks: ["market", "cyber_security", "cyber_security"].map((theme, i) => ({ risk_id: `r${i}`, heading: `Risk ${i}`, theme, category: null, mitigations: [] })) });
+    if (p === "/api/portfolio/portfolios") return json([{ portfolio_id: "pf_1", name: "Test Fund" }]);
     if (p === "/api/portfolio/groups") return json([{ group_id: "g2", name: "Utilities watch", kind: "companies", members: ["c-rwe"] }]);
     if (p === "/api/documents/c-rwe") return json({ documents: [] });
     if (p === "/api/companies/c-rwe/transition") return plan ? json(plan) : json({ detail: "unknown" }, 404);
@@ -100,49 +110,26 @@ function renderPage(tab: CompanyTab, show?: (t?: string) => void) {
 const h2s = () => [...document.querySelectorAll("#main h2")].map((h) => h.textContent);
 const nameCount = () => (document.getElementById("main")!.textContent!.match(/RWE AG/g) ?? []).length;
 
-describe("the company page header (AC-25, AC-26)", () => {
-  it("AC-25: the name is the h1, the key figures read Revenue, Capex, Capex %, R&D %, Rating, and the tabs are the four routes", async () => {
+const figures = () => [...document.querySelectorAll(".key-figures > div")].map((d) => [...d.children].map((c) => c.textContent));
+
+describe("the company page header (company-page AC-1)", () => {
+  it("the name is the h1 and the tabs are the four routes", async () => {
     renderPage("overview");
     expect(await screen.findByRole("heading", { level: 1, name: "RWE AG" })).toBeTruthy();
-    expect([...document.querySelectorAll(".key-figures dt")].map((d) => d.textContent)).toEqual(["Revenue", "Capex", "Capex %", "R&D %", "Rating"]);
-    await waitFor(() => expect(document.querySelectorAll(".key-figures dd")[4].textContent).toBe("BB"));
-    expect(document.querySelectorAll(".key-figures dd")[0].textContent).toBe("28.0 USD bn");
-    expect(document.querySelectorAll(".key-figures dd")[0].getAttribute("title")).toBe("28,000 USD million");
-    expect(document.querySelectorAll(".key-figures dd")[3].textContent).toBe("—"); // no R&D: a dash, and no Source link
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Data and documents", "Transition", "Stewardship"]);
-    expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["#/companies/c-rwe/overview", "#/companies/c-rwe/data", "#/companies/c-rwe/transition", "#/companies/c-rwe/stewardship"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Ledger", "Transition", "Stewardship"]);
+    expect(tabs.map((t) => t.getAttribute("href"))).toEqual(["#/companies/c-rwe/overview", "#/companies/c-rwe/ledger", "#/companies/c-rwe/transition", "#/companies/c-rwe/stewardship"]);
     expect(tabs.filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.textContent)).toEqual(["Overview"]);
   });
 
-  it("without Trends the Overview's Values are the Transition numbers, latest first, and the Data tab opens on Transition", async () => {
+  it("without Trends the Ledger opens on Transition", async () => {
     providerless = true;
-    renderPage("overview");
-    expect(await screen.findByText("3.42 USD bn")).toBeTruthy();
-    const rows = [...document.querySelectorAll("#main .co-table tbody tr")].map((r) => r.textContent);
-    expect(rows).toHaveLength(1); // the yes/no row is not a number
-    expect(rows[0]).toContain("Total capex");
-    expect(rows[0]).toContain("FY2025");
-    cleanup();
-    renderPage("data");
+    renderPage("ledger");
     await waitFor(() => expect(within(screen.getByRole("group", { name: "Ledger section" })).getByRole("button", { name: "Transition" }).getAttribute("aria-pressed")).toBe("true"));
   });
 
-  it("AC-26: a figure's Source link opens the filing in the panel's Source tab", async () => {
-    const show = vi.fn();
-    renderPage("overview", show);
-    await screen.findByRole("heading", { level: 1 });
-    const sources = screen.getAllByRole("link", { name: "Source" });
-    expect(sources).toHaveLength(3); // Revenue, Capex, Capex %: not R&D %, which has no value
-    fireEvent.click(sources[0]);
-    expect(show).toHaveBeenCalledWith("source");
-    const panel = await screen.findByRole("complementary", { name: "Context" });
-    expect(within(panel).getByRole("heading", { name: "10-K FY2025" })).toBeTruthy();
-    expect(await within(panel).findByRole("link", { name: /Open the filing/ })).toBeTruthy();
-  });
-
   it("opens the overview for a missing or unknown tab", () => {
-    expect([companyTabOf(undefined), companyTabOf("nope"), companyTabOf("data")]).toEqual(["overview", "overview", "data"]);
+    expect([companyTabOf(undefined), companyTabOf("nope"), companyTabOf("ledger")]).toEqual(["overview", "overview", "ledger"]);
   });
 
   it("says so when the company is not found", async () => {
@@ -152,28 +139,72 @@ describe("the company page header (AC-25, AC-26)", () => {
   });
 });
 
-describe("the four tabs (AC-27)", () => {
-  it("Overview: Values, Ratings, Notes, Connections; a sparkline where the ledger has two years; the name once", async () => {
+describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
+  it("shows the six key figures with their notes, and a profile in two columns", async () => {
     renderPage("overview");
-    await screen.findByRole("heading", { level: 1 });
     await screen.findByText("Transition rating");
-    expect(h2s()).toEqual(["Values", "Ratings", "Notes", "Connections"]);
-    const values = await screen.findByRole("table", { name: "Values" });
-    const rows = within(values).getAllByRole("row").slice(1);
-    expect(rows.map((r) => r.querySelector("td")!.textContent)).toEqual(["Revenue", "Capex"]);
-    expect(rows[0].querySelector("svg")).toBeTruthy();
-    expect(rows[1].querySelector("svg")).toBeNull(); // one year only
-    expect(rows[0].textContent).toContain("28.0 USD bn");
-    expect(screen.queryByRole("link", { name: "Transition rating" })).toBeNull(); // the rating screens are gone, the stored rating still shows
-    await screen.findByText("pf_1");
-    expect(screen.getByRole("link", { name: "Utilities watch" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Coal exit" })).toBeTruthy();
-    expect(screen.queryByText("Old")).toBeNull(); // closed engagement
+    expect(figures()).toEqual([
+      ["Revenue", "28.0 USD bn", "FY2025"], ["Revenue growth", "+7.7%", "a year, 2024–2025"], ["Operating income", "5.60 USD bn", "20.0% margin"],
+      ["Capex", "5.30 USD bn", "18.9% of revenue"], ["Net cash", "2.00 USD bn", "FY2025"], ["Rating", "BB", "Transition rating"],
+    ]);
+    await screen.findByRole("heading", { level: 2, name: "Held in" });
+    await screen.findByRole("heading", { level: 2, name: "Main risks" });
+    expect(h2s()).toEqual(["What the company does", "Where the revenue comes from", "Financials", "At a glance", "Stewardship", "Main risks", "Held in"]);
     expect(nameCount()).toBe(1);
   });
 
-  it("Data and documents: Ledger with its ten tabs as chips, then Documents as plain lines", async () => {
-    renderPage("data");
+  it("lists segments, regions and product lines in this order, and leaves other axes to the ledger", async () => {
+    renderPage("overview");
+    await screen.findByText("Grids");
+    expect([...document.querySelectorAll(".ov-bars h3")].map((h) => h.textContent)).toEqual(["By segment · FY2025", "By region · FY2025", "By product line · FY2025"]);
+    expect(screen.getByText("16.7 USD bn · 59.5%")).toBeTruthy();
+    expect(screen.queryByText("Service")).toBeNull();
+  });
+
+  it("a figure of the Financials table opens its fact in the panel", async () => {
+    const show = vi.fn();
+    renderPage("overview", show);
+    const table = await screen.findByRole("table", { name: "Financials" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["USD", "FY2024", "FY2025"]);
+    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Revenue", "Growth", "Operating income", "Operating margin", "Capex", "Capex, share of revenue", "Net debt (minus: net cash)"]);
+    fireEvent.click(within(table).getByRole("button", { name: "28.0 bn" }));
+    expect(show).toHaveBeenCalledWith("source");
+    await waitFor(() => expect(calls).toContain("/api/facts/2/trail"));
+  });
+
+  it("names the industry, the portfolio, the last held meeting and the largest risk themes", async () => {
+    renderPage("overview");
+    await screen.findByText("Test Fund");
+    const facts = (await screen.findByRole("heading", { level: 2, name: "Main risks" })).closest("section")!;
+    expect([...facts.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Cyber security", "Market"]);
+    expect(within(facts).getByRole("link", { name: "All 3" })).toBeTruthy();
+    expect(screen.getByText("Electric Utilities")).toBeTruthy();
+    expect(screen.getByText("1.50%")).toBeTruthy();
+    expect(screen.getByText("30 Apr 2026")).toBeTruthy(); // not the one in 2099
+  });
+
+  it("the latest report opens the filing in the panel", async () => {
+    const show = vi.fn();
+    renderPage("overview", show);
+    fireEvent.click(await screen.findByRole("button", { name: "10-K FY2025" }));
+    const panel = await screen.findByRole("complementary", { name: "Context" });
+    expect(await within(panel).findByRole("link", { name: /Open the filing/ })).toBeTruthy();
+  });
+
+  it("says what is not stored for a company without figures", async () => {
+    providerless = true;
+    renderPage("overview");
+    expect(await screen.findByText("No financials stored yet.")).toBeTruthy();
+    expect(screen.getByText("No description stored yet.")).toBeTruthy();
+    expect(screen.getByText("Not stored yet.")).toBeTruthy();
+    expect(figures()[1]).toEqual(["Revenue growth", "—", "no revenue stored"]);
+    expect(await screen.findByText("Stored indicators")).toBeTruthy();
+  });
+});
+
+describe("the four tabs (AC-27)", () => {
+  it("Ledger: its ten sections as chips, then Documents as plain lines", async () => {
+    renderPage("ledger");
     await screen.findByRole("heading", { level: 1 });
     expect(await screen.findByText("RWE annual report")).toBeTruthy();
     expect(h2s()).toEqual(["Ledger", "Documents"]);
