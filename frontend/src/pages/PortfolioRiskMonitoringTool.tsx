@@ -33,7 +33,7 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
   if (sub === "holdings") return <HoldingsPage onSendUniverse={onSendUniverse} />;
   return (
     <div className="page scr-page ds-page pf-page">
-      <ScreenHead reportTitle workspace={["Portfolios", "#/portfolios"]} crumbs={[["Portfolio analytics"]]} title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
+      <ScreenHead reportTitle title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
       <PersistentSelectionPane onSendUniverse={onSendUniverse} />
 
       <nav className="sub-nav">
@@ -58,7 +58,7 @@ function HoldingsPage({ onSendUniverse }: { onSendUniverse?: SendUniverse }) {
   useReportScreenTitle("Holdings Intake");
   return (
     <div className="page wb-page pf-page">
-      <header className="wb-head"><h1>Portfolios</h1></header>
+      <header className="page-bar"><h1>Portfolios</h1></header>
       <PortfolioTabs current="#/portfolio-monitoring/holdings" />
       <HoldingsIntake />
       <PersistentSelectionPane onSendUniverse={onSendUniverse} />

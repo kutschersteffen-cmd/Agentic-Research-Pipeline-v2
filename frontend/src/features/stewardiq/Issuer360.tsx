@@ -47,7 +47,7 @@ export function Issuer360({ params }: { params: string[] }) {
   ];
   return (
     <section className="page scr scr-page i360 st-meridian">
-      <ArgusScreenHead screen="StewardIQ" crumbs="Issuer 360">
+      <ArgusScreenHead title="Issuer 360">
         <a className="st-ghost" href={analyticsHref}>ProxyDesk Company Analysis</a>
       </ArgusScreenHead>
       <div className="stat-tile-grid">

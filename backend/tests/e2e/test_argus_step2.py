@@ -45,11 +45,10 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     csv.write_text(CSV)
     page.locator('input[type="file"]').set_input_files(str(csv))
     page.get_by_role("table", name="Companies").get_by_text(SAP).wait_for()
-    # the documents sit under the companies on step 1 (spec research-workbench, slice 5): no step of their own
+    page.get_by_role("button", name="Confirm 3 companies").click()  # the documents follow once the list is confirmed
     page.locator("#argus-reporting-year").fill("2025")
     page.locator("#argus-reporting-year").blur()
-    page.get_by_label("I upload them").click()  # saved on the flow first, then shown checked
-    page.get_by_label(APPLE, exact=True).wait_for()
+    page.get_by_label(APPLE, exact=True).wait_for(state="attached")
     good = make_pdf(tmp_path / "apple-2025.pdf", [f"{APPLE} Annual Report 2025", FILLER], n_pages=2)
     bad = make_pdf(tmp_path / "apple-other.pdf", [f"{MSFT} Annual Report 2025", FILLER], n_pages=2)
     files = page.get_by_role("table", name="Files")
@@ -61,7 +60,7 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     assert "Company not found in document" in other.inner_text() and "argus-row-await" in other.get_attribute("class")
     page.get_by_role("button", name="Keep all that pass").click()
     page.get_by_text("Continue with 1 file for 1 company").wait_for()  # the strip says what moves on; the head button is enabled
-    expect(page.get_by_role("button", name="Continue to profile")).to_be_enabled()
+    expect(page.get_by_role("button", name="Continue to extraction profile")).to_be_enabled()
     assert "Kept" in files.locator("tr", has_text="apple-2025.pdf").inner_text()
     page.get_by_role("button", name="apple-2025.pdf").hover()
     page.get_by_role("img", name="First page of apple-2025.pdf").wait_for()
@@ -70,6 +69,6 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     page.reload()
     page.get_by_text("Continue with 1 file for 1 company").wait_for()
     assert page.locator('[role="tablist"]').count() == 0
-    bar = page.locator("aside.wb-list ol.dot-stepper > li")
-    assert bar.nth(0).get_attribute("aria-current") == "step" and bar.nth(0).inner_text() == "Companies and documents"
+    bar = page.get_by_role("group", name="Extraction").locator("li a")
+    assert bar.nth(1).get_attribute("aria-current") == "page" and bar.nth(1).inner_text() == "Companies"
     assert page.console_errors == []

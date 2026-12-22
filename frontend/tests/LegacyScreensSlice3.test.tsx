@@ -43,17 +43,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const crumbs = () => [...screen.getByRole("navigation", { name: "Breadcrumb" }).querySelectorAll("li")].map((li) => li.textContent).join(" / ");
+/** The title in the page bar: nothing else names the page there. */
+const barTitle = () => [...document.querySelector(".page-bar")!.childNodes].filter((n) => (n as HTMLElement).className !== "scr-aside").map((n) => n.textContent).join("|");
 const base = { "/api/agent/ask-threads": [], "/api/agent/explorations": [], "/api/agent/inbox": [], "/api/waiting": { total: 0 }, "/api/refine/threads": [], "/api/agent/presentations": [] };
 
 describe("Agent (AC-20b, AC-20c, AC-27, AC-28)", () => {
-  it("has the shared head with the mark and the Stage button (the Threads drawer is the list pane), and frames the approval card and the composer only", async () => {
+  it("has the shared head with its title and the Stage button (the Threads drawer is the list pane), and frames the approval card and the composer only", async () => {
     routeFetch({ ...base, "/api/plans": [plan("draft", [])], "/api/plans/p1": plan("draft", []) });
     const { container } = render(<Screen />);
     await screen.findByRole("heading", { name: "Approve this plan?" });
-    expect(crumbs()).toBe("Home / Agent ARP");
+    expect(barTitle()).toBe("Agent ARP");
     const head = container.querySelector("header.scr-head.agent-head")!;
-    expect(head.querySelector("svg.agent-mark")).toBeTruthy();
+    expect(head.querySelector("svg.agent-mark")).toBeNull();
     expect(head.querySelectorAll(".scr-aside button")).toHaveLength(1);
     expect([...container.querySelectorAll("[data-box]")].map((e) => (e as HTMLElement).dataset.box)).toEqual(["decision", "chat"]);
   });
@@ -77,13 +78,13 @@ describe("Authority run head (AC-19, AC-29)", () => {
     routeFetch({});
     const start = render(<AuthorityTaxonomyRun />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Build from authority sources");
-    expect(crumbs()).toBe("Theme Lab / Define theme / Authority sources");
+    expect(barTitle()).toBe("Build from authority sources");
     start.unmount();
 
     routeFetch({}); // every route answers 404
     const missing = render(<AuthorityTaxonomyRun runId="gone" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Run not found");
-    expect(crumbs()).toBe("Theme Lab / Define theme / Authority sources / Run not found");
+    expect(barTitle()).toBe("Run not found");
     expect(screen.queryByText("Taxonomies")).toBeNull();
     missing.unmount();
 
@@ -91,6 +92,6 @@ describe("Authority run head (AC-19, AC-29)", () => {
     routeFetch({ "/api/authority-taxonomy/runs/hyd": run });
     render(<AuthorityTaxonomyRun runId="hyd" />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Hydrogen");
-    expect(crumbs()).toBe("Theme Lab / Define theme / Authority sources / Hydrogen");
+    expect(barTitle()).toBe("Hydrogen");
   });
 });

@@ -30,10 +30,9 @@ it("opens under the Portfolios head with its tab current, the upload on it, and 
   expect(screen.queryByText(/Design Studio|Portfolio analytics/)).toBeNull();
 });
 
-it("shows Portfolios, not Design Studio, in the breadcrumb of the other tabs", async () => {
+it("names the page alone, not Design Studio, in the head of the other tabs", async () => {
   render(<PortfolioRiskMonitoringTool initialSub="ask" />);
-  const crumbs = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
-  expect(crumbs.getByRole("link", { name: "Portfolios" }).getAttribute("href")).toBe("#/portfolios");
+  expect(document.querySelector(".page-bar")!.textContent).toBe("Portfolio analytics");
   expect(await screen.findByLabelText("Alpha Equity")).toBeTruthy();
 });
 

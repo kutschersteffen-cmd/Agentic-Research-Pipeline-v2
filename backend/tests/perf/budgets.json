@@ -30,6 +30,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/argus/held-companies": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/argus/model-roles": {
     "flat": true,
     "max_sql": 0
@@ -481,6 +485,14 @@
   "GET /api/stewardship/voting/check": {
     "flat": true,
     "max_sql": 5
+  },
+  "GET /api/stewardship/voting/corrections": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/researched-meetings": {
+    "flat": true,
+    "max_sql": 2
   },
   "GET /api/stewardship/voting/export-split.csv": {
     "skip": "needs a voting meeting; the perf seed has none"

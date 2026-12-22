@@ -52,6 +52,7 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
   const [zoom, setZoom] = useState(ZOOM.start);
   const [viewMode, setViewMode] = useState<"passage" | "pdf">("passage");
   const line = lines[at];
+  const docName = line ? (line.evidence.title ?? line.evidence.source_filename ?? line.evidence.doc_id) : "No passage";
   const [pdfPage, setPdfPage] = useState<number>(line?.page ?? 1);
   const rawUrl = line?.evidence.company_id && line?.evidence.source_filename
     ? api.documentRawUrl(line.evidence.company_id, line.evidence.doc_type, line.evidence.source_filename)
@@ -65,14 +66,29 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
   useEffect(() => {
     if (viewMode !== "passage") return;
     const box = page.current;
-    const mark = box?.querySelector<HTMLElement>(".rv-mark");
-    if (box && mark) box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 3);
+    if (!box) return;
+    const toMark = () => {
+      const mark = box.querySelector<HTMLElement>(".rv-mark");
+      if (mark) box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 3);
+    };
+    toMark();
+    // Dragging the panel rewraps the page: the quote stays where it was.
+    const width = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(toMark);
+    width?.observe(box);
+    return () => width?.disconnect();
   }, [at, zoom, viewMode]);
   const citedPages = lines.map((l) => l.page).filter((p): p is number => typeof p === "number" && p > 0);
   return (
     <section className="rv-source" aria-label="Source">
       <div className="rv-source-bar">
-        <span className="rv-source-doc">{line ? (line.evidence.title ?? line.evidence.source_filename ?? line.evidence.doc_id) : "No passage"}</span>
+        <span className="rv-source-doc" title={docName}>{docName}</span>
+        {rawUrl ? (
+          <a href={rawUrl} target="_blank" rel="noopener noreferrer">Open PDF ↗</a>
+        ) : fullHref ? (
+          <a href={fullHref}>Open full document</a>
+        ) : null}
+      </div>
+      <div className="rv-source-bar">
         {rawUrl && (
           <span className="rv-source-mode" role="group" aria-label="Source view">
             <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
@@ -80,20 +96,12 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
           </span>
         )}
         {viewMode === "passage" && (
-          <>
-            <button type="button" aria-label="Previous passage" disabled={at <= 0} onClick={() => setAt(at - 1)}>‹</button>
-            <span>{line ? `p. ${line.page ?? "—"} · ${at + 1} / ${lines.length}` : "—"}</span>
-            <button type="button" aria-label="Next passage" disabled={at >= lines.length - 1} onClick={() => setAt(at + 1)}>›</button>
+          <span className="rv-source-zoom">
             <button type="button" aria-label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom(zoom - ZOOM.step)}>−</button>
-            <span aria-live="polite">{zoom} %</span>
+            <span className="rv-zoom-now" aria-live="polite">{zoom} %</span>
             <button type="button" aria-label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom(zoom + ZOOM.step)}>+</button>
-          </>
+          </span>
         )}
-        {rawUrl ? (
-          <a className="rv-open" href={rawUrl} target="_blank" rel="noopener noreferrer">Open PDF ↗</a>
-        ) : fullHref ? (
-          <a className="rv-open" href={fullHref}>Open full document</a>
-        ) : null}
       </div>
       {viewMode === "pdf" && rawUrl ? (
         <PdfPageView
@@ -121,7 +129,14 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
       )}
       {lines.length > 0 && (
         <div className="rv-passages">
-          <h3>Passages</h3>
+          <div className="rv-passages-head">
+            <h3>Passages</h3>
+            <span className="rv-source-bar">
+              <button type="button" aria-label="Previous passage" disabled={at <= 0} onClick={() => setAt(at - 1)}>‹</button>
+              <span><span className="rv-step-page">{`p. ${line?.page ?? "—"} · `}</span>{`${at + 1} / ${lines.length}`}</span>
+              <button type="button" aria-label="Next passage" disabled={at >= lines.length - 1} onClick={() => setAt(at + 1)}>›</button>
+            </span>
+          </div>
           <ul>
             {lines.map((l, i) => (
               <li key={`${l.evidence.doc_id}/${l.evidence.char_start}`}>
@@ -173,7 +188,7 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
   return (
     <div className="rv-head-controls" data-box="decision">
       <label className="rv-note">Note (optional)
-        <textarea maxLength={1000} rows={2} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
+        <textarea maxLength={1000} rows={1} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>
       <div className="rv-actions">
         <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>

@@ -28,7 +28,7 @@ export function Engagements({ sub, rest = [], search = "" }: { sub: string | und
   const failed = tab === "objectives" ? records : tab === "universes" ? programmes : null;
   return (
     <section className="page scr scr-page eng-page st-meridian">
-      <ArgusScreenHead screen="StewardIQ" crumbs="Engagements">
+      <ArgusScreenHead title="Engagements">
         <a className="st-ghost" href="#/proxybeacon/analytics">ProxyDesk</a>
       </ArgusScreenHead>
       <nav className="eng-tabs st-seg" aria-label="Engagements">

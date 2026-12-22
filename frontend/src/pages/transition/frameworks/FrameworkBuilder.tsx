@@ -136,7 +136,6 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
   return (
     <div className="page ti-page scr-page fw-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Frameworks", "#/transition/frameworks"], [name]]}
         title={name}
         lead="Turn a theme into an assessment: pick the theme, say what to read, what blocks it, how to score and what to watch."
       />

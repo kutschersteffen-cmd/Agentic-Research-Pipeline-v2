@@ -623,14 +623,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               ? "Review & Overrides"
               : "Portfolios & Export";
 
-  const screenSubtitle =
-    screen === "builder"
-      ? "Theme Builder"
-      : screen === "research"
-        ? "Research"
-        : screen === "overview"
-          ? ""
-          : "Operations";
   const intro = stepIntro(screen, builderStep, researchStep, step2Tab, activeTheme?.status === "ratified");
 
   const cmdkActions = [
@@ -698,13 +690,9 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       </LeftPane>
 
       <div className="tl-pd-body">
-        {/* Themes & Radar is about all themes: its title takes the place of the theme picker, and there is nothing to save. */}
-        <header className={screen === "overview" ? "tl-pd-topbar tl-pd-screen-head" : "tl-pd-topbar"}>
-          {screen === "overview" ? (
-            <div className="tl-pd-head-l">
-              <h1>{screenTitle}</h1>
-            </div>
-          ) : (
+        <header className="tl-pd-screen-head page-bar"><h1>{screenTitle}</h1></header>
+        <div className="tl-pd-topbar">
+          {screen !== "overview" && (
             <div className="tl-pd-brand">
               <select
                 aria-label="Active theme"
@@ -760,79 +748,69 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                 ]}
               />
             )}
+            {screen === "builder" && builderStep > 1 && (
+              <button
+                type="button"
+                className="tl-pd-btn"
+                onClick={() => (onSchema ? setStep2Tab("graph") : builderStep === 3 ? setStep2Tab("schema") : setBuilderStep(builderStep - 1))}
+              >
+                Back
+              </button>
+            )}
+            {screen === "builder" && builderStep < 4 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => (builderStep === 2 && !onSchema ? setStep2Tab("schema") : setBuilderStep((builderStep + 1) as 2 | 3 | 4))}
+              >
+                Next:{" "}
+                {builderStep === 1
+                  ? "Theme Graph"
+                  : builderStep === 2
+                    ? onSchema ? "Issuer Scope" : "Schema"
+                    : "Analytics & Ratify"}
+              </button>
+            )}
+            {screen === "builder" && builderStep === 4 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => {
+                  goTo("research", 1);
+                }}
+              >
+                Open Research
+              </button>
+            )}
+            {screen === "research" && researchStep > 1 && (
+              <button
+                type="button"
+                className="tl-pd-btn"
+                onClick={() => setResearchStep((researchStep - 1) as 1 | 2 | 3 | 4)}
+              >
+                Back
+              </button>
+            )}
+            {screen === "research" && researchStep < 5 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => setResearchStep((researchStep + 1) as 2 | 3 | 4 | 5)}
+              >
+                Next:{" "}
+                {researchStep === 1
+                  ? "Design & Method"
+                  : researchStep === 2
+                    ? "Execute Research"
+                    : researchStep === 3
+                      ? "Findings & Evidence"
+                      : "Memo & Hypothesis"}
+              </button>
+            )}
           </div>
-        </header>
+        </div>
 
         <section className="tl-pd-center" aria-label="Theme Lab workspace">
-          {screen !== "overview" && (
-          <div className="tl-pd-screen-head">
-            <div className="tl-pd-head-l">
-              <h1>{screenTitle}</h1>
-              <span className="muted">{screenSubtitle}</span>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {screen === "builder" && builderStep > 1 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn"
-                  onClick={() => (onSchema ? setStep2Tab("graph") : builderStep === 3 ? setStep2Tab("schema") : setBuilderStep(builderStep - 1))}
-                >
-                  Back
-                </button>
-              )}
-              {screen === "builder" && builderStep < 4 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => (builderStep === 2 && !onSchema ? setStep2Tab("schema") : setBuilderStep((builderStep + 1) as 2 | 3 | 4))}
-                >
-                  Next:{" "}
-                  {builderStep === 1
-                    ? "Theme Graph"
-                    : builderStep === 2
-                      ? onSchema ? "Issuer Scope" : "Schema"
-                      : "Analytics & Ratify"}
-                </button>
-              )}
-              {screen === "builder" && builderStep === 4 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => {
-                    goTo("research", 1);
-                  }}
-                >
-                  Open Research
-                </button>
-              )}
-              {screen === "research" && researchStep > 1 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn"
-                  onClick={() => setResearchStep((researchStep - 1) as 1 | 2 | 3 | 4)}
-                >
-                  Back
-                </button>
-              )}
-              {screen === "research" && researchStep < 5 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => setResearchStep((researchStep + 1) as 2 | 3 | 4 | 5)}
-                >
-                  Next:{" "}
-                  {researchStep === 1
-                    ? "Design & Method"
-                    : researchStep === 2
-                      ? "Execute Research"
-                      : researchStep === 3
-                        ? "Findings & Evidence"
-                        : "Memo & Hypothesis"}
-                </button>
-              )}
-            </div>
-          </div>
-          )}
 
           <div className="tl-pd-center-body">
             {intro && <p className="tl-pd-intro">{intro}</p>}
@@ -851,60 +829,62 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       </a>
                     </div>
                   </div>
-                  <table className="tl-pd-table" aria-label="Active Research Themes">
-                    <thead>
-                      <tr>
-                        <th>Theme</th>
-                        <th style={{ width: 84 }}>Kind</th>
-                        <th style={{ width: 64 }}>Ver</th>
-                        <th style={{ width: 84 }}>Status</th>
-                        <th style={{ width: 80, textAlign: "right" }}>Activities</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {themes.length === 0 ? (
+                  <div className="scroll-box">
+                    <table className="tl-pd-table" aria-label="Active Research Themes">
+                      <thead>
                         <tr>
-                          <td colSpan={5} className="muted" style={{ textAlign: "center", padding: 14 }}>
-                            No active themes yet — click <strong>New theme</strong> to create one.
-                          </td>
+                          <th>Theme</th>
+                          <th style={{ width: 84 }}>Kind</th>
+                          <th style={{ width: 64 }}>Ver</th>
+                          <th style={{ width: 84 }}>Status</th>
+                          <th style={{ width: 80, textAlign: "right" }}>Activities</th>
                         </tr>
-                      ) : (
-                        themes.map((t) => {
-                          const isSelected = activeTheme?.taxonomy_id === t.taxonomy_id;
-                          const desc = t.theme?.description ?? "";
-                          const actCount = t.theme?.activities?.length ?? 0;
-                          return (
-                            <tr
-                              key={t.taxonomy_id}
-                              className={`click${isSelected ? " sel" : ""}`}
-                              onClick={() => {
-                                goTo("builder", 1, t.taxonomy_id);
-                              }}
-                            >
-                              <td>
-                                <button type="button" className="tl-pd-link">{t.name}</button>
-                                {desc && (
-                                  <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
-                                    {desc.length > 90 ? `${desc.slice(0, 90)}…` : desc}
-                                  </div>
-                                )}
-                              </td>
-                              <td>
-                                <span className="tl-pd-pill">Activity</span>
-                              </td>
-                              <td className="mono muted">v{t.version}</td>
-                              <td>
-                                <span className={`tl-pd-pill ${t.status === "ratified" ? "ok" : ""}`}>
-                                  {t.status}
-                                </span>
-                              </td>
-                              <td className="mono" style={{ textAlign: "right" }}>{actCount}</td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {themes.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="muted" style={{ textAlign: "center", padding: 14 }}>
+                              No active themes yet — click <strong>New theme</strong> to create one.
+                            </td>
+                          </tr>
+                        ) : (
+                          themes.map((t) => {
+                            const isSelected = activeTheme?.taxonomy_id === t.taxonomy_id;
+                            const desc = t.theme?.description ?? "";
+                            const actCount = t.theme?.activities?.length ?? 0;
+                            return (
+                              <tr
+                                key={t.taxonomy_id}
+                                className={`click${isSelected ? " sel" : ""}`}
+                                onClick={() => {
+                                  goTo("builder", 1, t.taxonomy_id);
+                                }}
+                              >
+                                <td>
+                                  <button type="button" className="tl-pd-link">{t.name}</button>
+                                  {desc && (
+                                    <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
+                                      {desc.length > 90 ? `${desc.slice(0, 90)}…` : desc}
+                                    </div>
+                                  )}
+                                </td>
+                                <td>
+                                  <span className="tl-pd-pill">Activity</span>
+                                </td>
+                                <td className="mono muted">v{t.version}</td>
+                                <td>
+                                  <span className={`tl-pd-pill ${t.status === "ratified" ? "ok" : ""}`}>
+                                    {t.status}
+                                  </span>
+                                </td>
+                                <td className="mono" style={{ textAlign: "right" }}>{actCount}</td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </section>
 
                 {/* Section 2: Emerging Radar Signals (1:1 with Prototype) */}
@@ -933,102 +913,104 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
                       The radar could not be loaded: {errorDetail(radarQ.error)}
                     </p>
                   )}
-                  <table className="tl-pd-table" aria-label="Candidates">
-                    <thead>
-                      <tr>
-                        <th>Signal</th>
-                        <th style={{ width: 100 }}>Flag</th>
-                        <th style={{ width: 72, textAlign: "right" }}>Burst</th>
-                        <th style={{ width: 64, textAlign: "right" }}>Issuers</th>
-                        <th style={{ width: 88 }}>Status</th>
-                        <th style={{ textAlign: "right" }}>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {radarThemes.length === 0 ? (
+                  <div className="scroll-box">
+                    <table className="tl-pd-table" aria-label="Candidates">
+                      <thead>
                         <tr>
-                          <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 14 }}>
-                            No radar signals yet — click <strong>Run Radar Scan</strong> to detect emerging themes.
-                          </td>
+                          <th>Signal</th>
+                          <th style={{ width: 100 }}>Flag</th>
+                          <th style={{ width: 72, textAlign: "right" }}>Burst</th>
+                          <th style={{ width: 64, textAlign: "right" }}>Issuers</th>
+                          <th style={{ width: 88 }}>Status</th>
+                          <th style={{ textAlign: "right" }}>Action</th>
                         </tr>
-                      ) : (
-                        radarThemes.map((t) => (
-                          <tr
-                            key={t.radar_id}
-                            className="click"
-                            onClick={() => {
-                              window.location.hash = `#/rdLab?candidate=${encodeURIComponent(t.radar_id)}`;
-                              setSelectedAuthority(null);
-                              setSelectedActivityRule(null);
-                              setSelectedSourceCitation(null);
-                              showPanel("tl-source");
-                              showPanel?.();
-                            }}
-                          >
-                            <td>{t.label}</td>
-                            <td>
-                              <span className="tl-pd-pill">{flagLabel(t.flag)}</span>
-                            </td>
-                            <td className="mono" style={{ textAlign: "right" }}>
-                              {Number.isFinite(t.burst) ? `+${t.burst.toFixed(1)}σ` : "—"}
-                            </td>
-                            <td className="mono" style={{ textAlign: "right" }}>
-                              {t.company_count ?? 0}
-                            </td>
-                            <td>
-                              <span className="tl-pd-pill">{statusLabel(t.status)}</span>
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              <div style={{ display: "inline-flex", gap: 6, flexWrap: "nowrap" }}>
-                                {t.candidate && !readOnly && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      className="tl-pd-btn pri"
-                                      disabled={promoteMut.isPending}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        promoteMut.mutate({
-                                          run_id: t.candidate!.run_id,
-                                          theme_id: t.candidate!.theme_id,
-                                          label: t.label,
-                                        });
-                                      }}
-                                    >
-                                      Promote
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="tl-pd-btn"
-                                      disabled={rejectMut.isPending}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        rejectMut.mutate({
-                                          run_id: t.candidate!.run_id,
-                                          theme_id: t.candidate!.theme_id,
-                                          label: t.label,
-                                        });
-                                      }}
-                                    >
-                                      Reject
-                                    </button>
-                                  </>
-                                )}
-                                <a
-                                  href={`#/rdLab/new?name=${encodeURIComponent(t.label)}`}
-                                  className="tl-pd-btn"
-                                  title="Start a new theme with this signal's name"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  New theme
-                                </a>
-                              </div>
+                      </thead>
+                      <tbody>
+                        {radarThemes.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 14 }}>
+                              No radar signals yet — click <strong>Run Radar Scan</strong> to detect emerging themes.
                             </td>
                           </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                        ) : (
+                          radarThemes.map((t) => (
+                            <tr
+                              key={t.radar_id}
+                              className="click"
+                              onClick={() => {
+                                window.location.hash = `#/rdLab?candidate=${encodeURIComponent(t.radar_id)}`;
+                                setSelectedAuthority(null);
+                                setSelectedActivityRule(null);
+                                setSelectedSourceCitation(null);
+                                showPanel("tl-source");
+                                showPanel?.();
+                              }}
+                            >
+                              <td>{t.label}</td>
+                              <td>
+                                <span className="tl-pd-pill">{flagLabel(t.flag)}</span>
+                              </td>
+                              <td className="mono" style={{ textAlign: "right" }}>
+                                {Number.isFinite(t.burst) ? `+${t.burst.toFixed(1)}σ` : "—"}
+                              </td>
+                              <td className="mono" style={{ textAlign: "right" }}>
+                                {t.company_count ?? 0}
+                              </td>
+                              <td>
+                                <span className="tl-pd-pill">{statusLabel(t.status)}</span>
+                              </td>
+                              <td style={{ textAlign: "right" }}>
+                                <div style={{ display: "inline-flex", gap: 6, flexWrap: "nowrap" }}>
+                                  {t.candidate && !readOnly && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="tl-pd-btn pri"
+                                        disabled={promoteMut.isPending}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          promoteMut.mutate({
+                                            run_id: t.candidate!.run_id,
+                                            theme_id: t.candidate!.theme_id,
+                                            label: t.label,
+                                          });
+                                        }}
+                                      >
+                                        Promote
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="tl-pd-btn"
+                                        disabled={rejectMut.isPending}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          rejectMut.mutate({
+                                            run_id: t.candidate!.run_id,
+                                            theme_id: t.candidate!.theme_id,
+                                            label: t.label,
+                                          });
+                                        }}
+                                      >
+                                        Reject
+                                      </button>
+                                    </>
+                                  )}
+                                  <a
+                                    href={`#/rdLab/new?name=${encodeURIComponent(t.label)}`}
+                                    className="tl-pd-btn"
+                                    title="Start a new theme with this signal's name"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    New theme
+                                  </a>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </section>
               </div>
             )}

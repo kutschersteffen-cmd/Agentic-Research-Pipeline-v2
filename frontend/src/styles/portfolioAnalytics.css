@@ -7,7 +7,7 @@
 
 .measure-picker { display: grid; gap: 10px; outline: none; }
 .measure-picker input[type="search"] { max-width: 20rem; }
-.measure-list { display: grid; gap: 10px; max-height: 220px; overflow: auto; padding: 8px 0; border-block: 1px solid var(--arp-line); scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.measure-list { display: grid; gap: 10px; max-height: 220px; overflow: auto; padding: 8px 0; border-block: 1px solid var(--arp-line); }
 .measure-list .field-label { margin: 0 0 4px; }
 .scr-page .analytics-tab .analytics-controls button { background: var(--arp-ghost); color: var(--arp-ink); border-color: var(--arp-ghostEdge); }
 .scr-page .analytics-tab .analytics-controls button:hover:not(:disabled) { background: var(--arp-hover); }

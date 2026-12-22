@@ -1,6 +1,5 @@
 import { STATUS_LABEL, type FrameworkSummary } from "./frameworks";
 import { alertCondition, screenCondition, type ScreenRule } from "./screenRules";
-import type { RatingSummary } from "./ratingBoard";
 import type { AlertRule, DataIssue, FeedRow, OutputItem, SchemaOverviewRow, SecurityMasterStatus, Taxonomy } from "../types";
 
 // What Design Studio and Data Hub hold, one table per kind (spec research-workbench, slice 9; prototype `#methods` and `#reference`):
@@ -20,9 +19,6 @@ export const ruleRows = (alerts: AlertRule[], screens: ScreenRule[], metricNames
   ...alerts.map((r) => ({ key: r.rule_id, name: r.name, detail: `Alert · ${alertCondition(r)}`, status: r.enabled ? "Enabled" : "Off", href: "#/transition/rules" })),
   ...screens.map((r) => ({ key: r.rule_id, name: r.name, detail: `Screen · ${screenCondition(r, metricNames)}`, status: r.status === "draft" ? "Draft" : "Ratified", href: "#/transition/rules" })),
 ];
-
-export const ratingRows = (rows: RatingSummary[]): InventoryRow[] =>
-  rows.map((r) => ({ key: r.id, name: r.name, detail: plural(r.versions.length, "version"), status: `v${r.version} · ${r.status}`, href: `#/argus/ratings/${encodeURIComponent(r.id)}/v/${r.version}` }));
 
 export const taxonomyRows = (rows: Taxonomy[]): InventoryRow[] =>
   rows.map((t) => ({ key: t.taxonomy_id ?? t.name, name: t.name, detail: `${t.theme?.activities?.length ?? 0} ${t.theme?.activities?.length === 1 ? "activity" : "activities"}`, status: `v${t.version} · ${t.status}`, href: t.taxonomy_id ? `#/taxonomy/theme/${encodeURIComponent(t.taxonomy_id)}` : "#/taxonomy" }));

@@ -20,6 +20,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 
+from arp.config import get_settings
 from arp.core.errors import ClientInputError
 from arp.db import companies
 from arp.db.models import IdScheme
@@ -27,6 +28,8 @@ from arp.db.postgres_models import StwCompanyModel, VoteDocumentModel, VoteGover
 from arp.db.session import transaction
 from arp.domains.stewardiq import vote_store
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
+from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
+from arp.platform.storage.indexing_config import IndexingConfig
 
 _SKIP = {"script", "style"}
 
@@ -85,9 +88,11 @@ def _registry_company(s, entry: dict) -> uuid.UUID:
 def _documents(s, directory: Path) -> tuple[dict[str, str], int]:
     """Store the listed documents; returns (file name -> document_id, how many were new)."""
     ids, created = {}, 0
+    blobs = blob_store_for(IndexingConfig.from_settings(get_settings()))
     for entry in json.loads((directory / "documents.json").read_text()):
         raw = (directory / "documents" / entry["file"]).read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
+        upload_or_fail(blobs, digest, raw)  # the original is shown next to the facts read from it
         ids[entry["file"]] = f"vdoc_{digest[:12]}"
         if s.get(VoteDocumentModel, ids[entry["file"]]) is None:
             s.add(VoteDocumentModel(

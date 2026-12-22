@@ -1,7 +1,7 @@
 /* The workbench shell (spec research-workbench, slice 1): a labeled nav rail, a resizable workspace list pane, the page, and the
    context panel. Colours come from the --arp-* palette only: Marine in dark, Schneeweiß in light.
-   --pad-x and --pad-y are the page gutter; the shared page head (.wk-head) reaches over it. */
-.app-shell-linear { --pad-x: var(--s-8); --pad-y: var(--s-12); --pad-b: 80px; --nav-w: 196px; --list-w: 228px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
+   --pad-x and --pad-y are the page gutter; the page bar (pageBar.css, --topbar-h high) reaches over it. */
+.app-shell-linear { --topbar-h: 44px; --pad-x: 22px; --pad-y: var(--s-12); --pad-b: 80px; --nav-w: 196px; --list-w: 228px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
 .app-shell-compact { --nav-w: 56px; }
 .app-shell-list { grid-template-columns: var(--nav-w) var(--list-w) minmax(0, 1fr); }
 /* The context panel (spec context-panel) is a last column from 1101 px; below that it lies over the page. */
@@ -20,7 +20,7 @@
 /* Unified labeled sidebar (collapsible to 56 px compact rail): logo, objects, workspaces, utility footer. */
 .wb-rail { position: relative; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: var(--nav-w); height: 100%; padding: 12px 10px 10px; overflow: hidden; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .wb-rail-top { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 8px; }
-.wb-nav-scroll { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.wb-nav-scroll { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
 .wb-nav-item { display: flex; flex-direction: column; }
 .wb-rail a, .wb-rail button { position: relative; display: flex; flex: none; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 30px; margin: 0; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .wb-rail a:hover, .wb-rail button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
@@ -32,13 +32,6 @@
 .wb-icon { display: grid; flex: none; place-items: center; width: 20px; height: 20px; }
 .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-rail hr { flex: none; width: 100%; height: 0; margin: 8px 0; border: 0; border-top: 1px solid var(--arp-line); }
-.wb-drawing { display: block; width: 20px; height: 20px; }
-.wb-drawing .ws-drawing { width: 100%; height: 100%; }
-/* Workspace drawings in the sidebar use the rail's ink; the current one uses --arp-run. */
-.wb-rail .wb-drawing .ws-drawing path.ws-face, .wb-rail .wb-drawing .ws-drawing path.ws-top { fill: color-mix(in srgb, var(--arp-ink) 14%, transparent); stroke: var(--arp-ink2); stroke-width: 1.5; }
-.wb-rail .wb-drawing .ws-drawing path.ws-detail { stroke: var(--arp-ink3); }
-.wb-rail .wb-drawing .ws-drawing path.ws-extra { fill: none; stroke: var(--arp-amber); filter: none; }
-.wb-rail a[aria-current="page"] .wb-drawing .ws-drawing path.ws-face, .wb-rail a[aria-current="page"] .wb-drawing .ws-drawing path.ws-top { fill: color-mix(in srgb, var(--arp-run) 30%, transparent); stroke: var(--arp-run); }
 .wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
 .wb-rail-end { display: flex; flex: none; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--arp-line); }
 .wb-rail button[aria-expanded="true"] { color: var(--arp-ink); }
@@ -54,10 +47,9 @@
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
 /* The list pane: the area's name, its screens, collapsible linked step trees, and a pinned Done-when footer. */
-.wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 12px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 12px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .wb-list:has(.wb-list-body) { padding: 0; overflow: hidden; }
-.wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 12px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
-.wb-list h2 { margin: 0 0 12px; padding: 0 8px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
+.wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 12px 20px; overflow-y: auto; }
 .wb-list h3 { margin: 16px 0 4px; padding: 0 8px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-list ul { margin: 0; padding: 0; list-style: none; }
 .wb-list-row { display: flex; align-items: center; gap: 2px; }
@@ -128,18 +120,18 @@
 .wb-list-action { margin: 0 8px; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .wb-list li a { gap: 6px; }
-.wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 12px; }
-.wb-head h1 { margin: 0 12px 0 0; color: var(--arp-ink); font: 600 24px/1.2 var(--font-display); overflow-wrap: anywhere; }
-.wb-head-company { display: block; margin-bottom: 4px; }
-.wb-head-company p { margin: 4px 0 0; }
-.wb-head-company p.mono { font: 14px/1.4 var(--font-display); }
+.wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 .co-scope { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; border: 0; }
 .co-scope label { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-ink2); font-size: 14px; }
-.wb-head .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
-.app-main .wb-page input.wb-search { box-sizing: border-box; width: min(100%, 360px); height: 32px; margin: 0 0 12px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
+.wb-toolbar .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
+.app-main .wb-page input.wb-search { box-sizing: border-box; flex: 1 1 200px; width: 100%; max-width: 360px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
 .co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
 .co-table th, .co-table td { padding: 6px 10px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
-.co-table th { color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+/* The counts arrive after the page: their room is kept, so nothing beside them moves. */
+.co-scope label:nth-of-type(2) { min-width: 104px; }
+.co-scope label:nth-of-type(3) { min-width: 164px; }
+.co-table th { position: sticky; top: var(--topbar-h); z-index: 1; background: var(--arp-ground); color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+:is(.co-scroll, .scroll-box) .co-table th { top: 0; }
 .co-table tbody tr { cursor: pointer; }
 .co-table tbody tr:hover { background: var(--arp-hover); }
 .co-table a { color: var(--arp-ink); text-decoration: none; }
@@ -214,14 +206,18 @@
   .app-shell-linear { align-content: start; } /* the empty rail row takes no share of the free height */
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list-wrap { display: none; }
-  .app-shell-list .wb-back { display: inline-block; margin: 10px var(--pad-x) 0; font-size: 13px; color: var(--arp-ink2); }
-  .app-shell-list .scr-head { margin-top: 0; } /* the Argus bar pulls up by the page padding: here the Back link sits above it */
+  .app-shell-list .app-main > .wb-back { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0 calc(-1 * var(--pad-x)); padding: 0 var(--pad-x); background: var(--arp-ground); font-size: 13px; color: var(--arp-ink2); } /* the page bar sticks right below it (pageBar.css) */
+  .app-shell-list .app-main:has(> .ag-pd, > .tl-pd) > .wb-back { margin-inline: 0; } /* these pages have no padding of their own */
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
 .wb-list h2 a { color: inherit; text-decoration: none; }
 
 /* Argus (slice 5). Tables: plain horizontal lines, no fills (decision 7); the chosen row is marked by a rule at its left and bold text. */
 .wb-scroll { max-width: 100%; overflow-x: auto; }
+/* A table of a fixed size: --rows rows of 37 px under a head that stays; the rest scrolls inside, so nothing below it moves. */
+.wb-fixed { height: calc(var(--rows, 12) * 37px + 32px); overflow-y: scroll; }
+.wb-fixed table.plain-table.plain-table td { box-sizing: border-box; height: 37px; padding: 0 8px; white-space: nowrap; }
+.wb-fixed table.plain-table.plain-table th { padding-inline: 8px; }
 .plain-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: 14px; }
 .plain-table th, .plain-table td { padding: 10px 12px 10px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: transparent; box-shadow: none; color: var(--arp-ink); text-align: left; vertical-align: top; }
 .plain-table thead th { position: static; color: var(--arp-ink3); font: 500 12px var(--font-mono); letter-spacing: 0.04em; white-space: nowrap; }
@@ -270,8 +266,6 @@
 .flow-setup h3 { margin: 12px 0 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .flow-set-row { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
 .flow-set-row select { width: 100%; }
-.flow-summary { margin: 0; padding-left: 18px; color: var(--arp-ink2); font-size: 13px; }
-.flow-check { display: grid; gap: 12px; max-width: 640px; }
 .argus-docs-head { margin: 32px 0 8px; font: 500 16px var(--font-display); }
 .run-log .ctx-trace { padding: 0; }
 .ctx-panel [data-box="decision"] { margin: 0; padding: 12px; border: 1px solid var(--arp-amber); border-radius: 8px; box-shadow: none; background: transparent; }
@@ -281,8 +275,6 @@
 
 /* Portfolios (spec research-workbench, slice 4): head, search, new-group zone, tables, tabs. No frames: hairlines only (decision 7).
    The tables are `pf-table`: `wb-table` is the sticky-header table of index.css. */
-.wb-page .wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 6px; margin: 0 0 var(--s-4); }
-.wb-page .wb-head h1 { margin: 0 18px 0 0; font: 600 28px/1.1 var(--font-mono); letter-spacing: -0.02em; text-wrap: nowrap; }
 .wb-page :is(button, input, select) { box-sizing: border-box; height: 32px; margin: 0; padding: 0 12px; font-size: 13px; line-height: 1; }
 .wb-page button { border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); white-space: nowrap; cursor: pointer; }
 .wb-page button.link-button { height: auto; padding: 0; border: 0; font: inherit; text-align: left; white-space: inherit; }
@@ -335,11 +327,10 @@
   .pf-page .wb-scope { min-height: 44px; }
 }
 /* A list of portfolios shows about 7.5 rows (the cut row says there is more), then scrolls under its fixed column heads. */
-.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; scroll-padding-top: 33px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.pf-page .pf-scroll { max-height: calc(33px + 7.5 * 36px); overflow: auto; scroll-padding-top: 33px; }
 .pf-scroll .pf-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
 .pf-page .pf-scroll .pf-table thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
-.pf-picker { max-height: calc(7.5 * 27px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
-@media (max-width: 759px) { .wb-page .wb-head h1 { font-size: 22px; } }
+.pf-picker { max-height: calc(7.5 * 27px); overflow-y: auto; }
 
 /* A link inside muted running text is underlined and in the full ink, so it does not read as plain text (WCAG 1.4.1, F2-08). */
 .muted a:not([class]), .help-text a:not([class]) { color: var(--arp-ink, var(--text)); text-decoration: underline; text-underline-offset: 2px; }
