@@ -44,6 +44,11 @@ def test_decisions_reach_the_results(run_store):
     stamped = {m["company_id"]: m.get("decided_at") for m in client.get(f"/api/themes/runs/{run_id}/results").json()["results"]}
     assert stamped["seed_pure"] and stamped["seed_signif"] and stamped["seed_minor"] is None  # when the reviewer decided
 
+    # an escalation decides nothing: no timestamp, so an audited override keeps standing
+    client.post(f"/api/themes/runs/{run_id}/review", json={"item_key": "seed_minor:a1", "decision": "escalate", "comment": "not sure"})
+    escalated = {m["company_id"]: m.get("decided_at") for m in client.get(f"/api/themes/runs/{run_id}/results").json()["results"]}
+    assert escalated["seed_minor"] is None
+
 
 def test_an_edit_must_name_a_tier(run_store):
     seeded = seed.seed_theme_run(run_store, "tax_seed", seed.DEFAULT_MATCHES)

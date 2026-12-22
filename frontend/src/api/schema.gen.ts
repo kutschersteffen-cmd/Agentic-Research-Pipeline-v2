@@ -16005,6 +16005,11 @@ export interface components {
             company_role?: components["schemas"]["CompanyRole"] | null;
             /** Confidence */
             confidence: number;
+            /**
+             * Decided At
+             * @description Set by the results route: when the reviewer last approved, edited or rejected this match.
+             */
+            decided_at?: string | null;
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
@@ -16028,6 +16033,11 @@ export interface components {
             rd_exposure?: components["schemas"]["RDExposureResult"] | null;
             /** @description Revenue/capex-based exposure resolved via the catalogue -> extraction -> qualitative-debate cascade (arp/research/revenue_exposure/). None when no revenue catalogue/mapping was supplied for this run. */
             revenue_exposure?: components["schemas"]["RevenueExposureResult"] | null;
+            /**
+             * Review Decision
+             * @description Set by the results route: the latest reviewer decision on this match (approve, edit or reject).
+             */
+            review_decision?: string | null;
             /** Ticker */
             ticker?: string | null;
             verdict: components["schemas"]["MatchVerdict"];
