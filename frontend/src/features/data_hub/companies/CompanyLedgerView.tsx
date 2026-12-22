@@ -6,7 +6,7 @@ import { InspectorModal } from "../../../components/InspectorModal";
 import { StepTabs } from "../../../components/StepTabs";
 import { useFactTrailSource } from "../../../pages/company/useFactTrailSource";
 import type { FactCitation, FactTrail, S } from "../../../types";
-import { CLIMATE_FRAMEWORK, assessApi, companyScreenHref, issuerRef } from "../../../lib/frameworkAssess";
+import { issuerRef, workbench } from "../../../lib/transitionWorkbench";
 import { companyLedger } from "./api";
 import { LedgerBody } from "./LedgerTabs";
 import { LEDGER_TABS, ledgerHref, filingText, pctText, valueText, webUrl, type LedgerTab } from "./ledgerFormat";
@@ -173,11 +173,11 @@ const PlainHead = ({ title }: { title: string }) => <DataHubHead title={title} /
 function HeadLinks({ head }: { head: Head }) {
   const filing = webUrl(head.latest_filing?.source_url);
   const ref = issuerRef(head.id, head.identifiers.find((i) => i.scheme === "ISIN")?.value);
-  // the link shows only when the Climate transition framework has this company; one cheap list serves every ledger page
-  const refs = useQuery({ queryKey: ["framework-company-refs", CLIMATE_FRAMEWORK], queryFn: () => assessApi.companyRefs(CLIMATE_FRAMEWORK), staleTime: 60_000, retry: false });
+  // the link shows only when the plan assessments have this company; one list serves every ledger page
+  const plans = useQuery({ queryKey: ["transition", "analysis"], queryFn: workbench.analysis, staleTime: 60_000, retry: false });
   return (
     <span className="ledger-links">
-      {refs.data?.includes(ref) && <a href={companyScreenHref(ref, CLIMATE_FRAMEWORK)}>Open in Design Studio</a>}
+      {plans.data?.companies.some((c) => c.issuer_ref === ref) && <a href={`#/transition/company/${encodeURIComponent(ref)}`}>Open in Design Studio</a>}
       {filing && <a className="ledger-filing" href={filing} target="_blank" rel="noopener noreferrer">Filing ↗</a>}
       <a href={`${ledgerHref(head.id)}/facts`}>All facts</a>
     </span>

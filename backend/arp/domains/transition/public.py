@@ -8,8 +8,6 @@ from arp.domains.transition.audit import evidence_audit
 from arp.domains.transition.audit import lever_rows as lever_audit
 from arp.domains.transition.handoffs import (
     compose_schema,
-    get_handoff,
-    live_grades,
     publish_preset,
     published_presets,
 )
@@ -82,12 +80,10 @@ __all__ = [
     "draft_for_session",
     "evidence_audit",
     "extract",
-    "get_handoff",
     "get_project",
     "indicators",
     "lever_audit",
     "list_projects",
-    "live_grades",
     "load_benchmarks",
     "load_draft_golden_cases",
     "mirror_from_data_dir",

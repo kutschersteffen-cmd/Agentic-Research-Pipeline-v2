@@ -1,4 +1,3 @@
-import { API_BASE } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
 
@@ -23,13 +22,4 @@ export const referenceLibraryApi = {
         params: { path: { activity_id: activityId } },
       }),
     ),
-
-  specMdUrl: (frameworkId: string, version?: number) => {
-    const q = version ? `?version=${version}` : "";
-    return `${API_BASE}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/spec.md${q}`;
-  },
-
-  reportMdUrl: (frameworkId: string, ref: string) => {
-    return `${API_BASE}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/companies/${encodeURIComponent(ref)}/report.md`;
-  },
 };

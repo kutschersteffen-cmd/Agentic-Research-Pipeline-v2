@@ -31,7 +31,7 @@ class DraftMachine(RuleBasedStateMachine):
         super().__init__()
         self.settings, self.runs = get_settings(), RunStore(dsn, runs_dir)
         self.store = DraftStore(dsn)
-        record = {"name": "n", "schema_id": "sch_n", "kind": "criteria", "focus": None, "author": "a", "framework_id": None, "document": {}}
+        record = {"name": "n", "schema_id": "sch_n", "kind": "criteria", "focus": None, "author": "a", "document": {}}
         self.draft_id = start_draft(self.settings, self.runs, record=record, started_by=("a", "a"))["draft_id"]
         self.history = ["running"]
 

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
-import { issuerRef } from "../../../lib/frameworkAssess";
+import { issuerRef } from "../../../lib/transitionWorkbench";
 import type { CompanyDocumentRow, S } from "../../../types";
 import { companyLedger } from "./api";
 import type { LedgerTab } from "./ledgerFormat";

@@ -78,17 +78,15 @@ export const NOTES_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Design Studio: its methodology workbenches. */
+/** Design Studio: the reference library, the schemas, and the plans with their barriers. */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   {
     title: "Design Studio",
     links: [
       ["#/transition/reference", "Reference Library"],
-      ["#/transition/frameworks", "Frameworks"],
       ["#/definitions/extraction", "Schemas & Indicators"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/plans", "Plan Assessments"],
-      ["#/transition/scorecard", "Rules & Scoring"],
     ],
   },
 ];

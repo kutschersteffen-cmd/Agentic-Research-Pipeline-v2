@@ -40,7 +40,6 @@ from arp.api.routers import (
     company_ledger,
     design_studio,
     design_studio_analytics,
-    design_studio_assess,
     design_studio_send,
     desk,
     discovery,
@@ -207,7 +206,6 @@ app.include_router(audit_package.router, dependencies=[Depends(authorize)])
 app.include_router(run_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_schedules.router, dependencies=[Depends(authorize)])
 app.include_router(design_studio.router, dependencies=[Depends(authorize)])
-app.include_router(design_studio_assess.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])

@@ -50,7 +50,6 @@ class DraftRow(BaseModel):
     status: Literal["running", "done", "failed"]
     message: str | None
     created_at: str
-    framework_id: str | None
 
 
 class DraftList(BaseModel):
@@ -89,7 +88,6 @@ class Draft(BaseModel):
     document: DraftDocument
     kind: str
     focus: str | None
-    framework_id: str | None
     report: DraftReport | None
     schema_: DataPointSchema | None = Field(default=None, alias="schema")  # `schema` is a BaseModel attribute
 
@@ -133,7 +131,7 @@ def _registered(settings: Settings, schema_id: str) -> bool:
     return True
 
 
-def _start(data: bytes, file_name: str, name: str, kind: str, focus: str | None, framework_id: str | None,
+def _start(data: bytes, file_name: str, name: str, kind: str, focus: str | None,
            settings: Settings, run_store: RunStore, drafts: DraftStore, principal: Principal) -> dict:
     """The checks of a new draft, in the order the spec gives them, then the stored file, draft and run. Blocking."""
     suffix = Path(file_name).suffix.lower()
@@ -153,7 +151,7 @@ def _start(data: bytes, file_name: str, name: str, kind: str, focus: str | None,
         raise HTTPException(422, f"This PDF has {pages} pages; the limit is {MAX_PAGES}. Split it or use Focus.")
     return start_draft(settings, run_store, started_by=(principal.user_id, principal.name), record={
         "name": name.strip(), "schema_id": schema_id, "kind": kind, "focus": focus or None, "author": principal.user_id,
-        "framework_id": framework_id or None, "document": store_document(settings, data, file_name, pages),
+        "document": store_document(settings, data, file_name, pages),
     })
 
 
@@ -163,7 +161,6 @@ async def draft_from_document(
     name: str = Form(""),
     kind: str = Form(""),
     focus: str | None = Form(None),
-    framework_id: str | None = Form(None),
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
     drafts: DraftStore = Depends(_drafts),
@@ -172,7 +169,7 @@ async def draft_from_document(
     """Stores the file and starts drafting a schema from it; the draft is read at /schema-drafts/{draft_id}."""
     data = await read_capped(file, settings)
     record = await asyncio.to_thread(
-        _start, data, file.filename or "document", name, kind, focus, framework_id, settings, run_store, drafts, principal)
+        _start, data, file.filename or "document", name, kind, focus, settings, run_store, drafts, principal)
     try:
         await asyncio.to_thread(enqueue_other, run_store, "schema_draft", record["run_id"], settings, {"draft_id": record["draft_id"]})
     except Exception:  # no job: nothing would ever end the draft

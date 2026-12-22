@@ -1,7 +1,6 @@
 import { ScreenHead } from "../../components/ScreenHead";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useFrameworkProject } from "../../lib/frameworkAssess";
 import { useMe } from "../../lib/reviewer";
 import {
   PROJECT, REGIONS, REGION_SHORT, citationsOf, fmtPct, workbench,
@@ -117,13 +116,11 @@ function useCanRatify() {
   return useMe()?.role === "approver";
 }
 
-/** The cell page of the framework in `?fw=` (Climate transition without it): its project's matrix, proposals and ratifications. */
+/** The cell page: one barrier cell, its proposals and ratifications. */
 function CellWorkbench({ code, region }: { code: string; region: string }) {
   const qc = useQueryClient();
-  const { frameworkId, projectId, error: projectError } = useFrameworkProject();
-  const project = projectId ?? PROJECT;
-  const matrix = useQuery({ queryKey: [...KEYS.matrix, project], queryFn: () => workbench.matrix(project), enabled: projectId != null });
-  const history = useQuery({ queryKey: ["transition", "history", project, code, region], queryFn: () => workbench.cellHistory(code, region, project), enabled: projectId != null });
+  const matrix = useQuery({ queryKey: [...KEYS.matrix, PROJECT], queryFn: () => workbench.matrix() });
+  const history = useQuery({ queryKey: ["transition", "history", PROJECT, code, region], queryFn: () => workbench.cellHistory(code, region) });
   const cell = matrix.data?.cells[code]?.[region as MatrixCell["region"]];
   const crit = matrix.data?.criteria.find((c) => c.code === code);
   const refresh = () => {
@@ -133,11 +130,11 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
   const openSource = useSourceViewer(cited);
   return (
     <FocusLayout
-      back={projectId === PROJECT ? ["#/transition/pathways", "Policies & Pathways"] : [`#/transitionBarrier?fw=${encodeURIComponent(frameworkId)}`, "Barriers"]}
+      back={["#/transition/pathways", "Policies & Pathways"]}
       kicker={`${crit?.sector ?? ""} · ${region}`}
       title={`${code}${crit ? ` · ${crit.criterion}` : ""}`}
     >
-      {(matrix.isError || projectError) && <p className="error-text" role="alert">{((matrix.error ?? projectError) as Error).message}</p>}
+      {matrix.isError && <p className="error-text" role="alert">{(matrix.error as Error).message}</p>}
       {matrix.data && !cell && <p className="error-text" role="alert">No cell {code} / {region} in this project.</p>}
       {cell && (
         <>
@@ -168,11 +165,11 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
             </div>
           )}
           <ResearchPane
-            agent={{ label: "Barrier Research Agent", run: (sid, ids) => workbench.research.draftBarrier(project, sid, ids, { criterion_code: code, region }) }}
+            agent={{ label: "Barrier Research Agent", run: (sid, ids) => workbench.research.draftBarrier(PROJECT, sid, ids, { criterion_code: code, region }) }}
             onDraft={refresh}
             onOpen={openSource}
           />
-          <CellForm key={`${cell.rating}:${cell.proposed?.at ?? ""}`} cell={cell} code={code} region={region} project={project} onSaved={refresh} />
+          <CellForm key={`${cell.rating}:${cell.proposed?.at ?? ""}`} cell={cell} code={code} region={region} onSaved={refresh} />
           <History entries={history.data} />
         </>
       )}
@@ -180,7 +177,7 @@ function CellWorkbench({ code, region }: { code: string; region: string }) {
   );
 }
 
-function CellForm({ cell, code, region, project, onSaved }: { cell: MatrixCell; code: string; region: string; project: string; onSaved: () => void }) {
+function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: string; region: string; onSaved: () => void }) {
   const start = cell.proposed ?? cell;
   const [rating, setRating] = useState<Rating>((start.rating as Rating) ?? cell.rating);
   const [confidence, setConfidence] = useState(start.confidence ?? "medium");
@@ -208,8 +205,8 @@ function CellForm({ cell, code, region, project, onSaved }: { cell: MatrixCell; 
       <label className="ti-field">Evidence narrative<textarea rows={3} value={evidence} onChange={(e) => setEvidence(e.target.value)} /></label>
       <label className="ti-field">Rationale<textarea rows={2} value={rationale} onChange={(e) => setRationale(e.target.value)} /></label>
       <div className="toolbar">
-        <button type="button" onClick={() => act(() => workbench.proposeCell(code, region, { rating, confidence, evidence: evidence || null, rationale: rationale || null }, project))}>Save as proposal</button>
-        {cell.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyCell(code, region, project))}>Ratify ✎ Proposed {cell.proposed.rating}</button>}
+        <button type="button" onClick={() => act(() => workbench.proposeCell(code, region, { rating, confidence, evidence: evidence || null, rationale: rationale || null }))}>Save as proposal</button>
+        {cell.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyCell(code, region))}>Ratify ✎ Proposed {cell.proposed.rating}</button>}
         {cell.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}

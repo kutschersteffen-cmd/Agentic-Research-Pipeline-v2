@@ -14,4 +14,3 @@ export { companyTabOf } from "./companies/companyTabs";
 export { CompaniesListPane } from "./companies/CompaniesListPane";
 export const Definitions = lazy(() => import("./definitions/Definitions").then((x) => ({ default: x.Definitions })));
 export { SchemaWorkbench } from "./definitions/SchemaWorkbench";
-export { FrameworkSchemaDraft } from "./definitions/FrameworkSchemaDraft";
