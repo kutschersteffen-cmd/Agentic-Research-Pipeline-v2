@@ -67,7 +67,7 @@ def _open_step_3(page, tmp_path):
     assert [h.strip().lower() for h in headers] == ["field", "definition and instructions", "search terms", "where to look", "checks"]  # AC-26
     assert table.locator("tbody tr").count() == 4
     page.get_by_role("heading", name="Settings").click()  # closed until it is asked for
-    page.get_by_label("Mode").wait_for()
+    page.get_by_label("Mode", exact=True).wait_for()
     page.get_by_role("button", name="Continue to check").click()
     start = page.get_by_role("button", name="Start", exact=True)  # AC-29: Start is on the Check step
     start.wait_for()

@@ -220,11 +220,11 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       return f;
     });
 
-  // The button to the next page, or what is still missing for it.
+  // The button to the next page, or what this page still misses for it; Check lists what is open on any page.
   const next = step === 1
     ? { label: "Continue to extraction profile", to: 3, href: flowHref(flow.flow_id, 3), missing: n === 0 ? "Add a company first" : !confirmed ? "Confirm the companies first" : files.disabled ? "Keep at least one document first" : null }
     : step === 3
-      ? { label: "Continue to check", to: "check" as const, href: checkHref(flow.flow_id), missing: n === 0 ? "Add a company first" : !confirmed ? "Confirm the companies first" : !flow.schema_choice ? "Choose a schema first" : null }
+      ? { label: "Continue to check", to: "check" as const, href: checkHref(flow.flow_id), missing: !flow.schema_choice ? "Choose a schema first" : null }
       : null;
 
   return (
