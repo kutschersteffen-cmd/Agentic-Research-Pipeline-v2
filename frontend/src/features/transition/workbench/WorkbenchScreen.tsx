@@ -58,8 +58,8 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
         )}
         {/* Hidden, not removed: it may hold changes that are not saved. */}
         <div className="swb-chosen" hidden={noMatch}>
-          {isNew && (draftId ? <DraftScreen key={draftId} draftId={draftId} />
-            : mayEdit ? overview.isSuccess && <NewSchema key={String(query)} schemas={all} drafts={drafts} />
+          {isNew && (draftId ? <DraftScreen key={draftId} draftId={draftId} mayEdit={mayEdit} />
+            : mayEdit ? overview.isSuccess && <NewSchema key={String(query)} schemas={all} drafts={drafts} themeName={themeName} />
             : <p className="muted">Your role can read schemas, not create them.</p>)}
           {themeId && address && !isNew && <p><a href={`#/taxonomy/theme/${encodeURIComponent(themeId)}/schema`}>Use this schema</a> for {themeName ?? "the theme"} and go back to its steps.</p>}
           {schemaId && <SchemaView key={schemaId} schemaId={schemaId} part={part} row={all.find((r) => r.schema_id === schemaId)} />}

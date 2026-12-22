@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
-import { useMe } from "../../../lib/reviewer";
 import type { SchemaDraft } from "../../../types";
 import { returnAddress } from "../../data_hub/definitions/schemaEdit";
 import { useSchemaDraft } from "../../data_hub/definitions/useSchemaDraft";
@@ -11,23 +10,21 @@ import { openDraft, stopDraft } from "./queries";
 import { HOME, keepOrigin, schemaPath } from "./tables";
 
 /** `#/transition/workbench/new?draft=<id>`: a draft while ARP writes it, when it is ready to open, and when it failed. */
-export function DraftScreen({ draftId }: { draftId: string }) {
+export function DraftScreen({ draftId, mayEdit }: { draftId: string; mayEdit: boolean }) {
   const draft = useSchemaDraft(draftId);
   if (draft.isError) return <p className="error-text" role="alert">{isNotFound(draft.error) ? "This draft does not exist or has expired." : apiMessage(draft.error)}</p>;
   if (!draft.data) return <p className="muted" role="status">Loading…</p>;
   if (draft.data.status === "saved") return <p>This draft is saved as <a href={`#${schemaPath(draft.data.schema_id)}`}>{draft.data.name}</a>.</p>;
-  return draft.data.status === "failed" ? <FailedDraft draft={draft.data} /> : <WrittenDraft draft={draft.data} />;
+  return draft.data.status === "failed" ? <FailedDraft draft={draft.data} mayEdit={mayEdit} /> : <WrittenDraft draft={draft.data} mayEdit={mayEdit} />;
 }
 
-function WrittenDraft({ draft }: { draft: SchemaDraft }) {
-  const me = useMe();
+function WrittenDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const { search } = useLocation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = draft.status === "done";
-  const mayEdit = !!me && me.role !== "viewer";
 
   async function act(what: () => Promise<unknown>) {
     setBusy(true);
@@ -76,8 +73,7 @@ function WrittenDraft({ draft }: { draft: SchemaDraft }) {
   );
 }
 
-function FailedDraft({ draft }: { draft: SchemaDraft }) {
-  const me = useMe();
+function FailedDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean }) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const again = (way: StartWith["way"]) => {
@@ -88,10 +84,10 @@ function FailedDraft({ draft }: { draft: SchemaDraft }) {
     <div className="swb-split swb-split-wide">
       <section className="swb-left" aria-label="Draft">
         <h2>The draft could not be written</h2>
-        <p className="swb-line">{draft.file_name ?? "Your description"}</p>
+        <p className="swb-line">{draft.document ? draft.document.title + draft.document.suffix : "Your description"}</p>
         <p className="error-text" role="alert">{draft.message}</p>
         <p className="muted">Nothing was saved. Upload a version with selectable text, or describe what you want to know.</p>
-        {!!me && me.role !== "viewer" && (
+        {mayEdit && (
           <div className="toolbar">
             <button type="button" onClick={() => again("upload")}>Upload another file</button>
             <button type="button" className="secondary" onClick={() => again("describe")}>Describe it instead</button>

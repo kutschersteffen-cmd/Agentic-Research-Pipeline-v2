@@ -24,7 +24,7 @@ const SOURCE: DataPointSchema = {
   fields: [field("s_a", "Total capex"), field("s_b", "Green capex", { check_config: { le_of: ["s_a"] } as never })],
 };
 const draft = (over: Partial<SchemaDraft> = {}): SchemaDraft => ({
-  draft_id: "sdr_1", run_id: "r", name: "My plan", schema_id: "sch_my_plan", status: "running", message: null, progress: null, document: null, file_name: null, text: "How green?",
+  draft_id: "sdr_1", run_id: "r", name: "My plan", schema_id: "sch_my_plan", status: "running", message: null, progress: null, document: null, text: "How green?",
   kind: "description", focus: null, framework_id: null, report: null, schema: null, ...over,
 } as SchemaDraft);
 
@@ -45,7 +45,7 @@ beforeEach(() => {
   vi.spyOn(api, "markSchemaDraftSaved").mockImplementation(async () => { current = { ...current, status: "saved" }; return { draft_id: "sdr_1", status: "saved" }; });
   vi.spyOn(api, "listSchemaDrafts").mockImplementation(async () => ({ drafts: current.status === "saved" ? [] : [{ ...current, status: current.status, created_at: new Date().toISOString() }] }));
   vi.spyOn(api, "getSchemaDraft").mockImplementation(async () => current);
-  vi.spyOn(api, "startSchemaDraft").mockImplementation(async () => { current = draft({ document: { document_id: "d", title: "ESRS E1", pages: 3 }, file_name: "ESRS E1.pdf", text: null }); return { draft_id: "sdr_1", run_id: "r", schema_id: "sch_my_plan" }; });
+  vi.spyOn(api, "startSchemaDraft").mockImplementation(async () => { current = draft({ document: { document_id: "d", title: "ESRS E1", suffix: ".pdf", pages: 3 }, text: null }); return { draft_id: "sdr_1", run_id: "r", schema_id: "sch_my_plan" }; });
   vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [{ name: "Old name", version: 1 }, { name: "Grid storage", version: 2 }] } as never);
   vi.spyOn(api, "trialSample").mockResolvedValue({ companies: [] } as never);
   vi.spyOn(referenceLibraryApi, "getLibrary").mockResolvedValue({
@@ -270,7 +270,7 @@ describe("A draft ARP writes", () => {
   });
 
   it("counts the parts of a document", () => {
-    const document = { document_id: "d", title: "t", pages: 3 };
+    const document = { document_id: "d", title: "t", suffix: ".pdf", pages: 3 };
     const states = (over: Partial<SchemaDraft>) => draftSteps(draft(over)).map(([, state]) => state);
     expect(states({ document })).toEqual(["Working", "Waiting", "Waiting", "Waiting"]);
     expect(states({ document, progress: { windows_done: 4, windows_total: 7 } })).toEqual(["Done", "Working", "Working, 4 of 7", "Waiting"]);

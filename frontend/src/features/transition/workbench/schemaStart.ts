@@ -13,15 +13,19 @@ export const NOTHING_PICKED: Picked = { keys: [], activity: null };
 
 type StepState = "Done" | "Waiting" | `Working${string}`;
 
-/** The four steps of a draft. The model finds and writes the fields of a part in one call, so both steps work at the same time. */
-export function draftSteps({ status, document, progress }: Pick<SchemaDraft, "status" | "document" | "progress">): [string, StepState][] {
-  const names = ["Read the text", "Find what is asked", "Write the fields", "Check for doubles"];
-  const states = ((): StepState[] => {
-    if (status === "done") return ["Done", "Done", "Done", "Done"];
-    if (!document) return ["Done", "Working", "Working", "Waiting"];
-    if (!progress) return ["Working", "Waiting", "Waiting", "Waiting"];
-    const { windows_done: done, windows_total: total } = progress;
-    return done < total ? ["Done", "Working", `Working, ${done} of ${total}`, "Waiting"] : ["Done", "Done", "Done", "Working"];
-  })();
-  return names.map((name, i) => [name, states[i]]);
+type Progress = Pick<SchemaDraft, "status" | "document" | "progress">;
+
+const STEPS = ["Read the text", "Find what is asked", "Write the fields", "Check for doubles"];
+
+/** The model finds and writes the fields of a part in one call, so both steps work at the same time. */
+function stepStates({ status, document, progress }: Progress): StepState[] {
+  if (status === "done") return ["Done", "Done", "Done", "Done"];
+  if (!document) return ["Done", "Working", "Working", "Waiting"];
+  if (!progress) return ["Working", "Waiting", "Waiting", "Waiting"];
+  const { windows_done: done, windows_total: total } = progress;
+  if (done < total) return ["Done", "Working", `Working, ${done} of ${total}`, "Waiting"];
+  return ["Done", "Done", "Done", "Working"];
 }
+
+/** The four steps of a draft, each with its state. */
+export const draftSteps = (draft: Progress): [string, StepState][] => stepStates(draft).map((state, i) => [STEPS[i], state]);

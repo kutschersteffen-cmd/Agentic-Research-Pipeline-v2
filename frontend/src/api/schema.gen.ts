@@ -17193,11 +17193,6 @@ export interface components {
             document: components["schemas"]["DraftDocument"] | null;
             /** Draft Id */
             draft_id: string;
-            /**
-             * File Name
-             * @description The document's name as it was uploaded.
-             */
-            file_name: string | null;
             /** Focus */
             focus: string | null;
             /** Framework Id */
@@ -17246,6 +17241,11 @@ export interface components {
             document_id: string;
             /** Pages */
             pages: number | null;
+            /**
+             * Suffix
+             * @description The file type, with its dot; with the title it is the name as uploaded.
+             */
+            suffix: string;
             /** Title */
             title: string;
         };

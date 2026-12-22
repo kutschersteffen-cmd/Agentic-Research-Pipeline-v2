@@ -169,26 +169,24 @@ async def run_draft(settings: Settings, run_store: RunStore, draft_id: str) -> N
     if record["status"] != "running":
         return
     try:
-        try:
-            llm = build_llm_client(settings)
-            schema, report = (
-                await _from_document(settings, store, record, llm) if record["document"] else (await _from_description(record, llm), None))
-            store.move(draft_id, "done", report=report, schema=schema.model_dump(mode="json"))
-            jobs.finish_run(record["run_id"])
-        except DraftStateError:
-            raise
-        except Exception as exc:  # noqa: BLE001 -- every failure is shown on the draft, whatever raised it
-            store.move(draft_id, "failed", message=str(exc))
-            jobs.finish_run(record["run_id"], error=str(exc))
-    except DraftStateError:  # stopped or swept while it was read: that outcome stands
-        return
+        llm = build_llm_client(settings)
+        if record["document"]:
+            schema, report = await _from_document(settings, store, record, llm)
+        else:
+            schema, report = await _from_description(record, llm), None
+        store.move(draft_id, "done", report=report, schema=schema.model_dump(mode="json"))
+        jobs.finish_run(record["run_id"])
+    except Exception as exc:  # noqa: BLE001 -- every failure is shown on the draft; one that was stopped or swept meanwhile stays as it is
+        fail_if_running(settings, run_store, draft_id, str(exc))
 
 
-def stop(settings: Settings, run_store: RunStore, draft_id: str) -> None:
-    """A person stops a running draft: it fails with `Stopped.` and its run is cancelled. Raises DraftStateError for any other draft."""
+def stop(settings: Settings, run_store: RunStore, draft_id: str) -> dict:
+    """A person stops a running draft: it fails with `Stopped.` and its run is cancelled. Answers the draft; raises DraftStateError
+    when it was not running."""
     record = DraftStore(settings.postgres_dsn).move(draft_id, "failed", message=STOPPED)
     cancel_queued(run_store.dsn, record["run_id"])
     JobManager(run_store).mark_cancelled(record["run_id"])
+    return record
 
 
 def fail_if_running(settings: Settings, run_store: RunStore, draft_id: str, message: str = INTERRUPTED) -> bool:

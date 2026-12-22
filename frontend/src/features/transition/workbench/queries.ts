@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { referenceLibraryApi } from "../../../lib/referenceLibrary";
+import { schemaDraftsQuery } from "../../data_hub/definitions/useSchemaDraft";
 import type { DataPointSchema, S, SchemaDraft, Served } from "../../../types";
 
 // What the Schema Workbench reads and writes on the server.
@@ -32,8 +33,7 @@ const DAY = 86_400_000;
  * older ones would fill the schema window. Read again while one is being written. */
 export const useDrafts = () =>
   useQuery({
-    queryKey: ["schema-drafts"], queryFn: () => api.listSchemaDrafts(), retry: false,
-    refetchInterval: (q) => (q.state.data?.drafts.some((d) => d.status === "running") ? 3000 : false),
+    ...schemaDraftsQuery,
     select: ({ drafts }) => drafts.filter((d) => d.status !== "failed" || Date.now() - Date.parse(d.created_at) < DAY),
   });
 
@@ -54,8 +54,9 @@ export async function openDraft(draft: SchemaDraft): Promise<void> {
 
 // The Reference Library is part of the app's release, so it is read once.
 export const useLibrary = () => useQuery({ queryKey: ["design-studio", "reference-library"], queryFn: () => referenceLibraryApi.getLibrary(), staleTime: Infinity });
+/** Every activity, under the key of the Reference Library page without a filter. */
 export const useActivities = (enabled: boolean) =>
-  useQuery({ queryKey: ["design-studio", "eu-taxonomy", "all"], queryFn: () => referenceLibraryApi.getEuTaxonomy(), staleTime: Infinity, enabled });
+  useQuery({ queryKey: ["design-studio", "eu-taxonomy", "", "", "", ""], queryFn: () => referenceLibraryApi.getEuTaxonomy(), staleTime: Infinity, enabled });
 
 /** The fields ARP builds for one EU Taxonomy activity, as a schema to copy. */
 export const activitySchema = (activity_id: number) =>

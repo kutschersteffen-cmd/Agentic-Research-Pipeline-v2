@@ -9,6 +9,13 @@ const ACTIVITIES = "EU Taxonomy activities";
 
 interface Item { id: string; name: string; code: string; words: string; picked: boolean; pick: () => void }
 
+/** What is picked and how many fields it becomes; those of an activity are unknown until they are read. */
+function pickedLine({ keys, activity }: Picked, activityFields: number | undefined): string {
+  if (activity !== null) return activityFields ? `1 activity picked. It becomes ${activityFields} fields.` : "1 activity picked.";
+  if (!keys.length) return "Nothing picked yet.";
+  return keys.length === 1 ? "1 indicator picked. It becomes 1 field." : `${keys.length} indicators picked. They become ${keys.length} fields.`;
+}
+
 /** `Standard`, `Search` and the list to pick from, seven rows high. */
 export function LibraryPicker({ picked, onPicked }: { picked: Picked; onPicked: (picked: Picked) => void }) {
   const [standard, setStandard] = useState<string | null>(null); // null: the first one, once the library is read
@@ -30,7 +37,6 @@ export function LibraryPicker({ picked, onPicked }: { picked: Picked; onPicked: 
       }));
   const shown = all.filter((item) => item.words.toLowerCase().includes(search.trim().toLowerCase()));
   const source = ofTaxonomy ? activities : library;
-  const n = picked.keys.length;
   return (
     <>
       <div className="swb-form-pair">
@@ -55,11 +61,7 @@ export function LibraryPicker({ picked, onPicked }: { picked: Picked; onPicked: 
           </tbody>
         </table>
       </div>
-      <p className="muted" role="status">
-        {picked.activity !== null
-          ? `1 activity picked.${activityFields ? ` It becomes ${activityFields} fields.` : ""}`
-          : n === 0 ? "Nothing picked yet." : n === 1 ? "1 indicator picked. It becomes 1 field." : `${n} indicators picked. They become ${n} fields.`}
-      </p>
+      <p className="muted" role="status">{pickedLine(picked, activityFields)}</p>
     </>
   );
 }

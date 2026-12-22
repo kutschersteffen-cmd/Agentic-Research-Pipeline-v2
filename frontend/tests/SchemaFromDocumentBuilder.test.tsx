@@ -83,7 +83,7 @@ beforeEach(() => {
     }
     if (u.includes("/api/extraction/schema-drafts/")) {
       if (titleFails) return json({ detail: "Draft not found" }, 404);
-      return json({ draft_id: "sdr_aaaaaaaaaaaa", status: draftStatus, name: "x", schema_id: "sch_x", message: null, progress: null, document: { document_id: "d", title: "fixture", pages: 3 }, kind: "disclosures", focus: null, framework_id: null, report: null, schema: null });
+      return json({ draft_id: "sdr_aaaaaaaaaaaa", status: draftStatus, name: "x", schema_id: "sch_x", message: null, progress: null, document: { document_id: "d", title: "fixture", suffix: ".pdf", pages: 3 }, kind: "disclosures", focus: null, framework_id: null, report: null, schema: null });
     }
     if (u.endsWith("/api/extraction/schemas/overview")) return json([{ schema_id: "sch_climate_transition_schema", name: "Climate transition schema", workspace: "Transition", latest_version: 1, latest_released_version: null, state: "draft", field_count: 1, read_only: false }]);
     return json([]);

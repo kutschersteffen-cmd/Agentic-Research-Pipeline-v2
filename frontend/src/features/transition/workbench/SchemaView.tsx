@@ -11,6 +11,7 @@ import { deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField,
 import { FieldTable } from "./FieldTable";
 import { useEarlier, useLatest } from "./queries";
 import { SchemaHead } from "./SchemaHead";
+import { HOME, schemaPath } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useSchemaWork } from "./useSchemaWork";
@@ -31,7 +32,7 @@ export function SchemaView({ schemaId, part, row }: { schemaId: string; part: st
   if (latest.data) return <LoadedSchema latest={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
   if (!isNotFound(latest.error)) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
-  return <p>No schema {schemaId}. <a href="#/transition/workbench">Show all schemas</a></p>;
+  return <p>No schema {schemaId}. <a href={`#${HOME}`}>Show all schemas</a></p>;
 }
 
 function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {
@@ -88,7 +89,7 @@ function LoadedSchema({ latest, part, row }: { latest: DataPointSchema; part: st
   const remove = async () => { if (await keep(shown.fields.filter((f) => f !== field))) show("read"); };
 
   if (part === "versions") {
-    const back = () => void navigate(`/transition/workbench/${encodeURIComponent(latest.schema_id)}`);
+    const back = () => void navigate(schemaPath(latest.schema_id));
     return (
       <SchemaVersions
         latest={latest} mayEdit={mayEdit} generated={row?.workspace === "R&D Lab"}

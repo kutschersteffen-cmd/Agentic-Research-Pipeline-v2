@@ -14739,18 +14739,6 @@
       "title": "Draft Id",
       "type": "string"
      },
-     "file_name": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "The document's name as it was uploaded.",
-      "title": "File Name"
-     },
      "focus": {
       "anyOf": [
        {
@@ -14862,7 +14850,6 @@
      "message",
      "progress",
      "document",
-     "file_name",
      "kind",
      "focus",
      "framework_id",
@@ -14915,6 +14902,11 @@
       ],
       "title": "Pages"
      },
+     "suffix": {
+      "description": "The file type, with its dot; with the title it is the name as uploaded.",
+      "title": "Suffix",
+      "type": "string"
+     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -14923,6 +14915,7 @@
     "required": [
      "document_id",
      "title",
+     "suffix",
      "pages"
     ],
     "title": "DraftDocument",

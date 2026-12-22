@@ -3,11 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
-import type { SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow } from "../../../types";
+import type { DataPointSchema, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow } from "../../../types";
 import { copySchema, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import { LibraryPicker } from "./LibraryPicker";
 import { NOTHING_PICKED, type Picked, type StartWith, type Way } from "./schemaStart";
-import { activitySchema, describeSchema, indicatorSchema, useThemeName, useVersions } from "./queries";
+import { activitySchema, describeSchema, indicatorSchema, useVersions } from "./queries";
 import { HOME, keepOrigin, schemaPath } from "./tables";
 
 const WAYS: [Way, string, string][] = [
@@ -21,12 +21,11 @@ const AT_ONCE = "The draft opens at once with all fields filled in.";
 
 /** `New schema`: a name and one of four ways to start. A copy or a pick from the library is saved as v1 and opened; a description or a
  * document starts a draft that ARP writes in the background. */
-export function NewSchema({ schemas, drafts }: { schemas: SchemaOverviewRow[]; drafts: SchemaDraftRow[] }) {
+export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverviewRow[]; drafts: SchemaDraftRow[]; themeName: string | null }) {
   const { search, state } = useLocation();
   const start = state as StartWith | null;
   const client = useQueryClient();
   const navigate = useNavigate();
-  const themeName = useThemeName(new URLSearchParams(search).get("theme"));
 
   const [way, setWay] = useState<Way>(start?.way ?? "describe");
   const [typedName, setName] = useState<string | null>(start?.name ?? null);
@@ -39,7 +38,9 @@ export function NewSchema({ schemas, drafts }: { schemas: SchemaOverviewRow[]; d
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const name = (typedName ?? themeName ?? "").trim();
+  const shownName = typedName ?? themeName ?? "";
+  const name = shownName.trim();
+  const writtenByArp = way === "describe" || way === "upload";
   const id = newSchemaId(name);
   const taken = schemas.some((s) => s.schema_id === id) || drafts.some((d) => d.schema_id === id && d.status !== "failed");
 
@@ -53,7 +54,7 @@ export function NewSchema({ schemas, drafts }: { schemas: SchemaOverviewRow[]; d
   }
 
   /** Starts the draft ARP writes in the background and answers its address. */
-  async function write(): Promise<string> {
+  async function startDraft(): Promise<string> {
     const framework_id = start?.frameworkId ?? undefined;
     const draft = way === "describe"
       ? await describeSchema({ name, text, framework_id })
@@ -62,23 +63,27 @@ export function NewSchema({ schemas, drafts }: { schemas: SchemaOverviewRow[]; d
     return keepOrigin(`${HOME}/new`, search, { draft: draft.draft_id });
   }
 
+  /** The picked or copied fields as a schema that is not saved yet. */
+  async function filledSchema(): Promise<DataPointSchema> {
+    if (way === "copy") return copySchema(await api.getSchema(source.schemaId, source.version ?? undefined), id, name);
+    if (picked.activity !== null) return copySchema(await client.fetchQuery(activitySchema(picked.activity)), id, name);
+    return indicatorSchema({ name, indicator_keys: picked.keys });
+  }
+
   /** Saves the picked or copied fields as v1 and answers the schema's address. */
-  async function fill(): Promise<string> {
-    const schema = way === "copy" ? copySchema(await api.getSchema(source.schemaId, source.version ?? undefined), id, name)
-      : picked.activity !== null ? copySchema(await client.fetchQuery(activitySchema(picked.activity)), id, name)
-      : await indicatorSchema({ name, indicator_keys: picked.keys });
-    await api.registerSchema(schema);
-    await client.invalidateQueries({ queryKey: ["schema-overview"] });
+  async function saveFilled(): Promise<string> {
+    await api.registerSchema(await filledSchema());
+    void client.invalidateQueries({ queryKey: ["schema-overview"] });
     return keepOrigin(schemaPath(id), search);
   }
 
   async function create() {
-    const gap = missing();
-    setError(gap);
-    if (gap || taken || busy) return;
+    const problem = missing();
+    setError(problem);
+    if (problem || taken || busy) return;
     setBusy(true);
     try {
-      void navigate(await (way === "describe" || way === "upload" ? write() : fill()));
+      void navigate(await (writtenByArp ? startDraft() : saveFilled()));
     } catch (err) {
       setError(apiMessage(err));
       setBusy(false);
@@ -100,7 +105,7 @@ export function NewSchema({ schemas, drafts }: { schemas: SchemaOverviewRow[]; d
             ))}
           </fieldset>
           <div>
-            <label><span className="swb-label">Schema name</span><input type="text" value={typedName ?? themeName ?? ""} onChange={(e) => setName(e.target.value)} /></label>
+            <label><span className="swb-label">Schema name</span><input type="text" value={shownName} onChange={(e) => setName(e.target.value)} /></label>
             {taken && <span className="error-text" role="alert">A schema with id {id} exists. Choose another name.</span>}
           </div>
           {way === "describe" && (
@@ -138,7 +143,7 @@ export function NewSchema({ schemas, drafts }: { schemas: SchemaOverviewRow[]; d
           </div>
         </form>
       </section>
-      <section className="swb-right"><h2>What happens next</h2><p className="muted">{way === "describe" || way === "upload" ? WRITTEN : AT_ONCE}</p></section>
+      <section className="swb-right"><h2>What happens next</h2><p className="muted">{writtenByArp ? WRITTEN : AT_ONCE}</p></section>
     </div>
   );
 }
