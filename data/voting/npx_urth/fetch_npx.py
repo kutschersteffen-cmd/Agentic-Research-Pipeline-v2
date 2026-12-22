@@ -53,8 +53,8 @@ def _all(el: ET.Element, name: str) -> list[ET.Element]:
 
 
 def for_against_management(how_voted: str, recommendation: str) -> str:
-    """Derived here, not filed: empty when there is no recommendation (NONE or missing) or for a frequency vote,
-    whose recommendation is filed as FOR/AGAINST, not as a frequency."""
+    """Wrong and read by nothing, kept so a refresh writes the same columns: `recommendation` already is the filed
+    FOR/AGAINST management's recommendation, not the recommendation itself (README, Caveats)."""
     if not how_voted or recommendation in ("", "NONE") or "YEAR" in how_voted:
         return ""
     return "FOR" if how_voted == recommendation else "AGAINST"

@@ -152,6 +152,8 @@ one PR (`risk:high`, it adds a revision). Slice 4 is retired as a separate slice
 - **`PostgresPortfolioStore`** implements these methods itself, with the same signatures and return types; the file
   `PortfolioStore` keeps its own implementation unchanged (it is still used for observations, link rules and by the
   parity test). `list_all_alert_scope_ids` = sorted distinct `scope_id` of `stream = 'alert'`.
+- **Retired 2026-12-22** (owner's card tap, #863): the import described in the next point and `arp portfolio
+  import-files` are deleted, and so is the file `PortfolioStore`. No install still holds portfolio files.
 - **Import of existing files**, once per database: the first call of any moved method checks a module-level set of
   `(dsn, portfolios_dir)` pairs already checked (as slice 2 does); for a new pair it reads the marker row
   `app_documents` `portfolio_import`/`done`. Without it, it holds `pg_advisory_lock(hashtext('portfolio_import'))` on
@@ -346,10 +348,10 @@ may delete such a row first.
 | AC-46c | An empty `portfolio_events` table | `append_governance_event("load_recorded", {"x": 1})` twice, then `list_governance_events()` | two dicts in append order, each with `event_type: "load_recorded"`, `x: 1` and an `at` string | unit |
 | AC-47 | A revision `("portfolio", "p1", "2026-10-31", 1)` saved | `save_revision` with the same key | raises `FileExistsError`; `load_revision` returns the first holdings unchanged | unit |
 | AC-48 | Revisions 2 and 1 saved for `("portfolio", "p1", "2026-10-31")` | `list_revisions("portfolio", "p1", "2026-10-31")` | `[1, 2]` | unit |
-| AC-49 | No marker row `portfolio_import`/`done`; under the API's `portfolios_dir` (`$ARP_PORTFOLIOS_DIR`, else `<repo>/portfolios`): `groups.json` with one group `grp_a49`, `monitoring/rules.json` with one rule `rule_a49`, `holdings/holders.json` with `portfolio:h49`, `holdings/revisions/portfolio/p49/2026-10-31.r1.jsonl` with 1 holding; no rows for any of them | the API is restarted (`restart-api`), then `GET /api/portfolio/groups/grp_a49`, `GET /api/portfolio/monitoring/rules`, `GET /api/holdings/holders` | 200 for the group; the rule list contains `rule_a49`; the holders list contains `h49`; one `holdings_revisions` row for `("portfolio", "p49", "2026-10-31", 1)` exists | holdout |
-| AC-49b | The state after AC-49 | the bytes of the four files are compared with the bytes written in AC-49's Given | identical, all four still exist | holdout |
-| AC-50 | The state after AC-49 | `arp portfolio import-files` | exits 0 and prints `Already imported.` | holdout |
-| AC-50b | An empty database, no marker; under `portfolios_dir` one file of each of the ten kinds, 1 record each except 2 governance lines | `arp portfolio import-files` | exits 0 and prints exactly `  groups: 1 imported`, `  alert_rules: 1 imported`, `  holders: 1 imported`, `  alert: 1 imported`, `  governance: 2 imported`, `  holdings_audit: 1 imported`, `  news: 1 imported`, `  risk_flag: 1 imported`, `  holdings_revisions: 1 imported`, `  observations: 1 imported`, in that order; the marker row `portfolio_import`/`done` exists | unit |
+| ~~AC-49~~ | retired 2026-12-22: the importer is deleted, Postgres is the only portfolio store (owner's card tap, #863) | | | |
+| ~~AC-49b~~ | retired 2026-12-22: the importer is deleted, Postgres is the only portfolio store (owner's card tap, #863) | | | |
+| ~~AC-50~~ | retired 2026-12-22: the importer is deleted, Postgres is the only portfolio store (owner's card tap, #863) | | | |
+| ~~AC-50b~~ | retired 2026-12-22: the importer is deleted, Postgres is the only portfolio store (owner's card tap, #863) | | | |
 | ~~AC-51~~ | retired 2026-12-06: observations move to Postgres (owner's card tap); replaced by AC-55 to AC-62 | | | |
 | AC-52 | Must not change: the portfolio and holdings API contract | `python scripts/export_openapi.py --check` in `backend/`, and `git diff origin/main -- frontend/src/api/openapi.json frontend/src/api/schema.gen.ts` | exits 0, and the diff is empty | unit |
 | AC-53 | Must not change: holdings intake. The e2e stack | the evaluator uploads a holdings file for a portfolio in the Holdings screen, then opens Portfolio monitoring | the upload is listed with its as-of date, and the monitoring rules list loads without an error | evaluator |
@@ -360,7 +362,7 @@ may delete such a row first.
 | AC-58 | 50 pairs with seeded random mixes of real and simulated observations and dates | `latest_observations(as_of)` for three `as_of` values and `None` | for every pair, equal to `latest_observation(c, f, as_of)`; pairs whose `latest_observation` is None are absent | unit |
 | AC-59 | 81,000 pairs with 2 observations each in `portfolio_observations` (CI's Postgres service) | `latest_observations("2026-12-31")`, run 3 times | returns 81,000 entries; the median wall time is at most 2.0 s | unit |
 | AC-60 | Pairs `("c2", "f1")`, `("c1", "f2")`, `("c1", "f1")` appended | `list_observation_keys()` | `[("c1", "f1"), ("c1", "f2"), ("c2", "f1")]` | unit |
-| AC-61 | No marker row `portfolio_import`/`done`; `datapoints/c61/f61.jsonl` under the API's `portfolios_dir` with 2 valid observation lines; no rows for that pair | the API is restarted (`restart-api`), then `portfolio_observations` is queried for `company_id = 'c61'` | 2 rows, in the file's line order (ascending `id`), and the file's bytes are unchanged | holdout |
+| ~~AC-61~~ | retired 2026-12-22: the importer is deleted, Postgres is the only portfolio store (owner's card tap, #863) | | | |
 | AC-62 | Must not change: the stewardship worklist on the demo pack. The e2e stack with the demo pack imported (`demo_pack.py import`) | the evaluator opens the StewardIQ worklist | it loads, lists the same number of companies as on `main` with the same pack, and the climate columns show values | evaluator |
 | AC-62b | A kept house build on the Postgres store (`house_universe()` called once) | `append_observation` for a held company's field, then `house_universe()` | the second call logs one new `House universe built` line and its result shows the new value | unit |
 | AC-62c | A source install migrated to the new revision, with observations in `portfolio_observations` | `python scripts/demo_pack.py export` | exits 0, and `portfolio_observations` row count in the source database is unchanged | unit |

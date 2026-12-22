@@ -409,7 +409,6 @@ def _theme_cli(tmp_path, pg, monkeypatch, *extras):
     monkeypatch.setattr(research_pipeline, "execute_theme_run", _capture)
     monkeypatch.setattr(cli_theme, "get_settings", lambda: settings)
     monkeypatch.setattr(cli_theme, "_run_store", lambda: store)
-    monkeypatch.setattr(cli_theme, "_engagement_store", lambda: None, raising=False)
     universe = tmp_path / "u.csv"
     universe.write_text("company_id,name\nAAA,Alpha Inc\n")
     for extra in extras:

@@ -81,8 +81,9 @@ class RunTransitionSource:
                 raw = row.get(TP_COLUMNS[mid])
                 if raw in (None, ""):
                     continue
+                unit = "%" if mid.endswith("_pct") else None
                 out.append(StoredFact(
                     company_uuid=cid, field_id=mid, period_end=None, basis="", tier="auto_accepted", value=float(raw),
-                    valid_from=created_at, source=f"run:{run_id}",
+                    unit=unit, canonical_value=float(raw), canonical_unit=unit, valid_from=created_at, source=f"run:{run_id}",
                 ))
         return out

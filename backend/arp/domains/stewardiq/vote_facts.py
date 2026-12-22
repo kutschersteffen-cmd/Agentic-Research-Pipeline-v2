@@ -29,8 +29,6 @@ from arp.stewardship import voting
 logger = logging.getLogger(__name__)
 
 MAX_DIRECTORS = 20
-ROLES = ("board_chair", "nomination_committee_chair", "compensation_committee_chair", "audit_committee_member")
-_PERIOD = "fees_fiscal_period"
 _SCHEMA_ID = "sch_proxy_governance_facts"
 
 
@@ -43,29 +41,18 @@ class Read:
     page: int | None = None
 
 
-# (field_id, data_type, unit, what to read). Fee amounts are plain numbers in US dollars, not currency amounts: no FX.
-_COMPANY = (
-    ("board_independence_pct", FieldDataType.PERCENTAGE, "%", "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Use the stated percentage; if only counts are given, divide independent directors by all directors."),
-    ("controlled_company", FieldDataType.BOOLEAN, None, "true when the company states it is a 'controlled company' under stock-exchange rules, false when it says it is not or has no controlling holder."),
-    ("audit_committee_independence_pct", FieldDataType.PERCENTAGE, "%", "Share of the audit committee's members the proxy statement calls independent, as a percentage 0-100."),
-    ("women_on_board_pct", FieldDataType.PERCENTAGE, "%", "Share of the directors up for election who are women, as a percentage 0-100. Use the stated percentage; else count women among all nominees."),
-    ("ceo_pay_peer_percentile", FieldDataType.NUMBER, "percentile", "The CEO's total pay (or target pay) as a percentile of the compensation peer group, 0-100, only when the proxy statement states it."),
-    ("prior_say_on_pay_support_pct", FieldDataType.PERCENTAGE, "%", "Percentage of votes cast that supported the say-on-pay proposal at the previous annual meeting."),
-    ("auditor_tenure_years", FieldDataType.NUMBER, "years", "How many years the independent auditor has served the company, as stated (for example 'since 1990' in the year of the statement counts as the years between)."),
-    ("non_audit_to_audit_fee_ratio", FieldDataType.NUMBER, "ratio", "Fees for all non-audit services divided by audit fees of the latest fiscal year, only when the proxy statement states the ratio or both amounts; otherwise leave empty."),
-    ("issuance_without_preemption_pct", FieldDataType.PERCENTAGE, "%", "Share of issued capital the board may issue without pre-emption rights under a proposal on this meeting's agenda, as a percentage 0-100; empty when no such proposal."),
-    ("audit_fees", FieldDataType.NUMBER, "USD", "Audit fees billed by the independent auditor for the latest fiscal year in the proxy statement, in US dollars (multiply by 1,000 when the table is in thousands)."),
-    ("non_audit_fees", FieldDataType.NUMBER, "USD", "Fees for all other services (audit-related, tax and all other fees together) billed by the independent auditor for the same fiscal year as audit_fees, in US dollars (multiply by 1,000 when the table is in thousands)."),
-    (_PERIOD, FieldDataType.STRING, None, "The fiscal year of the audit and non-audit fees, written 'FY' and the four-digit year of the fiscal year's end, for example 'FY2025'."),
-)  # fmt: skip
-_DIRECTOR = (
-    ("name", FieldDataType.STRING, None, "Full name of the director listed number {n} among the nominees for election, in the order the proxy statement lists them."),
-    ("independent", FieldDataType.BOOLEAN, None, "true when the proxy statement calls this director independent, false when it says they are not."),
-    ("is_executive", FieldDataType.BOOLEAN, None, "true when this director is an executive officer of the company, false otherwise."),
-    ("mandates", FieldDataType.NUMBER, "boards", "Number of public-company boards this director sits on, the company's own board included, as stated."),
-    ("attendance_pct", FieldDataType.PERCENTAGE, "%", "Share of board and committee meetings this director attended in the last fiscal year, as a percentage 0-100; when the statement says only that each director attended at least (or 75% or more of) their meetings, give 75."),
-    ("roles", FieldDataType.STRING, None, f"Comma-separated list of the roles this director holds: {', '.join(ROLES)}. Leave out roles they do not hold; empty when none."),
-)  # fmt: skip
+_PERIODS = {
+    "fees_fiscal_period": "The fiscal year of the audit and non-audit fees, written 'FY' and the four-digit year of the fiscal year's end, for example 'FY2025'.",
+    "pay_fiscal_period": "The fiscal year of the CEO's total pay and of the pay-versus-performance table, written 'FY' and the four-digit year of the fiscal year's end, for example 'FY2025'.",
+}
+_DIRECTOR_NAME = "Full name of the director listed number {n} among the nominees for election, in the order the proxy statement lists them."
+_DATA_TYPES = {"bool": FieldDataType.BOOLEAN, "text": FieldDataType.STRING}
+
+
+def _data_type(entry: dict) -> FieldDataType:
+    if entry["unit"] == "%":
+        return FieldDataType.PERCENTAGE
+    return _DATA_TYPES.get(entry["type"], FieldDataType.NUMBER)
 
 
 def _field(field_id: str, data_type: FieldDataType, unit: str | None, text: str, name: str) -> FieldDefinition:
@@ -77,13 +64,22 @@ def _field(field_id: str, data_type: FieldDataType, unit: str | None, text: str,
     )  # fmt: skip
 
 
-def voting_schema() -> DataPointSchema:
-    """The company keys, the fee fields and, per director n = 1..20 in proxy order, a name and the five director keys."""
-    fields = [_field(i, t, u, text, i) for i, t, u, text in _COMPANY]
-    for n in range(1, MAX_DIRECTORS + 1):
-        fields += [_field(f"director_{n}_{key}", t, u, text.format(n=n), f"director_{n}_{key}") for key, t, u, text in _DIRECTOR]
+def _entries(form: str, level: str) -> list[dict]:
+    return [e for e in voting.CATALOGUE.values() if e["level"] == level and form in e["sources"] and e["key"] in voting.FACT_KEYS]
+
+
+def voting_schema(form: str = "DEF 14A") -> DataPointSchema:
+    """The facts a filing form can give (the catalogue entries that name it): the company keys, their fiscal-period
+    fields and, for a DEF 14A, per director n = 1..20 in proxy order a name and the director keys."""
+    company = _entries(form, "company")
+    fields = [_field(e["key"], _data_type(e), e["unit"], e["prompt"], e["key"]) for e in company]
+    fields += [_field(p, FieldDataType.STRING, None, _PERIODS[p], p) for p in _PERIODS if any(e["period_field"] == p for e in company)]
+    for n in range(1, MAX_DIRECTORS + 1) if form == "DEF 14A" else ():
+        fields.append(_field(f"director_{n}_name", FieldDataType.STRING, None, _DIRECTOR_NAME.format(n=n), f"director_{n}_name"))
+        fields += [_field(f"director_{n}_{e['key']}", _data_type(e), e["unit"], e["prompt"], f"director_{n}_{e['key']}") for e in _entries(form, "director")]
     return DataPointSchema(
-        schema_id=_SCHEMA_ID, name="Proxy governance facts", fields=fields, created_at="2026-12-13T00:00:00Z",
+        schema_id=_SCHEMA_ID if form == "DEF 14A" else f"{_SCHEMA_ID}_{form.lower().replace(' ', '')}", name="Proxy governance facts",
+        fields=fields, created_at="2026-12-13T00:00:00Z",
         description="Governance facts of a DEF 14A that the voting guidelines check (spec stewardiq-stewardos).",
     )  # fmt: skip
 
@@ -126,7 +122,7 @@ def _fact(key: str, read: Read, director: str | None, period: str | None) -> dic
         return {**fact, "value_bool": value}
     if key in voting.TEXT_FACT_KEYS:
         parts = [p.strip() for p in str(read.value).split(",")]
-        roles = [r for r in parts if r in ROLES]
+        roles = [r for r in parts if r in voting.ROLES]
         if roles or parts == [""] or parts == ["none"]:  # "none" is a known fact: this director holds no role
             return {**fact, "value_text": ",".join(roles)}
         return None
@@ -135,19 +131,19 @@ def _fact(key: str, read: Read, director: str | None, period: str | None) -> dic
 
 
 def _period(read: Read | None) -> str | None:
-    """`FY<yyyy>` from the year in the value of `fees_fiscal_period`, None when it names no year."""
+    """`FY<yyyy>` from the year in the value of a fiscal-period field, None when it names no year."""
     year = re.search(r"(?<!\d)(?:19|20)\d\d(?!\d)", str(read.value)) if read else None
     return f"FY{year.group()}" if year else None
 
 
 def to_facts(read: dict[str, Read]) -> list[dict]:
     """Facts from the field values. `director_<n>_<key>` becomes `<key>` of the director named by `director_<n>_name`
-    (no name: dropped); a fee needs the value of `fees_fiscal_period` (none: dropped)."""
+    (no name: dropped); a key with a fiscal-period field needs the value of that field (none: dropped)."""
     facts = []
-    period = _period(read.get(_PERIOD))
-    for key in voting.COMPANY_FACT_KEYS + voting.FEE_FACT_KEYS:
-        is_fee = key in voting.FEE_FACT_KEYS
-        if key in read and (not is_fee or period) and (fact := _fact(key, read[key], None, period if is_fee else None)):
+    for key in voting.COMPANY_FACT_KEYS + voting.PERIOD_FACT_KEYS:
+        field = voting.CATALOGUE[key]["period_field"]
+        period = _period(read.get(field)) if field else None
+        if key in read and (period or not field) and (fact := _fact(key, read[key], None, period)):
             facts.append(fact)
     for n in range(1, MAX_DIRECTORS + 1):
         name = read.get(f"director_{n}_name")

@@ -141,12 +141,11 @@ def test_live_writers_set_company_id(pg, tmp_path):
     from arp.publish.facts import FactCandidate, PublishStore, Release, plan_version
     from arp.schemas.common import Citation
     from arp.schemas.portfolio import Holding, SecurityRef, SecurityResolution
-    from arp.storage.portfolio_store import PortfolioStore
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     with transaction(pg) as s:
         acme = _company(s, "Acme", ("UNIVERSE", "ACME"), ("ISIN", ISIN))
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path))
+    store = PostgresPortfolioStore(pg)
     store.save_security(SecurityRef(security_id="s1", isin=ISIN, name="A", asset_class="equity", currency="EUR"))
     store.save_resolution(SecurityResolution(security_id="s1", company_id="acme", confidence=1.0, method="isin_exact"))
     store.save_snapshot("p", "2026-01-31", [Holding(holder_id="p", security_id="s1", as_of_date="2026-01-31",

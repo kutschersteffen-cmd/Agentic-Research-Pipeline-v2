@@ -76,7 +76,7 @@ def test_no_summary_without_then_continue(client, llm):
 
 
 def test_the_suffix_makes_the_loop_go_on_for_any_read(client, llm):
-    llm.routings = [llm.read.model_copy(update={"then_continue": False, "capability": "query_vds_voting", "args": {"view": "overview"}}),
+    llm.routings = [llm.read.model_copy(update={"then_continue": False, "capability": "query_voice_ledger", "args": {}}),
                     TurnRouting(route="answer", text="ok", standalone_question="s", reason="r")]
     assert ask(client, "Votes [Output format: Executive Brief]")["narrative"] == "ok"
     assert ask(client, "Votes")["narrative"] is None
@@ -110,6 +110,14 @@ def test_language_and_rules(client):
     assert "in English" in system and all(h in system for h in ("Bottom line", "Themes", "Notable votes", "Trend"))
     assert "year by year" in system and "only one year" not in system
     assert "only one year is in scope" in vote_summary.rules("Write an executive summary", {"summary": {"by_year": {"2025": {}}}})
+
+
+def test_the_rules_keep_for_apart_from_with_management_and_answer_why():
+    system = vote_summary.rules("Wieso haben wir so abgestimmt?", {"summary": {"by_year": {"2025": {}}}})
+    assert "are votes on the proposal, not on management's side" in system
+    assert "say under `Kernaussage` that no reasons are stored" in system
+    assert "whose votes" not in system
+    assert "Under `Kernaussage` say first whose votes these are: our own funds." in vote_summary.rules("Wieso?  Wie?", {"voted_by": ["our own funds"]})
 
 
 def test_every_step_after_a_vote_read_has_the_vote_rules_in_its_system_prompt(client, llm):

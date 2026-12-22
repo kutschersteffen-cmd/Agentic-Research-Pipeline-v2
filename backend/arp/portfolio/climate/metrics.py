@@ -4,7 +4,7 @@ from arp.portfolio import aggregation, datapoint_mapping
 from arp.portfolio.climate.schemas import FIELD_CARBON_INTENSITY, FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import AggregationResult, Holding, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
 def _company_ids(securities: dict[str, SecurityRef]) -> list[str]:
@@ -12,7 +12,7 @@ def _company_ids(securities: dict[str, SecurityRef]) -> list[str]:
 
 
 def compute_waci(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     holdings: list[Holding],
     securities: dict[str, SecurityRef],
     companies: dict[str, CompanyRef],
@@ -41,7 +41,7 @@ def compute_waci(
 
 
 def compute_financed_emissions(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     holdings: list[Holding],
     securities: dict[str, SecurityRef],
     *,
@@ -96,7 +96,7 @@ def compute_financed_emissions(
 
 
 def financed_emissions_by_company(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     holdings: list[Holding],
     securities: dict[str, SecurityRef],
     *,
@@ -126,7 +126,7 @@ def financed_emissions_by_company(
 
 
 def coverage_report(
-    store: PortfolioStore, securities: dict[str, SecurityRef], field_id: str, as_of: str | None = None
+    store: PostgresPortfolioStore, securities: dict[str, SecurityRef], field_id: str, as_of: str | None = None
 ) -> dict[str, int]:
     """Per-source coverage counts (internal API / extracted / estimated /
     missing) for one climate field, across the full issuer universe --

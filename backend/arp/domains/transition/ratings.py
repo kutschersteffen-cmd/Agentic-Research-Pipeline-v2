@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import csv
 import io
-import math
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
@@ -21,20 +20,16 @@ from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
 from arp.domains.transition.argus_values import COUNTED, argus_companies, citations, refs_of
-from arp.domains.transition.inputs import COMPANY_FIELDS
 from arp.domains.transition.ratings_engine import Definition2, evaluate, metrics_of, sorted_bands
-from arp.domains.transition.scorecard.definition import IndicatorSpec, ScorecardDefinition, scale_of
-from arp.domains.transition.scorecard.engine import evaluate_scorecard, rule_output, top_points
 from arp.domains.transition.scorecards import (
     create_scorecard,
     get_scorecard,
     list_scorecards,
-    parse_definition,
     ratify_version,
 )
 from arp.domains.transition.scorecards import new_version as new_scorecard_version
 from arp.domains.transition.scorecards import update_version as update_scorecard_version
-from arp.domains.transition.store import Conflict, Forbidden, Invalid, NotFound, tx
+from arp.domains.transition.store import Conflict, Forbidden, Gone, Invalid, NotFound, tx
 
 RATINGS = "ratings"  # project_id of the rows kept in `scorecards`: not a Transition project, so no project check
 _METRIC_TYPES = ("number", "currency_amount", "percentage", "boolean", "enum")
@@ -78,37 +73,6 @@ def fields() -> list[dict]:
             .order_by(definition.field_id, definition.released_at.is_not(None), definition.version))}
         entries = [_entry(fid, d, counts[fid]) for fid, d in latest.items() if _usable(d)]
     return sorted(entries, key=lambda e: (e["name"].lower(), e["field_id"]))
-
-
-def _specs(definition: ScorecardDefinition) -> list[IndicatorSpec]:
-    return [spec for group in definition.groups for spec in group.indicators]
-
-
-def _check_rules(definition: ScorecardDefinition) -> None:
-    """422 on what ratings do not support: conditional rules, caps, one field twice, fractional band minimums."""
-    seen: set[str] = set(COMPANY_FIELDS)  # the engine reads these names from the company, never from a metric
-    for group in definition.groups:
-        if group.cap is not None:
-            raise Invalid("group caps are not available for ratings")
-        for spec in group.indicators:
-            if spec.rule.type == "conditional":
-                raise Invalid("conditional rules are not available for ratings")
-            if spec.id in COMPANY_FIELDS:
-                raise Invalid(f"field {spec.id} cannot be a rating metric")
-            if spec.id in seen:
-                raise Invalid(f"field {spec.id} is used more than once")
-            seen.add(spec.id)
-    if any(b.min is not None and not float(b.min).is_integer() for b in scale_of(definition).bands):
-        raise Invalid("band minimums must be whole numbers")
-
-
-def _normalise(definition: ScorecardDefinition) -> None:
-    """Defaults and gates ratings fix: a missing metric is reweighted, and the transition-only gates are off."""
-    for spec in _specs(definition):
-        if "missing_policy" not in spec.model_fields_set:
-            spec.missing_policy = "reweight"
-    gates = definition.gates
-    gates.redline_cap = gates.flag_penalty = gates.divergence_tag = False
 
 
 def _validated(model: type[BaseModel], raw: dict) -> Any:
@@ -192,31 +156,17 @@ def _checked2(raw: dict, *, for_save: bool) -> Definition2:
     return definition
 
 
-def _checked(body: dict, *, for_save: bool) -> ScorecardDefinition | Definition2:
-    """The body's `definition`, validated against its format and the rating rules, normalised."""
+def _checked(body: dict, *, for_save: bool) -> Definition2:
+    """The body's `definition`, validated against the rating rules (a body without `pillars` is the old format: 422)."""
     if "scorecard" in body or not isinstance(body.get("definition"), dict):
         raise Invalid("body must be {name, definition}")
-    if "pillars" in body["definition"]:
-        return _checked2(body["definition"], for_save=for_save)
-    definition = parse_definition(body["definition"], for_save=for_save)
-    _check_rules(definition)
-    _normalise(definition)
-    return definition
-
-
-def _sourced(values: dict, specs: list[IndicatorSpec]) -> int:
-    """How many metrics the engine can score from this company's values."""
-    return sum(rule_output(spec, values) is not None for spec in specs)
+    if "pillars" not in body["definition"]:
+        raise Invalid("a rating's definition needs pillars")
+    return _checked2(body["definition"], for_save=for_save)
 
 
 def _coverage(sourced: int, total: int) -> int:
     return 100 * sourced // total
-
-
-def _letter(definition: ScorecardDefinition, score: int) -> str:
-    """The first band, best first, whose minimum the whole-number score reaches; so score and letter agree."""
-    bands = sorted(scale_of(definition).bands, key=lambda b: float("-inf") if b.min is None else b.min, reverse=True)
-    return next((b.letter for b in bands if b.min is None or score >= b.min), bands[-1].letter)
 
 
 def _metric(field_id: str, top: float, company: dict, points: float | None, cites: dict[int, dict]) -> dict:
@@ -226,37 +176,6 @@ def _metric(field_id: str, top: float, company: dict, points: float | None, cite
     cite = cites.get(fact.get("observation_id"))
     return {"value": company["indicators"][field_id], "points": points, "max_points": top, "missing": False,
             "status": fact.get("status"), "citation": {k: cite[k] for k in _CITATION_KEYS} if cite else None}
-
-
-def _row(ref: str, company: dict, result: dict, definition: ScorecardDefinition, cites: dict[int, dict],
-         sourced: int) -> dict:
-    specs = _specs(definition)
-    points = {sid: out["output"] for g in result["groups"].values() for sid, out in g["indicators"].items()}
-    composite = result["composite"]
-    score = None if composite is None else math.floor(composite)
-    return {
-        "issuer_ref": ref, "company": company["company"], "score": score,
-        "letter": None if score is None else _letter(definition, score),
-        "coverage_pct": _coverage(sourced, len(specs)), "sourced": sourced, "indicators_total": len(specs),
-        "provisional": result["provisional"],
-        "groups": {gid: None if g["score"] is None else math.floor(g["score"]) for gid, g in result["groups"].items()},
-        "indicators": {spec.id: _metric(spec.id, top_points(spec), company, points[spec.id], cites) for spec in specs},
-    }
-
-
-def _companies(definition: ScorecardDefinition, with_citations: bool) -> list[dict]:
-    """One row per company with a counted value for any metric, best score first, unscored last."""
-    specs = _specs(definition)
-    enums = frozenset(spec.id for spec in specs if spec.rule.type == "enum")  # "yes" must reach the map as "yes"
-    argus = argus_companies([spec.id for spec in specs], enums)
-    sourced = {ref: _sourced(c["indicators"], specs) for ref, c in argus.items()}
-    engine_in = {ref: {**c["indicators"], "coverage_pct": _coverage(sourced[ref], len(specs))}
-                 for ref, c in argus.items()}
-    results = evaluate_scorecard(definition, engine_in)
-    ids = [a["observation_id"] for c in argus.values() for a in c["argus"].values()]
-    cites = citations(ids, primary_only=True) if with_citations else {}
-    rows = [_row(ref, argus[ref], results[ref], definition, cites, sourced[ref]) for ref in argus]
-    return sorted(rows, key=lambda r: (r["score"] is None, -(r["score"] or 0), r["company"] or ""))
 
 
 def _covered2(definition: Definition2) -> dict[str, dict]:
@@ -294,14 +213,11 @@ def _rows2(definition: Definition2, covered: dict[str, dict], with_citations: bo
     return sorted(rows, key=lambda r: (r["score"] is None, -(r["score"] or 0), r["company"] or ""))
 
 
-def _envelope(definition: ScorecardDefinition | Definition2, rating_id: str | None = None, version: int | None = None,
+def _envelope(definition: Definition2, rating_id: str | None = None, version: int | None = None,
               status: str | None = None, with_citations: bool = True) -> dict:
     """Saved versions (rating_id given) carry their overrides; a preview has none."""
-    if isinstance(definition, Definition2):
-        overrides = _overrides(rating_id, version) if rating_id else {}
-        rows = _rows2(definition, _covered2(definition), with_citations, overrides)
-    else:
-        rows = _companies(definition, with_citations)
+    overrides = _overrides(rating_id, version) if rating_id else {}
+    rows = _rows2(definition, _covered2(definition), with_citations, overrides)
     return {"rating_id": rating_id, "version": version, "status": status, "companies": rows}
 
 
@@ -310,16 +226,15 @@ def preview(body: dict) -> dict:
     return _envelope(_checked(body, for_save=False))
 
 
-def _parsed(stored: dict) -> ScorecardDefinition | Definition2:
-    return Definition2.model_validate(stored) if "pillars" in stored else ScorecardDefinition.model_validate(stored)
-
-
-def _stored(rating_id: str, version: int) -> tuple[ScorecardDefinition | Definition2, dict]:
+def _stored(rating_id: str, version: int) -> tuple[Definition2, dict]:
+    """The version's definition and row; 410 for a version of the old format (it has no pillars)."""
     summary = get_scorecard(RATINGS, rating_id)
     row = next((v for v in summary["versions"] if v["version"] == version), None)
     if row is None:
         raise NotFound(f"rating {rating_id} has no version {version}")
-    return _parsed(row["definition"]), row
+    if "pillars" not in row["definition"]:
+        raise Gone("This version uses the old format; open the newest version.")
+    return Definition2.model_validate(row["definition"]), row
 
 
 def _columns2(definition: Definition2) -> dict:
@@ -332,8 +247,7 @@ def _columns2(definition: Definition2) -> dict:
 
 
 def _payload(body: dict, *, name_required: bool = False) -> tuple[dict, dict | None]:
-    """The body as the scorecard store takes it: its name and the checked, normalised definition (a format-2
-    definition travels as ready-made columns)."""
+    """The body as the scorecard store takes it: its name and the checked definition as ready-made columns."""
     name = body.get("name")
     if name is None and not name_required:
         stored = None
@@ -341,10 +255,7 @@ def _payload(body: dict, *, name_required: bool = False) -> tuple[dict, dict | N
         stored = name.strip()
     else:
         raise Invalid("name is required")
-    definition = _checked(body, for_save=True)
-    if isinstance(definition, Definition2):
-        return {"name": stored}, _columns2(definition)
-    return {"name": stored, "scorecard": definition.model_dump(mode="json")}, None
+    return {"name": stored}, _columns2(_checked(body, for_save=True))
 
 
 def create(body: dict, by: str) -> dict:
@@ -365,6 +276,8 @@ def new_version(rating_id: str, body: dict | None, by: str) -> dict:
     """A new draft: the body's definition, else a copy of the latest version's."""
     has_definition = bool(body) and bool(body.keys() - {"name"})
     payload, columns = _payload(body) if has_definition else (None, None)
+    if not has_definition:
+        _stored(rating_id, get_scorecard(RATINGS, rating_id)["version"])  # a copy of the old format is 410
     return new_scorecard_version(RATINGS, rating_id, payload, by, columns=columns)
 
 
@@ -375,6 +288,7 @@ def update_version(rating_id: str, version: int, body: dict, by: str) -> dict:
 
 
 def ratify(rating_id: str, version: int, by: str) -> dict:
+    _stored(rating_id, version)  # 410 for a version in the old format
     return ratify_version(RATINGS, rating_id, version, by)
 
 
@@ -387,8 +301,6 @@ def results(rating_id: str, version: int) -> dict:
 def what_if(rating_id: str, version: int, body: dict) -> dict:
     """One company's result with the given values in place of its stored ones; ranks are recomputed."""
     definition, _ = _stored(rating_id, version)
-    if not isinstance(definition, Definition2):
-        raise Invalid("what-if needs a rating of format 2")
     values = body.get("values")
     if not isinstance(values, dict):
         raise Invalid("body must be {issuer_ref, values}")
@@ -427,7 +339,9 @@ def by_company(issuer_ref: str) -> list[dict]:
         if not ratified:
             continue
         latest = max(ratified, key=lambda v: v["version"])
-        rows = _envelope(_parsed(latest["definition"]), rating["id"], latest["version"], with_citations=False)["companies"]
+        if "pillars" not in latest["definition"]:  # a rating of the old format has no results
+            continue
+        rows = _envelope(Definition2.model_validate(latest["definition"]), rating["id"], latest["version"], with_citations=False)["companies"]
         if row := next((r for r in rows if r["issuer_ref"] in refs), None):
             out.append({"rating_id": rating["id"], "name": rating["name"], "version": latest["version"],
                         "letter": row["letter"], "score": row["score"], "provisional": row["provisional"]})
@@ -461,8 +375,6 @@ def propose_override(rating_id: str, version: int, body: dict, by: str) -> dict:
     if not isinstance(reason, str) or not reason.strip():
         raise Invalid("an override needs a reason")
     definition, _ = _stored(rating_id, version)
-    if not isinstance(definition, Definition2):
-        raise Invalid("overrides need a rating of format 2")
     if not isinstance(ref, str) or ref not in _covered2(definition):
         raise NotFound(f"no company {ref} in rating {rating_id}")
     if letter not in [b.letter for b in sorted_bands(definition.rating_scale)]:
@@ -524,16 +436,14 @@ def _cell(value: Any) -> str:
 def results_csv(rating_id: str, version: int) -> str:
     definition, row = _stored(rating_id, version)
     result = _envelope(definition, rating_id, version, row["status"], with_citations=False)
-    ids = [m.field_id for m in metrics_of(definition)] if isinstance(definition, Definition2) \
-        else [spec.id for spec in _specs(definition)]
+    ids = [m.field_id for m in metrics_of(definition)]
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    two = isinstance(definition, Definition2)
-    writer.writerow(["company", "issuer_ref", "score", "letter", *(["calc_letter"] if two else []), "coverage_pct",
+    writer.writerow(["company", "issuer_ref", "score", "letter", "calc_letter", "coverage_pct",
                      "provisional", "rating_version", "rating_status",
                      *(c for sid in ids for c in (sid, f"{sid}_points"))])
     for row in result["companies"]:
-        head = [row["company"], row["issuer_ref"], row["score"], row["letter"], *([row["calc_letter"]] if two else []),
+        head = [row["company"], row["issuer_ref"], row["score"], row["letter"], row["calc_letter"],
                 row["coverage_pct"], row["provisional"], result["version"], result["status"]]
         metrics = [row["indicators"][sid][key] for sid in ids for key in ("value", "points")]
         writer.writerow([_cell(v) for v in (*head, *metrics)])

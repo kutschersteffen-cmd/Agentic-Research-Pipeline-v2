@@ -17,7 +17,7 @@ from arp.config import get_settings
 from arp.core.auth import Principal
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.transition.frameworks import default_scoring, version_key
-from arp.domains.transition.handoffs import live_grades, ratified_grades
+from arp.domains.transition.handoffs import live_grades
 
 FW = "/api/design-studio/frameworks"
 USERS = {"analyst1": "analyst", "approver1": "approver", "viewer1": "viewer"}
@@ -149,43 +149,6 @@ def test_beta_has_no_actions_and_is_not_placed(client):
             beta["actions"]) == (None, "blocks", 90.0, 55.0, "Not placed", [])  # AC-211
 
 
-def test_component_points_come_from_the_ratified_scorecard(client):
-    fw = f2(client)
-    project = f"/api/transition-projects/{fw['project_id']}"
-    groups = [{"id": gid, "name": gid, "weight": 50, "indicators": [
-        {"id": ind, "name": ind, "weight": 1, "rule": {"type": "yes_no"}}]} for gid, ind in (("ambition", "f2_amb"), ("levers", "f2_lev"))]
-    made = client.post(f"{project}/scorecards", json={"name": "F2 card", "scorecard": {"groups": groups}}, headers=as_("analyst1"))
-    assert made.status_code == 201, made.text
-    card = made.json()
-    assert client.post(f"{project}/scorecards/{card['id']}/versions/1/ratify", headers=as_("approver1")).status_code == 200
-    alpha = {"company": "F2 Alpha", "sector": "Steel", "region": "European Union", "walk_pct": 80, "talk_pct": 50, "coverage_pct": 60,
-             "indicators": {"f2_amb": True, "f2_lev": False}}
-    client.put(f"{project}/companies/{ALPHA}/inputs", json=alpha, headers=as_("analyst1"))
-    got = get(client, fw, f"/companies/{ALPHA}").json()
-    scores = {c["id"]: c["score"] for c in got["components"]}
-    assert scores == {"ambition": 100.0, "levers": 0.0, "resources": None, "governance": None, "delivery": None}  # AC-212
-    assert (got["credibility"], got["final_score"], got["capped"], got["grade"], got["provisional"]) == (50.0, 50.0, False, "C", False)
-
-
-def test_a_component_with_no_scorecard_group_is_refused_at_submit(client):  # S6-01
-    fw = f2(client)
-    project = f"/api/transition-projects/{fw['project_id']}"
-    groups = [{"id": gid, "name": gid, "weight": 50, "indicators": [
-        {"id": ind, "name": ind, "weight": 1, "rule": {"type": "yes_no"}}]} for gid, ind in (("ambition", "f2_amb"), ("G2", "f2_lev"))]
-    card = client.post(f"{project}/scorecards", json={"name": "F2 card", "scorecard": {"groups": groups}}, headers=as_("analyst1")).json()
-    assert client.post(f"{project}/scorecards/{card['id']}/versions/1/ratify", headers=as_("approver1")).status_code == 200
-    draft = client.post(f"{FW}/{fw['framework_id']}/versions", headers=as_("analyst1")).json()
-    res = client.post(f"{FW}/{fw['framework_id']}/versions/{draft['version']}/submit", headers=as_("analyst1"))
-    assert res.status_code == 422
-    assert res.json()["detail"] == ("No scorecard group has the id of: Levers (levers), Resources (resources), Governance (governance), Delivery (delivery). "
-                                    "Add a group with that id in the Scorecard Builder, or remove the component. The ratified scorecard has: G2, ambition.")
-    only = [c for c in draft["scoring"]["components"] if c["id"] == "ambition"]
-    edit = {"scoring": {**draft["scoring"], "components": [{**only[0], "weight": 100}]}}
-    assert client.put(f"{FW}/{fw['framework_id']}/versions/{draft['version']}", json=edit, headers=as_("analyst1")).status_code == 200
-    ok = client.post(f"{FW}/{fw['framework_id']}/versions/{draft['version']}/submit", headers=as_("analyst1"))
-    assert (ok.status_code, ok.json()["status"]) == (200, "to_ratify")
-
-
 def test_companies_list_and_climate_companies_match_plan_analysis(client):
     fw = f2(client)
     rows = get(client, fw, "/companies").json()["companies"]
@@ -281,7 +244,7 @@ def test_an_assessment_is_stored_listed_exported_and_handed_off(client):
     sent = post(client, fw, f"/assessments/{body['assessment_id']}/handoff", {"issuer_refs": None})
     assert sent.status_code == 201
     assert (sent.json()["sent"], sent.json()["skipped"]) == ({ALPHA: "B", BETA: "B"}, [])  # AC-223
-    assert live_grades()[ALPHA] == "B" and ratified_grades(fw["project_id"])[ALPHA] == ("B", 1)  # AC-224
+    assert live_grades()[ALPHA] == "B"  # AC-224
     some = post(client, fw, f"/assessments/{body['assessment_id']}/handoff", {"issuer_refs": [BETA, "nobody"]}).json()
     assert some["sent"] == {BETA: "B"} and some["skipped"] == [{"issuer_ref": "nobody", "reason": "Not in this assessment."}]
 
@@ -419,7 +382,7 @@ def test_what_if_scores_replace_the_company_s_own_component_scores(client):  # A
 def test_what_if_starts_from_each_company_s_own_scores(client, monkeypatch):  # AC-28
     from arp.domains.transition import framework_companies
 
-    monkeypatch.setattr(framework_companies, "_group_scores", lambda *_: {ALPHA: {"levers": 40.0}, BETA: {"levers": 80.0}})
+    monkeypatch.setattr(framework_companies, "component_results", lambda *_: {ALPHA: {"levers": (40.0, {})}, BETA: {"levers": (80.0, {})}})
     fw = f2(client)
     credibility = [_what_if(client, fw, ref, {"ambition": 100}).json()["credibility"] for ref in (ALPHA, BETA)]
     assert credibility == [70.0, 90.0]

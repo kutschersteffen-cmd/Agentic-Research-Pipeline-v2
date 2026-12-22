@@ -134,7 +134,7 @@ SDK rules:
   `holding_count`. Portfolio ids come from `resolve_entities(query=<portfolio name or id>, kind="portfolio")` or from the
   group keys of `aggregate_holdings(metric_id="holding_count", group_by="portfolio_id")` with `portfolio_ids` left out
   (all portfolios). To find which portfolios hold a company pass `filters={"company_id": <uuid>}` and
-  `group_by="portfolio_id"`. A filter takes one value per dimension.
+  `group_by="portfolio_id"`. A filter takes one value or a list of values per dimension.
 - `query_facts` returns at most `limit` rows (default 500, up to 5000): pass `limit=5000` to read a field for all
   companies. `tp_*` metrics are the newest transition plan assessment per company.
 - `search_sections`: filing passages as `hits` (`heading`, `page`, `doc_type`); `text` is the chunk, not the whole section.

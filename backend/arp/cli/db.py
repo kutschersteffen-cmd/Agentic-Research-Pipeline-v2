@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import typer
+from sqlalchemy.exc import DBAPIError
 
 from arp.config import get_settings
 from arp.db.session import require_dsn
@@ -15,13 +16,16 @@ db_app = typer.Typer(
 
 
 def _upgrade_or_exit(dsn: str) -> None:
-    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) as a plain error line."""
+    """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) or by a revision as a plain error line."""
     from arp.db.migrations import upgrade_head
 
     try:
         upgrade_head(dsn)
     except RuntimeError as exc:
         typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    except DBAPIError as exc:  # a revision that refuses with its own message (0044 while vds_* rows are not in vote_*)
+        typer.echo(str(exc.orig), err=True)
         raise typer.Exit(1) from exc
 
 
@@ -360,33 +364,6 @@ def db_audit_h2_report(out: Path = typer.Option(..., "--out", help="Folder for t
     suspects, changed = write_report(out)
     typer.echo(f"{suspects} stored values to review: {out / 'suspect_values.csv'}")
     typer.echo(f"{changed} rating results that change: {out / 'rating_diff.csv'}")
-
-
-@db_app.command("verdict-migrate")
-def db_verdict_migrate(
-    out: Path = typer.Option(..., "--out", help="Folder for the report"),
-    apply: bool = typer.Option(False, "--apply", help="Also create the drafts a second person ratifies"),
-    author: str | None = typer.Option(None, "--author", help="Who the drafts are by (with --apply)"),
-) -> None:
-    """Shows what one verdict engine does to what is stored (spec one-verdict-engine): diff.csv, not_carried.csv,
-    live_grades.csv and assessments/ go into --out, nothing into the database. With --apply --author it creates drafts
-    (frameworks with the metrics of their scorecard groups, format-2 ratings) and never changes an existing version."""
-    from arp.domains.transition.verdict_migrate import run
-
-    if apply and not author:
-        typer.echo("--apply needs --author USER.", err=True)
-        raise typer.Exit(2)
-    counts = run(out, apply, author)
-    typer.echo(f"{counts['diff']} results in {out / 'diff.csv'}, {counts['not_carried']} items not carried, {counts['live_grades']} live grades.")
-    if counts["rounded"]:
-        typer.echo(f"{counts['rounded']} scores move by 0.1 with the same grade: rounding, the old score used scorecard group scores rounded to one decimal.")
-    if apply:
-        typer.echo(f"Drafts created: {counts['framework_drafts']} frameworks, {counts['rating_drafts']} ratings."
-                   + (" A second person ratifies them." if counts["framework_drafts"] or counts["rating_drafts"] else ""))
-        for fid, draft in counts["bare"].items():
-            weights = ", ".join(f"{name} {weight:g}" for name, weight in draft["weights"].items())
-            typer.echo(f"Before {fid} can be submitted, remove these components or give them metrics: {', '.join(draft['bare'])}."
-                       + (f" Then set the weights {weights} (the same scores)." if weights else ""))
 
 
 @db_app.command("upgrade")

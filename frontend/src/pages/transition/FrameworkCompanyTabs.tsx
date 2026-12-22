@@ -1,6 +1,6 @@
 import { PILLARS } from "../../lib/frameworks";
 import { cellHref } from "../../lib/frameworkBarriers";
-import { SCORECARD_BUILDER_HREF, oneDecimal, ratingWord, type CompanyDetail } from "../../lib/frameworkAssess";
+import { CLIMATE_FRAMEWORK, oneDecimal, ratingWord, type CompanyDetail } from "../../lib/frameworkAssess";
 import "../../styles/planAssessment.css";
 
 /** The tabs of the company screen that read the framework's engine (spec design-studio-part2, slice 9). */
@@ -23,7 +23,7 @@ export function ScoreLine({ d }: { d: CompanyDetail }) {
 }
 
 /** The score line, then the components and the pillars. */
-export function Overview({ d }: { d: CompanyDetail }) {
+export function Overview({ d, frameworkId }: { d: CompanyDetail; frameworkId: string }) {
   const unscored = d.components.every((c) => c.score == null);
   return (
     <>
@@ -42,7 +42,7 @@ export function Overview({ d }: { d: CompanyDetail }) {
         </div>
         {unscored
           ? <p className="muted">No component has points yet; credibility uses walk and talk.</p>
-          : <p className="muted">Component points come from the <a href={SCORECARD_BUILDER_HREF}>Scorecard Builder</a>.</p>}
+          : <p className="muted">Component points come from the framework's metrics. <a href={frameworkId === CLIMATE_FRAMEWORK ? "#/transition/scorecard" : `#/transition/scorecard?fw=${frameworkId}`}>Open Scoring</a></p>}
       </div>
       <div className="card ti-card">
         <h2>Pillars</h2>

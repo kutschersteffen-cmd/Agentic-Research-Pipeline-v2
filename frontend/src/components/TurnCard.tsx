@@ -2,7 +2,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
 import { copyTurnToClipboard, downloadTurnFile, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
-import type { AgentTurn } from "../types";
+import type { AgentTurn, EarlierRead } from "../types";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
@@ -12,7 +12,7 @@ const KPI_LIMIT = 4;
 const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
 const isRowList = (v: unknown): v is Row[] => Array.isArray(v) && v.every(isRow);
 const isScalar = (v: unknown) => v === null || ["string", "number", "boolean"].includes(typeof v);
-const cell = (v: unknown) => (!isScalar(v) ? "…" : v === null ? "—" : String(v));
+const cell = (v: unknown) => (!isScalar(v) ? "…" : v === null ? "—" : String(v).replace(/T00:00:00(\+00:00|Z)$/, "")); // a day, not midnight
 const prettyKey = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 function rowsToCsv(columns: string[], rows: Row[]): string {
@@ -123,7 +123,7 @@ function VoteTiles({ found }: { found: Row }) {
   );
 }
 
-/** `Scope: <companies> · <from> to <to>[ · <category>]`: what a `query_votes` answer covered. */
+/** `Scope: <companies> · <from> to <to>[ · <category>][ · votes of <whom>]`: what a `query_votes` answer covered. */
 function VoteScope({ found }: { found: Row }) {
   const scope = isRow(found.scope) ? found.scope : {};
   const companies = (Array.isArray(scope.companies) ? scope.companies : []).filter(isRow).map((c) => {
@@ -132,7 +132,8 @@ function VoteScope({ found }: { found: Row }) {
   });
   const dates = `${typeof scope.date_from === "string" ? scope.date_from : "all dates"} to ${typeof scope.date_to === "string" ? scope.date_to : "today"}`;
   const category = typeof scope.category === "string" && scope.category ? ` · ${scope.category}` : "";
-  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"} · ${dates}${category}`}</p>;
+  const by = Array.isArray(found.voted_by) && found.voted_by.length > 0 ? ` · votes of ${found.voted_by.join(" and ")}` : "";
+  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"} · ${dates}${category}${by}`}</p>;
 }
 
 function Warnings({ found }: { found: Row }) {
@@ -280,6 +281,16 @@ function CodeResult({ turn: t, exploration }: { turn: AgentTurn; exploration: Re
   );
 }
 
+/** One read under its capability name: an earlier read of a turn, or the data shown while the answer is still written. */
+export function ReadSection({ read: r }: { read: EarlierRead }) {
+  return (
+    <section className="ask-earlier-read" aria-label={r.capability}>
+      <h4 className="ask-read-caption">{r.capability}</h4>
+      <ReadResult result={r.result} csvName={`${r.capability}.csv`} capability={r.capability} />
+    </section>
+  );
+}
+
 function TurnBody({ turn: t }: { turn: AgentTurn }) {
   const exploration = t.exploration_id ? <a href={`#/agent/exploration/${encodeURIComponent(t.exploration_id)}`}>Open exploration</a> : null;
   if (t.status === "failed") {
@@ -300,10 +311,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
       <>
         {earlier.length > 0 && <Narrative turn={t} />}
         {earlier.map((r, i) => (
-          <section key={`${r.capability}-${i}`} className="ask-earlier-read" aria-label={r.capability}>
-            <h4 className="ask-read-caption">{r.capability}</h4>
-            <ReadResult result={r.result} csvName={`${r.capability}-${t.turn_id.slice(0, 8)}.csv`} capability={r.capability} />
-          </section>
+          <ReadSection key={`${r.capability}-${i}`} read={r} />
         ))}
         {earlier.length > 0 && <h4 className="ask-read-caption">{t.capability}</h4>}
         <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} turn={t}

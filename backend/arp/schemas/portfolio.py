@@ -188,22 +188,6 @@ class TrendPoint(BaseModel):
     result: AggregationResult
 
 
-class PivotSpec(BaseModel):
-    """A two-dimension permutation of the same primitives AnalyticSpec uses --
-    e.g. sector (rows) x asset_class (columns), or company_id (rows) x
-    portfolio_id (columns) to see one exposure figure broken out across
-    every portfolio at once. Point-in-time only (no trend mode)."""
-
-    name: str = ""
-    portfolio_filter: list[str] = Field(default_factory=list)
-    security_filter: dict[str, str] = Field(default_factory=dict)
-    row_dim: str
-    col_dim: str
-    metric: AggregationMetric
-    data_point_field_id: str | None = None
-    as_of: str | None = None
-
-
 class PivotCell(BaseModel):
     row_value: str
     col_value: str

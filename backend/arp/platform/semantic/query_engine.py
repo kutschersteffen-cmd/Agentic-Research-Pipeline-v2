@@ -154,7 +154,7 @@ class AggregateHoldingsRequest(BaseModel):
     metric_id: str
     aggregation: str | None = None
     group_by: Literal["portfolio_id", "company_id", "sector", "country", "currency", "asset_class"] | None = None
-    filters: dict[str, str] = {}
+    filters: dict[str, str | list[str]] = Field({}, json_schema_extra={"propertyNames": {"enum": list(GROUP_DIMENSIONS)}})
     as_of: str | None = None
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
 
@@ -243,71 +243,6 @@ class QueryVotesRequest(BaseModel):
     limit: int = Field(200, ge=1, le=500)
 
 
-class QueryVdsVotingRequest(BaseModel):
-    """ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record)."""
-
-    view: Literal["overview", "widget", "proposals", "repeat_offenders"] = "overview"
-    years: list[int] = Field(default_factory=list)
-    countries: list[str] = Field(default_factory=list)
-    sectors: list[str] = Field(default_factory=list)
-    company_basket: str | None = None
-    companies: list[str] = Field(default_factory=list)
-    meeting_types: list[str] = Field(default_factory=list)
-    fund_families: list[str] = Field(default_factory=list)
-    fund_ids: list[int] = Field(default_factory=list)
-    esg_pillars: list[str] = Field(default_factory=list)
-    sponsors: list[str] = Field(default_factory=list)
-    proposal_categories: list[str] = Field(default_factory=list)
-    house_votes: list[str] = Field(default_factory=list)
-    policy_clauses: list[str] = Field(default_factory=list)
-    against_only: bool = False
-    search: str = ""
-    dimension: str = "year"
-    metric: str = "dissent_rate"
-    metrics: list[str] = Field(default_factory=list)
-    sort_dir: Literal["asc", "desc"] = "desc"
-    limit: int = Field(50, ge=1, le=500)
-    offset: int = Field(0, ge=0)
-
-
-class QueryVdsVotingResponse(BaseModel):
-    view: str
-    filters: dict[str, Any] = Field(default_factory=dict)
-    data: dict[str, Any] = Field(default_factory=dict)
-    provenance: ProvenanceEnvelope
-
-
-class QueryVdsBenchmarksRequest(BaseModel):
-    """ProxyDesk ISS VDS company timeline, peer governance benchmark, and regional/sector divergence + emerging topics."""
-
-    view: Literal["company_timeline", "company_peers", "regional_benchmark"] = "company_timeline"
-    company_name: str | None = None
-    focus: str = "Europe (ex-UK)"
-    benchmark: str = "all_other"
-    sector: str | None = None
-    region: str | None = None
-    years: list[int] = Field(default_factory=list)
-    countries: list[str] = Field(default_factory=list)
-    sectors: list[str] = Field(default_factory=list)
-    company_basket: str | None = None
-    fund_families: list[str] = Field(default_factory=list)
-    esg_pillars: list[str] = Field(default_factory=list)
-    sponsors: list[str] = Field(default_factory=list)
-    proposal_categories: list[str] = Field(default_factory=list)
-    policy_clauses: list[str] = Field(default_factory=list)
-    against_only: bool = False
-    search: str = ""
-    limit: int = Field(12, ge=1, le=100)
-
-
-class QueryVdsBenchmarksResponse(BaseModel):
-    view: str
-    filters: dict[str, Any] = Field(default_factory=dict)
-    data: dict[str, Any] = Field(default_factory=dict)
-    provenance: ProvenanceEnvelope
-
-
-
 class NotableVote(BaseModel):
     """One item voted against management, as `VoteSummary.notable` lists it."""
 
@@ -341,6 +276,7 @@ class VoteSummary(BaseModel):
     for_count: int = 0
     against_count: int = 0
     abstain_count: int = 0
+    withhold_count: int = 0
     against_management_count: int = 0
     override_count: int = 0
     linked_to_engagement_count: int = 0
@@ -348,6 +284,7 @@ class VoteSummary(BaseModel):
     by_category: dict[str, int] = {}
     by_year: dict[str, dict[str, Any]] = {}
     against_management_pct: float = 0.0
+    against_management_by_company: dict[str, int] = {}
     against_management_by_category: dict[str, int] = {}
     notable: list[NotableVote] = []
 
@@ -379,6 +316,7 @@ class QueryVotesResponse(BaseModel):
     total_matching: int
     truncated: bool = False
     rows: list[VoteRow] = []
+    voted_by: list[str] = []  # whose votes these are, when the store knows
     scope: VoteScope = VoteScope()
     provenance: ProvenanceEnvelope
 
@@ -944,6 +882,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     for key in req.filters:
         if key not in GROUP_DIMENSIONS:
             raise SemanticQueryError(f"unknown filter dimension: {key}; allowed: {', '.join(GROUP_DIMENSIONS)}")
+        if not req.filters[key]:
+            raise SemanticQueryError(f"filter {key} is empty; give a value or leave the filter out")
     source = registry.get("HoldingsSource")
     pids = source.portfolio_ids() if req.portfolio_ids is None else req.portfolio_ids
     holdings_date = req.as_of
@@ -953,9 +893,11 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     totals: dict[str, float] = defaultdict(float)
     for h in everything:
         totals[h.portfolio_id] += h.market_value_eur
-    holdings = [h for h in everything if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
+    wanted = {k: {v} if isinstance(v, str) else set(v) for k, v in req.filters.items()}
+    holdings = [h for h in everything if all(h.dimensions.get(k) in values for k, values in wanted.items())]
     # A portfolio_id filter narrows the total the way group_by portfolio_id does.
-    scope_total = totals.get(req.filters["portfolio_id"], 0.0) if "portfolio_id" in req.filters else sum(totals.values())
+    in_scope = wanted.get("portfolio_id", set(totals))
+    scope_total = sum(total for pid, total in totals.items() if pid in in_scope)
     res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, weight_total=scope_total)
     groups = None
     if req.group_by:
@@ -1086,85 +1028,8 @@ def query_votes(req: QueryVotesRequest, principal: Principal) -> QueryVotesRespo
         summary=VoteSummary(**data["summary"]), total_matching=int(data["total_matching"]),
         truncated=bool(data.get("truncated", False)), rows=rows, provenance=envelope,
         scope=VoteScope(companies=companies, date_from=req.date_from, date_to=req.date_to, category=req.category),
+        voted_by=data.get("voted_by", []),
     )
-
-
-def query_vds_voting(req: QueryVdsVotingRequest, principal: Principal) -> QueryVdsVotingResponse:
-    _ = principal
-    flt = {
-        "years": req.years,
-        "countries": req.countries,
-        "sectors": req.sectors,
-        "company_basket": req.company_basket,
-        "companies": req.companies,
-        "meeting_types": req.meeting_types,
-        "fund_families": req.fund_families,
-        "fund_ids": req.fund_ids,
-        "esg_pillars": req.esg_pillars,
-        "sponsors": req.sponsors,
-        "proposal_categories": req.proposal_categories,
-        "house_votes": req.house_votes,
-        "policy_clauses": req.policy_clauses,
-        "against_only": req.against_only,
-        "search": req.search,
-    }
-    out = registry.get("StewardshipSource").vds_voting(
-        view=req.view,
-        filters=flt,
-        dimension=req.dimension,
-        metric=req.metric,
-        metrics=req.metrics,
-        limit=req.limit,
-        offset=req.offset,
-        sort_dir=req.sort_dir,
-    )
-    envelope = ProvenanceEnvelope(
-        trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0, warnings=out.get("warnings", []),
-    )
-    return QueryVdsVotingResponse(
-        view=out["view"],
-        filters=out.get("filters", flt),
-        data=out.get("data", {}),
-        provenance=envelope,
-    )
-
-
-def query_vds_benchmarks(req: QueryVdsBenchmarksRequest, principal: Principal) -> QueryVdsBenchmarksResponse:
-    _ = principal
-    flt = {
-        "years": req.years,
-        "countries": req.countries,
-        "sectors": req.sectors,
-        "company_basket": req.company_basket,
-        "companies": [req.company_name] if req.company_name else [],
-        "fund_families": req.fund_families,
-        "esg_pillars": req.esg_pillars,
-        "sponsors": req.sponsors,
-        "proposal_categories": req.proposal_categories,
-        "policy_clauses": req.policy_clauses,
-        "against_only": req.against_only,
-        "search": req.search,
-    }
-    out = registry.get("StewardshipSource").vds_benchmarks(
-        view=req.view,
-        filters=flt,
-        company_name=req.company_name,
-        focus=req.focus,
-        benchmark=req.benchmark,
-        sector=req.sector,
-        region=req.region,
-        limit=req.limit,
-    )
-    envelope = ProvenanceEnvelope(
-        trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0, warnings=out.get("warnings", []),
-    )
-    return QueryVdsBenchmarksResponse(
-        view=out["view"],
-        filters=out.get("filters", flt),
-        data=out.get("data", {}),
-        provenance=envelope,
-    )
-
 
 
 def query_voice_ledger(req: QueryVoiceLedgerRequest, principal: Principal) -> QueryVoiceLedgerResponse:

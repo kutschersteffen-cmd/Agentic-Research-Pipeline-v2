@@ -6,9 +6,16 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { downloadFile } from "../src/api/client";
 import { StewardIQList } from "../src/components/workbench/StewardIQList";
 import { VotingStats } from "../src/features/stewardiq/proxybeacon/VotingStats";
+import { dashboardsApi, downloadExport, widgetRows, type Dashboard, type Widget } from "../src/features/stewardiq/proxybeacon/dashboards";
 import { votingStatsApi, type Stats } from "../src/features/stewardiq/proxybeacon/votingStats";
 
 vi.mock("../src/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/api/client")>()), downloadFile: vi.fn().mockResolvedValue(undefined) }));
+
+vi.mock("../src/features/stewardiq/proxybeacon/dashboards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/features/stewardiq/proxybeacon/dashboards")>()),
+  widgetRows: vi.fn(),
+  downloadExport: vi.fn().mockResolvedValue(undefined),
+}));
 
 afterEach(() => {
   cleanup();
@@ -157,11 +164,117 @@ describe("VotingStats", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("boom");
   });
 
-  it("has no dashboard, fund-group, PowerPoint, Word, PDF or split-vote controls", async () => {
+  it("has no split-vote controls", async () => {
     mockApi();
     renderAt("/proxybeacon/analytics");
     await screen.findByText("Vote lines (1)");
-    expect(screen.queryByText(/dashboard|widget|fund group|PowerPoint|Word|PDF|split/i)).toBeNull();
+    expect(screen.queryByText(/split.?vote/i)).toBeNull();
+  });
+
+  it("copies the tables and filters of a view into a new dashboard and shows it on the Dashboards tab", async () => {
+    mockApi();
+    const stored: Dashboard[] = [];
+    const put = vi.spyOn(dashboardsApi, "put").mockImplementation(async (d) => { stored.push(d); return d; });
+    vi.spyOn(dashboardsApi, "list").mockImplementation(async () => stored.map((d) => ({ id: d.id, title: d.title, widgets: d.widgets.length })));
+    vi.spyOn(dashboardsApi, "get").mockImplementation(async (id) => stored.find((d) => d.id === id)!);
+    renderAt("/proxybeacon/analytics?source=vds");
+    fireEvent.click(await screen.findByRole("button", { name: "Save as dashboard" }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    const saved = put.mock.calls[0][0];
+    expect(saved.widgets.map((w) => [w.group_by, w.chart, w.filters.source])).toEqual([["year", "table", ["vds"]], ["category", "table", ["vds"]]]);
+    expect(await screen.findByRole("button", { name: "+ Add widget" })).toBeTruthy();
+  });
+});
+
+describe("Dashboards tab", () => {
+  const widget = (title: string, group_by: Widget["group_by"] = "year"): Widget => ({ title, group_by, measure: "items", chart: "table", filters: { year: [], company: [], category: [], country: [], region: [], sector: [], source: [], proponent: [], fund: [], legal_entity: [], against_only: false, q: null } });
+  const stored = { id: "d1", title: "T1", widgets: [widget("W1"), widget("W2", "category"), widget("W3", "region")] };
+
+  function openDashboard() {
+    mockApi();
+    vi.mocked(widgetRows).mockResolvedValue([row("2025", 5, 2)]);
+    vi.spyOn(dashboardsApi, "list").mockResolvedValue([{ id: "d1", title: "T1", widgets: 3 }]);
+    vi.spyOn(dashboardsApi, "get").mockResolvedValue(stored);
+    return renderAt("/proxybeacon/analytics?view=dashboards&id=d1");
+  }
+
+  it("removes a widget, saves, and keeps the others in their order", async () => {
+    const put = vi.spyOn(dashboardsApi, "put").mockImplementation(async (d) => d);
+    openDashboard();
+    await screen.findByRole("region", { name: "W2" });
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["W1", "W2", "W3"]);
+    fireEvent.click(within(screen.getByRole("region", { name: "W2" })).getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(put.mock.calls[0][0].widgets.map((w) => w.title)).toEqual(["W1", "W3"]);
+  });
+
+  it("exports one widget as PowerPoint and the whole dashboard as Excel", async () => {
+    openDashboard();
+    const card = await screen.findByRole("region", { name: "W1" });
+    fireEvent.click(within(within(card).getByRole("group", { name: "Export W1" })).getByRole("button", { name: "PPTX" }));
+    await waitFor(() => expect(downloadExport).toHaveBeenCalledWith("W1", [stored.widgets[0]], "pptx"));
+    fireEvent.click(within(screen.getByRole("group", { name: "Export dashboard" })).getByRole("button", { name: "XLSX" }));
+    await waitFor(() => expect(downloadExport).toHaveBeenCalledWith("T1", stored.widgets, "xlsx"));
+  });
+
+  it("adds a heat map widget that needs a second group", async () => {
+    const put = vi.spyOn(dashboardsApi, "put").mockImplementation(async (d) => d);
+    openDashboard();
+    await screen.findByRole("region", { name: "W1" });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add widget" }));
+    const form = screen.getByRole("form", { name: "Widget" });
+    fireEvent.change(within(form).getByLabelText("Group by"), { target: { value: "category" } });
+    fireEvent.change(within(form).getByLabelText("Show as"), { target: { value: "heatmap" } });
+    expect((within(form).getByLabelText("Split by") as HTMLSelectElement).value).toBe("year");
+    fireEvent.click(within(form).getByRole("button", { name: "Add widget" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    expect(put.mock.calls[0][0].widgets[3]).toMatchObject({ title: "Category by year", group_by: "category", then_by: "year", chart: "heatmap" });
+  });
+
+  it("asks for every category and year for a heat map, and says when other charts show only the largest groups", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const showAs = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs[1], { target: { value: "heatmap" } });
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "year", limit: 40, then_limit: 12 })));
+    fireEvent.change(showAs[1], { target: { value: "bar" } });
+    fireEvent.change(await screen.findByLabelText("Split by"), { target: { value: "region" } });
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "region", limit: 12, then_limit: 6 })));
+    expect(await screen.findByText("An item with several categories counts in each.")).toBeTruthy();
+  });
+
+  it("offers only measures that add up for a donut, and none for a treemap", async () => {
+    mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const [showAs] = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs, { target: { value: "donut" } });
+    const measure = (await screen.findByLabelText("Measure")) as HTMLSelectElement;
+    expect([...measure.options].map((o) => o.text)).toEqual(["Items", "Voted", "Against management"]);
+    fireEvent.change(showAs, { target: { value: "treemap" } });
+    expect(screen.queryByLabelText("Measure")).toBeNull();
+  });
+
+  it("shows an error, not 'Nothing to show', when the split query fails, and keeps the chart choice when a filter changes", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const [showAs] = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs, { target: { value: "bar" } });
+    const base = stats.getMockImplementation()!;
+    stats.mockImplementation(async (group, f, extra = {}) => {
+      if (extra.then_by) throw new Error("500: boom");
+      return base(group, f, extra);
+    });
+    fireEvent.change(await screen.findByLabelText("Split by"), { target: { value: "region" } });
+    expect((await screen.findByRole("alert")).textContent).toContain("boom");
+    expect(screen.queryByText("Nothing to show.")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Source"), { target: { value: "vds" } });
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("year", expect.objectContaining({ source: "vds" }), {}));
+    expect((screen.getAllByLabelText("Show as")[0] as HTMLSelectElement).value).toBe("bar");
   });
 });
 
@@ -178,5 +291,51 @@ describe("StewardIQList", () => {
     expect(onPick).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Collapse ProxyDesk views" }));
     expect(screen.getByRole("button", { name: "Expand ProxyDesk views" })).toBeTruthy();
+  });
+
+  it("shows tables first and draws a chart of the same rows on request", async () => {
+    mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    const [byYear] = await screen.findAllByLabelText("Show as");
+    fireEvent.change(byYear, { target: { value: "donut" } });
+    expect((await screen.findAllByRole("img"))[0].getAttribute("aria-label")).toContain("Donut");
+    expect(screen.getAllByText("DIRECTOR ELECTIONS").length).toBeGreaterThan(0); // the category table is still there
+  });
+
+  it("asks the stats route for a second grouping when a heat map needs one", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const showAs = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs[1], { target: { value: "heatmap" } }); // the category block
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "year" })));
+  });
+
+  it("downloads the Excel report of a fund within the screen's filters, on Overview and Company but not Benchmark", async () => {
+    mockApi();
+    vi.spyOn(votingStatsApi, "funds").mockResolvedValue([
+      { fund_id: "1:1", name: "Alpha Growth", legal_entity: "Alpha Asset Management", meetings: 3 },
+      { fund_id: "1:2", name: "Beta Index 600", legal_entity: "Beta Funds S.A.", meetings: 1 },
+    ]);
+    vi.spyOn(votingStatsApi, "fundGroups").mockResolvedValue([{ name: "Beta only", fund_ids: ["1:2"] }]);
+    renderAt("/proxybeacon/analytics?source=vds");
+    fireEvent.click(await screen.findByRole("button", { name: "Excel report" }));
+    const panel = screen.getByRole("group", { name: "Excel report" });
+    expect((within(panel).getByRole("button", { name: "Download report" }) as HTMLButtonElement).disabled).toBe(false); // all funds
+    fireEvent.change(within(panel).getByLabelText("Report for"), { target: { value: "fund" } });
+    expect((within(panel).getByRole("button", { name: "Download report" }) as HTMLButtonElement).disabled).toBe(true);
+    await within(panel).findByRole("option", { name: "Alpha Growth" });
+    fireEvent.change(within(panel).getByLabelText("Fund"), { target: { value: "1:1" } });
+    fireEvent.click(within(panel).getByRole("button", { name: "Download report" }));
+    await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(1));
+    const url = new URL(vi.mocked(downloadFile).mock.calls[0][0]);
+    expect(url.pathname).toBe("/api/stewardship/voting/votes/report");
+    expect([url.searchParams.get("format"), url.searchParams.get("fund"), url.searchParams.get("source")]).toEqual(["xlsx", "1:1", "vds"]);
+    cleanup();
+    renderAt("/proxybeacon/analytics?view=benchmark");
+    await screen.findByText("Europe (ex-UK)");
+    expect(screen.queryByRole("button", { name: "Excel report" })).toBeNull();
   });
 });

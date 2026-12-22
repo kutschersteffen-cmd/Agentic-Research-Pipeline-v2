@@ -115,10 +115,8 @@ logger = logging.getLogger(__name__)
 
 
 def _fill_observations(settings) -> None:
-    """Starts filling the per-file observation cache (PortfolioStore.latest_observation) from
-    `observations_latest.json` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`, so the first
-    Workbench request after a restart is a warm one (spec workbench-review-fixes). Best effort: a failure only leaves
-    the cache cold."""
+    """Starts `universe.fill_observation_cache` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`
+    (spec workbench-review-fixes). Best effort: a failure only leaves the cache cold."""
     from arp.stewardship.universe import start_fill
     from arp.storage.portfolio_store_factory import build_portfolio_store
 

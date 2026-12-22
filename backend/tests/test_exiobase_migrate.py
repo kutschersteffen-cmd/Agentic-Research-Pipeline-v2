@@ -18,7 +18,7 @@ from arp.research.indirect_exposure.migrate import (
 from arp.research.indirect_exposure.migrate import icio_sectors as S
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
 from arp.schemas.value_chain import LinkRule
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 
@@ -178,7 +178,7 @@ def _install(tmp_path, pg, monkeypatch, store):
     versions.put("t1:v2", _doc(2, based_on_version=1))
     JsonDocumentRepo(pg, "taxonomy_latest").put("t1", {"latest_version": 2})
     monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(pg))
-    monkeypatch.setattr("arp.cli._shared._link_rule_stores", lambda: [store])
+    monkeypatch.setattr("arp.cli._shared._portfolio_store", lambda: store)
     store.save_link_rule("company:c1", LinkRule(**C1))
     store.save_link_rule("company:c2", LinkRule(**C2))
     return pg
@@ -186,7 +186,7 @@ def _install(tmp_path, pg, monkeypatch, store):
 
 @pytest.fixture
 def m(tmp_path, monkeypatch, pg):
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     return _install(tmp_path, pg, monkeypatch, store), store
 
 
@@ -298,7 +298,7 @@ def test_postgres_store(tmp_path, monkeypatch, pg):  # AC-58
     upgrade_head(DSN)
     reset_postgres_tables(DSN)
     try:
-        store = PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "pg-files"))
+        store = PostgresPortfolioStore(DSN)
         _install(tmp_path, pg, monkeypatch, store)
         assert _run().exit_code == 0
         assert store.get_link_rule("company:c1").parts == [{"sectors": S("B07"), "share": 0.4}, {"sectors": S("D_GEN_REN"), "share": 0.6}]
@@ -307,7 +307,7 @@ def test_postgres_store(tmp_path, monkeypatch, pg):  # AC-58
 
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
-def test_postgres_taxonomy_store_migration(tmp_path, monkeypatch):
+def test_postgres_taxonomy_store_migration(tmp_path, monkeypatch, pg):
     from arp.db.json_document_repo import JsonDocumentRepo
     from arp.db.migrations import upgrade_head
     from tests.postgres_helpers import reset_postgres_tables
@@ -325,9 +325,9 @@ def test_postgres_taxonomy_store_migration(tmp_path, monkeypatch):
         latest_repo.put("t1", {"latest_version": 2})
 
         pg_store = TaxonomyStore(DSN)
-        pf_store = PortfolioStore(tmp_path / "empty_pf")
+        pf_store = PostgresPortfolioStore(pg)
         monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: pg_store)
-        monkeypatch.setattr("arp.cli._shared._link_rule_stores", lambda: [pf_store])
+        monkeypatch.setattr("arp.cli._shared._portfolio_store", lambda: pf_store)
 
         # Dry run reports changes and leaves Postgres untouched (including AppDocument.version)
         dry = _run("--dry-run")
@@ -365,7 +365,7 @@ def test_postgres_taxonomy_store_migration(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
-def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkeypatch):
+def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkeypatch, pg):
     from arp.db.json_document_repo import JsonDocumentRepo
     from arp.db.migrations import upgrade_head
     from tests.postgres_helpers import reset_postgres_tables
@@ -381,11 +381,11 @@ def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkey
         bad_v2["theme"]["activities"][0]["core_isic_codes"] = ["ZZZ"]
         versions_repo.put("t_pg:v2", bad_v2)
 
-        pf_store = PortfolioStore(tmp_path / "pf")
+        pf_store = PostgresPortfolioStore(pg)
         pf_store.save_link_rule("company:c1", LinkRule(**C1))
 
         monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(DSN))
-        monkeypatch.setattr("arp.cli._shared._link_rule_stores", lambda: [pf_store])
+        monkeypatch.setattr("arp.cli._shared._portfolio_store", lambda: pf_store)
 
         res = _run()
         assert res.exit_code == 1
@@ -399,7 +399,7 @@ def test_postgres_taxonomy_unknown_code_aborts_before_any_write(tmp_path, monkey
 
 
 @pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set")
-def test_every_taxonomy_row_is_migrated_including_a_custom_key(tmp_path, monkeypatch):
+def test_every_taxonomy_row_is_migrated_including_a_custom_key(tmp_path, monkeypatch, pg):
     from arp.db.json_document_repo import JsonDocumentRepo
     from arp.db.migrations import upgrade_head
     from tests.postgres_helpers import reset_postgres_tables
@@ -412,9 +412,9 @@ def test_every_taxonomy_row_is_migrated_including_a_custom_key(tmp_path, monkeyp
         versions_repo.put("t_pg:v1", _valid_taxonomy_doc("t_pg", 1))
         versions_repo.put("custom_key", _valid_taxonomy_doc("custom_key", 1))
 
-        pf_store = PortfolioStore(tmp_path / "pf")
+        pf_store = PostgresPortfolioStore(pg)
         monkeypatch.setattr("arp.cli._shared._taxonomy_store", lambda: TaxonomyStore(DSN))
-        monkeypatch.setattr("arp.cli._shared._link_rule_stores", lambda: [pf_store])
+        monkeypatch.setattr("arp.cli._shared._portfolio_store", lambda: pf_store)
 
         res = _run()
         assert res.exit_code == 0
@@ -503,13 +503,14 @@ def test_file_mode_non_object_json(m, tmp_path):
 
 
 def _env_store(tmp_path, monkeypatch, dsn):
-    """Config through env only (no patched internals): a taxonomy in Postgres and link rule c1 in ARP_PORTFOLIOS_DIR."""
+    """Config through env only (no patched internals): a taxonomy and link rule c1 in Postgres."""
     from arp.config import get_settings
 
+    store = None
     if dsn:
         _versions(dsn).put("t1:v1", _doc(1))
-    store = PortfolioStore(tmp_path / "pf")
-    store.save_link_rule("company:c1", LinkRule(**C1))
+        store = PostgresPortfolioStore(dsn)
+        store.save_link_rule("company:c1", LinkRule(**C1))
     monkeypatch.setenv("ARP_PORTFOLIOS_DIR", str(tmp_path / "pf"))
     get_settings.cache_clear()
     return store

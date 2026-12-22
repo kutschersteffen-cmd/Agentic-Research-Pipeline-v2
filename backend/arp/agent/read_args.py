@@ -127,6 +127,10 @@ def _company_id(value: str) -> str:
         return _entity_id(value, "company", "company")
 
 
+def _portfolio_id(value: str) -> str:
+    return _entity_id(value, "portfolio", "portfolio")
+
+
 def _each(args: dict[str, Any], key: str, resolve) -> None:
     value = args.get(key)
     if isinstance(value, list) and all(isinstance(v, str) for v in value):
@@ -145,9 +149,13 @@ def resolve_read_args(capability_id: str, args: dict[str, Any], _principal: Prin
         _each(out, "company_ids", _company_id)
     for key in _PORTFOLIO_ID_ARGS:
         if key in fields:
-            _each(out, key, lambda v: _entity_id(v, "portfolio", "portfolio"))
+            _each(out, key, _portfolio_id)
     if "taxonomy_id" in fields:
         _each(out, "taxonomy_id", lambda v: _entity_id(v, "taxonomy", "theme"))
+    if capability_id == "aggregate_holdings" and isinstance(out.get("filters"), dict):
+        out["filters"] = dict(out["filters"])
+        _each(out["filters"], "company_id", _company_id)
+        _each(out["filters"], "portfolio_id", _portfolio_id)
     if "field_ids" in fields and isinstance(out.get("field_ids"), list) and all(isinstance(v, str) for v in out["field_ids"]):
         out["field_ids"] = _metric_field_ids(out["field_ids"], _registered_metrics())
     if "metric_id" in fields and isinstance(out.get("metric_id"), str):

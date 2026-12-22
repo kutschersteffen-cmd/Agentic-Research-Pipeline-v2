@@ -55,7 +55,8 @@ plan: new data must be produced first (extraction, documents, a universe); a pla
 edit: change the open document (only when the context has one).
 
 then_continue: set it on a read when the question needs another read after it, or asks for a summary, comparison,
-overview, explanation, Zusammenfassung or briefing; leave it out when the read's table answers the question.
+overview, explanation, Zusammenfassung, briefing or a number of sentences; without it no text is written. Leave it out
+when the read's table answers the question.
 
 standalone_question: the question rewritten so it reads on its own, using the context and the thread's earlier
 questions. reason: one sentence on why this route.
@@ -104,6 +105,8 @@ def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
             compact_props[name] = {"enum": spec["enum"]}
         elif enum is not None:
             compact_props[name] = {"enum": enum}
+        elif "propertyNames" in spec:
+            compact_props[name] = {"type": spec["type"], "keys": spec["propertyNames"]["enum"], "values": "string or list of strings"}
         elif "type" in spec:
             compact_props[name] = spec["type"]
         elif "anyOf" in spec:
@@ -124,10 +127,10 @@ are shown; you never answer from memory.
 Routes: read, answer
 
 read: one more capability below; set capability and args (leave out company_ids and taxonomy_id when the context holds
-them). In args, a company, portfolio, theme or metric may be given by its name. Set then_continue when yet another
-step follows this read.
+them). In args, a company, portfolio, theme or metric may be given by its name. Set then_continue when another read follows.
 answer: text is the written answer, only from the reads shown; copy every number exactly as it appears there, never
-compute a new one. It ends the turn.
+compute a new one. It ends the turn. Choose it as soon as the reads hold what the question needs.
+Leave standalone_question and reason as empty strings: only the first step's are kept.
 
 Read capabilities, one per line as `<id>: <summary> <input JSON schema>`:
 {capabilities}

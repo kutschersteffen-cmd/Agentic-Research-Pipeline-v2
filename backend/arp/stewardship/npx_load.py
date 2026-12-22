@@ -1,7 +1,9 @@
 """Load the committed N-PX vote CSVs (data/voting/npx_urth/) into vote_meetings, vote_items and vote_decisions
 with source `npx_urth_demo` (spec "Demo data" step 4). Writes the tables directly, not through intake_votes:
-N-PX rows keep the filed vote text and items without a decision. `against_management` follows the vote-intake rule;
-the CSV's for_against_management is not read (it calls every ABSTAIN against management).
+N-PX rows keep the filed vote text and items without a decision. The CSV's `management_recommendation` says whether
+the vote went for or against management's recommendation (Form N-PX, item 1(l)), not what management recommended;
+`recommendation` turns it into that, and `against_management` then follows the vote-intake rule. The CSV's
+for_against_management is not read: it was derived from the same column, read as the recommendation itself.
 
 Every CSV row is also recorded once in `vote_npx_rows` as accepted or quarantined with a reason (shadow season, A7),
 so that no row drops out of the count unseen; the meetings, items and decisions written do not change."""
@@ -32,6 +34,8 @@ _VOTE = {
     "TWO YEARS": VoteValue.TWO_YEARS, "2 YEARS": VoteValue.TWO_YEARS, "THREE YEARS": VoteValue.THREE_YEARS,
     "3 YEARS": VoteValue.THREE_YEARS,
 }  # fmt: skip
+# what management recommended when the vote went against it
+_OPPOSITE = {VoteValue.FOR: "against", VoteValue.AGAINST: "for", VoteValue.WITHHOLD: "for"}
 _PROPONENT = {"ISSUER": "issuer", "SECURITY HOLDER": "shareholder"}
 
 
@@ -52,6 +56,14 @@ def _rows(path: Path):
         for row in reader:
             yield start, row
             start = reader.line_num + 1
+
+
+def recommendation(vote: VoteValue | None, filed: str) -> str | None:
+    """What management recommended, from the vote and the filed FOR/AGAINST (for or against its recommendation). None for
+    an abstention or a frequency vote: those do not tell which way management leaned."""
+    if vote not in _OPPOSITE:
+        return None
+    return {"FOR": vote.value, "AGAINST": _OPPOSITE[vote]}.get(filed.strip().upper())
 
 
 QUARANTINE_REASONS = ("no_vote", "unknown_vote", "duplicate_row", "conflicting_votes")
@@ -148,7 +160,8 @@ class _Companies:
 
 def load_npx(directory: Path, dsn: str) -> dict[str, int]:
     """Create the meetings, items and decisions not stored yet; re-running creates nothing and only refreshes a
-    meeting's company match and a stored decision's `against_management`. Returns the created counts per table."""
+    meeting's company match, an item's `management_recommendation` and a stored decision. Returns the created counts
+    per table."""
     files = sorted(Path(directory).glob("*.csv"))
     if not files:
         raise ClientInputError(f"no .csv files in {directory}")
@@ -169,8 +182,8 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
             desc = r["vote_description"]
             # descriptions run to several KB, too long for the (source, external_id) btree index
             ikey = f"{mkey}:{hashlib.sha1(desc.encode()).hexdigest()[:16]}"
-            rec = r["management_recommendation"].strip().lower()
-            rec = None if rec in ("", "none") else rec
+            vote = _VOTE.get(r["how_voted"], VoteValue.OTHER) if r["how_voted"] else None
+            rec = recommendation(vote, r["management_recommendation"])
             if ikey not in items:
                 order = descriptions.setdefault(mkey, {})
                 order.setdefault(desc, len(order) + 1)
@@ -179,13 +192,14 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
                     "categories": [c.strip() for c in r["vote_categories"].split(";") if c.strip()],
                     "proponent": _PROPONENT.get(r["vote_source"]), "management_recommendation": rec,
                 }  # fmt: skip
+            elif items[ikey]["management_recommendation"] is None:
+                items[ikey]["management_recommendation"] = rec  # split votes: an abstention filed first says nothing
             ext = f"{path.name}:{line}" if r["how_voted"] else None
             ledger.append({"file": path.name, "line": line, "cells": tuple(str(v) for v in r.values()), "item": ikey, "vote": r["how_voted"], "ext": ext})
             if r["how_voted"]:  # an empty vote leaves the item without a decision
-                vote = _VOTE.get(r["how_voted"], VoteValue.OTHER)
                 decisions[ext] = {
                     "item": ikey, "vote": vote.value, "vote_label": r["how_voted"], "shares_voted": _number(r["record_shares_voted"]),
-                    "against_management": against_management(vote, rec),  # the record's own recommendation
+                    "against_management": against_management(vote, rec),
                 }  # fmt: skip
 
     created = {"meetings": 0, "items": 0, "decisions": 0}
@@ -207,23 +221,7 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
             new.append({"meeting_id": meeting_ids[ext], "source": SOURCE, "external_id": ext, "company_id": company, "company_uuid": uuid, **v})
         created["meetings"] = _insert(s, VoteMeetingModel, new)
 
-        item_ids = dict(
-            s.execute(select(VoteItemModel.external_id, VoteItemModel.item_id).where(VoteItemModel.source == SOURCE)).all()
-        )
-        new = []
-        for ext, v in items.items():
-            if ext not in item_ids:
-                item_ids[ext] = new_id("vitem")
-                new.append(
-                    {
-                        "item_id": item_ids[ext],
-                        "source": SOURCE,
-                        "external_id": ext,
-                        "meeting_id": meeting_ids[v.pop("meeting")],
-                        **v,
-                    }
-                )
-        created["items"] = _insert(s, VoteItemModel, new)
+        item_ids, created["items"] = _store_items(s, items, meeting_ids)
 
         cols = (VoteDecisionModel.item_id, VoteDecisionModel.vote, VoteDecisionModel.vote_label, VoteDecisionModel.shares_voted, VoteDecisionModel.against_management)
         known = {
@@ -247,6 +245,22 @@ def load_npx(directory: Path, dsn: str) -> dict[str, int]:
         created["decisions"] = _insert(s, VoteDecisionModel, new)
         _record_rows(s, ledger)
     return created
+
+
+def _store_items(s, items: dict[str, dict], meeting_ids: dict[str, str]) -> tuple[dict[str, str], int]:
+    """Create the items not stored yet and refresh the `management_recommendation` of the stored ones; item id by key,
+    and how many were created."""
+    M = VoteItemModel
+    stored = {ext: (pk, rec) for ext, pk, rec in s.execute(select(M.external_id, M.item_id, M.management_recommendation).where(M.source == SOURCE))}
+    item_ids = {ext: pk for ext, (pk, _) in stored.items()}
+    new = []
+    for ext, v in items.items():
+        if ext not in stored:
+            item_ids[ext] = new_id("vitem")
+            new.append({"item_id": item_ids[ext], "source": SOURCE, "external_id": ext, "meeting_id": meeting_ids[v.pop("meeting")], **v})
+        elif stored[ext][1] != v["management_recommendation"]:
+            s.execute(update(M).where(M.item_id == item_ids[ext]).values(management_recommendation=v["management_recommendation"]))
+    return item_ids, _insert(s, M, new)
 
 
 def _record_rows(s, ledger: list[dict]) -> None:

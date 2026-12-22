@@ -1,5 +1,5 @@
 """Ask ARP vote answers, slice 1 (spec ask-voting-answers): link-meetings, company names in the vote read, scope,
-by-year and notable figures, the empty VDS warning and the brief."""
+by-year and notable figures and the brief."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from typer.testing import CliRunner
 
 from arp.api.auth import current_user
@@ -17,7 +18,7 @@ from arp.cli import app as cli
 from arp.config import get_settings
 from arp.core.auth import Principal
 from arp.db import models as m
-from arp.db.postgres_models import VdsMeetingModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
+from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
 
 _n = count(1)
@@ -45,10 +46,10 @@ def _company(s, name, **ids) -> SimpleNamespace:
     return SimpleNamespace(id=c.id)  # the row is detached once the transaction ends
 
 
-def _meeting(s, issuer, day="2025-06-01", isin=None, cusip=None, company=None) -> str:
+def _meeting(s, issuer, day="2025-06-01", isin=None, cusip=None, company=None, source="t") -> str:
     mid = f"mtg{next(_n)}"
     y, mo, d = map(int, day.split("-"))
-    s.add(VoteMeetingModel(meeting_id=mid, source="t", external_id=mid, issuer_name=issuer, isin=isin, cusip=cusip,
+    s.add(VoteMeetingModel(meeting_id=mid, source=source, external_id=mid, issuer_name=issuer, isin=isin, cusip=cusip,
                            meeting_date=datetime(y, mo, d, tzinfo=UTC), company_uuid=company.id if company else None))
     s.flush()
     return mid
@@ -125,6 +126,44 @@ def test_votes_by_name_whole_words_union_and_scope(client, pg):
     assert client.post("/api/semantic/query/votes", json={"companies": [f"n{i}" for i in range(11)]}).status_code == 422
 
 
+def test_governance_covers_every_governance_category(client, pg):
+    cats = ("DIRECTOR ELECTIONS", "SECTION 14A SAY-ON-PAY VOTES", "AUDIT-RELATED", "COMPENSATION", "CAPITAL STRUCTURE",
+            "SHAREHOLDER RIGHTS AND DEFENSES", "CORPORATE GOVERNANCE")
+    with transaction(pg) as s:
+        meeting = _meeting(s, "Meta Platforms, Inc.")
+        for cat in (*cats, "ENVIRONMENT OR CLIMATE", "OTHER SOCIAL ISSUES"):
+            _item(s, meeting, cats=(cat,))
+    for typed in ("governance", "Governance"):
+        assert _votes(client, companies=["Meta"], category=typed)["summary"]["by_category"] == dict.fromkeys(cats, 1)
+    assert _votes(client, companies=["Meta"], category="corporate governance")["summary"]["by_category"] == {"CORPORATE GOVERNANCE": 1}
+
+
+def test_house_votes_win_over_the_public_fund_filing(client, pg):
+    with transaction(pg) as s:
+        filing = _meeting(s, "Alpha Corp", source="npx_urth_demo")
+        _item(s, filing)
+        only_filing = _meeting(s, "Beta Corp", source="npx_urth_demo")
+        _item(s, only_filing)
+        house = _meeting(s, "Alpha Corp", source="vds")
+        _item(s, house, votes=(("withhold", True),))
+    both = _votes(client, companies=["Alpha", "Beta"])
+    assert [(r["meeting_id"], r["vote"]) for r in both["rows"]] == [(house, "withhold")]
+    assert (both["summary"]["against_count"], both["summary"]["withhold_count"]) == (0, 1)
+    assert both["summary"]["against_management_by_company"] == {"Alpha Corp": 1}
+    assert both["voted_by"] == ["our own funds"]
+    assert both["provenance"]["warnings"] == ['No votes found for "Beta".']
+    beta = _votes(client, companies=["Beta"])
+    assert beta["summary"]["total_items"] == 1 and "not our own funds" in beta["voted_by"][0]
+
+
+def test_more_votes_than_postgres_takes_as_parameters(client, pg):
+    with transaction(pg) as s:
+        meeting = _meeting(s, "Alpha Corp")
+        s.execute(text("INSERT INTO vote_items (item_id, source, external_id, meeting_id, description, categories) "
+                       "SELECT 'big' || i, 't', 'big' || i, :m, 'Item', '{}' FROM generate_series(1, 65536) i"), {"m": meeting})
+    assert _votes(client, summary_only=True)["summary"]["total_items"] == 65536
+
+
 def test_votes_dates_year_figures_and_decisions(client, pg):
     with transaction(pg) as s:
         old = _meeting(s, "Tesla, Inc.", "2024-06-13")
@@ -165,21 +204,6 @@ def test_company_ids_still_count_only_their_meetings(client, pg):
     body = _votes(client, company_ids=[str(c.id)], summary_only=True)
     assert (body["summary"]["total_items"], body["summary"]["meetings_count"]) == (4, 2)
     assert body["scope"]["companies"] == []
-
-
-def test_vds_empty_warning(client, pg):
-    from arp.domains.stewardiq.semantic import VDS_EMPTY_WARNING
-
-    def warnings():
-        a = client.post("/api/semantic/query/vds-voting", json={"view": "overview"})
-        b = client.post("/api/semantic/query/vds-benchmarks", json={"view": "company_timeline", "company_name": "X"})
-        assert a.status_code == b.status_code == 200
-        return a.json()["provenance"]["warnings"], b.json()["provenance"]["warnings"]
-
-    assert warnings() == ([VDS_EMPTY_WARNING], [VDS_EMPTY_WARNING])
-    with transaction(pg) as s:
-        s.add(VdsMeetingModel(meeting_id=1, customer_id=1, year=2025, company_name="X"))
-    assert warnings() == ([], [])
 
 
 def test_brief_drops_zero_counts_and_lists_notable(client, pg):

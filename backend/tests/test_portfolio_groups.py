@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import os
-
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -14,10 +11,7 @@ from arp.portfolio import aggregation
 from arp.portfolio.aggregation import aggregate
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, PortfolioGroup, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
-from tests.postgres_helpers import reset_postgres_tables
-
-DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 # A made-up fixture: not real GICS data (that is licensed and never shipped).
 REFERENCE_CSV = "code,label,level\n10,Fixture Energy,sector\n1010,Fixture Energy Group,industry_group\n"
@@ -30,16 +24,16 @@ def _group(group_id="grp_a", members=("b", "a", "b"), kind="portfolios") -> Port
     )
 
 
-def test_group_reload_returns_same_set(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_group_reload_returns_same_set(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     store.save_group(_group(members=["p2", "p1"]))
-    reloaded = PortfolioStore(tmp_path).get_group("grp_a")
+    reloaded = PostgresPortfolioStore(pg).get_group("grp_a")
     assert reloaded is not None and reloaded.members == ["p1", "p2"]
     assert [g.group_id for g in store.list_groups()] == ["grp_a"]
 
 
-def test_group_saved_resolved_and_sorted(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_group_saved_resolved_and_sorted(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     store.save_group(_group(members=["b", "a", "b"]))
     assert store.get_group("grp_a").members == ["a", "b"]
     store.save_group(_group(members=["z"]))  # same id: a new version, latest wins
@@ -92,36 +86,28 @@ def test_gics_missing_files_gives_none(tmp_path, monkeypatch):
     assert aggregation._dimension_value(holdings[0], securities, companies, "gics_sector") is None
 
 
-@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres backend")
-def test_pg_store_parity_pg(tmp_path):
-    from arp.db.migrations import upgrade_head
-    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
-
-    upgrade_head(DSN)
-    reset_postgres_tables(DSN)
-    pg = PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "pg-files"))
-    file_store = PortfolioStore(tmp_path / "files")
-    for store in (pg, file_store):
-        store.save_group(_group(members=["b", "a"]))
-        store.save_group(_group(members=["c", "a"]))
-        store.save_group(_group("grp_b", members=["x"], kind="companies"))
-    assert pg.get_group("grp_a") == file_store.get_group("grp_a")
-    assert sorted(g.group_id for g in pg.list_groups()) == sorted(g.group_id for g in file_store.list_groups())
-    assert pg.get_group("nope") is None
+def test_the_latest_save_of_a_group_id_wins(pg):
+    store = PostgresPortfolioStore(pg)
+    store.save_group(_group(members=["b", "a"]))
+    store.save_group(_group(members=["c", "a"]))
+    store.save_group(_group("grp_b", members=["x"], kind="companies"))
+    assert store.get_group("grp_a") == _group(members=["c", "a"])
+    assert sorted(g.group_id for g in store.list_groups()) == ["grp_a", "grp_b"]
+    assert store.get_group("nope") is None
 
 
-def _client(tmp_path, principal) -> TestClient:
+def _client(pg, tmp_path, principal) -> TestClient:
     app = FastAPI()
     app.include_router(portfolio.router)
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     app.dependency_overrides[deps.get_portfolio_store] = lambda: store
     app.dependency_overrides[current_user] = lambda: principal
     return TestClient(app)
 
 
-def test_group_api_hides_user_id(tmp_path):
+def test_group_api_hides_user_id(tmp_path, pg):
     analyst = Principal(user_id="u-secret-1", name="Ann Analyst", role="analyst")
-    client = _client(tmp_path, analyst)
+    client = _client(pg, tmp_path, analyst)
     r = client.post("/api/portfolio/groups", json={"name": "Core", "kind": "portfolios", "members": ["p2", "p1", "p2"]})
     assert r.status_code == 200, r.text
     body = r.json()
@@ -132,6 +118,6 @@ def test_group_api_hides_user_id(tmp_path):
     assert client.get("/api/portfolio/groups").json() == [body]
     assert client.get("/api/portfolio/groups/nope").status_code == 404
 
-    viewer = _client(tmp_path, Principal(user_id="u-2", name="Vic", role="viewer"))
+    viewer = _client(pg, tmp_path, Principal(user_id="u-2", name="Vic", role="viewer"))
     assert viewer.get("/api/portfolio/groups").status_code == 200
     assert viewer.post("/api/portfolio/groups", json={"name": "x", "kind": "portfolios", "members": []}).status_code == 403

@@ -35,6 +35,10 @@ class Invalid(WorkbenchError):
     status_code = 422
 
 
+class Gone(WorkbenchError):
+    status_code = 410
+
+
 class Unsupported(WorkbenchError):
     status_code = 415
 

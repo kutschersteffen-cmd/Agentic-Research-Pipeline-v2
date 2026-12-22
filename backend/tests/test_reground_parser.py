@@ -234,12 +234,12 @@ def test_gate_reground_still_works(world):
     assert reground_citation(moved, blob_store=blobs, content_store=texts, fuzzy_threshold=0.92) == "offset_moved"
 
 
-def test_daily_job_records_parser_version(world, tmp_path, monkeypatch):
+def test_daily_job_records_parser_version(world, tmp_path, monkeypatch, pg):
     import asyncio
 
     import arp.orchestration.publishing_scheduler as S
     from arp.orchestration.publishing_scheduler import PublishingScheduleConfig, PublishingScheduler
-    from arp.storage.portfolio_store import PortfolioStore
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     run_store, _, new_parser, settings, _, _ = world
     monkeypatch.setattr(S, "due_jobs", lambda *a, **k: [])
@@ -247,7 +247,7 @@ def test_daily_job_records_parser_version(world, tmp_path, monkeypatch):
              "document_store_dir": tmp_path / "docs"}
     new_parser("Preface.\n" + OLD_TEXT)
     sched = PublishingScheduler(settings.model_copy(update=paths),
-                                PortfolioStore(tmp_path / "pf"), run_store,
+                                PostgresPortfolioStore(pg), run_store,
                                 config_store=FakeScheduleStore())
     config = PublishingScheduleConfig(enabled=True)
     asyncio.run(sched._run(config))

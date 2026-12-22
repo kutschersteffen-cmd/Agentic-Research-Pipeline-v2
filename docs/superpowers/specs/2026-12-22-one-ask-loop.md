@@ -25,7 +25,7 @@ code runs the action.
 
 | Action | What runs | Ends the turn |
 |---|---|---|
-| `read` (capability, args, `then_continue`) | `router.run_read`, unchanged (names, context ids, trust floor, entitlements) | yes, unless `then_continue` or a retryable error |
+| `read` (capability, args, `then_continue`) | `router.run_read`, unchanged (names, context ids, trust floor, entitlements) | yes, unless `then_continue`, an earlier read of the turn (several reads get words) or a retryable error |
 | `answer` (text) | nothing; accepted only after at least one read | yes |
 | `documents`, `plan`, `edit` | the existing Research Desk, plan and Refine helpers, passed in by the API router | yes, first step only |
 | `code` | the code steps below, as an `agent_turn` job | yes, first step only |

@@ -10,15 +10,15 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef, SecurityResolution
 from arp.showcase.load import _esg
 from arp.stewardship.universe import from_portfolio
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 REAL, SIM_ONLY = "isin_US0378331005", "isin_DE0007164600"
 
 
-def _store(tmp_path, real=True) -> PortfolioStore:
+def _store(pg, tmp_path, real=True) -> PostgresPortfolioStore:
     """REAL has a real 2026-11 ESG load (1000.0 per field) and, written after it, the simulated values (7.0);
     SIM_ONLY has only simulated values."""
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     store.save_portfolio(Portfolio(portfolio_id="fund", name="Fund"))
     holdings = []
     for cid in (REAL, SIM_ONLY):
@@ -41,8 +41,8 @@ def _store(tmp_path, real=True) -> PortfolioStore:
     return store
 
 
-def test_latest_observation_prefers_the_real_value_and_falls_back_to_the_simulated_one(tmp_path):
-    store = _store(tmp_path)
+def test_latest_observation_prefers_the_real_value_and_falls_back_to_the_simulated_one(tmp_path, pg):
+    store = _store(pg, tmp_path)
     real = store.latest_observation(REAL, FIELD_SCOPE1, "2026-11-30")
     assert (real.source, real.value) == ("internal_api", 1000.0)
     only = store.latest_observation(SIM_ONLY, FIELD_SCOPE1, "2026-11-30")
@@ -50,8 +50,8 @@ def test_latest_observation_prefers_the_real_value_and_falls_back_to_the_simulat
     assert store.latest_observation(REAL, FIELD_SCOPE1, "2026-11-05").source == "simulated"  # before the real load: nothing real yet
 
 
-def test_the_stewardship_universe_takes_the_real_value_and_its_note_says_simulated(tmp_path):
-    sample = from_portfolio(_store(tmp_path), as_of="2026-11-30")
+def test_the_stewardship_universe_takes_the_real_value_and_its_note_says_simulated(tmp_path, pg):
+    sample = from_portfolio(_store(pg, tmp_path), as_of="2026-11-30")
     fields = {i["issuer_id"]: i["fields"] for i in sample["issuers"]}
     assert fields[REAL][f"portfolio.{FIELD_SCOPE1}"] == 1000.0 and fields[SIM_ONLY][f"portfolio.{FIELD_SCOPE1}"] == 7.0
     assert "Simulated" in sample["note"]

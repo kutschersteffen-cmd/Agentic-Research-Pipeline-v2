@@ -23,7 +23,6 @@ from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, Secu
 from arp.stewardship.config_store import StreamStore  # noqa: E402
 from arp.stewardship.intake import intake_votes  # noqa: E402
 from arp.stewardship.universe import HouseUniverseSetting  # noqa: E402
-from arp.storage import portfolio_store  # noqa: E402
 from arp.storage.portfolio_store_factory import build_portfolio_store  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures" / "house_universe_cache"
@@ -73,7 +72,6 @@ def store_s(pg, monkeypatch, tmp_path):
     yield store
     app.dependency_overrides.pop(get_stream_store, None)
     get_portfolio_store.cache_clear()
-    portfolio_store._LATEST.clear()
 
 
 @pytest.fixture
@@ -114,11 +112,6 @@ def test_record_main_answers_store_s(store_s):
 @pytest.mark.skipif(not RECORD, reason="records the main answers; set ARP_RECORD_MAIN_ANSWERS=1")
 def test_record_main_answers_fixture_w(fixture_w):
     _record("main_answers_fixture_w.json", answers())
-
-
-@pytest.mark.skipif(not RECORD, reason="records the main answers; set ARP_RECORD_MAIN_ANSWERS=1")
-def test_record_main_latest_format():
-    _record("main_latest_format.json", {"format": portfolio_store._latest_format()})
 
 
 @pytest.mark.skipif(not RECORD, reason="records the main answers; set ARP_RECORD_MAIN_ANSWERS=1")
