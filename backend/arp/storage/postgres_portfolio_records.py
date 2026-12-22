@@ -8,12 +8,15 @@ from __future__ import annotations
 import gc
 import logging
 import threading
-from collections.abc import Collection
+from collections import defaultdict
+from collections.abc import Collection, Iterable
 from contextlib import contextmanager
+from typing import NamedTuple
 
 from sqlalchemy import Text, cast, func, insert, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import Session
 
 from arp.core.safe_path import safe_id
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -69,6 +72,26 @@ def _gc_paused():
             _gc_pauses -= 1
             if _gc_pauses == 0 and _gc_was_on:
                 gc.enable()
+
+
+class Observed(NamedTuple):
+    """What a figure needs of a `DataPointObservation`; reading only this takes half the time of the full model."""
+
+    value: float | bool | str | None
+    source: str
+    observed_at: str
+
+
+def observation_history(session: Session, keys: Iterable[str], field_ids: Iterable[str]) -> dict[str, dict[str, list[Observed]]]:
+    """Every observation of `field_ids` for the universe `keys`, as key -> field -> observations in the order written."""
+    M = PortfolioObservationModel
+    stmt = select(M.company_id, M.field_id, M.payload["value"], M.source, M.observed_at).where(
+        M.field_id.in_(set(field_ids)), M.company_id.in_(set(keys))).order_by(M.id)  # fmt: skip
+    history: dict[str, dict[str, list[Observed]]] = defaultdict(lambda: defaultdict(list))
+    with _gc_paused():  # about 110,000 rows for every portfolio of the demo pack
+        for key, field_id, *observed in session.execute(stmt).all():
+            history[key][field_id].append(Observed(*observed))
+    return history
 
 
 def _latest_first(stmt, as_of: str | None):

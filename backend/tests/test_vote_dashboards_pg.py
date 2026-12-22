@@ -132,6 +132,8 @@ def test_export_limits_and_formats(client):  # AC-41, AC-42
     assert _export(client, "xlsx", _body(*[f"W{i}" for i in range(31)])).status_code == 422
     too_many_rows = _body("A")
     too_many_rows["widgets"][0]["rows"] = [["x", 1]] * 1001
+    assert _export(client, "docx", too_many_rows).status_code == 422
+    too_many_rows["widgets"][0]["rows"] = [["x", 1]] * 5001  # a sheet takes 5,000 (spec portfolios-workspace)
     assert _export(client, "xlsx", too_many_rows).status_code == 422
     huge = _body("A")
     huge["widgets"][0]["subtitle"] = "x"
