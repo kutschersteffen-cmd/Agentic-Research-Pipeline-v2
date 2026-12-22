@@ -126,7 +126,7 @@ describe("Design Studio ReferenceLibrary", () => {
     renderScreen();
     expect(screen.getAllByRole("tab").filter((t) => t.closest(".rl-tabs")).map((t) => t.textContent)).toEqual(["Standards Catalog", "Indicator Bank", "Taxonomy Activities", "Crosswalk"]);
     expect(await screen.findByRole("table", { name: "Standards" })).toBeTruthy();
-    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
+    expect(document.querySelector(".page-bar")!.textContent).toBe("Reference Library");
   });
 
   it("explains the picked standard in the side panel, with no extra page, and links to its indicators", async () => {

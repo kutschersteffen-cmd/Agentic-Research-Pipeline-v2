@@ -38,7 +38,6 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
   return (
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Plan assessment", "#/transition/plans"], [company]]}
         title={company}
         id={head ? [head.sector, head.region, head.issuer_ref].filter(Boolean).join(" · ") : undefined}
         aside={choices && choices.length > 1 && (

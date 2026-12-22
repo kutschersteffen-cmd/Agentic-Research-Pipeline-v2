@@ -26,14 +26,14 @@ describe("StewardWorkflow head", () => {
     });
   }
 
-  it("shows the tab's title with crumbs, the covered-companies buttons in the head and the count under it", async () => {
+  it("shows the tab's title, the covered-companies buttons under the page bar and the count under them", async () => {
     setup("sample");
     const { container } = render(<StewardWorkflow initialTab="drafting" />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("StewardIQ / Drafting");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Drafting");
     expect(container.querySelector("section.st-meridian")).toBeTruthy();
     expect(container.querySelector("header.scr-head")).toBeTruthy();
     const pressed = await screen.findByRole("button", { name: "Synthetic sample" });
-    expect(container.querySelector("header")?.contains(pressed)).toBe(true);
+    expect(container.querySelector(".page-sub")?.contains(pressed)).toBe(true);
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/12 companies · set by Ana/)).toBeTruthy();
   });

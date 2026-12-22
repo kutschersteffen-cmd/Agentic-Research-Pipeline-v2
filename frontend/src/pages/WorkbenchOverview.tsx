@@ -14,7 +14,7 @@ import { screenRulesApi, useCatalogMetrics } from "../lib/screenRules";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
 import { itemsOf, oldestFirst, percentDone, workspaceActivity } from "../lib/workspacePage";
-import { exportRows, feedRows, frameworkRows, issueRows, ratingRows, ruleRows, schemaRows, securityMasterRows, taxonomyRows, type InventoryRow } from "../lib/workbenchInventory";
+import { exportRows, feedRows, frameworkRows, issueRows, ruleRows, schemaRows, securityMasterRows, taxonomyRows, type InventoryRow } from "../lib/workbenchInventory";
 import type { RunManifest, Taxonomy } from "../types";
 
 // The overview of Design Studio and Data Hub (spec research-workbench, slice 9; prototype `#methods` and `#reference`): what the workspace
@@ -26,13 +26,12 @@ type Columns = [string, string, string];
 type Kind = { id: string; label: string; Body: Body };
 const KINDS: Record<"transitionIntel" | "dataHub", { lead: string; columns: Columns; kinds: Kind[]; note: string }> = {
   transitionIntel: {
-    lead: "How the house measures. Every schema, framework, rule, rating model and taxonomy is versioned and ratified.",
+    lead: "How the house measures. Every schema, framework, rule and taxonomy is versioned and ratified.",
     columns: ["Name", "Scope", "Status"],
     kinds: [
       { id: "schemas", label: "Schemas", Body: Schemas },
       { id: "frameworks", label: "Frameworks", Body: Frameworks },
       { id: "rules", label: "Rules", Body: Rules },
-      { id: "ratings", label: "Rating models", Body: Ratings },
       { id: "taxonomies", label: "Taxonomies", Body: Taxonomies },
     ],
     note: "Benchmarks are listed under Definitions.",
@@ -93,10 +92,8 @@ export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transition
 
   return (
     <div className="page scr-page scr-flat wb-overview">
-      <header className="wbo-title">
-        <h1>{w.name}</h1>
-        <p className="scr-lead">{lead}</p>
-      </header>
+      <header className="page-bar"><h1>{w.name}</h1></header>
+      <p className="scr-lead">{lead}</p>
       {error && (
         <p className="error-text" role="alert">
           Runs could not be loaded: {error}. <button type="button" className="link-button" onClick={retry}>Retry</button>
@@ -169,9 +166,6 @@ function Rules(props: TableProps) {
   const screens = useQuery({ queryKey: ["screen-rules"], queryFn: screenRulesApi.list });
   const rows = alerts.data && screens.data ? ruleRows(alerts.data, screens.data, names) : [];
   return <Table {...props} rows={rows} isPending={alerts.isPending || screens.isPending} error={alerts.error ?? screens.error} />;
-}
-function Ratings(props: TableProps) {
-  return <Table {...props} {...useTable(["ratings"], api.listRatings, ratingRows)} />;
 }
 function Taxonomies(props: TableProps) {
   return <Table {...props} {...useTable(["taxonomies"], async () => (await api.listTaxonomies()).taxonomies as Taxonomy[], taxonomyRows)} />;

@@ -123,25 +123,27 @@ export function Portfolios({ group }: { group: string | null }) {
 
   return (
     <div className="page wb-page pf-page" data-testid="portfolios">
-      <header className="wb-head">
-        <h1>Portfolios</h1>
-        {/* The three scope radios sit straight in the head; the shared name groups them. */}
-        {(["mine", "team", "all"] as Scope[]).map((s) => (
-          <label key={s} className={!open && scope === s ? "wb-scope on" : "wb-scope"}>
-            <input type="radio" name="scope" checked={!open && scope === s} onChange={() => { setScope(s); if (open) window.location.hash = "#/portfolios"; }} />
-            {SCOPE_LABEL[s]} · {count[s]}
+      <header>
+        <div className="page-bar"><h1>Portfolios</h1></div>
+        <div className="wb-toolbar">
+          {/* The three scope radios sit straight in the row; the shared name groups them. */}
+          {(["mine", "team", "all"] as Scope[]).map((s) => (
+            <label key={s} className={!open && scope === s ? "wb-scope on" : "wb-scope"}>
+              <input type="radio" name="scope" checked={!open && scope === s} onChange={() => { setScope(s); if (open) window.location.hash = "#/portfolios"; }} />
+              {SCOPE_LABEL[s]} · {count[s]}
+            </label>
+          ))}
+          <FilterButton groups={[
+            { name: "Strategy", options: distinct(all.map(strategyOf)).map((v) => ({ value: v, label: v })), value: filters.strategy, onChange: (strategy) => setFilters((f) => ({ ...f, strategy })) },
+            { name: "Client", options: distinct(all.map(clientOf)).map((v) => ({ value: v, label: v })), value: filters.client, onChange: (client) => setFilters((f) => ({ ...f, client })) },
+          ]} />
+          <label className="wb-groupby">
+            Group by
+            <select value={by} onChange={(e) => setBy(e.target.value as GroupBy)}>
+              {GROUP_BY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
           </label>
-        ))}
-        <FilterButton groups={[
-          { name: "Strategy", options: distinct(all.map(strategyOf)).map((v) => ({ value: v, label: v })), value: filters.strategy, onChange: (strategy) => setFilters((f) => ({ ...f, strategy })) },
-          { name: "Client", options: distinct(all.map(clientOf)).map((v) => ({ value: v, label: v })), value: filters.client, onChange: (client) => setFilters((f) => ({ ...f, client })) },
-        ]} />
-        <label className="wb-groupby">
-          Group by
-          <select value={by} onChange={(e) => setBy(e.target.value as GroupBy)}>
-            {GROUP_BY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
+        </div>
       </header>
       <PortfolioTabs current="#/portfolios" />
       {open && <p className="muted">Group {open.name}: {open.members?.length ?? 0} portfolios. <a href="#/portfolios">All portfolios</a></p>}

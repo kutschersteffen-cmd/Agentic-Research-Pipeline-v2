@@ -186,15 +186,15 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
   );
 
   if (error) return <div className="page scr-page rdl-dossier"><p className="error-text" role="alert">The dossier could not be loaded: {error}.</p><a href="#/themes">All theme dossiers</a></div>;
-  if (!dossier) return <p className="muted" role="status">Loading…</p>;
+  if (!dossier) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
   const banner = shelvedBanner(dossier);
   const step = (n: number) => dossier.steps.find((s) => s.number === n);
   const [spot, define, research, match] = [step(1), step(2), step(3), step(4)];
   const radarTheme = (radar.data?.themes ?? []).find((t) => t.candidate && t.candidate.run_id === dossier.run_id && t.candidate.theme_id === dossier.theme_id) ?? signalOf(dossier.name, radar.data?.themes ?? []);
   return (
     <div className="page scr-page rdl-dossier tl-page">
-      <p><a href="#/themes">All theme dossiers</a></p>
-      <h1>{dossier.name}</h1>
+      <header className="page-bar"><h1>{dossier.name}</h1></header>
+      <p className="page-what"><a href="#/themes">All theme dossiers</a></p>
       <p className="muted meta">
         {dossier.origin === "candidate" ? "Promoted from Emerging Themes" : "Started from a topic"} · <span className="mono">{dossier.dossier_id}</span>
       </p>

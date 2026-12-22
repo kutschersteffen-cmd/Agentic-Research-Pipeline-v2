@@ -256,7 +256,7 @@ export function ReferenceLibrary() {
 
   return (
     <div className="page ti-page scr-page ds-page rl-page">
-      <ScreenHead reportTitle crumbs={[["Reference Library"]]} title="Reference Library" lead="Look up a standard, what it asks for, and how the standards fit together." />
+      <ScreenHead reportTitle title="Reference Library" lead="Look up a standard, what it asks for, and how the standards fit together." />
       <PanelPortal id="rl-inspector">{inspector}</PanelPortal>
       <div className="rl-tabs" role="tablist" aria-label="Reference Library sections">
         {TABS.map((t) => (

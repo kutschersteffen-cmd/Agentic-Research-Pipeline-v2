@@ -156,7 +156,7 @@ describe("the four tabs (AC-27)", () => {
   it("Overview: Values, Ratings, Notes, Connections; a sparkline where the ledger has two years; the name once", async () => {
     renderPage("overview");
     await screen.findByRole("heading", { level: 1 });
-    await screen.findByRole("link", { name: "Transition rating" });
+    await screen.findByText("Transition rating");
     expect(h2s()).toEqual(["Values", "Ratings", "Notes", "Connections"]);
     const values = await screen.findByRole("table", { name: "Values" });
     const rows = within(values).getAllByRole("row").slice(1);
@@ -164,7 +164,7 @@ describe("the four tabs (AC-27)", () => {
     expect(rows[0].querySelector("svg")).toBeTruthy();
     expect(rows[1].querySelector("svg")).toBeNull(); // one year only
     expect(rows[0].textContent).toContain("28.0 USD bn");
-    expect(screen.getByRole("link", { name: "Transition rating" }).getAttribute("href")).toBe("#/argus/ratings/rt1/v/2");
+    expect(screen.queryByRole("link", { name: "Transition rating" })).toBeNull(); // the rating screens are gone, the stored rating still shows
     await screen.findByText("pf_1");
     expect(screen.getByRole("link", { name: "Utilities watch" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Coal exit" })).toBeTruthy();
