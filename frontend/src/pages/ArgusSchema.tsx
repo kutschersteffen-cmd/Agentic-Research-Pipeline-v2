@@ -4,6 +4,7 @@ import { FlowSetup } from "../components/argus/FlowSetup";
 import { errorDetail } from "../lib/barrier";
 import { docTypeLabel, newestVersions } from "../lib/argusFlow";
 import { ruleSentence } from "../lib/ruleSentence";
+import { isicName } from "../lib/isicNames";
 import type { ArgusFlow as Flow, DataPointSchema, FieldDefinition } from "../types";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
@@ -62,7 +63,7 @@ function Entry({ label, children }: { label: string; children?: ReactNode }) {
 function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldDefinition[] }) {
   const docs = f.document_routing?.doc_types?.length ? f.document_routing.doc_types : f.source_doc_types;
   const only = f.applicability_rules;
-  const applies = [only?.sector_codes?.length ? `sectors ${only.sector_codes.join(", ")}` : "", ...(only?.countries ?? []), ...(only?.regimes ?? [])].filter(Boolean);
+  const applies = [...(only?.sector_codes ?? []).map(isicName), ...(only?.countries ?? []), ...(only?.regimes ?? [])];
   const checks = fieldChecks(f, fields);
   return (
     <tr>
@@ -89,7 +90,7 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
         <dl>
           <Entry label="Document types">{docs?.length ? docs.map((d) => docTypeLabel(String(d))).join(", ") : "All"}</Entry>
           <Entry label="Sections">{f.document_routing?.sections?.join(", ") || "All"}</Entry>
-          <Entry label="Applies to">{applies.join(", ") || "All companies"}</Entry>
+          <Entry label="Only for">{applies.join("; ") || "All companies"}</Entry>
         </dl>
       </td>
       <td data-label="Checks">{checks.length ? <ul>{checks.map((x) => <li key={x}>{x}</li>)}</ul> : "—"}</td>
