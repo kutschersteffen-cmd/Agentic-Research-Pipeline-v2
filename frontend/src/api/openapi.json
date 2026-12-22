@@ -6586,6 +6586,69 @@
     "title": "BulkItem",
     "type": "object"
    },
+   "Calibration": {
+    "properties": {
+     "calibration_id": {
+      "title": "Calibration Id",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "proposals": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Proposal"
+      },
+      "title": "Proposals",
+      "type": "array"
+     },
+     "runs_read": {
+      "default": 0,
+      "title": "Runs Read",
+      "type": "integer"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "calibration_id",
+     "status",
+     "started_at"
+    ],
+    "title": "Calibration",
+    "type": "object"
+   },
    "CalibrationScheduleConfig": {
     "description": "Persisted to <calibration_agent_state_dir>/schedule.json -- same\nshape/role as arp.schemas.discovery.DiscoveryScheduleConfig.",
     "properties": {
@@ -6612,6 +6675,25 @@
      }
     },
     "title": "CalibrationScheduleConfig",
+    "type": "object"
+   },
+   "CalibrationStarted": {
+    "properties": {
+     "calibration_id": {
+      "title": "Calibration Id",
+      "type": "string"
+     },
+     "status": {
+      "const": "running",
+      "default": "running",
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "calibration_id"
+    ],
+    "title": "CalibrationStarted",
     "type": "object"
    },
    "CallChunk": {
@@ -16463,13 +16545,31 @@
       "title": "Companies",
       "type": "array"
      },
+     "from_proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A proposal of the project's latest finished calibration, used as the variant.",
+      "title": "From Proposal"
+     },
      "variant": {
-      "$ref": "#/components/schemas/Variant"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Variant"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
-     "companies",
-     "variant"
+     "companies"
     ],
     "title": "DryRunRequest",
     "type": "object"
@@ -34179,6 +34279,53 @@
      "reason"
     ],
     "title": "PromoteRequest",
+    "type": "object"
+   },
+   "Proposal": {
+    "properties": {
+     "change": {
+      "additionalProperties": true,
+      "title": "Change",
+      "type": "object"
+     },
+     "evidence": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Evidence",
+      "type": "array"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "widen_check",
+       "always_review",
+       "verifier_disagrees"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "proposal_id": {
+      "title": "Proposal Id",
+      "type": "string"
+     },
+     "sentence": {
+      "title": "Sentence",
+      "type": "string"
+     }
+    },
+    "required": [
+     "proposal_id",
+     "kind",
+     "field_id",
+     "sentence",
+     "evidence",
+     "change"
+    ],
+    "title": "Proposal",
     "type": "object"
    },
    "ProposalRowOut": {
@@ -58623,6 +58770,142 @@
      }
     },
     "summary": "Save Addon Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calibration": {
+   "post": {
+    "description": "Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`.",
+    "operationId": "start_calibration_api_argus_projects__project_id__calibration_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalibrationStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Calibration",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calibration/latest": {
+   "get": {
+    "operationId": "latest_calibration_api_argus_projects__project_id__calibration_latest_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Calibration"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Latest Calibration",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calibration/{calibration_id}": {
+   "get": {
+    "operationId": "get_calibration_api_argus_projects__project_id__calibration__calibration_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calibration_id",
+      "required": true,
+      "schema": {
+       "title": "Calibration Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Calibration"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Calibration",
     "tags": [
      "argus"
     ]
