@@ -18,6 +18,9 @@ const flow = (o: Record<string, unknown> = {}) => ({
   updated_at: "2026-12-06T10:00:00Z", settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: NO }, ...o,
 });
 
+/** Everything Start needs: a schema and a kept document. */
+const READY = { schema_choice: { kind: "schema", schema_id: "s1", version: 1 }, files: [{ company_id: "c1", state: "kept", content_key: "k" }] };
+
 function stubSettings() {
   vi.spyOn(api, "listArgusProfiles").mockResolvedValue(PROFILES as never);
   vi.spyOn(api, "getExtractionPipeline").mockResolvedValue({ modes: { max: { evidence_max_chunks: 20, extraction_group_size: 0, confidence_review_threshold: 0.8 } } } as never);
@@ -92,7 +95,7 @@ describe("New extraction setup", () => {
 
   it("AC-60: Start on the Check page posts one start and opens the run's page", async () => {
     stubSettings();
-    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
     const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "R9" }) as never);
     mount("check");
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));
@@ -102,7 +105,7 @@ describe("New extraction setup", () => {
 
   it("Start still works when the run list holds records with the fewest fields", async () => {
     stubSettings();
-    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [{ run_id: "rN", run_type: "extraction", status: "running" }] } as never);
     const start = vi.spyOn(api, "startArgusFlow").mockResolvedValue(flow({ run_id: "rN" }) as never);
     mount("check");
@@ -123,6 +126,14 @@ describe("New extraction setup", () => {
     expect(start).not.toHaveBeenCalled();
   });
 
+  it("Start waits for a kept document too: the same rule as the warning beside it", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, files: [] }) as never);
+    mount("check");
+    expect(((await screen.findByRole("button", { name: "Start" })) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/Something is still missing/)).toBeTruthy();
+  });
+
   it("no step opens the right panel by itself", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
@@ -135,7 +146,7 @@ describe("New extraction setup", () => {
 
   it("a failed start shows the error and allows another try", async () => {
     stubSettings();
-    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ schema_choice: { kind: "schema", schema_id: "s1", version: 1 } }) as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
     const start = vi.spyOn(api, "startArgusFlow").mockRejectedValue(new Error("No model key"));
     mount("check");
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));

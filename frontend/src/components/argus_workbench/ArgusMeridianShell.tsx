@@ -5,6 +5,7 @@ import { isActive, newestFirst } from "../../lib/runTrace";
 import { runListQuery } from "../../lib/sharedQueries";
 import { ARGUS_SCREENS } from "../../lib/sidebar";
 import { computeStatusDots } from "../../lib/workbenchGuidance";
+import { settingsFlow } from "../workbench/flowSteps";
 import { LeftPane } from "../workbench/WorkbenchShell";
 import { ArgusMeridianLeftPane } from "./ArgusMeridianLeftPane";
 import "../../styles/argusMeridian.css";
@@ -55,7 +56,7 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
     () => runs.find((r) => r.run_id === routeRunId) ?? studies[0] ?? null,
     [runs, studies, routeRunId],
   );
-  const flowRouteId = isFlowRoute && parts[1] !== "new" ? decodeURIComponent(parts[1]) : null;
+  const flowRouteId = isFlowRoute && parts[1] !== "new" ? decodeURIComponent(parts[1]) : settingsFlow(parts, search);
   // An extraction already started is known by its run, whatever step of it is on screen.
   const flowRunId = flowRouteId ? flowsQuery.data?.flows.find((f) => f.flow_id === flowRouteId)?.run_id : null;
 
@@ -70,7 +71,7 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
     else if (parts[1] === "inspector") window.location.hash = `#/argus/inspector/${encodeURIComponent(runId)}`;
     else if (parts[1] === "review") window.location.hash = `#/argus/review/${encodeURIComponent(runId)}`;
     else if (parts[1] === "run" || parts[1] === "run-review") window.location.hash = `#/argus/${parts[1]}/${encodeURIComponent(runId)}`; // the same page for the new study (F1-16)
-    else if (!parts[1]) window.location.hash = `#/argus?run=${encodeURIComponent(runId)}`;
+    else if (parts[0] === "argus" && !parts[1]) window.location.hash = `#/argus?run=${encodeURIComponent(runId)}`;
     else window.location.hash = `#/argus/run/${encodeURIComponent(runId)}`; // a page about no run: the chosen study's own page, not the overview
   }, [parts]);
 

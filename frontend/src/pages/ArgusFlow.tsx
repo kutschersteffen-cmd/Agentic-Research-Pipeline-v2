@@ -222,7 +222,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
           <button type="button" disabled={busy || n === 0 || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
         )}
         {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0 || !canStart(flow.repeat_rows, flow.repeat)} title={canStart(flow.repeat_rows, flow.repeat) ? undefined : "Choose Skip or Run again for every company extracted before"} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
-        {step === "check" && <button type="button" disabled={busy || !flow.schema_choice} onClick={start}>Start</button>}
+        {step === "check" && <button type="button" disabled={busy || !plan?.ready} onClick={start}>Start</button>}
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
@@ -422,7 +422,7 @@ function FlowCheck({ plan, profileHref }: { plan: { lines: string[]; ready: bool
       <ul className="flow-summary">
         {plan.lines.map((line) => <li key={line}>{line}</li>)}
       </ul>
-      {!plan.ready && <p className="muted">Something is still missing: choose what to extract, and keep a document for at least one company.</p>}
+      {!plan.ready && <p className="muted">Something is still missing: choose what to extract, keep a document for at least one company, and choose Skip or Run again for companies extracted before.</p>}
       <p><a href={profileHref}>Change the schema or the settings</a></p>
     </section>
   );

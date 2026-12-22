@@ -145,6 +145,13 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
     expect(screen.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("#/argus/F7/3");
   });
 
+  it("the settings opened from an extraction keep that extraction's steps, not the newest draft's", () => {
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue({ flow_id: "F1", run_id: null, step: 3 } as never);
+    wrap(<ArgusMeridianLeftPane hash="#/argus/settings" search="?flow=F1" runs={[]} drafts={sampleDrafts} inboxCount={0} selectValue="" onSelectContext={() => {}} statusDots={{}} onPick={() => {}} />);
+    expect(screen.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("#/argus/F1/3");
+    expect(document.querySelector('ol.dot-stepper [aria-current="step"]')?.textContent).toBe("Profile");
+  });
+
   it("a run page without an extraction marks Run history, not Overview", () => {
     wrap(<ArgusMeridianLeftPane hash="#/argus/run/ext-run-0" search="" runs={sampleRuns} drafts={[]} inboxCount={0} selectValue="" onSelectContext={() => {}} statusDots={{}} onPick={() => {}} />);
     expect(screen.getByRole("link", { name: "Run history" }).getAttribute("aria-current")).toBe("page");
@@ -220,6 +227,7 @@ describe("the study selector", () => {
     ["#/argus/inspector/ext-run-1", "#/argus/inspector/ext-run-0"],
     ["#/argus", "#/argus?run=ext-run-0"],
     ["#/argus/docs", "#/argus/run/ext-run-0"],
+    ["#/backgroundAgents", "#/argus/run/ext-run-0"],
   ])("choosing another study on %s opens %s", async (hash, to) => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);

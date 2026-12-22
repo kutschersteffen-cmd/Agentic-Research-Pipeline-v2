@@ -416,7 +416,7 @@ function App() {
             {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
             {route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
             {route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
-            {route.params[0] === "settings" && <ArgusSettings />}
+            {route.params[0] === "settings" && <ArgusSettings flowId={new URLSearchParams(location.search).get("flow")} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}

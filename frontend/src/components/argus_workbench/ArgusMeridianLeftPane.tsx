@@ -8,7 +8,7 @@ import { ARGUS_SCREENS, currentHref } from "../../lib/sidebar";
 import type { ScreenDotState } from "../../lib/workbenchGuidance";
 import type { ArgusDraft, RunManifest } from "../../types";
 import { DotStepper } from "../workbench/DotStepper";
-import { flowSteps, type RunStep } from "../workbench/flowSteps";
+import { flowSteps, settingsFlow, type RunStep } from "../workbench/flowSteps";
 
 interface Props {
   hash: string;
@@ -62,10 +62,11 @@ export function ArgusMeridianLeftPane({
   const isFlowRoute = parts[0] === "argus" && (second === "new" || (!!second && !ARGUS_SCREENS.has(second)));
   const runStep = parts[0] === "argus" && runFlow ? RUN_STEPS[second ?? ""] : undefined;
   // Open inside an extraction, closed elsewhere so every screen of the list stays in view; a click on the arrow holds until that changes.
-  const inExtraction = isFlowRoute || !!runStep;
+  const fromFlow = settingsFlow(parts, search);
+  const inExtraction = isFlowRoute || !!runStep || !!fromFlow;
   const [toggled, setToggled] = useState<{ open: boolean; inExtraction: boolean } | null>(null);
   const extractionOpen = toggled?.inExtraction === inExtraction ? toggled.open : inExtraction;
-  const flowId = isFlowRoute && second && second !== "new" ? decodeURIComponent(second) : null;
+  const flowId = isFlowRoute && second && second !== "new" ? decodeURIComponent(second) : fromFlow;
 
   const flowQuery = useQuery({
     queryKey: ["argus", "flow", flowId],
@@ -260,7 +261,7 @@ export function ArgusMeridianLeftPane({
 
                 {row.expandable && extractionOpen && (
                   <div className="ag-ext-tree">
-                    <DotStepper steps={isFlowRoute ? flowSteps(flowId, third, flowQuery.data?.run_id ?? null) : runStep ? flowSteps(runFlow!.flow_id, undefined, runFlow!.run_id ?? null, runStep) : overviewSteps} />
+                    <DotStepper steps={isFlowRoute || fromFlow ? flowSteps(flowId, fromFlow ? "3" : third, flowQuery.data?.run_id ?? null) : runStep ? flowSteps(runFlow!.flow_id, undefined, runFlow!.run_id ?? null, runStep) : overviewSteps} />
                   </div>
                 )}
               </li>

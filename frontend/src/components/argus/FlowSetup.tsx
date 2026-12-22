@@ -111,7 +111,7 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
               <option value="no">No</option>
             </select>
           </Row>
-          <p className="muted"><a href="#/argus/settings">Edit the profiles and their models</a></p>
+          <p className="muted"><a href={`#/argus/settings?flow=${encodeURIComponent(id)}`}>Edit the profiles and their models</a></p>
         </>
       )}
     </div>

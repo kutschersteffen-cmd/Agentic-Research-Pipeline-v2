@@ -97,7 +97,9 @@ def test_glasbox(walk):
         if w.phone:  # the Argus pane sits behind the bar's Workspace pane button on a phone
             page.get_by_role("button", name="Workspace pane").first.click()
         # since #748 the Glasbox link lives in the Argus pane; with this run active it opens the run's Glasbox
-        page.get_by_role("complementary", name="Argus View").locator(f'a[href="#/argus/glasbox/{RUN}"]').click()
+        row = page.get_by_role("complementary", name="Argus View").get_by_role("link", name="Glasbox", exact=True)
+        assert row.get_attribute("href") == f"#/argus/glasbox/{RUN}"
+        row.click()
         page.wait_for_timeout(3000)
         return page.url.split("#")[1]
 
