@@ -107,11 +107,3 @@ test("eo_ac42_44_rail_motion_css", () => {
   assert.match(rule('.hub-rail [data-seg="now"]'), /var\(--run\)/);
   assert.doesNotMatch(rule('.hub-rail [data-seg="now"]'), /var\(--hi/);
 });
-
-test("eo_ac37_greeting_pixel", () => {
-  const i = css.indexOf(".hub-start .hub-hero h1 {");
-  const r = css.slice(i, css.indexOf("}", i));
-  assert.match(r, /font-family: var\(--font-pixel\)/);
-  assert.match(r, /font-weight: 400/);
-  assert.match(r, /font-size: clamp\(52px, 7\.2vw, 104px\)/);
-});

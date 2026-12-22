@@ -12,6 +12,7 @@ import { runPercent } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { ArgusReview } from "./ArgusReview";
 import { ArgusProjectResults } from "./ArgusProjectResults";
+import { ArgusProjectRules } from "./ArgusProjectRules";
 import { ArgusProjectSettings } from "./ArgusProjectSettings";
 import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
 import { RunHistory } from "./RunHistory";
@@ -105,7 +106,7 @@ function Overview({ project, summary }: { project: Project; summary: ProjectSumm
   );
 }
 
-/** `#/argus/projects[/<id>[/results|settings|runs|review|workbench]]`: one of the four Argus projects. */
+/** `#/argus/projects[/<id>[/results|settings|rules|runs|review|workbench]]`: one of the four Argus projects. */
 export function ArgusProject({ params, search }: { params: string[]; search: string }) {
   const [id, tab = ""] = params;
   const known = !!id && (PROJECT_IDS as readonly string[]).includes(id);
@@ -131,6 +132,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
       {tab === "" && <Overview project={p} summary={summary} />}
       {tab === "results" && <ArgusProjectResults project={p} />}
       {tab === "settings" && <ArgusProjectSettings project={p} />}
+      {tab === "rules" && <ArgusProjectRules project={p} />}
       {tab === "runs" && <RunHistory search={search} project={p} />}
       {tab === "review" && <ArgusReview runId={null} itemKey={null} project={p} />}
       {tab === "workbench" && <ArgusProjectWorkbench project={p} />}

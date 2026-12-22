@@ -4,10 +4,11 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { HomePage } from "../src/pages/Home";
 import { Inbox } from "../src/pages/Inbox";
 import { PanelSelectionContext, PanelShowContext, type PanelSelection } from "../src/lib/contextPanel";
-import { age, inboxCount, inboxRows } from "../src/lib/inbox";
+import { age, inboxCount, inboxCountByKind, inboxRows } from "../src/lib/inbox";
 import { redirectHash } from "../src/lib/nav";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { RatingSummary } from "../src/lib/ratingBoard";
@@ -34,8 +35,14 @@ function stub(o: { items?: ReviewItem[]; ratings?: RatingSummary[]; runs?: RunMa
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
     if (url.pathname === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
     if (url.pathname === "/api/runs") return json({ runs: o.runs ?? RUNS });
+    if (url.pathname === "/api/review/items/summary") {
+      const by_kind: Record<string, number> = {};
+      for (const i of items) if (i.kind !== "value" && i.kind !== "conflict") by_kind[i.kind] = (by_kind[i.kind] ?? 0) + 1;
+      return json({ total: items.length, by_kind, value_runs: [...new Set(items.filter((i) => i.kind === "value" || i.kind === "conflict").map((i) => i.run_id))] });
+    }
     if (url.pathname === "/api/review/items") return json({ items });
     if (url.pathname === "/api/ratings") return json(o.ratings ?? [rating(true)]);
+    if (url.pathname === "/api/ratings/rt1/versions/1/results") return json({ companies: [{ issuer_ref: "c1", company: "Co 1", letter: "BB", score: 55 }] });
     if (url.pathname.endsWith("/ratify")) { ratified.push(url.pathname); return json({}); }
     if (url.pathname === "/api/stewardship/review-queue") return json({ items: o.queue ?? [], ballots: 0 });
     if (url.pathname.endsWith("/context")) return json({ item: {}, field_definition: null, value: null, evidence: [], documents: [], failed_checks: [], route_reasons: [], decisions: [], blind: false, state: "pending", escalated: false, etag: "E1" });
@@ -49,6 +56,11 @@ function stub(o: { items?: ReviewItem[]; ratings?: RatingSummary[]; runs?: RunMa
 }
 
 const home = () => render(<QueryClientProvider client={createQueryClient()}><HomePage /></QueryClientProvider>);
+/** The Inbox as the app renders it: its search comes from the router, and the address shows in the output. */
+function InboxAt() {
+  const { search } = useLocation();
+  return <><Inbox search={search} /><output data-testid="address">{search}</output></>;
+}
 function Harness({ search = "", onShow }: { search?: string; onShow?: () => void }) {
   const [sel, setSel] = useState<PanelSelection | null>(null);
   const [queries] = useState(createQueryClient);
@@ -56,9 +68,22 @@ function Harness({ search = "", onShow }: { search?: string; onShow?: () => void
     <QueryClientProvider client={queries}>
       <PanelSelectionContext.Provider value={setSel}>
         <PanelShowContext.Provider value={() => onShow?.()}>
-          <Inbox search={search} />
+          <MemoryRouter initialEntries={[`/inbox${search}`]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside className="ctx-panel">{sel?.actions}</aside>
+      </PanelSelectionContext.Provider>
+    </QueryClientProvider>
+  );
+}
+function SourceHarness() {
+  const [sel, setSel] = useState<PanelSelection | null>(null);
+  return (
+    <QueryClientProvider client={createQueryClient()}>
+      <PanelSelectionContext.Provider value={setSel}>
+        <PanelShowContext.Provider value={() => undefined}>
+          <Inbox search="" />
+        </PanelShowContext.Provider>
+        <aside>{sel?.tabs?.source}</aside>
       </PanelSelectionContext.Provider>
     </QueryClientProvider>
   );
@@ -75,48 +100,85 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Home (AC-10 to AC-13)", () => {
-  it("shows the workspace cards, then the runs going, and nothing about decisions (AC-10)", async () => {
+describe("Home (linear-a-brand slice 3, AC-24 to AC-27, AC-28)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("greets by the hour and names the signed-in user, but not the loopback dev user (AC-27c, AC-27d)", async () => {
     stub();
-    home();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Home");
-    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Running now 2"]));
-    const tables = [...document.querySelectorAll("table")];
-    expect(tables).toHaveLength(1);
-    expect(within(tables[0]).getAllByRole("row")).toHaveLength(3);
-    expect(screen.queryByText(/Needs your decision|Nothing needs you|Argus Review:/)).toBeNull();
-    expect(document.querySelector(".hubs + h2")).not.toBeNull(); // the running panel comes right below the cards
+    const hour = vi.spyOn(Date.prototype, "getHours");
+    for (const [h, text] of [[4, "Good evening"], [5, "Good morning"], [11, "Good morning"], [12, "Good afternoon"], [17, "Good afternoon"], [18, "Good evening"]] as const) {
+      hour.mockReturnValue(h);
+      home();
+      await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`${text}, Alice`));
+      cleanup();
+    }
   });
 
-  it("has no start buttons, intro or coverage lists, and names each workspace once outside tables (AC-11, AC-12)", async () => {
+  it("lists what waits by kind in the order of the spec, each cell a link to the Inbox kind (AC-24)", async () => {
+    stub();
+    home();
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.trim())).toEqual(["Needs your decision 4", "Workspaces", "Running now 2"]));
+    const rows = [...document.querySelectorAll(".home-decisions tbody tr")];
+    expect(rows.map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent?.trim()))).toEqual([
+      ["Fields", "1", "Argus View"], ["Classification", "2", "Theme Lab"], ["Rating", "1", "Design Studio"], ["Runs", "1", "Runs"],
+    ]);
+    const kind = rows[1].querySelector("td a")!;
+    expect(kind.getAttribute("href")).toBe("#/inbox?kind=Classification");
+    expect(kind.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect([...rows[1].querySelectorAll("td")].every((c) => c.querySelectorAll("a").length === 1)).toBe(true);
+  });
+
+  it("says Nothing waits for you. and shows no count when no row waits (AC-26)", async () => {
+    stub({ items: [], ratings: [rating(false)], runs: [RUNS[0]] });
+    home();
+    expect(await screen.findByText("Nothing waits for you.")).toBeTruthy();
+    expect(document.querySelector(".home h2 .count")).toBeNull();
+    expect(document.querySelector(".home-decisions")).toBeNull();
+  });
+
+  it("says the decisions could not be loaded, not that nothing waits, when the counts fail", async () => {
+    stub({ items: [] });
+    const ok = fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/api/review/items/summary") ? Promise.resolve(new Response("{}", { status: 500 })) : ok(input, init));
+    home();
+    expect(await screen.findByText("Decisions could not be loaded.", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByText("Nothing waits for you.")).toBeNull();
+  });
+
+  it("shows the workspaces as five links with line icons, and no drawing (AC-27b)", async () => {
     stub();
     home();
     await screen.findByText("Running now");
-    const hubs = document.querySelector(".hubs")!;
-    expect(hubs.querySelectorAll("button")).toHaveLength(0);
-    expect(hubs.querySelectorAll("a")).toHaveLength(5);
-    expect(document.querySelector(".welcome")).toBeNull();
-    for (const t of ["My coverage", "Themes I follow", "My portfolios"]) expect(screen.queryByText(t)).toBeNull();
-    const outside = document.querySelector(".home")!.cloneNode(true) as HTMLElement;
-    outside.querySelectorAll("table").forEach((t) => t.remove());
-    for (const name of ["Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]) expect(outside.textContent!.split(name)).toHaveLength(2);
-    expect(within(hubs as HTMLElement).getByRole("link", { name: /Design Studio/ }).getAttribute("href")).toBe("#/transitionIntel");
+    const links = [...document.querySelectorAll("a.ws-link")];
+    expect(links).toHaveLength(5);
+    expect(links.every((a) => a.querySelector("svg")?.getAttribute("width") === "24")).toBe(true);
+    expect(document.querySelector("svg.ws-drawing")).toBeNull();
+    expect(links.find((a) => a.textContent?.includes("Design Studio"))!.getAttribute("href")).toBe("#/transitionIntel");
   });
 
-  it("says on a card how many of its runs go, and nothing on a card without one", async () => {
+  it("says on a link how many of its runs go, and nothing on a link without one (AC-27e)", async () => {
     stub();
     home();
     await screen.findByText("2 running");
-    const cards = [...document.querySelectorAll(".hubs a")];
-    expect(cards.map((c) => c.querySelector(".hubs-running")?.textContent ?? null).filter(Boolean)).toEqual(["2 running"]);
-    expect(cards.find((c) => c.querySelector(".hubs-running"))!.textContent).toContain("Argus View");
+    const links = [...document.querySelectorAll("a.ws-link")];
+    expect(links.map((c) => c.querySelector(".ws-link-running")?.textContent ?? null).filter(Boolean)).toEqual(["2 running"]);
+    expect(links.find((c) => c.querySelector(".ws-link-running"))!.textContent).toContain("Argus View");
+  });
+
+  it("keeps Running now: a table with the columns Run, Progress and Now (AC-28)", async () => {
+    stub();
+    home();
+    await waitFor(() => expect(document.querySelector(".home table:not(.home-decisions)")).not.toBeNull());
+    const table = document.querySelector(".home table:not(.home-decisions)")!;
+    expect([...table.querySelectorAll("th")].map((h) => h.textContent)).toEqual(["Run", "Progress", "Now"]);
   });
 
   it("says Nothing running. with no table when no run runs (AC-13)", async () => {
     stub({ runs: [RUNS[0]] });
     home();
     expect(await screen.findByText("Nothing running.")).toBeTruthy();
-    expect(document.querySelectorAll("table")).toHaveLength(0);
+    expect(document.querySelector(".home table:not(.home-decisions)")).toBeNull();
   });
 });
 
@@ -151,6 +213,14 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
     expect(bodyRows()).toHaveLength(1);
     expect(bodyRows()[0].children[0].textContent).toBe("Rating");
     expect(within(document.querySelector('.ctx-panel [data-box="decision"]') as HTMLElement).getByRole("button", { name: "Ratify" })).toBeTruthy();
+  });
+
+  it("the rating's source opens that version of the rating (S6-02)", async () => {
+    stub();
+    render(<SourceHarness />);
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
+    fireEvent.click(screen.getByRole("button", { name: "Rating" }));
+    expect((await screen.findByRole("link", { name: "Open the rating" })).getAttribute("href")).toBe("#/argus/ratings/rt1/v/1");
   });
 
   it("J moves the selection (AC-16)", async () => {
@@ -267,5 +337,48 @@ describe("inboxCount", () => {
       const rows = inboxRows(items, [rating(true)], RUNS, [], second, now);
       expect(inboxCount({ by_kind, value_runs }, [rating(true)], RUNS, [], second, now)).toBe(rows.length);
     }
+  });
+});
+
+describe("inboxCountByKind (AC-23, AC-23b)", () => {
+  const second = 4;
+  const now = new Date("2026-12-14T09:00:00Z").getTime() + 24 * 3600 * 1000; // the failed run F1 is dated 2026-12-13T08:00Z
+  const waiting = { by_kind: { sector_code: 2, quarantined_document: 1 }, value_runs: ["r1", "r2", "r3"] };
+  const pending = (id: string) => ({ action_id: id, status: "PENDING_APPROVAL" }) as never;
+
+  it("splits the waiting rows into the seven kinds and sums to inboxCount", () => {
+    const by = inboxCountByKind(waiting, [rating(true)], [RUNS[1]], [pending("a"), pending("b")], second, now);
+    expect(by).toEqual({ Fields: 3, Classification: 2, Document: 1, Rating: 1, Action: 2, Runs: 1, Stewardship: 1 });
+    expect(inboxCount(waiting, [rating(true)], [RUNS[1]], [pending("a"), pending("b")], second, now)).toBe(11);
+  });
+
+  it("returns every kind with 0 when nothing waits", () => {
+    const by = inboxCountByKind({ by_kind: {}, value_runs: [] }, [], [], [], 0, now);
+    expect(by).toEqual({ Fields: 0, Classification: 0, Document: 0, Rating: 0, Action: 0, Runs: 0, Stewardship: 0 });
+  });
+});
+
+describe("the Inbox chip in the address (AC-25, AC-25b, AC-25c, AC-25d)", () => {
+  it("presses the chip ?kind= names, and All for an unknown kind", async () => {
+    stub();
+    render(<Harness search="?kind=Rating" />);
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
+    expect(screen.getByRole("button", { name: /^Rating/ }).getAttribute("aria-pressed")).toBe("true");
+    cleanup();
+    render(<Harness search="?kind=Bogus" />);
+    await waitFor(() => expect(bodyRows()).toHaveLength(5));
+    expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("writes a pressed chip into the address and All removes it", async () => {
+    stub();
+    render(<Harness search="?kind=Classification" />);
+    await waitFor(() => expect(bodyRows()).toHaveLength(2));
+    fireEvent.click(screen.getByRole("button", { name: /^Rating/ }));
+    expect(screen.getByTestId("address").textContent).toBe("?kind=Rating");
+    expect(screen.getByRole("button", { name: /^Rating/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /^All/ }));
+    expect(screen.getByTestId("address").textContent).toBe("");
+    expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });

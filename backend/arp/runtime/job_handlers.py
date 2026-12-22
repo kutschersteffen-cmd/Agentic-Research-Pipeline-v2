@@ -9,6 +9,7 @@ import logging
 import threading
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePath
 
@@ -397,7 +398,7 @@ def plan_run_gave_up(params: dict, error: str) -> None:
 
 
 def _steps_outside_skill(steps: list[dict], skill: Skill | None) -> list[str]:
-    if skill is None:
+    if skill is None or skill.advisory:
         return []
     return [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps if s["kind"] not in skill.capabilities]
 
@@ -427,6 +428,8 @@ async def agent_turn(params: dict) -> None:
         settings = restore_settings(params["settings"])
         principal = Principal.model_validate(params["principal"])
         skill = next((s for s in skills() if s.id == params["skill"]), None) if params["skill"] else None
+        if skill is not None and params.get("skill_advisory"):
+            skill = replace(skill, advisory=True)
         dsn = require_dsn(settings)
         try:
             if params["route"] == "code":

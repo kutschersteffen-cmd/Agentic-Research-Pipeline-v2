@@ -28,17 +28,26 @@ class Skill:
     capabilities: list[str]
     instructions: str
     triggers: tuple[str, ...] = ()
+    advisory: bool = False  # matched from the question, not picked: it adds its instructions and limits nothing
 
     def prompt_block(self) -> str:
         return f"\n\nSkill {self.id}:\n{self.instructions}"
 
     def refusal(self, route: str, capability: str | None) -> str | None:
         """Why this skill does not allow the routed turn, or None."""
+        if self.advisory:
+            return None
         if route not in self.routes:
             return f"route {route} is not allowed by skill {self.id}"
         if route == "read" and capability not in self.capabilities:
             return f"{capability} is not allowed by skill {self.id}"
         return None
+
+
+    @property
+    def limited_capabilities(self) -> list[str] | None:
+        """The capabilities a turn under this skill may use, or None for all."""
+        return None if self.advisory else list(self.capabilities)
 
 
 def _split(text: str) -> tuple[dict[str, str], str]:

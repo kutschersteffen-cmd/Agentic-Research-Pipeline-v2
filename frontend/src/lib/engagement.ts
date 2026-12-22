@@ -1,6 +1,6 @@
 import type { EngagementIssue } from "../types";
 
-export interface EngagementCounts {
+interface EngagementCounts {
   open: number;
   stalled: number;
   escalated: number;

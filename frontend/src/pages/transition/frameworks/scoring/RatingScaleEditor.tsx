@@ -17,17 +17,8 @@ export function RatingScaleEditor({
   const span = Math.max(1e-6, sMax - sMin);
   const grades = scoring.grades; // as stored (the API keeps them high to low): sorting while typing moves rows under the cursor
 
-  const updateScale = (patch: Partial<typeof scale>) => {
-    const next = { ...scale, ...patch };
-    if (next.max <= next.min) return;
-    const count = Math.max(2, grades.length);
-    const step = (next.max - next.min) / count;
-    const redistributed = grades.map((g, idx) => ({
-      ...g,
-      min: idx === count - 1 ? next.min : Number((next.max - (idx + 1) * step).toFixed(2)),
-    }));
-    change({ ...scoring, scale_config: next, grades: redistributed });
-  };
+  // Changing the bounds leaves the grade minimums as typed; "Evenly distribute" is the one button that re-spaces them.
+  const updateScale = (patch: Partial<typeof scale>) => change({ ...scoring, scale_config: { ...scale, ...patch } });
 
   const distributeEvenly = () => {
     const count = Math.max(2, grades.length);
