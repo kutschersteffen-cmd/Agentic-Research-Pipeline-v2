@@ -97,8 +97,8 @@ describe("Review controls (F2, F11, F12)", () => {
     const quiet = container.querySelector(".review-quiet")!;
     expect(Array.from(quiet.children).map((c) => c.textContent)).toEqual(["Review", "History", "Add a comment", "How was this found?"]);
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    await waitFor(() => expect(screen.getByText(/"q"/).textContent).toContain("[Annual report]"));
-    expect(screen.getByRole("option", { name: /RWE report \[Annual report\]/ })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/"q"/).textContent).toContain("[Annual report (SEC 10-K)]"));
+    expect(screen.getByRole("option", { name: /RWE report \[Annual report \(SEC 10-K\)\]/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     expect(await screen.findByText(/29 Nov 2026, 09:05/)).toBeTruthy();
   });

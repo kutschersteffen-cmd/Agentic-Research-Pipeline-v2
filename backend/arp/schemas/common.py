@@ -31,6 +31,7 @@ class JobStatus(StrEnum):
 
 class DocType(StrEnum):
     ANNUAL_REPORT_10K = "10-K"
+    ANNUAL_REPORT = "annual_report"
     PROXY_DEF14A = "DEF-14A"
     SUSTAINABILITY_REPORT = "sustainability_report"
     EARNINGS_TRANSCRIPT = "earnings_transcript"
