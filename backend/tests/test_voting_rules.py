@@ -223,6 +223,14 @@ def test_fee_ratio_comes_from_the_fees_before_a_stored_ratio():  # AC-23d
     assert only_ratio["audit.non_audit_fees"]["outcome"] == "passed"
 
 
+def test_fee_ratio_is_compared_unrounded():  # AC-23d
+    facts = [fact("audit_fees", 1000, period="FY2026"), fact("non_audit_fees", 1004, period="FY2026")]
+    content = copy.deepcopy(STARTER)
+    next(p for p in content["positions"] if p["issue_id"] == "audit.non_audit_fees")["parameters"]["max_non_audit_to_audit_ratio"] = 1.0
+    entry = entries(run("Ratify KPMG LLP as Auditors", facts, proponent="issuer", content=content))["audit.non_audit_fees"]
+    assert entry["outcome"] == "fired"
+
+
 def test_a_shareholder_proposal_position_without_rule_is_not_checked():  # AC-23e
     result = run("Report on Lobbying", content=without(STARTER, "gov.tax_transparency"), proponent="shareholder")
     assert (result.evaluation.direction, decision(result)) == ("refer", "not checked: gov.tax_transparency")
@@ -274,6 +282,40 @@ def broken(**change):
 def test_check_names_what_is_wrong(change, message):
     errors = vr.check(broken(**change)).errors
     assert any(message in e for e in errors), errors
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"fires_if": {"fact": "payout_ratio_pct", "op": ">", "value": {"param": "limit"}}, "parameter": "text"}, "must be a number"),
+        ({"fires_if": {"fact": "payout_ratio_pct", "op": ">", "value": {"param": "limit"}}, "parameter": True}, "must be a number"),
+        ({"fires_if": {"fact": "item_text", "op": "contains_any", "value": {"param": "limit"}}, "parameter": 5}, "needs a list of texts"),
+        ({"fire_if": {"fact": "payout_ratio_pct", "op": ">", "value": 1}}, "unknown key 'fire_if'"),
+        ({"fires_if": {"fact": "payout_ratio_pct", "op": ">", "value": 1, "unit": "x"}}, "unknown key 'unit'"),
+        ({"fires_if": {"all": [{"fact": "payout_ratio_pct", "op": ">", "value": 1}], "any": []}}, "exactly one of"),
+        ({"roles": 5}, "roles must be a list of texts"),
+        ({"overrides": 5}, "overrides must be a list of texts"),
+        ({"kinds": [["a"]]}, "kinds must be a list of texts"),
+        ({"issue_id": ["x"]}, "issue_id must be a text"),
+        ({"sectors": "Energy"}, "sectors must be a list of texts"),
+    ],
+)  # fmt: skip
+def test_check_refuses_wrong_types_and_unknown_keys(change, message):
+    change = dict(change)
+    if "parameter" in change:
+        content = broken(**change)
+        content["positions"][0]["parameters"]["limit"] = change["parameter"]
+        content["rules"][0].pop("parameter")
+    else:
+        content = broken(**change)
+    errors = vr.check(content).errors
+    assert any(message in e for e in errors), errors
+
+
+def test_a_null_parameter_still_switches_a_check_off():
+    content = small([{"rule_id": "r1", "fires_if": {"fact": "payout_ratio_pct", "op": ">", "value": {"param": "limit"}}}])
+    content["positions"][0]["parameters"]["limit"] = None
+    assert vr.check(content).errors == []
 
 
 def test_check_refuses_deep_nesting_and_double_ids():

@@ -71,7 +71,7 @@ def _show(value: Any) -> str | None:
         return "true" if value else "false"
     if isinstance(value, list):
         return ", ".join(str(v) for v in value)
-    text = voting._fmt(value)
+    text = voting._fmt(round(value, 2) if isinstance(value, float) else value)
     return text if len(text) <= 60 else text[:59] + "…"
 
 
@@ -128,7 +128,7 @@ class _Values:
         same_period = audit.get("fiscal_period") == other.get("fiscal_period")
         if not same_period or not audit["value_num"] or audit["value_num"] <= 0 or other["value_num"] is None:
             return Got(None, ids)
-        return Got(round(other["value_num"] / audit["value_num"], 2), ids, "computed")
+        return Got(other["value_num"] / audit["value_num"], ids, "computed")
 
 
 # --- One condition -----------------------------------------------------------------------------------------------

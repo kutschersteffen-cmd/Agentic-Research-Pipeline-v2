@@ -57,6 +57,14 @@ def _iso(value: Any) -> date | None:
         return None
 
 
+def _value_error(key: str, op: str, kind: str, value: Any) -> list[str]:
+    if op == "contains_any":
+        good = isinstance(value, list) and value and all(isinstance(v, str) for v in value)
+        return [] if good else [f"'contains_any' on '{key}' needs a list of texts"]
+    typed = {"number": is_number(value), "bool": isinstance(value, bool), "text": isinstance(value, str)}[kind]
+    return [] if typed else [f"the value for '{key}' must be a {kind}"]
+
+
 def _leaf_errors(leaf: dict, parameters: dict) -> list[str]:
     key, op, value = leaf.get("fact"), leaf.get("op"), leaf.get("value")
     entry = voting.CATALOGUE.get(key) if isinstance(key, str) else None
@@ -68,16 +76,18 @@ def _leaf_errors(leaf: dict, parameters: dict) -> list[str]:
     fits = {"number": COMPARE_OPS, "bool": ("==", "!=", "is_not_true"), "text": ("==", "!=", "contains_any")}[kind]
     if op not in fits:
         return [f"operator '{op}' does not fit the {kind} fact '{key}'"]
+    unknown = sorted(set(leaf) - {"fact", "op", "value"})
+    if unknown:
+        return [f"unknown key '{unknown[0]}' in a condition on '{key}'"]
     if op == "is_not_true":
         return [] if value is None else [f"operator 'is_not_true' takes no value (fact '{key}')"]
     if isinstance(value, dict):
         ok, found = param_value(parameters, str(value.get("param")))
-        return [] if ok else [f"unknown parameter '{value.get('param')}'"]
-    if op == "contains_any":
-        good = isinstance(value, list) and value and all(isinstance(v, str) for v in value)
-        return [] if good else [f"'contains_any' on '{key}' needs a list of texts"]
-    typed = {"number": is_number(value), "bool": isinstance(value, bool), "text": isinstance(value, str)}[kind]
-    return [] if typed else [f"the value for '{key}' must be a {kind}"]
+        if not ok:
+            return [f"unknown parameter '{value.get('param')}'"]
+        # Only null switches a check off; any other value must have the type the fact needs.
+        return [] if found is None else _value_error(f"{value['param']}", op, kind, found)
+    return _value_error(key, op, kind, value)
 
 
 def _condition_errors(node: Any, parameters: dict, depth: int = 1) -> list[str]:
@@ -86,6 +96,8 @@ def _condition_errors(node: Any, parameters: dict, depth: int = 1) -> list[str]:
     group = next((g for g in ("all", "any") if g in node), None)
     if group is None:
         return _leaf_errors(node, parameters)
+    if set(node) != {group}:
+        return ["a group has exactly one of 'all' or 'any'"]
     if depth > MAX_DEPTH:
         return [f"conditions nest at most {MAX_DEPTH} deep"]
     children = node[group]
@@ -113,7 +125,24 @@ def _scope_errors(rule: dict) -> list[str]:
     return errors
 
 
+RULE_KEYS = frozenset(
+    ["rule_id", "issue_id", "level", "kinds", "roles", "markets", "sectors", "valid_from", "valid_to", "when", "fires_if", "result", "on_missing", "overrides", "rationale"]
+)
+_LISTS = ("kinds", "roles", "markets", "sectors", "overrides")
+
+
+def _shape_errors(rule: dict) -> list[str]:
+    """Keys and list fields the other checks can rely on."""
+    errors = [f"unknown key '{k}'" for k in sorted(set(rule) - RULE_KEYS, key=str)]
+    errors += [f"{k} must be a list of texts" for k in _LISTS if rule.get(k) is not None and not (isinstance(rule[k], list) and all(isinstance(v, str) for v in rule[k]))]
+    if not isinstance(rule.get("issue_id"), str):
+        errors.append("issue_id must be a text")
+    return errors
+
+
 def _rule_errors(rule: dict, positions: dict[str, dict], rules_by_id: dict[str, dict]) -> list[str]:
+    if shape := _shape_errors(rule):
+        return shape
     level, result = rule.get("level"), rule.get("result")
     errors = [f"unknown issue_id '{rule.get('issue_id')}'"] if rule.get("issue_id") not in positions else []
     if level not in LEVELS:
@@ -154,11 +183,11 @@ def check(content: dict) -> Checked:
     if not isinstance(rules, list) or not all(isinstance(r, dict) for r in rules):
         return Checked(errors=["rules must be a list of rule objects"], warnings=[])
     positions = {p["issue_id"]: p for p in content.get("positions") or []}
-    ids = [r.get("rule_id") for r in rules]
+    ids = [r["rule_id"] for r in rules if isinstance(r.get("rule_id"), str)]
     by_id = {r["rule_id"]: r for r in rules if isinstance(r.get("rule_id"), str)}
     errors = [f"rule_id '{i}' is used twice" for i in dict.fromkeys(ids) if ids.count(i) > 1]
     errors += ["every rule needs a rule_id" for r in rules if not isinstance(r.get("rule_id"), str) or not r["rule_id"]]
     for rule in rules:
         errors += [f"Rule {rule.get('rule_id')}: {e}" for e in _rule_errors(rule, positions, by_id)]
     errors += [f"Position {i}: required must be true or false" for i, p in positions.items() if not isinstance(p.get("required", True), bool)]
-    return Checked(errors=errors, warnings=_warnings(content.get("positions") or [], rules))
+    return Checked(errors=errors, warnings=[] if errors else _warnings(content.get("positions") or [], rules))

@@ -245,10 +245,13 @@ describe("Ballots and grounding", () => {
     m.items[0] = item(1, "Elect Director Anna Berg", rec({ trace: [
       { issue_id: "board.overboarding", outcome: "fired", reason: "mandates 6 is above the limit 5", fact_ids: [], ...entry, rule_id: "board.overboarding.non_executive", level: "house", result: "against" },
       { issue_id: "board.overboarding", outcome: "not_applicable", reason: "is_executive is false", fact_ids: [], ...entry, rule_id: "board.overboarding.executive", level: "house" },
+      { issue_id: "general.default_management", outcome: "fired", reason: "default", fact_ids: [], ...entry, rule_id: "default.director_election", level: "default", result: "for" },
       { issue_id: "engine.decision", outcome: "decided", reason: "house rule: board.overboarding.non_executive", fact_ids: [], ...entry },
     ] }));
     setup(m);
     fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
+    expect(await screen.findByText("board.overboarding")).toBeTruthy(); // the item list names the deciding position only, not the default
+    expect(screen.queryByText("general.default_management")).toBeNull();
     fireEvent.click(await screen.findByText("Elect Director Anna Berg"));
     expect(screen.getByText("board.overboarding.non_executive")).toBeTruthy();
     expect(screen.getByText("Not applicable")).toBeTruthy();

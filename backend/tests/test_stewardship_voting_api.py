@@ -522,6 +522,17 @@ def test_saving_rules_refuses_an_unknown_fact(db):  # AC-21
     assert [v["version"] for v in _as("analyst1").get("/api/stewardship/policies/voting_guidelines").json()["versions"]] == [0]
 
 
+def test_a_shareholder_proponent_makes_the_election_contested(db):  # AC-22, meeting_context
+    seed_facts()
+    activate_starter(db)
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_items SET proponent = 'shareholder' WHERE meeting_id = 'M1' AND item_id = 'M1-2'"))
+    evaluate()
+    directors = [v for v in items().values() if v["kind"] == "director_election"]
+    assert directors and all(d["recommendation"]["policy_direction"] == "refer" for d in directors)
+    assert all(d["recommendation"]["trace"][-1]["reason"] == "constraint: board.contested" for d in directors)
+
+
 def test_rules_decide_the_meeting_and_the_csv_names_the_deciding_positions(db):  # AC-24, AC-24a
     seed_facts()
     activate_starter(db)
