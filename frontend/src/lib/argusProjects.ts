@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, RERANKERS, SEARCHES } from "./argusProfiles";
-import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, DataPointSchema, DryRunRequest, FieldRule, Project, ProjectPatch, ProjectResults, ProjectSummary, ReviewRules, RunManifest, S, SchemaRef } from "../types";
+import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, DataPointSchema, DryRunRequest, FieldRule, Project, ProjectPatch, ProjectReadiness, ProjectResults, ProjectSummary, ReviewRules, RunManifest, S, SchemaRef } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): four teams run the standard Argus process with their own companies, settings and schema.
 
@@ -57,7 +57,9 @@ export const projectApi = {
     typedApi.POST("/api/argus/projects/{project_id}/workbench/{workbench_id}/adopt", { params: { path: { project_id: id, workbench_id: wid } }, body: { variant: "B" } }).then((r) => unwrap(r) as Project),
   copySchema: (id: string, from: SchemaRef) => typedApi.POST("/api/argus/projects/{project_id}/schema", { ...at(id), body: { from } }).then((r) => unwrap(r) as Project),
   saveRules: (id: string, fields: RulesChange) => typedApi.PUT("/api/argus/projects/{project_id}/schema/rules", { ...at(id), body: { fields } as S["RulesBody"] }).then((r) => unwrap(r) as Project),
-  saveReview: (id: string, review: ReviewRules) => typedApi.PUT("/api/argus/projects/{project_id}/review-rules", { ...at(id), body: review }).then((r) => unwrap(r) as Project),
+  readiness: (id: string, addon?: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/readiness", { params: { path: { project_id: id }, query: addon ? { addon } : {} } }).then((r) => unwrap(r) as ProjectReadiness),
+  saveReview: (id: string, review: ReviewRules) => typedApi.PUT("/api/argus/projects/{project_id}/review-rules", { ...at(id), body: review as S["ReviewRules"] }).then((r) => unwrap(r) as Project),
   startCalibration: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/calibration", at(id)).then((r) => unwrap(r) as CalibrationStarted),
   calibration: (id: string, cid: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calibration/{calibration_id}", { params: { path: { project_id: id, calibration_id: cid } } }).then((r) => unwrap(r) as Calibration),
@@ -70,6 +72,7 @@ export const projectApi = {
 export const projectKeys = {
   all: ["argus", "projects"] as const,
   one: (id: string) => ["argus", "projects", id] as const,
+  readiness: (id: string, addon?: string) => ["argus", "projects", id, "readiness", ...(addon ? [addon] : [])] as const,
   results: (id: string, addon?: string, sector?: string) => ["argus", "projects", id, "results", ...(addon ? [addon] : []), ...(sector ? [`sector:${sector}`] : [])] as const,
   dryRun: (id: string, wid: string) => ["argus", "projects", id, "workbench", wid] as const,
   calibration: (id: string) => ["argus", "projects", id, "calibration"] as const,

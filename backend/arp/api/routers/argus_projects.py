@@ -20,7 +20,7 @@ from arp.db.models import Company
 from arp.db.origin_facts import activity_codes
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
-from arp.domains.argus.projects import addons, calibration, rules, store
+from arp.domains.argus.projects import addons, calibration, readiness, rules, store
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.model import Name, Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
@@ -95,6 +95,13 @@ class FlowStart(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     addon_id: str | None = None
+
+
+@router.get("/{project_id}/readiness", dependencies=[Depends(current_user)])
+async def get_readiness(project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store)) -> readiness.ProjectReadiness:
+    """Per field of the project's schema (or an add-on's): how many values people decided, how many were right, and whether
+    the field may be accepted without a person."""
+    return await asyncio.to_thread(lambda: readiness.readiness(store.get_project(project_id), run_store, addon or None))
 
 
 @router.get("/{project_id}/results", dependencies=[Depends(current_user)])

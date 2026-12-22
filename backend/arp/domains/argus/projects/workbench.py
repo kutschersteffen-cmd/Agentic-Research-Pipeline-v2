@@ -25,6 +25,7 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects import calibration, store
 from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSettings, ReviewRules
+from arp.domains.argus.projects.readiness import with_not_ready
 from arp.domains.argus.projects.rules import RulesBody, apply_rules, carry_first_audits, changed_fields, check_review_fields
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.extraction.check_report import compare_reference
@@ -195,12 +196,12 @@ def _proposal_variant(project_id: str, proposal_id: str | None, settings: Settin
 
 
 def _start_request(
-    project: Project, ref: SchemaRef, overrides: ProfileOverrides, review: ReviewRules, wid: str, variant: str,
+    project: Project, ref: SchemaRef, overrides: ProfileOverrides, review: dict, wid: str, variant: str,
     companies: list, profiles: ProfileStore,
 ) -> StartRequest:
     used, label = resolve(profiles, profiles.default().name, overrides)
     params = RunParams(**run_params(used, label), project={
-        "project_id": project.project_id, "project_rev": project.rev, "project_review": review.model_dump(), "workbench_id": wid, "variant": variant})
+        "project_id": project.project_id, "project_rev": project.rev, "project_review": review, "workbench_id": wid, "variant": variant})
     return StartRequest(
         profile="custom", schema_ref=ref, trial=True, companies=companies, mode=used.mode, step_settings=step_overrides(used),
         profile_params=params)
@@ -215,7 +216,7 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
     registry = SchemaRegistry(settings.postgres_dsn)
     profiles = ProfileStore(settings.postgres_dsn)
     candidate_settings = merged_settings(project.settings, variant.settings)
-    candidate_review = variant.review or project.review
+    candidate_review = (variant.review or project.review).model_copy(update={"require_ready": project.review.require_ready})  # the workbench never changes it
     try:
         for overrides in (project.settings, candidate_settings):
             resolve(profiles, profiles.default().name, overrides)  # a settings combination a run would refuse is refused now
@@ -226,10 +227,13 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
     companies = company_refs(ids, settings.postgres_dsn, settings.documents_dir)
     wid = new_id("wb")
     plan = {"A": (project.schema_ref, project.settings, project.review), "B": (ref_b, candidate_settings, candidate_review)}
+    # With `require_ready` a dry run routes as a real run would: the fields that are not ready now go to review in both variants.
+    now = with_not_ready(project.review.model_dump(), project_id, None, run_store) or {}
+    reviews = {n: {**r.model_dump(), **{k: now[k] for k in ("not_ready_fields",) if k in now}} for n, (_, _, r) in plan.items()}
     runs: dict[str, str] = {}
     try:
-        for name, (ref, overrides, review) in plan.items():
-            runs[name] = await start(_start_request(project, ref, overrides, review, wid, name, companies, profiles))
+        for name, (ref, overrides, _) in plan.items():
+            runs[name] = await start(_start_request(project, ref, overrides, reviews[name], wid, name, companies, profiles))
     except Exception:
         for run_id in runs.values():  # no run is left running for a dry run that does not exist
             JobManager(run_store).request_cancel(run_id)
@@ -238,7 +242,7 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
     _repo(settings).put(wid, {
         "workbench_id": wid, "project_id": project_id, "project_rev": project.rev, "companies": ids, "started_by": by,
         "started_at": datetime.now(UTC).isoformat(),
-        "variants": {n: {"run_id": runs[n], "schema_ref": plan[n][0].model_dump(), "review": plan[n][2].model_dump()} for n in VARIANTS},
+        "variants": {n: {"run_id": runs[n], "schema_ref": plan[n][0].model_dump(), "review": reviews[n]} for n in VARIANTS},
         "candidate": candidate.model_dump(mode="json")})
     return Started(workbench_id=wid, status="running")
 

@@ -173,7 +173,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
   const settingsChanged = Object.values(change).some((v) => v != null);
   const variant: DryRunVariantBody = {
     settings: settingsChanged ? change : null,
-    review: reviewChanged ? { sample_pct: pct ?? project.review.sample_pct, always_review_fields: always } : null,
+    review: reviewChanged ? { sample_pct: pct ?? project.review.sample_pct, always_review_fields: always, require_ready: project.review.require_ready ?? false } : null, // the server keeps the stored switch
     // The cast: the generated body types `check_config` loosely and requires every key of a series rule; the server validates it as it does for the Rules page.
     rules: rulesChanged ? ({ fields: rules } as NonNullable<DryRunVariantBody>["rules"]) : null,
   };

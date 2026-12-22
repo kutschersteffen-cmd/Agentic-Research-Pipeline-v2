@@ -48,6 +48,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run
+from arp.domains.argus.projects import readiness
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.model_roles import ModelRole, model_roles
 from arp.ingestion.edgar import EdgarDocumentSource
@@ -774,9 +775,10 @@ async def start_flow(
         body, only = start_request(flow, files, view.repeats(flow, files), schema, chosen, by_reference=by_reference)
     except StartError as exc:
         raise HTTPException(400, str(exc)) from exc
-    if flow.project_id and body.get("profile_params"):  # the project as it was when the flow was made
+    if flow.project_id and body.get("profile_params"):  # the project as it was when the flow was made; the not-ready fields as they are now
+        review = await asyncio.to_thread(readiness.with_not_ready, flow.project_review, flow.project_id, flow.project_addon, run_store)
         body["profile_params"]["project"] = {"project_id": flow.project_id, "project_rev": flow.project_rev,
-                                             "project_review": flow.project_review, "project_addon": flow.project_addon}
+                                             "project_review": review, "project_addon": flow.project_addon}
 
     _claim_start(store, flow)
     try:
