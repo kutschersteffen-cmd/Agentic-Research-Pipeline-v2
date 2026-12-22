@@ -101,14 +101,20 @@ function XLabel({ x, text, slot }: { x: number; text: string; slot: number }) {
   );
 }
 
-function Axes({ max, format, width = W }: { max: number; format: (v: number) => string; width?: number }) {
+const TICKS = [0, 0.5, 1];
+const tickText = (max: number, f: number, format: (v: number) => string) => format(Math.round(max * f * 100) / 100);
+
+/** The space left of the plot: wide enough for the longest label of the value axis. */
+const leftFor = (max: number, format: (v: number) => string) => Math.max(PAD.l, ...TICKS.map((f) => tickText(max, f, format).length * 6 + 8));
+
+function Axes({ max, format, left, width = W }: { max: number; format: (v: number) => string; left: number; width?: number }) {
   const y = (f: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - f);
   return (
     <>
-      {[0, 0.5, 1].map((f) => (
+      {TICKS.map((f) => (
         <g key={f}>
-          <line x1={PAD.l} x2={width - PAD.r} y1={y(f)} y2={y(f)} stroke="var(--arp-line)" strokeDasharray={f ? "3 3" : undefined} />
-          <text x={PAD.l - 6} y={y(f) + 3} textAnchor="end" fontSize={10} fill="var(--arp-ink3)">{format(Math.round(max * f * 100) / 100)}</text>
+          <line x1={left} x2={width - PAD.r} y1={y(f)} y2={y(f)} stroke="var(--arp-line)" strokeDasharray={f ? "3 3" : undefined} />
+          <text x={left - 6} y={y(f) + 3} textAnchor="end" fontSize={10} fill="var(--arp-ink3)">{tickText(max, f, format)}</text>
         </g>
       ))}
     </>
@@ -119,26 +125,28 @@ function Bars({ d }: { d: Data }) {
   const series = seriesOf(d);
   const max = maxOf(allValues(d));
   const width = widthFor(d.rows.length);
-  const slot = (width - PAD.l - PAD.r) / Math.max(d.rows.length, 1);
+  const format = (v: number) => d.format(v, 0);
+  const left = leftFor(max, format);
+  const slot = (width - left - PAD.r) / Math.max(d.rows.length, 1);
   const bw = Math.min(34, (slot * 0.72) / series.length);
   const base = H - PAD.b;
   return (
     <>
       <Svg name={`Bar chart of ${d.name}`} width={width} height={heightFor(slot)}>
-        <Axes max={max} format={(v) => d.format(v, 0)} width={width} />
+        <Axes max={max} format={format} left={left} width={width} />
         {d.rows.map((row, i) => (
           <g key={row.label}>
             {series.map((s, j) => {
               const v = row.values[j];
               const h = (v / max) * (base - PAD.t);
-              const px = PAD.l + i * slot + slot / 2 - (series.length * bw) / 2 + j * bw;
+              const px = left + i * slot + slot / 2 - (series.length * bw) / 2 + j * bw;
               return (
                 <rect key={s} x={px} y={base - h} width={bw - 2} height={h} rx={2} fill={d.color(series.length === 1 ? i : j)}>
                   <title>{`${row.label} · ${s}: ${d.format(v, j)}`}</title>
                 </rect>
               );
             })}
-            <XLabel x={PAD.l + i * slot + slot / 2} text={row.label} slot={slot} />
+            <XLabel x={left + i * slot + slot / 2} text={row.label} slot={slot} />
           </g>
         ))}
       </Svg>
@@ -149,17 +157,20 @@ function Bars({ d }: { d: Data }) {
 
 function Lines({ d }: { d: Data }) {
   const series = seriesOf(d);
+  const lineColor = (j: number) => d.color(j + 1); // a single line gets the accent
   const max = maxOf(allValues(d));
   const width = widthFor(d.rows.length);
-  const slot = (width - PAD.l - PAD.r) / Math.max(d.rows.length, 1);
-  const xAt = (i: number) => PAD.l + (i + 0.5) * slot; // half a slot in from the axis, like the bars, so the first label stays inside
+  const format = (v: number) => d.format(v, 0);
+  const left = leftFor(max, format);
+  const slot = (width - left - PAD.r) / Math.max(d.rows.length, 1);
+  const xAt = (i: number) => left + (i + 0.5) * slot; // half a slot in from the axis, like the bars, so the first label stays inside
   const yAt = (v: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - v / max);
   return (
     <>
       <Svg name={`Line chart of ${d.name}`} width={width} height={heightFor(slot)}>
-        <Axes max={max} format={(v) => d.format(v, 0)} width={width} />
+        <Axes max={max} format={format} left={left} width={width} />
         {series.map((s, j) => {
-          const color = d.color(j + 1);
+          const color = lineColor(j);
           return (
             <g key={s}>
               <polyline fill="none" stroke={color} strokeWidth={2.5} points={d.rows.map((row, i) => `${xAt(i)},${yAt(row.values[j])}`).join(" ")} />
@@ -171,7 +182,7 @@ function Lines({ d }: { d: Data }) {
         })}
         {d.rows.map((row, i) => <XLabel key={row.label} x={xAt(i)} text={row.label} slot={slot} />)}
       </Svg>
-      <Legend names={series} color={d.color} />
+      <Legend names={series} color={lineColor} />
     </>
   );
 }
@@ -358,12 +369,14 @@ function Scatter({ d }: { d: Data }) {
   const [across, up] = seriesOf(d);
   const maxX = maxOf(rows.map((r) => r.values[0]));
   const maxY = maxOf(rows.map((r) => r.values[1]));
-  const x = (v: number) => PAD.l + (v / maxX) * (W - PAD.l - PAD.r - 30);
+  const format = (v: number) => d.format(v, 1);
+  const left = leftFor(maxY, format);
+  const x = (v: number) => left + (v / maxX) * (W - left - PAD.r - 30);
   const y = (v: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - v / maxY);
   const named = new Set(largestFirst(rows).slice(0, 3).concat([...rows].sort((a, b) => b.values[1] - a.values[1]).slice(0, 1)).map((r) => r.label));
   return (
     <Svg name={`Scatter: ${across.toLowerCase()} on the horizontal axis, ${up.toLowerCase()} on the vertical axis`}>
-      <Axes max={maxY} format={(v) => d.format(v, 1)} />
+      <Axes max={maxY} format={format} left={left} />
       <text x={W - PAD.r} y={H - 12} textAnchor="end" fontSize={10.5} fill="var(--arp-ink3)">{across} (up to {d.format(maxX, 0)})</text>
       {rows.map((r) => (
         <g key={r.label}>
