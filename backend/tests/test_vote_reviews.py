@@ -137,6 +137,28 @@ def test_only_researched_meetings_are_listed(db):  # AC-16
     assert row["for_items"] + row["against_items"] + row["abstain_items"] + row["refer_items"] == 7
 
 
+def test_our_vote_and_the_provider_stand_next_to_the_item(db, evaluated):  # AC-18a
+    others = lambda: reviews()["others"]  # noqa: E731
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_meetings SET isin = 'US1' WHERE meeting_id = 'M1'"))
+    assert others()["M1-1"] == {"own": None, "earlier": {}, "providers": {}}
+    own_vote(db, "OWN", "2025-05-14", "elect  DIRECTOR anna berg", "withhold")
+    own_vote(db, "OLD", "2024-05-10", "DIRECTOR: Anna Berg", "for")
+    with db.begin() as conn:
+        conn.execute(text("INSERT INTO vote_provider_recommendations (file, line, provider, recommendation, item_id, status) VALUES ('f', 1, 'ISS', 'for', 'M1-1', 'matched')"))
+    assert others()["M1-1"] == {"own": "withhold", "earlier": {"2024": "for"}, "providers": {"ISS": "for"}}
+    assert others()["M1-2"]["own"] is None
+    own_vote(db, "TWO", "2025-05-14", "Elect Director Anna Berg", "for")
+    assert others()["M1-1"]["own"] is None  # two meetings on that day: not known which
+
+
+def own_vote(engine, meeting: str, day: str, description: str, vote: str) -> None:
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date) VALUES (:m, 'vds', 'US1', :d)"), {"m": meeting, "d": day})
+        conn.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, description) VALUES (:m, 'vds', :m, :t)"), {"m": meeting, "t": description})
+        conn.execute(text("INSERT INTO vote_decisions (decision_id, source, item_id, vote) VALUES (:m, 'vds', :m, :v)"), {"m": meeting, "v": vote})
+
+
 # --- Corrections and their effect --------------------------------------------------------------------------------
 
 
@@ -242,6 +264,8 @@ def test_a_missing_fact_is_asked_for_only_where_a_filing_can_state_it(db, with_c
     rate(2, "for", cause="fact_missing", fact_key="audit_fees", director_name="Carl Dahl", reason=REASON)
     assert _as("analyst1").post(f"{BASE}/corrections/M1-2/send").status_code == 202
     assert tuple(queued[0]["again"]) == ("audit_fees", None)
+    r = rate(6, "for", cause="fact_missing", fact_key="independent", reason=REASON)
+    assert (r.status_code, r.json()["detail"]) == (422, "This fact belongs to one director. Report it on that director's item")
 
 
 # --- The original filing -----------------------------------------------------------------------------------------

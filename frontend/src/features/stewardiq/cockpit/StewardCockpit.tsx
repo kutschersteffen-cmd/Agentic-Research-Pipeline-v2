@@ -68,7 +68,7 @@ export function StewardCockpit() {
         clearOnEscape: () => setPicked(null),
         actions: (
           <>
-            <a className="btn-primary" href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`}>Open ballot in ProxyBeacon</a>
+            <a className="btn-primary" href={`#/proxybeacon/ballots?meeting=${encodeURIComponent(m.meeting_id)}`}>Open ballot in ProxyBeacon</a>
             <button
               type="button"
               className="secondary"

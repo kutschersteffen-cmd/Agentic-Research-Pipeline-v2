@@ -63,8 +63,8 @@ describe("slice 4 helpers", () => {
 });
 
 describe("ProxyBeacon key figures and tabs", () => {
-  it("shows the four figures under the head on every tab", async () => {
-    mount(<ProxyBeacon sub="policy" search="" />);
+  it("shows the four figures on the screens under More", async () => {
+    mount(<ProxyBeacon sub="shadow" search="" />);
     const kpis = await screen.findByLabelText("Key figures");
     await waitFor(() => expect(within(kpis).getByText("shadow agreement, 2 of 3")).toBeTruthy());
     expect(within(kpis).getByText("66.7 %")).toBeTruthy();
