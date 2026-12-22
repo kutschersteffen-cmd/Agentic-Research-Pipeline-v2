@@ -161,3 +161,22 @@ def test_category_filter_works_on_all_three_routes(client, loaded):
     export = client.get(f"{BASE}/export", params={"source": "vds", "category": "AUDIT-RELATED", "format": "csv"})
     assert export.status_code == 200, export.text
     assert len(export.text.strip().splitlines()) == 2  # header and the one audit-related item
+
+
+def test_then_by_crosses_two_groups(client, loaded):  # the charts: heat map, one line per group, small multiples
+    one = _rows(_stats(client, group_by="year"))
+    two = _stats(client, group_by="year", then_by="region")
+    assert all(r["key2"] for r in two["rows"])
+    assert {r["key"] for r in two["rows"]} == set(one)
+    for year, row in one.items():  # the cells of a year add up to the year (an item has one region)
+        cells = [r for r in two["rows"] if r["key"] == year]
+        assert sum(c["items"] for c in cells) == row["items"]
+        assert sum(c["against_management"] for c in cells) == row["against_management"]
+    assert two["totals"] == _stats(client, group_by="year")["totals"]
+    assert "key2" not in {k for r in _stats(client, group_by="year")["rows"] for k in r if r[k] is not None and k == "key2"}
+
+
+def test_then_by_keeps_the_top_second_groups(client, loaded):
+    body = _stats(client, group_by="year", then_by="category", then_limit=2)
+    assert len({r["key2"] for r in body["rows"]}) == 2
+    assert client.get(f"{BASE}/stats", params={"group_by": "year", "then_by": "year"}).status_code == 422

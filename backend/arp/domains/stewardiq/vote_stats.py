@@ -127,27 +127,48 @@ def _figure_columns(sub):
     )  # fmt: skip
 
 
-def stats(session: Session, flt: VoteFilter, *, group_by: str, sort: str = "items", limit: int = 50) -> dict[str, Any]:
-    """{"totals": figures, "rows": [{"key", figures}]}. An item with two categories counts in both rows, once in the totals."""
+def _key(group_by: str):
+    return func.unnest(_categories) if group_by == "category" else _KEYS[group_by]
+
+
+def _group_rows(flt: VoteFilter, group_by: str, then_by: str | None, sort: str, limit: int, keys: list[str] | None = None, keys2: list[str] | None = None):
+    facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
+    columns = [cast(_key(group_by), Text).label("key"), *([cast(_key(then_by), Text).label("key2")] if then_by else []), *facts]
+    sub = _items(*columns, flt=flt).subquery("grouped")
+    group = [sub.c.key, *([sub.c.key2] if then_by else [])]
+    pct = func.round(cast(100.0 * func.count().filter(sub.c.against) / func.count(), Numeric), 2)
+    query = select(*group, *_figure_columns(sub)).where(*[c.is_not(None) for c in group]).group_by(*group)
+    if keys is not None:  # the second dimension: only the groups the first query picked
+        query = query.where(sub.c.key.in_(keys))
+        if keys2 is not None:
+            query = query.where(sub.c.key2.in_(keys2))
+        return query.order_by(*group)
+    if group_by == "year":
+        return query.order_by(sub.c.key)
+    if sort == "against_pct":
+        query = query.having(func.count().filter(sub.c.voted) >= MIN_VOTED_FOR_RANKING).order_by(pct.desc(), sub.c.key)
+    else:
+        query = query.order_by(func.count().desc(), sub.c.key)
+    return query.limit(limit)
+
+
+def stats(
+    session: Session, flt: VoteFilter, *, group_by: str, sort: str = "items", limit: int = 50, then_by: str | None = None,
+    then_limit: int = 12,
+) -> dict[str, Any]:
+    """{"totals": figures, "rows": [{"key", figures}]}. An item with two categories counts in both rows, once in the totals.
+
+    With `then_by` each row also has `key2`: the rows are the cross of the top `limit` groups and the top `then_limit` groups of the second dimension."""
     facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
     plain = _items(*facts, flt=flt).subquery("plain")
     totals = session.execute(select(*_figure_columns(plain))).one()
-    key = func.unnest(_categories) if group_by == "category" else _KEYS[group_by]
-    sub = _items(key.label("key"), *facts, flt=flt).subquery("grouped")
-    pct = func.round(cast(100.0 * func.count().filter(sub.c.against) / func.count(), Numeric), 2)
-    query = select(sub.c.key, *_figure_columns(sub)).where(sub.c.key.is_not(None)).group_by(sub.c.key)
-    if group_by == "year":
-        query = query.order_by(sub.c.key)
-    else:
-        if sort == "against_pct":
-            query = query.having(func.count().filter(sub.c.voted) >= MIN_VOTED_FOR_RANKING).order_by(pct.desc(), sub.c.key)
-        else:
-            query = query.order_by(func.count().desc(), sub.c.key)
-        query = query.limit(limit)
-    return {
-        "totals": _figures(totals),
-        "rows": [{"key": str(r.key), **_figures(r)} for r in session.execute(query)],
-    }
+    first = session.execute(_group_rows(flt, group_by, None, sort, limit)).all()
+    if not then_by:
+        return {"totals": _figures(totals), "rows": [{"key": str(r.key), **_figures(r)} for r in first]}
+    keys = [str(r.key) for r in first]
+    second = session.execute(_group_rows(flt, then_by, None, "items", then_limit)).all()
+    crossed = session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, [str(r.key) for r in second]))
+    return {"totals": _figures(totals), "rows": [{"key": str(r.key), "key2": str(r.key2), **_figures(r)} for r in crossed]}
 
 
 def _line_query(flt: VoteFilter):

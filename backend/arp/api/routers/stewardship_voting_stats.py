@@ -29,6 +29,7 @@ class Figures(BaseModel):
 
 class StatsRow(Figures):
     key: str
+    key2: str | None = None  # only with `then_by`
 
 
 class Stats(BaseModel):
@@ -71,6 +72,8 @@ def get_stats(
     group_by: Literal["year", "category", "country", "region", "sector", "company", "source", "proponent"],
     sort: Literal["items", "against_pct"] = "items",
     limit: int = Query(50, ge=1, le=500),
+    then_by: Literal["year", "category", "country", "region", "sector", "company", "source", "proponent"] | None = None,
+    then_limit: int = Query(12, ge=1, le=50),
     name: str | None = None,
     flt: VoteFilter = Depends(vote_filter),
     settings: Settings = Depends(settings_dep),
@@ -79,8 +82,10 @@ def get_stats(
         if group_by != "company":
             raise HTTPException(422, "`name` goes with group_by=company")
         flt.name = name
+    if then_by == group_by:
+        raise HTTPException(422, "`then_by` must differ from `group_by`")
     with transaction(require_dsn(settings)) as session:
-        return vote_stats.stats(session, flt, group_by=group_by, sort=sort, limit=limit)
+        return vote_stats.stats(session, flt, group_by=group_by, sort=sort, limit=limit, then_by=then_by, then_limit=then_limit)
 
 
 @router.get("", response_model=VoteLines)
