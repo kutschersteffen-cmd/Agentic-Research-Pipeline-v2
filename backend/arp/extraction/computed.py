@@ -20,7 +20,6 @@ from arp.schemas.datapoints import (
 from arp.schemas.rules import PLAN_INPUTS
 
 _FOUND = (ValueState.FOUND, ValueState.ZERO)
-_SILENT_NOT_FOUND = {None, "no_passage", "passages_silent"}
 ABSENCE = "absence_needs_confirmation"
 INPUT_NOT_ACCEPTED = "input_not_accepted"
 
@@ -41,7 +40,7 @@ def _year(period_end: str | None) -> int | None:
 
 def _used(rows: Sequence[ExtractedField]) -> list[dict]:
     """What a computed row was made of, kept on the row so a later change of an input can be seen."""
-    return [{"field_id": r.field_id, "period_end": r.period_end, "value": r.value} for r in rows]
+    return [{"field_id": r.field_id, "period_end": r.period_end, "value": r.value, "unit": r.unit} for r in rows]
 
 
 def _citations(rows: Sequence[ExtractedField]) -> list:
@@ -80,18 +79,6 @@ def _latest(rows: list[ExtractedField], period_end: str | None) -> ExtractedFiel
     return same or max((r for r in rows if r.period_end), key=lambda r: r.period_end, default=None) or (rows[0] if rows else None)
 
 
-def _units_match(formula: str, rows: list[ExtractedField]) -> bool:
-    if formula in ("sum", "difference"):
-        group = rows
-    elif formula == "actual_reduction_pct":
-        group = [rows[0], rows[1]]
-    elif formula == "path_gap_pct":
-        group = [rows[0], rows[4]]
-    else:
-        return True
-    return len({r.canonical_unit for r in group}) <= 1
-
-
 def _numeric_rows(spec: FieldDefinition, rows: list[ExtractedField]) -> list[ExtractedField]:
     cf = spec.computed_from
     plan = PLAN_INPUTS.get(cf.formula, frozenset())
@@ -107,7 +94,7 @@ def _numeric_rows(spec: FieldDefinition, rows: list[ExtractedField]) -> list[Ext
     for period in periods:
         picked = [_latest(by_field[fid], period) if i in plan else next(r for r in by_field[fid] if r.period_end == period)
                   for i, fid in enumerate(cf.inputs)]
-        if any(p is None for p in picked) or not _units_match(cf.formula, picked):
+        if any(p is None for p in picked) or len({p.canonical_unit for p in formulas.unit_group(cf.formula, picked)}) > 1:
             continue
         result = formulas.apply(cf.formula, [_num(p) for p in picked], factor=cf.factor, row_year=_year(period))
         if result is not None:
@@ -122,7 +109,7 @@ def _all_found_row(spec: FieldDefinition, rows: list[ExtractedField]) -> Extract
         return _result_row(spec, True, None, found)
     undecided = any(
         not rs or any(r.not_found_reason in ("extraction_failed", "held") or r.route == RouteKind.HOLD
-                      or r.value_state == ValueState.NOT_APPLICABLE for r in rs)
+                      or r.value_state in (ValueState.NOT_APPLICABLE, *_FOUND) for r in rs)  # found but not grounded: not "absent"
         for rs, hit in zip(per_input, found, strict=True) if hit is None
     )
     if undecided:
@@ -157,15 +144,28 @@ def route_computed(spec: FieldDefinition, row: ExtractedField, inputs: list[Extr
     return row.model_copy(update={"route": kind, "route_reasons": reasons})
 
 
-def _hold_failed_inputs(rows: list[ExtractedField], failed: dict[str, list[str]]) -> list[ExtractedField]:
-    """A failed computed row sends the inputs it used to review, with the reason `check:computed.<field>`."""
+def _settle(schema, rows: list[ExtractedField]) -> list[ExtractedField]:
+    """The inputs of a computed row whose own check failed go to review, with the reason `check:computed.<field>`; then a
+    computed row that is still `auto_accept` goes to review too when one of its inputs is not accepted any more."""
+    specs = {f.field_id: f for f in schema.fields if f.computed_from}
+    plain = [r for r in rows if r.field_id not in specs]
+    failed: dict[tuple[str, str | None], list[str]] = {}
+    for r in rows:
+        if r.field_id in specs and any(is_failing(c) for c in r.checks):
+            for i in _input_rows(specs[r.field_id], r, plain):
+                failed.setdefault((i.field_id, i.period_end), []).append(f"check:computed.{r.field_id}")
     out = []
     for r in rows:
         why = failed.get((r.field_id, r.period_end))
         if why and r.route != RouteKind.HOLD:
-            reasons = [*r.route_reasons, *(w for w in why if w not in r.route_reasons)]
-            r = r.model_copy(update={"route": RouteKind.REVIEW, "route_reasons": reasons})
+            r = r.model_copy(update={"route": RouteKind.REVIEW, "route_reasons": [*r.route_reasons, *(w for w in why if w not in r.route_reasons)]})
         out.append(r)
+    inputs = {(r.field_id, r.period_end): r for r in out if r.field_id not in specs}
+    for n, r in enumerate(out):
+        if r.field_id in specs and r.route == RouteKind.AUTO_ACCEPT and any(
+            i.route not in (None, RouteKind.AUTO_ACCEPT) for i in (inputs.get((u["field_id"], u["period_end"])) for u in r.computed_used) if i
+        ):
+            out[n] = r.model_copy(update={"route": RouteKind.REVIEW, "route_reasons": [*r.route_reasons, INPUT_NOT_ACCEPTED]})
     return out
 
 
@@ -175,7 +175,6 @@ async def add_computed_rows(
     """`rows` plus the rows of every computed field the planner and the held-document rule left without one."""
     have = {r.field_id for r in rows}
     out = list(rows)
-    failed: dict[tuple[str, str | None], list[str]] = {}
     for spec in schema.fields:
         if spec.computed_from is None or spec.field_id in have:
             continue
@@ -184,15 +183,11 @@ async def add_computed_rows(
             ctx.record_fields = [*out, *made, row]
             checked = row.model_copy(update={"checks": await run_checks(spec, row, ctx)})
             inputs = _input_rows(spec, row, out)
-            routed = route_computed(spec, checked, inputs, trial=trial)
-            if any(is_failing(c) for c in routed.checks):
-                for r in inputs:
-                    failed.setdefault((r.field_id, r.period_end), []).append(f"check:computed.{spec.field_id}")
-            made.append(routed)
+            made.append(route_computed(spec, checked, inputs, trial=trial))
         made = apply_project_review_rows(made, project_review, run_id=run_id, company_id=company_id)
         out += made
     ctx.record_fields = out
-    return _hold_failed_inputs(out, failed)
+    return _settle(schema, out)
 
 
 def reroute_computed(
@@ -204,4 +199,4 @@ def reroute_computed(
     plain = [r for r in rows if r.field_id not in computed]
     again = [route_computed(computed[r.field_id], r, _input_rows(computed[r.field_id], r, plain), trial=False)
              for r in rows if r.field_id in computed]
-    return [*plain, *apply_project_review_rows(again, project_review, run_id=run_id, company_id=company_id)]
+    return _settle(schema, [*plain, *apply_project_review_rows(again, project_review, run_id=run_id, company_id=company_id)])

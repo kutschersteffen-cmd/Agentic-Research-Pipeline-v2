@@ -293,7 +293,7 @@ class DataPointSchema(BaseModel):
             src = by_id.get(i)
             if src is None or i == f.field_id:
                 raise ValueError(f"{f.field_id}: computed_from names unknown or self field_id {i}")
-            if src.computed_from and i != f.field_id:
+            if src.computed_from:
                 raise ValueError(f"{f.field_id}: computed_from input {i} is itself computed")
             if not want_boolean and src.data_type not in numeric:
                 raise ValueError(f"{f.field_id}: computed_from input {i} is not a number, currency amount or percentage")

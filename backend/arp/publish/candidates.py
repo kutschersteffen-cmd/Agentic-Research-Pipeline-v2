@@ -8,12 +8,7 @@ from arp.core.computed_inputs import changed_inputs
 from arp.job_runtime.review_queue import effective_decisions, item_states, latest_decisions
 from arp.publish.facts import FactCandidate
 from arp.schemas.common import Citation
-from arp.schemas.review import field_item_key, period_key
-
-
-def _input_key(issuer_key: str):
-    return lambda field_id, period_end: field_item_key(issuer_key, field_id, period_key({"period_end": period_end}))
-
+from arp.schemas.review import field_item_key, input_item_key, period_key
 
 _STATE = {"approve": "approved", "correct": "edited", "edit": "edited"}
 
@@ -94,9 +89,12 @@ def _collect_restatements(
     rows_by_key: dict[str, tuple[dict, dict]],
     skips: list[Skip],
     emit,
+    stale: set[str],
 ) -> None:
     states = item_states(run_store, run_id)
     for key, c in rst.items():
+        if key in stale:  # a computed row whose input was changed
+            continue
         d = decisions.get(c["candidate_id"])
         kind = d.get("decision") if d else None
         s = states.get(c["candidate_id"])
@@ -126,6 +124,7 @@ def run_candidates(run_store, run_id: str) -> tuple[list[FactCandidate], list[Sk
     cands: list[FactCandidate] = []
     skips: list[Skip] = []
     rows_by_key: dict[str, tuple[dict, dict]] = {}
+    stale: set[str] = set()
 
     def emit(row, f, key, state, citation, period_end, **extra):
         if f.get("value") is None:
@@ -146,12 +145,13 @@ def run_candidates(run_store, run_id: str) -> tuple[list[FactCandidate], list[Sk
         for f in row.get("fields", []):
             key = field_item_key(row["issuer_key"], f["field_id"], period_key(f))
             rows_by_key[key] = (row, f)
-            if key in rst:  # only the restatement branch may publish this key
+            if f.get("computed_used") and changed_inputs(input_item_key(row["issuer_key"]), f["computed_used"], decisions):
+                stale.add(key)  # also a row that was accepted before the input changed, and one with a restatement
+                skips.append(Skip(key, "input_changed"))
                 continue
-            if f.get("computed_used") and changed_inputs(_input_key(row["issuer_key"]), f["computed_used"], decisions):
-                skips.append(Skip(key, "input_changed"))  # also a row that was accepted before the input changed
+            if key in rst:  # only the restatement branch may publish this key
                 continue
             _evaluate_field_candidate(row, f, key, decisions.get(key), in_review, skips, emit)
 
-    _collect_restatements(run_store, run_id, rst, decisions, rows_by_key, skips, emit)
+    _collect_restatements(run_store, run_id, rst, decisions, rows_by_key, skips, emit, stale)
     return cands, skips

@@ -11,7 +11,7 @@ INPUT_CHANGED = "An input was changed. Run again."
 
 
 def changed_inputs(item_key: Callable[[str, str | None], str], used: list[dict], decisions: dict[str, dict]) -> list[str]:
-    """Field ids of the inputs whose final decision edited (to another value) or rejected the value the row was made from.
+    """Field ids of the inputs whose final decision rejected the value the row was made from, or edited its value, unit or period.
     `decisions` are the run's effective (final) decisions by item key; `item_key(field_id, period_end)` names an input's item."""
     out = []
     for u in used:
@@ -22,7 +22,11 @@ def changed_inputs(item_key: Callable[[str, str | None], str], used: list[dict],
         if kind == "reject":
             out.append(u["field_id"])
         elif kind in ("correct", "edit"):
-            value = (d.get("edited_value") or d.get("corrected_value") or {}).get("value", u.get("value"))
-            if not same_value(value, u.get("value")):
+            edit = d.get("edited_value") or d.get("corrected_value") or {}
+            if (
+                ("value" in edit and not same_value(edit["value"], u.get("value")))
+                or ("unit" in edit and edit["unit"] != u.get("unit"))
+                or ("period_end" in edit and edit["period_end"] != u.get("period_end"))
+            ):
                 out.append(u["field_id"])
     return out

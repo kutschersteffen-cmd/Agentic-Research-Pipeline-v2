@@ -174,6 +174,31 @@ async def test_ac17_a_failed_check_sends_the_inputs_to_review(tmp_path, monkeypa
     assert "check:computed.C" in rows["A"][0].route_reasons and "check:computed.C" in rows["B"][0].route_reasons
 
 
+async def test_review_a_second_computed_field_on_an_input_sent_to_review_goes_to_review_too(tmp_path, monkeypatch):
+    schema, quality = _quotient_schema()
+    schema.fields[2].check_config = CheckConfig(max_value=100)
+    schema.fields.append(_field("D", computed_from=ComputedFrom(formula="sum", inputs=["A", "B"])))
+    schema, quality = _schema(*schema.fields)
+    rows, _ = await _run(tmp_path, monkeypatch, schema, quality, {"A": [_row("A", 43920000)], "B": [_row("B", 1000)]})
+    assert rows["A"][0].route == "review"
+    assert rows["D"][0].route == "review" and "input_not_accepted" in rows["D"][0].route_reasons
+
+
+async def test_review_the_workbench_sends_the_inputs_of_a_failed_computed_row_to_review(tmp_path, monkeypatch):
+    from arp.extraction.computed import reroute_computed
+    from arp.schemas.datapoints import RouteKind
+
+    schema, quality = _quotient_schema()
+    schema.fields[2].check_config = CheckConfig(max_value=100)
+    schema, quality = _schema(*schema.fields)
+    rows, _ = await _run(tmp_path, monkeypatch, schema, quality, {"A": [_row("A", 43920000)], "B": [_row("B", 1000)]})
+    stored = [r.model_copy(update={"route": RouteKind.AUTO_ACCEPT, "route_reasons": []}) if r.field_id != "C" else r
+              for fid in "ABC" for r in rows[fid]]
+    again = {r.field_id: r for r in reroute_computed(schema, stored, project_review=None, run_id="r1", company_id="c1")}
+    assert [again[k].route for k in "ABC"] == ["review"] * 3
+    assert "check:computed.C" in again["A"].route_reasons
+
+
 async def test_ac18_a_missing_input_gives_one_not_found_row(tmp_path, monkeypatch):
     schema, quality = _quotient_schema()
     rows, _ = await _run(tmp_path, monkeypatch, schema, quality, {"A": [_row("A", 4392000)]})
@@ -223,6 +248,12 @@ async def test_ac21_ac22_all_found_false_needs_a_person(tmp_path, monkeypatch, r
     assert d.value is want
     if want is False:
         assert d.route == "review" and "absence_needs_confirmation" in d.route_reasons
+
+
+async def test_review_all_found_is_not_false_for_a_value_that_is_found_but_not_grounded(tmp_path, monkeypatch):
+    schema, quality = _all_found_schema()
+    rows, _ = await _run(tmp_path, monkeypatch, schema, quality, {"A": [_row("A", 1)], "B": [_row("B", 2, grounded=False)]})
+    assert rows["D"][0].value is None and rows["D"][0].value_state == ValueState.NOT_FOUND
 
 
 async def test_ac97_always_review_reaches_the_computed_row(tmp_path, monkeypatch):

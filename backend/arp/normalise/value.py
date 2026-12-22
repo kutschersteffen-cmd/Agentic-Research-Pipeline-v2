@@ -17,7 +17,7 @@ from arp.normalise.period import (
     reported_precision,
     resolve_period,
 )
-from arp.normalise.units import convert, is_known, is_ratio, lookup_scale, lookup_unit, split_unit
+from arp.normalise.units import convert, is_known, is_ratio, lookup_scale, lookup_unit, ratio_scale, split_unit
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue, ValueState
 from arp.schemas.review import ReasonCode
 
@@ -78,7 +78,8 @@ def unit_from_raw(raw: str | None) -> str | None:
     "1,234 thousand tonnes" -> "thousand tonnes". Longest readable run of words wins."""
     for m in _NUMBER.finditer(raw or ""):
         before = raw[: m.start()].split()
-        prefix = before[-1] if before and lookup_unit(before[-1]) is not None else ""
+        info = lookup_unit(before[-1]) if before else None
+        prefix = before[-1] if info is not None and info.dimension == "currency" else ""  # "USD 5 m"; not "Scope 1 1,234" or "1 500"
         words = raw[m.end() :].replace("%", " % ").split()
         for k in range(len(words), -1, -1):
             text = " ".join(([prefix] if prefix else []) + words[:k])
@@ -103,7 +104,10 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     src = lookup_unit(base) if base else None
     if src and src.ambiguous:
         raise _CheckFailed(f"ambiguous unit {base!r}")
-    amount = value * scale
+    if base and is_ratio(base) and (inner := ratio_scale(base)) != 1.0:
+        scale, amount = inner, value  # the per-unit's own scale words are applied by `convert`; the raw text states them again
+    else:
+        amount = value * scale
     if field.unit is None:  # no conversion: only a known factor-1 unit is renamed to its canonical code ("€" -> "EUR")
         return amount, src.canonical if src and src.factor == 1 else base, scale, None
     if field.unit == COUNT_UNIT and (base is None or not is_known(base)):

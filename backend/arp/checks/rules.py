@@ -4,7 +4,7 @@ import operator
 from typing import TYPE_CHECKING
 
 from arp.checks.formulas import apply as apply_formula
-from arp.checks.formulas import roll_forward
+from arp.checks.formulas import roll_forward, unit_group
 from arp.schemas.datapoints import (
     CheckOutcome,
     CheckResult,
@@ -171,21 +171,6 @@ def _previous(row: ExtractedField, ctx: CheckContext) -> ExtractedField | None:
     return next((r for r in ctx.record_fields if r.field_id == row.field_id and year is not None and _year(r.period_end) == year - 1), None)
 
 
-def _units_group(rule: ComputedRule, ins: list[ExtractedField], row: ExtractedField, previous: ExtractedField | None) -> list[ExtractedField]:
-    """The rows that must share one canonical unit; empty when the formula checks none."""
-    if rule.formula in ("ratio_pct",):
-        return ins
-    if rule.formula in ("sum", "difference"):
-        return [*ins, row]
-    if rule.formula == "roll_forward":
-        return [*ins, row, previous]
-    if rule.formula == "actual_reduction_pct":
-        return [ins[0], ins[1]]
-    if rule.formula == "path_gap_pct":
-        return [ins[0], ins[4]]
-    return []
-
-
 def _expected(rule: ComputedRule, ins: list[ExtractedField], row: ExtractedField, previous: ExtractedField | None) -> float | None:
     values = [_num(r) for r in ins]
     if rule.formula == "roll_forward":
@@ -213,7 +198,7 @@ def _eval_computed(
     if missing:
         return (None if rule.skip_missing else False), _detail(found, missing)
     ins = [picked[i] for i in rule.inputs]
-    if len({r.canonical_unit for r in _units_group(rule, ins, row, previous)}) > 1:
+    if len({r.canonical_unit for r in unit_group(rule.formula, ins, row, previous)}) > 1:
         return False, _detail(found, [], "Units differ.")
     expected = _expected(rule, ins, row, previous)
     if expected is None:

@@ -141,6 +141,12 @@ def is_ratio(text: str) -> bool:
     return lookup_unit(text) is None and _ratio(text) is not None
 
 
+def ratio_scale(text: str) -> float:
+    """The scale words written inside a per-unit ("million USD/MW" -> 1e6); 1 for any other text."""
+    parts = _ratio(text)
+    return parts[0].scale / parts[1].scale if parts else 1.0
+
+
 def _plain(text: str) -> _Side | None:
     scale, amb, base = split_unit(text)
     info = lookup_unit(base)

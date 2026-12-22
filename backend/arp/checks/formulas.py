@@ -76,3 +76,19 @@ def apply(formula: str, values: Sequence[float], *, factor: float | None = None,
         "ratio_pct": ratio_pct, "difference": difference, "annual_reduction_pct": annual_reduction_pct,
     }[formula]
     return fn(*values)
+
+
+def unit_group(formula: str, ins: list, row=None, previous=None) -> list:
+    """The rows that must share one canonical unit for the formula; empty when it checks none. A computed row passes none of
+    `row` and `previous`; a typed rule passes the checked row, and for `roll_forward` the previous year's too."""
+    if formula == "ratio_pct":
+        return ins
+    if formula in ("sum", "difference"):
+        return [*ins, *([row] if row is not None else [])]
+    if formula == "roll_forward":
+        return [*ins, *(x for x in (row, previous) if x is not None)]
+    if formula == "actual_reduction_pct":
+        return ins[:2]
+    if formula == "path_gap_pct":
+        return [ins[0], ins[4]]
+    return []

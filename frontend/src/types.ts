@@ -361,6 +361,8 @@ export interface FieldDefinition {
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
+  computed_from?: S["ComputedFrom"] | null;
+  source_field_id?: string | null;
   planned_field_id?: string | null;
   /** Where in a standard the field was drafted from (schema from a document); empty for every other field. */
   source_refs?: S["SourceRef"][];

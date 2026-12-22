@@ -29,8 +29,7 @@ from arp.schemas.review import (
     DecisionReason,
     ItemDecisionRequest,
     ReviewDecision,
-    field_item_key,
-    period_key,
+    input_item_key,
 )
 from arp.storage.document_store import DocumentContentStore
 from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
@@ -59,10 +58,6 @@ CORRECTED_KEYS = {
     "security": {"value"},
 }
 _REQUIRED_KEY = {"value": "value", "restatement_candidate": "value", "sector_code": "isic_code", "security": "value"}
-
-
-def _input_key(issuer_key: str):
-    return lambda field_id, period_end: field_item_key(issuer_key, field_id, period_key({"period_end": period_end}))
 
 
 def _is_date(v) -> bool:
@@ -297,7 +292,7 @@ def _decide_locked(
         raise DecisionError(400, "decide this item through its run's review endpoint")
     _check_kind(kind, req, principal)
     used = (item.payload.get("field") or {}).get("computed_used") if kind == "value" and req.decision == "approve" else None
-    if used and changed_inputs(_input_key(item.payload.get("issuer_key") or ""), used, effective_decisions(run_store, run_id)):
+    if used and changed_inputs(input_item_key(item.payload.get("issuer_key") or ""), used, effective_decisions(run_store, run_id)):
         raise DecisionError(409, INPUT_CHANGED)
     if kind == "conflict" and req.reason_code is None:  # the bare body (owner decision 2026-11-11)
         default = DecisionReason.CONFIRMED if req.decision == "approve" else DecisionReason.WRONG_VALUE
