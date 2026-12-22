@@ -453,9 +453,8 @@ arp extract draft-schema | run [--run-id R] | financials-run
 arp identity resolve | review-queue | review
 arp discover run | schedule
 arp xbrl fetch | screen | tags | select | files | verify | taxonomy update
-arp engagement issue-open | trigger-scan | dossier-draft | issue-escalate | record-show | report
 arp voting run | ballots | review | cast
-arp portfolio seed-demo | list | review-queue | aggregate | ask | classify-news
+arp portfolio seed-demo | import-constituents | monthly-run | classify-news | chart
 arp climate waci | financed-emissions | coverage
 arp emerging-themes run | candidates | show | promote | reject | disconfirm | schedule
 arp transition-plan indicators
