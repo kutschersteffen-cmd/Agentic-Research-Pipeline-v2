@@ -1,17 +1,17 @@
-import type { CSSProperties, ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
-import { portfoliosQuery } from "../../../pages/portfolios/portfolioQueries";
+import { countryName } from "../../../lib/country";
 import type { S } from "../../../types";
-import { commonCurrency, financialLines, financialsOf, keyFigures, type Cell, type FinancialLine } from "./companyFinancials";
-import { useCompanyRatings, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";
+import { FinancialsTable } from "./FinancialsTable";
+import { RevenueBars } from "./RevenueBars";
+import { financialsOf, keyFigures } from "./companyFinancials";
+import { useCompanyRatings, useHolders, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";
 import { dateText, engagementRows, lastActivity, lastAgm, sourceNote, voteSummary } from "./companyStewardship";
-import { AXIS_LABEL, SEGMENT_UNIT, filingText, inBillions, pctText, segmentName, storedText, valueText } from "./ledgerFormat";
+import { filingText, industryOf, risksByTheme, weightText } from "./ledgerFormat";
 import { useFactTrail } from "./useFactTrail";
 import "./companyOverview.css";
 
 type Head = S["LedgerHead"];
-type OpenFact = (factId: number, el: HTMLElement) => void;
 
 const OVERVIEW_AXES = ["segment", "operating_segment", "geography", "product_company"];
 const LINES_PER_AXIS = 8;
@@ -37,56 +37,10 @@ const Facts = ({ rows, counts }: { rows: [label: string, value: ReactNode][]; co
 function RevenueSources({ content, ledgerHref }: { content: Partial<S["SegmentsContent"]> | undefined; ledgerHref: string }) {
   const axes = OVERVIEW_AXES.flatMap((id) => content?.axes?.filter((a) => a.axis === id) ?? []);
   return (
-    <Section title="Where the revenue comes from" link={axes.length ? ["All breakdowns", `${ledgerHref}?tab=segments`] : undefined}>
-      {axes.length === 0 && <p className="muted">Not stored yet.</p>}
-      <div className="ov-bars">
-        {axes.map((axis) => {
-          const billions = axis.items.some((i) => inBillions([i.value], i.unit ?? SEGMENT_UNIT));
-          return (
-            <div key={axis.axis}>
-              <h3>{AXIS_LABEL[axis.axis]}{content?.fy != null && ` · FY${content.fy}`}</h3>
-              <ul>
-                {axis.items.slice(0, LINES_PER_AXIS).map((i) => (
-                  <li key={i.name} style={{ "--share": `${Math.min(100, Math.max(0, i.share_pct ?? 0))}%` } as CSSProperties}>
-                    <span>{segmentName(i.name, axis.axis)}</span>
-                    <span className="mono" title={storedText(i.value, i.unit ?? SEGMENT_UNIT)}>
-                      {[valueText(i.value, i.unit ?? SEGMENT_UNIT, billions), i.share_pct != null && pctText(i.share_pct)].filter(Boolean).join(" · ")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
+    <Section title="Where the revenue comes from" link={axes.length ? ["All breakdowns", `${ledgerHref}?open=segments`] : undefined}>
+      {axes.length === 0 ? <p className="muted">Not stored yet.</p> : <RevenueBars axes={axes} fy={content?.fy} limit={LINES_PER_AXIS} />}
     </Section>
   );
-}
-
-const FinancialCell = ({ cell, onFact }: { cell: Cell; onFact: OpenFact }) =>
-  cell.factId == null ? <>{cell.text}</> : <button type="button" className="link-button" title={cell.title} onClick={(e) => onFact(cell.factId!, e.currentTarget)}>{cell.text}</button>;
-
-function FinancialsTable({ years, currency, lines, onFact }: { years: number[]; currency: string; lines: FinancialLine[]; onFact: OpenFact }) {
-  if (!lines.length) return <p className="muted">No financials stored yet.</p>;
-  return (
-    <div className="scroll-box">
-      <table className="co-table ov-financials" style={{ "--years": years.length } as CSSProperties}>
-        <caption className="visually-hidden">Financials</caption>
-        <thead><tr><th scope="col">{currency || <span className="visually-hidden">Figure</span>}</th>{years.map((y) => <th key={y} scope="col">FY{y}</th>)}</tr></thead>
-        <tbody>
-          {lines.map(({ label, cells }) => (
-            <tr key={label}><th scope="row">{label}</th>{cells.map((c, i) => <td key={years[i]} className="mono"><FinancialCell cell={c} onFact={onFact} /></td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** The name of the company's GICS class, else of its NACE class. */
-function industryOf(content: Partial<S["ActivitiesContent"]> | undefined): string | undefined {
-  const titled = content?.classifications?.filter((c) => c.title) ?? [];
-  return (titled.find((c) => c.scheme === "GICS") ?? titled.find((c) => c.scheme.startsWith("NACE")))?.title ?? undefined;
 }
 
 function StewardshipFacts({ companyId, href }: { companyId: string; href: string }) {
@@ -110,23 +64,15 @@ function MainRisks({ company, ledgerHref }: { company: string; ledgerHref: strin
   const risks = query.data?.risks ?? [];
   if (query.isError) return <Section title="Main risks"><p className="error-text">The risk factors could not be loaded.</p></Section>;
   if (!risks.length) return null;
-  const counts = new Map<string, number>();
-  for (const { theme } of risks) if (theme !== "other") counts.set(theme, (counts.get(theme) ?? 0) + 1);
-  const largest = [...counts].sort((a, b) => b[1] - a[1]).slice(0, THEMES_SHOWN);
-  return <Section title="Main risks" link={[`All ${risks.length}`, `${ledgerHref}?tab=profile`]}><Facts counts rows={largest.map(([theme, n]) => [themeText(theme), n])} /></Section>;
+  const largest = risksByTheme(risks.filter((r) => r.theme !== "other")).slice(0, THEMES_SHOWN);
+  return <Section title="Main risks" link={[`All ${risks.length}`, `${ledgerHref}?open=risks`]}><Facts counts rows={largest.map(([theme, list]) => [theme, list.length])} /></Section>;
 }
 
-const THEME_NAME: Record<string, string> = { cyber: "Cyber security", geopolitical: "Geopolitics" };
-/** `supply_chain` as `Supply chain`. */
-const themeText = (theme: string) => THEME_NAME[theme] ?? theme.charAt(0).toUpperCase() + theme.slice(1).replace(/_/g, " ");
-
 function HeldIn({ company }: { company: string }) {
-  const holdings = useLedgerTab(company, "holdings").data?.content as Partial<S["HoldingsContent"]> | undefined;
-  const holders = [...(holdings?.holders ?? [])].sort((a, b) => (b.weight_pct ?? 0) - (a.weight_pct ?? 0));
-  const portfolios = useQuery({ ...portfoliosQuery, enabled: holders.length > 0 });
+  const { holders, error } = useHolders(company);
+  if (error) return <Section title="Held in"><p className="error-text">The portfolios could not be loaded.</p></Section>;
   if (!holders.length) return null;
-  const nameOf = (id: string) => portfolios.data?.find((p) => p.portfolio_id === id)?.name ?? id;
-  return <Section title="Held in"><Facts counts rows={holders.map((h) => [nameOf(h.holder_id), h.weight_pct != null && `${h.weight_pct.toFixed(2)}%`])} /></Section>;
+  return <Section title="Held in"><Facts counts rows={holders.map((h) => [h.name, weightText(h.weight_pct)])} /></Section>;
 }
 
 /** The Overview tab (spec company-page, slice 1): the company on one page, key figures first. A stored figure opens its source in the panel. */
@@ -160,19 +106,20 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
         <div>
           <Section title="What the company does"><p className="muted">No description stored yet.</p></Section>
           <RevenueSources content={segments.data.content as Partial<S["SegmentsContent"]>} ledgerHref={ledgerHref} />
-          <Section title="Financials" link={["In the ledger", `${ledgerHref}?tab=trends`]}>
-            <FinancialsTable years={financials.years} currency={commonCurrency(financials)} lines={financialLines(financials)} onFact={openFact} />
+          <Section title="Financials" link={["In the ledger", `${ledgerHref}?open=financials`]}>
+            <FinancialsTable financials={financials} onFact={openFact} />
           </Section>
         </div>
         <div>
           <Section title="At a glance">
             <Facts rows={[
-              ["Industry", answered(activities, industryOf(activities.data?.content as Partial<S["ActivitiesContent"]> | undefined))], ["Sector", head.sector], ["Country", head.country],
+              ["Industry", answered(activities, industryOf(activities.data?.content as Partial<S["ActivitiesContent"]> | undefined))], ["Sector", head.sector], ["Country", countryName(head.country)],
               ["Employees", null], ["Ticker", head.ticker], ["ISIN", head.identifiers.find((i) => i.scheme === "ISIN")?.value],
               ["Latest report", head.latest_filing && <button type="button" className="link-button" onClick={onFiling}>{filingText(head.latest_filing)}</button>],
             ]} />
           </Section>
           <StewardshipFacts companyId={head.id} href={`${page}/stewardship`} />
+          {transition.isError && <Section title="Transition"><p className="error-text">The transition values could not be loaded.</p></Section>}
           {indicators > 0 && (
             <Section title="Transition" link={["Open", `${page}/transition`]}>
               <Facts rows={[["Plan rating", answered(ratings, planRating?.letter)], ["Stored indicators", indicators]]} />

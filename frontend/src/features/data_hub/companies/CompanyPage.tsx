@@ -3,8 +3,9 @@ import { SourcePanel } from "../../../components/SourcePanel";
 import { api } from "../../../api/client";
 import { useContextSelection, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
 import { useReportScreenTitle } from "../../../lib/screenTitle";
+import { countryName } from "../../../lib/country";
 import type { S } from "../../../types";
-import { CompanyData } from "./CompanyData";
+import { CompanyLedger } from "./CompanyLedger";
 import { CompanyOverview } from "./CompanyOverview";
 import { CompanyStewardship } from "./CompanyStewardship";
 import { CompanyTransition } from "./CompanyTransition";
@@ -70,7 +71,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <h1>{head.name}</h1>
       </header>
       <div className="page-sub">
-        <p className="page-what">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
+        <p className="page-what">{[head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
         <p className="scr-actions"><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
       </div>
       <nav className="co-tabs" role="tablist" aria-label="Company">
@@ -79,7 +80,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         ))}
       </nav>
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} />}
-      {tab === "ledger" && <CompanyData head={head} companyRef={companyRef} />}
+      {tab === "ledger" && <CompanyLedger head={head} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
       {tab === "stewardship" && <CompanyStewardship companyId={head.id} />}
     </div>

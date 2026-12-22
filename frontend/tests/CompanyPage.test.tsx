@@ -135,10 +135,11 @@ describe("the company page header (company-page AC-1)", () => {
     expect(tabs.filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.textContent)).toEqual(["Overview"]);
   });
 
-  it("without Trends the Ledger opens on Transition", async () => {
+  it("without financials the Ledger opens its first block", async () => {
     providerless = true;
     renderPage("ledger");
-    await waitFor(() => expect(within(screen.getByRole("group", { name: "Ledger section" })).getByRole("button", { name: "Transition" }).getAttribute("aria-pressed")).toBe("true"));
+    await screen.findByRole("searchbox");
+    expect([...document.querySelectorAll("details[open] b")].map((b) => b.textContent)).toEqual(["Company"]);
   });
 
   it("opens the overview for a missing or unknown tab", () => {
@@ -201,7 +202,7 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
   });
 
   it("a call that runs or failed is not read as nothing stored", async () => {
-    const OPTIONAL = /ratings|risk-factors|tab=activities|stewardship.issuers/;
+    const OPTIONAL = /ratings|risk-factors|tab=(activities|transition|holdings)|stewardship.issuers/;
     waiting = OPTIONAL;
     renderPage("overview");
     await screen.findByText("At a glance");
@@ -215,6 +216,8 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
     await waitFor(() => expect(figures()[5]).toEqual(["Rating", "—", "could not be loaded"]), { timeout: 5000 });
     expect(await screen.findByText("The risk factors could not be loaded.", undefined, { timeout: 5000 })).toBeTruthy();
     expect(main()).toContain("Last engagementcould not be loadedLast AGMcould not be loaded");
+    expect(main()).toContain("The transition values could not be loaded.");
+    expect(main()).toContain("The portfolios could not be loaded.");
     expect(main()).not.toMatch(/not rated yet|none yet/);
   }, 15_000);
 
@@ -238,15 +241,11 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
 });
 
 describe("the four tabs (AC-27)", () => {
-  it("Ledger: its ten sections as chips, then Documents as plain lines", async () => {
+  it("Ledger: topics that open and close, documents with an upload, no tabs of its own", async () => {
     renderPage("ledger");
-    await screen.findByRole("heading", { level: 1 });
-    expect(await screen.findByText("RWE annual report")).toBeTruthy();
-    expect(h2s()).toEqual(["Ledger", "Documents"]);
-    const chips = within(screen.getByRole("group", { name: "Ledger section" })).getAllByRole("button");
-    expect(chips).toHaveLength(10);
-    expect(chips[0].getAttribute("aria-pressed")).toBe("true");
-    expect(await screen.findByText("no file stored")).toBeTruthy();
+    expect(await screen.findByText("RWE annual report", { selector: "li span" })).toBeTruthy();
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.getByText("no file stored")).toBeTruthy();
     expect(screen.getByLabelText("Upload a file for RWE annual report")).toBeTruthy();
     expect(nameCount()).toBe(1);
   });

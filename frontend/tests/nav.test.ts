@@ -36,13 +36,16 @@ test("redirectHash moves every #/argusWalkthrough address into #/argus/inspector
 
 test("redirectHash sends the company addresses to the company page (research-workbench AC-25, AC-30)", () => {
   assert.equal(redirectHash("#/companies/RWE"), "#/companies/RWE/overview");
-  assert.equal(redirectHash("#/companies/RWE?tab=trends"), "#/companies/RWE/ledger?tab=trends"); // an old ledger link keeps its tab
+  assert.equal(redirectHash("#/companies/RWE?tab=trends"), "#/companies/RWE/ledger?open=financials"); // an old ledger link opens the block that took its tab's place
   assert.equal(redirectHash("#/companies/RWE/facts"), "#/companies/RWE/ledger");
   assert.equal(redirectHash("#/argus/ledger/RWE"), "#/companies/RWE/ledger");
-  assert.equal(redirectHash("#/companies/RWE/data?tab=holdings"), "#/companies/RWE/ledger?tab=holdings");
+  assert.equal(redirectHash("#/companies/RWE/data?tab=holdings"), "#/companies/RWE/ledger?open=portfolios");
+  assert.equal(redirectHash("#/companies/RWE/ledger?tab=activities"), "#/companies/RWE/ledger?open=themes");
+  assert.equal(redirectHash("#/argus/ledger/RWE?tab=segments"), "#/companies/RWE/ledger?open=segments");
+  assert.equal(redirectHash("#/companies/RWE/data?tab=nonsense"), "#/companies/RWE/ledger");
   assert.equal(redirectHash("#/companies/RWE/data"), "#/companies/RWE/ledger");
   assert.equal(redirectHash("#/argus/ledger"), "#/companies");
-  for (const stays of ["#/companies", "#/companies/RWE/overview", "#/companies/RWE/ledger", "#/companies/RWE/transition", "#/argus/ledgers", "#/argus/ledger/RWE/x"]) assert.equal(redirectHash(stays), null, stays);
+  for (const stays of ["#/companies", "#/companies/RWE/overview", "#/companies/RWE/ledger", "#/companies/RWE/ledger?open=risks", "#/companies/RWE/transition", "#/argus/ledgers", "#/argus/ledger/RWE/x"]) assert.equal(redirectHash(stays), null, stays);
 });
 
 test("redirectHash leaves every other hash alone", () => {
