@@ -92,6 +92,11 @@ function Tile({ value, label }: { value: string; label: string }) {
 
 function IssuerRow({ r }: { r: CompanyRow }) {
   const { walk_pct: walk, talk_pct: talk } = r.walk_talk;
+  const capex = `${fmtPct(r.capex.actual_pct)} vs ${fmtPct(r.capex.benchmark_pct)}`;
+  const gap = r.capex.gap_pp == null ? "gap —" : `${r.capex.gap_pp > 0 ? "+" : ""}${r.capex.gap_pp} pp`;
+  const redlines = r.redlines.breached > 0 ? `${r.redlines.breached} BREACHED` : "PASS";
+  const flags = `${r.redlines.flags} flag${r.redlines.flags === 1 ? "" : "s"}`;
+  const abatement = r.abatement_on_l_or_m_tech_pct == null ? "No levers" : `${r.abatement_on_l_or_m_tech_pct}% on L/M`;
   return (
     <tr>
       <td>
@@ -108,24 +113,24 @@ function IssuerRow({ r }: { r: CompanyRow }) {
         </a>
       </td>
       <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "capex")} aria-label={`${r.company}: capex and pathway`}>
-          <span className="mono">{fmtPct(r.capex.actual_pct)} vs {fmtPct(r.capex.benchmark_pct)}</span>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "capex")} aria-label={`${r.company}: capex and pathway, ${capex}, ${gap}`}>
+          <span className="mono">{capex}</span>
           <span className={`mono ti-gap${r.capex.gap_pp == null ? " muted" : r.capex.gap_pp < 0 ? " ti-gap-neg" : ""}`}>
-            {r.capex.gap_pp == null ? "gap —" : `${r.capex.gap_pp > 0 ? "+" : ""}${r.capex.gap_pp} pp`}
+            {gap}
           </span>
           {r.capex.benchmark_status === "ratified" && <span className="ti-prov">Ratified pathway</span>}
         </a>
       </td>
       <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "redlines")} aria-label={`${r.company}: redlines, flags and barriers`}>
-          <span className={r.redlines.breached > 0 ? "ti-breach" : "ti-pass"}>{r.redlines.breached > 0 ? `${r.redlines.breached} BREACHED` : "PASS"}</span>
-          <span className="muted">{r.redlines.flags} flag{r.redlines.flags === 1 ? "" : "s"}</span>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "redlines")} aria-label={`${r.company}: redlines, flags and barriers, ${redlines}, ${flags}${r.redlines.barrier_rating ? `, Tech ${r.redlines.barrier_rating}` : ""}`}>
+          <span className={r.redlines.breached > 0 ? "ti-breach" : "ti-pass"}>{redlines}</span>
+          <span className="muted">{flags}</span>
           {r.redlines.barrier_rating && <span>Tech <RatingMark rating={r.redlines.barrier_rating} /></span>}
         </a>
       </td>
       <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "actions")} aria-label={`${r.company}: actions and tech barriers`}>
-          <span className="mono">{r.abatement_on_l_or_m_tech_pct == null ? "No levers" : `${r.abatement_on_l_or_m_tech_pct}% on L/M`}</span>
+        <a className="ti-cell" href={companyHref(r.issuer_ref, "actions")} aria-label={`${r.company}: actions and tech barriers, ${abatement}`}>
+          <span className="mono">{abatement}</span>
           <SegBar lit={segments(r.abatement_on_l_or_m_tech_pct)} tone="risk" />
         </a>
       </td>

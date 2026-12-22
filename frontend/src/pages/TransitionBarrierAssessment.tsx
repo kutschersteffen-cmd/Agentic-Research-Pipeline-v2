@@ -226,12 +226,22 @@ function CriterionDetail({ detail, refreshEnabled, onClose }: {
   );
 }
 
+/** The open criterion. Picking another one keeps this one in place until the answer is there; closing forgets it. */
+function OpenCriterion({ code, refreshEnabled, onClose }: { code: string; refreshEnabled: boolean; onClose: () => void }) {
+  const detail = useQuery({ queryKey: ["barrier-criterion", code], queryFn: () => api.getBarrierCriterionDetail(code), placeholderData: keepPreviousData });
+  return (
+    <>
+      {detail.isError && <p className="error-text" role="alert">{errorDetail(detail.error)}</p>}
+      {detail.data && <CriterionDetail key={detail.data.criterion.code} detail={detail.data} refreshEnabled={refreshEnabled} onClose={onClose} />}
+    </>
+  );
+}
+
 /** Every criterion's rating in each region, by pillar; a code opens the criterion below, a rating opens its cell page. */
 function BarrierMatrixPage() {
   const matrix = useQuery({ queryKey: ["barrier-matrix"], queryFn: api.getBarrierMatrix });
   const staleness = useQuery({ queryKey: ["barrier-staleness"], queryFn: api.getBarrierStaleness });
   const [code, setCode] = useState<string | null>(null);
-  const detail = useQuery({ queryKey: ["barrier-criterion", code], queryFn: () => api.getBarrierCriterionDetail(code!), enabled: code != null, placeholderData: keepPreviousData });
   const m = matrix.data;
   return (
     <div className="page scr-page ds-page">
@@ -256,8 +266,7 @@ function BarrierMatrixPage() {
           </div>
           <RatingsByRegion matrix={m} />
           <Matrix matrix={m} onOpen={setCode} />
-          {code && detail.isError && <p className="error-text" role="alert">{errorDetail(detail.error)}</p>}
-          {code && detail.data && <CriterionDetail key={detail.data.criterion.code} detail={detail.data} refreshEnabled={m.refresh_enabled} onClose={() => setCode(null)} />}
+          {code && <OpenCriterion code={code} refreshEnabled={m.refresh_enabled} onClose={() => setCode(null)} />}
           <SourceRefresh />
         </>
       )}

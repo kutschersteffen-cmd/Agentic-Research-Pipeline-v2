@@ -41,7 +41,7 @@ describe("Barriers keeps its head while loading and on error", () => {
   it("matrix page: error", async () => {
     failing();
     renderMatrixPage();
-    await screen.findByRole("alert");
+    expect((await screen.findByRole("alert")).textContent).toContain("boom");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
   });
 
