@@ -229,3 +229,4 @@
 .pb-rules-table { min-width: 760px; }
 .pb-test { align-items: flex-start; }
 .pb-test input[aria-label="Test market"], .pb-test input[aria-label="Test sector"], .pb-test input[aria-label="Test roles"] { flex: 1 1 110px; min-width: 0; }
+.pb-backtest-table { min-width: 640px; }

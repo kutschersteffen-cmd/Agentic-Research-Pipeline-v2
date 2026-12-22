@@ -29,6 +29,8 @@ export const voteKeys = {
   readiness: ["stewardiq", "vote", "readiness"] as const,
   significant: ["stewardiq", "vote", "significant"] as const,
   providers: ["stewardiq", "vote", "providers"] as const,
+  backtests: (version: number) => ["stewardiq", "vote", "backtests", version] as const,
+  backtest: (id: string) => ["stewardiq", "vote", "backtest", id] as const,
   npx: ["stewardiq", "vote", "npx"] as const,
   audit: ["stewardiq", "vote", "audit"] as const,
   policy: ["stewardiq", "vote", "policy"] as const,
@@ -53,6 +55,9 @@ export type Rule = {
 };
 export type RuleTest = { rule_id: string; name: string; facts: Record<string, unknown>; market?: string; sector?: string; roles?: string[]; expect: string };
 export type RulesCheck = S["RulesCheck"];
+export type Backtest = S["Backtest"];
+export type BacktestBlock = S["BacktestBlock"];
+export type BacktestChange = S["BacktestChange"];
 export type FactEntry = S["FactEntry"];
 export type PolicyState = {
   active_version: number;
@@ -102,6 +107,10 @@ export const votesApi = {
   rulesStarter: () => typedApi.GET("/api/stewardship/voting/rules/starter").then((r) => unwrap(r) as unknown as Guidelines),
   rulesFacts: () => typedApi.GET("/api/stewardship/voting/rules/facts").then((r) => unwrap(r)),
   rulesCheck: (content: Guidelines) => typedApi.POST("/api/stewardship/voting/rules/check", { body: { content } }).then((r) => unwrap(r)),
+  backtests: (version: number) => typedApi.GET("/api/stewardship/voting/backtests", { params: { query: { version } } }).then((r) => unwrap(r)),
+  backtest: (id: string) => typedApi.GET("/api/stewardship/voting/backtests/{backtest_id}", { params: { path: { backtest_id: id } } }).then((r) => unwrap(r)),
+  startBacktest: (body: { version: number; baseline_version: number | null; seasons: number[]; vote_source: "npx" | "provider"; provider: string | null }) =>
+    typedApi.POST("/api/stewardship/voting/backtests", { body }).then((r) => unwrap(r) as unknown as { backtest_id: string }),
   version: policyVersion,
   /** The newest saved version that has rules (the policy route has no response model), or null. */
   newestWithRules: async (versions: number[]): Promise<{ version: number; content: Guidelines } | null> => {

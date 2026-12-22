@@ -49,7 +49,7 @@ function useDraft<T>(value: T, parse: (text: string) => T | undefined, format: (
 const textOf = (v: string | null | undefined) => v ?? "";
 const keepText = (t: string) => t;
 const parseCsv = (t: string) => fromCsv(t);
-const parseNumber = (t: string) => (t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : undefined);
+const parseNumber = (t: string) => (t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : null); // an emptied field is no number: null, which a check refuses
 const parseFacts = (t: string) => {
   try {
     const v: unknown = JSON.parse(t);
@@ -57,7 +57,7 @@ const parseFacts = (t: string) => {
   } catch { return undefined; }
 };
 const formatFacts = (v: Record<string, unknown>) => JSON.stringify(v);
-const formatNumber = (v: number | undefined) => String(v ?? "");
+const formatNumber = (v: number | null | undefined) => String(v ?? "");
 const formatValue = (v: unknown) => (Array.isArray(v) ? csv(v as string[]) : String(v ?? ""));
 
 function TextInput({ label, value, onValue, id, hint }: { label: string; value: string | null | undefined; onValue: (v: string) => void; id?: string; hint?: string }) {
@@ -72,9 +72,9 @@ function ListInput({ id, value, onValue }: { id: string; value: string[] | undef
 
 type Facts = Map<string, FactEntry>;
 
-function NumberValue({ value, onValue }: { value: number; onValue: (v: number) => void }) {
-  const [text, edit] = useDraft<number | undefined>(value, parseNumber, formatNumber);
-  return <input aria-label="Value" type="number" value={text} onChange={(e) => edit(e.target.value, (v) => onValue(v as number))} />;
+function NumberValue({ value, onValue }: { value: number | null; onValue: (v: number | null) => void }) {
+  const [text, edit] = useDraft<number | null>(value, parseNumber, formatNumber);
+  return <input aria-label="Value" type="number" aria-invalid={parseNumber(text) === null} value={text} onChange={(e) => edit(e.target.value, onValue)} />;
 }
 
 function TextValue({ value, list, onValue }: { value: unknown; list: boolean; onValue: (v: string | string[]) => void }) {
@@ -114,7 +114,7 @@ function LeafRow({ leaf, facts, params, onChange, onRemove }: { leaf: Leaf; fact
       ) : kind === "bool" ? (
         <select aria-label="Value" value={String(leaf.value)} onChange={(e) => set({ value: e.target.value === "true" })}><option value="true">true</option><option value="false">false</option></select>
       ) : kind === "number" ? (
-        <NumberValue value={leaf.value as number} onValue={(value) => set({ value })} />
+        <NumberValue value={leaf.value as number | null} onValue={(value) => set({ value })} />
       ) : (
         <TextValue value={leaf.value} list={leaf.op === "contains_any"} onValue={(value) => set({ value })} />
       ))}
@@ -204,24 +204,21 @@ function TestRow({ test, result, onChange, onRemove }: TestRowProps) {
   );
 }
 
-/** The id of a rule: committed when the field is left, and only if no other rule has it (typing through another rule's id must not merge the two). */
+/** The id of a rule. A free id is taken as it is typed (a tap on "Copy rule" may come without the field being left); an id another rule
+ * has is refused with a message and not taken, so typing through another rule's id cannot merge the two. */
 function RuleId({ id, taken, onRename }: { id: string; taken: Set<string>; onRename: (id: string) => void }) {
   const [text, setText] = useState(id);
-  const [error, setError] = useState("");
   useEffect(() => setText(id), [id]);
-  const commit = () => {
-    const next = text.trim();
-    if (next === id) return setText(id);
-    if (!next || taken.has(next)) {
-      setError(next ? `A rule with the id ${next} exists already.` : "A rule needs an id.");
-      return setText(id);
-    }
-    setError("");
-    onRename(next);
+  const next = text.trim();
+  const error = next === id ? "" : !next ? "A rule needs an id." : taken.has(next) ? `A rule with the id ${next} exists already.` : "";
+  const type = (value: string) => {
+    setText(value);
+    const typed = value.trim();
+    if (typed && typed !== id && !taken.has(typed)) onRename(typed);
   };
   return (
     <div className="pb-field"><label htmlFor="rf-id">Rule id</label>
-      <input id="rf-id" value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+      <input id="rf-id" value={text} aria-invalid={error !== ""} onChange={(e) => type(e.target.value)} onBlur={() => setText(id)} />
       {error && <p className="error-text" role="alert">{error}</p>}
     </div>
   );
@@ -287,7 +284,7 @@ export function RuleForm({ rule, position, positions, facts, tests, check, canEd
       <section aria-label="Tests">
         <h4>Tests</h4>
         <ul className="pb-tests">
-          {own.map((t, i) => <TestRow key={i} test={t} result={results[i]} onChange={(n) => setTest(t, n)} onRemove={() => setTest(t, null)} />)}
+          {own.map((t, i) => <TestRow key={`${rule.rule_id}-${i}`} test={t} result={results[i]} onChange={(n) => setTest(t, n)} onRemove={() => setTest(t, null)} />)}
         </ul>
         <div className="pb-bar2">
           {canEdit && <button type="button" className="secondary" onClick={() => onTests([...tests, { rule_id: rule.rule_id, name: newTestName(own), facts: {}, expect: "passed" }])}>Add test</button>}

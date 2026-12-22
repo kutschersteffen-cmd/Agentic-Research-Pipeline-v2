@@ -33,6 +33,7 @@ BARRIER_DERIVATION_TIMEOUT_S = 60 * 60  # fetching and extracting a cell's sourc
 REVIEW_TIMEOUT_S = 15 * 60  # the run review and the Argus run review
 SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
 PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
+VOTE_BACKTEST_TIMEOUT_S = 60 * 60
 PROJECT_CALIBRATION_TIMEOUT_S = 15 * 60  # reads the decisions of a project's runs; no model call
 _registered = False
 
@@ -179,4 +180,6 @@ def register_job_kinds() -> None:
                           on_fail=job_handlers.profile_test_gave_up, sweep=job_handlers.sweep_profile_tests))
     register_kind(JobKind("project_calibration", job_handlers.project_calibration, timeout_s=PROJECT_CALIBRATION_TIMEOUT_S,
                           on_fail=job_handlers.project_calibration_gave_up, sweep=job_handlers.sweep_project_calibrations))
+    register_kind(JobKind("vote_backtest", job_handlers.vote_backtest, max_attempts=job_handlers.VOTE_BACKTEST_ATTEMPTS, timeout_s=VOTE_BACKTEST_TIMEOUT_S,
+                          on_fail=job_handlers.vote_backtest_gave_up))
     _registered = True

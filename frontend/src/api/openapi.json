@@ -1770,6 +1770,31 @@
     "title": "AggregationRow",
     "type": "object"
    },
+   "Agreement": {
+    "properties": {
+     "agreement_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreement Pct"
+     },
+     "checked": {
+      "title": "Checked",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "checked",
+     "agreement_pct"
+    ],
+    "title": "Agreement",
+    "type": "object"
+   },
    "Alert": {
     "description": "One raised breach or news-controversy trigger. `snapshot_date` and\n`data_point_values` are the audit inputs `_classify_aggregate_drift`\ncompares a new portfolio_aggregate_threshold breach against -- kept on\nthe record itself (small: one float per company in-scope), same\nphilosophy as DataPointObservation keeping `conflicting_value` alongside\n`value` rather than just a flag.",
     "properties": {
@@ -4189,6 +4214,426 @@
      "links"
     ],
     "title": "BackboneCode",
+    "type": "object"
+   },
+   "Backtest": {
+    "properties": {
+     "backtest_id": {
+      "title": "Backtest Id",
+      "type": "string"
+     },
+     "baseline_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline Version"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/BacktestChange"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "changes_total": {
+      "title": "Changes Total",
+      "type": "integer"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "seasons": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/BacktestBlock"
+      },
+      "title": "Seasons",
+      "type": "object"
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BacktestBlock"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "vote_source": {
+      "title": "Vote Source",
+      "type": "string"
+     },
+     "years": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "backtest_id",
+     "status",
+     "version",
+     "baseline_version",
+     "years",
+     "vote_source",
+     "provider",
+     "created_by",
+     "created_at",
+     "error",
+     "seasons",
+     "total",
+     "changes",
+     "changes_total"
+    ],
+    "title": "Backtest",
+    "type": "object"
+   },
+   "BacktestBlock": {
+    "properties": {
+     "against_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Against Pct"
+     },
+     "baseline": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BacktestSide"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "by_kind": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/KindCount"
+      },
+      "title": "By Kind",
+      "type": "object"
+     },
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "changed_companies": {
+      "title": "Changed Companies",
+      "type": "integer"
+     },
+     "conflicts": {
+      "items": {
+       "$ref": "#/components/schemas/BacktestConflict"
+      },
+      "title": "Conflicts",
+      "type": "array"
+     },
+     "directions": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Directions",
+      "type": "object"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "refer_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refer Pct"
+     },
+     "vs_provider": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Agreement"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vs_votes": {
+      "$ref": "#/components/schemas/Agreement"
+     }
+    },
+    "required": [
+     "items",
+     "meetings",
+     "directions",
+     "refer_pct",
+     "against_pct",
+     "vs_votes",
+     "vs_provider",
+     "changed",
+     "changed_companies",
+     "conflicts",
+     "by_kind",
+     "baseline"
+    ],
+    "title": "BacktestBlock",
+    "type": "object"
+   },
+   "BacktestChange": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "rule_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Rule Ids",
+      "type": "array"
+     },
+     "season": {
+      "title": "Season",
+      "type": "integer"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "company",
+     "season",
+     "kind",
+     "from",
+     "to",
+     "rule_ids"
+    ],
+    "title": "BacktestChange",
+    "type": "object"
+   },
+   "BacktestConflict": {
+    "properties": {
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "rule_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Rule Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "item_id",
+     "rule_ids"
+    ],
+    "title": "BacktestConflict",
+    "type": "object"
+   },
+   "BacktestIn": {
+    "properties": {
+     "baseline_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline Version"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "seasons": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Seasons",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "vote_source": {
+      "default": "npx",
+      "enum": [
+       "npx",
+       "provider"
+      ],
+      "title": "Vote Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "seasons"
+    ],
+    "title": "BacktestIn",
+    "type": "object"
+   },
+   "BacktestSide": {
+    "properties": {
+     "against_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Against Pct"
+     },
+     "directions": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Directions",
+      "type": "object"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "refer_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refer Pct"
+     },
+     "vs_provider": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Agreement"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vs_votes": {
+      "$ref": "#/components/schemas/Agreement"
+     }
+    },
+    "required": [
+     "items",
+     "meetings",
+     "directions",
+     "refer_pct",
+     "against_pct",
+     "vs_votes",
+     "vs_provider"
+    ],
+    "title": "BacktestSide",
     "type": "object"
    },
    "BarrierCriterion": {
@@ -24927,6 +25372,34 @@
     ],
     "title": "JobStatus",
     "type": "string"
+   },
+   "KindCount": {
+    "properties": {
+     "against": {
+      "title": "Against",
+      "type": "integer"
+     },
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "refer": {
+      "title": "Refer",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "refer",
+     "against",
+     "changed"
+    ],
+    "title": "KindCount",
+    "type": "object"
    },
    "KpiDefOut": {
     "properties": {
@@ -80816,6 +81289,142 @@
      }
     },
     "summary": "Get Audit Verify",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/backtests": {
+   "get": {
+    "operationId": "list_backtests_api_stewardship_voting_backtests_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Backtest"
+         },
+         "title": "Response List Backtests Api Stewardship Voting Backtests Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Backtests",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "operationId": "post_backtest_api_stewardship_voting_backtests_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BacktestIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Post Backtest Api Stewardship Voting Backtests Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Backtest",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/backtests/{backtest_id}": {
+   "get": {
+    "operationId": "get_backtest_api_stewardship_voting_backtests__backtest_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "backtest_id",
+      "required": true,
+      "schema": {
+       "title": "Backtest Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Backtest"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Backtest",
     "tags": [
      "stewardship"
     ]
