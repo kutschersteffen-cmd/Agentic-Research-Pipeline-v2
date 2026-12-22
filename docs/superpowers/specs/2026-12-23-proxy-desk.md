@@ -1,6 +1,6 @@
 # Proxy Desk: check the Argus research, correct a recommendation with a reason, compare policies
 
-Status: Draft 2026-12-23, waiting for the owner's approval. Look and wording: the prototype Steffen approved on
+Status: Approved by the owner 2026-12-22 (PR 922). Look and wording: the prototype Steffen approved on
 2026-12-22 (https://claude.ai/artifact/6cW6KxzJjVsxpBpQYHH9Sn, 44 screens).
 Slug: `proxy-desk`
 Risk: every slice `risk:normal`. No table, column or Alembic revision, no new dependency.
@@ -44,17 +44,17 @@ New module `arp/domains/stewardiq/vote_reviews.py`, router `arp/api/routers/stew
   recommendation (`policy_direction`): equal and no `cause` = confirmed; otherwise a correction, which needs a `cause`
   (422 `Say what was wrong`) and a reason of at least 10 characters after trimming (422 `Write a reason of at least 10 characters`). `cause`: `fact_wrong` (needs `fact_id`), `fact_missing`
   (needs `fact_key`), `rule_misfit` (needs `rule_id`), `rule_missing`, `judgement`. A needed
-  id that is absent, or a fact of another meeting → 422 `Name the fact or rule that was wrong`; an unknown item or fact → 404. The document keeps the policy
+  id that is absent, or a fact of another meeting → 422 `Name the fact or rule that was wrong`; a `fact_id` that does not exist gives the same 422; an unknown item → 404. The document keeps the policy
   version and direction seen, `by`, `at`, `status` (`new`) and `history` (earlier ratings of the item, oldest first).
   An item without a recommendation → 409 `Evaluate the meeting first`. Rating an item again is a new rating with
   `status` `new`; the earlier one goes to `history` with its status.
 - `DELETE /items/{item_id}/rating` → 204. The rating moves to `history`.
 - `PUT /facts/{fact_id}/check` with `{"verdict": "right" | "wrong" | null}`; null removes the check.
 - `GET /meetings/{meeting_id}/reviews` → `{"ratings": {item_id: …}, "fact_checks": {fact_id: …}}`.
-- `GET /researched-meetings` → newest first, at most 200: meeting id, company, date, items, the number of items per
+- `GET /researched-meetings` → `{"meetings": […], "total_meetings"}`, newest first, at most 200: `meeting_id`, company, date, `items`, the number of items per
   recommendation (`for`, `against`, `refer`; `withhold` counts as `against`, `abstain` separately) and `rated`; plus
   `total_meetings`, all meetings with an own vote.
-- `GET /corrections` → every correction, newest first, with item text, company, meeting, and `would_change`.
+- `GET /corrections` → `{"corrections": […]}`, every correction, newest first, with item text, company, meeting, and `would_change`.
 - **`would_change`** counts the items of all researched meetings whose recommendation under the active policy changes
   when the correction is applied; `changes` lists them (item, company, from, to), at most 100.
   - `fact_missing` on a yes/no fact: the value, `true` or `false`, that turns the corrected item into the corrected
@@ -64,15 +64,15 @@ New module `arp/domains/stewardiq/vote_reviews.py`, router `arp/api/routers/stew
   - Any other correction: null, because the effect is not known before a person decides it.
 - `POST /corrections/{item_id}/send` (cause `fact_wrong` or `fact_missing`) starts the existing search for missing facts
   of the meeting (`POST /meetings/{id}/gaps`, same refusals) and sets `status` to `sent_to_argus`. For `fact_wrong` it first
-  sets `grounded` to false on that fact, so no rule uses it any more and the search asks for it again; when Argus reads
+  sets `grounded` to false on that fact, so no rule uses it any more. The search reads the corrected fact in any case, also when no rule misses it; a fact no filing can state → 422 `No filing states this fact`; when Argus reads
   the same quote again, the fact stays unused and an analyst decides. The search ends with an evaluation of the
   meeting, as today. Another cause → 422 `Only a fact can go back to Argus`. A refusal of the search changes nothing.
 - A correction keeps the policy version and direction it was made on. When the item's recommendation has changed
   since, `GET /corrections` also returns `now`, the present direction.
-- State rules (`tests/state_models/test_vote_reviews.py`): **V1** rating, deleting and drafting never change a stored
+- State rules (`tests/state_models/test_vote_reviews.py`): **VR1** rating, deleting and drafting never change a stored
   recommendation (only the search started by `send` evaluates the meeting);
-  **V2** `status` leaves `new` only through `send` or, in slice 3, `draft`, and a used correction is never used again
-  (409 `Already used`); **V3** no rating is lost: ratings set = current ratings + history.
+  **VR2** `status` leaves `new` only through `send` or, in slice 3, `draft`, and a used correction is never used again
+  (409 `Already used`); **VR3** no rating is lost: ratings set = current ratings + history.
 - `GET /documents/{document_id}/original?fact_id=…` → the stored HTML of an SEC filing, found in the blob store by the
   document's `sha256` or by the content key its `source_url` gives, never fetched from the internet. `arp voting load-demo`
   puts the bytes of its documents into the blob store, also for documents it stored earlier. Scripts, forms, frames, event attributes and external
@@ -192,9 +192,9 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-18a | a meeting with research and a `vds` meeting of the same ISIN and day whose item texts differ only in case and spaces | compare against `own` | each item has the `vds` vote; with a second `vds` meeting that day it has none | unit |
 | AC-18b | F-facts | a rating with cause `fact_wrong` and no `fact_id` | 422 `Name the fact or rule that was wrong` | holdout |
 | AC-18c | demo pack, Nucor's proxy statement | `GET …/original` | 200, `X-Page-Count` above 60 | holdout |
-| AC-19 | rating workflow | any sequence of rate, delete, send, draft | V1: rate, delete and draft change no stored recommendation | unit |
-| AC-20 | rating workflow | any such sequence | V2: a used correction is never used again | unit |
-| AC-21 | rating workflow | any such sequence | V3: no rating is lost | unit |
+| AC-19 | rating workflow | any sequence of rate, delete, send, draft | VR1: rate, delete and draft change no stored recommendation | unit |
+| AC-20 | rating workflow | any such sequence | VR2: a used correction is never used again | unit |
+| AC-21 | rating workflow | any such sequence | VR3: no rating is lost | unit |
 | AC-30 | F-rules, Evaluated | analyst1 opens `#/proxybeacon`, opens `M1`, picks an item, chooses "Correct", picks "Against", "Judgement", writes a reason, saves, opens Corrections, reloads | the item shows "Corrected" in the agenda; Corrections lists it with the reason in its details, also after the reload | holdout |
 | AC-30a | `M1` open, active version 0 | "Report" a missing fact, give a reason, save, open Corrections, open it, "Send to Argus" | the text `The active guidelines have no rules`; after a reload the status is still "New" | holdout |
 | AC-31 | `M1` open | tick "Hide the recommendation until I have rated" | no direction is shown in the agenda or the middle column for unrated items; after a rating it appears for that item | evaluator |
@@ -204,6 +204,7 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-35 | `M1` open at 390 px width | scroll the page | no horizontal scrolling of the page; columns stacked | evaluator |
 | AC-36 | the prototype | compare the screens named in slice 2 in dark and light | same layout, order and wording, apart from real data | evaluator |
 | AC-37 | Verify research | look for a way to cast or approve a vote | there is none | evaluator |
+| AC-38 | F-rules, Evaluated | analyst1 opens `#/proxybeacon?meeting=M1&item=M1-3`, reloads | the middle column shows the headings Research, Recommendation, What the house policy checked and Your rating in this order; the house policy says Against; the CEO pay check shows 95 and the limit 90; after the reload item 3 is still open with the same recommendation | holdout |
 | AC-40 | F-rules | analyst1 posts a policy `Strict board` from version 1 | 201; `GET /policies` lists the active version first and `Strict board` with `status` `own` | holdout |
 | AC-41 | AC-40 | post a policy named ` house POLICY ` | 422 `This name is reserved` | holdout |
 | AC-42 | AC-40 | post `strict board` again | `GET /policies` has one entry of that name, with the newer version | holdout |
