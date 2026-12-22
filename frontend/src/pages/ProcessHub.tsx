@@ -528,7 +528,7 @@ function StepCard({ s, i, p, view, count, open, onToggle }: { s: Step; i: number
     );
   }
   return (
-    <button type="button" id={`step-${p.id}-${i}`} className={`hub-step hub-step-${state}`} data-box={state === "wait" || line.tone === "wait" ? "decision" : undefined} aria-expanded={open} aria-controls={`step-panel-${p.id}`} onClick={onToggle}>
+    <button type="button" id={`step-${p.id}-${i}`} className={`hub-step hub-step-${state}`} aria-expanded={open} aria-controls={`step-panel-${p.id}`} onClick={onToggle}>
       <span className="hub-step-head">
         <span className="hub-step-num">{i + 1}</span>
         <span className="hub-step-title">

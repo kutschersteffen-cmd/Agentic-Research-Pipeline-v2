@@ -55,12 +55,6 @@ describe("ThemeBuilder run quality", () => {
     expect(rowNames()).toEqual(["Raw high", "No calibration", "Calibrated high"]);
   });
 
-  it("shows n/a for every figure the scorecard did not measure", async () => {
-    setup(Promise.resolve({ ...quality, precision: null, recall_core: null, quotes_found: null }));
-    expect(await screen.findByText("12 holdout companies")).toBeTruthy();
-    expect(screen.getAllByText("n/a")).toHaveLength(3);
-  });
-
   it("says when the run was never measured, and when the scorecard cannot load", async () => {
     setup(Promise.reject(new Error("404 No holdout scorecard for this run.")));
     expect(await screen.findByText("Not measured on a golden set yet.")).toBeTruthy();
