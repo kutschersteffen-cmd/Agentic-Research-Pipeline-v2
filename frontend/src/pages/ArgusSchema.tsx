@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { savedApi, savedProfilesQuery } from "../lib/argusSaved";
 import { api } from "../api/client";
 import { FlowSetup } from "../components/argus/FlowSetup";
-import { FlowRules } from "../components/argus/FlowRules";
+import { FlowRules, type UnsavedRules } from "../components/argus/FlowRules";
 import { rulesLine } from "../lib/argusFlowRules";
 import { errorDetail } from "../lib/barrier";
 import { docTypeLabel, newestVersions } from "../lib/argusFlow";
@@ -139,14 +139,24 @@ function settingsLine({ settings }: Flow): string {
 
 /** The Profile step of an Argus flow in three parts: the schema to extract with (chosen here, made and changed in the Schema
  * Workbench) with everything its fields say, the settings of the run, and the rules its values must meet. */
-export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
+export function ArgusSchema({ flow, busy, act, unsavedRules }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void; unsavedRules?: UnsavedRules }) {
   const [saved, setSaved] = useState<SavedSchema[]>([]);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const id = flow.flow_id;
   const [gone, setGone] = useState(false); // the chosen schema no longer exists
   const [loadError, setLoadError] = useState("");
   const [unsaved, setUnsaved] = useState(false); // rules changed and not saved
+  const [lost, setLost] = useState(0); // fields whose rules went with the last change of schema
+  const ownRef = useRef<UnsavedRules["current"]>(null);
+  const pending = unsavedRules ?? ownRef;
   const choice = flow.schema_choice ?? null;
+
+  // Leaving the page saves the rules typed on it, as every setting saves itself.
+  useEffect(() => () => {
+    const save = pending.current;
+    pending.current = null;
+    if (save) void act(save);
+  }, [pending, act]);
 
   useEffect(() => {
     api.listSchemas().then((s) => setSaved(newestVersions(s)), (e: Error) => setLoadError(errorDetail(e)));
@@ -168,13 +178,20 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
   }, [choice?.kind, choice?.schema_id, choice?.version, act, id]);
 
   const choose = (c: Partial<Choice> & Pick<Choice, "kind">) =>
-    act(() => api.patchArgusFlow(id, { schema_choice: asChoice(c), repeat: {} }));
+    act(async () => {
+      const before = (await pending.current?.().catch(() => null)) ?? flow; // rules typed for a field the next schema has too move on with it
+      pending.current = null;
+      const after = await api.patchArgusFlow(id, { schema_choice: asChoice(c), repeat: {} });
+      setLost(Object.keys(before.field_rules ?? {}).filter((f) => !after.field_rules?.[f]).length);
+      return after;
+    });
   const isChosen = (s: SavedSchema) => choice?.kind === "schema" && choice.schema_id === s.schema_id && choice.version === s.version;
 
   return (
     <div className="argus-schema">
       {loadError && <p className="error-text" role="alert">{loadError}</p>}
       {gone && <p className="error-text" role="alert">The schema chosen earlier no longer exists. Choose another.</p>}
+      {lost > 0 && <p className="muted" role="status">The rules you changed for {lost} {lost === 1 ? "field" : "fields"} belong to the earlier schema and were removed.</p>}
       {flow.desk_chat && (
         <section className="banner argus-desk-banner" aria-label="From Research Desk">
           <span className="argus-kicker">FROM RESEARCH DESK</span>
@@ -255,7 +272,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
           <FlowSetup flow={flow} busy={busy} act={act} />
         </Part>
         <Part n={3} title="Rules" line={schema ? `${rulesLine(flow)}${unsaved ? " · not saved yet" : ""}` : "Choose a schema first"}>
-          {schema ? <FlowRules flow={flow} schema={schema} busy={busy} act={act} onDirty={setUnsaved} /> : <p className="muted">Choose a schema first. Its rules are listed here.</p>}
+          {schema ? <FlowRules flow={flow} schema={schema} busy={busy} act={act} onDirty={setUnsaved} unsaved={pending} /> : <p className="muted">Choose a schema first. Its rules are listed here.</p>}
         </Part>
       </div>
     </div>

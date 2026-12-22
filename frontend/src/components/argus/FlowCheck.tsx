@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
-import { companiesConfirmed, companiesLocked, draftHint, flowHref } from "../../lib/argusFlow";
+import { companiesConfirmed, companiesLocked, draftHint, flowHref, newestVersions } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusProfiles";
 import { StartBar } from "./SaveAs";
 import { useAppSettings } from "../../lib/appSettings";
@@ -29,6 +29,13 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   useEffect(() => {
     api.listArgusProfiles().then(setProfiles, () => undefined);
   }, []);
+  const [newest, setNewest] = useState<number | null>(null); // a run saves its schema, so it starts only with the newest version
+  const choice = flow.schema_choice;
+  useEffect(() => {
+    setNewest(null);
+    if (!choice?.schema_id || choice.pinned) return;
+    api.listSchemas().then((all) => setNewest(newestVersions(all).find((s) => s.schema_id === choice.schema_id)?.version ?? null), () => undefined);
+  }, [choice?.schema_id, choice?.pinned]);
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
   const settings = picked && effectiveSettings(picked.settings, flow.settings.overrides ?? NO_OVERRIDES);
   const appSettings = useAppSettings(settings);
@@ -47,6 +54,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   const missing = [
     !started && !companiesConfirmed(flow) && "confirm the companies",
     !flow.schema_choice && "choose what to extract",
+    !started && newest !== null && choice?.version !== newest && `pick version ${newest}, the newest, of ${schema?.name ?? "the schema"} on Extraction Profile`,
     read.length === 0 && (rows.some((r) => r.skipped) ? "run at least one company again" : "keep a document for at least one company"),
   ].filter(Boolean);
   const version = flow.schema_choice?.version;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { CompanyFields, CompanyPicker, type OneCompany } from "../components/CompanyPicker";
 import { AskArpCard } from "../components/argus/AskArpCard";
+import type { UnsavedRules } from "../components/argus/FlowRules";
 import { FlowCheck } from "../components/argus/FlowCheck";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
@@ -146,6 +147,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     };
   }, [flowId, step]);
 
+  const unsavedRules: UnsavedRules = useRef(null);
   const act = useCallback(async (fn: () => Promise<Flow | void>) => {
     changes.current++;
     setBusy(true);
@@ -215,6 +217,8 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const files = continueFilesLabel(flow.files);
   const moveTo = (to: number | "check", href: string) =>
     act(async () => {
+      if (unsavedRules.current) setFlow(await unsavedRules.current()); // refused rules keep the person here, with the reason
+      unsavedRules.current = null;
       const f = await api.patchArgusFlow(flow.flow_id, { step: to === "check" ? 3 : to });
       window.location.hash = href;
       return f;
@@ -241,7 +245,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       {step === "check" ? (
         <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onSaved={setFlow} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))} />
       ) : step === 3 ? (
-        <ArgusSchema flow={flow} busy={busy} act={act} />
+        <ArgusSchema flow={flow} busy={busy} act={act} unsavedRules={unsavedRules} />
       ) : (
         <>
         <div className="stp">

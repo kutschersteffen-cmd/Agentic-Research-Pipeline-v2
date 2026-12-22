@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
+import { flowRulesApi } from "../src/lib/argusFlowRules";
 import { savedApi } from "../src/lib/argusSaved";
 import { renderWithQuery } from "./withQuery";
 import { typedApi } from "../src/api/typedClient";
@@ -33,7 +34,7 @@ function stubSettings() {
   vi.spyOn(api, "getExtractionPipeline").mockResolvedValue({ modes: { max: { evidence_max_chunks: 20, extraction_group_size: 0, confidence_review_threshold: 0.8 } } } as never);
   vi.spyOn(api, "listModelRoles").mockResolvedValue(ROLES);
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("setupTarget", () => {
   const f = { flow_id: "F", run_id: "R" };
@@ -168,6 +169,37 @@ describe("New extraction setup", () => {
     mount("check");
     expect(((await screen.findByRole("button", { name: "Start" })) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Something is still missing/)).toBeTruthy();
+  });
+
+  it("Check does not start with an older version of the schema, and names the newest", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    vi.spyOn(api, "listSchemas").mockResolvedValue([{ schema_id: "s1", version: 1, name: "Capex" }, { schema_id: "s1", version: 2, name: "Capex" }] as never);
+    vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", version: 1, name: "Capex", release_flag: true, fields: [] } as never);
+    mount("check");
+    expect(await screen.findByText(/pick version 2, the newest, of Capex on Extraction Profile/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("Continue to check saves the rules typed on the page first, and stays when they are refused", async () => {
+    stubSettings();
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    const f = flow({ ...READY, companies_confirmed: true });
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(f as never);
+    vi.spyOn(api, "listSchemas").mockResolvedValue([{ schema_id: "s1", version: 1, name: "Capex", field_count: 1 }] as never);
+    vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", version: 1, name: "Capex", release_flag: true, fields: [{ field_id: "a", name: "Total", description: "", data_type: "number", extraction_instructions: "", source_doc_types: [], seed_keywords: [] }] } as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(f as never);
+    const save = vi.spyOn(flowRulesApi, "save").mockRejectedValueOnce(new Error("400: a: Input should be greater than 0")).mockResolvedValue({ ...f, field_rules: { a: { check_config: { max_value: 80 } } } } as never);
+    window.location.hash = "#/argus/F/3";
+    mount("3");
+    fireEvent.change(await screen.findByLabelText("Maximum for Total"), { target: { value: "80" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to check" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Input should be greater than 0");
+    expect(patch).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("#/argus/F/3");
+    fireEvent.click(screen.getByRole("button", { name: "Continue to check" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/F/check"));
+    expect(save).toHaveBeenCalledTimes(2);
   });
 
   it("Check does not start while the companies were opened again and not confirmed", async () => {

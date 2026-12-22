@@ -9,7 +9,6 @@ const SPOKEN = { approve: "Approved", reject: "Rejected", correct: "Corrected", 
 
 /** What the server refuses, as the person who typed the value reads it. */
 const REFUSED = {
-  "corrected number not in the cited text": "This number is not in the passage above, so it cannot replace the value. Type a number from the passage, or reject the value and say why in the note.",
   "a correction needs a citation": "This value has no passage, so a new value would have no source. Reject it and write the right value in the note.",
 };
 
@@ -37,7 +36,10 @@ export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | unde
       onDone({ decision, state });
     } catch (err) {
       const text = (err as Error).message;
-      setError(Object.entries(REFUSED).find(([code]) => text.includes(code))?.[1] ?? text);
+      setError(text.includes("corrected number not in the cited text")
+        ? /\d/.test(evidence?.quote ?? "") ? "This number is not in the marked text. Type a number from the marked text, or reject the value and write the right one in the note."
+          : "The marked text has no number, so a new value would have no source. Reject the value and write the right one in the note."
+        : Object.entries(REFUSED).find(([code]) => text.includes(code))?.[1] ?? text);
     } finally {
       setBusy(false);
     }

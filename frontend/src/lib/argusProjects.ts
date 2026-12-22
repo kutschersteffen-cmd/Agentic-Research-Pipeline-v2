@@ -118,6 +118,7 @@ export const SETTING_ROWS: SettingRow[] = [
  * (`app`), marked as its default. */
 export function settingText(row: SettingRow, value: unknown, app: Partial<Record<SettingRow["key"], unknown>> = {}): string {
   if (value === null || value === undefined || value === "") return app[row.key] == null ? "Default" : `${settingText(row, app[row.key])} (default)`;
+  if (row.key === "batch_size" && value === 0) return "One call per field";
   if (row.kind === "flag") return value ? "Yes" : "No";
   return row.choices?.find(([v]) => v === value)?.[1] ?? String(value);
 }

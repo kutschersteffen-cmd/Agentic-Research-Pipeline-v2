@@ -102,7 +102,7 @@ describe("Review pills and rows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Override" }));
     fireEvent.change(await screen.findByLabelText("Corrected value"), { target: { value: "42" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/^This number is not in the passage above/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^(This number is not in|The marked text has no number)/);
     expect((screen.getByLabelText("Corrected value") as HTMLInputElement).value).toBe("42");
   });
 

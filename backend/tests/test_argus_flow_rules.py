@@ -68,6 +68,23 @@ def test_the_same_choice_keeps_the_rules_and_another_schema_clears_them(client, 
     assert (after["field_rules"], after["review_rules"]) == ({}, None)
 
 
+def test_a_newer_version_keeps_the_rules_of_the_fields_it_still_has(client, flow_id):
+    client.put(f"/api/argus/flows/{flow_id}/rules", json={**CHANGE, "fields": {**CHANGE["fields"], "fr_b": {"auto_accept_min": 0.7}}})
+    newer = SchemaRegistry().save(DataPointSchema(schema_id="fr", name="fr", fields=[_field("fr_a", version=2, check_config=CheckConfig(min_value=0, max_value=90))]))
+    after = client.patch(f"/api/argus/flows/{flow_id}", json={"schema_choice": {"kind": "schema", "schema_id": "fr", "version": newer.version}}).json()
+    assert (list(after["field_rules"]), after["review_rules"]) == (["fr_a"], {"sample_pct": 10, "always_review_fields": []})
+    gone = client.patch(f"/api/argus/flows/{flow_id}", json={"schema_choice": {"kind": "schema", "schema_id": "fr", "version": 99}}).json()
+    assert (gone["field_rules"], gone["review_rules"]) == ({}, None)
+
+
+def test_a_started_extraction_keeps_the_rules_it_began_with(client, flow_id, settings):
+    from arp.api.deps import get_flow_store
+
+    get_flow_store(settings).update(flow_id, lambda f: setattr(f, "run_id", "extraction_x"))
+    r = client.put(f"/api/argus/flows/{flow_id}/rules", json=CHANGE)
+    assert (r.status_code, r.json()["detail"]) == (409, "This extraction has started. Make a new one to use other rules.")
+
+
 @pytest.mark.parametrize("body", [
     {"fields": {"other": {"auto_accept_min": 0.5}}},
     {"fields": {"fr_a": {"check_config": {"no_such_key": 1}}}},

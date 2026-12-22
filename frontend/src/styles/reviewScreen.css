@@ -84,6 +84,7 @@
 .ctx-foot .rv-note textarea { min-height: 34px; }
 @container ctx-unit (max-width: 285px) { .rv-step-page, .rv-zoom-now { display: none; } }
 .ctx-foot .rv-override { margin-top: 10px; }
+.ctx-foot .rv-override label { flex: 1 1 100%; color: var(--arp-ink3); font-size: 13px; }
 .ctx-foot .rv-override input { flex: 1 1 100%; min-width: 0; }
 .ctx-foot .rv-override button { flex: 1; padding: 0 10px; }
 .ctx-unit .rv-field { padding: 0; border: 0; border-radius: 0; background: none; }
@@ -107,9 +108,10 @@
 .rv-main { container-type: inline-size; }
 @container (max-width: 660px) { .rv-grid :is(th, td):is(:nth-child(5), :nth-child(6)) { display: none; } }
 
-/* Phone: the table keeps company, value and reason, and the page head gives way to the phone bar. */
+/* Phone: the table keeps company (field and period under it), value and reason, and the page head gives way to the phone bar. */
 @media (max-width: 640px) {
   .rv-main { padding-inline: 16px; }
   .rv-grid :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5), :nth-child(6)) { display: none; }
+  .rv-grid td[data-under]::after { content: attr(data-under); display: block; color: var(--arp-ink3); font-size: 13px; }
   .rv-field dl { grid-template-columns: minmax(0, 1fr); }
 }

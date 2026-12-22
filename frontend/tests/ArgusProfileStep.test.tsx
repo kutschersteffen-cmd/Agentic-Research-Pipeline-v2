@@ -134,6 +134,29 @@ describe("the Profile step", () => {
     await waitFor(() => expect(save).toHaveBeenLastCalledWith("f1", {}, { sample_pct: 0, always_review_fields: [] }));
   });
 
+  it("saves typed rules when the page is left, as the settings save themselves", async () => {
+    profileStep();
+    const save = vi.spyOn(flowRulesApi, "save").mockResolvedValue(flow());
+    const rules = await screen.findByRole("group", { name: "Rules" });
+    fireEvent.change(await within(rules).findByLabelText("Maximum for Total capex"), { target: { value: "80" } });
+    cleanup();
+    expect(save).toHaveBeenCalledWith("f1", { "fld_Total capex": { check_config: { max_value: 80 } } }, { sample_pct: 0, always_review_fields: [] });
+  });
+
+  it("a started extraction shows the rules it uses, to read only", async () => {
+    profileStep(flow({ run_id: "R" }));
+    const rules = await screen.findByRole("group", { name: "Rules" });
+    expect(((await within(rules).findByLabelText("Maximum for Total capex")) as HTMLInputElement).disabled).toBe(true);
+    expect(within(rules).queryByText("Save rules")).toBeNull();
+  });
+
+  it("says when rules went with the earlier schema", async () => {
+    profileStep(flow({ field_rules: { "fld_Total capex": { auto_accept_min: 0.5 } } } as never)).patch.mockResolvedValue(flow({ field_rules: {} } as never));
+    const select = (await screen.findByLabelText("Saved schema")) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: [...select.options].find((o) => o.textContent?.startsWith("Water"))!.value } });
+    expect(await screen.findByText("The rules you changed for 1 field belong to the earlier schema and were removed.")).toBeTruthy();
+  });
+
   it("shows a project's rules to read only, with the way to change them", async () => {
     profileStep(flow({ project_id: "esg", project_review: { sample_pct: 10, always_review_fields: [] } } as never));
     const rules = await screen.findByRole("group", { name: "Rules" });

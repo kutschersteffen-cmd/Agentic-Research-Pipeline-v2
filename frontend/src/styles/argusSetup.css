@@ -143,7 +143,6 @@
   .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { overflow-wrap: anywhere; }
 }
 @container stp (max-width: 460px) {
-  .stp-main { order: -1; } /* a phone shows the companies first: the fields alone fill its screen */
   .stp-rail { grid-template-columns: minmax(0, 1fr); }
   .stp-rail .argus-add > :is(.argus-lists, .argus-held, .field-label, .help-text) { grid-row: auto; }
 }

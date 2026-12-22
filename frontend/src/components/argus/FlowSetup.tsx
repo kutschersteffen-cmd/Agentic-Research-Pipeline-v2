@@ -98,6 +98,7 @@ function TemplateActions({ picked, taken, settings, busy, onChanged }: { picked:
           <input aria-label="Name of the template" autoFocus required maxLength={60} placeholder="Name of the template" value={name} onChange={(e) => setName(e.target.value)} />
           <button type="submit" disabled={off || !clean}>{taken.includes(clean) ? "Replace" : "Save"}</button>
           <button type="button" className="secondary" onClick={() => setName(null)}>Cancel</button>
+          {taken.includes(clean) && <span className="muted" role="status">A template has this name. Replace changes it for everyone.</span>}
         </form>
       )}
       {error && <span className="error-text" role="alert">{error}</span>}

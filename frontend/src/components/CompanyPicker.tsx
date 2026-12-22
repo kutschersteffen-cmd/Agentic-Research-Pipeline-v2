@@ -33,6 +33,10 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
     const text = `${c.name} ${c.sector ?? ""} ${c.country ?? ""}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
+  // "RWE" finds NORWEGIAN CRUISE LINE too: names that start with what was typed come first, the rest keeps its order.
+  const typed = words.join(" ");
+  const starts = (c: { name: string }) => c.name.toLowerCase().startsWith(typed);
+  if (typed) shown.sort((a, b) => Number(starts(b)) - Number(starts(a)));
   const free = shown.filter((c) => !added.has(c.id));
   const allPicked = free.length > 0 && free.every((c) => picked.has(c.id));
   const toggle = (ids: string[], on: boolean) => {

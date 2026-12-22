@@ -282,7 +282,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                 {rows.map((r, i) => (
                   <tr key={r.key} className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
                     onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                    <td>{r.company}{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
+                    <td data-under={[r.field, r.period].filter((x) => x !== "—").join(" · ")}>{r.company}{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
                     <td className="rv-dim">{r.field}</td>
                     <td className="rv-dim">{r.period}</td>
                     <td className="rv-num">{r.value}</td>

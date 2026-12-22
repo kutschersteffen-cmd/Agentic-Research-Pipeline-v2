@@ -434,8 +434,32 @@ def _replace(flow: ArgusFlow, index: int, new: CompanyRef) -> None:
         flow.repeat.pop(old, None)
 
 
+def _rules_kept(flow: ArgusFlow, to: SchemaChoice | None, settings: Settings) -> tuple[dict, dict | None]:
+    """The flow's own rules after its schema changed to `to`: another version of the same schema keeps those of the fields it
+    still has and can take; another schema has other fields, so nothing is kept."""
+    was = flow.schema_choice
+    if not (flow.field_rules or flow.review_rules) or not (was and to and to.schema_id and to.version and was.schema_id == to.schema_id):
+        return {}, None
+    try:
+        schema = SchemaRegistry(settings.postgres_dsn).get(to.schema_id, to.version)
+    except KeyError:
+        return {}, None
+    kept: dict = {}
+    for field_id, change in flow.field_rules.items():
+        try:
+            rules.apply_rules(schema, {field_id: change})
+        except Invalid:
+            continue
+        kept[field_id] = change
+    ids = {f.field_id for f in schema.fields}
+    review = flow.review_rules and flow.review_rules | {"always_review_fields": [i for i in flow.review_rules.get("always_review_fields", []) if i in ids]}
+    return kept, review if review and any(review.values()) else None
+
+
 @router.patch("/flows/{flow_id}", dependencies=[Depends(require_role("analyst"))])
-def patch_flow(flow_id: str, req: FlowPatch, store: FlowStore = Depends(get_flow_store), view: Viewer = Depends()) -> ArgusFlowView:
+def patch_flow(
+    flow_id: str, req: FlowPatch, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep), view: Viewer = Depends(),
+) -> ArgusFlowView:
     changes = req.model_dump(exclude_unset=True)
     if req.repeat:
         flow = store.get(flow_id)
@@ -449,7 +473,7 @@ def patch_flow(flow_id: str, req: FlowPatch, store: FlowStore = Depends(get_flow
                     f.step = max(f.step, v)  # step is the furthest reached
             elif k in ("schema_choice", "settings"):
                 if k == "schema_choice" and f.schema_choice != req.schema_choice:
-                    f.field_rules, f.review_rules = {}, None  # they named the earlier schema's fields
+                    f.field_rules, f.review_rules = _rules_kept(f, req.schema_choice, settings)
                 setattr(f, k, getattr(req, k) if v is not None else (FlowSettings() if k == "settings" else None))
             elif k == "repeat":
                 f.repeat = v or {}
@@ -500,6 +524,8 @@ def save_flow_rules(
     review = body.review.model_dump(include={"sample_pct", "always_review_fields"})
 
     def apply(f: ArgusFlow) -> None:
+        if f.run_id:
+            raise HTTPException(409, "This extraction has started. Make a new one to use other rules.")
         if f.schema_choice != choice:
             raise HTTPException(409, "The schema changed meanwhile. Reload and save again.")
         f.field_rules = {i: c.model_dump(mode="json", exclude_none=False) for i, c in body.fields.items()}
