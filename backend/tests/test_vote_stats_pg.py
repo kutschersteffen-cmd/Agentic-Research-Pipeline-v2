@@ -183,7 +183,20 @@ def test_then_by_keeps_the_order_of_the_first_groups(client, loaded):  # largest
     assert list(dict.fromkeys(crossed)) == ranked
 
 
+def test_a_split_leaves_nothing_out_the_left_out_groups_are_other(client, loaded):  # review of PR 858
+    one = _rows(_stats(client, group_by="year"))
+    two = _stats(client, group_by="year", then_by="company", then_limit=1)
+    assert {r["key"] for r in two["rows"]} == set(one)  # no year disappears
+    for year, row in one.items():
+        cells = [r for r in two["rows"] if r["key"] == year]
+        assert sum(c["items"] for c in cells) == row["items"]
+        assert sum(c["voted"] for c in cells) == row["voted"]
+        assert sum(c["against_management"] for c in cells) == row["against_management"]
+    assert {r["key2"] for r in two["rows"]} == {"Alpha AG", "Other"}
+    assert [r["key2"] for r in two["rows"] if r["key"] == "2025"] == ["Alpha AG", "Other"]  # Other comes last
+
+
 def test_then_by_keeps_the_top_second_groups(client, loaded):
     body = _stats(client, group_by="year", then_by="category", then_limit=2)
-    assert len({r["key2"] for r in body["rows"]}) == 2
+    assert len({r["key2"] for r in body["rows"]} - {"Other"}) == 2  # the other categories are one `Other` part
     assert client.get(f"{BASE}/stats", params={"group_by": "year", "then_by": "year"}).status_code == 422

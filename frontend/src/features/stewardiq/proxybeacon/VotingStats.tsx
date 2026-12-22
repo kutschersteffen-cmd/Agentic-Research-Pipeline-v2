@@ -84,9 +84,10 @@ function StatsBlock({ title, group, filters, rows, sort, limit, onPick }: {
   const used = measures.some((m) => m.id === measure) ? measure : "items";
   const drawn = splitBy ? (crossed.data?.rows ?? []) : rows.slice(0, show === "table" ? undefined : capOf(show));
   const shown = new Set(drawn.map((r) => r.key)).size;
-  const notes = [
+  const settled = !splitBy || (crossed.data !== undefined && !crossed.isError);
+  const notes = !settled ? [] : [
     ...(chart && shown < rows.length ? [`Showing the ${shown} largest of ${rows.length} groups.`] : []),
-    ...(splitBy && splitBy !== "year" && new Set(drawn.map((r) => r.key2)).size >= thenLimit ? [`Split by ${GROUP_LABELS[splitBy].toLowerCase()} shows its ${thenLimit} largest groups; the others are left out.`] : []),
+    ...(splitBy && splitBy !== "year" && new Set(drawn.map((r) => r.key2)).size >= thenLimit ? [`Split by ${GROUP_LABELS[splitBy].toLowerCase()} shows its ${thenLimit} largest groups; the others are added up as Other.`] : []),
     ...(chart && (group === "category" || splitBy === "category") ? ["An item with several categories counts in each."] : []),
   ];
   return (

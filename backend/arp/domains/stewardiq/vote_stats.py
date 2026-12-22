@@ -30,6 +30,7 @@ REGIONS = {
     "Asia-Pacific (Dev.)": ("JP", "AU", "SG", "HK", "NZ", "KR", "TW"),
 }  # any other country is "Emerging Markets", none is "Unknown"
 GROUPS = ("year", "category", "country", "region", "sector", "company", "source", "proponent")
+OTHER = "Other"  # the second groups a split leaves out
 MIN_VOTED_FOR_RANKING = 5
 EXPORT_LIMIT = 100_000
 LINE_FIELDS = (
@@ -131,17 +132,20 @@ def _key(group_by: str):
     return func.unnest(_categories) if group_by == "category" else _KEYS[group_by]
 
 
-def _group_rows(flt: VoteFilter, group_by: str, then_by: str | None, sort: str, limit: int, keys: list[str] | None = None, keys2: list[str] | None = None):
+def _group_rows(
+    flt: VoteFilter, group_by: str, then_by: str | None, sort: str, limit: int, keys: list[str] | None = None, keys2: list[str] | None = None,
+    other: bool = False,
+):
     facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
     columns = [cast(_key(group_by), Text).label("key"), *([cast(_key(then_by), Text).label("key2")] if then_by else []), *facts]
     sub = _items(*columns, flt=flt).subquery("grouped")
-    group = [sub.c.key, *([sub.c.key2] if then_by else [])]
+    group = [sub.c.key, *([sub.c.key2] if then_by and not other else [])]
     pct = func.round(cast(100.0 * func.count().filter(sub.c.against) / func.count(), Numeric), 2)
     query = select(*group, *_figure_columns(sub)).where(*[c.is_not(None) for c in group]).group_by(*group)
     if keys is not None:  # the second dimension: only the groups the first query picked
         query = query.where(sub.c.key.in_(keys))
         if keys2 is not None:
-            query = query.where(sub.c.key2.in_(keys2))
+            query = query.where(sub.c.key2.not_in(keys2) if other else sub.c.key2.in_(keys2))
         return query.order_by(*group)
     if group_by == "year":
         return query.order_by(sub.c.key)
@@ -158,7 +162,7 @@ def stats(
 ) -> dict[str, Any]:
     """{"totals": figures, "rows": [{"key", figures}]}. An item with two categories counts in both rows, once in the totals.
 
-    With `then_by` each row also has `key2`: the rows are the cross of the top `limit` groups and the top `then_limit` groups of the second dimension (all years when it is the year), in the order of the first."""
+    With `then_by` each row also has `key2`: the rows are the cross of the top `limit` groups and the top `then_limit` groups of the second dimension (all years when it is the year), in the order of the first; the second groups left out are one `Other` row per group, so each group adds up."""
     facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
     plain = _items(*facts, flt=flt).subquery("plain")
     totals = session.execute(select(*_figure_columns(plain))).one()
@@ -166,11 +170,13 @@ def stats(
     if not then_by:
         return {"totals": _figures(totals), "rows": [{"key": str(r.key), **_figures(r)} for r in first]}
     keys = [str(r.key) for r in first]
-    second = session.execute(_group_rows(flt, then_by, None, "items", then_limit)).all()
-    crossed = session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, [str(r.key) for r in second]))
+    second = [str(r.key) for r in session.execute(_group_rows(flt, then_by, None, "items", then_limit))]
+    cells = [(str(r.key), str(r.key2), r) for r in session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, second))]
+    rest = session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, second, other=True))  # the groups left out, so a group adds up
+    cells += [(str(r.key), OTHER, r) for r in rest]
     rank = {key: i for i, key in enumerate(keys)}  # the order of the first query (largest, or highest against %, first)
-    rows = sorted(crossed, key=lambda r: (rank[str(r.key)], str(r.key2)))
-    return {"totals": _figures(totals), "rows": [{"key": str(r.key), "key2": str(r.key2), **_figures(r)} for r in rows]}
+    cells.sort(key=lambda c: (rank[c[0]], c[1] == OTHER, c[1]))
+    return {"totals": _figures(totals), "rows": [{"key": k, "key2": k2, **_figures(r)} for k, k2, r in cells]}
 
 
 def _line_query(flt: VoteFilter):

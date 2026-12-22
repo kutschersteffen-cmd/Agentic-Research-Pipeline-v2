@@ -76,8 +76,8 @@ function Legend({ names }: { names: string[] }) {
   );
 }
 
-function Svg({ name, height = H, children }: { name: string; height?: number; children: ReactNode }) {
-  return <svg viewBox={`0 0 ${W} ${height}`} className="pb-ch-svg" role="img" aria-label={name}>{children}</svg>;
+function Svg({ name, height = H, width = W, children }: { name: string; height?: number; width?: number; children: ReactNode }) {
+  return <svg viewBox={`0 0 ${width} ${height}`} className="pb-ch-svg" style={width > W ? { minWidth: width } : undefined} role="img" aria-label={name}>{children}</svg>;
 }
 
 const SLANT_BELOW = 56; // slots narrower than this get slanted labels
@@ -90,7 +90,7 @@ function XLabel({ x, text, slot }: { x: number; text: string; slot: number }) {
   const y = H - PAD.b + (slanted ? 12 : 16);
   return (
     <text x={x} y={y} textAnchor={slanted ? "end" : "middle"} fontSize={11} fill="var(--arp-ink3)" transform={slanted ? `rotate(-35 ${x} ${y})` : undefined}>
-      {short(text, slanted ? 12 : 10)}
+      {short(text, 10)}
     </text>
   );
 }
@@ -144,11 +144,12 @@ function Bars({ d }: { d: Data }) {
 function Lines({ d }: { d: Data }) {
   const { xs, series, at } = grid(d);
   const max = maxOf(xs.flatMap((x) => series.map((s) => at(x, s))));
-  const xAt = (i: number) => PAD.l + (i / Math.max(xs.length - 1, 1)) * (W - PAD.l - PAD.r);
+  const slot = (W - PAD.l - PAD.r) / Math.max(xs.length, 1);
+  const xAt = (i: number) => PAD.l + (i + 0.5) * slot; // half a slot in from the axis, like the bars, so the first label stays inside
   const yAt = (v: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - v / max);
   return (
     <>
-      <Svg name={`Line chart of ${label(d.measure)}`} height={heightFor((W - PAD.l - PAD.r) / Math.max(xs.length - 1, 1))}>
+      <Svg name={`Line chart of ${label(d.measure)}`} height={heightFor(slot)}>
         <Axes max={max} m={d.measure} />
         {series.map((s, j) => {
           const color = PALETTE[(j + 1) % PALETTE.length];
@@ -161,7 +162,7 @@ function Lines({ d }: { d: Data }) {
             </g>
           );
         })}
-        {xs.map((x, i) => <XLabel key={x} x={xAt(i)} text={x} slot={(W - PAD.l - PAD.r) / Math.max(xs.length - 1, 1)} />)}
+        {xs.map((x, i) => <XLabel key={x} x={xAt(i)} text={x} slot={slot} />)}
       </Svg>
       <Legend names={series} />
     </>
@@ -366,24 +367,36 @@ function Scatter({ d }: { d: Data }) {
   );
 }
 
+const HEAT = { label: 150, cell: 56, head: 50, row: 26 };
+
+/** Groups as rows and the second grouping as columns; the longer of the two runs down so the headers never overprint. */
 function Heatmap({ d }: { d: Data }) {
-  const { xs, series, at } = grid(d);
-  const max = maxOf(xs.flatMap((x) => series.map((s) => at(x, s))));
-  const L = 170;
-  const cw = Math.min(70, (W - L) / Math.max(series.length, 1));
+  const g = grid(d);
+  const flip = g.series.length > g.xs.length;
+  const rowKeys = flip ? g.series : g.xs;
+  const colKeys = flip ? g.xs : g.series;
+  const value = (r: string, c: string) => (flip ? g.at(c, r) : g.at(r, c));
+  const max = maxOf(rowKeys.flatMap((r) => colKeys.map((c) => value(r, c))));
+  const { label: L, cell, head, row } = HEAT;
+  const cw = Math.max(cell, Math.min(70, (W - L) / Math.max(colKeys.length, 1)));
+  const width = Math.max(W, L + colKeys.length * cw + 8);
+  const slanted = cw < 64;
   return (
-    <Svg name={`Heat map of ${label(d.measure)}`} height={xs.length * 26 + 40}>
-      {series.map((s, j) => <text key={s} x={L + j * cw + cw / 2} y={14} textAnchor="middle" fontSize={10.5} fill="var(--arp-ink3)">{short(s, 9)}</text>)}
-      {xs.map((x, i) => (
-        <g key={x}>
-          <text x={0} y={i * 26 + 42} fontSize={11.5} fill="var(--arp-ink)">{short(x, 26)}</text>
-          {series.map((s, j) => {
-            const v = at(x, s);
-            const alpha = 0.08 + 0.88 * (v / max);
+    <Svg name={`Heat map of ${label(d.measure)}`} width={width} height={rowKeys.length * row + head + 6}>
+      {colKeys.map((c, j) => {
+        const x = L + j * cw + cw / 2;
+        return <text key={c} x={x} y={head - 8} textAnchor={slanted ? "start" : "middle"} fontSize={10.5} fill="var(--arp-ink3)" transform={slanted ? `rotate(-35 ${x} ${head - 8})` : undefined}>{short(c, slanted ? 14 : 9)}</text>;
+      })}
+      {rowKeys.map((r, i) => (
+        <g key={r}>
+          <text x={0} y={head + i * row + 17} fontSize={11.5} fill="var(--arp-ink)">{short(r, 22)}</text>
+          {colKeys.map((c, j) => {
+            const v = value(r, c);
+            const alpha = 0.08 + 0.6 * (v / max); // never so strong that the theme's text colour loses contrast
             return (
-              <g key={s}>
-                <rect x={L + j * cw + 1} y={i * 26 + 24} width={cw - 2} height={24} rx={2} fill={`rgba(${PETROL},${alpha})`}><title>{`${x} · ${s}: ${fmt(d.measure, v)}`}</title></rect>
-                <text x={L + j * cw + cw / 2} y={i * 26 + 40} textAnchor="middle" fontSize={10.5} fill={alpha > 0.5 ? "#071426" : "var(--arp-ink)"} className="pb-ch-mono">{fmt(d.measure, v)}</text>
+              <g key={c}>
+                <rect x={L + j * cw + 1} y={head + i * row} width={cw - 2} height={row - 2} rx={2} fill={`rgba(${PETROL},${alpha})`}><title>{`${r} · ${c}: ${fmt(d.measure, v)}`}</title></rect>
+                <text x={L + j * cw + cw / 2} y={head + i * row + 16} textAnchor="middle" fontSize={10.5} fill="var(--arp-ink)" className="pb-ch-mono">{fmt(d.measure, v)}</text>
               </g>
             );
           })}

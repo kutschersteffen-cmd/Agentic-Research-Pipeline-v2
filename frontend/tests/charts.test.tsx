@@ -27,6 +27,25 @@ describe("Chart", () => {
     expect(container.textContent).toContain("North America");
   });
 
+  it("runs the longer grouping of a heat map down the rows so 13 categories never share one row of headers", () => {
+    const cats = Array.from({ length: 13 }, (_, i) => `Category ${i + 1}`);
+    const rows: StatsRow[] = ["2023", "2024", "2025", "2026"].flatMap((y) => cats.map((c, i) => ({ key: y, key2: c, ...fig(100 + i, 1) })));
+    const { container } = render(<Chart type="heatmap" rows={rows} measure="items" />);
+    const svg = container.querySelector("svg")!;
+    expect(container.querySelectorAll("rect").length).toBe(52);
+    const heads = [...svg.querySelectorAll("text")].filter((t) => Number(t.getAttribute("y")) < 50);
+    expect(heads.map((t) => t.textContent)).toEqual(["2023", "2024", "2025", "2026"]); // the years are the columns
+    const width = Number(svg.getAttribute("viewBox")!.split(" ")[2]);
+    expect(Math.max(...[...container.querySelectorAll("rect")].map((r) => Number(r.getAttribute("x")) + Number(r.getAttribute("width"))))).toBeLessThanOrEqual(width);
+  });
+
+  it("keeps the first point of a line chart inside the drawing", () => {
+    const { container } = render(<Chart type="line" rows={ONE} measure="items" />);
+    const xs = [...container.querySelectorAll("circle")].map((c) => Number(c.getAttribute("cx")));
+    expect(Math.min(...xs)).toBeGreaterThan(44 + 20); // half a slot in from the axis
+    expect(Math.max(...xs)).toBeLessThan(560 - 14 - 20);
+  });
+
   it("draws a waffle of exactly 100 cells that adds up to 100%", () => {
     const { container } = render(<Chart type="waffle" rows={ONE} measure="items" />);
     expect(container.querySelectorAll("svg rect").length).toBe(100);
