@@ -11,6 +11,7 @@ import type { OntologyActionReceipt } from "../lib/inbox";
 import type {
   AgentSkill,
   AgentTurn,
+  EarlierRead,
   TurnThread,
   ArgusDraft,
   ArgusFlow,
@@ -276,6 +277,7 @@ export const api = {
     body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
     handlers?: {
       onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null; turn_id?: string }) => void;
+      onRead?: (read: EarlierRead) => void;
       onDelta?: (text: string) => void;
     },
   ): Promise<AgentTurn> => {
@@ -302,6 +304,8 @@ export const api = {
       if (evName === "status") {
         if (typeof payload.turn_id === "string") queuedTurnId = payload.turn_id;
         handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null; turn_id?: string });
+      } else if (evName === "read") {
+        handlers?.onRead?.(payload as unknown as EarlierRead);
       } else if (evName === "delta" && typeof payload.text === "string") {
         handlers?.onDelta?.(payload.text);
       } else if (evName === "error") {

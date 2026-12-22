@@ -16,6 +16,7 @@ function makeChat(overrides: Partial<AskChatState> = {}): AskChatState {
     turns: [],
     asking: null,
     streamStatus: null,
+    streamReads: [],
     streamText: "",
     error: null,
     loadError: null,
@@ -123,6 +124,27 @@ describe("Agent SSE Streaming (frontend)", () => {
     );
     expect(screen.getByRole("status").textContent).toBe("Reading query stewardship brief…");
     expect(screen.getByText(/AM cast 18 against votes/)).toBeTruthy();
+  });
+
+  it("shows a read's data while the answer is still written", async () => {
+    const read = { capability: "query_votes", result: { summary: { total_items: 94 }, rows: [{ meeting_date: "2025-05-28T00:00:00+00:00", vote: "against" }] } };
+    const turn = { turn_id: "t-read", question: "Q", route: "read", status: "done" };
+    const body = `event: read\ndata: ${JSON.stringify(read)}\n\nevent: done\ndata: ${JSON.stringify(turn)}\n\n`;
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }));
+    const onRead = vi.fn();
+    await api.streamAgentTurn({ question: "Q", context: { workspace: "stewardiq" } }, { onRead });
+    expect(onRead).toHaveBeenCalledWith(read);
+
+    vi.spyOn(api, "listTurnThreads").mockResolvedValue([]);
+    vi.spyOn(api, "listAgentSkills").mockResolvedValue([]);
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <AskTab chat={makeChat({ asking: "Q", streamStatus: "Writing the answer…", streamReads: [read] })} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Writing the answer…");
+    expect(screen.getByRole("region", { name: "query_votes" }).textContent).toContain("Total Items94");
+    expect(screen.getByRole("cell", { name: "2025-05-28" })).toBeTruthy(); // a day, not midnight
   });
 
   it("lets the user pick Thinking: Minimal (fastest) or Auto in AskTab", () => {
