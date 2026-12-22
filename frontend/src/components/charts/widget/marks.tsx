@@ -1,0 +1,62 @@
+import type { ReactNode } from "react";
+import type { Figure, FigureRow } from "./figure";
+import { twoLines } from "./text";
+
+/** The pieces every widget chart is made of. `data-tip` is the text WidgetChart shows beside the pointer. */
+
+/** `width` is the real width in pixels, so text keeps its size; `values`: write the numbers on the chart. */
+export type Drawing = { figure: Figure; width: number; values: boolean };
+
+export const seriesColor = (figure: Figure, j: number) => `var(--c${figure.series[j].color})`;
+/** The colour of a part of a whole; everything after the fifth is grey. */
+export const partColor = (i: number) => `var(--c${Math.min(i, 5)})`;
+
+export const labelWidth = (width: number) => Math.min(190, width * 0.36);
+export const present = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
+export const largest = (figure: Figure) => figure.max ?? Math.max(...figure.rows.flatMap((r) => present(r.values)), 1e-9);
+
+export const tipOf = ({ series, format }: Figure, row: FigureRow, j: number) =>
+  `${row.label}${series.length > 1 ? `, ${series[j].name}` : ""}\n${format(row.values[j] ?? 0)}`;
+
+export function Svg({ title, width, height, children }: { title: string; width: number; height: number; children: ReactNode }) {
+  return <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="group" aria-label={title}>{children}</svg>;
+}
+
+type Anchor = "start" | "middle" | "end";
+
+/** A label of one or two lines, centred on `y`. */
+export function Label({ x, y, text, max, anchor = "start" }: { x: number; y: number; text: string; max: number; anchor?: Anchor }) {
+  const lines = twoLines(text, max);
+  return lines.map((line, i) => <text key={i} x={x} y={y + 5 + (i - (lines.length - 1) / 2) * 16} textAnchor={anchor}>{line}</text>);
+}
+
+export function Value({ x, y, anchor, children }: { x: number; y: number; anchor?: Anchor; children: ReactNode }) {
+  return <text className="wg-value" x={x} y={y} textAnchor={anchor}>{children}</text>;
+}
+
+export function Box({ x, y, width, height, fill, tip, opacity }: { x: number; y: number; width: number; height: number; fill: string; tip: string; opacity?: number }) {
+  return <rect x={x} y={y} width={Math.max(width, 0)} height={Math.max(height, 0)} rx={2} fill={fill} fillOpacity={opacity} data-tip={tip} />;
+}
+
+/** The marks of one row. When the row opens something they are one button over the given area. */
+export function RowMarks({ row, area, children }: { row: FigureRow; area: [x: number, y: number, width: number, height: number]; children: ReactNode }) {
+  const { onOpen } = row;
+  if (!onOpen) return <g>{children}</g>;
+  const [x, y, width, height] = area;
+  return (
+    <g role="button" tabIndex={0} aria-label={row.label} onClick={onOpen}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}>
+      <rect className="wg-hit" x={x} y={y} width={width} height={height} />
+      {children}
+    </g>
+  );
+}
+
+export function Legend({ names, color }: { names: string[]; color: (i: number) => string }) {
+  return <div className="wg-legend">{names.map((name, i) => <span key={i}><i style={{ background: color(i) }} />{name}</span>)}</div>;
+}
+
+/** The legend of the series; one series needs none. */
+export function SeriesLegend({ figure }: { figure: Figure }) {
+  return figure.series.length > 1 ? <Legend names={figure.series.map((s) => s.name)} color={(j) => seriesColor(figure, j)} /> : null;
+}
