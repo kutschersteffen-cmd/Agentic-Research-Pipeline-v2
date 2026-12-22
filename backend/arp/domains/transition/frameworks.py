@@ -446,9 +446,10 @@ def submit(doc: dict, user: Principal, known_schemas: set[str], scorecard_groups
         raise Invalid(f"Unknown schema: {doc['schema_id']}.")
     check_scored(doc["scoring"])
     if scorecard_groups is not None:
-        unread = [c["name"] for c in doc["scoring"]["components"] if c["id"] not in scorecard_groups]
+        unread = [f"{c['name']} ({c['id']})" for c in doc["scoring"]["components"] if c["id"] not in scorecard_groups]
         if unread:
-            raise Invalid(f"No scorecard group has the id of: {', '.join(unread)}. Its points would be missing from the grade.")
+            raise Invalid(f"No scorecard group has the id of: {', '.join(unread)}. Add a group with that id in the Scorecard Builder, "
+                          f"or remove the component. The ratified scorecard has: {', '.join(sorted(scorecard_groups))}.")
     return {**doc, "status": "to_ratify", "submitted_at": _now()}
 
 

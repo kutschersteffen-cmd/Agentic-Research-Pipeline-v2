@@ -177,7 +177,8 @@ def test_a_component_with_no_scorecard_group_is_refused_at_submit(client):  # S6
     draft = client.post(f"{FW}/{fw['framework_id']}/versions", headers=as_("analyst1")).json()
     res = client.post(f"{FW}/{fw['framework_id']}/versions/{draft['version']}/submit", headers=as_("analyst1"))
     assert res.status_code == 422
-    assert res.json()["detail"].startswith("No scorecard group has the id of: Levers, Resources, Governance, Delivery.")
+    assert res.json()["detail"] == ("No scorecard group has the id of: Levers (levers), Resources (resources), Governance (governance), Delivery (delivery). "
+                                    "Add a group with that id in the Scorecard Builder, or remove the component. The ratified scorecard has: G2, ambition.")
     only = [c for c in draft["scoring"]["components"] if c["id"] == "ambition"]
     edit = {"scoring": {**draft["scoring"], "components": [{**only[0], "weight": 100}]}}
     assert client.put(f"{FW}/{fw['framework_id']}/versions/{draft['version']}", json=edit, headers=as_("analyst1")).status_code == 200
