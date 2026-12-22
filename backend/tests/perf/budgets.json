@@ -578,6 +578,10 @@
     "flat": true,
     "max_sql": 2
   },
+  "GET /api/stewardship/voting/votes/dashboards": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/votes/export": {
     "class": "export",
     "flat": true,

@@ -113,6 +113,14 @@ def test_director_elections(director, board, market, direction):
     assert result.evaluation.direction == direction, decision(result)
 
 
+def test_a_proxy_statement_that_is_silent_on_control_or_executive_status_does_not_block():
+    silent = {"controlled_company": None}
+    assert elect(silent, is_executive=None).evaluation.direction == "for"
+    assert elect(silent, **CHAIR).evaluation.direction == "for"
+    assert elect({**silent, "board_independence_pct": 32}, independent=False).evaluation.direction == "against"
+    assert elect(is_executive=None, weighted_mandates=4).evaluation.direction == "refer"  # over the limit only for an executive
+
+
 def test_climate_rules_need_a_high_emitting_sector():
     esg = {"scope1_2_disclosed": True, "framework_aligned": True, "scope3_disclosed": True, "interim_target": True}
     assert elect(esg, sector="Utilities", **CHAIR).evaluation.direction == "for"

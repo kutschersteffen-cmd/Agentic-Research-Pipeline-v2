@@ -12,8 +12,10 @@ from arp.db import models as m
 from arp.db.companies import normalise_identifier
 from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
+from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
-DEMO_SOURCES = ("mock_voice_seed", "npx_urth_demo", "cockpit_demo")
+DEMO_SOURCES = ("mock_voice_seed", FILING_SOURCE, "cockpit_demo")
+HOUSE_SOURCE = "vds"  # the votes of our own funds (loaded by arp.domains.stewardiq.vds_load)
 
 
 def ledger_rows_for_settings(settings, house_issuers: list[dict] | None = None, held_isins: dict | None = None) -> list[dict]:
@@ -43,6 +45,8 @@ def ledger_rows(dsn: str, window_days: int, house_issuers: list[dict] | None = N
             .where(VoteMeetingModel.meeting_date >= newest - timedelta(days=window_days))
         )
         found = s.execute(q).all()
+        if any(r.meeting_source == HOUSE_SOURCE for r in found):  # monitoring asks how we voted, not the public fund filing
+            found = [r for r in found if r.meeting_source != FILING_SOURCE]
         if not found:
             return []
         held = {} if held_isins is None else held_isins  # ISIN -> house issuer holding it in the latest snapshot

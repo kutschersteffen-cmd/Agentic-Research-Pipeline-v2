@@ -26,6 +26,11 @@ def _years(result: dict[str, Any]) -> int:
     return len(by_year) if isinstance(by_year, dict) else 0
 
 
+def _whose(result: dict[str, Any], lang: str) -> str:
+    voted_by = result.get("voted_by")
+    return f"Under `{_HEADINGS[lang][0]}` say first whose votes these are: {' and '.join(voted_by)}. " if voted_by else ""
+
+
 def rules(question: str, result: dict[str, Any]) -> str:
     """The instructions for the written answer about a vote read: output language, the four headings in order, how to
     treat dates, percentages, numbers and the trend."""
@@ -39,6 +44,7 @@ def rules(question: str, result: dict[str, Any]) -> str:
     return (
         f"When you answer about proxy votes, write a short executive summary in {lang}. Use only the result you are given. "
         f"Write Markdown with these `##` headings, in this order: {headings}. Write dates as YYYY-MM-DD. "
+        "Never write a field name in the text. " + _whose(result, lang) +
         "Take percentages from the `_pct` fields. Copy every number exactly as it appears in the result, with a decimal point and no thousands separator; never compute a new one. "
         "`for_count` and `against_count` are votes on the proposal, not on management's side; only the `against_management` fields say "
         "how often a vote went against management's recommendation. When the question asks why, give the stored `rationale` or "
