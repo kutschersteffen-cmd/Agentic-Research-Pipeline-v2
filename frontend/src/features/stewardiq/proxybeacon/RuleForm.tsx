@@ -211,14 +211,16 @@ function RuleId({ id, taken, onRename }: { id: string; taken: Set<string>; onRen
   const [text, setText] = useState(id);
   const atFocus = useRef(id);
   const focused = useRef(false);
-  useEffect(() => { if (!focused.current) { setText(id); atFocus.current = id; } }, [id]); // while the field is being typed in, the text stays what was typed
+  const sent = useRef<string | null>(null); // the id this field itself last asked for
+  // The text follows the id of the rule, except while the field is being typed in and the id is the one it asked for itself.
+  useEffect(() => { if (!focused.current || id !== sent.current) { setText(id); atFocus.current = id; sent.current = null; } }, [id]);
   const next = text.trim();
   const error = next === id ? "" : !next ? "A rule needs an id." : taken.has(next) ? `A rule with the id ${next} exists already.` : "";
   const type = (value: string) => {
     setText(value);
     const typed = value.trim();
-    if (typed && typed !== id && !taken.has(typed)) onRename(typed);
-    else if (taken.has(typed) && id !== atFocus.current) onRename(atFocus.current);
+    if (typed && typed !== id && !taken.has(typed)) { sent.current = typed; onRename(typed); }
+    else if (taken.has(typed) && id !== atFocus.current) { sent.current = atFocus.current; onRename(atFocus.current); }
   };
   return (
     <div className="pb-field"><label htmlFor="rf-id">Rule id</label>
