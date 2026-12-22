@@ -23165,6 +23165,193 @@
     "title": "FunnelRecord",
     "type": "object"
    },
+   "GapDocument": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "required": [
+     "form",
+     "document_id",
+     "title",
+     "filed_at"
+    ],
+    "title": "GapDocument",
+    "type": "object"
+   },
+   "GapResult": {
+    "properties": {
+     "director": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director"
+     },
+     "documents": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "found",
+       "not_found",
+       "error"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_key",
+     "director",
+     "status",
+     "documents"
+    ],
+    "title": "GapResult",
+    "type": "object"
+   },
+   "Gaps": {
+    "properties": {
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/GapDocument"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "queued_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Queued At"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/GapResult"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "enum": [
+         "queued",
+         "running",
+         "done",
+         "failed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "status",
+     "started_by",
+     "queued_at",
+     "finished_at",
+     "error",
+     "results",
+     "documents"
+    ],
+    "title": "Gaps",
+    "type": "object"
+   },
    "GicsMatch": {
     "description": "One GICS entry an activity was classified against. Unlike NACE/\nNAICS/SIC, there is no public official ISIC->GICS correspondence table,\nso this is LLM-classified against a fixed reference list -- the\nrationale is kept so the judgment is reviewable, the same discipline as\nthe core-ISIC classifier.",
     "properties": {
@@ -78749,6 +78936,92 @@
      }
     },
     "summary": "Post Freeze",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/gaps": {
+   "get": {
+    "description": "The log of the searches for the meeting's missing facts.",
+    "operationId": "get_gaps_api_stewardship_voting_meetings__meeting_id__gaps_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Gaps"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Gaps",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "description": "Start a search for the missing facts of the meeting in its other filings (job `vote_gap_fill`).",
+    "operationId": "post_gaps_api_stewardship_voting_meetings__meeting_id__gaps_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Post Gaps Api Stewardship Voting Meetings  Meeting Id  Gaps Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Gaps",
     "tags": [
      "stewardship"
     ]

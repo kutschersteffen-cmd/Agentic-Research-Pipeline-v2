@@ -33,6 +33,7 @@ REVIEW_TIMEOUT_S = 15 * 60  # the run review
 SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
 PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
 VOTE_BACKTEST_TIMEOUT_S = 60 * 60
+VOTE_GAP_FILL_TIMEOUT_S = 30 * 60
 PROJECT_CALIBRATION_TIMEOUT_S = 15 * 60  # reads the decisions of a project's runs; no model call
 _registered = False
 
@@ -144,4 +145,6 @@ def register_job_kinds() -> None:
                           on_fail=job_handlers.project_calibration_gave_up, sweep=job_handlers.sweep_project_calibrations))
     register_kind(JobKind("vote_backtest", job_handlers.vote_backtest, max_attempts=2, timeout_s=VOTE_BACKTEST_TIMEOUT_S,
                           on_fail=job_handlers.vote_backtest_gave_up))
+    register_kind(JobKind("vote_gap_fill", job_handlers.vote_gap_fill, timeout_s=VOTE_GAP_FILL_TIMEOUT_S,
+                          on_fail=job_handlers.vote_gap_fill_gave_up))
     _registered = True
