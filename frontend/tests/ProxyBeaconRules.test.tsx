@@ -1,0 +1,188 @@
+// voting-rules-engine slice 2: the Rules view of the policy screen, against a mocked API.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { createQueryClient } from "../src/lib/queryClient";
+import * as reviewer from "../src/lib/reviewer";
+import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
+import { checkedByRules, conditionText, usedParameters } from "../src/features/stewardiq/proxybeacon/guidelines";
+import { votesApi, type Guidelines, type Rule } from "../src/features/stewardiq/proxybeacon/votes";
+import { WithPanel } from "./panelHarness";
+
+const ATTENDANCE: Rule = {
+  rule_id: "board.attendance", issue_id: "board.attendance", level: "house", kinds: ["director_election"], roles: [],
+  fires_if: { fact: "attendance_pct", op: "<", value: { param: "min_attendance_pct" } }, result: "against", on_missing: "refer", rationale: "Attend.",
+};
+const STARTER: Guidelines = {
+  positions: [
+    { issue_id: "board.attendance", action: "against", vote_target: "director_election", parameters: { min_attendance_pct: 75 }, rationale: "Attend." },
+    { issue_id: "board.overboarding", action: "against", vote_target: "director_election", parameters: { max_mandates_non_executive: 5 }, rationale: "Seats." },
+  ],
+  rules: [
+    ATTENDANCE,
+    { rule_id: "board.overboarding", issue_id: "board.overboarding", level: "house", kinds: ["director_election"], roles: [], markets: ["US"], result: "against",
+      when: { fact: "is_executive", op: "is_not_true" }, fires_if: { all: [{ fact: "mandates", op: ">", value: 5 }, { any: [{ fact: "attendance_pct", op: "<", value: 80 }] }] } },
+  ],
+  tests: [
+    { rule_id: "board.attendance", name: "fires", facts: { attendance_pct: 74 }, expect: "fired" },
+    { rule_id: "board.attendance", name: "passes", facts: { attendance_pct: 75 }, expect: "passed" },
+    { rule_id: "board.attendance", name: "missing", facts: {}, expect: "missing" },
+  ],
+};
+const FACTS = [
+  { key: "attendance_pct", type: "number", level: "director", unit: "%", period_field: null, sources: ["DEF 14A"] },
+  { key: "mandates", type: "number", level: "director", unit: null, period_field: null, sources: ["DEF 14A"] },
+  { key: "is_executive", type: "bool", level: "director", unit: null, period_field: null, sources: ["DEF 14A"] },
+  { key: "item_text", type: "text", level: "company", unit: null, period_field: null, sources: ["ballot"] },
+];
+const VERSIONS = [{ version: 0, note: "", created_by: "system", created_at: null }, { version: 1, note: "", created_by: "analyst1", created_at: "2025-05-01T00:00:00Z" }];
+const NONE = { active_version: 0, active: { positions: STARTER.positions }, versions: [VERSIONS[0]], activations: [] };
+const WITH = { active_version: 1, active: STARTER, versions: VERSIONS, activations: [{ version: 1, approved_by: "approver1", approved_at: "2025-05-02T00:00:00Z" }] };
+const ME = { user_id: "analyst1", name: "analyst1", role: "analyst" as const };
+const CHECK = {
+  errors: [], warnings: [], untested: [],
+  tests: STARTER.tests!.map((t) => ({ rule_id: t.rule_id, name: t.name, expect: t.expect, got: t.expect, ok: true })),
+};
+
+function mount(stored: object = NONE, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, withRules = false) {
+  vi.spyOn(reviewer, "useMe").mockReturnValue(as);
+  vi.spyOn(votesApi, "meetings").mockResolvedValue([]);
+  vi.spyOn(votesApi, "check").mockResolvedValue({ source: "npx", frozen_meetings: 0, reopened_meetings: 0, policy_versions: [], checked: 0, agreement_pct: null, not_checkable: 0, disagreements: [], by_class: {} } as never);
+  vi.spyOn(votesApi, "significant").mockResolvedValue([] as never);
+  vi.spyOn(votesApi, "readiness").mockResolvedValue({ meetings: 0, items: 0, ready: 0, ready_pct: null, late: 0, automatic: { items: 0, ready: 0 }, specialist: { items: 0, ready: 0 }, target_pct: 95 });
+  vi.spyOn(votesApi, "providers").mockResolvedValue([]);
+  vi.spyOn(votesApi, "policy").mockResolvedValue(stored as never);
+  vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: ["board"], issues: [
+    { issue_id: "board.attendance", category: "board", title: "Attendance" }, { issue_id: "board.overboarding", category: "board", title: "Overboarding" }] });
+  vi.spyOn(votesApi, "rulesFacts").mockResolvedValue(FACTS as never);
+  vi.spyOn(votesApi, "newestWithRules").mockResolvedValue(withRules ? { version: 1, content: STARTER } : null);
+  vi.spyOn(votesApi, "version").mockResolvedValue(STARTER);
+  vi.spyOn(votesApi, "rulesStarter").mockResolvedValue(STARTER);
+  vi.spyOn(votesApi, "rulesCheck").mockResolvedValue(CHECK as never);
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub="policy" search="" /></WithPanel></MemoryRouter></QueryClientProvider>);
+}
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+const open = async () => { fireEvent.click(await screen.findByRole("button", { name: "Rules" })); };
+const panel = () => screen.getByLabelText("Panel");
+const pickRule = async (id: string) => { fireEvent.click(await screen.findByRole("button", { name: id })); };
+
+describe("rule helpers", () => {
+  it("words a condition, lists the parameters rules read and the positions they check", () => {
+    expect(conditionText(ATTENDANCE.fires_if)).toBe("attendance_pct is below parameter min_attendance_pct");
+    expect(conditionText(STARTER.rules![1].fires_if)).toBe("mandates is above 5 and (attendance_pct is below 80)");
+    expect(conditionText({ fact: "item_text", op: "contains_any", value: ["a", "b"] })).toBe("item_text contains any of a, b");
+    expect(conditionText(null)).toBe("always");
+    expect([...usedParameters(STARTER.rules!)]).toEqual(["board.attendance.min_attendance_pct"]);
+    expect([...checkedByRules([...STARTER.rules!, { ...ATTENDANCE, issue_id: "x", level: "constraint" }])]).toEqual(["board.attendance", "board.overboarding"]);
+  });
+});
+
+describe("Rules view", () => {
+  it("starts from the draft rules, edits one rule, runs its tests and saves a version", async () => {
+    const saveVersion = vi.spyOn(votesApi, "saveVersion").mockResolvedValue({ version: 1 });
+    mount();
+    await open();
+    expect(await screen.findByText("No version has rules yet.", { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start from the draft rules" }));
+    await pickRule("board.attendance");
+    expect(screen.getByText("attendance_pct is below parameter min_attendance_pct", { selector: "td" })).toBeTruthy();
+    fireEvent.change(within(panel()).getByLabelText("On missing"), { target: { value: "against" } });
+    fireEvent.click(within(panel()).getByRole("button", { name: "Run tests" }));
+    expect(await within(panel()).findByText("3 of 3 tests pass")).toBeTruthy();
+    expect(screen.getAllByText("3/3").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Save as version" }));
+    await waitFor(() => expect(saveVersion).toHaveBeenCalled());
+    expect(saveVersion.mock.calls[0][0].rules![0].on_missing).toBe("against");
+  });
+
+  it("shows a viewer the newest version with rules, read-only", async () => {
+    mount(WITH, { user_id: "viewer1", name: "viewer1", role: "viewer" }, true);
+    await open();
+    await pickRule("board.attendance");
+    expect((within(panel()).getByLabelText("On missing") as HTMLSelectElement).closest("fieldset")!.disabled).toBe(true);
+    for (const name of ["Save as version", "New rule", "Copy rule", "Delete rule", "Add test"]) expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("creates, copies, renames and deletes a rule, with its tests following", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.attendance");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Copy rule" }));
+    expect(await screen.findByRole("button", { name: "board.attendance.copy" })).toBeTruthy();
+    fireEvent.change(within(panel()).getByLabelText("Rule id"), { target: { value: "board.attendance.two" } });
+    expect(await screen.findByRole("button", { name: "board.attendance.two" })).toBeTruthy();
+    expect(within(panel()).getAllByLabelText("Test name")).toHaveLength(3);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Delete rule" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "board.attendance.two" })).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "New rule" }));
+    expect(await screen.findByRole("button", { name: "new.rule" })).toBeTruthy();
+    expect(within(panel()).getByText("Always fires")).toBeTruthy();
+  });
+
+  it("edits conditions: fact, operator, parameter, groups and a test", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.overboarding");
+    const fires = within(panel()).getByLabelText("Fires when");
+    fireEvent.change(within(fires).getAllByLabelText("Operator")[0], { target: { value: ">=" } });
+    expect(await screen.findByText("mandates is at least 5 and (attendance_pct is below 80)", { selector: "td", exact: false })).toBeTruthy();
+    fireEvent.change(within(fires).getAllByLabelText("Value from")[0], { target: { value: "param" } });
+    fireEvent.change(within(fires).getAllByLabelText("Parameter")[0], { target: { value: "max_mandates_non_executive" } });
+    expect(await screen.findByText("mandates is at least parameter max_mandates_non_executive and (attendance_pct is below 80)", { selector: "td", exact: false })).toBeTruthy();
+    fireEvent.change(within(fires).getAllByLabelText("Fact")[0], { target: { value: "is_executive" } });
+    fireEvent.change(within(fires).getAllByLabelText("Operator")[0], { target: { value: "is_not_true" } });
+    fireEvent.click(within(fires).getAllByRole("button", { name: "Remove condition" })[1]);
+    fireEvent.click(within(fires).getByRole("button", { name: "Remove group" }));
+    fireEvent.click(within(fires).getByRole("button", { name: "Add condition" }));
+    fireEvent.click(within(fires).getByRole("button", { name: "Remove all conditions" }));
+    expect(await within(panel()).findByText("Always fires")).toBeTruthy();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Add test" }));
+    fireEvent.change(within(panel()).getByLabelText("Test facts (JSON)"), { target: { value: "{\"mandates\": 9}" } });
+    fireEvent.change(within(panel()).getByLabelText("Expected outcome"), { target: { value: "fired" } });
+    fireEvent.change(within(panel()).getByLabelText("Test name"), { target: { value: "many seats" } });
+    fireEvent.change(within(panel()).getByLabelText("Test facts (JSON)"), { target: { value: "{" } });
+    expect((within(panel()).getByLabelText("Test facts (JSON)") as HTMLInputElement).getAttribute("aria-invalid")).toBe("true");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Remove test" }));
+    expect(within(panel()).queryByLabelText("Test name")).toBeNull();
+  });
+
+  it("shows conditions nested too deep as read-only JSON and the errors of a check", async () => {
+    const deep = { all: [{ all: [{ all: [{ fact: "mandates", op: ">", value: 1 }] }] }] };
+    vi.spyOn(votesApi, "newestWithRules").mockResolvedValue({ version: 1, content: { ...STARTER, rules: [{ ...ATTENDANCE, fires_if: deep as never }] } });
+    mount(WITH, ME, true);
+    vi.spyOn(votesApi, "newestWithRules").mockResolvedValue({ version: 1, content: { ...STARTER, rules: [{ ...ATTENDANCE, fires_if: deep as never }] } });
+    vi.spyOn(votesApi, "rulesCheck").mockResolvedValue({ errors: ["Rule board.attendance: unknown fact key 'x'"], warnings: [], tests: [], untested: [] });
+    await open();
+    await pickRule("board.attendance");
+    expect(await within(panel()).findByText("Nested deeper than the form edits; shown as JSON, read-only.")).toBeTruthy();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Run tests" }));
+    expect(await within(panel()).findByText("Rule board.attendance: unknown fact key 'x'")).toBeTruthy();
+  });
+
+  it("asks before leaving unsaved changes", async () => {
+    mount(WITH, ME, true);
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
+    expect(screen.getByRole("button", { name: "Rules" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
+    expect(await screen.findByText("Thresholds")).toBeTruthy();
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Guidelines with rules", () => {
+  it("marks parameters no rule reads, counts positions with a rule and hides the live check", async () => {
+    mount(WITH, ME, true);
+    expect(await screen.findByText(/max_mandates_non_executive 5 \(Not used by a rule\)/)).toBeTruthy();
+    expect(screen.queryByText(/min_attendance_pct 75 \(Not used/)).toBeNull();
+    expect(screen.getByText(/2 have a rule\./)).toBeTruthy();
+    fireEvent.click(screen.getByText("Attendance"));
+    expect(screen.queryByText("Live guideline check")).toBeNull();
+  });
+});

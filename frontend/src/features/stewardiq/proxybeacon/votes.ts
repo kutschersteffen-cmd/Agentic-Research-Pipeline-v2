@@ -61,6 +61,9 @@ export type PolicyState = {
   activations: { version: number; approved_by: string; approved_at: string }[];
 };
 
+const policyVersion = (version: number) =>
+  typedApi.GET("/api/stewardship/policies/{policy_id}/versions/{version}", { params: { path: { policy_id: "voting_guidelines", version } } }).then((r) => unwrap(r) as unknown as Guidelines);
+
 export const votesApi = {
   meetings: () => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "open" } } }).then((r) => unwrap(r)),
   meeting: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}", meetingPath(id)).then((r) => unwrap(r)),
@@ -99,12 +102,11 @@ export const votesApi = {
   rulesStarter: () => typedApi.GET("/api/stewardship/voting/rules/starter").then((r) => unwrap(r) as unknown as Guidelines),
   rulesFacts: () => typedApi.GET("/api/stewardship/voting/rules/facts").then((r) => unwrap(r)),
   rulesCheck: (content: Guidelines) => typedApi.POST("/api/stewardship/voting/rules/check", { body: { content } }).then((r) => unwrap(r)),
+  version: policyVersion,
   /** The newest saved version that has rules (the policy route has no response model), or null. */
   newestWithRules: async (versions: number[]): Promise<{ version: number; content: Guidelines } | null> => {
     for (const version of [...versions].sort((a, b) => b - a)) {
-      const content = await typedApi
-        .GET("/api/stewardship/policies/{policy_id}/versions/{version}", { params: { path: { policy_id: "voting_guidelines", version } } })
-        .then((r) => unwrap(r) as unknown as Guidelines);
+      const content = await policyVersion(version);
       if (content.rules) return { version, content };
     }
     return null;

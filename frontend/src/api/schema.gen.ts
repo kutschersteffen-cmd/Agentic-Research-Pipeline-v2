@@ -9842,6 +9842,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/rules/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Rules Check
+         * @description Errors and warnings of the rules in a version's content, and its tests run: 200 even with errors (no tests then).
+         */
+        post: operations["post_rules_check_api_stewardship_voting_rules_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/rules/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rules Facts
+         * @description The fact catalogue a rule may read, without the extraction prompts.
+         */
+        get: operations["get_rules_facts_api_stewardship_voting_rules_facts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/rules/starter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rules Starter
+         * @description The active positions with the bundled starter rules and their tests.
+         */
+        get: operations["get_rules_starter_api_stewardship_voting_rules_starter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/significant-votes.json": {
         parameters: {
             query?: never;
@@ -19136,6 +19196,27 @@ export interface components {
             /** Value Text */
             value_text: string | null;
         };
+        /** FactEntry */
+        FactEntry: {
+            /** Key */
+            key: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "company" | "director";
+            /** Period Field */
+            period_field: string | null;
+            /** Sources */
+            sources: string[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "number" | "bool" | "text";
+            /** Unit */
+            unit: string | null;
+        };
         /** FactIn */
         FactIn: {
             /** Director Name */
@@ -27079,12 +27160,51 @@ export interface components {
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
         };
+        /** RuleTestResult */
+        RuleTestResult: {
+            /** Expect */
+            expect: string;
+            /** Got */
+            got: string;
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
+            /** Rule Id */
+            rule_id: string;
+        };
         /** RulesBody */
         RulesBody: {
             /** Fields */
             fields: {
                 [key: string]: components["schemas"]["FieldChange"];
             };
+        };
+        /** RulesCheck */
+        RulesCheck: {
+            /** Errors */
+            errors: string[];
+            /** Tests */
+            tests: components["schemas"]["RuleTestResult"][];
+            /** Untested */
+            untested: components["schemas"]["Untested"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** RulesContent */
+        RulesContent: {
+            /** Positions */
+            positions: {
+                [key: string]: unknown;
+            }[];
+            /** Rules */
+            rules: {
+                [key: string]: unknown;
+            }[];
+            /** Tests */
+            tests: {
+                [key: string]: unknown;
+            }[];
         };
         /** RunCompanyProgress */
         RunCompanyProgress: {
@@ -30783,6 +30903,13 @@ export interface components {
             reason: "fetch failed" | "no text extracted";
             /** Source Id */
             source_id: string;
+        };
+        /** Untested */
+        Untested: {
+            /** Needs */
+            needs: string[];
+            /** Rule Id */
+            rule_id: string;
         };
         /** UpdateDraftRequest */
         UpdateDraftRequest: {
@@ -51085,6 +51212,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_rules_check_api_stewardship_voting_rules_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rules_facts_api_stewardship_voting_rules_facts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactEntry"][];
+                };
+            };
+        };
+    };
+    get_rules_starter_api_stewardship_voting_rules_starter_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesContent"];
                 };
             };
         };
