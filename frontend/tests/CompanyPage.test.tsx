@@ -107,6 +107,7 @@ describe("the company page header (AC-25, AC-26)", () => {
     expect([...document.querySelectorAll(".key-figures dt")].map((d) => d.textContent)).toEqual(["Revenue", "Capex", "Capex %", "R&D %", "Rating"]);
     await waitFor(() => expect(document.querySelectorAll(".key-figures dd")[4].textContent).toBe("BB"));
     expect(document.querySelectorAll(".key-figures dd")[0].textContent).toBe("28.0 USD bn");
+    expect(document.querySelectorAll(".key-figures dd")[0].getAttribute("title")).toBe("28,000 USD million");
     expect(document.querySelectorAll(".key-figures dd")[3].textContent).toBe("—"); // no R&D: a dash, and no Source link
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.textContent)).toEqual(["Overview", "Data and documents", "Transition", "Stewardship"]);

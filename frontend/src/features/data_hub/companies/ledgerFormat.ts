@@ -23,10 +23,18 @@ export const ledgerHref = (id: string): string => `#/companies/${encodeURICompon
 
 const grouped = (n: number): string => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-/** The currency of an amount and how many millions one of its units is (`EUR billion` is 1,000), or null for any other unit. */
+const CURRENCY = "[A-Z]{3}|[€$£]";
+const SCALE = "[Mm]illions?|[Bb]illions?|m|bn";
+/** `USD million`, `€m`, `in €m`, `million €`, and `in millions`, which names no currency. */
+const MONEY = [new RegExp(`^(?:in )?(?<currency>${CURRENCY}) ?(?:in )?(?<scale>${SCALE})$`), new RegExp(`^(?:in )?(?<scale>[Mm]illions?|[Bb]illions?)(?: (?<currency>${CURRENCY}))?$`)];
+const CODE: Record<string, string> = { "€": "EUR", "£": "GBP" }; // a bare $ may be any dollar, so it stays
+
+/** The currency of an amount (empty when its unit names none) and how many millions one of its units is (`EUR billion` is 1,000), or null for any other unit. */
 function money(unit: string | null): { currency: string; millions: number } | null {
-  const [, currency, scale] = /^([A-Z]{3}|[€$£]) ([Mm]illions?|[Bb]illions?)$/.exec(unit ?? "") ?? [];
-  return currency ? { currency, millions: /^b/i.test(scale) ? 1000 : 1 } : null;
+  const hit = MONEY.map((re) => re.exec(unit ?? "")?.groups).find(Boolean);
+  if (!hit) return null;
+  const currency = hit.currency ?? "";
+  return { currency: CODE[currency] ?? currency, millions: /^b/i.test(hit.scale) ? 1000 : 1 };
 }
 
 /** Whether amounts shown side by side (a table row, a column) read in billions: when the largest is a billion or more. */
@@ -38,7 +46,7 @@ export const inBillions = (values: unknown[], unit: string | null): boolean => {
 /** One decimal from 10 billion, two below; an amount too small for that keeps its first two digits, so it never reads 0.00. */
 function billionsText(n: number): string {
   const size = Math.abs(n);
-  if (size > 0 && size < 0.01) return n.toLocaleString("en-US", { maximumSignificantDigits: 2 });
+  if (size > 0 && size < 0.1) return n.toLocaleString("en-US", { maximumSignificantDigits: 2 });
   const digits = size >= 10 ? 1 : 2;
   return n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
@@ -50,7 +58,7 @@ export function valueText(value: unknown, unit: string | null, billions = inBill
   const m = money(unit);
   if (!m) return [grouped(value), unit].filter(Boolean).join(" ");
   const inMillions = value * m.millions;
-  return billions ? `${billionsText(inMillions / 1000)} ${m.currency} bn` : `${grouped(inMillions)} ${m.currency} m`;
+  return [billions ? billionsText(inMillions / 1000) : grouped(inMillions), m.currency, billions ? "bn" : "m"].filter(Boolean).join(" ");
 }
 
 /** An amount the API sends as text (`9576 EUR million`) in the same form; any other text as it is. */

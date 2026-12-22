@@ -388,7 +388,14 @@ describe("format helpers", () => {
     expect(valueText(999.5, "USD million")).toBe("999.5 USD m");
     expect(valueText(1000, "USD million")).toBe("1.00 USD bn");
     expect(valueText(20.5, "EUR billion")).toBe("20.5 EUR bn");
-    expect(valueText(0.5, "€ billions")).toBe("500 € m");
+    expect(valueText(0.5, "€ billions")).toBe("500 EUR m");
+    expect(valueText(1596, "million €")).toBe("1.60 EUR bn");
+    expect(valueText(1596, "Million €")).toBe("1.60 EUR bn");
+    expect(valueText(264.5, "in €m")).toBe("264.5 EUR m");
+    expect(valueText(1200, "$m")).toBe("1.20 $ bn");
+    expect(valueText(1200, "€ in millions")).toBe("1.20 EUR bn");
+    expect(valueText(12280, "in millions")).toBe("12.3 bn");
+    expect(valueText(3, "months")).toBe("3 months");
     expect(valueText(12.5, "%")).toBe("12.5 %");
     expect(valueText(4200, "GWh")).toBe("4,200 GWh");
   });
@@ -399,6 +406,7 @@ describe("format helpers", () => {
     expect(inBillions([5000], "GWh")).toBe(false);
     expect(valueText(512, "USD million", true)).toBe("0.51 USD bn");
     expect(valueText(3.4, "USD million", true)).toBe("0.0034 USD bn");
+    expect(valueText(13.4, "USD million", true)).toBe("0.013 USD bn");
     expect(valueText(0, "USD million", true)).toBe("0.00 USD bn");
   });
 
