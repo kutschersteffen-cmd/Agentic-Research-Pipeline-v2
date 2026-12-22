@@ -23,6 +23,9 @@ class ReviewRules(BaseModel):
 
     sample_pct: float = Field(default=0, ge=0, le=100)
     always_review_fields: list[str] = Field(default_factory=list)
+    require_ready: bool = Field(
+        default=False, exclude_if=lambda v: not v,
+        description="Every found or zero value of a field that was not `ready` when the run started goes to review (spec sector-schemas, slice 5).")
 
 
 class Addon(BaseModel):

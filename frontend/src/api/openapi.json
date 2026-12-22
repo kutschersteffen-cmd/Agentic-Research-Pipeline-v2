@@ -33051,6 +33051,68 @@
     "title": "Project",
     "type": "object"
    },
+   "ProjectFieldReadiness": {
+    "properties": {
+     "decided": {
+      "title": "Decided",
+      "type": "integer"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "right": {
+      "title": "Right",
+      "type": "integer"
+     },
+     "right_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Right Pct"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "status": {
+      "enum": [
+       "needs_checks",
+       "ready",
+       "below_target"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "sector",
+     "decided",
+     "right",
+     "right_pct",
+     "status"
+    ],
+    "title": "ProjectFieldReadiness",
+    "type": "object"
+   },
    "ProjectList": {
     "properties": {
      "projects": {
@@ -33194,6 +33256,32 @@
      }
     },
     "title": "ProjectPatch",
+    "type": "object"
+   },
+   "ProjectReadiness": {
+    "properties": {
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/ProjectFieldReadiness"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "min_decided": {
+      "default": 20,
+      "title": "Min Decided",
+      "type": "integer"
+     },
+     "min_right_pct": {
+      "default": 95,
+      "title": "Min Right Pct",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "title": "ProjectReadiness",
     "type": "object"
    },
    "ProjectResults": {
@@ -38478,6 +38566,12 @@
       },
       "title": "Always Review Fields",
       "type": "array"
+     },
+     "require_ready": {
+      "default": false,
+      "description": "Every found or zero value of a field that was not `ready` when the run started goes to review (spec sector-schemas, slice 5).",
+      "title": "Require Ready",
+      "type": "boolean"
      },
      "sample_pct": {
       "default": 0,
@@ -56239,6 +56333,65 @@
      }
     },
     "summary": "Create Project Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/readiness": {
+   "get": {
+    "description": "Per field of the project's schema (or an add-on's): how many values people decided, how many were right, and whether\nthe field may be accepted without a person.",
+    "operationId": "get_readiness_api_argus_projects__project_id__readiness_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "addon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Addon"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectReadiness"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Readiness",
     "tags": [
      "argus"
     ]

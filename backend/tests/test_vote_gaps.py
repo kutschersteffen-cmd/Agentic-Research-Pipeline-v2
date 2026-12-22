@@ -57,9 +57,9 @@ class Filings:
         return found[:1]
 
 
-def filing(form=DocType.PROXY_DEF14A, day="2025-03-01", body="Test Corp report."):
+def filing(form=DocType.PROXY_DEF14A, day="2025-03-01", body="Test Corp report.", period=""):
     return SourceDocument(
-        company_id="x", doc_type=form, title=f"Test Corp {form.value}", source_url="https://sec.test/x", published_at=f"{day}T10:00:00.000Z", full_text=body
+        company_id="x", doc_type=form, title=f"Test Corp {form.value}{period}", source_url="https://sec.test/x", published_at=f"{day}T10:00:00.000Z", full_text=body
     )  # fmt: skip
 
 
@@ -419,3 +419,80 @@ def test_a_search_whose_job_could_not_be_queued_ends_failed(ready, db, monkeypat
         _as("analyst1").post(f"{BASE}/meetings/M1/gaps")
     log = voting_gaps.get(dsn(db), "M1")
     assert (log["status"], log["error"]) == ("failed", "The search could not be started")
+
+
+# --- follow-ups of the re-check of PR 912 ----------------------------------------------------------------------------------
+
+
+def test_the_batches_are_read_at_the_same_time_but_not_all_at_once(ready, db, monkeypatch):
+    monkeypatch.setattr(vote_gaps, "BATCH", 1)
+    monkeypatch.setattr(vote_gaps, "PARALLEL", 3)
+    running, most = 0, 0
+
+    async def fake(text, title, company_name, settings, form="DEF 14A", only=None):
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        await asyncio.sleep(0.01)
+        running -= 1
+        return {}
+
+    monkeypatch.setattr(vote_facts, "read_document", fake)
+    log = search(db, both())
+    assert log["status"] == "done" and most == 3
+
+
+def test_the_names_of_one_batch_are_not_those_of_another(ready, db, monkeypatch):
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM vote_governance_facts WHERE fact_key IN ('attendance_pct', 'mandates')"))
+    monkeypatch.setattr(vote_gaps, "BATCH", 1)
+    first, second = [k for k, _ in vote_gaps.wanted(dsn(db), "M1") if k in ("attendance_pct", "mandates")][:2]
+    names = {first: "Anna M. Berg", second: "Anna Berg"}  # the first batch names her otherwise than the ballot; the second must not hide it
+
+    async def fake(text, title, company_name, settings, form="DEF 14A", only=None):
+        key = next((k for k in names if f"director_1_{k}" in only), None)
+        return {} if key is None else {"director_1_name": Read(names[key], None), f"director_1_{key}": Read(5, "five")}
+
+    monkeypatch.setattr(vote_facts, "read_document", fake)
+    log = search(db, both("Anna M. Berg and Anna Berg: five."))
+    assert results(log)[(first, "Carl Dahl")] == "error"
+
+
+def test_a_value_for_a_nominee_who_was_not_asked_leaves_the_others_not_found(ready, db, monkeypatch):
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM vote_governance_facts WHERE fact_key = 'attendance_pct' AND director_name = 'Carl Dahl'"))
+    reads = {"director_1_name": Read("Anna Berg", None), "director_1_attendance_pct": Read(96, "attended 96 percent")}
+    model(monkeypatch, {"DEF 14A": reads})
+    log = search(db, both("Anna Berg attended 96 percent."))
+    assert results(log)[("attendance_pct", "Carl Dahl")] == "not_found"
+
+
+def test_the_proxy_statement_of_a_special_meeting_is_not_this_meetings(ready, db, monkeypatch):
+    statements_item(db)  # a 10-K key, so a search reads one
+    model(monkeypatch, {})
+    # EDGAR's period of report is the meeting date of the statement, or often the fiscal year end or the filing date
+    for period, own in (("2025-06-20", False), ("2025-05-14", True), ("2024-12-31", True), ("2025-04-01", True)):
+        voting_gaps.repo(dsn(db)).delete("M1")
+        statement = filing(day="2025-04-01", period=f" (period {period})")  # the meeting of the test is on 2025-05-14
+        log = search(db, Filings([statement, filing(DocType.ANNUAL_REPORT_10K)]))
+        assert results(log)[("targets_disclosed", None)] == ("not_found" if own else "error"), period
+
+
+def test_a_computed_key_with_one_input_found_is_not_found_and_a_stored_input_is_not_asked_again(ready, db, monkeypatch):
+    reads = {"tsr_company_value": Read(150, "tsr 150"), "pay_fiscal_period": Read("FY2025", "fiscal 2025")}
+    asked = model(monkeypatch, {"DEF 14A": reads})
+    log = search(db, both("Test Corp tsr 150 fiscal 2025."))
+    assert results(log)[("tsr_company_value", None)] == "found"
+    assert results(log)[("tsr_gap_pct", None)] == "not_found"  # the peer value was not found
+    asked.clear()
+    search(db, both("Test Corp tsr 150 fiscal 2025."))
+    assert {"tsr_company_value", "tsr_peer_value"} & fields_of(asked)["DEF 14A"] == {"tsr_peer_value"}
+
+
+def test_each_form_is_read_with_its_own_schema(ready, db, monkeypatch):
+    statements_item(db)
+    asked = model(monkeypatch, {})
+    search(db, both())
+    for form, fields in fields_of(asked).items():
+        assert fields and fields <= {f.field_id for f in vote_facts.voting_schema(form).fields}, form
+    assert "qualified_opinion" in fields_of(asked)["10-K"]

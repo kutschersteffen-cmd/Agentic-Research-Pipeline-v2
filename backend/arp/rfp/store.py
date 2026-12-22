@@ -333,6 +333,8 @@ def project_summaries(s) -> list[RfpProjectSummary]:
 
 
 def project_out(s, p: m.RfpProject) -> RfpProjectOut:
+    # before the questions: an answer is stored first and leaves `open_ids` after, so a question missing there has its answer below
+    params = run_params(get_run_store(), p.run_id)
     questions = questions_of(s, p.id)
     ids = ({src.get("entry_id") for q in questions for src in q.sources} | {q.base_entry_id for q in questions}) - {None}
     doc_ids = {src.get("document_id") for q in questions for src in q.sources} - {None}
@@ -360,8 +362,8 @@ def project_out(s, p: m.RfpProject) -> RfpProjectOut:
                               document_priority=q.document_priority, base_entry_id=q.base_entry_id,
                               kept_share=kept_share, segments=segments, unchanged=is_unchanged(q, base))
 
-    params = run_params(get_run_store(), p.run_id)
+    open_ids = set(params.get("open_ids", []))
     return RfpProjectOut(**_summary(p, questions), questions=[question(q) for q in questions],
                          answered_count=sum(q.status != NO_SOURCE for q in questions),
-                         open_count=len(params.get("open_ids", [])),
+                         open_count=sum(q.id in open_ids and q.status == NO_SOURCE for q in questions),
                          not_checked=[RfpRange(**r) for r in params.get("not_checked", [])])

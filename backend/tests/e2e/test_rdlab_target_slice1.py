@@ -92,19 +92,18 @@ def test_phone_fits(page, path):  # noqa: F811  AC-15, AC-67
     _open(page, path, 390, 900)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     if path != "/#/rdLab":
-        box = page.locator("[data-workspace-drawing=rdLab]").bounding_box()
         h1 = page.locator("main h1").first.bounding_box()
-        assert box["x"] >= 0 and box["x"] + box["width"] <= 390 and h1["x"] >= 0 and h1["x"] + h1["width"] <= 390
+        assert h1["x"] >= 0 and h1["x"] + h1["width"] <= 390
 
 
 @pytest.mark.parametrize("path", HEAD_PAGES + ["/#/emergingThemes/r1"])
-def test_head_has_the_drawing_left_of_the_title(page, path):  # noqa: F811  AC-65
+def test_head_holds_only_the_title(page, path):  # noqa: F811  the same bar on every screen (Steffen 2026-12-22); it replaced the drawing of AC-65
     _open(page, path)
-    drawings = page.locator("[data-workspace-drawing=rdLab]")
-    assert drawings.count() == 1
-    box, h1 = drawings.bounding_box(), page.locator("main h1").first.bounding_box()
-    assert box["height"] >= 20 and box["x"] + box["width"] <= h1["x"], (box, h1)  # sits inside the 44 px page bar
-    assert abs(box["y"] - h1["y"]) < 40  # level with the title, not above it
+    bar = page.locator("main .page-bar")
+    assert bar.count() == 1
+    box = bar.bounding_box()
+    assert (box["y"], box["height"]) == (0, 44), box
+    assert bar.locator(":scope > *").evaluate_all("els => els.map((e) => e.tagName)") == ["H1"]
 
 
 @pytest.mark.parametrize("width", [390, 761, 1100, 1440])

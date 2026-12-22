@@ -117,7 +117,7 @@ def test_list_pane_on_argus(page):
     assert page.locator(".ws-row").count() == 0
     pane = page.get_by_role("complementary", name="Argus View")
     assert abs(pane.bounding_box()["width"] - 228) <= 1
-    assert pane.get_by_role("heading", level=2).first.inner_text() == "Argus View"
+    assert pane.get_by_role("heading", level=2).first.text_content() == "Argus View"  # shown in capitals
     links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
     assert [got[k] for k in ("Overview", "Run history", "Research Desk", "Documents", "ESG")] == [

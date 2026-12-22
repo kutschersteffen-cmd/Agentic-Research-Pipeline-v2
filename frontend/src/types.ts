@@ -57,7 +57,9 @@ export type CalibrationStarted = Served<S["CalibrationStarted"]>;
 export type Proposal = Served<S["Proposal"]>;
 export type ProjectPatch = S["ProjectPatch"];
 export type DryRunRequest = S["DryRunRequest"];
-export type ReviewRules = Served<S["ReviewRules"]>;
+// `require_ready` is left out of the answer while it was never set.
+export type ReviewRules = Omit<Served<S["ReviewRules"]>, "require_ready"> & { require_ready?: boolean };
+export type ProjectReadiness = Served<S["ProjectReadiness"]>;
 export type ArgusProfileOverrides = ArgusFlow["settings"]["overrides"]; // every key, null where nothing is overridden
 export type FlowRow = Served<S["FlowRow"]>;
 export type FlowFile = Served<S["FlowFile"]>;
