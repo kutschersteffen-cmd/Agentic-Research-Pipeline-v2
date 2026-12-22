@@ -44,7 +44,7 @@ def test_the_case_file_has_36_cases_of_the_spec_types():
     assert sum("-de-" in r["id"] for r in rows) >= 10  # German questions
     assert {r["id"] for r in rows if r.get("must")} == {
         "st-voice-external", "st-de-voice-external", "nm-ambiguous-energy", "nm-de-ambiguous-siemens",
-        "nm-ambiguous-engie", "nm-unknown"}
+        "nm-ambiguous-tata", "nm-unknown"}
 
 
 async def test_a_failing_must_case_fails_the_run_though_35_of_36_pass():
