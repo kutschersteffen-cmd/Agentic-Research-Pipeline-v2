@@ -16,7 +16,7 @@ from typing import Literal
 
 from arp.reporting.standard import xlsx
 from arp.reporting.standard.blocks import blocks, clean, grid, shown
-from arp.reporting.standard.content import Chart, Label, Num, ReportContent, all_nums, display, table_of
+from arp.reporting.standard.content import Chart, Label, Num, ReportContent, all_nums, display, excel_format, table_of
 from arp.reporting.standard.deck import SlideSpec, deck_html, slides_of
 
 Reason = Literal["different", "missing", "not in data", "total", "cut off"]
@@ -75,6 +75,11 @@ def _allowed_digits(content: ReportContent, pages: int) -> set[str]:
     return {run for t in texts for run in _NUMBER.findall(t)} | {str(n) for n in range(1, pages + 1)}
 
 
+def _stray_on_page(where: str, texts: list[str], n: int) -> list[Miss]:
+    """What a page or slide says outside its pieces: its own number and no other digit."""
+    return [Miss(f"{where} {n}", t.strip(), "", "not in data") for t in texts if re.search(r"\d", t) and t.strip() != str(n)]
+
+
 def _stray(where: str, texts: list[str], content: ReportContent, pages: int) -> list[Miss]:
     allowed = _allowed_digits(content, pages)
     return [Miss(where, run, "", "not in data") for t in texts for run in _NUMBER.findall(t) if run not in allowed]
@@ -108,6 +113,8 @@ def _xlsx(data: bytes, content: ReportContent) -> list[Miss]:
         where = f"{ws.title}!{ws.cell(slot.row, slot.col).coordinate}"
         found = ws.cell(slot.row, slot.col).value
         miss = _num_miss(where, slot.num, found) if slot.num is not None else _differs(where, "" if found is None else str(found), str(slot.value))
+        if miss is None and slot.num is not None and (fmt := ws.cell(slot.row, slot.col).number_format) != excel_format(slot.num):
+            miss = Miss(where, fmt, excel_format(slot.num), "different")
         if miss:
             out.append(miss)
     known = {(s.row, s.col) for s in slots}
@@ -247,8 +254,7 @@ def _pptx(data: bytes, content: ReportContent) -> list[Miss]:
             out.append(Miss(f"slide {n + 1}", "", spec.headline, "missing"))
             continue
         misses, extra = _pptx_slide(n, spec, slides[n])
-        out += misses
-        stray += extra
+        out += [*misses, *_stray_on_page("slide", extra, n + 1)]
     for slide in slides[len(specs) :]:
         stray += [sh.text_frame.text for sh in slide.shapes if sh.has_text_frame]
     return out + _stray("PowerPoint", stray, content, len(slides)) + _fit(content)
@@ -267,8 +273,8 @@ def _pdf_pages(data: bytes) -> list[str]:
 class _Page:
     """One page's text without white space, read forward: a piece is searched after the previous one, and what is not a piece stays."""
 
-    def __init__(self, text: str) -> None:
-        self.text, self.at, self.rest = text, 0, []
+    def __init__(self, text: str, number: str) -> None:
+        self.text, self.number, self.at, self.rest = text, number, 0, []
 
     def take(self, piece: str) -> int | None:
         """The place of `piece` after the cursor, which moves behind it; the text skipped is kept as left over."""
@@ -278,6 +284,12 @@ class _Page:
         self.rest.append(self.text[self.at : i])
         self.at = i + len(_squash(piece))
         return i
+
+    def take_number(self, shown: str) -> bool:
+        """`shown` as a whole number: what stands between it and its label may not end in a sign, digit or separator."""
+        i = self.text.find(_squash(shown), self.at)
+        between = self.text[self.at : i].removesuffix("...")  # a shortened label ends in an ellipsis
+        return i >= 0 and between[-1:] not in tuple("-−.,0123456789") and self.take(shown) is not None
 
     def left_over(self) -> list[str]:
         return [*self.rest, self.text[self.at :]]
@@ -298,10 +310,17 @@ def _pdf_table(where: str, page: _Page, spec: SlideSpec) -> list[Miss]:
         body = start + len(row[0])
         nxt = next((j for j in (page.text.find(squashed[k][0], body) for k in range(r + 1, len(squashed)) if squashed[k][0]) if j >= 0), -1)
         expected = "".join(row[1:])
+        after = squashed[r + 1][0] if r + 1 < len(squashed) else page.number
+        if after and page.text.startswith(expected + after, body):  # the next row's name may also stand in this row's text
+            page.at = body + len(expected)
+            continue
         found = page.text[body:nxt] if nxt >= 0 else page.text[body : body + len(expected)]
+        end = nxt if nxt >= 0 else body + len(expected)
         if found != expected:
+            if nxt < 0:  # the last row: all of it up to the footer, so a longer wrong value is one miss
+                found, end = page.text[body:].removesuffix(page.number), len(page.text) - len(page.number)
             out.append(Miss(label, found, expected, "different"))
-        page.at = nxt if nxt >= 0 else body + len(expected)
+        page.at = end
     return out
 
 
@@ -315,7 +334,7 @@ def _pdf_chart(where: str, page: _Page, chart: Chart) -> list[Miss]:
     for name, num in zip(chart.categories, chart.series[0].values, strict=True):
         if not _label_there(page, name):
             out.append(Miss(f"{where} chart {name}", "", name, "missing"))
-        elif num is not None and page.take(display(num)) is None:
+        elif num is not None and not page.take_number(display(num)):
             out.append(Miss(f"{where} chart {name}", "", display(num), "missing"))
     return out
 
@@ -327,7 +346,7 @@ def _pdf(data: bytes, content: ReportContent) -> list[Miss]:
         if n >= len(pages):
             out.append(Miss(where, "", spec.headline, "missing"))
             continue
-        page = _Page(pages[n])
+        page = _Page(pages[n], str(n + 1))
         pieces = [spec.headline, spec.subtitle] if spec.kind == "title" else [spec.headline]
         pieces += list(spec.items)
         for piece in pieces:
@@ -337,7 +356,8 @@ def _pdf(data: bytes, content: ReportContent) -> list[Miss]:
             out += _pdf_table(where, page, spec)
         elif spec.kind == "chart":
             out += _pdf_chart(where, page, spec.chart)
-        stray += page.left_over()
+        *between, end = page.left_over()
+        out += _stray_on_page("page", [*between, end.removesuffix(page.number)], n + 1)  # the footer is the page number
     for text in pages[len(slides_of(content)) :]:
         stray.append(text)
     return out + _stray("PDF", stray, content, len(pages)) + _fit(content)
@@ -366,6 +386,6 @@ _READERS = {"xlsx": _xlsx, "docx": _docx, "pptx": _pptx, "pdf": _pdf}
 def check(data: bytes, fmt: str, content: ReportContent) -> list[Miss]:
     """Every figure of `content` against the finished file; an empty list releases it."""
     misses = [*_totals(content), *_READERS[fmt](data, content)]
-    cut = {m.where.split()[-1] for m in misses if m.reason == "cut off"}
+    cut = {m.where.split()[-1] for m in misses if m.reason == "cut off"}  # "slide 3"
     # text that is not on a slide that is cut off is the same fault, said once
-    return [m for m in misses if not (m.reason == "missing" and m.where.startswith("page ") and m.where.split()[-1] in cut)]
+    return [m for m in misses if not (m.reason == "missing" and m.where.startswith("page ") and m.where.split()[1] in cut)]

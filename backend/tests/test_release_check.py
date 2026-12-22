@@ -145,3 +145,47 @@ def test_every_file_ends_with_the_closing_line():
     from docx import Document
 
     assert [p.text for p in Document(io.BytesIO(docx.render(content))).paragraphs if p.text][-1] == line
+
+
+# --- the review of PR 888: wrong figures that got through, a correct PDF that was refused ---
+
+
+def test_a_next_row_name_inside_a_rows_text_is_no_miss():
+    columns = ("Company", "Item")
+    rows = tuple((Label(name), Label(f"ELECTION OF {name}'S BOARD")) for name in ("HEICO", "MONCLER"))
+    content = with_closing(ReportContent("Votes", "A test", date(2026, 12, 22), (Section("Votes", table=Table(columns, (rows[0], (Label("OF"), Label("x")), rows[1]))),)))
+    assert check(deck.render_pdf(prepare(content, "pdf")), "pdf", prepare(content, "pdf")) == []
+
+
+def test_a_pdf_chart_value_that_is_part_of_a_longer_number_is_a_miss():
+    written, expected = _content([[18.0], [2.0]], chart=True), _content([[8.0], [2.0]], chart=True)
+    assert any(m.expected == "8.0" for m in _check("pdf", written, expected))
+    signless = _check("pdf", _content([[3.2]], chart=True), _content([[-3.2]], chart=True))
+    assert signless
+
+
+def test_a_pdf_table_cell_that_only_starts_like_the_data_is_a_miss():
+    assert len(_check("pdf", _content([[41.0]]), _content([[4.0]]))) == 1
+
+
+def test_a_changed_excel_unit_or_percent_sign_is_a_miss():
+    def sheet(unit: str, fmt: str) -> ReportContent:
+        num = Num(5.0, fmt, "n", unit=unit)  # type: ignore[arg-type]
+        return ReportContent("Units", "A test", date(2026, 12, 22), (Section("Units", table=Table(("Name", "Value"), ((Label("A"), num),))),))
+
+    cases = [(sheet("USD million", "amount"), sheet("EUR million", "amount")), (sheet("", "pct1"), sheet("", "dec1"))]
+    for expected, written in cases:
+        assert [m.reason for m in check(xlsx.render(written), "xlsx", expected)] == ["different"]
+
+
+def test_a_text_box_with_a_number_that_is_not_in_the_data_is_a_miss():
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    content = _content([[1.0]])
+    deck_file = Presentation(io.BytesIO(deck.render_pptx(prepare(content, "pptx"))))
+    box = deck_file.slides[1].shapes.add_textbox(Inches(1), Inches(1), Inches(2), Inches(1))
+    box.text_frame.text = "down 2 EUR billion"
+    out = io.BytesIO()
+    deck_file.save(out)
+    assert [m.reason for m in check(out.getvalue(), "pptx", prepare(content, "pptx"))] == ["not in data"]
