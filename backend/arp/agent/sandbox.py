@@ -23,6 +23,7 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.db.engine import get_engine
 from arp.db.session import require_dsn
+from arp.db.strata_dataset import shown_json, stored_args
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
@@ -197,6 +198,7 @@ async def call_capability(capability_id: str, args: BaseModel, principal: Princi
     handler = PRIMITIVES.get(capability_id)
     if handler is None:
         raise LookupError(capability_id)
+    args = args.model_copy(update=stored_args({k: getattr(args, k) for k in ("field_ids", "metric_id") if hasattr(args, k)}))
     with telemetry.span("semantic.query", capability_id=capability_id, user_id=principal.user_id):
         try:
             out = await run_in_threadpool(handler, args, principal)
@@ -206,7 +208,7 @@ async def call_capability(capability_id: str, args: BaseModel, principal: Princi
             raise CapabilityRefused(404, str(exc)) from None
         except _UNPROCESSABLE as exc:
             raise CapabilityRefused(422, str(exc)) from None
-        return out.model_dump(mode="json")
+        return shown_json(out.model_dump(mode="json"))
 
 
 def _headers(settings: Settings) -> dict[str, str]:

@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from arp.config import get_settings
 from arp.core.auth import Principal
+from arp.db.strata_dataset import shown_json
 from arp.orchestration.step_inputs import (
     DocumentDiscovery,
     Extraction,
@@ -34,7 +35,7 @@ def _run(id: str, summary: str, model: type[BaseModel]) -> Capability:
 def _read(id: str, summary: str, model: type[BaseModel], output: str,
           call: Callable[[BaseModel, Principal], BaseModel]) -> Capability:
     return Capability(id, summary, "platform", "read", "sandbox", model, output,
-                      handler=lambda req, who: call(req, who).model_dump(mode="json"))
+                      handler=lambda req, who: shown_json(call(req, who).model_dump(mode="json")))
 
 
 def _describe_ontology(req: qe.DescribeOntologyRequest, _who: Principal) -> qe.DescribeOntologyResponse:
