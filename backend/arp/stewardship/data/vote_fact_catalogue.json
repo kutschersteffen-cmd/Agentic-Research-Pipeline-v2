@@ -1,0 +1,823 @@
+[
+ {
+  "key": "board_independence_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Use the stated percentage; if only counts are given, divide independent directors by all directors."
+ },
+ {
+  "key": "controlled_company",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the company states it is a 'controlled company' under stock-exchange rules, false when it says it is not or has no controlling holder."
+ },
+ {
+  "key": "audit_committee_independence_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of the audit committee's members the proxy statement calls independent, as a percentage 0-100."
+ },
+ {
+  "key": "women_on_board_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of the directors up for election who are women, as a percentage 0-100. Use the stated percentage; else count women among all nominees."
+ },
+ {
+  "key": "ceo_pay_peer_percentile",
+  "type": "number",
+  "level": "company",
+  "unit": "percentile",
+  "period_field": null,
+  "sources": [
+   "DEF 14A",
+   "computed"
+  ],
+  "prompt": "The CEO's total pay (or target pay) as a percentile of the compensation peer group, 0-100, only when the proxy statement states it."
+ },
+ {
+  "key": "prior_say_on_pay_support_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A",
+   "8-K"
+  ],
+  "prompt": "Percentage of votes cast that supported the say-on-pay proposal at the previous annual meeting."
+ },
+ {
+  "key": "auditor_tenure_years",
+  "type": "number",
+  "level": "company",
+  "unit": "years",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "How many years the independent auditor has served the company, as stated (for example 'since 1990' in the year of the statement counts as the years between)."
+ },
+ {
+  "key": "non_audit_to_audit_fee_ratio",
+  "type": "number",
+  "level": "company",
+  "unit": "ratio",
+  "period_field": null,
+  "sources": [
+   "DEF 14A",
+   "computed"
+  ],
+  "prompt": "Fees for all non-audit services divided by audit fees of the latest fiscal year, only when the proxy statement states the ratio or both amounts; otherwise leave empty."
+ },
+ {
+  "key": "issuance_without_preemption_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of issued capital the board may issue without pre-emption rights under a proposal on this meeting's agenda, as a percentage 0-100; empty when no such proposal."
+ },
+ {
+  "key": "audit_fees",
+  "type": "number",
+  "level": "company",
+  "unit": "USD",
+  "period_field": "fees_fiscal_period",
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Audit fees billed by the independent auditor for the latest fiscal year in the proxy statement, in US dollars (multiply by 1,000 when the table is in thousands)."
+ },
+ {
+  "key": "non_audit_fees",
+  "type": "number",
+  "level": "company",
+  "unit": "USD",
+  "period_field": "fees_fiscal_period",
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Fees for all other services (audit-related, tax and all other fees together) billed by the independent auditor for the same fiscal year as audit_fees, in US dollars (multiply by 1,000 when the table is in thousands)."
+ },
+ {
+  "key": "independent",
+  "type": "bool",
+  "level": "director",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the proxy statement calls this director independent, false when it says they are not."
+ },
+ {
+  "key": "is_executive",
+  "type": "bool",
+  "level": "director",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when this director is an executive officer of the company, false otherwise."
+ },
+ {
+  "key": "mandates",
+  "type": "number",
+  "level": "director",
+  "unit": "boards",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Number of public-company boards this director sits on, the company's own board included, as stated."
+ },
+ {
+  "key": "attendance_pct",
+  "type": "number",
+  "level": "director",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of board and committee meetings this director attended in the last fiscal year, as a percentage 0-100; when the statement says only that each director attended at least (or 75% or more of) their meetings, give 75."
+ },
+ {
+  "key": "roles",
+  "type": "text",
+  "level": "director",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Comma-separated list of the roles this director holds: board_chair, nomination_committee_chair, compensation_committee_chair, audit_committee_member. Leave out roles they do not hold; empty when none."
+ },
+ {
+  "key": "chair_ceo_combined",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the same person is both chair of the board and chief executive officer, false when the roles are held by different people."
+ },
+ {
+  "key": "lead_independent_director",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the board has a lead independent director (or senior independent director), false when the statement says it has none."
+ },
+ {
+  "key": "chair_is_former_ceo",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the chair of the board is a former chief executive officer of the company, false otherwise."
+ },
+ {
+  "key": "average_tenure_years",
+  "type": "number",
+  "level": "company",
+  "unit": "years",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Average tenure of the directors in years, as the statement gives it; empty when it is not stated."
+ },
+ {
+  "key": "staggered_board",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when directors are elected for staggered (classified) terms of more than one year, false when all directors are elected every year."
+ },
+ {
+  "key": "majority_voting",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when directors in uncontested elections need a majority of the votes cast, false when a plurality is enough."
+ },
+ {
+  "key": "long_term_share_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of the CEO's target total direct compensation that is long-term incentive pay (vesting or performance period above one year), as a percentage 0-100."
+ },
+ {
+  "key": "min_vesting_years",
+  "type": "number",
+  "level": "company",
+  "unit": "years",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Shortest vesting or performance period of the CEO's long-term incentive awards, in years."
+ },
+ {
+  "key": "esg_metric_in_pay",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when at least one environmental, social or governance metric is part of the executive incentive pay, false when the statement says none is."
+ },
+ {
+  "key": "climate_metric_in_pay",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when a climate or emissions metric is part of the executive incentive pay, false when the statement says none is."
+ },
+ {
+  "key": "severance_multiple",
+  "type": "number",
+  "level": "company",
+  "unit": "x",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Multiple of salary plus bonus the CEO receives in cash on termination without cause or after a change in control, as stated."
+ },
+ {
+  "key": "single_trigger",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when equity awards vest or severance is paid on a change in control alone (single trigger), false when a second event (double trigger) is needed."
+ },
+ {
+  "key": "targets_disclosed",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the statement discloses the targets and the results of the incentive plans of the last year, false when it does not."
+ },
+ {
+  "key": "undisclosed_discretion",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the compensation committee used discretion to change a payout and does not explain it, false otherwise."
+ },
+ {
+  "key": "dissent_addressed",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the statement describes the engagement with shareholders and the changes made after low say-on-pay support in the previous year, false when it does not."
+ },
+ {
+  "key": "majority_proposal_ignored",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when a shareholder proposal that won a majority at a previous meeting has not been implemented, false otherwise."
+ },
+ {
+  "key": "nonexec_performance_pay",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when non-executive directors receive performance-based pay (options or performance shares), false otherwise."
+ },
+ {
+  "key": "nonexec_fee_change_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Change of the total fees of the non-executive directors against the previous year, as a percentage (negative for a cut)."
+ },
+ {
+  "key": "dual_class",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the company has share classes with unequal voting rights, false when every share has one vote."
+ },
+ {
+  "key": "dual_class_sunset_years",
+  "type": "number",
+  "level": "company",
+  "unit": "years",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Number of years after which the unequal voting rights end (sunset), as stated; empty when there is none."
+ },
+ {
+  "key": "unapproved_pill",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when a poison pill (rights plan) is in force that shareholders have not approved, false otherwise."
+ },
+ {
+  "key": "supermajority_required",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the charter or bylaws need a supermajority vote to be amended or for a merger, false otherwise."
+ },
+ {
+  "key": "virtual_only_meeting",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the annual meeting is held only online, false when it is physical or hybrid."
+ },
+ {
+  "key": "plan_allows_repricing",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the equity plan on this meeting's agenda allows repricing of options without shareholder approval, false otherwise."
+ },
+ {
+  "key": "plan_new_shares",
+  "type": "number",
+  "level": "company",
+  "unit": "shares",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Number of new shares requested under the equity plan on this meeting's agenda."
+ },
+ {
+  "key": "plan_available_shares",
+  "type": "number",
+  "level": "company",
+  "unit": "shares",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Number of shares still available for grant under existing equity plans."
+ },
+ {
+  "key": "awards_outstanding",
+  "type": "number",
+  "level": "company",
+  "unit": "shares",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Number of shares under outstanding equity awards (options, restricted and performance shares)."
+ },
+ {
+  "key": "buyback_pct_of_shares",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Share of issued capital the board may repurchase under the proposal on this meeting's agenda, as a percentage 0-100; empty when there is no such proposal."
+ },
+ {
+  "key": "related_party_reviewed",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "true when the related-party transaction on the agenda was reviewed by independent directors, false when it was not."
+ },
+ {
+  "key": "ceo_total_pay",
+  "type": "number",
+  "level": "company",
+  "unit": "USD",
+  "period_field": "pay_fiscal_period",
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Total compensation of the chief executive officer in the summary compensation table for the latest fiscal year, in US dollars."
+ },
+ {
+  "key": "tsr_company_value",
+  "type": "number",
+  "level": "company",
+  "unit": "USD",
+  "period_field": "pay_fiscal_period",
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Value of 100 US dollars invested in the company's shares, latest year of the pay-versus-performance table."
+ },
+ {
+  "key": "tsr_peer_value",
+  "type": "number",
+  "level": "company",
+  "unit": "USD",
+  "period_field": "pay_fiscal_period",
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "Value of 100 US dollars invested in the peer group, latest year of the pay-versus-performance table."
+ },
+ {
+  "key": "shares_outstanding",
+  "type": "number",
+  "level": "company",
+  "unit": "shares",
+  "period_field": null,
+  "sources": [
+   "DEF 14A",
+   "10-K"
+  ],
+  "prompt": "Number of the company's common shares outstanding, as stated on the cover page or in the voting information."
+ },
+ {
+  "key": "qualified_opinion",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "10-K"
+  ],
+  "prompt": "true when the auditor's opinion on the financial statements is qualified, adverse or disclaims an opinion, false when it is unqualified."
+ },
+ {
+  "key": "material_weakness",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "10-K"
+  ],
+  "prompt": "true when management reports a material weakness in internal control over financial reporting, false when it reports none."
+ },
+ {
+  "key": "payout_ratio_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "10-K"
+  ],
+  "prompt": "Dividends declared as a share of net income in the latest fiscal year, as a percentage; compute it only when both amounts are stated."
+ },
+ {
+  "key": "controversy_severity",
+  "type": "number",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "analyst"
+  ],
+  "prompt": "Severity of the most serious controversy of the company on a scale from 0 to 5; entered by an analyst with a document and a quote."
+ },
+ {
+  "key": "human_rights_severity",
+  "type": "number",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "analyst"
+  ],
+  "prompt": "Severity of the most serious human-rights controversy of the company on a scale from 0 to 5; entered by an analyst with a document and a quote."
+ },
+ {
+  "key": "ungc_fail",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "analyst"
+  ],
+  "prompt": "true when the company is listed as failing the UN Global Compact principles; entered by an analyst with a document and a quote."
+ },
+ {
+  "key": "prior_say_on_pay_dissent_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "computed"
+  ],
+  "prompt": "100 minus the support of last year's say on pay."
+ },
+ {
+  "key": "high_emitter",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "sector"
+  ],
+  "prompt": "The company's sector is a high-emitting one.",
+  "true_for": [
+   "Energy",
+   "Materials",
+   "Utilities"
+  ],
+  "false_for": [
+   "Communication Services",
+   "Consumer Discretionary",
+   "Consumer Staples",
+   "Financials",
+   "Health Care",
+   "Industrials",
+   "Information Technology",
+   "Real Estate"
+  ]
+ },
+ {
+  "key": "high_nature_impact",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "sector"
+  ],
+  "prompt": "The company's sector has a high impact on nature.",
+  "true_for": [
+   "Energy",
+   "Materials",
+   "Utilities",
+   "Consumer Staples"
+  ],
+  "false_for": [
+   "Communication Services",
+   "Consumer Discretionary",
+   "Financials",
+   "Health Care",
+   "Industrials",
+   "Information Technology",
+   "Real Estate"
+  ]
+ },
+ {
+  "key": "tsr_gap_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "computed"
+  ],
+  "prompt": "(company TSR value minus peer TSR value) divided by the peer value, in percent."
+ },
+ {
+  "key": "plan_dilution_pct",
+  "type": "number",
+  "level": "company",
+  "unit": "%",
+  "period_field": null,
+  "sources": [
+   "computed"
+  ],
+  "prompt": "(new + available + outstanding award shares) divided by shares outstanding, in percent."
+ },
+ {
+  "key": "engagement_escalating",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "engagement"
+  ],
+  "prompt": "An open or stalled engagement of the company is at a vote-against escalation stage."
+ },
+ {
+  "key": "missed_commitments",
+  "type": "number",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "engagement"
+  ],
+  "prompt": "Open commitments of the company whose target date lies before the meeting."
+ },
+ {
+  "key": "months_without_progress",
+  "type": "number",
+  "level": "company",
+  "unit": "months",
+  "period_field": null,
+  "sources": [
+   "engagement"
+  ],
+  "prompt": "Full months since the last milestone transition of the oldest open engagement."
+ },
+ {
+  "key": "net_zero_target",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "esg"
+  ],
+  "prompt": "The company has a net-zero target.",
+  "published_field_ids": []
+ },
+ {
+  "key": "interim_target",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "esg"
+  ],
+  "prompt": "The company has an interim emission target.",
+  "published_field_ids": []
+ },
+ {
+  "key": "scope1_2_disclosed",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "esg"
+  ],
+  "prompt": "The company discloses scope 1 and 2 emissions.",
+  "published_field_ids": []
+ },
+ {
+  "key": "scope3_disclosed",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "esg"
+  ],
+  "prompt": "The company discloses scope 3 emissions.",
+  "published_field_ids": []
+ },
+ {
+  "key": "framework_aligned",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "esg"
+  ],
+  "prompt": "The company reports in line with a climate framework.",
+  "published_field_ids": []
+ },
+ {
+  "key": "tnfd_aligned",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "esg"
+  ],
+  "prompt": "The company reports in line with TNFD.",
+  "published_field_ids": []
+ },
+ {
+  "key": "item_text",
+  "type": "text",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "ballot"
+  ],
+  "prompt": "The text of the ballot item."
+ },
+ {
+  "key": "contested_election",
+  "type": "bool",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "ballot"
+  ],
+  "prompt": "One director election of the meeting has a shareholder proponent."
+ }
+]

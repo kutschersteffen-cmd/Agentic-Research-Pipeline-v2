@@ -30179,17 +30179,31 @@ export interface components {
         };
         /** TraceEntry */
         TraceEntry: {
+            /** Basis */
+            basis?: string | null;
             /** Fact Ids */
             fact_ids: string[];
             /** Issue Id */
             issue_id: string;
+            /** Level */
+            level?: string | null;
+            /** Limit */
+            limit?: string | null;
             /**
              * Outcome
              * @enum {string}
              */
-            outcome: "fired" | "passed" | "missing" | "skipped" | "not_checked" | "out_of_scope";
+            outcome: "fired" | "passed" | "missing" | "skipped" | "not_checked" | "out_of_scope" | "not_applicable" | "excepted" | "undisclosed" | "decided";
+            /** Rationale */
+            rationale?: string | null;
             /** Reason */
             reason: string;
+            /** Result */
+            result?: string | null;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Value */
+            value?: string | null;
         };
         /**
          * TraceNode

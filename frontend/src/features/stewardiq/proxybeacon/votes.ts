@@ -203,11 +203,20 @@ export function inTab(i: MeetingItem, tab: ItemTab, significant: ReadonlySet<str
   return true;
 }
 
-/** The pilot's own entry, not a position of the guidelines: never shown. */
+/** The engine's own entries, not positions of the guidelines: the pilot's scope and the closing decision of a version with rules. */
 const PILOT = "pilot.scope";
-export const positions = (r: Recommendation): TraceEntry[] => r.trace.filter((t) => t.issue_id !== PILOT);
+const DECISION = "engine.decision";
+export const positions = (r: Recommendation): TraceEntry[] => r.trace.filter((t) => t.issue_id !== PILOT && t.issue_id !== DECISION);
+/** Why the engine reached the direction (a version with rules only). */
+export const decisionReason = (r: Recommendation): string | null => r.trace.find((t) => t.issue_id === DECISION)?.reason ?? null;
+/** The rule behind an entry, else its position. */
+export const entryKey = (t: TraceEntry): string => t.rule_id ?? t.issue_id;
 export const outsidePilot = (r: Recommendation): boolean => r.trace.some((t) => t.issue_id === PILOT);
-export const firedIds = (r: Recommendation): string[] => r.trace.filter((t) => t.outcome === "fired").map((t) => t.issue_id);
+/** The positions behind the direction, as `deciding_issue_ids` in the CSV: live entries that are not defaults and gave the policy direction. */
+export const firedIds = (r: Recommendation): string[] => {
+  const decides = (t: TraceEntry) => (t.level == null ? t.outcome === "fired" : (t.outcome === "fired" || t.outcome === "undisclosed") && t.level !== "default" && t.result === r.policy_direction);
+  return [...new Set(r.trace.filter(decides).map((t) => t.issue_id))];
+};
 export const notChecked = (r: Recommendation): string[] => r.trace.filter((t) => t.outcome === "not_checked").map((t) => t.issue_id);
 
 export type Actions = { approve: boolean; reject: boolean; override: boolean; note: string | null };
