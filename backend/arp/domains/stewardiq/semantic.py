@@ -40,6 +40,8 @@ from arp.db.postgres_models import (
 from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
 from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, is_held
+from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
+from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
 OPEN_ENGAGEMENT = ("open", "stalled")
 OPEN_COMMITMENT = ("open",)
@@ -226,6 +228,7 @@ class PostgresStewardshipSource:
         summary_only: bool = False, limit: int = 200, name_scopes: list[tuple[str, list[str]]] | None = None,
     ) -> dict[str, Any]:
         """Historical proxy votes with rationales, policy overrides, engagement links, and summary-first stats.
+        House votes win over the public fund filing: when a matched meeting has house votes, the filing's meetings are left out.
         `name_scopes` is one `(typed name, company UUIDs it resolves to)` per name; a meeting is in scope when its company
         is one of those or its issuer name holds the name as whole words, and the scope is the union with `company_uuids`."""
         dt_from, dt_to = _parse_date_bound(date_from), _parse_date_bound(date_to, end_of_day=True)
@@ -250,6 +253,10 @@ class PostgresStewardshipSource:
                         (m.company_uuid is not None and str(m.company_uuid) in wanted_uuids)
                         or (m.company_id is not None and m.company_id in wanted_keys))):
                     meetings[m.meeting_id] = m
+            if any(m.source == HOUSE_SOURCE for m in meetings.values()):  # "we" are the house, not the public fund filing
+                meetings = {k: m for k, m in meetings.items() if m.source != FILING_SOURCE}
+                by_name = {q: [m for m in ms if m.source != FILING_SOURCE] for q, ms in by_name.items()}
+            voted_by = sorted({_VOTED_BY[m.source] for m in meetings.values() if m.source in _VOTED_BY})
             name_scope = [_name_scope(q, ms, names) for q, ms in by_name.items()]
             if not meetings:
                 return {**_empty_votes_result(), "name_scope": name_scope}
@@ -291,6 +298,7 @@ class PostgresStewardshipSource:
             "rows": [] if summary_only else matched[:limit],
             "unmapped_keys": sorted({r["stw_company_id"] for r in matched if r["company_id"] is None and r["stw_company_id"]}),
             "name_scope": name_scope,
+            "voted_by": voted_by,
         }
 
     def voice_ledger(
@@ -549,15 +557,18 @@ def _vds_empty_warning(s) -> list[str]:
     return [] if loaded else [VDS_EMPTY_WARNING]
 
 
+_VOTED_BY = {HOUSE_SOURCE: "our own funds", FILING_SOURCE: "a public index fund (its N-PX filing), not our own funds"}
+
+
 def _empty_votes_result() -> dict[str, Any]:
     return {
         "summary": {
             "total_items": 0, "meetings_count": 0, "for_count": 0, "against_count": 0,
-            "abstain_count": 0, "against_management_count": 0, "override_count": 0,
+            "abstain_count": 0, "withhold_count": 0, "against_management_count": 0, "override_count": 0,
             "linked_to_engagement_count": 0, "by_company": {}, "by_category": {}, "by_year": {},
-            "against_management_pct": 0.0, "against_management_by_category": {}, "notable": [],
+            "against_management_pct": 0.0, "against_management_by_company": {}, "against_management_by_category": {}, "notable": [],
         },
-        "total_matching": 0, "truncated": False, "rows": [], "unmapped_keys": [], "name_scope": [],
+        "total_matching": 0, "truncated": False, "rows": [], "unmapped_keys": [], "name_scope": [], "voted_by": [],
     }
 
 
@@ -651,6 +662,7 @@ def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "by_year": {y: {"items": n, "against_management": a, "against_management_pct": _pct(a, n)} for y, (n, a) in sorted(years.items())},
         "against_management_pct": _pct(len(against), len(rows)),
+        "against_management_by_company": dict(Counter(r.get("issuer_name") or r.get("company_id") or "unknown" for r in against).most_common(25)),
         "against_management_by_category": dict(Counter(c for r in against for c in (r.get("categories") or [])).most_common(10)),
         "notable": [
             {"issuer": r.get("issuer_name"), "meeting_date": r.get("meeting_date"), "description": _clip(r.get("description"), 200),
@@ -663,6 +675,7 @@ def _summarize_votes(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "for_count": vote_counts.get("FOR", 0),
         "against_count": vote_counts.get("AGAINST", 0),
         "abstain_count": vote_counts.get("ABSTAIN", 0),
+        "withhold_count": vote_counts.get("WITHHOLD", 0),
         "against_management_count": sum(1 for r in rows if r.get("against_management")),
         "override_count": sum(1 for r in rows if _is_override(r)),
         "linked_to_engagement_count": sum(1 for r in rows if r.get("linked_objectives")),

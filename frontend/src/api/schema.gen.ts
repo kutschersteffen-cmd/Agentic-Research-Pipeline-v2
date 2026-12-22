@@ -25105,6 +25105,11 @@ export interface components {
              * @default false
              */
             truncated: boolean;
+            /**
+             * Voted By
+             * @default []
+             */
+            voted_by: string[];
         };
         /** QueueItem */
         QueueItem: {
@@ -31461,6 +31466,13 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * Against Management By Company
+             * @default {}
+             */
+            against_management_by_company: {
+                [key: string]: number;
+            };
+            /**
              * Against Management Count
              * @default 0
              */
@@ -31523,6 +31535,11 @@ export interface components {
              * @default 0
              */
             total_items: number;
+            /**
+             * Withhold Count
+             * @default 0
+             */
+            withhold_count: number;
         };
         /** VotesBody */
         VotesBody: {

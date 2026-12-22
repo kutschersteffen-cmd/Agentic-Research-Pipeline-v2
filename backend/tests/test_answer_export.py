@@ -13,7 +13,7 @@ from openpyxl import load_workbook
 from pptx import Presentation
 from pypdf import PdfReader
 
-from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value, plain_lines
+from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value, plain_lines, with_earlier_reads
 from arp.agent.narrative_check import unverified_numbers
 from arp.api.auth import current_user
 from arp.api.routers import agent_export
@@ -63,6 +63,17 @@ def test_figures_are_the_summary_or_the_results_own_scalars():
     assert answer_figures(DAX["result"]) == [("portfolio", "Portfolio", "DAX"), ("combined_weight_pct", "Combined Weight Pct", 64.95)]
     assert answer_figures({"summary": {"n": 3, "nested": {}, "gone": None}, "answer_text": "t"}) == [("n", "N", 3)]
     assert answer_figures([{"a": 1}]) == []
+
+
+def test_nested_figures_are_figures_and_a_comparison_has_a_row_per_read():
+    def plan(company: str, walk: float) -> dict:
+        return {"company": company, "company_id": "X", "figures": {"walk_share_pct": walk}, "older_runs": [], "answer_text": "t"}
+
+    assert answer_figures(plan("RWE", 38.2)) == [("walk_share_pct", "Walk Share Pct", 38.2), ("company", "Company", "RWE")]
+    compared = with_earlier_reads({"capability": "query_transition_plan", "result": plan("BASF", 32.4),
+                                   "earlier_reads": [{"capability": "query_transition_plan", "result": plan("RWE", 38.2)}]})
+    assert answer_tables(compared["result"], {}) == [("Query Transition Plan Figures", [
+        {"company": "RWE", "walk_share_pct": 38.2}, {"company": "BASF", "walk_share_pct": 32.4}])]
 
 
 def test_figures_stop_at_eight():

@@ -36600,6 +36600,14 @@
       "default": false,
       "title": "Truncated",
       "type": "boolean"
+     },
+     "voted_by": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Voted By",
+      "type": "array"
      }
     },
     "required": [
@@ -54075,6 +54083,14 @@
       "title": "Against Management By Category",
       "type": "object"
      },
+     "against_management_by_company": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "Against Management By Company",
+      "type": "object"
+     },
      "against_management_count": {
       "default": 0,
       "title": "Against Management Count",
@@ -54141,6 +54157,11 @@
      "total_items": {
       "default": 0,
       "title": "Total Items",
+      "type": "integer"
+     },
+     "withhold_count": {
+      "default": 0,
+      "title": "Withhold Count",
       "type": "integer"
      }
     },
