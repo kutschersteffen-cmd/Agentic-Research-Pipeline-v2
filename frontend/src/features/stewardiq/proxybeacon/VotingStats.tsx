@@ -247,7 +247,7 @@ export function VotingStats() {
   const totals = byYear.data?.totals ?? bench.data?.totals;
   const saveAsDashboard = () => {
     setError(null);
-    const widgets = view === "benchmark" ? [tableWidget(group, filters)] : view === "categories" ? [tableWidget("category", { ...filters, category: undefined })] : [tableWidget("year", filters), tableWidget("category", { ...filters, category: undefined })];
+    const widgets = view === "benchmark" ? [tableWidget(group, filters)] : view === "categories" ? [tableWidget("category", { ...filters, category: undefined })] : [tableWidget("year", filters, "bar"), tableWidget("category", { ...filters, category: undefined }, "heatmap")];
     const label = VIEWS.find((v) => v.id === view)!.label;
     dashboardsApi.put({ id: crypto.randomUUID(), title: `${label} ${new Date().toISOString().slice(0, 10)}`, widgets }).then(async (d) => {
       await client.invalidateQueries({ queryKey: dashboardKeys.list() });

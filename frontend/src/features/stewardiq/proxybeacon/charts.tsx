@@ -76,9 +76,14 @@ function Legend({ names }: { names: string[] }) {
   );
 }
 
+/** A drawing wider than `W` scrolls sideways; one narrower than `W` (few columns) fits a phone, and stays small on a wide screen. */
 function Svg({ name, height = H, width = W, children }: { name: string; height?: number; width?: number; children: ReactNode }) {
-  return <svg viewBox={`0 0 ${width} ${height}`} className="pb-ch-svg" style={width > W ? { minWidth: width } : undefined} role="img" aria-label={name}>{children}</svg>;
+  const style = width > W ? { minWidth: width } : width < W ? { minWidth: width, maxWidth: width * 1.6 } : undefined;
+  return <svg viewBox={`0 0 ${width} ${height}`} className="pb-ch-svg" style={style} role="img" aria-label={name}>{children}</svg>;
 }
+
+/** The width of an x-axis chart: a few slots (the usual four years) need less than `W`, so a phone shows all of them. */
+const widthFor = (slots: number) => (slots <= 6 ? Math.max(300, PAD.l + PAD.r + slots * 62) : W);
 
 const SLANT_BELOW = 56; // slots narrower than this get slanted labels
 /** The height of a chart with an x axis: slanted labels hang below the plot and need room. */
@@ -96,13 +101,13 @@ function XLabel({ x, text, slot }: { x: number; text: string; slot: number }) {
   );
 }
 
-function Axes({ max, m }: { max: number; m: Measure }) {
+function Axes({ max, m, width = W }: { max: number; m: Measure; width?: number }) {
   const y = (f: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - f);
   return (
     <>
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
-          <line x1={PAD.l} x2={W - PAD.r} y1={y(f)} y2={y(f)} stroke="var(--arp-line)" strokeDasharray={f ? "3 3" : undefined} />
+          <line x1={PAD.l} x2={width - PAD.r} y1={y(f)} y2={y(f)} stroke="var(--arp-line)" strokeDasharray={f ? "3 3" : undefined} />
           <text x={PAD.l - 6} y={y(f) + 3} textAnchor="end" fontSize={10} fill="var(--arp-ink3)">{fmt(m, Math.round(max * f * 100) / 100)}</text>
         </g>
       ))}
@@ -114,13 +119,14 @@ function Bars({ d }: { d: Data }) {
   const { xs, series, at } = grid(d);
   const shown = series;
   const max = maxOf(xs.flatMap((x) => series.map((s) => at(x, s))));
-  const slot = (W - PAD.l - PAD.r) / Math.max(xs.length, 1);
+  const width = widthFor(xs.length);
+  const slot = (width - PAD.l - PAD.r) / Math.max(xs.length, 1);
   const bw = Math.min(34, (slot * 0.72) / shown.length);
   const base = H - PAD.b;
   return (
     <>
-      <Svg name={`Bar chart of ${label(d.measure)}`} height={heightFor(slot)}>
-        <Axes max={max} m={d.measure} />
+      <Svg name={`Bar chart of ${label(d.measure)}`} width={width} height={heightFor(slot)}>
+        <Axes max={max} m={d.measure} width={width} />
         {xs.map((x, i) => (
           <g key={x}>
             {shown.map((s, j) => {
@@ -145,13 +151,14 @@ function Bars({ d }: { d: Data }) {
 function Lines({ d }: { d: Data }) {
   const { xs, series, at } = grid(d);
   const max = maxOf(xs.flatMap((x) => series.map((s) => at(x, s))));
-  const slot = (W - PAD.l - PAD.r) / Math.max(xs.length, 1);
+  const width = widthFor(xs.length);
+  const slot = (width - PAD.l - PAD.r) / Math.max(xs.length, 1);
   const xAt = (i: number) => PAD.l + (i + 0.5) * slot; // half a slot in from the axis, like the bars, so the first label stays inside
   const yAt = (v: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - v / max);
   return (
     <>
-      <Svg name={`Line chart of ${label(d.measure)}`} height={heightFor(slot)}>
-        <Axes max={max} m={d.measure} />
+      <Svg name={`Line chart of ${label(d.measure)}`} width={width} height={heightFor(slot)}>
+        <Axes max={max} m={d.measure} width={width} />
         {series.map((s, j) => {
           const color = PALETTE[(j + 1) % PALETTE.length];
           return (
@@ -368,7 +375,7 @@ function Scatter({ d }: { d: Data }) {
   );
 }
 
-const HEAT = { label: 150, cell: 56, head: 50, slantedHead: 74, row: 26 };
+const HEAT = { label: 120, cell: 56, head: 50, slantedHead: 74, row: 26 };
 
 /** Groups as rows and the second grouping as columns; the longer of the two runs down so the headers never overprint. */
 function Heatmap({ d }: { d: Data }) {
@@ -379,9 +386,10 @@ function Heatmap({ d }: { d: Data }) {
   const value = (r: string, c: string) => (flip ? g.at(c, r) : g.at(r, c));
   const max = maxOf(rowKeys.flatMap((r) => colKeys.map((c) => value(r, c))));
   const { label: L, cell, row } = HEAT;
-  const cw = Math.max(cell, Math.min(70, (W - L) / Math.max(colKeys.length, 1)));
-  const width = Math.max(W, L + colKeys.length * cw + 8);
-  const slanted = cw < 64;
+  const few = colKeys.length <= 6; // the usual four years fit a phone
+  const cw = few ? cell : Math.max(cell, Math.min(70, (W - L) / colKeys.length));
+  const width = few ? L + colKeys.length * cw + 8 : Math.max(W, L + colKeys.length * cw + 8);
+  const slanted = cw < 64 && colKeys.some((c) => c.length > 6); // years fit a narrow column upright
   const head = slanted ? HEAT.slantedHead : HEAT.head; // slanted headers rise about 50 px above their anchor
   return (
     <Svg name={`Heat map of ${label(d.measure)}`} width={width} height={rowKeys.length * row + head + 6}>
@@ -391,7 +399,7 @@ function Heatmap({ d }: { d: Data }) {
       })}
       {rowKeys.map((r, i) => (
         <g key={r}>
-          <text x={0} y={head + i * row + 17} fontSize={11.5} fill="var(--arp-ink)">{short(r, 22)}{r.length > 22 && <title>{r}</title>}</text>
+          <text x={0} y={head + i * row + 17} fontSize={11.5} fill="var(--arp-ink)">{short(r, 18)}{r.length > 18 && <title>{r}</title>}</text>
           {colKeys.map((c, j) => {
             const v = value(r, c);
             const alpha = 0.08 + 0.6 * (v / max); // never so strong that the theme's text colour loses contrast

@@ -39,6 +39,16 @@ describe("Chart", () => {
     expect(Math.max(...[...container.querySelectorAll("rect")].map((r) => Number(r.getAttribute("x")) + Number(r.getAttribute("width"))))).toBeLessThanOrEqual(width);
   });
 
+  it("draws a few years in a narrow drawing so a phone shows the newest one, and many groups in the full width", () => {
+    const years = ["2023", "2024", "2025", "2026"].map((y) => ({ key: y, ...fig(10, 1) }));
+    const bars = render(<Chart type="bar" rows={years} measure="items" />).container.querySelector("svg")!;
+    expect(Number(bars.getAttribute("viewBox")!.split(" ")[2])).toBeLessThan(400);
+    const heat = render(<Chart type="heatmap" rows={["2023", "2024", "2025", "2026"].flatMap((y) => ["A", "B"].map((c) => ({ key: y, key2: c, ...fig(10, 1) })))} measure="items" />).container.querySelector("svg")!;
+    expect(Number(heat.getAttribute("viewBox")!.split(" ")[2])).toBeLessThan(400);
+    const many = render(<Chart type="bar" rows={Array.from({ length: 9 }, (_, i) => ({ key: `G${i}`, ...fig(10, 1) }))} measure="items" />).container.querySelector("svg")!;
+    expect(Number(many.getAttribute("viewBox")!.split(" ")[2])).toBe(560);
+  });
+
   it("leaves room above slanted heat map headers and names truncated labels in full", () => {
     const names = Array.from({ length: 12 }, (_, i) => `Company number ${i + 1} Holdings`);
     const rows: StatsRow[] = Array.from({ length: 13 }, (_, k) => `Category ${k + 1}`).flatMap((r) => names.map((n, i) => ({ key: r, key2: n, ...fig(10 + i, 1) })));

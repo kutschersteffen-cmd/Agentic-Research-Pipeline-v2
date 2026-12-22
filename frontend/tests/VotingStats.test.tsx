@@ -171,7 +171,7 @@ describe("VotingStats", () => {
     expect(screen.queryByText(/split.?vote/i)).toBeNull();
   });
 
-  it("copies the tables and filters of a view into a new dashboard and shows it on the Dashboards tab", async () => {
+  it("copies the charts on screen and the filters of a view into a new dashboard and shows it on the Dashboards tab", async () => {
     mockApi();
     const stored: Dashboard[] = [];
     const put = vi.spyOn(dashboardsApi, "put").mockImplementation(async (d) => { stored.push(d); return d; });
@@ -181,7 +181,7 @@ describe("VotingStats", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save as dashboard" }));
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     const saved = put.mock.calls[0][0];
-    expect(saved.widgets.map((w) => [w.group_by, w.chart, w.filters.source])).toEqual([["year", "table", ["vds"]], ["category", "table", ["vds"]]]);
+    expect(saved.widgets.map((w) => [w.group_by, w.chart, w.filters.source])).toEqual([["year", "bar", ["vds"]], ["category", "heatmap", ["vds"]]]);
     expect(await screen.findByRole("button", { name: "+ Add widget" })).toBeTruthy();
   });
 });
