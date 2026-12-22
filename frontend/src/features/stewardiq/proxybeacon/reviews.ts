@@ -70,6 +70,24 @@ export const FACT: Record<string, string> = {
   long_term_share_pct: "Long-term share of pay", min_vesting_years: "Shortest vesting period", climate_metric_in_pay: "Climate target in pay",
   severance_multiple: "Severance, multiple of pay", single_trigger: "Severance without job loss", targets_disclosed: "Pay targets disclosed",
   undisclosed_discretion: "Undisclosed discretion on pay",
+  issuance_without_preemption_pct: "New shares without pre-emption", issuance_with_preemption_pct: "New shares with pre-emption", issuance_authority_years: "Length of the share issue authority",
+  buyback_pct_of_shares: "Shares to buy back", buyback_max_premium_pct: "Highest premium for the buyback", payout_ratio_pct: "Share of profit paid out",
+  dual_class: "Share classes with unequal votes", dual_class_sunset_years: "Years until unequal votes end", unapproved_pill: "Poison pill without a vote",
+  supermajority_required: "Supermajority needed", virtual_only_meeting: "Meeting held online only", contested_election: "Contested election", key_committees_exist: "Key committees exist",
+  nomination_committee_independence_pct: "Independent members of the nomination committee", compensation_committee_independence_pct: "Independent members of the pay committee",
+  audit_chair_financial_expert: "Audit chair is a financial expert", related_party_reviewed: "Related-party deals reviewed", weighted_mandates: "Board seats, chairs count more",
+  director_since_year: "On the board since", board_tenure_years: "Years on the board", attendance_explained: "Low attendance explained",
+  esg_metric_in_pay: "Sustainability target in pay", nonfinancial_metric_in_pay: "Non-financial target in pay", nonexec_performance_pay: "Performance pay for non-executives",
+  nonexec_fee_change_pct: "Change in fees for non-executives", nonexec_supplement_share_pct: "Extra fees for non-executives", clawback_in_place: "Pay can be reclaimed",
+  malus_in_place: "Unpaid awards can be cut", incentive_caps_in_place: "Bonus is capped", individual_pay_disclosed: "Pay disclosed per person", pay_peer_group_disclosed: "Pay peer group disclosed",
+  performance_period_years: "Performance period", bonus_exceeds_long_term: "Bonus is higher than long-term pay", fixed_pay_share_pct: "Fixed share of pay",
+  long_term_share_price_only: "Long-term pay follows the share price only", ownership_guideline_in_place: "Share ownership guideline", ceo_total_pay: "Total pay of the CEO",
+  tsr_company_value: "Shareholder return, value for the company", tsr_peer_value: "Shareholder return, value for the peers", prior_say_on_pay_dissent_pct: "Votes against executive pay last year",
+  plan_allows_repricing: "Plan allows repricing", plan_new_shares: "New shares in the plan", plan_available_shares: "Shares still available in the plan", plan_dilution_pct: "Dilution by the plan",
+  awards_outstanding: "Awards outstanding", shares_outstanding: "Shares outstanding", auditor_retention_explained: "Reason for keeping the auditor given", audit_fees_itemised: "Audit fees itemised",
+  auditor_change_unexplained: "Change of auditor not explained", lead_partner_disclosed: "Lead audit partner disclosed", lead_partner_years: "Years with the same lead partner",
+  qualified_opinion: "Audit opinion is qualified", material_weakness: "Material weakness in controls", high_emitter: "High emitter", high_nature_impact: "High impact on nature",
+  engagement_escalating: "Engagement is escalated", missed_commitments: "Commitments missed", item_text: "Text of the item",
 };
 const RULE: Record<string, string> = {
   "board.independence.general": "Board independence", "board.independence.controlled": "Board independence, controlled company",
@@ -106,11 +124,18 @@ export function factText(f: MeetingFact): string {
 
 const keysIn = (text: string): string[] => (text.match(/[a-z][a-z0-9_]+/g) ?? []).filter((w) => w in FACT);
 
-/** The facts behind an item: those its checks read and, for a director, every fact about that person. */
+/** The kind of item a fact of the company is about, for a fact that no check read. */
+const kindFor = (key: string): string =>
+  (/^(audit_fees|auditor_|non_audit_|lead_partner|qualified_|material_)/.test(key) ? "auditor_ratification" : /pay|tsr|vesting|severance|trigger|clawback|malus|incentive|targets_|discretion|bonus/.test(key) ? "say_on_pay" : "director_election");
+
+/** The facts behind an item: those its checks read, for a director every fact about that person, and the facts of its kind that no check read. */
 export function itemFacts(meeting: MeetingDetail, item: MeetingItem): MeetingFact[] {
   const used = new Set(item.recommendation?.trace.flatMap((t) => t.fact_ids));
   const director = item.director_name?.toLowerCase();
-  return meeting.facts.filter((f) => used.has(f.fact_id) || (director != null && f.director_name?.toLowerCase() === director));
+  const usedAnywhere = new Set(meeting.items.flatMap((i) => i.recommendation?.trace.flatMap((t) => t.fact_ids) ?? []));
+  const isItsKind = (f: MeetingFact) => !f.director_name && !usedAnywhere.has(f.fact_id) && kindFor(f.fact_key) === item.kind;
+  const own = meeting.facts.filter((f) => used.has(f.fact_id) || (director != null && f.director_name?.toLowerCase() === director));
+  return [...own, ...meeting.facts.filter(isItsKind)];
 }
 
 /** The facts a check needed and did not have. */
@@ -132,7 +157,8 @@ export function checkResult(t: TraceEntry): string {
 export function checkReason(t: TraceEntry): string {
   const keys = keysIn(t.reason);
   if (t.outcome === "missing" && keys.length) return `Missing: ${[...new Set(keys)].map(factName).join(", ")}`;
-  return t.reason.replace(/[a-z][a-z0-9_]+/g, (w) => FACT[w] ?? w);
+  const plain = t.reason.replace(/ (true|false) (matches|differs from) (true|false)/g, (_, value) => (value === "true" ? ": Yes" : ": No"));
+  return plain.replace(/[a-z][a-z0-9_]+/g, (w) => FACT[w] ?? w);
 }
 
 /** Why the recommendation is what it is, in one line: the rules that decided, else what is missing. */

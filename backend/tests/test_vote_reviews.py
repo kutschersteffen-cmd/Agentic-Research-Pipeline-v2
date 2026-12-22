@@ -15,6 +15,7 @@ from arp.config import REPO_ROOT, get_settings
 from arp.domains.stewardiq import vote_gaps, vote_original
 from arp.domains.stewardiq.vote_demo import load_demo
 from arp.platform.storage.document_blob_store import LocalBlobStore
+from arp.stewardship import voting
 from scripts import demo_pack
 from tests.test_stewardship_voting_api import (  # noqa: F401
     BASE,
@@ -331,3 +332,10 @@ def test_load_demo_keeps_the_original(db, tmp_path):
     document = one(db, "SELECT document_id FROM vote_documents WHERE title = 'Test Corp DEF 14A'")
     r = _as("viewer1").get(f"{BASE}/documents/{document}/original")
     assert r.status_code == 200 and "Proxy   statement" in r.text and "x()" not in r.text
+
+
+def test_every_fact_has_a_word_on_screen():  # AC-36
+    """The Proxy Desk shows facts in words; a key without one would appear as text and could not be reported as missing."""
+    source = (REPO_ROOT / "frontend/src/features/stewardiq/proxybeacon/reviews.ts").read_text()
+    words = source.split("export const FACT", 1)[1].split("};", 1)[0]
+    assert set(re.findall(r'(\w+): "', words)) == set(voting.CATALOGUE)

@@ -6,7 +6,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
-import { checkReason, factName, factText, mainReason, reviewsApi, subjectName, type Correction, type RatingIn, type Reviews, type VoteRating } from "../src/features/stewardiq/proxybeacon/reviews";
+import { checkReason, factName, factText, itemFacts, mainReason, reviewsApi, subjectName, type Correction, type RatingIn, type Reviews, type VoteRating } from "../src/features/stewardiq/proxybeacon/reviews";
 import { votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
 
@@ -76,8 +76,17 @@ describe("Words", () => {
     expect(factName("some_new_key")).toBe("Some new key");
     expect(checkReason(MISSING)).toContain("Missing: CEO pay compared with peers, ");
     expect(mainReason(rec(2, { policy_direction: "refer", trace: [MISSING] }))).toBe("Missing research: CEO pay compared with peers, Shareholder return compared with peers and 3 more");
+    expect(checkReason(trace({ reason: "contested_election false differs from true" }))).toBe("Contested election: No");
     expect(mainReason(rec(2))).toBe("");
     expect(subjectName({ cause: "rule_misfit", rule_id: "board.attendance", fact_key: null })).toBe("Attendance");
+  });
+});
+
+describe("Facts of an item", () => {
+  it("shows a company fact no check read on the item it is about", () => {
+    const [ratio, dissent, board] = ["non_audit_fees", "prior_say_on_pay_support_pct", "board_independence_pct"].map((fact_key) => fact({ fact_id: fact_key, fact_key, director_name: null }));
+    const of = (kind: string) => itemFacts({ ...MEETING, facts: [ratio, dissent, board] }, item(9, "x", null, { kind })).map((f) => f.fact_id);
+    expect([of("auditor_ratification"), of("say_on_pay"), of("director_election"), of("other")]).toEqual([["non_audit_fees"], ["prior_say_on_pay_support_pct"], ["board_independence_pct"], []]);
   });
 });
 

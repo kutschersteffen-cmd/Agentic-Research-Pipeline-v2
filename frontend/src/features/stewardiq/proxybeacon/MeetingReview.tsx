@@ -142,7 +142,7 @@ function FactTable({ meetingId, facts, missing, checked, picked, canWrite, onPic
           {facts.map((f) => (
             <tr key={f.fact_id} data-row aria-selected={f.fact_id === picked} onClick={() => onPick(f.fact_id)}>
               <td><button type="button" className="pd-pick">{factName(f.fact_key)}</button></td>
-              <td>{factText(f)}{!f.grounded && <span className="pd-quiet"> Not used: the quote was not confirmed</span>}</td>
+              <td>{factText(f)}{!f.grounded && <span className="pd-quiet"> {checked[f.fact_id]?.verdict === "wrong" ? "Not used: marked as wrong" : "Not used: the quote was not confirmed"}</span>}</td>
               <td className="pd-n">{f.page ?? "–"}</td>
               {canWrite && (
                 <td className="pd-verdict" onClick={(e) => e.stopPropagation()}>
