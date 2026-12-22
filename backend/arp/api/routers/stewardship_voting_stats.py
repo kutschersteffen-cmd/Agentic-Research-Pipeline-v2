@@ -13,7 +13,7 @@ from arp.api.auth import current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import vote_funds, vote_stats
+from arp.domains.stewardiq import vote_funds, vote_stats, votes_xlsx_report
 from arp.domains.stewardiq.vote_stats import VoteFilter
 
 router = APIRouter(prefix="/api/stewardship/voting/votes", tags=["stewardship"], dependencies=[Depends(current_user)])
@@ -154,4 +154,26 @@ def get_export(
         vote_stats.to_xlsx(rows),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="votes.xlsx"'},
+    )
+
+
+@router.get("/report")
+def get_report(
+    format: Literal["xlsx"], group: str | None = None, flt: VoteFilter = Depends(vote_filter), settings: Settings = Depends(settings_dep)
+) -> Response:
+    """The votes report: a summary per category and one line per item, for all funds or the selected scope."""
+    dsn = require_dsn(settings)
+    if group:
+        saved = next((g for g in vote_funds.get_groups(dsn) if g["name"] == group), None)
+        if saved is None:
+            raise HTTPException(422, f"Unknown fund group: {group}")
+        flt.fund = list(saved["fund_ids"])
+    with transaction(dsn) as session:
+        if vote_stats.count_items(session, flt) > vote_stats.EXPORT_LIMIT:
+            raise HTTPException(422, "Too many rows to export; narrow the filters.")
+        content, name = votes_xlsx_report.build(session, flt, group)
+    return Response(
+        content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )

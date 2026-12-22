@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { downloadFile } from "../../../api/client";
 import { dateText } from "./votes";
+import { VotesReport } from "./VotesReport";
 import { ADDITIVE, CHARTS, Chart, MEASURES, capOf, type ChartType, type Measure } from "./charts";
 import { PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsExtra, type StatsRow } from "./votingStats";
 
@@ -284,6 +285,7 @@ export function VotingStats() {
         </label>
         <button type="button" className="secondary" onClick={() => save("csv")}>Download CSV</button>
         <button type="button" className="secondary" onClick={() => save("xlsx")}>Download Excel</button>
+        {(view === "overview" || view === "company") && <VotesReport filters={filters} onError={setError} />}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       {failed && <p className="error-text" role="alert">{(failed.error as Error).message}</p>}
