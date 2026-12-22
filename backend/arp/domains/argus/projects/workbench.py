@@ -293,7 +293,7 @@ def _cell(row: ExtractedField | None) -> Cell:
 def _by_company(run_store: RunStore, registry: SchemaRegistry, run_id: str, schema: DataPointSchema, review: dict, wid: str) -> dict:
     """registry company id -> field_id -> routed row, for one variant's run."""
     ids = {c.company_id: str(c.entity_id) for c in run_store.load_companies(run_id) or [] if c.entity_id}
-    qualities = {(f.field_id, f.version): registry.quality(f.field_id, f.version) for f in schema.fields}
+    qualities = registry.qualities({(f.field_id, f.version) for f in schema.fields})
     return {ids.get(rec["company_id"], rec["company_id"]): _routed(schema, rec, qualities, review, wid)
             for rec in run_store.read_results(run_id)}
 
