@@ -201,6 +201,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   async function send() {
     const text = chat.draft.trim();
     if (!canSend || !text) return;
+    if (!phone) input.current?.focus(); // the button is disabled while ARP works and would drop the focus
     setOpened(null);
     if (fixed) {
       chat.setDraft("");
@@ -345,7 +346,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       <ScreenHead title={title} aside={(phone && onList) || !panelShown ? (
         <>
           {phone && onList && <button type="button" className="secondary" onClick={onList}>Chats</button>}
-          {!panelShown && <button type="button" className="secondary" onClick={() => showPanel()}>Steps and sources</button>}
+          {!panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}>Steps and sources</button>}
         </>
       ) : undefined} />
       <section className={`ag-conv${scroll.edge.less ? " less" : ""}${scroll.edge.more ? " more" : ""}`} ref={scroll.scroller} onScroll={scroll.onScroll} tabIndex={0} aria-label="Conversation">
@@ -379,13 +380,17 @@ function CalculationRecord({ id, busy, canAsk, act, onAsk }: {
   const queryClient = useQueryClient();
   const { data: e } = useExploration(id);
   if (!e) return null;
+  async function make() {
+    await act(async () => queryClient.setQueryData(queryKeys.exploration(id), await api.createMiniapp(id)));
+    // The button was disabled meanwhile, which drops its focus.
+    requestAnimationFrame(() => { if (document.activeElement === document.body) document.getElementById("agent-show-miniapp")?.focus(); });
+  }
   return (
     <>
       <h3>Code</h3>
       <pre className="mono ag-code" aria-label="The code of the calculation" tabIndex={0}>{e.code}</pre>
       {canAsk && (
-        <button type="button" className="secondary ag-btn" disabled={busy}
-          onClick={() => void act(async () => queryClient.setQueryData(queryKeys.exploration(id), await api.createMiniapp(id)))}>{miniappAction(e)}</button>
+        <button id="agent-show-miniapp" type="button" className="secondary ag-btn" disabled={busy} onClick={() => void make()}>{miniappAction(e)}</button>
       )}
       {e.miniapp_html != null && <MiniAppFrame key={e.id} title={`Mini-app: ${e.question}`} html={e.miniapp_html} asks={e.miniapp_asks ?? []} onAsk={onAsk} />}
       <Fold title="Board">{() => <AgentBoard kind="exploration" planId={e.id} planStatus={e.status} idPrefix="agent-board" />}</Fold>

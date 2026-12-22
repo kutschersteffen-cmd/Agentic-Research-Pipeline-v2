@@ -49,7 +49,10 @@ const DEFAULT: Prefs = { open: false };
  * fall to the top of the page. When it did, put it on `selector` after the next render. */
 function focusIfLost(selector: string) {
   requestAnimationFrame(() => {
-    if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLElement>(selector)?.focus();
+    for (const e of document.querySelectorAll<HTMLElement>(selector)) {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      e.focus(); // does nothing on a button that is hidden at this width
+    }
   });
 }
 
@@ -124,7 +127,7 @@ export function useContextPanel(workspace = "app") {
     setOpen(false);
     if (returnTo.current?.isConnected) returnTo.current.focus();
     returnTo.current = null;
-    focusIfLost(".wb-rail-panel");
+    focusIfLost("[data-opens-panel], .wb-rail-panel");
   }, [setOpen]);
 
   // Ctrl+Alt+B closes or opens the panel.
