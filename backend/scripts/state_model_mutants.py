@@ -163,7 +163,7 @@ BUGS: list[dict] = [
     {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
     {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
     {"id": "F1-6", "file": RFP_STORE, "find": "if q is not None and q.status == DRAFTED and (q.answer, q.flags) == read:", "replace": "if q is not None:", "test": RFP_TEST},
-    {"id": "F1-7", "file": RFP_STORE, "find": "m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == NO_SOURCE)):", "replace": "m.RfpQuestion.project_id == project_id)):", "test": RFP_TEST},
+    {"id": "F1-7", "file": RFP_STORE, "find": "m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == NO_SOURCE).with_for_update()):", "replace": "m.RfpQuestion.project_id == project_id).with_for_update()):", "test": RFP_TEST},
     {"id": "F2-3", "file": RFP_STORE, "find": "        except Exception:  # noqa: BLE001 - the answer and its flag stay\n            return", "replace": "        except Exception:  # noqa: BLE001\n            found = type(\"Found\", (), {\"unsupported\": [], \"unanswered\": []})()", "test": RFP_TEST},
     {"id": "F2-4", "file": RFP_ROUTER, "find": "        q.status = LEFT_BLANK\n", "replace": "        q.status = LEFT_BLANK\n        q.flags = []\n", "test": RFP_TEST},
     {"id": "C1-1", "file": CASE_DOC, "find": '    out["released"][slot_of(anonymous)] = None', "replace": '    out["released"] = dict.fromkeys(SLOTS)', "test": CASE_STUDY},
