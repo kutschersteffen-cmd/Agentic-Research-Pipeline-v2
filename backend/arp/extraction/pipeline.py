@@ -650,6 +650,7 @@ async def _extract_company(
     before = {f.field_id for f in fields}
     fields = await add_computed_rows(
         schema, fields, check_ctx, trial=trial, project_review=project_review, run_id=run_id, company_id=company.company_id,
+        report_period=max((d.period_plan.current for d in kept if d.period_plan and d.period_plan.current), default=None),
     )
     for f in fields:
         if f.field_id not in before:

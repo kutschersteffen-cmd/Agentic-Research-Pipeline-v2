@@ -102,10 +102,10 @@ def _numeric_rows(spec: FieldDefinition, rows: list[ExtractedField]) -> list[Ext
     return out
 
 
-def _all_found_row(spec: FieldDefinition, rows: list[ExtractedField]) -> ExtractedField:
+def _all_found_row(spec: FieldDefinition, rows: list[ExtractedField], report_period: str | None) -> ExtractedField:
     per_input = [[r for r in rows if r.field_id == fid] for fid in spec.computed_from.inputs]
     found = [next((r for r in rs if _usable(r, numeric=False)), None) for rs in per_input]
-    period = max((r.period_end for r in rows if r.period_end), default=None)  # the report year: a yes/no fact needs a period to be published
+    period = report_period  # a yes/no fact is about the report's period, not about a target year its rows may carry
     if all(found):
         return _result_row(spec, True, period, found)
     undecided = any(
@@ -118,10 +118,10 @@ def _all_found_row(spec: FieldDefinition, rows: list[ExtractedField]) -> Extract
     return _result_row(spec, False, period, [r for r in found if r])
 
 
-def computed_rows(spec: FieldDefinition, rows: list[ExtractedField]) -> list[ExtractedField]:
+def computed_rows(spec: FieldDefinition, rows: list[ExtractedField], report_period: str | None = None) -> list[ExtractedField]:
     """The unrouted rows of one computed field; a single `not_found` row when no period has a result."""
     cf = spec.computed_from
-    made = [_all_found_row(spec, rows)] if cf.formula == "all_found" else _numeric_rows(spec, rows)
+    made = [_all_found_row(spec, rows, report_period)] if cf.formula == "all_found" else _numeric_rows(spec, rows)
     return made or [_not_found(spec)]
 
 
@@ -172,15 +172,17 @@ def _settle(schema, rows: list[ExtractedField]) -> list[ExtractedField]:
 
 async def add_computed_rows(
     schema, rows: list[ExtractedField], ctx: CheckContext, *, trial: bool, project_review: dict | None, run_id: str, company_id: str,
+    report_period: str | None = None,
 ) -> list[ExtractedField]:
-    """`rows` plus the rows of every computed field the planner and the held-document rule left without one."""
+    """`rows` plus the rows of every computed field the planner and the held-document rule left without one. `report_period`
+    is the period end of the report the run read: the period of a yes/no (`all_found`) row."""
     have = {r.field_id for r in rows}
     out = list(rows)
     for spec in schema.fields:
         if spec.computed_from is None or spec.field_id in have:
             continue
         made = []
-        for row in computed_rows(spec, out):
+        for row in computed_rows(spec, out, report_period):
             ctx.record_fields = [*out, *made, row]
             checked = row.model_copy(update={"checks": await run_checks(spec, row, ctx)})
             inputs = _input_rows(spec, row, out)

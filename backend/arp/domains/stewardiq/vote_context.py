@@ -75,7 +75,7 @@ def esg(company_uuid: object | None, day: date | None) -> dict[str, bool]:
             ids = [field_id, *(copy for copy, origin in copies.items() if origin == field_id)]
             values = sorted(
                 (f for i in ids for f in facts_as_of(store, day.isoformat(), issuer_key=str(company_uuid), field_id=i)),
-                key=lambda f: f.period_end,
+                key=lambda f: (f.period_end, f.valid_from),
             )
             if values and isinstance(values[-1].value, bool):
                 found[key] = values[-1].value
