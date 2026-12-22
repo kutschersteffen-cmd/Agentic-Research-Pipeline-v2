@@ -1,4 +1,4 @@
-"""`FactSource` over Postgres facts and PortfolioStore data points, each row tagged with its trust tier by the
+"""`FactSource` over Postgres facts and PostgresPortfolioStore data points, each row tagged with its trust tier by the
 stored-marker table of spec agent-semantic-layer-ontology Phase 1.2 (first match wins)."""
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ _STATUS_TIER = {
     m.FactStatus.PENDING_REVIEW: "pending_review", m.FactStatus.HELD: "held",
 }
 _OBSERVATION_TIER = {m.SourceKind.XBRL: "xbrl", m.SourceKind.PROVIDER: "provider"}
-# PortfolioStore data point source -> trust tier. `extracted` points passed grounding and checks.
+# PostgresPortfolioStore data point source -> trust tier. `extracted` points passed grounding and checks.
 DATAPOINT_TIER = {
     "simulated": "simulated", "estimated_proxy": "estimated_proxy", "extracted": "auto_accepted",
     "internal_api": "provider", "catalogue": "provider",
@@ -59,7 +59,7 @@ def _period_filter(column, period_end: str | None, snapshot_date: str | None, as
 
 
 class PostgresFactSource:
-    """Reads on every call. `store` is the PortfolioStore whose data points are read (default: the app's)."""
+    """Reads on every call. `store` is the PostgresPortfolioStore whose data points are read (default: the app's)."""
 
     def __init__(self, dsn: str | None = None, store=None) -> None:
         self.dsn = dsn
@@ -177,7 +177,7 @@ class PostgresFactSource:
         return [replace(f, citations=tuple(cites.get(f.observation_id, ()))) if f.observation_id else f for f in facts]
 
     def _datapoints(self, company_uuids, keys, field_ids, as_of: str | None) -> list[StoredFact]:
-        """One PortfolioStore data point per company and field, picked by `datapoint_mapping` (the selection
+        """One PostgresPortfolioStore data point per company and field, picked by `datapoint_mapping` (the selection
         `compute_waci` uses), never a copy of it. One read per field, however many companies there are."""
         store = self.store
         if keys is None:  # every company: read every stored row of the fields, then walk their keys back to companies

@@ -17,10 +17,10 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import quant_loop, turn_run, vote_summary
-from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
+from arp.agent import loop, quant_loop, turn_run
+from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
-from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, run_read, system_prompt, try_fast_route, user_prompt
+from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, resolve, settings_dep
@@ -175,7 +175,7 @@ class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
     tier: Literal["python"] = "python"  # the only code mode (spec agent-catalog-python-code-mode); "js" answers 422
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
-    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
+    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is a one-turn question
     skill: str | None = None  # optional skill id from `GET /api/agent/skills` (must allow the `code` route)
 
 
@@ -242,10 +242,8 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
     if req.source_ask_id is not None and not await run_in_threadpool(AskStore(store.dsn).exists, req.source_ask_id):
         raise HTTPException(404, "ask not found")
     try:
-        if req.max_turns > 1:
-            return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
-                                            source_ask_id=req.source_ask_id, skill=skill)
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, skill=skill)
+        return await loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
+                                  source_ask_id=req.source_ask_id, skill=skill)
     except NotConfigured:
         raise
     except Exception as exc:  # noqa: BLE001 - RuntimeError, but also a ValidationError or gateway error after the clients' retries
@@ -360,6 +358,13 @@ class AgentTurnRequest(BaseModel):
     thinking_level: ThinkingLevel | None = None
 
 
+class EarlierRead(BaseModel):
+    """A read of a turn that went on after it (spec one-ask-loop): the turn's own `capability` and `result` are the last."""
+
+    capability: str
+    result: Any = None
+
+
 class AgentTurn(BaseModel):
     turn_id: str
     thread_id: str
@@ -379,6 +384,7 @@ class AgentTurn(BaseModel):
     skill: str | None = None
     narrative: str | None = None
     narrative_unverified: list[float] = []
+    earlier_reads: list[EarlierRead] = []  # oldest first
 
 
 class LazyLLM:
@@ -461,35 +467,26 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
-async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM,
-                             settings: Settings) -> dict[str, Any]:
-    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`, written at the
-    turn's Thinking level (`settings` are the turn's own)."""
-    if (routing.route != "read" or routing.capability not in vote_summary.SUMMARY_CAPABILITIES or outcome.get("status") != "done"
-            or not vote_summary.asked_for(question, routing.write_summary)):
-        return outcome
-    result = outcome["result"]
-    payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result
-    try:
-        client = _summary_llm(llm, settings)
-    except Exception:  # noqa: BLE001 - like a model error: the read's own answer stands, the turn stays done
-        return {**outcome, "narrative": None, "narrative_unverified": []}
-    return {**outcome, **await vote_summary.write_summary(client, question, payload)}
+class LaterLLM:
+    """The model of the steps after the first (spec one-ask-loop): the request's own client, rebuilt when the turn picked
+    another Thinking level (injected fakes in tests stay). Built on the first call, so a missing key is that call's error."""
 
+    def __init__(self, llm: LazyLLM | LLMClient, settings: Settings) -> None:
+        self._llm, self._settings, self._client = llm, settings, None
 
-def _summary_llm(llm: LazyLLM | LLMClient, settings: Settings) -> LLMClient | LazyLLM:
-    """The request's Gemini client, rebuilt when the turn picked another Thinking level; injected fakes in tests stay."""
-    from arp.llm.factory import build_llm_client
-    from arp.llm.gemini_client import GeminiClient
+    async def complete_structured(self, **kwargs: Any):
+        from arp.llm.factory import build_llm_client
+        from arp.llm.gemini_client import GeminiClient
 
-    real = llm.get() if isinstance(llm, LazyLLM) else llm
-    if isinstance(real, GeminiClient) and real.thinking_level != settings.gemini_thinking_level:
-        return build_llm_client(settings)
-    return llm
+        if self._client is None:
+            real = self._llm.get() if isinstance(self._llm, LazyLLM) else self._llm
+            rebuild = isinstance(real, GeminiClient) and real.thinking_level != self._settings.gemini_thinking_level
+            self._client = build_llm_client(self._settings) if rebuild else real
+        return await self._client.complete_structured(**kwargs)
 
 
 def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
-    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `minimal` thinking) in production; keep injected fakes in tests."""
+    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `low` thinking) in production; keep injected fakes in tests."""
     from arp.llm.factory import build_router_llm_client
     from arp.llm.gemini_client import GeminiClient
 
@@ -525,14 +522,14 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
     with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
         try:
-            routing = await _route(req, skill, history, earlier, context, llm, effective_settings)
+            routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
         except NotConfigured:
             raise
         except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
             raise HTTPException(502, "router model failed") from exc
     if _runs_as_job(routing, skill):
         return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
-    outcome = await _dispatch_inline(routing, req, context, skill, effective_settings, principal, reports, run_store, llm)
+    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm)
     turn = _new_turn(req, routing, skill, outcome)
     await run_in_threadpool(turns.add, turn, principal.user_id, context)
     return turn
@@ -558,28 +555,25 @@ async def _prepare(req: AgentTurnRequest, turns: TurnStore, principal: Principal
 
 
 async def _route(req: AgentTurnRequest, skill: Skill | None, history: list[str], earlier: str | None,
-                 context: dict[str, Any], llm: LLMClient | LazyLLM, settings: Settings) -> TurnRouting:
-    """The fast route, else the router model's answer; a model failure raises."""
-    routing = try_fast_route(req.question, context, skill, history)
-    if routing is not None:
-        return routing
+                 context: dict[str, Any], llm: LLMClient | LazyLLM, settings: Settings) -> tuple[TurnRouting, str]:
+    """Step 1: the router model's decision and the prompt it was given; a model failure raises."""
     router_client = _router_llm(llm, settings, req.thinking_level)
     portfolios = await run_in_threadpool(stored_portfolios)
     themes = await run_in_threadpool(stored_themes, settings)
+    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes)
     routing, _usage = await router_client.complete_structured(
-        system=system_prompt(req.context.document is not None, skill),
-        prompt=user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes),
-        output_model=TurnRouting)
-    return routing
+        system=system_prompt(req.context.document is not None, skill), prompt=prompt, output_model=TurnRouting)
+    return routing, prompt
 
 
 def _new_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, outcome: dict[str, Any]) -> dict:
     turn_id = str(uuid.uuid4())
+    route = "read" if routing.route == "answer" else routing.route  # an answer before any read is a failed read turn
+    fields = {"capability": routing.capability if route == "read" else None, **outcome}  # a loop outcome names its own
     return AgentTurn(
-        turn_id=turn_id, thread_id=req.thread_id or turn_id, route=routing.route,
-        capability=routing.capability if routing.route == "read" else None, question=req.question,
+        turn_id=turn_id, thread_id=req.thread_id or turn_id, route=route, question=req.question,
         standalone_question=routing.standalone_question, reason=routing.reason, skill=skill.id if skill else None,
-        **outcome).model_dump(mode="json")
+        **fields).model_dump(mode="json")
 
 
 async def _queue_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, settings: Settings,
@@ -625,17 +619,17 @@ def _extract_stream_text(outcome: dict[str, Any]) -> str:
     return ""
 
 
-async def _dispatch_inline(routing: TurnRouting, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
+async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
                            settings: Settings, principal: Principal, reports: ReportingStore, run_store: RunStore,
                            llm: LLMClient | LazyLLM) -> dict[str, Any]:
-    """The routes that answer in the request: a refusal, a read, the Research Desk and an edit."""
+    """The routes that answer in the request: reads (the loop), the Research Desk and an edit, or a skill's refusal."""
+    if routing.route in ("read", "answer"):
+        ask = loop.Ask(question=req.question, context=context, trust_floor=req.trust_floor, who=principal, settings=settings,
+                       skill=skill, llm=LaterLLM(llm, settings), base_prompt=prompt, has_document=req.context.document is not None)
+        return await loop.run(routing, ask)
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:
         return failed(refusal)
-    if routing.route == "read":
-        return await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
-            settings)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
     return await _edit(req.question, req.context.document, principal, reports, run_store, settings)
@@ -674,7 +668,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
     async def events():
         yield _sse("status", {"stage": "routing", "label": "Routing question…"})
         try:
-            routing = await _route(req, skill, history, earlier, context, llm, effective_settings)
+            routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
         except Exception as exc:  # noqa: BLE001
             yield _sse("error", {"detail": f"router model failed: {exc}"})
             return
@@ -698,7 +692,8 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                     return  # still going: the client reads the turn with GET
                 turn = settled or {**turn, **failed("the turn is gone")}
         else:
-            outcome = await _dispatch_inline(routing, req, context, skill, effective_settings, principal, reports, run_store, llm)
+            outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports,
+                                             run_store, llm)
             turn = _new_turn(req, routing, skill, outcome)
             await run_in_threadpool(turns.add, turn, principal.user_id, context)
         text = _extract_stream_text(turn)
@@ -782,4 +777,5 @@ class TurnExportRequest(BaseModel):
     narrative: str | None = None
     narrative_unverified: list[float] = []
     result: Any = None
+    earlier_reads: list[EarlierRead] = []
     allow_blocked: bool = False

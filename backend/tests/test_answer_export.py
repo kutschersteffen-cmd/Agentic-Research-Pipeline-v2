@@ -13,7 +13,7 @@ from openpyxl import load_workbook
 from pptx import Presentation
 from pypdf import PdfReader
 
-from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value, plain_lines
+from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value, plain_lines, with_earlier_reads
 from arp.agent.narrative_check import unverified_numbers
 from arp.api.auth import current_user
 from arp.api.routers import agent_export
@@ -63,6 +63,17 @@ def test_figures_are_the_summary_or_the_results_own_scalars():
     assert answer_figures(DAX["result"]) == [("portfolio", "Portfolio", "DAX"), ("combined_weight_pct", "Combined Weight Pct", 64.95)]
     assert answer_figures({"summary": {"n": 3, "nested": {}, "gone": None}, "answer_text": "t"}) == [("n", "N", 3)]
     assert answer_figures([{"a": 1}]) == []
+
+
+def test_nested_figures_are_figures_and_a_comparison_has_a_row_per_read():
+    def plan(company: str, walk: float) -> dict:
+        return {"company": company, "company_id": "X", "figures": {"walk_share_pct": walk}, "older_runs": [], "answer_text": "t"}
+
+    assert answer_figures(plan("RWE", 38.2)) == [("walk_share_pct", "Walk Share Pct", 38.2), ("company", "Company", "RWE")]
+    compared = with_earlier_reads({"capability": "query_transition_plan", "result": plan("BASF", 32.4),
+                                   "earlier_reads": [{"capability": "query_transition_plan", "result": plan("RWE", 38.2)}]})
+    assert answer_tables(compared["result"], {}) == [("Query Transition Plan Figures", [
+        {"company": "RWE", "walk_share_pct": 38.2}, {"company": "BASF", "walk_share_pct": 32.4}])]
 
 
 def test_figures_stop_at_eight():
@@ -300,3 +311,35 @@ def test_control_characters_do_not_break_the_files(client):
     for fmt in ("docx", "pptx", "xlsx", "pdf"):
         assert _export(client, fmt, body).status_code == 200, fmt
     assert Document(io.BytesIO(_export(client, "docx", body).content)).tables[0].rows[1].cells[0].text == "Badnameff"
+
+
+# --- a turn that read more than once (spec one-ask-loop, AC-9, AC-40) ---------------------------------------------------
+
+TWO_READS = {
+    "question": "Scope 1 and engagements?", "route": "read", "capability": "query_stewardship", "narrative": "Both read.",
+    "result": {"rows": [{"company_name": "RWE AG", "theme": "Coal phase-out"}]},
+    "earlier_reads": [{"capability": "query_facts", "result": {"rows": [{"field_id": "scope1", "value": v} for v in (1, 2, 3)]}}],
+}
+
+
+def test_excel_has_a_sheet_for_each_read_of_the_turn(client):  # AC-9
+    res = _export(client, "xlsx", TWO_READS)
+    assert res.status_code == 200
+    book = load_workbook(io.BytesIO(res.content))
+    assert book.sheetnames == ["Answer", "Query Facts Rows", "Query Stewardship Rows"]
+    assert book["Query Facts Rows"].max_row == 4 and book["Query Stewardship Rows"]["A2"].value == "RWE AG"
+
+
+def test_word_and_deck_show_the_tables_of_every_read(client):
+    text = "\n".join(p.text for p in Document(io.BytesIO(_export(client, "docx", TWO_READS).content)).paragraphs)
+    assert "Query Facts Rows" in text and "Query Stewardship Rows" in text
+    slides = Presentation(io.BytesIO(_export(client, "pptx", TWO_READS).content)).slides
+    assert any("Query Facts Rows" in "".join(s.text_frame.text for s in slide.shapes if s.has_text_frame) for slide in slides)
+
+
+def test_the_disclosure_guard_reads_the_earlier_reads_too(client):  # AC-40
+    body = {**TWO_READS, "earlier_reads": [{"capability": "query_facts", "result": {"rows": [
+        {"note": "Following our engagement, the board adopted a sunset clause."}]}}]}
+    for fmt in ("docx", "xlsx", "pptx", "pdf"):
+        res = _export(client, fmt, body)
+        assert res.status_code == 422 and "Following our engagement" in str(res.json()["detail"]["scan"])

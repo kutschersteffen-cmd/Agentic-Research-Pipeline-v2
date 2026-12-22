@@ -21,8 +21,6 @@ export const COMPANY_TABS = [
 ] as const;
 export type CompanyTab = (typeof COMPANY_TABS)[number][0];
 export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "overview");
-export const companyHref = (ref: string, tab?: CompanyTab) =>
-  `#/transition/company/${encodeURIComponent(ref)}${tab ? `?tab=${tab}` : ""}`;
 
 /** D20: the label a person reads for an overlay's status. */
 export function statusLabel(status: OverlayStatus, hasBundled = true): string {

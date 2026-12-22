@@ -4,10 +4,10 @@ from arp.portfolio.monitoring.evaluator import evaluate_news_triggers, evaluate_
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, NewsRiskFlag, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import AlertRule, AlertStatus, AlertTransition, BreachType
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
-def _seed_single_holding(store: PortfolioStore, *, as_of_date: str = "2026-01-01", market_value: float = 100.0) -> None:
+def _seed_single_holding(store: PostgresPortfolioStore, *, as_of_date: str = "2026-01-01", market_value: float = 100.0) -> None:
     store.save_portfolio(Portfolio(portfolio_id="p1", name="Test Portfolio"))
     store.save_company(CompanyRef(company_id="c1", name="Acme Corp"))
     store.save_security(SecurityRef(security_id="s1", name="Acme Corp", asset_class="equity", currency="EUR", company_id="c1"))
@@ -25,10 +25,10 @@ def _field_rule(**overrides) -> AlertRule:
 # --- dedup ---
 
 
-def test_evaluate_threshold_rules_opens_alert_for_new_breach(tmp_path):
+def test_evaluate_threshold_rules_opens_alert_for_new_breach(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     store.append_observation(DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api"))
     store.save_rule(_field_rule())
@@ -40,10 +40,10 @@ def test_evaluate_threshold_rules_opens_alert_for_new_breach(tmp_path):
     assert alerts[0].status == AlertStatus.OPEN
 
 
-def test_evaluate_threshold_rules_dedupes_against_open_alert(tmp_path):
+def test_evaluate_threshold_rules_dedupes_against_open_alert(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     store.append_observation(DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api"))
     store.save_rule(_field_rule())
@@ -55,10 +55,10 @@ def test_evaluate_threshold_rules_dedupes_against_open_alert(tmp_path):
     assert len(list_alerts(store)) == 1
 
 
-def test_evaluate_threshold_rules_reopens_after_resolution(tmp_path):
+def test_evaluate_threshold_rules_reopens_after_resolution(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     store.append_observation(DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api"))
     store.save_rule(_field_rule())
@@ -71,10 +71,10 @@ def test_evaluate_threshold_rules_reopens_after_resolution(tmp_path):
     assert len(list_alerts(store)) == 2
 
 
-def test_evaluate_threshold_rules_no_alert_when_disabled(tmp_path):
+def test_evaluate_threshold_rules_no_alert_when_disabled(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     store.append_observation(DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api"))
     store.save_rule(_field_rule(enabled=False))
@@ -82,10 +82,10 @@ def test_evaluate_threshold_rules_no_alert_when_disabled(tmp_path):
     assert evaluate_threshold_rules(store) == []
 
 
-def test_evaluate_threshold_rules_no_alert_when_below_threshold(tmp_path):
+def test_evaluate_threshold_rules_no_alert_when_below_threshold(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     store.append_observation(DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=100.0, source="internal_api"))
     store.save_rule(_field_rule())
@@ -96,10 +96,10 @@ def test_evaluate_threshold_rules_no_alert_when_below_threshold(tmp_path):
 # --- drift classification ---
 
 
-def test_field_threshold_breach_is_always_data_caused(tmp_path):
+def test_field_threshold_breach_is_always_data_caused(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     store.append_observation(DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api"))
     store.save_rule(_field_rule())
@@ -109,8 +109,8 @@ def test_field_threshold_breach_is_always_data_caused(tmp_path):
     assert alerts[0].breach_type == BreachType.DATA_CAUSED
 
 
-def test_concentration_breach_is_always_holdings_caused(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_concentration_breach_is_always_holdings_caused(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)  # the only holding -> 100% concentration
     store.save_rule(AlertRule(name="Concentration limit", rule_type="concentration_threshold", comparator="gt", threshold_value=0.5))
 
@@ -120,10 +120,10 @@ def test_concentration_breach_is_always_holdings_caused(tmp_path):
     assert alerts[0].breach_type == BreachType.HOLDINGS_CAUSED
 
 
-def test_waci_breach_first_ever_is_unknown(tmp_path):
+def test_waci_breach_first_ever_is_unknown(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     store.append_observation(
         DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api", observed_at="2025-06-01T00:00:00+00:00")
@@ -136,10 +136,10 @@ def test_waci_breach_first_ever_is_unknown(tmp_path):
     assert alerts[0].breach_type == BreachType.UNKNOWN
 
 
-def test_waci_breach_classified_holdings_caused_when_snapshot_changes_data_unchanged(tmp_path):
+def test_waci_breach_classified_holdings_caused_when_snapshot_changes_data_unchanged(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store, as_of_date="2026-01-01")
     store.append_observation(
         DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api", observed_at="2025-06-01T00:00:00+00:00")
@@ -157,13 +157,13 @@ def test_waci_breach_classified_holdings_caused_when_snapshot_changes_data_uncha
     assert second[0].breach_type == BreachType.HOLDINGS_CAUSED
 
 
-def test_waci_breach_classified_data_caused_when_observation_restated_snapshot_unchanged(tmp_path):
+def test_waci_breach_classified_data_caused_when_observation_restated_snapshot_unchanged(tmp_path, pg):
     """The spec's own literal example: 'a portfolio can breach a limit not
     because anything was traded, but because a name's rating or emissions
     data was restated'."""
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store, as_of_date="2026-01-01")
     store.append_observation(
         DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api", observed_at="2025-06-01T00:00:00+00:00")
@@ -183,10 +183,10 @@ def test_waci_breach_classified_data_caused_when_observation_restated_snapshot_u
     assert second[0].breach_type == BreachType.DATA_CAUSED
 
 
-def test_waci_breach_classified_mixed_when_both_change(tmp_path):
+def test_waci_breach_classified_mixed_when_both_change(tmp_path, pg):
     from arp.schemas.portfolio import DataPointObservation
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store, as_of_date="2026-01-01")
     store.append_observation(
         DataPointObservation(company_id="c1", field_id="climate_carbon_intensity", field_name="CI", value=500.0, source="internal_api", observed_at="2025-06-01T00:00:00+00:00")
@@ -209,8 +209,8 @@ def test_waci_breach_classified_mixed_when_both_change(tmp_path):
 # --- news triggers ---
 
 
-def test_evaluate_news_triggers_creates_alert_for_high_severity_flag(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_evaluate_news_triggers_creates_alert_for_high_severity_flag(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     store.append_flag(NewsRiskFlag(news_id="n1", company_id="c1", category="climate_controversy", severity="high", rationale="Spill reported", quote="spill"))
 
     [flag] = store.list_flags()
@@ -221,15 +221,15 @@ def test_evaluate_news_triggers_creates_alert_for_high_severity_flag(tmp_path):
     assert alerts[0].company_id == "c1"
 
 
-def test_evaluate_news_triggers_skips_below_min_severity(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_evaluate_news_triggers_skips_below_min_severity(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     store.append_flag(NewsRiskFlag(news_id="n1", company_id="c1", category="other", severity="low", rationale="Minor note", quote="minor"))
 
     assert evaluate_news_triggers(store, min_severity="medium") == []
 
 
-def test_evaluate_news_triggers_dedupes_already_alerted_flag_id(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_evaluate_news_triggers_dedupes_already_alerted_flag_id(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     store.append_flag(NewsRiskFlag(news_id="n1", company_id="c1", category="climate_controversy", severity="high", rationale="Spill reported", quote="spill"))
 
     first = evaluate_news_triggers(store, min_severity="medium")
@@ -250,8 +250,8 @@ def _ci(store, source):
         observed_at="2025-06-01T00:00:00+00:00"))
 
 
-def test_alerts_raised_on_simulated_values_say_simulated(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_alerts_raised_on_simulated_values_say_simulated(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     _ci(store, "simulated")
     store.save_rule(_field_rule())
@@ -263,8 +263,8 @@ def test_alerts_raised_on_simulated_values_say_simulated(tmp_path):
     assert all("Simulated" in a.rationale for a in list_alerts(store))  # what the Monitoring page shows
 
 
-def test_alerts_raised_on_real_values_do_not(tmp_path):
-    store = PortfolioStore(tmp_path)
+def test_alerts_raised_on_real_values_do_not(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     _seed_single_holding(store)
     _ci(store, "internal_api")
     store.save_rule(_field_rule())

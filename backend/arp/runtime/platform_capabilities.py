@@ -107,7 +107,7 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           lambda req, _who: qe.driver_impact(req, registry.get("ThemeSource"))),
     _read("query_stewardship", "StewardIQ engagements with objectives, commitments, activities, transitions and portfolio coverage.",
           qe.QueryStewardshipRequest, "QueryStewardshipResponse", qe.query_stewardship),
-    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`.",
+    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`; `governance` covers elections, pay, audit, capital and shareholder rights.",
           qe.QueryVotesRequest, "QueryVotesResponse", qe.query_votes),
     _read("query_vds_voting", "ProxyDesk ISS VDS voting analytics: overview, aggregations, proposals, repeat offenders/remediation (by basket, sector, market, entity, fund, E/S/G, guideline).",
           qe.QueryVdsVotingRequest, "QueryVdsVotingResponse", qe.query_vds_voting),

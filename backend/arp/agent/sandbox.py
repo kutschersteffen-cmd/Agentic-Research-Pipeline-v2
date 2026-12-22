@@ -31,7 +31,6 @@ from arp.retrieval.section_search import search_sections
 
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
-CHECK_TIMEOUT_SECONDS = 45
 # Above a run's 60 s wall time (spec hardened-execution-sandbox) plus a cold Pyodide start when no warm one waits.
 PY_SANDBOX_TIMEOUT_SECONDS = 150
 PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
@@ -216,28 +215,13 @@ def _headers(settings: Settings) -> dict[str, str]:
     return {"X-Sandbox-Secret": settings.sandbox_shared_secret} if settings.sandbox_shared_secret else {}
 
 
-async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
-    """The sandbox's code check, `{ok, error}`; a sandbox that does not answer passes the code on to `execute`, which
-    then reports that it did not answer."""
-    settings = settings or get_settings()
-    try:
-        async with httpx.AsyncClient(timeout=CHECK_TIMEOUT_SECONDS) as client:
-            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": "python"},
-                                    headers=_headers(settings))
-        res.raise_for_status()
-        out = res.json()
-        return {"ok": bool(out["ok"]), "error": out.get("error")}
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        return {"ok": True, "error": None}
-
-
 async def execute(code: str, principal: Principal, settings: Settings | None = None, *,
                   exploration_id: uuid.UUID | None = None, call_limit: int | None = None,
                   max_result_bytes: int | None = None, allowed_capabilities: list[str] | None = None) -> dict[str, Any]:
     """Runs the Python `code` in the sandbox with a fresh token for the sandbox lane. Returns
     {status, result, error, tool_calls, warnings, breach}; the code gets the generated `am_sdk.py` with it.
     `breach` is the proxy's (an unlisted operation) or null; a call-limit breach fails the run but is not reported
-    there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a multi-turn turn's 2 MB)
+    there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a turn's 2 MB)
     replaces the sandbox's 256 KB result cap. When `allowed_capabilities` is given (e.g. from a Skill), the minted
     token is narrowed to the intersection with `sandbox_capabilities()` (strict non-escalation)."""
     settings = settings or get_settings()

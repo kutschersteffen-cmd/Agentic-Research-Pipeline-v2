@@ -12,6 +12,9 @@ from arp.schemas.datapoints import SchemaRef
 
 PROJECTS = {"proxy-usa": "Proxy USA", "esg": "ESG", "green-bonds": "Green Bonds", "themes": "Themes"}
 
+# What a project asks for before anyone edits it (spec argus-annual-report); an empty list means every kind.
+DEFAULT_KINDS = {"esg": [DocType.ANNUAL_REPORT, DocType.SUSTAINABILITY_REPORT], "green-bonds": [DocType.ANNUAL_REPORT, DocType.SUSTAINABILITY_REPORT]}
+
 Name = Annotated[str, Field(min_length=1, max_length=60)]
 
 

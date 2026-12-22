@@ -119,6 +119,25 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(table.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.querySelector("aside.wb-list")).toBeNull();
   });
+  it("S1-02: a corrected value shows with its mark and a rejected one as no value", async () => {
+    const marked = { total: 2, results: [
+      { ...record("c1", [1100]), fields: [{ ...field("f0", 1100), review_status: "correct" }] },
+      { ...record("c2", [5]), fields: [{ ...field("f0", null), review_status: "reject" }] },
+    ] };
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": marked });
+    mount(<ArgusRunPage runId="rA" />);
+    expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1100 corrected");
+    expect(screen.getByRole("button", { name: "Company c2, Field f0" }).textContent).toBe("— rejected");
+  });
+  it("S1-03: a run that stopped or failed says why under its header", async () => {
+    stub([run("rA", { status: "cancelled", params: { stop_reason: "Cost limit reached" } })], { "GET /api/extraction/runs/rA/results": { total: 0, results: [] } });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText("Stopped: Cost limit reached")).toBeTruthy();
+    cleanup();
+    stub([run("rB", { status: "failed", error: "No documents found" })], { "GET /api/extraction/runs/rB/results": { total: 0, results: [] } });
+    mount(<ArgusRunPage runId="rB" />);
+    expect(await screen.findByText("Failed: No documents found")).toBeTruthy();
+  });
   it("a running run shows its companies and their stage before any value is stored", async () => {
     const stage = (status: string, done = 0, total: number | null = null) => ({ status, done_fields: done, total_fields: total, started_at: null, ended_at: null, error: null });
     const company = (id: string, name: string, read: string, find: string, extract: ReturnType<typeof stage>) => ({ company_id: id, name, percent: null,

@@ -89,9 +89,7 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
     if pyodide is not None and not pyodide.is_file():
         print(f"FAIL pyodide: {pyodide} is not a file")
         return 1
-    from arp.storage.portfolio_store_factory import build_portfolio_store
 
-    build_portfolio_store(settings).import_files()  # old portfolio files into the database first: the dump carries them
     with tempfile.TemporaryDirectory() as tmp:
         pack = Path(tmp) / "demo-pack"
         (pack / "folders").mkdir(parents=True)

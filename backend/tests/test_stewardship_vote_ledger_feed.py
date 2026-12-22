@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 
 import pytest
+from sqlalchemy import update
 
+from arp.db.postgres_models import VoteMeetingModel
 from arp.db.session import transaction
 from arp.stewardship import house, sample, vote_ledger_feed
 from arp.stewardship.config_store import PolicyStore
@@ -107,14 +109,16 @@ def test_ac38_house_issuer_holding_the_isin_gets_the_trigger(tmp_path, pg, monke
     import asyncio
 
     from arp.portfolio.mock_data import generate_demo_dataset
+    from arp.schemas.common import CompanyRef
     from arp.schemas.portfolio import SecurityRef
     from arp.stewardship.universe import from_portfolio, held_isins
-    from arp.storage.portfolio_store import PortfolioStore
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     asyncio.run(generate_demo_dataset(store))
     isin = next(i for i, c in held_isins(store).items() if c == "isin_DE0005190003")
     # an unheld security-master row on the same ISIN, naming another company: the held issuer still wins
+    store.save_company(CompanyRef(company_id="bmw_legacy", name="BMW legacy"))
     store.save_security(SecurityRef(security_id="BMW_GY", isin=isin, name="BMW", asset_class="equity", currency="EUR", company_id="bmw_legacy"))
     build = lambda: HouseBuild(from_portfolio(store), held_isins(store), None)  # noqa: E731
     monkeypatch.setattr(house, "house_build", build)
@@ -151,3 +155,10 @@ def test_one_real_against_vote_clears_demo(tmp_path, pg):  # AC-2
 def _all_rule_triggers(tmp_path, pg):
     out = _raised(pg)
     return [t for t in out if "rule" in t and "engagement_id" in t]
+
+
+def test_own_votes_leave_the_fund_filing_out(tmp_path, pg):
+    _load(tmp_path, pg, lines=[1, 10])
+    with transaction(pg) as s:
+        s.execute(update(VoteMeetingModel).where(VoteMeetingModel.issuer_name == "Apple Inc.").values(source="vds"))
+    assert {r["company"] for r in ledger_rows(pg, 365)} == {"Apple Inc."}

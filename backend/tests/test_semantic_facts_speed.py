@@ -1,4 +1,4 @@
-"""PostgresFactSource reads PortfolioStore data points in a fixed number of statements (spec stewardship-speed, slice 1)."""
+"""PostgresFactSource reads PostgresPortfolioStore data points in a fixed number of statements (spec stewardship-speed, slice 1)."""
 
 from __future__ import annotations
 
@@ -16,10 +16,9 @@ FIELD = "climate_carbon_intensity"
 
 @pytest.fixture
 def portfolio_store(pg, tmp_path):
-    from arp.storage.portfolio_store import PortfolioStore
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    return PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "portfolios"))
+    return PostgresPortfolioStore(pg)
 
 
 @contextmanager
@@ -100,14 +99,7 @@ def test_an_observation_key_without_a_company_is_left_out(pg, portfolio_store):
 
 
 def test_observation_keys_can_be_listed_for_some_fields_only(pg, portfolio_store, tmp_path):
-    from arp.storage.portfolio_store import PortfolioStore
-
     _datapoint(portfolio_store, "a", "f1", 1.0, "internal_api")
     _datapoint(portfolio_store, "a", "f2", 1.0, "internal_api")
     _datapoint(portfolio_store, "b", "f2", 1.0, "internal_api")
-    files = PortfolioStore(tmp_path / "files")
-    _datapoint(files, "a", "f1", 1.0, "internal_api")
-    _datapoint(files, "b", "f2", 1.0, "internal_api")
-    assert portfolio_store.list_observation_keys(["f2"]) == [("a", "f2"), ("b", "f2")]
-    assert files.list_observation_keys(["f2"]) == [("b", "f2")]
-    assert files.list_observation_keys() == [("a", "f1"), ("b", "f2")]
+    assert portfolio_store.list_observation_keys() == [("a", "f1"), ("a", "f2"), ("b", "f2")]

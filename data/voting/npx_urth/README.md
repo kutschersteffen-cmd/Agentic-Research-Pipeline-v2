@@ -42,22 +42,22 @@ vote fields empty.
 | shares_on_loan | `sharesOnLoan` | Shares on loan, not voted |
 | how_voted | `voteRecord/howVoted` | FOR, AGAINST, ABSTAIN, WITHHOLD, or a frequency (`ONE YEAR` / `1 YEAR`) |
 | record_shares_voted | `voteRecord/sharesVoted` | Shares behind this `how_voted` |
-| management_recommendation | `voteRecord/managementRecommendation` | FOR, AGAINST or NONE |
-| for_against_management | *derived, not in the SEC schema* | `FOR` if how_voted equals management_recommendation, else `AGAINST`; empty when the recommendation is NONE or missing, or for frequency votes |
+| management_recommendation | `voteRecord/managementRecommendation` | FOR, AGAINST or NONE: whether this vote was for or against management's recommendation (Form N-PX, item 1(l)), **not** what management recommended |
+| for_against_management | *derived, not in the SEC schema*; **wrong, do not use** (see Caveats) | `FOR` if how_voted equals management_recommendation, else `AGAINST`; empty when the recommendation is NONE or missing, or for frequency votes |
 | vote_manager | `voteManager/otherManagers` | Manager serial number (21 = BlackRock Fund Advisors); empty in the 2024 filing |
 | vote_series | `voteSeries` | Always S000035395 |
 
 ## Votes against management
 
-Share of rows with `for_against_management` filled that are `AGAINST`: 2024 3.83% (827 / 21,576),
-2025 4.16% (727 / 17,477), 2026 3.35% (679 / 20,258).
+`arp stewardship load-npx` counts 2,011 of the 59,786 votes as against management.
 
 ## Caveats
 
-- `for_against_management` is computed here, not filed. Frequency votes (say-on-pay frequency) are
-  left empty because their management recommendation is filed as FOR/AGAINST, not as a frequency.
-- `arp stewardship load-npx` ignores `for_against_management` and applies the vote-intake rule:
-  abstain is never against management; withhold only when management recommended FOR.
+- `for_against_management` is computed here, not filed, and it is wrong: it compares `how_voted` with
+  `management_recommendation` as if that column were the recommendation. Nothing reads it.
+- `arp stewardship load-npx` works out what management recommended from `how_voted` and
+  `management_recommendation` (AGAINST the proposal and FOR management's recommendation: management recommended
+  against) and then applies the vote-intake rule: abstentions and frequency votes are never against management.
 - Rows with no vote record: 245 (2024), 2,020 (2025), 90 (2026). Most have `shares_voted` 0; in
   2025 many show shares but no `voteRecord`, which is how the filing reports them.
 - Number formats differ by year as filed (`508531.000000` in 2024, integers later), and frequency

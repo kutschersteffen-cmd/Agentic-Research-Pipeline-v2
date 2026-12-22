@@ -1221,6 +1221,14 @@
       ],
       "title": "Desk Turn Id"
      },
+     "earlier_reads": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/EarlierRead"
+      },
+      "title": "Earlier Reads",
+      "type": "array"
+     },
      "error": {
       "anyOf": [
        {
@@ -1492,9 +1500,29 @@
      },
      "filters": {
       "additionalProperties": {
-       "type": "string"
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       ]
       },
       "default": {},
+      "propertyNames": {
+       "enum": [
+        "portfolio_id",
+        "company_id",
+        "sector",
+        "country",
+        "currency",
+        "asset_class"
+       ]
+      },
       "title": "Filters",
       "type": "object"
      },
@@ -10027,6 +10055,18 @@
       "title": "Confidence",
       "type": "number"
      },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set by the results route: when the reviewer last approved, edited or rejected this match.",
+      "title": "Decided At"
+     },
      "evidence": {
       "items": {
        "$ref": "#/components/schemas/EvidenceRef"
@@ -10120,6 +10160,18 @@
        }
       ],
       "description": "Revenue/capex-based exposure resolved via the catalogue -> extraction -> qualitative-debate cascade (arp/research/revenue_exposure/). None when no revenue catalogue/mapping was supplied for this run."
+     },
+     "review_decision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set by the results route: the latest reviewer decision on this match (approve, edit or reject).",
+      "title": "Review Decision"
      },
      "ticker": {
       "anyOf": [
@@ -12093,48 +12145,57 @@
     "title": "CrosswalkResponse",
     "type": "object"
    },
-   "DashboardIn": {
+   "Dashboard": {
+    "additionalProperties": false,
     "properties": {
-     "dashboard_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Dashboard Id"
-     },
-     "default_filters": {
-      "additionalProperties": true,
-      "title": "Default Filters",
-      "type": "object"
-     },
-     "description": {
-      "default": "",
-      "maxLength": 400,
-      "title": "Description",
+     "id": {
+      "title": "Id",
       "type": "string"
      },
-     "name": {
-      "maxLength": 120,
+     "title": {
+      "maxLength": 200,
       "minLength": 1,
-      "title": "Name",
+      "title": "Title",
       "type": "string"
      },
      "widgets": {
       "items": {
-       "$ref": "#/components/schemas/WidgetSpec"
+       "$ref": "#/components/schemas/Widget"
       },
+      "maxItems": 30,
       "title": "Widgets",
       "type": "array"
      }
     },
     "required": [
-     "name"
+     "title",
+     "widgets",
+     "id"
     ],
-    "title": "DashboardIn",
+    "title": "Dashboard",
+    "type": "object"
+   },
+   "DashboardItem": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "widgets": {
+      "title": "Widgets",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "widgets"
+    ],
+    "title": "DashboardItem",
     "type": "object"
    },
    "DashboardOut": {
@@ -13999,6 +14060,7 @@
    "DocType": {
     "enum": [
      "10-K",
+     "annual_report",
      "DEF-14A",
      "sustainability_report",
      "earnings_transcript",
@@ -16315,6 +16377,23 @@
     "title": "DuplicateDashboardIn",
     "type": "object"
    },
+   "EarlierRead": {
+    "description": "A read of a turn that went on after it (spec one-ask-loop): the turn's own `capability` and `result` are the last.",
+    "properties": {
+     "capability": {
+      "title": "Capability",
+      "type": "string"
+     },
+     "result": {
+      "title": "Result"
+     }
+    },
+    "required": [
+     "capability"
+    ],
+    "title": "EarlierRead",
+    "type": "object"
+   },
    "EdgeIn": {
     "additionalProperties": false,
     "properties": {
@@ -17817,7 +17896,7 @@
      "dashboard": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/DashboardIn"
+        "$ref": "#/components/schemas/arp__api__routers__stewardship_voting_analytics__DashboardIn"
        },
        {
         "type": "null"
@@ -20646,7 +20725,7 @@
      },
      "companies": {
       "items": {
-       "$ref": "#/components/schemas/FrameworkCompanyRow"
+       "$ref": "#/components/schemas/FrameworkRunCompany"
       },
       "title": "Companies",
       "type": "array"
@@ -21874,6 +21953,124 @@
     "title": "FrameworkList",
     "type": "object"
    },
+   "FrameworkOverride": {
+    "properties": {
+     "evidence_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Url"
+     },
+     "grade": {
+      "title": "Grade",
+      "type": "string"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "override_id": {
+      "title": "Override Id",
+      "type": "string"
+     },
+     "proposed_at": {
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposed_by": {
+      "title": "Proposed By",
+      "type": "string"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "rationale": {
+      "title": "Rationale",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "ratified",
+       "superseded"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "override_id",
+     "issuer_ref",
+     "grade",
+     "rationale",
+     "evidence_url",
+     "status",
+     "proposed_by",
+     "proposed_at",
+     "ratified_by",
+     "ratified_at"
+    ],
+    "title": "FrameworkOverride",
+    "type": "object"
+   },
+   "FrameworkOverrideRequest": {
+    "properties": {
+     "evidence_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Url"
+     },
+     "grade": {
+      "title": "Grade",
+      "type": "string"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "rationale": {
+      "title": "Rationale",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "grade",
+     "rationale"
+    ],
+    "title": "FrameworkOverrideRequest",
+    "type": "object"
+   },
    "FrameworkPillarRatings": {
     "properties": {
      "any_pillar": {
@@ -22003,6 +22200,91 @@
     "title": "FrameworkPillars",
     "type": "object"
    },
+   "FrameworkProgrammeRequest": {
+    "properties": {
+     "issuer_refs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Issuer Refs",
+      "type": "array"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     },
+     "programme_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Name"
+     }
+    },
+    "required": [
+     "issuer_refs"
+    ],
+    "title": "FrameworkProgrammeRequest",
+    "type": "object"
+   },
+   "FrameworkProgrammeResult": {
+    "properties": {
+     "asks": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "title": "Asks",
+      "type": "object"
+     },
+     "handoff_id": {
+      "title": "Handoff Id",
+      "type": "string"
+     },
+     "issuer_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Issuer Ids",
+      "type": "array"
+     },
+     "members": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "handoff_id",
+     "programme_id",
+     "issuer_ids",
+     "members",
+     "asks"
+    ],
+    "title": "FrameworkProgrammeResult",
+    "type": "object"
+   },
    "FrameworkRuleTrace": {
     "properties": {
      "fired": {
@@ -22048,6 +22330,220 @@
      "score_after"
     ],
     "title": "FrameworkRuleTrace",
+    "type": "object"
+   },
+   "FrameworkRunCompany": {
+    "description": "A company of a saved run: the grade is the newest ratified override's, `computed_grade` the one the run made.",
+    "properties": {
+     "asks": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Asks",
+      "type": "array"
+     },
+     "blocked_share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Share Pct"
+     },
+     "capped": {
+      "title": "Capped",
+      "type": "boolean"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "computed_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Computed Grade"
+     },
+     "conclusion": {
+      "title": "Conclusion",
+      "type": "string"
+     },
+     "credibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credibility"
+     },
+     "credibility_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "Advanced",
+         "Intermediate",
+         "Basic"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credibility Tier"
+     },
+     "feasibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility"
+     },
+     "feasibility_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "High",
+         "Moderate",
+         "Low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility Tier"
+     },
+     "final_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Score"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "override_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "proposed",
+         "ratified",
+         "superseded"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Status"
+     },
+     "overrides": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkOverride"
+      },
+      "title": "Overrides",
+      "type": "array"
+     },
+     "pillars": {
+      "$ref": "#/components/schemas/FrameworkPillarRatings"
+     },
+     "provisional": {
+      "title": "Provisional",
+      "type": "boolean"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "stewardiq_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stewardiq Grade"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "company",
+     "sector",
+     "region",
+     "credibility",
+     "credibility_tier",
+     "feasibility",
+     "feasibility_tier",
+     "blocked_share_pct",
+     "pillars",
+     "final_score",
+     "capped",
+     "grade",
+     "stewardiq_grade",
+     "conclusion",
+     "provisional",
+     "computed_grade",
+     "override_status",
+     "overrides",
+     "asks"
+    ],
+    "title": "FrameworkRunCompany",
     "type": "object"
    },
    "FrameworkScoring": {
@@ -22834,6 +23330,62 @@
     "title": "FromDesk",
     "type": "object"
    },
+   "Fund": {
+    "properties": {
+     "fund_id": {
+      "title": "Fund Id",
+      "type": "string"
+     },
+     "legal_entity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Legal Entity"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fund_id",
+     "name",
+     "legal_entity",
+     "meetings"
+    ],
+    "title": "Fund",
+    "type": "object"
+   },
+   "FundGroup": {
+    "properties": {
+     "fund_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fund Ids",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "fund_ids"
+    ],
+    "title": "FundGroup",
+    "type": "object"
+   },
    "FundGroupIn": {
     "properties": {
      "description": {
@@ -23165,26 +23717,6 @@
      "provenance"
     ],
     "title": "Grade",
-    "type": "object"
-   },
-   "GradesHandoff": {
-    "properties": {
-     "issuer_ids": {
-      "anyOf": [
-       {
-        "items": {
-         "type": "string"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Issuer Ids"
-     }
-    },
-    "title": "GradesHandoff",
     "type": "object"
    },
    "Graph": {
@@ -30055,42 +30587,6 @@
     "title": "OverlayHolding",
     "type": "object"
    },
-   "OverrideBody": {
-    "properties": {
-     "evidence_url": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Evidence Url"
-     },
-     "issuer_ref": {
-      "title": "Issuer Ref",
-      "type": "string"
-     },
-     "letter_rating": {
-      "minLength": 1,
-      "title": "Letter Rating",
-      "type": "string"
-     },
-     "rationale": {
-      "minLength": 1,
-      "title": "Rationale",
-      "type": "string"
-     }
-    },
-    "required": [
-     "issuer_ref",
-     "letter_rating",
-     "rationale"
-    ],
-    "title": "OverrideBody",
-    "type": "object"
-   },
    "OverrideIn": {
     "properties": {
      "direction": {
@@ -33120,45 +33616,6 @@
     "title": "ProgrammeGap",
     "type": "object"
    },
-   "ProgrammeHandoff": {
-    "properties": {
-     "issuer_ids": {
-      "items": {
-       "type": "string"
-      },
-      "minItems": 1,
-      "title": "Issuer Ids",
-      "type": "array"
-     },
-     "programme_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Programme Id"
-     },
-     "programme_name": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Programme Name"
-     }
-    },
-    "required": [
-     "issuer_ids"
-    ],
-    "title": "ProgrammeHandoff",
-    "type": "object"
-   },
    "ProgrammeList": {
     "properties": {
      "programmes": {
@@ -35918,6 +36375,14 @@
       "default": false,
       "title": "Truncated",
       "type": "boolean"
+     },
+     "voted_by": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Voted By",
+      "type": "array"
      }
     },
     "required": [
@@ -45231,6 +45696,17 @@
       "title": "Key",
       "type": "string"
      },
+     "key2": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key2"
+     },
      "meetings": {
       "title": "Meetings",
       "type": "integer"
@@ -49747,6 +50223,14 @@
       ],
       "title": "Capability"
      },
+     "earlier_reads": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/EarlierRead"
+      },
+      "title": "Earlier Reads",
+      "type": "array"
+     },
      "narrative": {
       "anyOf": [
        {
@@ -52088,6 +52572,14 @@
       "title": "Against Management By Category",
       "type": "object"
      },
+     "against_management_by_company": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "default": {},
+      "title": "Against Management By Company",
+      "type": "object"
+     },
      "against_management_count": {
       "default": 0,
       "title": "Against Management Count",
@@ -52154,6 +52646,11 @@
      "total_items": {
       "default": 0,
       "title": "Total Items",
+      "type": "integer"
+     },
+     "withhold_count": {
+      "default": 0,
+      "title": "Withhold Count",
       "type": "integer"
      }
     },
@@ -53225,6 +53722,106 @@
     "title": "WeightsVersion",
     "type": "object"
    },
+   "Widget": {
+    "additionalProperties": false,
+    "properties": {
+     "chart": {
+      "default": "table",
+      "enum": [
+       "table",
+       "bar",
+       "line",
+       "ranking",
+       "lollipop",
+       "stacked",
+       "donut",
+       "treemap",
+       "waffle",
+       "diverging",
+       "scatter",
+       "heatmap",
+       "small"
+      ],
+      "title": "Chart",
+      "type": "string"
+     },
+     "filters": {
+      "$ref": "#/components/schemas/WidgetFilters",
+      "default": {
+       "against_only": false,
+       "category": [],
+       "company": [],
+       "country": [],
+       "fund": [],
+       "legal_entity": [],
+       "proponent": [],
+       "region": [],
+       "sector": [],
+       "source": [],
+       "year": []
+      }
+     },
+     "group_by": {
+      "enum": [
+       "year",
+       "category",
+       "country",
+       "region",
+       "sector",
+       "company",
+       "source",
+       "proponent"
+      ],
+      "title": "Group By",
+      "type": "string"
+     },
+     "measure": {
+      "default": "items",
+      "enum": [
+       "items",
+       "voted",
+       "against_management",
+       "against_pct",
+       "meetings"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "then_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "category",
+         "country",
+         "region",
+         "sector",
+         "company",
+         "source",
+         "proponent"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Then By"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "group_by"
+    ],
+    "title": "Widget",
+    "type": "object"
+   },
    "WidgetColumnOut": {
     "properties": {
      "key": {
@@ -53241,6 +53838,130 @@
      "label"
     ],
     "title": "WidgetColumnOut",
+    "type": "object"
+   },
+   "WidgetFilters": {
+    "additionalProperties": false,
+    "description": "The filter parameters of `GET /votes/stats`.",
+    "properties": {
+     "against_only": {
+      "default": false,
+      "title": "Against Only",
+      "type": "boolean"
+     },
+     "category": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Category",
+      "type": "array"
+     },
+     "company": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Company",
+      "type": "array"
+     },
+     "country": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Country",
+      "type": "array"
+     },
+     "fund": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Fund",
+      "type": "array"
+     },
+     "legal_entity": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Legal Entity",
+      "type": "array"
+     },
+     "proponent": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Proponent",
+      "type": "array"
+     },
+     "q": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Q"
+     },
+     "region": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Region",
+      "type": "array"
+     },
+     "sector": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Sector",
+      "type": "array"
+     },
+     "source": {
+      "default": [],
+      "items": {
+       "maxLength": 200,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Source",
+      "type": "array"
+     },
+     "year": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "Year",
+      "type": "array"
+     }
+    },
+    "title": "WidgetFilters",
     "type": "object"
    },
    "WidgetPointOut": {
@@ -54116,6 +54837,50 @@
     "title": "UniverseRequest",
     "type": "object"
    },
+   "arp__api__routers__stewardship_voting_analytics__DashboardIn": {
+    "properties": {
+     "dashboard_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dashboard Id"
+     },
+     "default_filters": {
+      "additionalProperties": true,
+      "title": "Default Filters",
+      "type": "object"
+     },
+     "description": {
+      "default": "",
+      "maxLength": 400,
+      "title": "Description",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/WidgetSpec"
+      },
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "DashboardIn",
+    "type": "object"
+   },
    "arp__api__routers__themes__RunRequest": {
     "properties": {
      "batch": {
@@ -54304,6 +55069,31 @@
      "share"
     ],
     "title": "TrendPoint",
+    "type": "object"
+   },
+   "arp__domains__stewardiq__vote_dashboards__DashboardIn": {
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/Widget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "widgets"
+    ],
+    "title": "DashboardIn",
     "type": "object"
    },
    "arp__schemas__portfolio__TrendPoint": {
@@ -61041,6 +61831,188 @@
     ]
    }
   },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides": {
+   "post": {
+    "operationId": "propose_assessment_override_api_design_studio_frameworks__framework_id__assessments__assessment_id__overrides_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FrameworkOverrideRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkOverride"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Assessment Override",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides/{override_id}/ratify": {
+   "post": {
+    "operationId": "ratify_assessment_override_api_design_studio_frameworks__framework_id__assessments__assessment_id__overrides__override_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "override_id",
+      "required": true,
+      "schema": {
+       "title": "Override Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkOverride"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Assessment Override",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/programme": {
+   "post": {
+    "operationId": "hand_off_programme_api_design_studio_frameworks__framework_id__assessments__assessment_id__programme_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FrameworkProgrammeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkProgrammeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hand Off Programme",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/frameworks/{framework_id}/barriers": {
    "get": {
     "operationId": "framework_barriers_api_design_studio_frameworks__framework_id__barriers_get",
@@ -66621,7 +67593,7 @@
   },
   "/api/extraction/runs/{run_id}/results": {
    "get": {
-    "description": "One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation\n(a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and\n`company_id` (repeatable) narrow the rows, and `total` counts the rows that match.",
+    "description": "One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation\n(a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and\n`company_id` (repeatable) narrow the rows, and `total` counts the rows that match. A slim field carries the reviewed value\nand its `review_status`, as an export gives them.",
     "operationId": "get_extraction_results_api_extraction_runs__run_id__results_get",
     "parameters": [
      {
@@ -78736,7 +79708,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DashboardIn"
+        "$ref": "#/components/schemas/arp__api__routers__stewardship_voting_analytics__DashboardIn"
        }
       }
      },
@@ -80588,6 +81560,32 @@
      },
      {
       "in": "query",
+      "name": "fund",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Fund",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "legal_entity",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Legal Entity",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
       "name": "against_only",
       "required": false,
       "schema": {
@@ -80636,6 +81634,203 @@
      }
     },
     "summary": "Get Votes",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/dashboards": {
+   "get": {
+    "operationId": "list_dashboards_api_stewardship_voting_votes_dashboards_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DashboardItem"
+         },
+         "title": "Response List Dashboards Api Stewardship Voting Votes Dashboards Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Dashboards",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/dashboards/export/{fmt}": {
+   "post": {
+    "description": "A dashboard, or one widget (a body of one widget), as a file; 413 above 25 MB, 422 above 30 widgets or 1,000 rows.",
+    "operationId": "export_dashboard_api_stewardship_voting_votes_dashboards_export__fmt__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "xlsx",
+        "pptx",
+        "docx",
+        "pdf"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Dashboard",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/dashboards/{dashboard_id}": {
+   "delete": {
+    "operationId": "delete_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Dashboard",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "get": {
+    "operationId": "get_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Dashboard"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dashboard",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "put": {
+    "operationId": "put_dashboard_api_stewardship_voting_votes_dashboards__dashboard_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__domains__stewardiq__vote_dashboards__DashboardIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Dashboard"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Dashboard",
     "tags": [
      "stewardship"
     ]
@@ -80764,6 +81959,32 @@
      },
      {
       "in": "query",
+      "name": "fund",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Fund",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "legal_entity",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Legal Entity",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
       "name": "against_only",
       "required": false,
       "schema": {
@@ -80815,6 +82036,317 @@
     ]
    }
   },
+  "/api/stewardship/voting/votes/fund-groups": {
+   "get": {
+    "operationId": "get_fund_groups_api_stewardship_voting_votes_fund_groups_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FundGroup"
+         },
+         "title": "Response Get Fund Groups Api Stewardship Voting Votes Fund Groups Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Fund Groups",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "put": {
+    "operationId": "put_fund_groups_api_stewardship_voting_votes_fund_groups_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "items": {
+         "$ref": "#/components/schemas/FundGroup"
+        },
+        "title": "Groups",
+        "type": "array"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FundGroup"
+         },
+         "title": "Response Put Fund Groups Api Stewardship Voting Votes Fund Groups Put",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Fund Groups",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/funds": {
+   "get": {
+    "operationId": "get_funds_api_stewardship_voting_votes_funds_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Fund"
+         },
+         "title": "Response Get Funds Api Stewardship Voting Votes Funds Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Funds",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/report": {
+   "get": {
+    "description": "The votes report: a summary per category and one line per item, for all funds or the selected scope.",
+    "operationId": "get_report_api_stewardship_voting_votes_report_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "format",
+      "required": true,
+      "schema": {
+       "const": "xlsx",
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "group",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Group"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "integer"
+       },
+       "title": "Year",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Company",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Category",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Country",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "region",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Region",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Sector",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "source",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Source",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "proponent",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Proponent",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fund",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Fund",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "legal_entity",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Legal Entity",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "against_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Against Only",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/votes/stats": {
    "get": {
     "operationId": "get_stats_api_stewardship_voting_votes_stats_get",
@@ -80861,6 +82393,44 @@
        "maximum": 500,
        "minimum": 1,
        "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "then_by",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "year",
+          "category",
+          "country",
+          "region",
+          "sector",
+          "company",
+          "source",
+          "proponent"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Then By"
+      }
+     },
+     {
+      "in": "query",
+      "name": "then_limit",
+      "required": false,
+      "schema": {
+       "default": 12,
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Then Limit",
        "type": "integer"
       }
      },
@@ -80981,6 +82551,32 @@
         "type": "string"
        },
        "title": "Proponent",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fund",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Fund",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "legal_entity",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Legal Entity",
        "type": "array"
       }
      },
@@ -84438,473 +86034,6 @@
     ]
    }
   },
-  "/api/transition-projects/{project_id}/assessments": {
-   "get": {
-    "operationId": "list_assessments_api_transition_projects__project_id__assessments_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "additionalProperties": true,
-          "type": "object"
-         },
-         "title": "Response List Assessments Api Transition Projects  Project Id  Assessments Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "List Assessments",
-    "tags": [
-     "transition-projects"
-    ]
-   },
-   "post": {
-    "operationId": "run_assessment_api_transition_projects__project_id__assessments_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "anyOf": [
-         {
-          "additionalProperties": true,
-          "type": "object"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "title": "Body"
-       }
-      }
-     }
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Run Assessment Api Transition Projects  Project Id  Assessments Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Run Assessment",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/assessments/{assessment_id}": {
-   "get": {
-    "operationId": "get_assessment_api_transition_projects__project_id__assessments__assessment_id__get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "assessment_id",
-      "required": true,
-      "schema": {
-       "title": "Assessment Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Assessment Api Transition Projects  Project Id  Assessments  Assessment Id  Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Assessment",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/assessments/{assessment_id}/export.csv": {
-   "get": {
-    "operationId": "export_csv_api_transition_projects__project_id__assessments__assessment_id__export_csv_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "assessment_id",
-      "required": true,
-      "schema": {
-       "title": "Assessment Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Export Csv",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-grades": {
-   "post": {
-    "operationId": "handoff_grades_api_transition_projects__project_id__assessments__assessment_id__handoff_stewardship_grades_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "assessment_id",
-      "required": true,
-      "schema": {
-       "title": "Assessment Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "anyOf": [
-         {
-          "$ref": "#/components/schemas/GradesHandoff"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "title": "Body"
-       }
-      }
-     }
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Handoff Grades Api Transition Projects  Project Id  Assessments  Assessment Id  Handoff Stewardship Grades Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Handoff Grades",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/assessments/{assessment_id}/handoff/stewardship-programme": {
-   "post": {
-    "operationId": "handoff_programme_api_transition_projects__project_id__assessments__assessment_id__handoff_stewardship_programme_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "assessment_id",
-      "required": true,
-      "schema": {
-       "title": "Assessment Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/ProgrammeHandoff"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Handoff Programme Api Transition Projects  Project Id  Assessments  Assessment Id  Handoff Stewardship Programme Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Handoff Programme",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides": {
-   "post": {
-    "operationId": "propose_override_api_transition_projects__project_id__assessments__assessment_id__overrides_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "assessment_id",
-      "required": true,
-      "schema": {
-       "title": "Assessment Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/OverrideBody"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Propose Override Api Transition Projects  Project Id  Assessments  Assessment Id  Overrides Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Propose Override",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/assessments/{assessment_id}/overrides/{override_id}/ratify": {
-   "post": {
-    "operationId": "ratify_override_api_transition_projects__project_id__assessments__assessment_id__overrides__override_id__ratify_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "assessment_id",
-      "required": true,
-      "schema": {
-       "title": "Assessment Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "override_id",
-      "required": true,
-      "schema": {
-       "title": "Override Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Ratify Override Api Transition Projects  Project Id  Assessments  Assessment Id  Overrides  Override Id  Ratify Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Ratify Override",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
   "/api/transition-projects/{project_id}/barriers/cells/{code}/{region}": {
    "put": {
     "operationId": "propose_cell_api_transition_projects__project_id__barriers_cells__code___region__put",
@@ -86473,423 +87602,6 @@
      }
     },
     "summary": "Publish Preset",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/scorecards": {
-   "get": {
-    "operationId": "list_scorecards_api_transition_projects__project_id__scorecards_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "additionalProperties": true,
-          "type": "object"
-         },
-         "title": "Response List Scorecards Api Transition Projects  Project Id  Scorecards Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "List Scorecards",
-    "tags": [
-     "transition-projects"
-    ]
-   },
-   "post": {
-    "operationId": "create_scorecard_api_transition_projects__project_id__scorecards_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "additionalProperties": true,
-        "title": "Body",
-        "type": "object"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Create Scorecard Api Transition Projects  Project Id  Scorecards Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Create Scorecard",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/scorecards/preview": {
-   "post": {
-    "operationId": "preview_scorecard_api_transition_projects__project_id__scorecards_preview_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "additionalProperties": true,
-        "title": "Body",
-        "type": "object"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Preview Scorecard Api Transition Projects  Project Id  Scorecards Preview Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Preview Scorecard",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/scorecards/{scorecard_id}": {
-   "get": {
-    "operationId": "get_scorecard_api_transition_projects__project_id__scorecards__scorecard_id__get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "scorecard_id",
-      "required": true,
-      "schema": {
-       "title": "Scorecard Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Get Scorecard Api Transition Projects  Project Id  Scorecards  Scorecard Id  Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Scorecard",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions": {
-   "post": {
-    "operationId": "new_version_api_transition_projects__project_id__scorecards__scorecard_id__versions_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "scorecard_id",
-      "required": true,
-      "schema": {
-       "title": "Scorecard Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "anyOf": [
-         {
-          "additionalProperties": true,
-          "type": "object"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "title": "Body"
-       }
-      }
-     }
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response New Version Api Transition Projects  Project Id  Scorecards  Scorecard Id  Versions Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "New Version",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions/{version}": {
-   "put": {
-    "operationId": "update_version_api_transition_projects__project_id__scorecards__scorecard_id__versions__version__put",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "scorecard_id",
-      "required": true,
-      "schema": {
-       "title": "Scorecard Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "version",
-      "required": true,
-      "schema": {
-       "title": "Version",
-       "type": "integer"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "additionalProperties": true,
-        "title": "Body",
-        "type": "object"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Update Version Api Transition Projects  Project Id  Scorecards  Scorecard Id  Versions  Version  Put",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Update Version",
-    "tags": [
-     "transition-projects"
-    ]
-   }
-  },
-  "/api/transition-projects/{project_id}/scorecards/{scorecard_id}/versions/{version}/ratify": {
-   "post": {
-    "operationId": "ratify_version_api_transition_projects__project_id__scorecards__scorecard_id__versions__version__ratify_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "project_id",
-      "required": true,
-      "schema": {
-       "title": "Project Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "scorecard_id",
-      "required": true,
-      "schema": {
-       "title": "Scorecard Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "version",
-      "required": true,
-      "schema": {
-       "title": "Version",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Ratify Version Api Transition Projects  Project Id  Scorecards  Scorecard Id  Versions  Version  Ratify Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Ratify Version",
     "tags": [
      "transition-projects"
     ]

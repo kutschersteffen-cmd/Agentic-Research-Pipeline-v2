@@ -6,12 +6,10 @@ from arp.schemas.portfolio import (
     AggregationResult,
     AggregationRow,
     AnalyticSpec,
-    PivotResult,
-    PivotSpec,
     SecurityRef,
     TrendPoint,
 )
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
 def _resolve_point_in_time(
@@ -20,7 +18,7 @@ def _resolve_point_in_time(
     metric: str,
     data_point_field_id: str | None,
     portfolio_filter: list[str],
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     company_ids: list[str],
 ):
     """Shared by `execute` (point-in-time branch) and `execute_pivot`: picks
@@ -48,7 +46,7 @@ def _resolve_point_in_time(
 
 def execute(
     spec: AnalyticSpec,
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     securities: dict[str, SecurityRef],
     companies: dict[str, CompanyRef],
 ) -> AggregationResult | list[TrendPoint]:
@@ -113,7 +111,7 @@ def execute(
     )
 
 
-def _try_aggregate_in_sql(spec: AnalyticSpec, store: PortfolioStore) -> AggregationResult | None:
+def _try_aggregate_in_sql(spec: AnalyticSpec, store: PostgresPortfolioStore) -> AggregationResult | None:
     """Computes a `market_value_sum` spec with one grouped SQL query when
     the configured store can, else None so `execute` falls through to the
     in-Python path.
@@ -128,7 +126,7 @@ def _try_aggregate_in_sql(spec: AnalyticSpec, store: PortfolioStore) -> Aggregat
 
     `weighted_avg_datapoint` and `count` stay in Python deliberately: the
     first needs `datapoint_mapping`'s source-priority cascade over
-    file-based observations (not in Postgres at all), and the second is
+    the stored observations, and the second is
     already free once the rows are loaded. Both paths are held to the same
     numbers by tests/test_analytics_sql_parity.py.
     """
@@ -169,41 +167,4 @@ def _try_aggregate_in_sql(spec: AnalyticSpec, store: PortfolioStore) -> Aggregat
         # way the two paths return rows in the same order.
         rows=sorted(labelled, key=lambda row: row.group_value),
         total_market_value_eur=total,
-    )
-
-
-def execute_pivot(
-    spec: PivotSpec,
-    store: PortfolioStore,
-    securities: dict[str, SecurityRef],
-    companies: dict[str, CompanyRef],
-) -> PivotResult:
-    """Executes a two-dimension PivotSpec -- e.g. sector x asset_class, or
-    issuer x portfolio -- the permutation counterpart to `execute`. Point-
-    in-time only; reuses `_resolve_point_in_time` so a pivot and a 1D
-    query against the same parameters always see identical holdings and
-    data-point values.
-    """
-    company_ids = sorted({s.company_id for s in securities.values() if s.company_id})
-    as_of, holdings, values = _resolve_point_in_time(
-        as_of=spec.as_of,
-        metric=spec.metric,
-        data_point_field_id=spec.data_point_field_id,
-        portfolio_filter=spec.portfolio_filter,
-        store=store,
-        company_ids=company_ids,
-    )
-
-    return aggregation.pivot(
-        holdings,
-        securities,
-        companies,
-        row_dim=spec.row_dim,
-        col_dim=spec.col_dim,
-        metric=spec.metric,
-        as_of=as_of,
-        security_filter=spec.security_filter,
-        portfolio_filter=spec.portfolio_filter or None,
-        data_point_values=values,
-        spec_name=spec.name,
     )

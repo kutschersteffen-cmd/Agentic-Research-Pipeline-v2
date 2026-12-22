@@ -1036,6 +1036,28 @@ class VoteMeetingModel(Base):
     country: Mapped[str | None] = _text()  # ISO code; ISS VDS files carry it (spec one-voting-store)
 
 
+class VoteFundModel(Base):
+    """A fund of an ISS VDS export; `fund_id` is `<customer_id>:<FundID>`, `family_name` the legal entity."""
+
+    __tablename__ = "vote_funds"
+
+    fund_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    source: Mapped[str] = _src()
+    name: Mapped[str] = mapped_column(Text)
+    family_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    family_name: Mapped[str | None] = _text()
+
+
+class VoteMeetingFundModel(Base):
+    """The funds that held a meeting; the house vote of a meeting is the vote of each of them."""
+
+    __tablename__ = "vote_meeting_funds"
+    __table_args__ = (Index("ix_vote_meeting_funds_fund_id", "fund_id"),)
+
+    meeting_id: Mapped[str] = mapped_column(Text, ForeignKey("vote_meetings.meeting_id"), primary_key=True)
+    fund_id: Mapped[str] = mapped_column(Text, ForeignKey("vote_funds.fund_id"), primary_key=True)
+
+
 class VoteItemModel(Base):
     __tablename__ = "vote_items"
     __table_args__ = (

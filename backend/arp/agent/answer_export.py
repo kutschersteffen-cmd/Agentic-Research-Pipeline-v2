@@ -94,14 +94,21 @@ def today() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
+def _scalars(value: Any) -> dict[str, Any]:
+    return {k: v for k, v in value.items() if is_scalar(v)} if isinstance(value, dict) else {}
+
+
+def _own_scalars(result: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in _scalars(result).items() if k != "answer_text" and not k.endswith("_id")}
+
+
 def answer_figures(result: Any) -> list[tuple[str, str, Any]]:
-    """`(key, label, raw value)`: the scalars of `summary` (else `portfolio_coverage`), then the result's own scalars."""
+    """`(key, label, raw value)`: the scalars of `summary` (else `portfolio_coverage`), those of `figures`, then the result's own."""
     if not isinstance(result, dict):
         return []
     summary = result.get("summary") if isinstance(result.get("summary"), dict) else result.get("portfolio_coverage")
-    scalars = {k: v for k, v in summary.items() if is_scalar(v)} if isinstance(summary, dict) else {}
-    own = {k: v for k, v in result.items() if is_scalar(v) and k != "answer_text" and not k.endswith("_id")}
-    return [(k, pretty(k), v) for k, v in {**scalars, **own}.items() if v is not None][:MAX_FIGURES]
+    scalars = {**_scalars(summary), **_scalars(result.get("figures"))}
+    return [(k, pretty(k), v) for k, v in {**scalars, **_own_scalars(result)}.items() if v is not None][:MAX_FIGURES]
 
 
 def _list_tables(result: Any) -> list[tuple[str, list[dict]]]:
@@ -163,6 +170,29 @@ def answer_tables(result: Any, names: dict[str, str]) -> list[tuple[str, list[di
 
 def _company_name(names: dict[str, str], col: str, value: Any) -> Any:
     return names.get(value, value) if _is_company_column(col) and isinstance(value, str) else value
+
+
+def with_earlier_reads(payload: dict[str, Any]) -> dict[str, Any]:
+    """The payload with `result` holding the tables of every read of the turn, each titled by its capability (spec
+    one-ask-loop), and the last read's own figures. The `figures` of a read (a transition plan) become a row of its
+    capability's figures table, so a comparison exports every company. A turn with no earlier reads is returned as it is."""
+    earlier = payload.get("earlier_reads") or []
+    if not earlier:
+        return payload
+    last = payload.get("result")
+    tables: dict[str, Any] = {}
+    for read in [*earlier, {"capability": payload.get("capability") or "result", "result": last}]:
+        for title, rows in _list_tables(read["result"]):
+            key = f"{read['capability']} {title}"
+            while key in tables:
+                key += " 2"
+            tables[key] = rows
+        if isinstance(read["result"], dict) and (row := _scalars(read["result"].get("figures"))):
+            tables.setdefault(f"{read['capability']} Figures", []).append({**_own_scalars(read["result"]), **row})
+    figures = _scalars(last)
+    if isinstance(last, dict) and isinstance(last.get("summary"), dict):
+        figures["summary"] = last["summary"]
+    return {**payload, "result": {**figures, **tables}}
 
 
 def company_names(result: Any) -> dict[str, str]:

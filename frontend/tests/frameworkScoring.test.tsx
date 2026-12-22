@@ -70,7 +70,7 @@ describe("Scoring screen", () => {
     expect((screen.getByLabelText("Ambition weight") as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Add rule" })).toBeNull();
     expect(within(screen.getByRole("table", { name: "Scoring rules" })).getByText("Cap the score at 55")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Component points: Scorecard Builder" }).getAttribute("href")).toBe("#/transition/scorecard?tab=builder");
+    expect(screen.queryByRole("link", { name: /Scorecard Builder/ })).toBeNull();
   });
 
   it("has no rating-scale heading of its own and links to the framework's step 4 (AC-36)", async () => {
@@ -95,6 +95,17 @@ describe("Scoring screen", () => {
     renderAt("/transition/scorecard?fw=fw_f2");
     fireEvent.click(await screen.findByRole("button", { name: "Edit as new version" }));
     await waitFor(() => expect(calls).toContain("POST /api/design-studio/frameworks/fw_f2/versions"));
+  });
+
+  it("has no builder tab and sends the old Assessments address to Plan assessment (AC-25)", async () => {
+    renderAt("/transition/scorecard?fw=fw_f2&tab=builder");
+    await screen.findByLabelText("Ambition weight");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Scoring");
+    expect(screen.queryByRole("tab", { name: /builder/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Assessments & Rankings" })).toBeNull();
+    cleanup();
+    renderAt("/transition/assessments");
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Plan assessment");
   });
 
   it("offers no editing to a viewer", async () => {

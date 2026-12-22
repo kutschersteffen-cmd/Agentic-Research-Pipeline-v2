@@ -11,7 +11,7 @@ from arp.holdings import security_master
 from arp.schemas.common import CompanyRef
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.issuer_sectors import IssuerSectorStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 ISIN, ISIN2 = "US0378331005", "DE0007164600"
 HEADER = ",".join(security_master.COLUMNS)
@@ -30,7 +30,7 @@ def row(issuer: str, isin: str, nace="", rev="", isic="", gics="") -> str:
 def env(tmp_path, pg):
     idmap = IdentifierMapStore(pg)
     sectors = IssuerSectorStore(pg)
-    store = PortfolioStore(tmp_path / "pf", sectors)
+    store = PostgresPortfolioStore(pg, sectors)
     store.save_company(CompanyRef(company_id="nw", name="NW", nace_code="35.11"))
     return store, idmap
 
@@ -129,4 +129,3 @@ def test_postgres_store_applies_the_master(pg, tmp_path):
     )
     assert store.get_company("nw").nace_code == "07.29"
     assert [c.nace_code for c in store.list_companies()] == ["07.29"]
-    assert build_portfolio_store(s, merge_master=False).get_company("nw").nace_code == "35.11"

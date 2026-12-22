@@ -48,7 +48,8 @@ def test_a_code_turn_answers_running_at_once_and_queues_one_job(client, llm, pg,
 
 def test_the_job_writes_the_answer_into_the_stored_turn(client, llm, pg, standins, sandbox_service):  # AC-12, AC-13
     register_job_kinds()
-    (standins / "explore.json").write_text(json.dumps({"s": [{"code": 'RESULT = {"answer_text": "42"}'}]}))
+    (standins / "model").mkdir(exist_ok=True)
+    (standins / "model" / "QuantTurnAction.json").write_text(json.dumps([{"action": "run_code", "code": 'RESULT = {"answer_text": "42"}'}]))
     sandbox_service["reply"] = lambda body: {"status": "done", "result": {"answer_text": "42"}, "error": None}
     llm.routings = [routing("code")]
     turn = _post(client).json()

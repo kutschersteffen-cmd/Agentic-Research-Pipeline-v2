@@ -20,7 +20,14 @@ from sqlalchemy.orm import Session
 
 from arp.core.csv_safe import csv_text
 from arp.db.models import Company
-from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
+from arp.db.postgres_models import (
+    StwCompanyModel,
+    VoteDecisionModel,
+    VoteFundModel,
+    VoteItemModel,
+    VoteMeetingFundModel,
+    VoteMeetingModel,
+)
 
 UNKNOWN = "Unknown"
 REGIONS = {
@@ -30,6 +37,7 @@ REGIONS = {
     "Asia-Pacific (Dev.)": ("JP", "AU", "SG", "HK", "NZ", "KR", "TW"),
 }  # any other country is "Emerging Markets", none is "Unknown"
 GROUPS = ("year", "category", "country", "region", "sector", "company", "source", "proponent")
+OTHER = "Other"  # the second groups a split leaves out
 MIN_VOTED_FOR_RANKING = 5
 EXPORT_LIMIT = 100_000
 LINE_FIELDS = (
@@ -71,6 +79,8 @@ class VoteFilter:
     sector: list[str] = field(default_factory=list)
     source: list[str] = field(default_factory=list)
     proponent: list[str] = field(default_factory=list)
+    fund: list[str] = field(default_factory=list)  # `<customer_id>:<FundID>`
+    legal_entity: list[str] = field(default_factory=list)  # a fund family name
     against_only: bool = False
     q: str | None = None
     name: str | None = None  # company picker: companies whose name contains it
@@ -86,6 +96,13 @@ class VoteFilter:
         ]  # fmt: skip
         if self.category:
             out.append(_categories.overlap(cast(array(self.category), ARRAY(Text))))
+        if self.fund or self.legal_entity:  # a meeting passes when a selected fund, or a fund of a selected entity, held it
+            picked = [c for c in (VoteFundModel.fund_id.in_(self.fund) if self.fund else None, VoteFundModel.family_name.in_(self.legal_entity) if self.legal_entity else None) if c is not None]
+            out.append(
+                exists().where(
+                    VoteMeetingFundModel.meeting_id == _M.meeting_id, VoteMeetingFundModel.fund_id == VoteFundModel.fund_id, or_(*picked)
+                )
+            )
         if self.against_only:
             out.append(_against)
         if self.name:
@@ -127,27 +144,55 @@ def _figure_columns(sub):
     )  # fmt: skip
 
 
-def stats(session: Session, flt: VoteFilter, *, group_by: str, sort: str = "items", limit: int = 50) -> dict[str, Any]:
-    """{"totals": figures, "rows": [{"key", figures}]}. An item with two categories counts in both rows, once in the totals."""
+def _key(group_by: str):
+    return func.unnest(_categories) if group_by == "category" else _KEYS[group_by]
+
+
+def _group_rows(
+    flt: VoteFilter, group_by: str, then_by: str | None, sort: str, limit: int, keys: list[str] | None = None, keys2: list[str] | None = None,
+    other: bool = False,
+):
+    facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
+    columns = [cast(_key(group_by), Text).label("key"), *([cast(_key(then_by), Text).label("key2")] if then_by else []), *facts]
+    sub = _items(*columns, flt=flt).subquery("grouped")
+    group = [sub.c.key, *([sub.c.key2] if then_by and not other else [])]
+    pct = func.round(cast(100.0 * func.count().filter(sub.c.against) / func.count(), Numeric), 2)
+    query = select(*group, *_figure_columns(sub)).where(*[c.is_not(None) for c in group]).group_by(*group)
+    if keys is not None:  # the second dimension: only the groups the first query picked
+        query = query.where(sub.c.key.in_(keys))
+        if keys2 is not None:
+            query = query.where(sub.c.key2.not_in(keys2) if other else sub.c.key2.in_(keys2))
+        return query.order_by(*group)
+    if group_by == "year":
+        return query.order_by(sub.c.key)
+    if sort == "against_pct":
+        query = query.having(func.count().filter(sub.c.voted) >= MIN_VOTED_FOR_RANKING).order_by(pct.desc(), sub.c.key)
+    else:
+        query = query.order_by(func.count().desc(), sub.c.key)
+    return query.limit(limit)
+
+
+def stats(
+    session: Session, flt: VoteFilter, *, group_by: str, sort: str = "items", limit: int = 50, then_by: str | None = None,
+    then_limit: int = 12,
+) -> dict[str, Any]:
+    """{"totals": figures, "rows": [{"key", figures}]}. An item with two categories counts in both rows, once in the totals.
+
+    With `then_by` each row also has `key2`: the rows are the cross of the top `limit` groups and the top `then_limit` groups of the second dimension (all years when it is the year), in the order of the first; the second groups left out are one `Other` row per group, so each group adds up."""
     facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
     plain = _items(*facts, flt=flt).subquery("plain")
     totals = session.execute(select(*_figure_columns(plain))).one()
-    key = func.unnest(_categories) if group_by == "category" else _KEYS[group_by]
-    sub = _items(key.label("key"), *facts, flt=flt).subquery("grouped")
-    pct = func.round(cast(100.0 * func.count().filter(sub.c.against) / func.count(), Numeric), 2)
-    query = select(sub.c.key, *_figure_columns(sub)).where(sub.c.key.is_not(None)).group_by(sub.c.key)
-    if group_by == "year":
-        query = query.order_by(sub.c.key)
-    else:
-        if sort == "against_pct":
-            query = query.having(func.count().filter(sub.c.voted) >= MIN_VOTED_FOR_RANKING).order_by(pct.desc(), sub.c.key)
-        else:
-            query = query.order_by(func.count().desc(), sub.c.key)
-        query = query.limit(limit)
-    return {
-        "totals": _figures(totals),
-        "rows": [{"key": str(r.key), **_figures(r)} for r in session.execute(query)],
-    }
+    first = session.execute(_group_rows(flt, group_by, None, sort, limit)).all()
+    if not then_by:
+        return {"totals": _figures(totals), "rows": [{"key": str(r.key), **_figures(r)} for r in first]}
+    keys = [str(r.key) for r in first]
+    second = [str(r.key) for r in session.execute(_group_rows(flt, then_by, None, "items", then_limit))]
+    cells = [(str(r.key), str(r.key2), r) for r in session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, second))]
+    rest = session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, second, other=True))  # the groups left out, so a group adds up
+    cells += [(str(r.key), OTHER, r) for r in rest]
+    rank = {key: i for i, key in enumerate(keys)}  # the order of the first query (largest, or highest against %, first)
+    cells.sort(key=lambda c: (rank[c[0]], c[1] == OTHER, c[1]))
+    return {"totals": _figures(totals), "rows": [{"key": k, "key2": k2, **_figures(r)} for k, k2, r in cells]}
 
 
 def _line_query(flt: VoteFilter):

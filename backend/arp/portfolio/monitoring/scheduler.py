@@ -11,7 +11,7 @@ from arp.portfolio.monitoring.evaluator import evaluate_news_triggers, evaluate_
 from arp.portfolio.monthly_run import run_month
 from arp.schemas.portfolio_monitoring import PortfolioMonitoringScheduleConfig
 from arp.stewardship.trigger_store import TriggerStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class PortfolioMonitoringScheduler(IntervalScheduler):
     config_cls = PortfolioMonitoringScheduleConfig
     job_id = "portfolio-monitoring-schedule"
 
-    def __init__(self, settings: Settings, store: PortfolioStore, *, config_store: ConfigStore) -> None:
+    def __init__(self, settings: Settings, store: PostgresPortfolioStore, *, config_store: ConfigStore) -> None:
         super().__init__(settings.portfolio_monitoring_state_dir, config_store, settings.schedule_poll_seconds)
         self.settings = settings
         self.store = store

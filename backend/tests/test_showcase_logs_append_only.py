@@ -13,9 +13,10 @@ from tests.test_monthly_run import MONTH, _ids, _ready, settings, store  # noqa:
 pytestmark = pytest.mark.usefixtures("pg")
 
 
-def _log_lines(store) -> dict[str, list[str]]:  # noqa: F811
-    paths = [store.governance_events_path(), *(store.alert_events_path(s) for s in store.list_all_alert_scope_ids())]
-    return {str(p): p.read_text().splitlines(keepends=True) for p in paths if p.exists()}
+def _log_lines(store) -> dict[str, list[dict]]:  # noqa: F811
+    logs = {"governance": store.list_governance_events()}
+    logs.update({f"alert:{s}": store.list_alert_events(s) for s in store.list_all_alert_scope_ids()})
+    return {name: events for name, events in logs.items() if events}
 
 
 def test_new_actions_only_append_to_the_logs(store, settings, tmp_path, pg):  # noqa: F811
@@ -48,5 +49,5 @@ def test_new_actions_only_append_to_the_logs(store, settings, tmp_path, pg):  # 
 
     after = _log_lines(store)
     for path, lines in before.items():
-        assert after[path][: len(lines)] == lines, path  # byte for byte, in the same order
+        assert after[path][: len(lines)] == lines, path  # event for event, in the same order
     assert sum(map(len, after.values())) > sum(map(len, before.values()))  # and the actions did write

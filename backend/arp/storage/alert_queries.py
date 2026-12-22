@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from arp.schemas.portfolio_monitoring import Alert, AlertStatus, AlertTransition
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
-def _fold_scope_alerts(store: PortfolioStore, scope_id: str) -> dict[str, Alert]:
+def _fold_scope_alerts(store: PostgresPortfolioStore, scope_id: str) -> dict[str, Alert]:
     """Folds one scope's append-only event log into {alert_id: Alert} with
     each Alert's `status`/`owner` set from the latest `status_changed` row."""
     alerts: dict[str, Alert] = {}
@@ -23,7 +23,7 @@ def _fold_scope_alerts(store: PortfolioStore, scope_id: str) -> dict[str, Alert]
     return alerts
 
 
-def list_alerts(store: PortfolioStore, *, status: AlertStatus | None = None) -> list[Alert]:
+def list_alerts(store: PostgresPortfolioStore, *, status: AlertStatus | None = None) -> list[Alert]:
     """Every alert across every scope, current status folded in."""
     alerts: list[Alert] = []
     for scope_id in store.list_all_alert_scope_ids():

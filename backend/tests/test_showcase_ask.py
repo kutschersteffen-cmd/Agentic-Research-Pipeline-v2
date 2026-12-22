@@ -12,7 +12,7 @@ from arp.portfolio import qa_agent
 from arp.portfolio.qa_agent import _ParsedQuestion
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 from tests.conftest import FakeLLMClient
 
 DATES = ["2026-01-31", "2026-04-30", "2026-07-31", "2026-10-31"]
@@ -26,9 +26,9 @@ def _snapshot(store, pid, day, value):
         fx_rate_to_eur=1.0, market_value_eur=value)])
 
 
-def _store(tmp_path) -> PortfolioStore:
+def _store(pg, tmp_path) -> PostgresPortfolioStore:
     """p1 has four snapshots worth 1, 2, 3, 4 million; p2 has the same dates worth 10 each."""
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     store.save_company(CompanyRef(company_id="bmw", name="BMW AG", sector="Autos"))
     store.save_security(SecurityRef(security_id="bmw_eq", name="BMW", asset_class="equity", currency="EUR", company_id="bmw"))
     for pid in ("p1", "p2"):
@@ -46,8 +46,8 @@ async def _answer(store, parse, **kw):
 
 
 @pytest.fixture
-def client(tmp_path):
-    store = _store(tmp_path)
+def client(tmp_path, pg):
+    store = _store(pg, tmp_path)
     llm = FakeLLMClient({})
     settings = Settings(portfolios_dir=tmp_path)
     app = FastAPI()
@@ -156,15 +156,15 @@ def test_unit_follows_the_metric(client):
     assert client({**SEC, "metric": "count"}).json()["unit"] == ""
 
 
-async def test_portfolio_without_a_snapshot_asks(tmp_path):  # AC-26
-    store = PortfolioStore(tmp_path)
+async def test_portfolio_without_a_snapshot_asks(tmp_path, pg):  # AC-26
+    store = PostgresPortfolioStore(pg)
     store.save_portfolio(Portfolio(portfolio_id="empty", name="Empty"))
     answer = await _answer(store, {**SEC, "portfolio_filter": ["empty"]})
     assert answer.resolvable is False and answer.clarification_needed == "No holdings snapshots for that selection."
 
 
-async def test_trend_lines_for_count_and_weighted_average(tmp_path):  # AC-27
-    store = _store(tmp_path)
+async def test_trend_lines_for_count_and_weighted_average(tmp_path, pg):  # AC-27
+    store = _store(pg, tmp_path)
     store.append_observation(DataPointObservation(
         company_id="bmw", field_id="f1", field_name="F1", value=1.5, source="internal_api", observed_at="2026-06-01"))
     span = {"date_range": (DATES[1], DATES[3]), "portfolio_ids": ["p1"]}
@@ -176,8 +176,8 @@ async def test_trend_lines_for_count_and_weighted_average(tmp_path):  # AC-27
         f"  {DATES[1]}: p1 no data", f"  {DATES[2]}: p1 1.5000", f"  {DATES[3]}: p1 1.5000"]
 
 
-async def test_trend_has_only_the_scoped_portfolios_dates(tmp_path):  # AC-159
-    store = _store(tmp_path)
+async def test_trend_has_only_the_scoped_portfolios_dates(tmp_path, pg):  # AC-159
+    store = _store(pg, tmp_path)
     store.save_portfolio(Portfolio(portfolio_id="p3", name="P3"))
     _snapshot(store, "p3", "2026-06-15", 5.0)
     answer = await _answer(store, {**SEC, "portfolio_filter": ["p1"]}, date_range=(DATES[0], DATES[3]))
@@ -195,8 +195,8 @@ def _observe(store, source, day="2026-01-31"):
         observed_at=f"{day}T00:00:00+00:00"))
 
 
-async def test_an_answer_on_simulated_values_says_simulated(tmp_path):
-    store = _store(tmp_path)
+async def test_an_answer_on_simulated_values_says_simulated(tmp_path, pg):
+    store = _store(pg, tmp_path)
     _observe(store, "simulated")
     a = await _answer(store, CI, portfolio_ids=["p1"])
     assert a.answer_text.split("\n")[-1] == "  Simulated: 1 of the 1 company values in scope are simulated ESG data, not real data."
@@ -204,16 +204,16 @@ async def test_an_answer_on_simulated_values_says_simulated(tmp_path):
     assert trend.answer_text.split("\n")[-1].startswith("  Simulated: 1 of the 1 ")
 
 
-async def test_an_answer_on_real_values_or_on_no_data_point_does_not(tmp_path):
-    store = _store(tmp_path)
+async def test_an_answer_on_real_values_or_on_no_data_point_does_not(tmp_path, pg):
+    store = _store(pg, tmp_path)
     _observe(store, "simulated")
     assert "Simulated" not in (await _answer(store, SEC, portfolio_ids=["p1"])).answer_text  # a market value: no data point
     _observe(store, "internal_api")  # a real value wins over the simulated one
     assert "Simulated" not in (await _answer(store, CI, portfolio_ids=["p1"])).answer_text
 
 
-async def test_the_simulated_count_follows_the_questions_filter(tmp_path):
-    store = _store(tmp_path)
+async def test_the_simulated_count_follows_the_questions_filter(tmp_path, pg):
+    store = _store(pg, tmp_path)
     _observe(store, "simulated")
     kept = await _answer(store, {**CI, "security_filter": {"sector": "Autos"}}, portfolio_ids=["p1"])
     assert kept.answer_text.split("\n")[-1].startswith("  Simulated: 1 of the 1 ")
