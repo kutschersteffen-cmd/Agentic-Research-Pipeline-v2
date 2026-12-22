@@ -179,3 +179,79 @@ def test_a_director_fact_found_nowhere_is_per_director():
     other = vr.evaluate_item(content, vr.Item("Elect Director Bo Lund"), [], context)
     assert {t["rule_id"]: t["outcome"] for t in mine.evaluation.trace if t["rule_id"]} == {"r": "undisclosed"}
     assert {t["rule_id"]: t["outcome"] for t in other.evaluation.trace if t["rule_id"]} == {"r": "missing"}
+
+
+# --- Review of slice 4a ------------------------------------------------------------------------------------------
+
+NAMES = ("Anna", "Bo", "Cy", "Di")
+FLAGS = [fact("independent", True, n) for n in NAMES]
+CTX = vr.MeetingContext(market="US", sector="Financials", meeting_date=DAY, nominees=NAMES)
+ITEM = vr.Item("Elect Director Anna")
+SHARE_RULE = {"rule_id": "share", "issue_id": "board.independence", "level": "house", "kinds": ["director_election"], "result": "against",
+              "fires_if": {"fact": "board_independence_pct", "op": "<", "value": 60}}  # fmt: skip
+
+
+def share(facts, limit=None, context=CTX):
+    return vr._Values("director_election", "Anna", ITEM, facts, context, limit).get("board_independence_pct")
+
+
+def test_with_a_tenure_limit_the_computed_share_beats_a_stored_one():
+    since = [*FLAGS, fact("director_since_year", 2008, "Bo"), fact("director_since_year", 2010, "Cy"), fact("board_independence_pct", 100)]
+    assert share(since).value == 100 and share(since).basis == "proxy statement"  # no limit: the grounded fact comes first
+    got = share(since, 10)
+    assert got.value == 50 and got.basis == "computed" and "2 of 4 nominees independent" in got.formula
+    assert share([*FLAGS[:3], fact("board_independence_pct", 100)], 10).value == 100  # one nominee without a flag: nothing to compute, the stored share stays
+
+
+def test_the_tenure_limit_reaches_the_rules_from_either_position():
+    since = [*FLAGS, fact("director_since_year", 2008, "Bo"), fact("director_since_year", 2010, "Cy"), fact("board_independence_pct", 100)]
+    for issue_id in ("board.independence", "board.tenure_refreshment"):
+        positions = [{"issue_id": "board.independence", "action": "against", "vote_target": "director_election", "parameters": {}}]
+        positions += [{"issue_id": "board.tenure_refreshment", "action": "against", "vote_target": "director_election", "parameters": {}}] if issue_id != positions[0]["issue_id"] else []
+        next(p for p in positions if p["issue_id"] == issue_id)["parameters"] = {"max_tenure_for_independence_years": 10}
+        got = {t["rule_id"]: t for t in vr.evaluate_item({"positions": positions, "rules": [SHARE_RULE]}, ITEM, since, CTX).evaluation.trace}["share"]
+        assert (got["outcome"], got["value"]) == ("fired", "50"), issue_id
+    plain = {"positions": positions[:1], "rules": [SHARE_RULE]}
+    assert {t["rule_id"]: t for t in vr.evaluate_item(plain, ITEM, since, CTX).evaluation.trace}["share"]["outcome"] == "passed"
+    assert vr.tenure_limit({"board.tenure_refreshment": {"parameters": {"max_tenure_for_independence_years": 12}}}) == 12
+
+
+def test_a_start_year_that_is_no_year_is_not_a_tenure_and_the_limit_is_exclusive():
+    wrong = [*FLAGS, *(fact("director_since_year", 8, n) for n in NAMES)]  # "8" read as a year
+    got = share(wrong, 10)
+    assert got.value == 100 and "4 without a usable start year, not tested against the tenure limit" in got.formula
+    assert share([*FLAGS, fact("director_since_year", 2016, "Bo")], 10).value == 100  # 10 years in office is not more than 10
+    assert share([*FLAGS, fact("director_since_year", 2015, "Bo")], 10).value == 75
+    assert share(FLAGS, None).formula == "4 of 4 nominees independent × 100 = 100"
+    assert share([*FLAGS, fact("director_since_year", 2030, "Bo")], 10).value == 100  # a year after the meeting is no year either
+
+
+def test_ungrounded_facts_do_not_count_for_the_share_or_the_peers():
+    assert share([*FLAGS[:3], fact("independent", True, "Di", grounded=False)]).value is None
+    since = [*FLAGS, fact("director_since_year", 2000, "Bo", grounded=False)]
+    assert share(since, 10).value == 100
+    pay = vr._Values("say_on_pay", None, vr.Item(SAY_ON_PAY), [fact("ceo_total_pay", 100, period="FY2026", grounded=False)],
+                     vr.MeetingContext(meeting_date=DAY, peer_pay={"FY2026": PEERS}))  # fmt: skip
+    assert pay.get("ceo_pay_peer_percentile").value is None
+
+
+def test_the_fee_ratio_shows_its_formula_and_a_peer_with_equal_pay_is_not_below():
+    fees = [fact("audit_fees", 10, period="FY2026"), fact("non_audit_fees", 12, period="FY2026")]
+    got = entry(AUDITOR, fees, "audit.non_audit_fees")
+    assert got["reason"].endswith("(12 / 10 = 1.2)")
+    context = vr.MeetingContext(meeting_date=DAY, peer_pay={"FY2026": (100.0,) * 5})
+    equal = vr._Values("say_on_pay", None, vr.Item(SAY_ON_PAY), [fact("ceo_total_pay", 100, period="FY2026")], context)
+    assert equal.get("ceo_pay_peer_percentile").value == 0
+
+
+def test_a_peer_tsr_of_zero_gives_no_gap_and_an_unknown_scope_is_never_undisclosed():
+    zero = [fact("tsr_company_value", 80, period="FY2026"), fact("tsr_peer_value", 0, period="FY2026")]
+    assert vr._Values("say_on_pay", None, vr.Item(SAY_ON_PAY), zero, FIN).get("tsr_gap_pct").value is None
+    rule = {"rule_id": "r", "issue_id": "p.x", "level": "house", "kinds": ["director_election"], "markets": ["US"], "result": "against", "on_missing": "against",
+            "fires_if": {"fact": "attendance_pct", "op": "<", "value": 75}}  # fmt: skip
+    content = {"positions": [{"issue_id": "p.x", "action": "for", "vote_target": "director_election", "parameters": {}}], "rules": [rule]}
+    found = frozenset({("attendance_pct", "anna"), ("market", None)})
+    unknown_market = vr.MeetingContext(meeting_date=DAY, not_found=found)
+    known_market = vr.MeetingContext(market="US", meeting_date=DAY, not_found=found)
+    outcome = lambda c: {t["rule_id"]: t["outcome"] for t in vr.evaluate_item(content, ITEM, [], c).evaluation.trace if t["rule_id"]}  # noqa: E731
+    assert outcome(unknown_market) == {"r": "missing"} and outcome(known_market) == {"r": "undisclosed"}

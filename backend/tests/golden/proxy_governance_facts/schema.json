@@ -6,10 +6,10 @@
   {
    "field_id": "board_independence_pct",
    "name": "board_independence_pct",
-   "description": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Use the stated percentage; if only counts are given, divide independent directors by all directors.",
+   "description": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Give it only when the statement itself states a percentage; if only counts are given, leave it out (the independent flag of each director is read separately and the share is calculated).",
    "data_type": "percentage",
    "unit": "%",
-   "extraction_instructions": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Use the stated percentage; if only counts are given, divide independent directors by all directors. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "extraction_instructions": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Give it only when the statement itself states a percentage; if only counts are given, leave it out (the independent flag of each director is read separately and the share is calculated). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
    "allowed_values": null,
    "required": false,
    "source_doc_types": [],

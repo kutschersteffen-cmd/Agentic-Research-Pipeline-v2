@@ -27,7 +27,7 @@ def clean(db):
     yield
     sql(
         db,
-        "DELETE FROM stw_transitions; DELETE FROM stw_commitments; DELETE FROM vote_governance_facts; DELETE FROM vote_meetings WHERE meeting_id LIKE 'P%'; DELETE FROM stw_companies WHERE company_id LIKE 'PEER%'",
+        "DELETE FROM stw_transitions; DELETE FROM stw_commitments; DELETE FROM vote_governance_facts; DELETE FROM vote_meetings WHERE meeting_id LIKE 'P%'; DELETE FROM stw_companies WHERE company_id LIKE 'PEER%'; DELETE FROM companies WHERE id::text LIKE 'd2d2d2d2%'",
     )
 
 
@@ -119,6 +119,7 @@ def test_missed_commitments_and_months_without_progress(db):
         ("C2", "open", "2025-06-01"),
         ("C3", "verified", "2025-02-01"),
         ("C4", "open", None),
+        ("C5", "open", "2025-05-14"),  # due on the meeting day: not missed yet
     ):
         sql(
             db,
@@ -143,17 +144,45 @@ def test_missed_commitments_and_months_without_progress(db):
     )  # C1 is due before 14 May 2025, C2 is not; 20 Feb to 14 May
 
 
+def test_a_meeting_with_only_the_registry_company_finds_engagement_sector_and_peers(db):
+    """The demo meetings have `company_uuid` and no `company_id`: engagement, sector and sector peers are found through the registry."""
+    sql(db, "UPDATE vote_meetings SET company_id = NULL WHERE meeting_id = 'M1'")
+    sql(db, "UPDATE companies SET sector = 'Utilities' WHERE id = :c", c=CU1)
+    sql(db, "INSERT INTO stw_engagements (engagement_id, source, company_id, company_uuid, started_at, status) VALUES ('E9', 't', 'TC1', :c, '2024-01-15T00:00:00+00', 'stalled')", c=CU1)
+    sql(db, "INSERT INTO stw_commitments (commitment_id, source, engagement_id, text, status, target_date) VALUES ('C9', 't', 'E9', 'x', 'open', '2025-03-01')")
+    sql(db, "INSERT INTO vote_governance_facts (fact_id, meeting_id, fact_key, value_num, grounded, source, created_by, fiscal_period) VALUES ('fown', 'M1', 'ceo_total_pay', 15, true, 'extraction', 't', 'FY2025')")
+    peers = [("2025-05-01", 10, True), ("2025-05-01", 20, True), ("2025-05-14", 30, True), ("2025-11-01", 40, True), ("2025-05-01", 50, False)]
+    for n, (day, pay, grounded) in enumerate(peers):
+        uuid = f"d2d2d2d2-0000-4000-8000-00000000000{n}"
+        sql(db, "INSERT INTO companies (id, name, sector) VALUES (:u, :n, 'Utilities')", u=uuid, n=f"Peer {n}")
+        sql(db, "INSERT INTO vote_meetings (meeting_id, source, company_uuid, issuer_name, meeting_date) VALUES (:m, 't', :u, :n, :d)", m=f"P{n}", u=uuid, n=f"Peer {n}", d=f"{day}T00:00:00+00")
+        sql(db, "INSERT INTO vote_governance_facts (fact_id, meeting_id, fact_key, value_num, grounded, source, created_by, fiscal_period) VALUES (:f, :m, 'ceo_total_pay', :v, :g, 'extraction', 't', 'FY2025')", f=f"fp{n}", m=f"P{n}", v=pay, g=grounded)
+    sql(db, "INSERT INTO companies (id, name, sector) VALUES ('d2d2d2d2-0000-4000-8000-0000000000ff', 'Bank', 'Financials')")
+    sql(db, "INSERT INTO vote_meetings (meeting_id, source, company_uuid, issuer_name, meeting_date) VALUES ('P9', 't', 'd2d2d2d2-0000-4000-8000-0000000000ff', 'Bank', '2025-05-01T00:00:00+00')")
+    sql(db, "INSERT INTO vote_governance_facts (fact_id, meeting_id, fact_key, value_num, grounded, source, created_by, fiscal_period) VALUES ('fp9', 'P9', 'ceo_total_pay', 5, true, 'extraction', 't', 'FY2025')")
+    context = context_of(db, "M1")
+    assert context.sector == "Utilities"
+    assert (context.missed_commitments, context.months_without_progress) == (1, 15)  # a stalled engagement is open; 15 Jan 2024 to 14 May 2025
+    # the peers met on or before 14 May 2025, are grounded and in the sector; the later meeting and the bank are left out
+    assert {p: sorted(v) for p, v in context.peer_pay.items()} == {"FY2025": [10, 20, 30]}
+
+
 def test_a_backtest_reads_no_engagement_facts(db):
     seed_facts()
+    content = voting_rules.starter()
+    content["rules"].append({"rule_id": "missed.rule", "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["director_election"],
+                             "fires_if": {"fact": "missed_commitments", "op": ">", "value": 0}, "result": "against", "rationale": "x"})  # fmt: skip
     sql(
         db,
         "INSERT INTO stw_engagements (engagement_id, source, company_id, started_at, status) VALUES ('E1', 't', 'TC1', '2024-01-15T00:00:00+00', 'open')",
     )
-    assert context_of(db, "M1").months_without_progress == 15
+    sql(db, "INSERT INTO stw_commitments (commitment_id, source, engagement_id, text, status, target_date) VALUES ('C1', 't', 'E1', 'x', 'open', '2025-03-01')")
+    assert (context_of(db, "M1").months_without_progress, context_of(db, "M1").missed_commitments) == (15, 1)
     with transaction(dsn(db)) as s:
-        rows = vote_backtest.evaluate_rows(s, [2025], voting_rules.starter(), None, "npx", None)
+        rows = vote_backtest.evaluate_rows(s, [2025], content, None, "npx", None)
     laggard = next(r for r in rows if r["item_id"] == "M1-2")
     assert "climate.laggard_accountability" not in laggard["rule_ids"]
+    assert all("missed.rule" not in r["rule_ids"] for r in rows) and next(r for r in rows if r["item_id"] == "M1-1")["new"] != "against"  # no look-ahead
 
 
 def test_the_nominees_are_the_directors_of_the_election_items(db):

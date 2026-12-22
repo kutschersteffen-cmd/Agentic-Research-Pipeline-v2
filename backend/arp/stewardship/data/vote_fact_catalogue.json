@@ -8,7 +8,7 @@
   "sources": [
    "DEF 14A"
   ],
-  "prompt": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Use the stated percentage; if only counts are given, divide independent directors by all directors."
+  "prompt": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Give it only when the statement itself states a percentage; if only counts are given, leave it out (the independent flag of each director is read separately and the share is calculated)."
  },
  {
   "key": "controlled_company",

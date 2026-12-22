@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from arp.config import get_settings
+from arp.db.models import Company
 from arp.db.postgres_models import (
     StwCommitmentModel,
     StwCompanyModel,
@@ -28,18 +29,23 @@ def _months_between(start: date, end: date) -> int:
     return max(0, (end.year - start.year) * 12 + end.month - start.month - (end.day < start.day))
 
 
-def engagement(s: Session, company_id: str | None, day: date | None) -> tuple[int | None, int | None]:
+def own(model, company_id: str | None, company_uuid: object | None):
+    """The rows of a company that has `company_id` (the stewardship id) or `company_uuid` (the registry id); the demo meetings have only the second."""
+    ways = [c for c in (model.company_id == company_id if company_id else None, model.company_uuid == company_uuid if company_uuid else None) if c is not None]
+    return or_(*ways)
+
+
+def engagement(s: Session, company_id: str | None, company_uuid: object | None, day: date | None) -> tuple[int | None, int | None]:
     """(`missed_commitments`, `months_without_progress`) of a company on `day`; (0, 0) without an open engagement, None where
-    the day is unknown or the engagement has no date."""
-    if company_id is None or day is None:
+    the company or the day is unknown or the engagement has no date."""
+    if (company_id is None and company_uuid is None) or day is None:
         return None, None
-    open_ = select(StwEngagementModel).where(
-        StwEngagementModel.company_id == company_id, func.lower(StwEngagementModel.status).in_(OPEN_ENGAGEMENT)
-    )
+    mine = own(StwEngagementModel, company_id, company_uuid)
+    open_ = select(StwEngagementModel).where(mine, func.lower(StwEngagementModel.status).in_(OPEN_ENGAGEMENT))
     oldest = s.scalars(open_.order_by(StwEngagementModel.started_at.asc().nulls_last()).limit(1)).first()
     if oldest is None:
         return 0, 0
-    ids = select(StwEngagementModel.engagement_id).where(StwEngagementModel.company_id == company_id)
+    ids = select(StwEngagementModel.engagement_id).where(mine)
     missed = s.scalar(
         select(func.count()).where(
             StwCommitmentModel.engagement_id.in_(ids), func.lower(StwCommitmentModel.status) == "open",
@@ -85,24 +91,31 @@ def nominees(s: Session, meeting_id: str) -> tuple[str, ...]:
 
 
 def peer_pay(s: Session, meeting: VoteMeetingModel, sector: str | None) -> dict[str, tuple[float, ...]]:
-    """Per fiscal period of this meeting's CEO pay: the CEO pay of the other companies of the sector for that period."""
+    """Per fiscal period of this meeting's CEO pay: the CEO pay of the other companies of the sector for that period, from meetings
+    on or before this one (a backtest must not see later filings). The sector comes from the registry, else from the stewardship company."""
     pay = VoteGovernanceFactModel
     periods = s.scalars(
         select(pay.fiscal_period).where(pay.meeting_id == meeting.meeting_id, pay.fact_key == "ceo_total_pay", pay.grounded, pay.fiscal_period.is_not(None)).distinct()
     ).all()  # fmt: skip
-    if not periods or not sector or meeting.company_id is None:
+    if not periods or not sector or meeting.meeting_date is None or (meeting.company_id is None and meeting.company_uuid is None):
         return {}
     q = (
-        select(pay.fiscal_period, VoteMeetingModel.company_id, pay.value_num)
+        select(pay.fiscal_period, VoteMeetingModel.company_id, VoteMeetingModel.company_uuid, pay.value_num)
         .join(VoteMeetingModel, VoteMeetingModel.meeting_id == pay.meeting_id)
-        .join(StwCompanyModel, StwCompanyModel.company_id == VoteMeetingModel.company_id)
+        .outerjoin(Company, Company.id == VoteMeetingModel.company_uuid)
+        .outerjoin(StwCompanyModel, StwCompanyModel.company_id == VoteMeetingModel.company_id)
         .where(
             pay.fact_key == "ceo_total_pay", pay.grounded, pay.value_num.is_not(None), pay.fiscal_period.in_(periods),
-            StwCompanyModel.sector == sector, VoteMeetingModel.company_id != meeting.company_id,
+            func.coalesce(Company.sector, StwCompanyModel.sector) == sector, VoteMeetingModel.meeting_date <= meeting.meeting_date,
+            VoteMeetingModel.meeting_id != meeting.meeting_id,
         )
         .order_by(pay.created_at, pay.fact_id)
     )  # fmt: skip
-    latest = {(period, company): value for period, company, value in s.execute(q)}  # the newest fact of a company and period wins
+    latest = {}  # the newest fact of a company and period wins
+    for period, company_id, company_uuid, value in s.execute(q):
+        if (meeting.company_uuid and company_uuid == meeting.company_uuid) or (meeting.company_id and company_id == meeting.company_id):
+            continue
+        latest[(period, str(company_uuid) if company_uuid else company_id)] = value
     result: dict[str, list[float]] = {p: [] for p in periods}
     for (period, _), value in latest.items():
         result[period].append(value)
