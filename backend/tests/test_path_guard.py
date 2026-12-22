@@ -51,6 +51,10 @@ LISTED = {
         "not a server path: the StewardIQ issuer id of an assessed company",
     ("POST /api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/handoff", "issuer_refs"):
         "not a server path: the StewardIQ issuer ids of the assessed companies",
+    ("POST /api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides", "issuer_ref"):
+        "not a server path: the StewardIQ issuer id of an assessed company",
+    ("POST /api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/programme", "issuer_refs"):
+        "not a server path: the StewardIQ issuer ids of the assessed companies",
     ("PATCH /api/argus/schedules/{schedule_id}", "schema_ref"): "not a server path: a schema id and version in the register",
     ("POST /api/argus/schedules", "schema_ref"): "not a server path: a schema id and version in the register",
     ("POST /api/extraction/batches", "schema_ref"): "not a server path: a schema id and version in the register",
