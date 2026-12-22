@@ -170,7 +170,8 @@ def test_the_transition_plan_handler_returns_the_card_and_the_sentence(monkeypat
 
 
 def test_a_code_route_runs_the_standalone_question(client, llm, standins, sandbox_service):  # noqa: F811
-    (standins / "explore.json").write_text(json.dumps({"s": [{"code": 'RESULT = {"n": 1}'}]}))
+    (standins / "model").mkdir(exist_ok=True)
+    (standins / "model" / "QuantTurnAction.json").write_text(json.dumps([{"action": "run_code", "code": 'RESULT = {"n": 1}'}]))
     sandbox_service["reply"] = lambda body: {"status": "done", "result": {"n": 1}, "error": None}
     llm.routings = [routing("code")]
     turn = ask(client, "how many?").json()
@@ -179,7 +180,6 @@ def test_a_code_route_runs_the_standalone_question(client, llm, standins, sandbo
 
 
 def test_a_code_route_without_code_fails_the_turn(client, llm, standins):  # noqa: F811
-    (standins / "explore.json").write_text("{}")
     llm.routings = [routing("code")]
     turn = ask(client).json()
     assert turn["status"] == "failed" and turn["exploration_id"] is None
@@ -562,7 +562,7 @@ def test_a_model_error_that_is_not_a_runtime_error_is_a_failed_turn(client, llm,
             x: int
         Out.model_validate({"x": "nope"})  # the ValidationError both LLM clients raise after their retries
 
-    monkeypatch.setattr(agent, "explore", explore)
+    monkeypatch.setattr(agent.loop, "explore", explore)
     llm.routings = [routing(route="code")]
     resp = ask(client, "compare")
     assert resp.status_code == 200
