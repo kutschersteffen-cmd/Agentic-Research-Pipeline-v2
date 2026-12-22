@@ -24,7 +24,7 @@ def _upgrade_or_exit(dsn: str) -> None:
     except RuntimeError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
-    except DBAPIError as exc:  # a revision that refuses with its own message (0041 while vds_* rows are not in vote_*)
+    except DBAPIError as exc:  # a revision that refuses with its own message (0044 while vds_* rows are not in vote_*)
         typer.echo(str(exc.orig), err=True)
         raise typer.Exit(1) from exc
 
