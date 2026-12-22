@@ -68,6 +68,11 @@ def _relaxed(node):
     return out
 
 
+def _sent_level(level: str) -> str:
+    """The thinking level as the API takes it. The current Gemini models answer 400 to MINIMAL; LOW is their lowest."""
+    return "LOW" if level == "minimal" else level.upper()
+
+
 def _failure(model: type, msg: str) -> ValidationError:
     return ValidationError.from_exception_data(model.__name__, [{"type": PydanticCustomError("llm_output", msg), "loc": (), "input": None}])
 
@@ -249,7 +254,7 @@ class GeminiClient(LLMClient):
                 # temperature is not sent, as for Claude: Google advises the default for its reasoning models, and the
                 # disk cache is what makes a run reproducible. It stays in the cache key and the LLMClient contract.
                 max_output_tokens=max_out,
-                thinking_config=types.ThinkingConfig(thinking_level=self.thinking_level.upper()) if self.thinking_level else None,
+                thinking_config=types.ThinkingConfig(thinking_level=_sent_level(self.thinking_level)) if self.thinking_level else None,
             )
 
         level = self._schema_level.get(output_model.__name__, 0)

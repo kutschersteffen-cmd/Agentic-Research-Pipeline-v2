@@ -8,7 +8,7 @@ from typing import Any
 SUMMARY_CAPABILITIES = ("query_votes", "query_stewardship_brief")
 _FORMAT_SUFFIX = re.compile(r"\s*\[Output format:\s*[^\]]+\]\s*$", re.IGNORECASE)
 _GERMAN_WORDS = re.compile(
-    r"\b(der|die|das|und|unsere|unserer|wie|wo|welche|erstelle|zusammenfassung|abstimmung|abstimmungen)\b", re.IGNORECASE)
+    r"\b(der|die|das|und|unsere|unserer|wie|wieso|warum|wir|wo|welche|erstelle|zusammenfassung|abstimmung|abstimmungen)\b", re.IGNORECASE)
 _HEADINGS = {
     "German": ("Kernaussage", "Themen", "Auffällige Abstimmungen", "Entwicklung"),
     "English": ("Bottom line", "Themes", "Notable votes", "Trend"),
@@ -40,5 +40,8 @@ def rules(question: str, result: dict[str, Any]) -> str:
         f"When you answer about proxy votes, write a short executive summary in {lang}. Use only the result you are given. "
         f"Write Markdown with these `##` headings, in this order: {headings}. Write dates as YYYY-MM-DD. "
         "Take percentages from the `_pct` fields. Copy every number exactly as it appears in the result, with a decimal point and no thousands separator; never compute a new one. "
+        "`for_count` and `against_count` are votes on the proposal, not on management's side; only the `against_management` fields say "
+        "how often a vote went against management's recommendation. When the question asks why, give the stored `rationale` or "
+        f"`override_reason`; when there is none, say under `{_HEADINGS[lang][0]}` that no reasons are stored. "
         f"{trend}"
     )

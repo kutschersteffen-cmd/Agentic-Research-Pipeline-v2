@@ -112,6 +112,12 @@ def test_language_and_rules(client):
     assert "only one year is in scope" in vote_summary.rules("Write an executive summary", {"summary": {"by_year": {"2025": {}}}})
 
 
+def test_the_rules_keep_for_apart_from_with_management_and_answer_why():
+    system = vote_summary.rules("Wieso haben wir so abgestimmt?", {"summary": {"by_year": {"2025": {}}}})
+    assert "are votes on the proposal, not on management's side" in system
+    assert "say under `Kernaussage` that no reasons are stored" in system
+
+
 def test_every_step_after_a_vote_read_has_the_vote_rules_in_its_system_prompt(client, llm):
     ask(client, "Fasse unsere Abstimmungen zusammen")
     system = llm.calls[1][0]

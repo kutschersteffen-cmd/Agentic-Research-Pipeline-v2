@@ -137,13 +137,13 @@ def test_user_thinking_level_settings_and_router_override() -> None:
 
     settings = Settings(gemini_api_key="test-key")
     assert settings.gemini_thinking_level == "low"
-    assert settings.gemini_router_thinking_level == "minimal"
+    assert settings.gemini_router_thinking_level == "low"
 
-    # Default router uses minimal thinking; default extractor uses low; verifier stays None (full default)
+    # Default router uses low thinking (the models refuse minimal); default extractor uses low; verifier stays None (full default)
     router_client = build_router_llm_client(settings)
     assert isinstance(router_client, GeminiClient)
     assert router_client.model == "gemini-4-hydrogen"
-    assert router_client.thinking_level == "minimal"
+    assert router_client.thinking_level == "low"
 
     extractor_client = build_llm_client(settings)
     assert isinstance(extractor_client, GeminiClient)

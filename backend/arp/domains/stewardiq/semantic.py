@@ -583,6 +583,18 @@ def _pct(part: int, whole: int) -> float:
     return round(part / whole * 100, 2) if whole else 0.0
 
 
+# "Governance" in a question means every governance topic, not only the categories that hold the word.
+_GOVERNANCE_CATEGORIES = ("GOVERNANCE", "DIRECTOR ELECTIONS", "SAY-ON-PAY", "AUDIT-RELATED", "COMPENSATION",
+                          "CAPITAL STRUCTURE", "SHAREHOLDER RIGHTS")
+
+
+def _category_parts(category: str | None) -> tuple[str, ...]:
+    """What an item's N-PX category must hold one of; empty for no filter."""
+    if not category:
+        return ()
+    return tuple(c.casefold() for c in (_GOVERNANCE_CATEGORIES if category.strip().casefold() == "governance" else (category,)))
+
+
 def _assemble_vote_rows(
     items: list[VoteItemModel], meetings: dict[str, VoteMeetingModel],
     decisions: dict[str, list[VoteDecisionModel]], recs: dict[str, VoteRecommendationModel],
@@ -590,9 +602,9 @@ def _assemble_vote_rows(
     *, category: str | None, against_management_only: bool, overrides_only: bool,
 ) -> list[dict[str, Any]]:
     matched: list[dict[str, Any]] = []
-    cat_low = category.casefold() if category else None
+    parts = _category_parts(category)
     for item in items:
-        if cat_low and not any(cat_low in c.casefold() for c in (item.categories or [])):
+        if parts and not any(p in c.casefold() for c in (item.categories or []) for p in parts):
             continue
         decs = decisions.get(item.item_id) or []
         dec = decs[-1] if decs else None  # the vote of the decision with the greatest decision_id

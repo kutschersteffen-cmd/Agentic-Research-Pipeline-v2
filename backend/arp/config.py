@@ -88,8 +88,8 @@ class Settings(BaseSettings):
         description="Default Gemini thinking level for non-verifier calls (minimal, low, medium, high).",
     )
     gemini_router_thinking_level: Literal["minimal", "low", "medium", "high"] = Field(
-        default="minimal",
-        description="Gemini thinking level for the fast agent turn router (minimal gives lowest latency).",
+        default="low",
+        description="Gemini thinking level for the fast agent turn router. The current Gemini models refuse `minimal`, so it is sent as `low`.",
     )
     adjudicator_model: str | None = Field(
         default=None, description="Model for the adjudicator call on a typed verifier disagreement; unset: the verifier's model.",
