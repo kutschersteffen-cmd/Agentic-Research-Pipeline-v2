@@ -184,7 +184,8 @@ def company_report(dsn: str, ref: str, today: date) -> ReportContent:
             segment_year=segment_year, segments=segments, votes=votes,
             vote_lines=_vote_lines(session, VoteFilter(company=[row.name], against_only=True)),
             engagements=_engagements(session, company_id),
-            sources=sorted(Counter(f.source_label for f in wanted).items()), in_review=len(in_review), simulated=len(simulated), pending=pending)
+            sources=sorted(Counter(f.source_label for f in wanted).items()), in_review=len(in_review), simulated=len(simulated), pending=pending,
+            own_report=tuple(sorted(set(_extracted_totals(wanted, "capex")) - set(_provider_totals(wanted, "capex")))))
         return company.build(inputs, today)
 
 

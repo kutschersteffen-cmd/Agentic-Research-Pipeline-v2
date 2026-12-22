@@ -47,6 +47,7 @@ class CompanyInputs:
     sources: list[tuple[str, int]]  # source label, values from it
     in_review: int
     simulated: int
+    own_report: tuple[int, ...] = ()  # years whose capex is taken from the company's own report, not from the provider
     pending: frozenset[str] = frozenset()  # metrics with a value that is in review: the section says so instead of "No data"
 
 
@@ -101,7 +102,8 @@ def _spending(c: CompanyInputs) -> Section:
         return _nothing_shown("Capex and R&D", c, "capex", "rnd")
     cell = lambda values, key, y: _money(values[y], f"{key}.{y}") if y in values else None  # noqa: E731
     rows = tuple((Label(str(y)), cell(capex, "capex", y), cell(rnd, "rnd", y)) for y in sorted({*capex, *rnd}))
-    return Section("Capex and R&D", _in_review_note(c, "capex", "rnd"), Table(("Year", "Capex", "R&D"), rows))
+    own = (said("Capex of ", Label(", ".join(map(str, c.own_report))), " is taken from the company's report, not from the data provider."),) if c.own_report else ()
+    return Section("Capex and R&D", (*own, *_in_review_note(c, "capex", "rnd")), Table(("Year", "Capex", "R&D"), rows))
 
 
 def _segments(c: CompanyInputs) -> Section:

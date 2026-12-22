@@ -480,6 +480,11 @@ def test_an_approved_extracted_capex_is_shown_when_the_provider_has_none(client,
     _extracted_capex(pg, alpha, m.FactStatus.APPROVED)
     text = _sheet_text(_post(client, "company", "xlsx", company=alpha))
     assert "11900" in text and "100" not in text.replace("1000", "").replace("11900", "")
+    assert "Capex of 2025 is taken from the company's report, not from the data provider." in text
+
+
+def test_provider_capex_has_no_note_about_the_company_report(client, alpha):
+    assert "taken from the company's report" not in _sheet_text(_post(client, "company", "xlsx", company=alpha))
 
 
 def test_extracted_capex_in_review_says_so_instead_of_no_data(client, pg, alpha):
