@@ -6323,6 +6323,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_reports_standard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/standard/{report}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Report */
+        post: operations["post_report_api_reports_standard__report__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/templates": {
         parameters: {
             query?: never;
@@ -26168,6 +26202,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ReportInfo */
+        ReportInfo: {
+            /** Formats */
+            formats: string[];
+            /** Id */
+            id: string;
+            /** Scope */
+            scope: components["schemas"]["ScopeField"][];
+            /** Title */
+            title: string;
+        };
         /**
          * ReportPlan
          * @description The Content Planner's full structured output -- deliberately the
@@ -26248,6 +26293,16 @@ export interface components {
              */
             speaker_notes: string;
             table?: components["schemas"]["TableSpec"] | null;
+        };
+        /** Request */
+        Request: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pptx" | "docx" | "pdf" | "xlsx";
+            /** @default {} */
+            scope: components["schemas"]["Scope"];
         };
         /** RequiresRule */
         RequiresRule: {
@@ -27573,6 +27628,28 @@ export interface components {
             schema_id: string;
             /** Version */
             version: number;
+        };
+        /** Scope */
+        Scope: {
+            /** Addon */
+            addon?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Fund */
+            fund?: string | null;
+            /** Project */
+            project?: string | null;
+            /** Year */
+            year?: number | null;
+        };
+        /** ScopeField */
+        ScopeField: {
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
         };
         /** ScoreChange */
         ScoreChange: {
@@ -44366,6 +44443,61 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_reports_standard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInfo"][];
+                };
+            };
+        };
+    };
+    post_report_api_reports_standard__report__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

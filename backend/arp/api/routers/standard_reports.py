@@ -1,0 +1,95 @@
+"""Standard reports (spec fast-rfp-and-reports, slice 3): four fixed reports as PowerPoint, Word, PDF or Excel, built by code
+while the user waits. Registered before the report builder's `/api/reports/{report_id}` routes."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
+from pydantic import BaseModel
+
+from arp.api import report_inputs
+from arp.api.deps import get_flow_store, get_run_store, settings_dep
+from arp.argus.flows import FlowStore
+from arp.config import Settings
+from arp.db.runs import RunStore
+from arp.db.session import require_dsn
+from arp.reporting.standard import deck, docx, xlsx
+from arp.reporting.standard.content import ReportContent, prepare
+
+router = APIRouter(prefix="/api/reports/standard", tags=["reporting"])
+
+Format = Literal["pptx", "docx", "pdf", "xlsx"]
+MEDIA = {
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pdf": "application/pdf",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+RENDER = {"pptx": deck.render_pptx, "docx": docx.render, "pdf": deck.render_pdf, "xlsx": xlsx.render}
+# report id -> (title, scope fields as (name, label, required)); a report reads only the fields it lists
+REPORTS = {
+    "stewardship": ("Stewardship", [("year", "Year", True)]),
+    "voting-season": ("Voting season", [("year", "Year", True), ("fund", "Fund", False)]),
+    "company": ("Company", [("company", "Company", True)]),
+    "project-results": ("Project results", [("project", "Project", True), ("addon", "Add-on", False)]),
+}
+
+
+class ScopeField(BaseModel):
+    name: str
+    label: str
+    required: bool
+
+
+class ReportInfo(BaseModel):
+    id: str
+    title: str
+    formats: list[str]
+    scope: list[ScopeField]
+
+
+class Scope(BaseModel):
+    year: int | None = None
+    fund: str | None = None
+    company: str | None = None
+    project: str | None = None
+    addon: str | None = None
+
+
+class Request(BaseModel):
+    format: Format
+    scope: Scope = Scope()
+
+
+@router.get("")
+def list_reports() -> list[ReportInfo]:
+    return [ReportInfo(id=i, title=t, formats=list(MEDIA), scope=[ScopeField(name=n, label=lb, required=r) for n, lb, r in f]) for i, (t, f) in REPORTS.items()]
+
+
+def _content(report: str, scope: Scope, settings: Settings, run_store: RunStore, flows: FlowStore) -> ReportContent:
+    today, dsn = date.today(), require_dsn(settings)
+    if report == "stewardship":
+        return report_inputs.stewardship_report(dsn, scope.year, today)
+    if report == "voting-season":
+        return report_inputs.voting_report(dsn, scope.year, scope.fund or None, today)
+    if report == "company":
+        return report_inputs.company_report(dsn, scope.company, today)
+    return report_inputs.project_report_content(scope.project, scope.addon or None, run_store, flows, today)
+
+
+@router.post("/{report}")
+def post_report(
+    report: str, body: Request, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+    flows: FlowStore = Depends(get_flow_store),
+) -> Response:
+    if report not in REPORTS:
+        raise HTTPException(404, "Unknown report.")
+    for name, _, required in REPORTS[report][1]:
+        if required and getattr(body.scope, name) in (None, ""):
+            raise HTTPException(422, f"The scope needs `{name}`.")
+    content = prepare(_content(report, body.scope, settings, run_store, flows), body.format)
+    data = RENDER[body.format](content)
+    return Response(data, media_type=MEDIA[body.format], headers={"Content-Disposition": f'attachment; filename="{report}.{body.format}"'})

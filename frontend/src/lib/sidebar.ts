@@ -74,7 +74,7 @@ export const PORTFOLIO_GROUPS: SidebarGroup[] = [
 export const NOTES_GROUPS: SidebarGroup[] = [
   {
     title: "Notes & reports",
-    links: [["#/agent", "Notes & reports"]],
+    links: [["#/agent", "Notes & reports"], ["#/reports", "Standard reports"]],
   },
 ];
 

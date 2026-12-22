@@ -39175,6 +39175,40 @@
     "title": "ReportImageIn",
     "type": "object"
    },
+   "ReportInfo": {
+    "properties": {
+     "formats": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Formats",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "scope": {
+      "items": {
+       "$ref": "#/components/schemas/ScopeField"
+      },
+      "title": "Scope",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "formats",
+     "scope"
+    ],
+    "title": "ReportInfo",
+    "type": "object"
+   },
    "ReportPlan": {
     "description": "The Content Planner's full structured output -- deliberately the\n*only* LLM-authored artifact in this pipeline. Every subsequent step\n(chart/table rendering, file assembly) is deterministic code, so the\nsame plan always renders identically and can be hand-edited by a human\nbetween planning and rendering (see ReportingService.render_from_plan).",
     "properties": {
@@ -39330,6 +39364,29 @@
      "heading"
     ],
     "title": "ReportSection",
+    "type": "object"
+   },
+   "Request": {
+    "properties": {
+     "format": {
+      "enum": [
+       "pptx",
+       "docx",
+       "pdf",
+       "xlsx"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "scope": {
+      "$ref": "#/components/schemas/Scope",
+      "default": {}
+     }
+    },
+    "required": [
+     "format"
+    ],
+    "title": "Request",
     "type": "object"
    },
    "RequiresRule": {
@@ -43280,6 +43337,90 @@
      "version"
     ],
     "title": "SchemaRef",
+    "type": "object"
+   },
+   "Scope": {
+    "properties": {
+     "addon": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon"
+     },
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "fund": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fund"
+     },
+     "project": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "title": "Scope",
+    "type": "object"
+   },
+   "ScopeField": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "required": {
+      "title": "Required",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "label",
+     "required"
+    ],
+    "title": "ScopeField",
     "type": "object"
    },
    "ScoreChange": {
@@ -74556,6 +74697,81 @@
      }
     },
     "summary": "Upload Image",
+    "tags": [
+     "reporting"
+    ]
+   }
+  },
+  "/api/reports/standard": {
+   "get": {
+    "operationId": "list_reports_api_reports_standard_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ReportInfo"
+         },
+         "title": "Response List Reports Api Reports Standard Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Reports",
+    "tags": [
+     "reporting"
+    ]
+   }
+  },
+  "/api/reports/standard/{report}": {
+   "post": {
+    "operationId": "post_report_api_reports_standard__report__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report",
+      "required": true,
+      "schema": {
+       "title": "Report",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Request"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Report",
     "tags": [
      "reporting"
     ]
