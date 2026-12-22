@@ -85,25 +85,43 @@ def test_a_unit_without_a_scale_word_keeps_its_value(unit_text):
 
 
 def test_currency_converted_with_rate_stored(monkeypatch):
-    monkeypatch.setattr(fx, "_usd_per_unit", lambda: {("EUR", 2023): 1.1})
+    monkeypatch.setattr(fx, "_units_per_eur", lambda: {("USD", 2023): 1.1})
     pv = PeriodValue(value=100.0, raw_value_text="100", unit_text="EUR millions", period_text="FY2023")
     tv = typed_value(_field(FieldDataType.CURRENCY_AMOUNT, unit="USD millions"), pv, fiscal_year_end="12-31")
     assert tv.canonical_value == pytest.approx(110.0)
     assert tv.canonical_unit == "USD millions"
     assert tv.fx_rate == 1.1
-    assert tv.fx_rate_ref == "fx_v1:EUR->USD:2023"
+    assert tv.fx_rate_ref == "fx_v2:EUR->USD:2023"
     assert tv.value == 100.0 and tv.unit == "EUR millions"
     assert tv.reasons == []
 
 
 def test_missing_fx_rate_flags_check_failed(monkeypatch):
-    monkeypatch.setattr(fx, "_usd_per_unit", lambda: {})
+    monkeypatch.setattr(fx, "_units_per_eur", lambda: {})
     pv = PeriodValue(value=100.0, raw_value_text="100", unit_text="EUR millions", period_text="FY2023")
     tv = typed_value(_field(FieldDataType.CURRENCY_AMOUNT, unit="USD millions"), pv, fiscal_year_end="12-31")
     assert tv.canonical_value is None
     assert tv.fx_rate is None
     assert tv.reasons == [ReasonCode.CHECK_FAILED]
-    assert "no FX rate EUR 2023 in fx_v1" in tv.notes
+    assert "no FX rate EUR 2023 in fx_v2" in tv.notes
+
+
+def _converted(amount: float, currency: str, period: str):
+    pv = PeriodValue(value=amount, raw_value_text=f"{amount:g}", unit_text=currency, period_text=period)
+    return typed_value(_field(FieldDataType.CURRENCY_AMOUNT, unit="USD"), pv, fiscal_year_end="12-31")
+
+
+def test_euro_and_pound_are_converted_with_the_ecb_average():  # AC-27, AC-28
+    eur, gbp = _converted(100.0, "EUR", "FY2024"), _converted(100.0, "GBP", "FY2024")
+    assert eur.fx_rate == pytest.approx(1.0824, abs=0.0001)
+    assert eur.fx_rate_ref == "fx_v2:EUR->USD:2024"
+    per_eur = fx._units_per_eur()
+    assert gbp.canonical_value == pytest.approx(100 * per_eur["USD", 2024] / per_eur["GBP", 2024], abs=0.01)
+
+
+def test_a_year_missing_in_the_table_names_the_currency_and_the_table():
+    tv = _converted(100.0, "EUR", "FY2018")
+    assert tv.canonical_value is None and "no FX rate EUR 2018 in fx_v2" in tv.notes
 
 
 def test_no_field_unit_scales_into_base_unit():

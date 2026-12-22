@@ -43,6 +43,13 @@ export const withEditedValue = (f: ExtractedField, edited: string): ExtractedFie
   fx_rate_ref: null,
 });
 
+/** Whose exchange rate converted the value, in words. A rate stored without its reference is older than the ECB table. */
+export function fxSource(f: Pick<ExtractedField, "fx_rate" | "fx_rate_ref" | "period_end">): string | null {
+  if (f.fx_rate == null && !f.fx_rate_ref) return null;
+  const [table, , year] = f.fx_rate_ref?.split(":") ?? [];
+  return `${table === "fx_v2" ? "ECB" : "Federal Reserve"} annual average ${year ?? f.period_end?.slice(0, 4) ?? ""}`.trim();
+}
+
 /** The route as a badge reads; legacy rows have no route and show nothing. */
 export function routeLabel(f: Pick<ExtractedField, "route" | "route_reasons">): string | null {
   switch (f.route) {
