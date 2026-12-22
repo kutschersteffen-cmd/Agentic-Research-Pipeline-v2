@@ -9864,6 +9864,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Votes */
+        get: operations["get_votes_api_stewardship_voting_votes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export */
+        get: operations["get_export_api_stewardship_voting_votes_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_stewardship_voting_votes_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/worklist": {
         parameters: {
             query?: never;
@@ -19522,6 +19573,19 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** Figures */
+        Figures: {
+            /** Against Management */
+            against_management: number;
+            /** Against Pct */
+            against_pct: number;
+            /** Items */
+            items: number;
+            /** Meetings */
+            meetings: number;
+            /** Voted */
+            voted: number;
+        };
         /** FileDecision */
         FileDecision: {
             /**
@@ -28964,6 +29028,27 @@ export interface components {
             /** Workbench Id */
             workbench_id: string;
         };
+        /** Stats */
+        Stats: {
+            /** Rows */
+            rows: components["schemas"]["StatsRow"][];
+            totals: components["schemas"]["Figures"];
+        };
+        /** StatsRow */
+        StatsRow: {
+            /** Against Management */
+            against_management: number;
+            /** Against Pct */
+            against_pct: number;
+            /** Items */
+            items: number;
+            /** Key */
+            key: string;
+            /** Meetings */
+            meetings: number;
+            /** Voted */
+            voted: number;
+        };
         /**
          * StepSettings
          * @description Per-run overrides; a field left out keeps the app's setting.
@@ -31305,6 +31390,44 @@ export interface components {
             vote: string;
             /** Vote Label */
             vote_label: string | null;
+        };
+        /** VoteLine */
+        VoteLine: {
+            /** Against Management */
+            against_management: boolean;
+            /** Categories */
+            categories: string[];
+            /** Company */
+            company: string;
+            /** Country */
+            country: string;
+            /** Description */
+            description: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Item Number */
+            item_number: string | null;
+            /** Management Recommendation */
+            management_recommendation: string | null;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Proponent */
+            proponent: string;
+            /** Rationale */
+            rationale: string | null;
+            /** Source */
+            source: string;
+            /** Vote */
+            vote: string | null;
+        };
+        /** VoteLines */
+        VoteLines: {
+            /** Items */
+            items: components["schemas"]["VoteLine"][];
+            /** Total */
+            total: number;
         };
         /** VoteList */
         VoteList: {
@@ -50817,6 +50940,133 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SplitSummary"];
+                };
+            };
+        };
+    };
+    get_votes_api_stewardship_voting_votes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                year?: number[];
+                company?: string[];
+                category?: string[];
+                country?: string[];
+                region?: string[];
+                sector?: string[];
+                source?: string[];
+                proponent?: string[];
+                against_only?: boolean;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoteLines"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_api_stewardship_voting_votes_export_get: {
+        parameters: {
+            query: {
+                format: "csv" | "xlsx";
+                year?: number[];
+                company?: string[];
+                category?: string[];
+                country?: string[];
+                region?: string[];
+                sector?: string[];
+                source?: string[];
+                proponent?: string[];
+                against_only?: boolean;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stats_api_stewardship_voting_votes_stats_get: {
+        parameters: {
+            query: {
+                group_by: "year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent";
+                sort?: "items" | "against_pct";
+                limit?: number;
+                name?: string | null;
+                year?: number[];
+                company?: string[];
+                category?: string[];
+                country?: string[];
+                region?: string[];
+                sector?: string[];
+                source?: string[];
+                proponent?: string[];
+                against_only?: boolean;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
