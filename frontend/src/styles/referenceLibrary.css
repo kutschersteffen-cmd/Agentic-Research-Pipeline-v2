@@ -32,7 +32,8 @@
 .rl-table th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); color: var(--arp-ink3); font-size: 12px; font-weight: 500; }
 .rl-table tbody tr { cursor: pointer; }
 .rl-table tbody tr:hover { background: var(--arp-hover); }
-.rl-table tbody tr[data-selected="true"] { background: var(--arp-sel); }
+.rl-table tbody tr { scroll-margin-top: 34px; } /* clear of the sticky head */
+.rl-table tbody tr[data-selected="true"] { background: var(--arp-sel); outline: 1px solid var(--arp-run); outline-offset: -1px; }
 .rl-sub { margin-top: 2px; font-size: 12px; line-height: 1.4; }
 .rl-none { padding: 12px 10px; }
 /* The first cell is a button, so a row can be picked with the keyboard; the row's own click does the picking. */
@@ -54,4 +55,5 @@
 @media (max-width: 640px) {
   .rl-toolbar { flex-wrap: wrap; }
   .rl-toolbar :is(input, select) { flex: 1 1 100%; }
+  .rl-page .rl-tabs button[role="tab"], .rl-actions button { height: 44px; min-height: 44px; }
 }

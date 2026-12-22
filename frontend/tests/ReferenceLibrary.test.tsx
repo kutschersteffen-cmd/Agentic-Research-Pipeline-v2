@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { PanelHideContext } from "../src/lib/contextPanel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PanelHost } from "./PanelHost";
 import { ReferenceLibrary } from "../src/pages/transition/ReferenceLibrary";
@@ -141,6 +142,23 @@ describe("Design Studio ReferenceLibrary", () => {
     fireEvent.click(panel.getByRole("button", { name: "Show indicators" }));
     expect(((await screen.findByRole("combobox", { name: "Standard" })) as HTMLSelectElement).value).toBe("TPI");
     await waitFor(() => expect(referenceLibraryApi.getLibrary).toHaveBeenCalledWith({ framework: "TPI", q: undefined }));
+  });
+
+  it("closes a pane that covers the page and drops an old search when it shows a standard's indicators", async () => {
+    const hide = vi.fn(); // jsdom has no matchMedia: the pane counts as lying over the page
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/transition/reference?tab=indicators"]}>
+          <PanelHideContext.Provider value={hide}><PanelHost><ReferenceLibrary /></PanelHost></PanelHideContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search indicators" }), { target: { value: "biodiversity" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Standards Catalog" }));
+    fireEvent.click(await screen.findByRole("button", { name: "TPI" }));
+    fireEvent.click(await (await inspector()).findByRole("button", { name: "Show indicators" }));
+    expect((screen.getByRole("searchbox", { name: "Search indicators" }) as HTMLInputElement).value).toBe("");
+    expect(hide).toHaveBeenCalledTimes(1);
   });
 
   it("shows an indicator from the bank and from the crosswalk in the side panel", async () => {

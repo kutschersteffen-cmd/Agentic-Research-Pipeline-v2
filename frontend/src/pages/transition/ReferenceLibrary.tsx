@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { PanelHost, PanelPortal } from "../../components/PanelHost";
 import { ScreenHead } from "../../components/ScreenHead";
-import { useContextSelection, useShowPanel, type PanelSelection } from "../../lib/contextPanel";
+import { PanelHideContext, PANEL_DOCKED, useContextSelection, useShowPanel, type PanelSelection } from "../../lib/contextPanel";
+import { useNarrow } from "../../lib/useNarrow";
 import {
   referenceLibraryApi,
   type EuTaxonomyActivity,
@@ -134,8 +135,16 @@ function PickTable<T>({ label, columns, rows, idOf, picked, onPick }: {
   picked: string | null;
   onPick: (id: string, row: T) => void;
 }) {
+  const list = useRef<HTMLDivElement>(null);
+  // The pick opens the right pane, which narrows the list and makes its rows taller: keep the picked row in sight.
+  useEffect(() => {
+    if (!picked || !list.current || typeof ResizeObserver === "undefined") return;
+    const keep = new ResizeObserver(() => list.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: "nearest" }));
+    keep.observe(list.current);
+    return () => keep.disconnect();
+  }, [picked]);
   return (
-    <div className="rl-list">
+    <div className="rl-list" ref={list}>
       <table className="rl-table" aria-label={label}>
         <colgroup>{columns.map((c) => <col key={c.head} style={{ width: c.width }} />)}</colgroup>
         <thead><tr>{columns.map((c) => <th key={c.head}>{c.head}</th>)}</tr></thead>
@@ -177,8 +186,17 @@ export function ReferenceLibrary() {
   const [activitySearch, setActivitySearch] = useState("");
   useContextSelection(INSPECTOR_SELECTION);
   const showPanel = useShowPanel();
+  const hidePanel = useContext(PanelHideContext);
+  const docked = useNarrow(PANEL_DOCKED);
 
   const go = (id: TabId, std = standard) => setParams({ tab: id, ...(std && { standard: std }) });
+  /** From a standard to its list: without old searches, and with the pane closed where it would cover that list. */
+  const goFromPane = (id: TabId, std?: string) => {
+    setSearch("");
+    setActivitySearch("");
+    go(id, std);
+    if (!docked) hidePanel();
+  };
   const pick = (id: string) => { setPicked((now) => ({ ...now, [tab.id]: id })); showPanel(); };
   // A crosswalk row number means another row once the standard changes.
   useEffect(() => { setPicked((now) => ({ ...now, crosswalk: undefined })); setCrosswalkCode(null); }, [standard]);
@@ -221,7 +239,7 @@ export function ReferenceLibrary() {
     tab.id === "standards" && pickedStandard ? (
       <StandardInspector
         standard={pickedStandard} guide={guides?.[pickedStandard.id]}
-        onIndicators={() => go("indicators", pickedStandard.id)} onActivities={() => go("activities")}
+        onIndicators={() => goFromPane("indicators", pickedStandard.id)} onActivities={() => goFromPane("activities")}
       />
     ) : tab.id === "activities" && pickedActivity ? <ActivityInspector key={pickedActivity.id} activity={pickedActivity} />
       : (tab.id === "indicators" || tab.id === "crosswalk") && pickedIndicator ? <IndicatorInspector indicator={pickedIndicator} />
