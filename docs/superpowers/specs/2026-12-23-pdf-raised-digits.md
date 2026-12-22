@@ -50,12 +50,16 @@ Measured on the 21 PDFs in `backend/tests` and four larger public reports, again
    14,210), the value now goes to a person instead of passing.
 7. **The document's words count.** For transition-barrier facts the number is also looked for in the matched text of the
    document, not only in the typed or model-given quote.
+   A number with spaced thousands that breaks over two lines ("3 700" and "000") is therefore refused. This is accepted: a
+   refused right number is checked by a person, a wrong one that passes is not.
 
 ## Not in this change
 
 - A mark inside a form object that shrinks its text only by the text matrix is not seen. None of the PDFs has one.
 - Docling sets a mark apart by one space. "EUR 100 114" from Docling can be the number 100 with mark 114 or the number
-  100114, so the number check still accepts both. This needs a number of up to three digits and a mark of three.
+  100114, so the number check still accepts both. This needs a number of up to three digits and a mark of three, or a mark
+  in front of a number with spaced thousands: mark 7 before 950 000 reads "7 950 000".
+- A quote that stops inside a number still passes: value 59 with the quote "will reach 59" for a document that says 592.
 - The hybrid reader asks PyMuPDF for plain text only when PyMuPDF4LLM returns nothing for a page. That path stays as it is.
 - Some fonts have their own small raised digits (OpenType superiors). They are drawn at full size on the normal baseline,
   so size and position do not show them. How often reports use them is not measured.
