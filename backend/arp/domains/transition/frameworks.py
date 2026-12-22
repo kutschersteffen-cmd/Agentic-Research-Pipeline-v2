@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler
 
 from arp.core.auth import ROLE_RANK, Principal
 from arp.domains.transition.projects import FLAGSHIP
+from arp.domains.transition.ratings_engine import Metric
 from arp.domains.transition.store import Conflict, Forbidden, Invalid
 from arp.transition_barrier.dataset import load_criteria
 
@@ -45,10 +46,13 @@ class FrameworkPillars(BaseModel):
 
 
 class ScoringComponent(BaseModel):
+    """One component of the credibility score: its points are the weighted score of its `metrics` (the rating
+    engine's metric, spec one-verdict-engine). A component with no metric reads the scorecard group with its id."""
+
     id: str
     name: str
     weight: float
-    inputs: list[str] = Field(default_factory=list)
+    metrics: list[Metric] = Field(default_factory=list)
 
 
 class RuleCondition(BaseModel):
@@ -259,7 +263,7 @@ def default_scoring() -> dict:
     weights = {"ambition": ("Ambition", 25), "levers": ("Levers", 25), "resources": ("Resources", 20),
                "governance": ("Governance", 15), "delivery": ("Delivery", 15)}
     return {
-        "components": [{"id": key, "name": name, "weight": weight, "inputs": []} for key, (name, weight) in weights.items()],
+        "components": [{"id": key, "name": name, "weight": weight, "metrics": []} for key, (name, weight) in weights.items()],
         "rules": [
             {"reads": "barrier", "field": "any_pillar", "comparator": "eq", "value": "blocks", "action": "cap", "amount": 55},
             {"reads": "barrier", "field": "any_pillar", "comparator": "eq", "value": "partly", "action": "cap", "amount": 70},
@@ -446,7 +450,8 @@ def submit(doc: dict, user: Principal, known_schemas: set[str], scorecard_groups
         raise Invalid(f"Unknown schema: {doc['schema_id']}.")
     check_scored(doc["scoring"])
     if scorecard_groups is not None:
-        unread = [f"{c['name']} ({c['id']})" for c in doc["scoring"]["components"] if c["id"] not in scorecard_groups]
+        unread = [f"{c['name']} ({c['id']})" for c in doc["scoring"]["components"]
+                  if not c.get("metrics") and c["id"] not in scorecard_groups]
         if unread:
             raise Invalid(f"No scorecard group has the id of: {', '.join(unread)}. Add a group with that id in the Scorecard Builder, "
                           f"or remove the component. The ratified scorecard has: {', '.join(sorted(scorecard_groups))}.")

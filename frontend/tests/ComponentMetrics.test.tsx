@@ -1,0 +1,71 @@
+// One verdict engine, slice 1 (spec one-verdict-engine, AC-10): `Edit metrics` on a draft's Scoring step adds and removes
+// the metrics of a component; a locked step lists them as text with no edit control.
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { ScoringStep } from "../src/pages/transition/frameworks/ScoringStep";
+import { BLANK_FIELDS, type Fields, type Scoring } from "../src/lib/frameworks";
+import { renderWithQuery } from "./withQuery";
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+const FIELD = { field_id: "f_bool", name: "Has a plan", data_type: "boolean", unit: null, allowed_values: null, companies_with_value: 3, suggested_rule: { type: "yes_no" } };
+const INDICATOR = { id: "i1", field_id: "i1", question: "Is i1?", data_type: "boolean", status: "ratified", rules: [] };
+const SCORING = {
+  components: [{ id: "ambition", name: "Ambition", weight: 50, metrics: [] }, { id: "levers", name: "Levers", weight: 50, metrics: [] }],
+  rules: [], grades: [{ grade: "A", min: 75 }, { grade: "C", min: 0 }],
+} as unknown as Scoring;
+
+let saved: Scoring | null = null;
+
+function Harness({ locked, initial = SCORING }: { locked: boolean; initial?: Scoring }) {
+  const [fields, setFields] = useState<Fields>({ ...BLANK_FIELDS, scoring: initial });
+  saved = fields.scoring;
+  return <ScoringStep fields={fields} set={(p) => setFields((f) => ({ ...f, ...p }))} locked={locked} projectId="prj_x" architecture={false} />;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+    const u = (typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url).replace(/^https?:\/\/[^/]+/, "");
+    if (u.endsWith("/api/ratings/fields")) return json([FIELD]);
+    if (u.endsWith("/api/transition-projects/prj_x/indicators")) return json([INDICATOR]);
+    if (u.endsWith("/api/semantic/metrics")) return json([]);
+    return json({});
+  }));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+describe("Component metrics on the Scoring step", () => {
+  it("adds an Argus field and a project indicator to a component and removes one", async () => {
+    renderWithQuery(<Harness locked={false} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit metrics of Ambition" }));
+    const picker = (await screen.findByLabelText("Add a field to Ambition")) as HTMLSelectElement;
+    await waitFor(() => expect(picker.options.length).toBe(3));
+    fireEvent.change(picker, { target: { value: "i1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add metric" }));
+    fireEvent.change(screen.getByLabelText("Add a field to Ambition"), { target: { value: "f_bool" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add metric" }));
+    expect(saved!.components[0].metrics).toEqual([
+      { field_id: "i1", weight: 1, missing_policy: "reweight", rule: { type: "yes_no" } },
+      { field_id: "f_bool", weight: 1, missing_policy: "reweight", rule: { type: "yes_no" } },
+    ]);
+    fireEvent.change(screen.getByLabelText("i1 weight"), { target: { value: "2" } });
+    expect(saved!.components[0].metrics![0].weight).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "Remove f_bool" }));
+    expect(saved!.components[0].metrics!.map((m) => m.field_id)).toEqual(["i1"]);
+  });
+
+  it("offers a field once in the whole framework", async () => {
+    const used = { ...SCORING, components: [{ ...SCORING.components[0], metrics: [{ field_id: "i1", weight: 1, missing_policy: "reweight", rule: { type: "yes_no" } }] }, SCORING.components[1]] } as unknown as Scoring;
+    renderWithQuery(<Harness locked={false} initial={used} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit metrics of Levers" }));
+    const picker = (await screen.findByLabelText("Add a field to Levers")) as HTMLSelectElement;
+    await waitFor(() => expect([...picker.options].map((o) => o.value)).toEqual(["", "f_bool"]));
+  });
+
+  it("lists the metrics of a locked step as text with no edit control", async () => {
+    const live = { ...SCORING, components: [{ ...SCORING.components[0], metrics: [{ field_id: "i1", weight: 1, missing_policy: "reweight", rule: { type: "yes_no" } }, { field_id: "i2", weight: 1, missing_policy: "reweight", rule: { type: "yes_no" } }] }, SCORING.components[1]] } as unknown as Scoring;
+    renderWithQuery(<Harness locked initial={live} />);
+    expect(await screen.findByText("i1, i2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Edit metrics/ })).toBeNull();
+  });
+});
