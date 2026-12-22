@@ -5,7 +5,10 @@ import json
 import pytest
 
 from arp.config import Settings
+from arp.db.companies import resolve
+from arp.db.models import IdScheme
 from arp.db.runs import RunStore
+from arp.db.session import transaction
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.match_graph import match_company_activity
@@ -231,3 +234,22 @@ async def test_the_deep_phase_reuses_the_screenings_revenue_result(tmp_path, pg,
     assert calls == ["a"]  # once, in the screening phase
     match = CompanyMatch.model_validate(store.read_results(run_id)[0]["company_matches"][0])
     assert match.revenue_exposure is not None and match.revenue_exposure.revenue.source == "unresolved"  # kept on the debated match
+
+
+def test_a_run_from_index_holdings_gets_the_registry_identifiers(tmp_path, pg):
+    """Theme Lab sends an index's companies as id and name only; without a CIK no source finds a filing for them."""
+    with transaction(pg) as s:
+        resolve(s, [(IdScheme.UNIVERSE, "isin_US0937121079"), (IdScheme.ISIN, "US0937121079"), (IdScheme.CIK, "0001664703")],
+                name="Bloom Energy", allow_create=True)
+        resolve(s, [(IdScheme.UNIVERSE, "isin_US2310211063"), (IdScheme.CIK, "26172")], name="Cummins", allow_create=True)
+    settings = _settings(tmp_path, funnel=False)
+    store = RunStore(pg, settings.runs_dir)
+    run_id = create_theme_run(_THEME, [
+        CompanyRef(company_id="isin_US0937121079", name="Bloom Energy"),
+        CompanyRef(company_id="isin_US2310211063", name="Cummins", cik="999"),
+        CompanyRef(company_id="unknown", name="Unknown"),
+    ], settings, store, extraction_schema=registered_schema(_ACTIVITY))
+    bloom, cummins, unknown = store.load_companies(run_id)
+    assert (bloom.cik, bloom.isin) == ("1664703", "US0937121079")
+    assert cummins.cik == "999"  # the list's own value stays
+    assert (unknown.cik, unknown.isin) == (None, None)
