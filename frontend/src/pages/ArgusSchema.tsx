@@ -2,13 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { ruleMarkers, RulesList } from "../components/RulesList";
 import { FlowSetup } from "../components/argus/FlowSetup";
-import { SchemaAsk } from "../components/argus/SchemaAsk";
 import { SchemaFieldsEditor } from "../components/SchemaFieldsEditor";
 import { errorDetail } from "../lib/barrier";
-import { NO_OVERRIDES, pickedProfile } from "../lib/argusProfiles";
 import { ruleInputs, sameRule } from "../lib/ruleSentence";
-import { bumpChangedFields, newDocsLine, newFieldId, newSchemaId, newestVersions, presetCountText, releaseQuestion } from "../lib/argusFlow";
-import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, DataPointSchema, FieldDefinition, RuleSuggestion } from "../types";
+import { bumpChangedFields, newDocsLine, newFieldId, newestVersions, presetCountText, releaseQuestion } from "../lib/argusFlow";
+import type { ArgusFlow as Flow, DataPointSchema, FieldDefinition, RuleSuggestion } from "../types";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
 type Preset = { preset_id: string; name: string; field_count: number };
@@ -86,8 +84,6 @@ export function ArgusSchema({ flow, busy, act, onReleased }: { flow: Flow; busy:
   const [gone, setGone] = useState(false); // the chosen schema no longer exists
   const [role, setRole] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null); // null: not loaded (or not readable)
-  const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
   const [indicatorCount, setIndicatorCount] = useState<number | null>(null);
   const choice = flow.schema_choice ?? null;
 
@@ -95,7 +91,6 @@ export function ArgusSchema({ flow, busy, act, onReleased }: { flow: Flow; busy:
     api.listSchemas().then((s) => setSaved(newestVersions(s)), (e: Error) => setLoadError(errorDetail(e)));
     api.listPresets().then(setPresets, (e: Error) => setLoadError(errorDetail(e)));
     api.getMe().then((m) => setRole(m.role), () => setRole(null));
-    api.listArgusProfiles().then(setProfiles, () => setProfiles(null));
     api.getTransitionPlanIndicators().then((i) => setIndicatorCount(i.length), () => setIndicatorCount(null));
   }, []);
   const runType = "extraction";
@@ -168,21 +163,6 @@ export function ArgusSchema({ flow, busy, act, onReleased }: { flow: Flow; busy:
     el?.focus({ preventScroll: true });
   }
 
-  const profileChoice = (name: string, o: ArgusProfileOverrides) => ({ ...flow.settings, profile: name, overrides: o });
-  /** Picks a profile for this run, dropping the run's overrides (Ask ARP's Use button). */
-  const pickProfile = (name: string) => {
-    act(() => api.patchArgusFlow(id, { settings: profileChoice(name, NO_OVERRIDES) }));
-  };
-  /** Ask ARP's + Add: the fields join the unsaved draft, started from the shown schema or, with none, a new one named after
-   *  the ask. A rule comes along only when every field it reads is in the draft, so Save never meets an unknown field. */
-  const addAskedFields = (added: FieldDefinition[], asked: string) =>
-    setEditing((now) => {
-      const base = now ?? schema ?? { schema_id: newSchemaId(), name: asked.slice(0, 60) || "New schema", description: "", fields: [], created_at: new Date().toISOString(), version: 1, release_flag: false };
-      const fields = [...base.fields, ...added.map((f) => ({ ...f, rules: [] }))];
-      const ids = new Set(fields.map((f) => f.field_id));
-      const rules = new Map(added.map((f) => [f.field_id, (f.rules ?? []).filter((r) => ruleInputs(r).every((i) => ids.has(i)))]));
-      return { ...base, fields: fields.map((f) => (rules.has(f.field_id) ? { ...f, rules: rules.get(f.field_id) ?? [] } : f)) };
-    });
   const shown = editing ?? schema;
   const keptBy = new Map<string, number>();
   // as the run counts them: kept files with a content key (every stored file has one)
@@ -209,7 +189,6 @@ export function ArgusSchema({ flow, busy, act, onReleased }: { flow: Flow; busy:
       )}
       <div className="argus-profile">
         <div className="argus-profile-main">
-          <SchemaAsk flowId={id} profile={picked?.name ?? "Standard"} disabled={busy} have={(editing ?? schema)?.fields.map((f) => f.name) ?? []} onAddFields={addAskedFields} onUseProfile={pickProfile} />
           <div className="argus-schema-cols">
             <section className="card argus-schema-pick" aria-label="What to extract">
               <div className="argus-schema-way">
