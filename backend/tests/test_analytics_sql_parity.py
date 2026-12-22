@@ -9,24 +9,17 @@ it up from quietly changing any number. Every assertion compares the two
 results field by field, including the counts, the "(unresolved)" bucket
 and the row ordering.
 
-Skipped without ARP_TEST_POSTGRES_DSN, like every other test that needs a
-real instance.
+Needs ARP_TEST_POSTGRES_DSN (the `pg` fixture).
 """
 
 from __future__ import annotations
-
-import os
 
 import pytest
 
 from arp.portfolio import analytics
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import AnalyticSpec, Holding, Portfolio, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
-from tests.postgres_helpers import reset_postgres_tables
-
-DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
-pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres backend")
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 _COMPANIES = [
     CompanyRef(company_id="bmw", name="BMW AG", sector="Automobiles", country="DE"),
@@ -74,27 +67,20 @@ def _seed(store) -> None:
 
 
 @pytest.fixture
-def stores(tmp_path):
-    """The same dataset in both backends, plus the securities/companies
-    lookups `execute` takes."""
-    from arp.db.migrations import upgrade_head
-    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+def stores(pg):
+    """The dataset in Postgres, plus the securities/companies lookups `execute` takes."""
+    store = PostgresPortfolioStore(pg)
+    _seed(store)
+    return store, {s.security_id: s for s in _SECURITIES}, {c.company_id: c for c in _COMPANIES}
 
-    upgrade_head(DSN)
-    # Emptied before seeding, not only after: the by-sector/by-country
-    # assertions below are unfiltered, so any row left in this scratch
-    # database by another suite would change their totals.
-    reset_postgres_tables(DSN)
-    file_store = PortfolioStore(tmp_path / "files")
-    pg_store = PostgresPortfolioStore(DSN, PortfolioStore(tmp_path / "pg-files"))
-    _seed(file_store)
-    _seed(pg_store)
-    securities = {s.security_id: s for s in _SECURITIES}
-    companies = {c.company_id: c for c in _COMPANIES}
-    try:
-        yield file_store, pg_store, securities, companies
-    finally:
-        reset_postgres_tables(DSN)
+
+def _both_paths(spec, stores, monkeypatch):
+    """(grouped SQL result, the same spec summed in Python over the loaded snapshots)."""
+    store, securities, companies = stores
+    from_sql = analytics.execute(spec, store, securities, companies)
+    with monkeypatch.context() as m:
+        m.setattr(analytics, "_try_aggregate_in_sql", lambda spec, store: None)
+        return from_sql, analytics.execute(spec, store, securities, companies)
 
 
 def _spec(**kwargs) -> AnalyticSpec:
@@ -119,55 +105,41 @@ def _spec(**kwargs) -> AnalyticSpec:
         pytest.param({"group_by": "company_name", "security_filter": {"currency": "EUR"}}, id="currency-filtered"),
     ],
 )
-def test_sql_and_python_paths_agree(stores, spec_kwargs):
-    file_store, pg_store, securities, companies = stores
-    spec = _spec(**spec_kwargs)
+def test_sql_and_python_paths_agree(stores, monkeypatch, spec_kwargs):
+    from_sql, from_python = _both_paths(_spec(**spec_kwargs), stores, monkeypatch)
 
-    from_files = analytics.execute(spec, file_store, securities, companies)
-    from_sql = analytics.execute(spec, pg_store, securities, companies)
-
-    assert from_sql.as_of == from_files.as_of
-    assert from_sql.group_by == from_files.group_by
-    assert from_sql.metric == from_files.metric
-    assert from_sql.total_market_value_eur == from_files.total_market_value_eur
+    assert from_sql.as_of == from_python.as_of
+    assert from_sql.group_by == from_python.group_by
+    assert from_sql.metric == from_python.metric
+    assert from_sql.total_market_value_eur == from_python.total_market_value_eur
     assert [(r.group_value, r.market_value_eur, r.holding_count) for r in from_sql.rows] == [
-        (r.group_value, r.market_value_eur, r.holding_count) for r in from_files.rows
+        (r.group_value, r.market_value_eur, r.holding_count) for r in from_python.rows
     ]
 
 
 def test_the_sql_path_really_was_taken(stores):
-    """Guards the guard: if `_try_aggregate_in_sql` silently returned None
-    for the Postgres store, every assertion above would be comparing the
-    Python path with itself and would pass no matter what the SQL did."""
-    file_store, pg_store, _securities, _companies = stores
-
-    assert analytics._try_aggregate_in_sql(_spec(group_by="sector"), pg_store) is not None
-    # ...and the file store must NOT be routed into SQL it cannot run.
-    assert analytics._try_aggregate_in_sql(_spec(group_by="sector"), file_store) is None
+    """Guards the guard: if `_try_aggregate_in_sql` silently returned None for the Postgres store, every assertion
+    above would be comparing the Python path with itself and would pass no matter what the SQL did."""
+    assert analytics._try_aggregate_in_sql(_spec(group_by="sector"), stores[0]) is not None
 
 
-def test_unresolved_issuers_land_in_the_same_bucket(stores):
+def test_unresolved_issuers_land_in_the_same_bucket(stores, monkeypatch):
     """The corporate bond has no resolved issuer. Both paths must report it
     under "(unresolved)" rather than dropping it from the total."""
-    file_store, pg_store, securities, companies = stores
-    spec = _spec(group_by="sector")
+    from_sql, from_python = _both_paths(_spec(group_by="sector"), stores, monkeypatch)
 
-    from_files = analytics.execute(spec, file_store, securities, companies)
-    from_sql = analytics.execute(spec, pg_store, securities, companies)
-
-    unresolved_files = next(r for r in from_files.rows if r.group_value == "(unresolved)")
+    unresolved_python = next(r for r in from_python.rows if r.group_value == "(unresolved)")
     unresolved_sql = next(r for r in from_sql.rows if r.group_value == "(unresolved)")
-    assert unresolved_sql.market_value_eur == unresolved_files.market_value_eur
-    assert unresolved_sql.holding_count == unresolved_files.holding_count
+    assert unresolved_sql.market_value_eur == unresolved_python.market_value_eur
+    assert unresolved_sql.holding_count == unresolved_python.holding_count
 
 
 def test_non_market_value_metrics_still_go_through_python(stores):
-    """`count` and `weighted_avg_datapoint` are deliberately not pushed
-    into SQL -- the latter needs the file-based observation cascade. They
-    must keep working unchanged against the Postgres store."""
-    _file_store, pg_store, securities, companies = stores
+    """`count` and `weighted_avg_datapoint` are deliberately not pushed into SQL -- the latter needs the
+    observation cascade. They must keep working unchanged against the Postgres store."""
+    store, securities, companies = stores
 
-    counted = analytics.execute(_spec(group_by="sector", metric="count"), pg_store, securities, companies)
+    counted = analytics.execute(_spec(group_by="sector", metric="count"), store, securities, companies)
 
     assert sum(r.holding_count for r in counted.rows) == 5  # p1's Feb pull (3) + p2's Jan pull (2)
     assert counted.metric == "count"

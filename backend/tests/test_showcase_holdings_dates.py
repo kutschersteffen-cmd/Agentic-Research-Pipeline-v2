@@ -8,15 +8,15 @@ from arp.api.main import app
 from arp.config import Settings
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 OLD, NEW = "2026-10-30", "2026-10-31"
 
 
 @pytest.fixture
-def store(tmp_path):
+def store(tmp_path, pg):
     """`old_fund` was last loaded the day before `core`."""
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     store.save_company(CompanyRef(company_id="bmw", name="BMW AG"))
     store.save_security(SecurityRef(security_id="bmw_eq", name="BMW", asset_class="equity", currency="EUR", company_id="bmw"))
     for pid, day in (("old_fund", OLD), ("core", NEW), ("core", "2026-07-31")):

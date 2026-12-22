@@ -9,7 +9,7 @@ from arp.schemas.portfolio import (
     SecurityRef,
     TrendPoint,
 )
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
 def _resolve_point_in_time(
@@ -18,7 +18,7 @@ def _resolve_point_in_time(
     metric: str,
     data_point_field_id: str | None,
     portfolio_filter: list[str],
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     company_ids: list[str],
 ):
     """Shared by `execute` (point-in-time branch) and `execute_pivot`: picks
@@ -46,7 +46,7 @@ def _resolve_point_in_time(
 
 def execute(
     spec: AnalyticSpec,
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     securities: dict[str, SecurityRef],
     companies: dict[str, CompanyRef],
 ) -> AggregationResult | list[TrendPoint]:
@@ -111,7 +111,7 @@ def execute(
     )
 
 
-def _try_aggregate_in_sql(spec: AnalyticSpec, store: PortfolioStore) -> AggregationResult | None:
+def _try_aggregate_in_sql(spec: AnalyticSpec, store: PostgresPortfolioStore) -> AggregationResult | None:
     """Computes a `market_value_sum` spec with one grouped SQL query when
     the configured store can, else None so `execute` falls through to the
     in-Python path.
@@ -126,7 +126,7 @@ def _try_aggregate_in_sql(spec: AnalyticSpec, store: PortfolioStore) -> Aggregat
 
     `weighted_avg_datapoint` and `count` stay in Python deliberately: the
     first needs `datapoint_mapping`'s source-priority cascade over
-    file-based observations (not in Postgres at all), and the second is
+    the stored observations, and the second is
     already free once the rows are loaded. Both paths are held to the same
     numbers by tests/test_analytics_sql_parity.py.
     """

@@ -16,7 +16,7 @@ from arp.domains.rd_lab.universe_companies import country_region
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import HolderConfig, Holding, Portfolio, SecurityRef, SecurityResolution
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
 def _holding(holder_id: str, security_id: str, kind: str = "portfolio") -> Holding:
@@ -26,13 +26,13 @@ def _holding(holder_id: str, security_id: str, kind: str = "portfolio") -> Holdi
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, pg):
     universes = tmp_path / "_universes"
     universes.mkdir()
     (universes / "hydrogen.json").write_text(
         json.dumps([{"company_id": "u1", "name": "Nel", "country": "NO", "sector": "Industrials"}]), encoding="utf-8"
     )
-    store = PortfolioStore(tmp_path / "portfolios")
+    store = PostgresPortfolioStore(pg)
     for company in (
         CompanyRef(company_id="c1", name="Siemens Energy", country="DE", sector="Industrials"),
         CompanyRef(company_id="c2", name="Plug Power", country="US", sector="Industrials"),

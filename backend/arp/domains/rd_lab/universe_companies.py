@@ -13,7 +13,7 @@ from arp.core.errors import ClientInputError
 from arp.domains.rd_lab.prefilter_cascade import CascadeCompany
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, HoldingKind
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from arp.universe import UniverseRejected, load_company_universe
 
 
@@ -24,12 +24,12 @@ class UnknownUniverseSource(LookupError):
         super().__init__(f"Unknown universe source: {source_id}")
 
 
-def _latest_holdings(store: PortfolioStore, kind: HoldingKind, holder_id: str) -> list[Holding]:
+def _latest_holdings(store: PostgresPortfolioStore, kind: HoldingKind, holder_id: str) -> list[Holding]:
     latest = store.latest_snapshot_date(holder_id, kind=kind)
     return store.load_snapshot(holder_id, latest, kind=kind) if latest else []
 
 
-def _holdings_companies(store: PortfolioStore, holdings: list[Holding]) -> list[CompanyRef]:
+def _holdings_companies(store: PostgresPortfolioStore, holdings: list[Holding]) -> list[CompanyRef]:
     resolutions = store.list_resolutions()
     securities = {s.security_id: s for s in store.list_securities()}
     companies = {c.company_id: c for c in store.list_companies()}
@@ -45,13 +45,13 @@ def _holdings_companies(store: PortfolioStore, holdings: list[Holding]) -> list[
     return list(out.values())
 
 
-def _is_known_holder(store: PortfolioStore, kind: HoldingKind, holder_id: str) -> bool:
+def _is_known_holder(store: PostgresPortfolioStore, kind: HoldingKind, holder_id: str) -> bool:
     if store.get_holder(kind, holder_id) is not None:
         return True
     return kind == "portfolio" and store.get_portfolio(holder_id) is not None
 
 
-def _source_companies(store: PortfolioStore, universes_dir: Path, source_id: str) -> list[CompanyRef]:
+def _source_companies(store: PostgresPortfolioStore, universes_dir: Path, source_id: str) -> list[CompanyRef]:
     kind, _, key = source_id.partition(":")
     if kind in ("index", "portfolio") and _is_known_holder(store, kind, key):
         return _holdings_companies(store, _latest_holdings(store, kind, key))
@@ -96,7 +96,7 @@ def country_region(country: str | None) -> str | None:
     return _BUCKETS.get(_NAMES.get(key, key), "EM / RoW")
 
 
-def universe_source_companies(store: PortfolioStore, universes_dir: Path, source_id: str) -> list[CascadeCompany]:
+def universe_source_companies(store: PostgresPortfolioStore, universes_dir: Path, source_id: str) -> list[CascadeCompany]:
     """The companies of one source in file order, each once; region is the Step 1 bucket of its country. Market cap is not known here."""
     return [
         CascadeCompany(company_id=c.company_id, name=c.name, region=country_region(c.country), sector=c.sector)

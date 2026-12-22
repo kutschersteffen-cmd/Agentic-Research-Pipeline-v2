@@ -23,15 +23,14 @@ SNAP = "2026-06-30"
 
 @pytest.fixture
 def portfolio_store(pg, tmp_path):
-    from arp.storage.portfolio_store import PortfolioStore
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    return PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "portfolios"))
+    return PostgresPortfolioStore(pg)
 
 
 @pytest.fixture
 def engine(pg, portfolio_store):
-    """wire(), with the data point and holdings adapters reading this test's PortfolioStore."""
+    """wire(), with the data point and holdings adapters reading this test's PostgresPortfolioStore."""
     from arp.domains.data_hub.public import PortfolioHoldingsSource, PostgresFactSource
     from arp.platform.semantic.registry import register_semantic_adapters
     from arp.runtime.container import wire
@@ -403,7 +402,7 @@ def test_waci_weights_by_market_value_with_coverage(pg, client, p1):  # AC-8
 
 def test_waci_equals_compute_waci(pg, client, p1, engine):  # AC-68
     from arp.portfolio.climate.metrics import compute_waci
-    from arp.storage.portfolio_store import portfolio_directories
+    from arp.storage.postgres_portfolio_store import portfolio_directories
 
     securities, companies = portfolio_directories(engine)
     holdings = engine.load_holdings_as_of(SNAP, ["p1"])

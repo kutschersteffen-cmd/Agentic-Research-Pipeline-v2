@@ -162,12 +162,15 @@ def test_trail_lists_every_version(client, pg, cid):
     assert versions[0]["superseded_by"] == versions[1]["fact_id"]
 
 
-def test_holders_matched_by_any_identifier(client, cid, monkeypatch, tmp_path):
+def test_holders_matched_by_any_identifier(client, cid, monkeypatch, tmp_path, pg):
     from arp.api.deps import get_portfolio_store
     from arp.schemas.portfolio import HolderConfig, Holding, SecurityRef
-    from arp.storage.portfolio_store import PortfolioStore
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
+    store.save_company(CompanyRef(company_id="acme", name="Acme"))
+    for sid, company in (("S1", None), ("S2", "acme"), ("S3", None), ("S4", None)):
+        store.save_security(SecurityRef(security_id=sid, name=sid, asset_class="equity", currency="EUR", company_id=company))
     store.save_snapshot("idx1", "2026-01-01", [Holding(holder_id="idx1", kind="index", security_id="S1", as_of_date="2026-01-01",
                                                        issuer_key=LEI, issuer_scheme="LEI", weight_pct=2.5)], kind="index")
     store.save_snapshot("idx2", "2026-01-01", [
@@ -175,7 +178,6 @@ def test_holders_matched_by_any_identifier(client, cid, monkeypatch, tmp_path):
         Holding(holder_id="idx2", kind="index", security_id="S4", as_of_date="2026-01-01", issuer_key="ACME", issuer_scheme="ISIN")], kind="index")
     store.save_holder(HolderConfig(holder_id="idx2", kind="index"))
     store.save_snapshot("pf1", "2026-01-01", [Holding(holder_id="pf1", security_id="S2", as_of_date="2026-01-01", market_value_eur=1.0)])
-    store.save_security(SecurityRef(security_id="S2", name="Acme", asset_class="equity", currency="EUR", company_id="acme"))
     store.save_holder(HolderConfig(holder_id="idx1", kind="index"))
     store.save_holder(HolderConfig(holder_id="pf1", kind="portfolio"))
     app.dependency_overrides[get_portfolio_store] = lambda: store

@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
-from sqlalchemy import create_engine, inspect, pool, select, text
+from sqlalchemy import create_engine, inspect, pool, select
 
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.db.postgres_models import PortfolioEventModel, PortfolioObservationModel
+from arp.db.postgres_models import PortfolioObservationModel
 from arp.schemas.common import now_iso
 from arp.schemas.portfolio import DataPointObservation, HolderConfig, Holding, NewsItem, NewsRiskFlag, PortfolioGroup
 from arp.schemas.portfolio_monitoring import AlertRule
-from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 pytestmark = pytest.mark.usefixtures("pg")
@@ -20,7 +17,7 @@ pytestmark = pytest.mark.usefixtures("pg")
 
 @pytest.fixture
 def store(pg, tmp_path):
-    return PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"))
+    return PostgresPortfolioStore(pg)
 
 
 def _holding(holder="p1", security="s1", date="2026-10-31") -> Holding:
@@ -142,7 +139,6 @@ def test_ac59_bulk_latest_of_81000_pairs_takes_two_seconds_at_most(store):
     with store._session() as session:
         session.execute(insert(PortfolioObservationModel), rows)
         session.commit()
-    store._ready()
     times = []
     for _ in range(3):
         start = time.perf_counter()
@@ -157,89 +153,12 @@ def test_ac60_observation_keys_are_distinct_and_sorted(store):
     assert store.list_observation_keys() == [("c1", "f1"), ("c1", "f2"), ("c2", "f1")]
 
 
-def test_the_file_store_has_the_same_bulk_method(tmp_path):
-    files = PortfolioStore(tmp_path)
-    files.append_observation(_obs("c1", "f1"))
-    files.append_observation(_obs("c2", "f1", source="simulated"))
-    assert set(files.latest_observations("2026-12-31")) == {("c1", "f1"), ("c2", "f1")}
-    assert set(files.latest_observations("2025-12-31")) == set()
-    assert set(files.latest_observations("2026-12-31", {"zz"})) == set()
-
-
-def _write_old_files(root, *, governance_lines=2):
-    """One file of each of the nine kinds, as the file store wrote them."""
-    file_store = PortfolioStore(root)
-    file_store.save_group(PortfolioGroup(group_id="grp_a", name="G", kind="companies", members=["c1"]))
-    file_store.save_rule(AlertRule(rule_id="rule_a", name="R", rule_type="concentration_threshold", comparator="gt", threshold_value=1))
-    file_store.save_holder(HolderConfig(holder_id="h1", kind="portfolio", name="H"))
-    file_store.append_alert_event("c1", "alert_raised", {"alert_id": "a1"})
-    for _ in range(governance_lines):
-        file_store.append_governance_event("load_recorded", {})
-    file_store.append_holdings_audit({"action": "configure", "holder_id": "h1"})
-    file_store.append_news(NewsItem(news_id="n1", company_id="c1", headline="h", excerpt="e", published_at=now_iso()))
-    file_store.append_flag(NewsRiskFlag(news_id="n1", company_id="c1", category="other", severity="low", rationale="r", quote="e"))
-    file_store.save_revision("portfolio", "p1", "2026-10-31", 1, [_holding()])
-    file_store.append_observation(_obs())
-    return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
-
-
-def test_ac50b_import_files_counts_each_kind_once_and_leaves_the_files(pg, tmp_path):
-    before = _write_old_files(tmp_path / "files")
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"))
-    assert list(store.import_files().items()) == [
-        ("groups", 1), ("alert_rules", 1), ("holders", 1), ("alert", 1), ("governance", 2), ("holdings_audit", 1),
-        ("news", 1), ("risk_flag", 1), ("holdings_revisions", 1), ("observations", 1),
-    ]
-    assert JsonDocumentRepo(pg, "portfolio_import").exists("done")
-    assert store.import_files() is None  # marker set
-    assert {p: p.read_bytes() for p in (tmp_path / "files").rglob("*") if p.is_file()} == before
-    assert store.get_group("grp_a") and store.get_rule("rule_a") and store.get_holder("portfolio", "h1")
-    assert len(store.list_governance_events()) == 2 and store.load_revision("portfolio", "p1", "2026-10-31", 1)
-    assert store.latest_observation("c1", "f1") is not None
-
-
-def test_first_use_imports_and_never_overwrites_a_row(pg, tmp_path):
-    _write_old_files(tmp_path / "files")
-    JsonDocumentRepo(pg, "alert_rules").put("rule_a", {**json.loads(PortfolioStore(tmp_path / "files").get_rule("rule_a").model_dump_json()), "name": "kept"})
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"))
-    assert store.get_rule("rule_a").name == "kept"  # the first call imported, the existing row stayed
-    assert store.get_group("grp_a") is not None
-    with store._session() as session:
-        assert len(session.scalars(select(PortfolioEventModel).where(PortfolioEventModel.stream == "governance")).all()) == 2
-
-
-def test_a_stream_with_rows_is_not_imported_again(pg, tmp_path):
-    _write_old_files(tmp_path / "files")
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"))
-    with store._session() as session:  # a row written before any import ran
-        session.add(PortfolioEventModel(stream="governance", payload={"event_type": "x"}))
-        session.commit()
-    assert store.import_files()["governance"] == 0
-
-
-def test_ac61_an_observation_file_imports_in_line_order_and_stays(pg, tmp_path):
-    files = PortfolioStore(tmp_path / "files")
-    files.append_observation(_obs("c61", "f61", "2026-01-10", value=1.0))
-    files.append_observation(_obs("c61", "f61", "2026-02-10", value=2.0))
-    path = files.observations_path("c61", "f61")
-    before = path.read_bytes()
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"))
-    assert store.import_files()["observations"] == 1
-    with store._session() as session:
-        rows = session.scalars(select(PortfolioObservationModel).where(PortfolioObservationModel.company_id == "c61").order_by(PortfolioObservationModel.id)).all()
-    assert [r.payload["value"] for r in rows] == [1.0, 2.0] and path.read_bytes() == before
-
-
-def test_a_pair_with_rows_is_not_imported_from_its_file(pg, tmp_path):
-    PortfolioStore(tmp_path / "files").append_observation(_obs("c1", "f1", value=1.0))
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "other"))
-    store.append_observation(_obs("c1", "f1", value=9.0))  # its first call imports nothing and sets the marker
-    with store._session() as session:
-        session.execute(text("DELETE FROM app_documents WHERE namespace = 'portfolio_import'"))
-        session.commit()
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"))
-    assert store.import_files()["observations"] == 0
-    assert [o.value for o in store.load_observations("c1", "f1")] == [9.0]
+def test_latest_observations_reads_the_pick_per_pair_as_of_a_date(store):
+    store.append_observation(_obs("c1", "f1"))
+    store.append_observation(_obs("c2", "f1", source="simulated"))
+    assert set(store.latest_observations("2026-12-31")) == {("c1", "f1"), ("c2", "f1")}
+    assert set(store.latest_observations("2025-12-31")) == set()
+    assert set(store.latest_observations("2026-12-31", {"zz"})) == set()
 
 
 def test_ac54_downgrade_drops_all_three_tables_and_upgrade_brings_them_back(pg):
@@ -259,12 +178,9 @@ def test_ac54_downgrade_drops_all_three_tables_and_upgrade_brings_them_back(pg):
         engine.dispose()
 
 
-def test_load_field_observations_reads_one_field_of_many_companies_in_one_query(store, tmp_path):
+def test_load_field_observations_reads_one_field_of_many_companies_in_one_query(store, tmp_path, pg):
     for company, value in (("c1", 1.0), ("c1", 2.0), ("c2", 3.0)):
         store.append_observation(_obs(company, "f1", value=value))
     store.append_observation(_obs("c1", "f2", value=9.0))
     got = store.load_field_observations(["c1", "c2", "c3"], "f1")
     assert {c: [o.value for o in obs] for c, obs in got.items()} == {"c1": [1.0, 2.0], "c2": [3.0]}
-    files = PortfolioStore(tmp_path / "plain")
-    files.append_observation(_obs("c1", "f1", value=1.0))
-    assert list(files.load_field_observations(["c1", "c2"], "f1")) == ["c1"]

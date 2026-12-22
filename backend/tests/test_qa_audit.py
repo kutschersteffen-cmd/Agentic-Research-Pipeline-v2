@@ -10,7 +10,7 @@ from arp.config import Settings
 from arp.portfolio.qa_agent import _ParsedQuestion
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 APPROVER = Principal(user_id="u_secret", name="Ann", role="approver", roles=["holdings_reader"])
 ANALYST = Principal(user_id="u_an", name="Al", role="analyst", roles=["holdings_reader"])
@@ -28,11 +28,11 @@ class _LLM:
         return out, None
 
 
-def _app(tmp_path, llm, principal=APPROVER):
-    store = PortfolioStore(tmp_path)
+def _app(pg, tmp_path, llm, principal=APPROVER):
+    store = PostgresPortfolioStore(pg)
     store.save_portfolio(Portfolio(portfolio_id="p1", name="P1"))
-    store.save_security(SecurityRef(security_id="bmw_eq", name="BMW", asset_class="equity", currency="EUR", company_id="bmw"))
     store.save_company(CompanyRef(company_id="bmw", name="BMW AG"))
+    store.save_security(SecurityRef(security_id="bmw_eq", name="BMW", asset_class="equity", currency="EUR", company_id="bmw"))
     store.save_snapshot("p1", "2026-01-01", [Holding(
         portfolio_id="p1", security_id="bmw_eq", as_of_date="2026-01-01", quantity=1, price=10, market_value=10,
         fx_rate_to_eur=1.0, market_value_eur=10)])
@@ -51,16 +51,16 @@ def _rows(settings):
     return read_jsonl(settings.portfolios_dir / "qa_audit.jsonl")
 
 
-def test_every_answer_has_an_audit_row(tmp_path):
-    c, s = _app(tmp_path, _LLM(RESOLVABLE, RESOLVABLE, RESOLVABLE))
+def test_every_answer_has_an_audit_row(tmp_path, pg):
+    c, s = _app(pg, tmp_path, _LLM(RESOLVABLE, RESOLVABLE, RESOLVABLE))
     texts = [c.post("/api/portfolio/ask", json={"question": f"q{i}"}).json()["answer_text"] for i in range(3)]
     rows = _rows(s)
     assert [r["answer_sha256"] for r in rows] == [hashlib.sha256(t.encode()).hexdigest() for t in texts]
     assert [r["question"] for r in rows] == ["q0", "q1", "q2"]
 
 
-def test_unresolvable_and_error_still_audited(tmp_path):
-    c, s = _app(tmp_path, _LLM(_ParsedQuestion(resolvable=False, clarification_needed="which?"), RuntimeError("boom")))
+def test_unresolvable_and_error_still_audited(tmp_path, pg):
+    c, s = _app(pg, tmp_path, _LLM(_ParsedQuestion(resolvable=False, clarification_needed="which?"), RuntimeError("boom")))
     assert c.post("/api/portfolio/ask", json={"question": "a"}).status_code == 200
     assert c.post("/api/portfolio/ask", json={"question": "b"}).status_code == 502
     ok, bad = _rows(s)
@@ -69,8 +69,8 @@ def test_unresolvable_and_error_still_audited(tmp_path):
     assert "boom" in bad["error"]
 
 
-def test_model_failure_answers_502_keeps_audit_and_logs(tmp_path, caplog):  # spec ask-portfolio-provider-error AC-2, AC-10
-    c, s = _app(tmp_path, _LLM(RuntimeError("credit balance is too low")))
+def test_model_failure_answers_502_keeps_audit_and_logs(tmp_path, caplog, pg):  # spec ask-portfolio-provider-error AC-2, AC-10
+    c, s = _app(pg, tmp_path, _LLM(RuntimeError("credit balance is too low")))
     r = c.post("/api/portfolio/ask", json={"question": "What is my largest holding?"})
     assert (r.status_code, r.json()) == (502, {"detail": "Ask could not answer this question. Try again."})
     [row] = _rows(s)
@@ -81,41 +81,41 @@ def test_model_failure_answers_502_keeps_audit_and_logs(tmp_path, caplog):  # sp
     assert rec.levelname == "ERROR" and rec.exc_info[0] is RuntimeError
 
 
-def test_bad_as_of_answers_422_without_audit_row(tmp_path):  # AC-6
-    c, s = _app(tmp_path, _LLM())
+def test_bad_as_of_answers_422_without_audit_row(tmp_path, pg):  # AC-6
+    c, s = _app(pg, tmp_path, _LLM())
     r = c.post("/api/portfolio/ask", json={"question": "x", "as_of": "01/11/2026"})
     assert (r.status_code, r.json()) == (422, {"detail": "as_of must be YYYY-MM-DD"})
     assert not (tmp_path / "qa_audit.jsonl").exists()
 
 
-def test_audit_write_failure_does_not_break_answer(tmp_path):
-    c, s = _app(tmp_path, _LLM(RESOLVABLE))
+def test_audit_write_failure_does_not_break_answer(tmp_path, pg):
+    c, s = _app(pg, tmp_path, _LLM(RESOLVABLE))
     (tmp_path / "qa_audit.jsonl").mkdir()  # appending to a directory fails
     assert c.post("/api/portfolio/ask", json={"question": "a"}).status_code == 200
 
 
-def test_vintage_holds_holdings_as_of(tmp_path):
-    c, s = _app(tmp_path, _LLM(RESOLVABLE))
+def test_vintage_holds_holdings_as_of(tmp_path, pg):
+    c, s = _app(pg, tmp_path, _LLM(RESOLVABLE))
     body = c.post("/api/portfolio/ask", json={"question": "a"}).json()
     assert body["vintage"] == {"holdings_as_of": "2026-01-01"}
     assert _rows(s)[0]["vintage"] == {"holdings_as_of": "2026-01-01"}
 
 
-def test_resolvable_recorded_and_limit_validated(tmp_path):
-    c, s = _app(tmp_path, _LLM(RESOLVABLE))
+def test_resolvable_recorded_and_limit_validated(tmp_path, pg):
+    c, s = _app(pg, tmp_path, _LLM(RESOLVABLE))
     c.post("/api/portfolio/ask", json={"question": "a"})
     assert _rows(s)[0]["resolvable"] is True
     assert c.get("/api/portfolio/qa-audit?limit=0").status_code == 422
     assert c.get("/api/portfolio/qa-audit?limit=1001").status_code == 422
 
 
-def test_audit_endpoint_approver_only_and_no_user_id(tmp_path):
-    c, s = _app(tmp_path, _LLM(RESOLVABLE, RESOLVABLE))
+def test_audit_endpoint_approver_only_and_no_user_id(tmp_path, pg):
+    c, s = _app(pg, tmp_path, _LLM(RESOLVABLE, RESOLVABLE))
     c.post("/api/portfolio/ask", json={"question": "first"})
     c.post("/api/portfolio/ask", json={"question": "second"})
     assert _rows(s)[0]["user_id"] == "u_secret"
     got = c.get("/api/portfolio/qa-audit").json()
     assert [r["question"] for r in got] == ["second", "first"]
     assert all("user_id" not in r and r["user_name"] == "Ann" for r in got)
-    c2, _ = _app(tmp_path, _LLM(), principal=ANALYST)
+    c2, _ = _app(pg, tmp_path, _LLM(), principal=ANALYST)
     assert c2.get("/api/portfolio/qa-audit").status_code == 403
