@@ -16,8 +16,8 @@ from datetime import UTC, date, datetime
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from arp.db.models import Company
 from arp.db.postgres_models import (
-    CompanyModel,
     StwCompanyModel,
     StwEngagementModel,
     VoteDecisionModel,
@@ -29,7 +29,7 @@ from arp.db.postgres_models import (
     VoteRecommendationEventModel,
     VoteRecommendationModel,
 )
-from arp.domains.stewardiq import vote_season
+from arp.domains.stewardiq import vote_context, vote_season
 from arp.domains.stewardiq import vote_workflow as wf
 from arp.grounding import is_grounded
 from arp.schemas.common import new_id
@@ -268,11 +268,11 @@ def new_fact(s: Session, meeting_id: str, fact: dict, source: str, created_by: s
 # --- Evaluation --------------------------------------------------------------------------------------------------
 
 
-def _escalating(s: Session, company_id: str | None) -> bool:
-    if company_id is None:
+def _escalating(s: Session, company_id: str | None, company_uuid: object | None) -> bool:
+    if company_id is None and company_uuid is None:
         return False
     q = select(func.count()).where(
-        StwEngagementModel.company_id == company_id,
+        vote_context.own(StwEngagementModel, company_id, company_uuid),
         func.lower(StwEngagementModel.status).in_(("open", "stalled")),
         func.lower(StwEngagementModel.escalation_stage).in_(voting.ESCALATION_STAGES),
     )
@@ -300,12 +300,16 @@ def _contested(s: Session, meeting_id: str) -> bool:
 def meeting_context(s: Session, meeting: VoteMeetingModel) -> voting_rules.MeetingContext:
     """What the rules need to know about a meeting besides its facts: market, sector, date, escalation, contested election."""
     country = meeting.country or (meeting.isin or "")[:2]
-    company = s.get(CompanyModel, meeting.company_uuid) if meeting.company_uuid else None
+    company = s.get(Company, meeting.company_uuid) if meeting.company_uuid else None  # the registry: legacy_companies has none of the demo companies
     stw = s.get(StwCompanyModel, meeting.company_id) if meeting.company_id else None
     sector = (company.sector if company else None) or (stw.sector if stw else None)
+    day = utc(meeting.meeting_date).date() if meeting.meeting_date else None
+    missed, months = vote_context.engagement(s, meeting.company_id, meeting.company_uuid, day)
     return voting_rules.MeetingContext(
-        market=country.upper() or None, sector=sector, meeting_date=utc(meeting.meeting_date).date() if meeting.meeting_date else None,
-        escalating=_escalating(s, meeting.company_id), contested=_contested(s, meeting.meeting_id),
+        market=country.upper() or None, sector=sector, meeting_date=day, escalating=_escalating(s, meeting.company_id, meeting.company_uuid),
+        contested=_contested(s, meeting.meeting_id), peer_pay=vote_context.peer_pay(s, meeting, sector),
+        nominees=vote_context.nominees(s, meeting.meeting_id), missed_commitments=missed, months_without_progress=months,
+        esg=vote_context.esg(meeting.company_uuid, day),
     )  # fmt: skip
 
 
