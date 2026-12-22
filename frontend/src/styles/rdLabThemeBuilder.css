@@ -91,7 +91,8 @@
 .tb-page .risk-exposure .help-text { margin: 0 0 12px; font-size: 13px; color: var(--arp-ink2); }
 .tb-page .detail-cell { background: var(--arp-band); }
 
-/* Once a run is open the definition sits in a closed disclosure styled like a box */
+/* Once a run is open the definition sits in a closed disclosure, a plain section with a hairline */
+.tb-page .key-figures { border-bottom: 0; }
 .tb-page .theme-definition { margin: 0; }
 .tb-page .theme-definition[data-run] { margin-top: 0; }
 .tb-page .theme-definition[data-run] > summary { display: flex; align-items: center; min-height: 44px; padding: 0; color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; font-weight: 500; }

@@ -71,7 +71,7 @@
   .scr-page.rdl-themes .data-table td { overflow-wrap: anywhere; }
 }
 @media (max-width: 1100px) and (min-width: 561px) { .scr-page.rdl-themes .step-current { display: block; margin: 4px 0 0; width: fit-content; } }
-/* A phone shows one card per dossier (stack-on-phone): the cards get the same frame as the other boxes */
+/* A phone shows one block per dossier (stack-on-phone): rows divided by hairlines, no frame */
 @media (max-width: 560px) {
   .scr-page.rdl-themes .data-table.stack-on-phone td { padding: 3px 0; border: 0; }
   .scr-page.rdl-themes .data-table.stack-on-phone td { align-items: center; justify-content: flex-start; }
@@ -192,9 +192,6 @@
 .scr-page.rdl-universe .hub-step[aria-expanded="true"] { outline: 1px solid var(--arp-ink3); outline-offset: 2px; }
 .scr-page.rdl-universe .hub-step:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: 2px; }
 .scr-page.rdl-universe .hub-step-planned { border-style: dashed; background: transparent; opacity: 0.75; }
-.scr-page.rdl-universe .hub-step-now, .scr-page.rdl-universe .hub-step-now:hover { border-color: var(--arp-run); box-shadow: none; }
-.scr-page.rdl-universe .hub-step-wait, .scr-page.rdl-universe .hub-step:has(.hub-step-banner), .scr-page.rdl-universe .hub-step-wait:hover, .scr-page.rdl-universe .hub-step:has(.hub-step-banner):hover { border-color: color-mix(in srgb, var(--arp-amber) 60%, transparent); box-shadow: none; }
-.scr-page.rdl-universe .hub-step-failed, .scr-page.rdl-universe .hub-step-failed:hover { border-color: var(--arp-red); }
 .scr-page.rdl-universe .hub-flow-item + .hub-flow-item .hub-step { border-left: 1px solid var(--arp-line); border-radius: 0; }
 .scr-page.rdl-universe .hub-flow-item .hub-step[data-box="decision"] { border: 1px solid var(--arp-amber); border-radius: 10px; }
 .scr-page.rdl-universe .hub-step-head { display: flex; align-items: center; gap: 8px; min-width: 0; }

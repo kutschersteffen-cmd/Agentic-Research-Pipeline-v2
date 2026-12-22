@@ -377,7 +377,7 @@ a.nav-tab { text-decoration: none; }
 /* A page-level failure is page status, not a stray red line between the
    header and the content. Errors inside a card stay inline. */
 /* :is, not :where: this must outrank the plain .error-text colour below, or
-   the banner falls back to --low on its own tint (measured 4.2:1). */
+   the banner falls back to --low (measured 4.2:1). */
 :is(.page, .page-body) > .error-text,
 :is(.page, .page-body) > [aria-live] > .error-text {
   margin: 0 0 var(--s-6);
@@ -1431,7 +1431,7 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 /* The drawing carries no box: it is the workspace's own mark. Its glow still shows what waits or runs. */
 .hub-ws-fig:has(> .ws-drawing[data-flash]) { animation: ws-flash 950ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The Orb stage of the Research Desk's chat (components/argus/OrbChat.tsx) */
-/* A process panel: hairline, 12px corners; a running one glows blue, a waiting one has the waiting edge and glows amber. */
+/* A process panel: a section with a top hairline; a step that waits on a person is the one box (data-box="decision"). */
 .hub-process { padding: 20px 0 22px; border-top: 1px solid var(--arp-line); container: hub-process / inline-size; }
 @media (max-width: 760px) { .hub-process { padding: 16px 0; } }
 .hub-step-rail { margin-top: var(--s-4); }
