@@ -281,7 +281,7 @@ def test_step_2_keeps_a_passing_upload_and_labels_type_and_state(page, tmp_path)
     go = page.get_by_role("button", name="Continue to profile")
     go.wait_for()
     assert go.is_enabled()
-    assert files.locator("tr", has_text="a-2025.pdf").locator('td[data-label="Type"]').inner_text() == "Annual report"  # AC-83
+    assert files.locator("tr", has_text="a-2025.pdf").locator('td[data-label="Type"]').inner_text() == "Annual report (SEC 10-K)"  # AC-83 (label of 10-K changed by spec argus-annual-report)
 
     page.locator("#argus-upload-type").select_option(label="Sustainability report")
     other = make_pdf(tmp_path / "other.pdf", [f"Someone Else {TAG} Report 2025", FILLER], n_pages=2)

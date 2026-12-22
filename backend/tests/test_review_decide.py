@@ -104,6 +104,13 @@ def test_a_correction_with_a_period_end_that_is_not_an_iso_date_is_422(env):  # 
     assert rows(env[0]) == []
 
 
+def test_a_correction_with_an_impossible_date_is_422(env):  # S1-12: 2025-02-30 matched the pattern and was approved
+    for bad in ("2025-02-30", "2025-13-01", "20250115"):
+        r = decide(ALICE, {**CORRECT, "corrected_value": {"value": 1100, "period_end": bad}})
+        assert r.status_code == 422 and "ISO date" in r.text, bad
+    assert rows(env[0]) == []
+
+
 def test_edit_decision_is_422(env):
     assert decide(ALICE, {"decision": "edit", "reason_code": "wrong_value", "corrected_value": {"value": 1}}).status_code == 422
 
