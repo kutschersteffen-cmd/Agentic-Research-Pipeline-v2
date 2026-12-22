@@ -79,6 +79,7 @@ from arp.api.routers import (
     semantic,
     standard_reports,
     stewardship,
+    stewardship_case_studies,
     stewardship_intake,
     stewardship_worklist,
     taxonomies,
@@ -232,6 +233,7 @@ app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_intake.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])

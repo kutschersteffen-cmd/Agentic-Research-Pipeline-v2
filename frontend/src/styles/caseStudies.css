@@ -6,7 +6,9 @@
 .cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .eng-form label.cs-check, .cs-check { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-height: 32px; }
 .cs-check input { width: auto; margin: 0; }
-.eng-page .cs-mode { margin: 20px 0 16px; }
+.scr-page.st-meridian .cs-mode.st-seg { margin: 20px 0 16px; }
+.cs-table { min-width: 640px; }
+.cs-hint { flex-basis: 100%; margin: 0; font-size: 13px; }
 .eng-page .cs-head h2 { margin: 0 0 4px; font: 600 24px/1.2 var(--font-display); text-transform: none; letter-spacing: 0; }
 .cs-filters, .cs-collection { margin-top: 16px; }
 .cs-reason { flex-basis: 100%; margin: 0; font-size: 13px; }

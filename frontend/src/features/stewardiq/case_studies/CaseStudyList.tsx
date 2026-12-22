@@ -17,8 +17,10 @@ export function CaseStudyList() {
   const rows = useMemo(() => list.data ?? [], [list.data]);
   const themes = useMemo(() => [...new Set(rows.map((r) => r.theme))].sort(), [rows]);
   const shown = rows.filter((r) => (!themeFilter || r.theme === themeFilter) && (!releasedOnly || r.released.named || r.released.anonymous));
-  const block = collectionBlock(rows, ticked, anonymous);
-  const download = useMutation({ mutationFn: () => caseStudyApi.collection(rows.filter((r) => ticked.has(r.issue_id)), anonymous, format) });
+  // Only what the list shows goes into the collection: a ticked row the filter hides is not sent.
+  const chosen = new Set(shown.filter((r) => ticked.has(r.issue_id)).map((r) => r.issue_id));
+  const block = collectionBlock(rows, chosen, anonymous);
+  const download = useMutation({ mutationFn: () => caseStudyApi.collection(rows.filter((r) => chosen.has(r.issue_id)), anonymous, format) });
   const toggle = (r: CaseStudyRow) => setTicked((old) => { const next = new Set(old); if (!next.delete(r.issue_id)) next.add(r.issue_id); return next; });
 
   return (
@@ -66,7 +68,7 @@ export function CaseStudyList() {
             </label>
             <label className="cs-check"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />Anonymous</label>
             <button type="button" disabled={block !== null || download.isPending} aria-describedby="cs-reason" onClick={() => download.mutate()}>Download collection</button>
-            <p id="cs-reason" className="muted cs-reason">{block ?? `${ticked.size} ticked.`}</p>
+            <p id="cs-reason" className="muted cs-reason">{block ?? `${chosen.size} ticked.`}</p>
             {download.isError && <p className="error-text" role="alert">{errorDetail(download.error)}</p>}
           </div>
         </>

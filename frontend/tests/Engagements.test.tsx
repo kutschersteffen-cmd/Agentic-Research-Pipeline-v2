@@ -51,9 +51,9 @@ function stub(o: { createFails?: boolean } = {}) {
   return calls;
 }
 
-function show(sub?: string) {
+function show(sub?: string, search = "") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><WithPanel><Engagements sub={sub} /></WithPanel></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><WithPanel><Engagements sub={sub} search={search} /></WithPanel></QueryClientProvider>);
 }
 
 afterEach(() => {
@@ -92,6 +92,13 @@ describe("Engagements: objectives and dialogues", () => {
     expect(stage?.textContent).toBe("Identified");
     fireEvent.click(row);
     expect(screen.queryByText("Escalation-lever decision")).toBeNull();
+  });
+
+  it("opens a closed issue in the panel from the link of a case study, and from its row", async () => {
+    stub();
+    show(undefined, "?company=TC1&issue=i2");
+    expect(await screen.findByText("Escalation-lever decision")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Test Corp: coal_exit/ })).toBeTruthy();
   });
 
   it("opens an issue from a row of Who to engage next with the theme the analyst types (AC-89)", async () => {

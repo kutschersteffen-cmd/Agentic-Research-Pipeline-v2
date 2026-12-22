@@ -52,7 +52,7 @@ describe("the rules of the buttons", () => {
   });
 });
 
-function stub(o: { role: "viewer" | "analyst" | "approver"; user?: string; one?: CaseStudyState; rows?: CaseStudyRow[]; stale?: boolean; collectionFails?: boolean }) {
+function stub(o: { role: "viewer" | "analyst" | "approver"; user?: string; one?: CaseStudyState; rows?: CaseStudyRow[]; stale?: boolean; collectionFails?: boolean; fileFails?: boolean; staleRelease?: boolean }) {
   const calls: { url: string; method: string; body: string | null }[] = [];
   let current = o.one ?? state();
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -66,6 +66,8 @@ function stub(o: { role: "viewer" | "analyst" | "approver"; user?: string; one?:
     if (url.endsWith("/programmes")) return json({ programmes: [] });
     if (url.includes("/case-studies/collection") && o.collectionFails) return json({ detail: "No named version of iss_2 is released." }, 409);
     if (url.includes("/withdraw")) { current = { ...current, named: { ...current.named, released: null } }; return json(current); }
+    if (url.includes("/file?") && o.fileFails) return json({ detail: "The company of iss_1 is restricted: no file." }, 409);
+    if (url.includes("/release") && method === "POST" && o.staleRelease) return json({ detail: "The content changed since you saw it" }, 409);
     if (url.includes("/file?")) return new Response("PK", { status: 200, headers: { "Content-Disposition": 'attachment; filename="case-study-alpha.pptx"' } });
     if (url.includes("/case-studies/alpha/iss_1") && method === "PUT" && o.stale) return json({ detail: "The case study was changed meanwhile", ...state({ version: 3 }, { reason: "Someone else's text." }) }, 409);
     if (url.includes("/case-studies/collection")) return new Response("PK", { status: 200, headers: { "Content-Disposition": 'attachment; filename="case-studies.pptx"' } });
@@ -138,7 +140,7 @@ describe("one case study", () => {
     const calls = stub({ role: "analyst", one: state({}, { reason: "" }) });
     show("case-studies", ["alpha", "iss_1"]);
     expect(await screen.findByText(/Reason is missing from the record/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: /fill it in on the engagement/ }).getAttribute("href")).toBe("#/engagements");
+    expect(screen.getByRole("link", { name: /fill it in on the engagement/ }).getAttribute("href")).toBe("#/engagements?company=alpha&issue=iss_1");
     fireEvent.click(await screen.findByRole("button", { name: "Edit Reason" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Emissions had no target." } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -197,8 +199,9 @@ describe("the rest of the page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit Reason" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Mine." } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Someone else's text.")).toBeTruthy();
+    expect(await screen.findByText(/Someone saved this part first. Their text: Someone else's text./)).toBeTruthy();
     expect(screen.getByText(/changed meanwhile/)).toBeTruthy();
+    expect((screen.getByLabelText("Reason") as HTMLTextAreaElement).value).toBe("Mine."); // the typed text is not lost
   });
 
   it("an analyst chooses the figure and removes it again", async () => {
@@ -265,5 +268,85 @@ describe("the rest of the page", () => {
     stub({ role: "viewer", rows: [] });
     show("case-studies");
     expect(await screen.findByText("No engagement issues yet.")).toBeTruthy();
+  });
+});
+
+describe("when something fails", () => {
+  it("a download the server refuses shows its reason", async () => {
+    stub({ role: "viewer", one: released(state()), fileFails: true });
+    show("case-studies", ["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "PowerPoint" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/restricted/);
+  });
+
+  it("a release refused as stale reads the case study again", async () => {
+    const calls = stub({ role: "approver", user: "p2", one: state({ authors: ["a1"] }), staleRelease: true });
+    show("case-studies", ["alpha", "iss_1"]);
+    const before = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/case-studies/alpha/iss_1")).length;
+    fireEvent.click(await screen.findByRole("button", { name: "Release" }));
+    expect(await screen.findByText(/The content changed since you saw it/)).toBeTruthy();
+    await waitFor(() => expect(before()).toBeGreaterThan(1));
+  });
+
+  it("says when the text was changed after the release, and the form is closed by the switch", async () => {
+    const s = released(state({}, { goal: "A newer goal." }));
+    s.named.released = { ...s.named.released!, content_sha256: "old" };
+    stub({ role: "analyst", one: s });
+    show("case-studies", ["alpha", "iss_1"]);
+    expect(await screen.findByText(/The text was changed after the release. The files hold the released version./)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Goal" }));
+    expect(screen.getByLabelText("Goal")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Anonymous" }));
+    expect(screen.queryByLabelText("Goal")).toBeNull();
+  });
+
+  it("the gap links to the engagement and a viewer is not told to write", async () => {
+    stub({ role: "viewer", one: state({}, { reason: "" }) });
+    show("case-studies", ["alpha", "iss_1"]);
+    const link = await screen.findByRole("link", { name: "Fill it in on the engagement" });
+    expect(link.getAttribute("href")).toBe("#/engagements?company=alpha&issue=iss_1");
+    expect(screen.queryByText(/Write it here/)).toBeNull();
+  });
+
+  it("the identity check is asked again for each version, and the theme reads as words", async () => {
+    stub({ role: "approver", user: "p2", one: state({ authors: ["a1"] }) });
+    show("case-studies", ["alpha", "iss_1"]);
+    expect(await screen.findByText("climate transition")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Anonymous" }));
+    fireEvent.click(await screen.findByLabelText(/I checked/));
+    fireEvent.click(screen.getByRole("button", { name: "Named" }));
+    fireEvent.click(screen.getByRole("button", { name: "Anonymous" }));
+    expect((await screen.findByLabelText(/I checked/) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("a ticked row the filter hides is not in the collection", async () => {
+    stub({ role: "viewer", rows: [row("i1", "Alpha", true), { ...row("i2", "Beta", true), theme: "coal_exit" }] });
+    show("case-studies");
+    fireEvent.click(await screen.findByLabelText(/Tick Beta/));
+    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "climate_transition" } });
+    expect(screen.getByText("Tick at least one case study.")).toBeTruthy();
+  });
+
+  it("Released only counts an anonymous release", async () => {
+    stub({ role: "viewer", rows: [row("i1", "Alpha", false, true), row("i2", "Beta", false)] });
+    show("case-studies");
+    await screen.findByText("Beta");
+    fireEvent.click(screen.getByLabelText("Released only"));
+    expect(screen.queryByText("Beta")).toBeNull();
+    expect(screen.getByText("Alpha")).toBeTruthy();
+  });
+
+  it("the text boxes have the length limits of the parts", async () => {
+    stub({ role: "analyst" });
+    show("case-studies", ["alpha", "iss_1"]);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Next step" }));
+    expect((screen.getByLabelText("Next step") as HTMLTextAreaElement).maxLength).toBe(300);
+  });
+
+  it("no figure can be chosen for a company that is not in the register", async () => {
+    stub({ role: "analyst", one: state({ linked: false }, { figure: null }) });
+    show("case-studies", ["alpha", "iss_1"]);
+    await screen.findByText(/not linked to the register/);
+    expect(screen.queryByRole("button", { name: "Choose figure" })).toBeNull();
   });
 });
