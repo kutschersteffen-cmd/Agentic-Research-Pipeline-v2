@@ -64,4 +64,12 @@ describe("voting dashboards client", () => {
       filters: { ...NONE, year: [2025], source: ["vds"], against_only: true, q: "x" },
     });
   });
+
+  it("makes a heat map widget that splits by year, and draws it with every category and year like the screen", async () => {
+    const w = tableWidget("category", {}, "heatmap");
+    expect(w).toMatchObject({ chart: "heatmap", group_by: "category", then_by: "year" });
+    const get = vi.spyOn(typedApi, "GET").mockResolvedValue(ok({ totals: {}, rows: [] }) as never);
+    await widgetRows(w);
+    expect(get.mock.calls[0][1]).toMatchObject({ params: { query: { limit: 40, then_limit: 12, then_by: "year" } } });
+  });
 });

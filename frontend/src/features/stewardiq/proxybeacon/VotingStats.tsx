@@ -44,11 +44,12 @@ function Figures({ totals }: { totals: Stats["totals"] }) {
   );
 }
 
-/** A stats table that can also be drawn as a chart (`Show as`); the table is the default. */
-function StatsBlock({ title, group, filters, rows, sort, limit, onPick }: {
+/** A stats table that can also be drawn as a chart (`Show as`); a block starts as its `initial` view, a table unless given. */
+function StatsBlock({ title, group, filters, rows, sort, limit, onPick, initial = "table" }: {
   title: string; group: Group; filters: Filters; rows: StatsRow[]; sort?: "items" | "against_pct"; limit?: number; onPick?: (key: string) => void;
+  initial?: "table" | ChartType;
 }) {
-  const [show, setShow] = useState<"table" | ChartType>("table");
+  const [show, setShow] = useState<"table" | ChartType>(initial);
   const [measure, setMeasure] = useState<Measure>("items");
   const [split, setSplit] = useState<Group | "">("");
   const chart = CHARTS.find((c) => c.id === show);
@@ -246,7 +247,7 @@ export function VotingStats() {
   const totals = byYear.data?.totals ?? bench.data?.totals;
   const saveAsDashboard = () => {
     setError(null);
-    const widgets = view === "benchmark" ? [tableWidget(group, filters)] : view === "categories" ? [tableWidget("category", { ...filters, category: undefined })] : [tableWidget("year", filters), tableWidget("category", { ...filters, category: undefined })];
+    const widgets = view === "benchmark" ? [tableWidget(group, filters)] : view === "categories" ? [tableWidget("category", { ...filters, category: undefined })] : [tableWidget("year", filters, "bar"), tableWidget("category", { ...filters, category: undefined }, "heatmap")];
     const label = VIEWS.find((v) => v.id === view)!.label;
     dashboardsApi.put({ id: crypto.randomUUID(), title: `${label} ${new Date().toISOString().slice(0, 10)}`, widgets }).then(async (d) => {
       await client.invalidateQueries({ queryKey: dashboardKeys.list() });
@@ -319,8 +320,8 @@ export function VotingStats() {
       )}
       {(view === "overview" || view === "company") && !needsCompany && (
         <>
-          {byYear.data && <StatsBlock title="Year" group="year" filters={filters} rows={byYear.data.rows} />}
-          {byCategory.data && <StatsBlock title="Category" group="category" filters={{ ...filters, category: undefined }} rows={byCategory.data.rows} limit={100} />}
+          {byYear.data && <StatsBlock title="Year" group="year" filters={filters} rows={byYear.data.rows} initial="bar" />}
+          {byCategory.data && <StatsBlock title="Category" group="category" filters={{ ...filters, category: undefined }} rows={byCategory.data.rows} limit={100} initial="heatmap" />}
         </>
       )}
       {view === "categories" && get("category") && (

@@ -113,6 +113,12 @@ Taken by button in this spec session, 15 Nov 2026:
   merges the records that share a description and stores the first record's recommendation, so on the committed
   CSVs 73 decisions carry a flag that disagrees with the recommendation stored on their item (the item's would give
   1,941). Accepted; no screen shows the two side by side (only `GET /api/stewardship/votes`).
+- *Corrected by PR #866, 22 Dec 2026 (merged with the owner's approval):* Form N-PX files in
+  `management_recommendation` whether the vote was cast **for or against management's recommendation**, not the
+  recommendation itself. `npx_load.recommendation()` works out the recommendation from the vote and that column, and
+  the rule below applies to the result. So a `FOR`, `AGAINST` or `WITHHOLD` vote filed `AGAINST` is against
+  management; abstentions and frequency votes stay null. On the committed CSVs that gives 2,011 votes against management; the 1,894, 73 and 1,941
+  above come from the old reading. AC-2, AC-3, AC-4 and AC-7 state the corrected values.
 - Resulting values: `abstain` → null always; `withhold` → true when management recommended `for`, false when it
   recommended `withhold`, otherwise null; `against` → true when `for`, false when `against`; `for` → true when
   `against`, false when `for`; frequency votes, `do_not_vote`, `other` → null; no recommendation → null.
@@ -222,13 +228,13 @@ N-PX format (`data/voting/npx_urth/README.md`) with one meeting dated 03/10/2026
 | ID   | Given | When | Then (observable, exact) | Checked by |
 |------|-------|------|--------------------------|------------|
 | AC-1 | Fixture CSV with 3 items: `ABSTAIN` with management `AGAINST` and `for_against_management` `AGAINST`; `ABSTAIN` / `FOR` / `AGAINST`; `ABSTAIN` / `NONE` / empty | `arp stewardship load-npx <dir>` | all 3 `vote_decisions` rows have `against_management` null | holdout |
-| AC-2 | Fixture CSV with 2 items: `WITHHOLD` / management `AGAINST` / `AGAINST`; `WITHHOLD` / `FOR` / `AGAINST` | `load-npx <dir>` | the first decision's `against_management` is null, the second's is true | holdout |
-| AC-3 | Fixture CSV with 3 items: `AGAINST` / `FOR` / `AGAINST`; `FOR` / `AGAINST` / `AGAINST`; `FOR` / `FOR` / `FOR` | `load-npx <dir>` | `against_management` is true, true, false (must not change) | holdout |
-| AC-4 | AC-1 and AC-2 fixtures in one directory, loaded once; then the test sets `against_management` = true on all 5 decisions by SQL | `load-npx <dir>` again | the 5 decisions read null, null, null, null, true (AC-1 order, then AC-2 order) | holdout |
+| AC-2 | Fixture CSV with 2 items: `WITHHOLD` / management `AGAINST` / `AGAINST`; `WITHHOLD` / `FOR` / `AGAINST` | `load-npx <dir>` | the first decision's `against_management` is true, the second's is false | holdout |
+| AC-3 | Fixture CSV with 3 items: `AGAINST` / `FOR` / `AGAINST`; `FOR` / `AGAINST` / `AGAINST`; `FOR` / `FOR` / `FOR` | `load-npx <dir>` | `against_management` is false, true, false | holdout |
+| AC-4 | AC-1 and AC-2 fixtures in one directory, loaded once; then the test sets `against_management` = true on all 5 decisions by SQL | `load-npx <dir>` again | the 5 decisions read null, null, null, true, false (AC-1 order, then AC-2 order) | holdout |
 | AC-5 | as AC-4 | `load-npx <dir>` again | exit 0; stdout is exactly `meetings 0, items 0, decisions 0 created` (must not change) | holdout |
 | AC-29 | as AC-4 | `load-npx <dir>` again | `vote_decisions` still has exactly 5 rows with `source` `npx_urth_demo` (must not change) | holdout |
 | AC-6 | as AC-4, plus one `vote_decisions` row with `source` `api`, `vote` `abstain`, `against_management` set to true by SQL | `load-npx <dir>` again | the `api` row's `against_management` is still true | holdout |
-| AC-7 | the committed CSVs in `data/voting/npx_urth/` | `load-npx data/voting/npx_urth/` | `select count(*) from vote_decisions where source = 'npx_urth_demo' and against_management` = 1,894 | holdout |
+| AC-7 | the committed CSVs in `data/voting/npx_urth/` | `load-npx data/voting/npx_urth/` | `select count(*) from vote_decisions where source = 'npx_urth_demo' and against_management` = 2,011 | holdout |
 | AC-8 | as AC-7 | — | `select count(*) from vote_decisions where source = 'npx_urth_demo' and vote = 'abstain' and against_management is not null` = 0 | holdout |
 | AC-9 | G, ledger meeting 2026-03-10, five decisions with no `run_id`: `abstain` (`against_management` null), categories `{DIRECTOR ELECTIONS}`; `withhold` (true), `{DIRECTOR ELECTIONS}`; `withhold` (null), `{DIRECTOR ELECTIONS}`; `against` (true), `{SECTION 14A SAY-ON-PAY VOTES}`; `for` (false), `{AUDIT-RELATED}` | Cockpit | `voting` has `meetings` 1, `votes` 5, `for` 1, `against` 1, `abstain` 3, `other` 0, `against_management` 2 | holdout |
 | AC-10 | G, ledger meeting 2026-03-10 with three decisions `withhold`, `one_year`, `do_not_vote` (replaces cockpit AC-42) | Cockpit | `voting` has `votes` 3, `for` 0, `against` 0, `abstain` 1, `other` 2 | holdout |
