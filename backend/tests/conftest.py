@@ -94,6 +94,16 @@ def pytest_runtest_logreport(report):
 
 
 @pytest.fixture(autouse=True)
+def _fresh_run_store():
+    """get_run_store caches a store on the DSN of the first test that asked for it; a module that drops its own database
+    (tests/test_stewardship_voting_api.py) would leave the next test of the worker pointing at it."""
+    yield
+    from arp.storage.factories import get_run_store
+
+    get_run_store.cache_clear()
+
+
+@pytest.fixture(autouse=True)
 def _no_gemini_key_from_the_environment(monkeypatch):
     """With ARP_GEMINI_API_KEY set, build_llm_client returns the Gemini-fallback wrapper (spec llm-gemini-fallback),
     so a developer's or cloud session's key would change what every factory test sees. A test that needs the key

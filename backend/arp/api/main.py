@@ -295,7 +295,7 @@ async def client_input_error_handler(request: Request, exc: ClientInputError) ->
 @app.exception_handler(DataError)
 async def data_error_handler(request: Request, exc: DataError) -> JSONResponse:
     # The database refused a value the client sent (NUL character, number out of range): a 422, not a server fault.
-    logger.warning("Database refused a value on %s %s: %s", request.method, request.url.path, type(exc.orig).__name__)
+    logger.warning("Database refused a value on %s %s", request.method, request.url.path, exc_info=exc)
     return JSONResponse(status_code=422, content={"detail": "A value in the request is not valid."})
 
 
