@@ -50,5 +50,6 @@ header:has(> .page-bar) { display: contents; }
   #main .page-bar .scr-crumbs li:not(:nth-last-child(2)) { display: none; }
   #main .page-bar .scr-crumbs li::before { content: none; }
   #main .page-bar :is(button, .button-link) { min-height: 44px; height: auto; }
+  #main .page-bar > .rv-need { padding-bottom: 8px; }
   .app-shell-list .page-bar { --bar-y: 0px; } /* the Back link sits above it */
 }
