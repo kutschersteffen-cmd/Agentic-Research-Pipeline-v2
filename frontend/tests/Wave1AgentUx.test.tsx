@@ -153,7 +153,7 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     expect((posted[0] as { question: string }).question).toBe("Summarize Big Tech voting\n[Output format: Executive Brief]");
   });
 
-  it("toggles live StewardIQ evidence on RfpAnswers autofill and syncs AM Stewardship Statement library", async () => {
+  it("toggles live StewardIQ evidence on RfpAnswers autofill", async () => {
     vi.spyOn(reviewer, "useMe").mockReturnValue({
       user_id: "approver-1",
       role: "approver",

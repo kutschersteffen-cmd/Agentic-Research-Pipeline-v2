@@ -469,7 +469,7 @@ class PostgresStewardshipSource:
         sort_dir: str = "desc",
     ) -> dict[str, Any]:
         """ProxyDesk ISS VDS voting analytics: overview, multi-column widget aggregations, proposal drill-down,
-        repeat offenders & remediation rate, and cross-entity split-vote detection."""
+        repeat offenders & remediation rate."""
         import arp.domains.stewardiq.vds_analytics as va
 
         flt = va.VotingFilter.from_dict(filters or {})

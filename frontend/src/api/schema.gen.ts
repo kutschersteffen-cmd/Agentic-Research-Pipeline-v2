@@ -7647,7 +7647,7 @@ export interface paths {
         put?: never;
         /**
          * Query Vds Voting
-         * @description ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.
+         * @description ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders.
          */
         post: operations["query_vds_voting"];
         delete?: never;

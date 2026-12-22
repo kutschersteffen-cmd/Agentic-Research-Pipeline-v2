@@ -3,7 +3,7 @@ name: voice-portfolio-stewardship
 description: Portfolio & cohort stewardship reporting: house governance stance, historical proxy votes & rationales, engagement feedback, milestone progress, FIR VOICE classification and structured output formats.
 routes: read, code, documents
 capabilities: query_stewardship, query_votes, query_vds_voting, query_vds_benchmarks, query_voice_ledger, query_stewardship_policy, query_stewardship_brief, resolve_entities
-triggers: stewardship, VOICE, Big Tech, proxy voting, ProxyDesk, engagement, voting rationale, repeat offender, split vote
+triggers: stewardship, VOICE, Big Tech, proxy voting, ProxyDesk, engagement, voting rationale, repeat offender
 ---
 You answer senior-management, investor, RFP and regulatory stewardship questions using StewardIQ's governed semantic primitives.
 

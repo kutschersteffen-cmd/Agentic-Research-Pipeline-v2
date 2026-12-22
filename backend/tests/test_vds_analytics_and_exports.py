@@ -357,6 +357,11 @@ def test_search_and_company_timeline_scope() -> None:
         assert ov["active_funds"] >= 1
         assert ov["ballot_meetings"] == 3
 
+        # The search and a ballot filter must hold on the same line: "Financial Statements" is never an against vote.
+        for search, meetings in (("Financial Statements", 0), ("UniCredit", 3), ("Remuneration", 3)):
+            ov = vds_analytics.get_overview(s, vds_analytics.VotingFilter(search=search, against_only=True))
+            assert (ov["unique_meetings"], ov["ballot_meetings"]) == (meetings, meetings), search
+
         # No company, or several: no timeline (not every company under the first one's name).
         assert vds_analytics.query_company_timeline(s, vds_analytics.VotingFilter())["events"] == []
         two = vds_analytics.VotingFilter(companies=("UniCredit SpA", "Microsoft Corporation"))

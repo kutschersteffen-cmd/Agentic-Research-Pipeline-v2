@@ -75699,7 +75699,7 @@
   },
   "/api/semantic/query/vds-voting": {
    "post": {
-    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.",
+    "description": "ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders.",
     "operationId": "query_vds_voting",
     "requestBody": {
      "content": {

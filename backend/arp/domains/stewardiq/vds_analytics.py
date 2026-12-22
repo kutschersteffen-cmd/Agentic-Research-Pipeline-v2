@@ -201,8 +201,16 @@ def _search_match(flt: VotingFilter) -> tuple[Any, Any]:
 def _meeting_where(flt: VotingFilter) -> list[Any]:
     conds: list[Any] = []
     item_conds = _ballot_item_conds(flt)
-    if item_conds:
+    issuer, line = _search_match(flt) if flt.search else (None, None)
+    if item_conds and flt.search:
+        # the ballot filters and the search hold on the same line, as `_ballot_where` requires
+        issuer_meetings = select(VdsMeetingModel.meeting_id).where(issuer).correlate(None)
+        on_line = or_(line, VdsBallotItemModel.meeting_id.in_(issuer_meetings))
+        conds.append(VdsMeetingModel.meeting_id.in_(select(VdsBallotItemModel.meeting_id).where(*item_conds, on_line)))
+    elif item_conds:
         conds.append(VdsMeetingModel.meeting_id.in_(select(VdsBallotItemModel.meeting_id).where(*item_conds)))
+    elif flt.search:
+        conds.append(or_(issuer, VdsMeetingModel.meeting_id.in_(select(VdsBallotItemModel.meeting_id).where(line))))
     if flt.years:
         conds.append(VdsMeetingModel.year.in_(flt.years))
     if flt.countries:
@@ -222,9 +230,6 @@ def _meeting_where(flt: VotingFilter) -> list[Any]:
     if flt.fund_ids:
         sub_f = select(VdsMeetingFundModel.meeting_id).where(VdsMeetingFundModel.fund_id.in_(flt.fund_ids))
         conds.append(VdsMeetingModel.meeting_id.in_(sub_f))
-    if flt.search:
-        issuer, line = _search_match(flt)
-        conds.append(or_(issuer, VdsMeetingModel.meeting_id.in_(select(VdsBallotItemModel.meeting_id).where(line))))
     return conds
 
 

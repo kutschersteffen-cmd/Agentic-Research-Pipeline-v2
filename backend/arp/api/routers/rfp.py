@@ -303,7 +303,10 @@ def assign(project_id: int, qid: int, body: RfpAssigneeIn) -> RfpProjectOut:
 @router.post("/projects/{project_id}/questions/{qid}/leave-blank", response_model=RfpProjectOut)
 def leave_blank(project_id: int, qid: int) -> RfpProjectOut:
     with transaction() as s:
-        _question(s, project_id, qid).status = LEFT_BLANK
+        q = _question(s, project_id, qid)
+        if q.status == APPROVED:
+            _retire_approved_entry(s, project_id, q)
+        q.status = LEFT_BLANK
         return store.project_out(s, _project(s, project_id))
 
 
