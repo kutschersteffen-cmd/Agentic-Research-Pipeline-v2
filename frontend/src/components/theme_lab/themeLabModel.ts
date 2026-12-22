@@ -131,6 +131,8 @@ export interface ExposureRow {
   revenueLabel: string;
   confidenceLabel: string;
   rationale: string;
+  /** When a reviewer last decided this match (an older audited override does not change it). */
+  decidedAt?: string;
   /** True when an audited override in the workspace changed `bucket`. */
   overridden?: boolean;
 }

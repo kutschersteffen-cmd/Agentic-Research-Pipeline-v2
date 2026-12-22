@@ -94,6 +94,33 @@ describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Deck)"
   });
 });
 
+describe("a turn with earlier reads", () => {
+  const TWO = turn({
+    route: "read", capability: "query_stewardship", result: { rows: [{ company_name: "RWE AG" }] }, narrative: "Both read.",
+    earlier_reads: [{ capability: "query_facts", result: { rows: [{ field_id: "scope1", value: 1 }] } }],
+  });
+
+  it("copies both tables, each under its capability", () => {
+    const md = buildTurnMarkdown(TWO);
+    expect(md.indexOf("## Query Facts")).toBeGreaterThan(-1);
+    expect(md.indexOf("## Query Facts")).toBeLessThan(md.indexOf("## Query Stewardship"));
+    expect(md).toContain("RWE AG");
+    expect(buildTurnHtmlDocument(TWO)).toContain("Query Facts");
+  });
+
+  it("sends the earlier reads with the export", async () => {
+    let body = "";
+    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      body = String(init?.body);
+      return new Response("PK\x03\x04", { status: 200 });
+    }));
+    URL.createObjectURL = () => "blob:x";
+    URL.revokeObjectURL = () => {};
+    await downloadTurnFile(TWO, "xlsx");
+    expect(JSON.parse(body).earlier_reads).toEqual(TWO.earlier_reads);
+  });
+});
+
 describe("export table columns", () => {
   it("puts a vote row's named columns first and keeps other tables in key order", () => {
     const vote = { vote: "FOR", item_id: "i", meeting_id: "m", issuer_name: "A", description: "d", meeting_date: "2025-01-01",

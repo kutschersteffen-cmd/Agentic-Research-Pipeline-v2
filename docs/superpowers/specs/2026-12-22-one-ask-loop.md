@@ -233,7 +233,7 @@ The holdout repo needs `specs/one-ask-loop/needs-demo-pack`, else its job starts
 | AC-20 | T = [F + `then_continue`, `{route: "read", capability: "query_voice_ledger"}`], skill `theme-deep-dive` | P | `capability` `query_facts`, `narrative` `Not read: query_voice_ledger is not allowed by skill theme-deep-dive` | holdout |
 | AC-21 | T = [`{route: "read", capability: "query_votes", args: {}, then_continue: true}`, `{route: "answer", text: "ok"}`] | P `{question: "Fasse unsere Abstimmungen zusammen"}` | the second Turn call's system prompt contains `Kernaussage` and `in German` | holdout |
 | AC-22 | T = [`{route: "read", capability: "query_votes", args: {}}`, `{route: "answer", text: "ok"}`] | P `{question: "Votes [Output format: Executive Brief]"}` | `narrative` `ok` | holdout |
-| AC-23 | a fake model client: a `query_facts` read with `then_continue`, then answer `We forced BASF to act.`, then a safe rewrite | the turn | `narrative` is the rewritten text | unit |
+| AC-23 | a fake model client: a `query_facts` read with `then_continue`, then answer `Following our engagement, BASF changed course.`, then a safe rewrite | the turn | `narrative` is the rewritten text | unit |
 | AC-24 | T = [S with `include_activities: true`] | P `{question: "Show our engagements", context: {workspace: "stewardiq", company_id: RWE}}` | `reason` `r` (no fast path), 1 Turn call | holdout |
 | AC-25 | T = [`aggregate_holdings` read]; a caller without the holdings grant | the turn | `status` `failed` with the same message as `POST /api/semantic/query/aggregate-holdings` refuses with, 1 model call (regression) | unit |
 | AC-26 | T = [`{route: "documents"}`], context with `company_id` RWE | P | `status` `running`, `desk_chat_id` and `desk_turn_id` set, 1 Turn call (regression) | holdout |
@@ -247,10 +247,10 @@ The holdout repo needs `specs/one-ask-loop/needs-demo-pack`, else its job starts
 | AC-34 | slice 3; real model | `arp agent golden --cases tests/golden/explore.jsonl --min-pass 3` | exit 0 | golden |
 | AC-35 | slice 3; real model | `arp agent golden --cases tests/golden/code_mode.jsonl --min-pass <C-1>` (C = slice 1's middle score of 3 runs) | exit 0 | golden |
 | AC-36 | slices 2 and 3 merged | `grep -rnE "try_fast_route\|run_question\|write_code\|quant_loop\.run_loop\|exploration_code\|PythonExplorationCode\|with_vote_summary" backend/arp` | no match | unit |
-| AC-37 | T = [F + `then_continue`, S + `then_continue`, `{route: "answer", text: "Scope 1 was 51891063 tCO2e."}`] | P | `narrative_unverified` `[]` (the number is from the earlier read) | holdout |
+| AC-37 | T = [F + `then_continue`, S + `then_continue`, `{route: "answer", text: "The reported emissions were 51891063 tCO2e."}`] | P | `narrative_unverified` `[]` (the number is from the earlier read) | holdout |
 | AC-38 | T = [F + `then_continue`, `{route: "answer", text: "Done."}`], skill `theme-deep-dive` picked | P | `status` `done`, `narrative` `Done.`; the second Turn call's system prompt contains `Skill theme-deep-dive:` | holdout |
 | AC-39 | T = [`{route: "answer", text: "42"}`] | P | `status` `failed`, `error` `no data was read for this answer`, `narrative` null | holdout |
-| AC-40 | the turn of AC-5 | `POST /api/agent/turns/export/xlsx` with `earlier_reads: [{capability: "query_facts", result: {rows: [{note: "we forced BASF to act"}]}}]` | 422, the disclosure guard names `forced` | holdout |
+| AC-40 | the turn of AC-5 | `POST /api/agent/turns/export/xlsx` with `earlier_reads: [{capability: "query_facts", result: {rows: [{note: "Following our engagement, BASF changed course"}]}}]` | 422, the disclosure guard names `engagement` | holdout |
 | AC-41 | T = [F + `then_continue`, `{route: "code"}`] | P | `status` `done`, `route` `read`, `exploration_id` null, no `QuantTurnAction` call | holdout |
 | AC-42 | T = [an entry that does not match `TurnRouting`] | P | 502 `router model failed`; no turn is stored (regression) | holdout |
 | AC-43 | a read that returns 100 rows, then `answer` | the second model call | the prompt holds 30 of the rows, at most 16,384 bytes of the result, the provenance warnings and no `provenance` key | unit |
