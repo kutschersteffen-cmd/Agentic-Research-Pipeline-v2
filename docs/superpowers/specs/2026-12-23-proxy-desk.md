@@ -1,6 +1,6 @@
 # Proxy Desk: check the Argus research, correct a recommendation with a reason, compare policies
 
-Status: Draft 2026-12-23, waiting for the owner's approval. Look and wording: the prototype Steffen approved on
+Status: Approved by the owner 2026-12-22 (PR 922). Look and wording: the prototype Steffen approved on
 2026-12-22 (https://claude.ai/artifact/6cW6KxzJjVsxpBpQYHH9Sn, 44 screens).
 Slug: `proxy-desk`
 Risk: every slice `risk:normal`. No table, column or Alembic revision, no new dependency.
@@ -51,10 +51,10 @@ New module `arp/domains/stewardiq/vote_reviews.py`, router `arp/api/routers/stew
 - `DELETE /items/{item_id}/rating` → 204. The rating moves to `history`.
 - `PUT /facts/{fact_id}/check` with `{"verdict": "right" | "wrong" | null}`; null removes the check.
 - `GET /meetings/{meeting_id}/reviews` → `{"ratings": {item_id: …}, "fact_checks": {fact_id: …}}`.
-- `GET /researched-meetings` → newest first, at most 200: meeting id, company, date, items, the number of items per
+- `GET /researched-meetings` → `{"meetings": […], "total_meetings"}`, newest first, at most 200: `meeting_id`, company, date, `items`, the number of items per
   recommendation (`for`, `against`, `refer`; `withhold` counts as `against`, `abstain` separately) and `rated`; plus
   `total_meetings`, all meetings with an own vote.
-- `GET /corrections` → every correction, newest first, with item text, company, meeting, and `would_change`.
+- `GET /corrections` → `{"corrections": […]}`, every correction, newest first, with item text, company, meeting, and `would_change`.
 - **`would_change`** counts the items of all researched meetings whose recommendation under the active policy changes
   when the correction is applied; `changes` lists them (item, company, from, to), at most 100.
   - `fact_missing` on a yes/no fact: the value, `true` or `false`, that turns the corrected item into the corrected
@@ -204,6 +204,7 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-35 | `M1` open at 390 px width | scroll the page | no horizontal scrolling of the page; columns stacked | evaluator |
 | AC-36 | the prototype | compare the screens named in slice 2 in dark and light | same layout, order and wording, apart from real data | evaluator |
 | AC-37 | Verify research | look for a way to cast or approve a vote | there is none | evaluator |
+| AC-38 | F-rules, Evaluated | analyst1 opens `#/proxybeacon?meeting=M1&item=M1-3`, reloads | the middle column shows the headings Research, Recommendation, What the house policy checked and Your rating in this order; the house policy says Against; the CEO pay check shows 95 and the limit 90; after the reload item 3 is still open with the same recommendation | holdout |
 | AC-40 | F-rules | analyst1 posts a policy `Strict board` from version 1 | 201; `GET /policies` lists the active version first and `Strict board` with `status` `own` | holdout |
 | AC-41 | AC-40 | post a policy named ` house POLICY ` | 422 `This name is reserved` | holdout |
 | AC-42 | AC-40 | post `strict board` again | `GET /policies` has one entry of that name, with the newer version | holdout |
