@@ -29,6 +29,8 @@ from arp.schemas.reporting import (
 ROWS_PER_SLIDE = 12
 SENTENCES_PER_SLIDE = 5
 CHART_SIZE = (1728, 489)  # the `full` chart slot of the house layout
+TABLE_PX = 1728  # the table slot's width; its text is 20 px, a character takes 12 px at most, a cell has 24 px of padding
+CHAR_PX, PAD_PX, MIN_CHARS = 12, 24, 6
 _KIND = {"bar": ChartType.BAR, "column": ChartType.COLUMN, "line": ChartType.LINE}
 
 
@@ -40,6 +42,7 @@ class SlideSpec:
     items: tuple[str, ...] = ()
     columns: tuple[str, ...] = ()
     rows: tuple[tuple[str, ...], ...] = ()
+    widths: tuple[float, ...] = ()  # each column's share of the table, which sizes it in the file
     chart: Chart | None = None
 
 
@@ -48,6 +51,7 @@ class _Built:
     deck: Deck
     datasets: list[QuantitativeDataset] = field(default_factory=list)
     charts: dict[int, Chart] = field(default_factory=dict)  # slide index -> its chart
+    specs: list[SlideSpec] = field(default_factory=list)
 
 
 def _chunks(items: tuple, size: int) -> list[tuple]:
@@ -56,6 +60,16 @@ def _chunks(items: tuple, size: int) -> list[tuple]:
 
 def _again(headline: str, n: int) -> str:
     return headline if n == 0 else f"{headline} (continued)"
+
+
+def _fit(columns: tuple[str, ...], rows: list[tuple[str, ...]]) -> tuple[list[tuple[str, ...]], tuple[float, ...]]:
+    """Columns as wide as their text asks, and every cell cut to one line of its column, so 12 rows fit a slide as 12 rows.
+    The Excel file has the full texts."""
+    total = (TABLE_PX - PAD_PX * len(columns)) // CHAR_PX
+    want = [max(len(c), *(len(r[i]) for r in rows), MIN_CHARS) if rows else max(len(c), MIN_CHARS) for i, c in enumerate(columns)]
+    room = [w if sum(want) <= total else max(MIN_CHARS, total * w // sum(want)) for w in want]
+    cut = [tuple(t if len(t) <= room[i] else t[: room[i] - 1] + "…" for i, t in enumerate(r)) for r in rows]
+    return cut, tuple(r / sum(room) for r in room)
 
 
 def slides_of(content: ReportContent) -> list[SlideSpec]:
@@ -67,8 +81,8 @@ def slides_of(content: ReportContent) -> list[SlideSpec]:
             out += [SlideSpec("bullets", _again(sec.heading, n), items=chunk) for n, chunk in enumerate(_chunks(texts, SENTENCES_PER_SLIDE))]
         if sec.table is not None:
             columns = sec.table.columns
-            rows = tuple(tuple(cell_text(c) for c in r) for r in sec.table.rows)
-            out += [SlideSpec("table", _again(sec.heading, n), columns=columns, rows=chunk) for n, chunk in enumerate(_chunks(rows, ROWS_PER_SLIDE))]
+            fitted, widths = _fit(columns, [tuple(cell_text(c) for c in r) for r in sec.table.rows])
+            out += [SlideSpec("table", _again(sec.heading, n), columns=columns, rows=chunk, widths=widths) for n, chunk in enumerate(_chunks(tuple(fitted), ROWS_PER_SLIDE))]
         if sec.chart is not None:
             out.append(SlideSpec("chart", sec.heading, chart=sec.chart))
     if content.closing:
@@ -102,7 +116,8 @@ def _slide(spec: SlideSpec, n: int, built: _Built) -> SlideContent:
 
 def _build(content: ReportContent) -> _Built:
     built = _Built(Deck(title=content.title, subtitle=content.subtitle, slides=[]))
-    built.deck.slides = [_slide(s, n, built) for n, s in enumerate(slides_of(content))]
+    built.specs = slides_of(content)
+    built.deck.slides = [_slide(s, n, built) for n, s in enumerate(built.specs)]
     return built
 
 
@@ -126,6 +141,16 @@ def _native_chart(frame, chart: Chart) -> None:
     frame.chart.value_axis.has_major_gridlines = False
 
 
+def _widths(table, shares: tuple[float, ...]) -> None:
+    """The columns take the table's width in the shares of their text; the last one takes what is left."""
+    cols = list(table.table.columns)
+    left = table.width
+    for col, share in zip(cols[:-1], shares, strict=False):
+        col.width = int(table.width * share)
+        left -= col.width
+    cols[-1].width = left
+
+
 def render_pptx(content: ReportContent) -> bytes:
     from pptx import Presentation
 
@@ -133,18 +158,29 @@ def render_pptx(content: ReportContent) -> bytes:
     with tempfile.TemporaryDirectory(prefix="arp_standard_") as tmp:
         path = build_house_pptx(built.deck, built.datasets, Path(tmp) / "report.pptx")
         prs = Presentation(str(path))
-        for n, (slide, spec) in enumerate(zip(prs.slides, slides_of(content), strict=True)):
+        for n, (slide, spec) in enumerate(zip(prs.slides, built.specs, strict=True)):
             if n in built.charts:
                 _native_chart(next(s for s in slide.shapes if s.has_chart), built.charts[n])
             if spec.kind == "table":  # the house builder upper-cases table headers; the report says them as written
-                for cell, name in zip(next(s for s in slide.shapes if s.has_table).table.rows[0].cells, spec.columns, strict=True):
+                table = next(s for s in slide.shapes if s.has_table)
+                for cell, name in zip(table.table.rows[0].cells, spec.columns, strict=True):
                     cell.text_frame.paragraphs[0].runs[0].text = name
+                _widths(table, spec.widths)
         prs.save(str(path))
         return path.read_bytes()
 
 
 _CHART_SLOT = re.compile(r'(<div class="slot[^"]*k-chart" data-slide="(\d+)" data-slot="chart"[^>]*>)<svg.*?</svg>', re.S)
-_PLAIN_TEXT = "<style>*{text-transform:none !important}</style></head>"
+_PLAIN_TEXT = "*{text-transform:none !important}"
+
+
+def _column_css(specs: list[SlideSpec]) -> str:
+    return "".join(
+        f'.slot[data-slide="{n}"] table{{table-layout:fixed}}'
+        + "".join(f'.slot[data-slide="{n}"] :is(th,td):nth-child({i + 1}){{width:{w:.1%}}}' for i, w in enumerate(spec.widths))
+        for n, spec in enumerate(specs)
+        if spec.kind == "table"
+    )
 
 
 def deck_html(content: ReportContent) -> str:
@@ -153,7 +189,7 @@ def deck_html(content: ReportContent) -> str:
     html = render_deck_html(built.deck, built.datasets)
     color = load_tokens().colors("light").categorical[0]
     html = _CHART_SLOT.sub(lambda m: m.group(1) + chart_svg(built.charts[int(m.group(2))], *CHART_SIZE, color), html)
-    return html.replace("</head>", _PLAIN_TEXT, 1)
+    return html.replace("</head>", f"<style>{_PLAIN_TEXT}{_column_css(built.specs)}</style></head>", 1)
 
 
 def render_pdf(content: ReportContent) -> bytes:

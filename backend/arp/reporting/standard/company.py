@@ -13,6 +13,7 @@ from arp.reporting.standard.content import (
     Num,
     ReportContent,
     Section,
+    Sentence,
     Series,
     Table,
     empty_section,
@@ -28,6 +29,7 @@ class Segment:
     axis: str
     name: str
     value: float
+    unit: str
     share_pct: float | None
 
 
@@ -45,6 +47,7 @@ class CompanyInputs:
     sources: list[tuple[str, int]]  # source label, values from it
     in_review: int
     simulated: int
+    pending: frozenset[str] = frozenset()  # metrics with a value that is in review: the section says so instead of "No data"
 
 
 def _money(value: Money, key: str) -> Num:
@@ -60,40 +63,52 @@ def _profile(c: CompanyInputs) -> Section:
 
 def _growth(values: dict[int, Money], year: int) -> Num | None:
     last, now = values.get(year - 1), values.get(year)
-    if last is None or now is None or last[0] <= 0:
+    if last is None or now is None or last[0] <= 0 or last[1] != now[1]:  # a change of unit is not a change of revenue
         return None
     return Num((now[0] / last[0] - 1) * 100, "pct1", f"revenue.growth.{year}")
+
+
+def _in_review_note(c: CompanyInputs, *metrics: str) -> tuple[Sentence, ...]:
+    """A metric with no shown value but one in review says so; the table cell alone would read as "not disclosed"."""
+    if any(m in c.pending and not c.metrics.get(m) for m in metrics):
+        return (said("A value is still in review and not shown."),)
+    return ()
+
+
+def _nothing_shown(heading: str, c: CompanyInputs, *metrics: str) -> Section:
+    return Section(heading, note) if (note := _in_review_note(c, *metrics)) else empty_section(heading)
 
 
 def _revenue(c: CompanyInputs) -> Section:
     values = c.metrics.get("revenue", {})
     if not values:
-        return empty_section("Revenue")
+        return _nothing_shown("Revenue", c, "revenue")
     years = sorted(values)
     rows = tuple((Label(str(y)), _money(values[y], f"revenue.{y}"), _growth(values, y)) for y in years)
     span = range(years[0], years[-1] + 1)
-    chart = Chart("column", "Year", tuple(str(y) for y in span), (Series("Revenue", tuple(_money(values[y], f"revenue.{y}") if y in values else None for y in span)),))
+    one_unit = len({u for _, u in values.values()}) == 1
+    chart = Chart("column", "Year", tuple(str(y) for y in span), (Series("Revenue", tuple(_money(values[y], f"revenue.{y}") if y in values else None for y in span)),)) if one_unit else None
     sentences = ()
-    if len(years) >= 2 and values[years[0]][0] > 0 and years[-1] > years[0]:
+    if one_unit and len(years) >= 2 and values[years[0]][0] > 0 and years[-1] > years[0]:
         cagr = ((values[years[-1]][0] / values[years[0]][0]) ** (1 / (years[-1] - years[0])) - 1) * 100
-        sentences = (said("Revenue grew by ", Num(cagr, "pct1", "revenue.cagr"), " a year from ", Label(str(years[0])), " to ", Label(str(years[-1])), "."),)
+        sentences = (said("Revenue changed by ", Num(cagr, "pct1", "revenue.cagr"), " a year from ", Label(str(years[0])), " to ", Label(str(years[-1])), "."),)
     return Section("Revenue", sentences, Table(("Year", "Revenue", "Growth"), rows), chart)
 
 
 def _spending(c: CompanyInputs) -> Section:
     capex, rnd = c.metrics.get("capex", {}), c.metrics.get("rnd", {})
     if not (capex or rnd):
-        return empty_section("Capex and R&D")
+        return _nothing_shown("Capex and R&D", c, "capex", "rnd")
     cell = lambda values, key, y: _money(values[y], f"{key}.{y}") if y in values else None  # noqa: E731
     rows = tuple((Label(str(y)), cell(capex, "capex", y), cell(rnd, "rnd", y)) for y in sorted({*capex, *rnd}))
-    return Section("Capex and R&D", table=Table(("Year", "Capex", "R&D"), rows))
+    return Section("Capex and R&D", _in_review_note(c, "capex", "rnd"), Table(("Year", "Capex", "R&D"), rows))
 
 
 def _segments(c: CompanyInputs) -> Section:
     if not c.segments:
         return empty_section("Revenue by segment")
     rows = tuple(
-        (Label(s.axis), Label(s.name), Num(s.value, "number", f"segment.{s.axis}.{s.name}"),
+        (Label(s.axis.replace("_", " ")), Label(s.name), Num(s.value, "amount", f"segment.{s.axis}.{s.name}", unit=s.unit),
          Num(s.share_pct, "pct1", f"segment.{s.axis}.{s.name}.share") if s.share_pct is not None else None)
         for s in c.segments
     )

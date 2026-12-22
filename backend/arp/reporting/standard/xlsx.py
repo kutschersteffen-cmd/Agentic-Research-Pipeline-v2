@@ -7,6 +7,7 @@ import io
 from dataclasses import dataclass
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ERROR_CODES
 from openpyxl.styles import Font
 
 from arp.reporting.standard.blocks import blocks, clean, grid, shown
@@ -48,8 +49,8 @@ def cells(content: ReportContent) -> list[Slot]:
 
 def _write(ws, slot: Slot) -> None:
     cell = ws.cell(row=slot.row, column=slot.col, value=slot.value)
-    if isinstance(slot.value, str) and slot.value.startswith("="):
-        cell.data_type = "s"  # text that looks like a formula stays text
+    if isinstance(slot.value, str) and (slot.value.startswith("=") or slot.value in ERROR_CODES):
+        cell.data_type = "s"  # text that looks like a formula or an Excel error (#N/A) stays text
     if slot.num is not None:
         cell.number_format = excel_format(slot.num)
     if slot.bold:

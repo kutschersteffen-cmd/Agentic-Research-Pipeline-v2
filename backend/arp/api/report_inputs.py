@@ -38,6 +38,7 @@ from arp.reporting.standard.project_results import ProjectInputs, ResultCellIn
 SAMPLE_REFUSED = "This report needs real holdings. The house universe is set to the sample."
 _NOT_SHOWN = (m.FactStatus.PENDING_REVIEW, m.FactStatus.HELD)
 _METRICS = ("revenue", "capex", "rnd")
+_EXTRACTED = {"tc_capex_total": "capex"}  # extracted fields that stand in for a provider total of the same year
 _MAX_FACTS = 5000  # `facts()` needs a limit; no company has more current facts
 
 
@@ -101,13 +102,32 @@ def _simulated_ids(session: Session, company_id: UUID) -> set[int]:
     return set(session.scalars(query))
 
 
+def _metric(field_id: str) -> str | None:
+    return metric_of(field_id) or _EXTRACTED.get(field_id)
+
+
+def _extracted_money(f: view.CompanyFactRow) -> company.Money | None:
+    """An extracted total in its canonical value and unit, shown in millions like the provider figures."""
+    if f.canonical_value is None:
+        return None
+    return (f.canonical_value / 1e6, f"{f.canonical_unit} million") if f.canonical_unit == "EUR" else (f.canonical_value, f.canonical_unit or "")
+
+
+def _totals(facts: list[view.CompanyFactRow], metric: str, provider: bool) -> dict[int, company.Money]:
+    """Per year the total whose period end is latest in that year: provider figures, or the extracted ones that stand in for them."""
+    best: dict[int, company.Money] = {}
+    for f in sorted((f for f in facts if _metric(f.field_id) == metric and f.basis == "" and f.period_end), key=lambda f: (f.period_end, f.field_id)):
+        if (metric_of(f.field_id) is not None) != provider:
+            continue
+        money = (float(f.value), f.unit or "") if provider and _number(f.value) is not None else None if provider else _extracted_money(f)
+        if money is not None:
+            best[f.period_end.year] = money
+    return best
+
+
 def _latest_per_year(facts: list[view.CompanyFactRow], metric: str) -> dict[int, company.Money]:
-    """Per year the total whose period end is latest in that year."""
-    best: dict[int, view.CompanyFactRow] = {}
-    for f in sorted((f for f in facts if metric_of(f.field_id) == metric and f.basis == "" and f.period_end), key=lambda f: (f.period_end, f.field_id)):
-        if _number(f.value) is not None:
-            best[f.period_end.year] = f
-    return {y: (float(f.value), f.unit or "") for y, f in best.items()}
+    """The provider total of each year; where a year has none, the approved extracted total."""
+    return _totals(facts, metric, provider=False) | _totals(facts, metric, provider=True)
 
 
 def _segments(facts: list[view.CompanyFactRow]) -> tuple[int | None, list[company.Segment]]:
@@ -119,7 +139,7 @@ def _segments(facts: list[view.CompanyFactRow]) -> tuple[int | None, list[compan
     items = []
     for f in sorted((f for f in parts if f.period_end == end), key=lambda f: (-f.value, f.basis)):
         axis, _, name = f.basis.partition(":")
-        items.append(company.Segment(axis, name, float(f.value), None if total is None else pct(f.value, total)))
+        items.append(company.Segment(axis, name, float(f.value), f.unit or "", None if total is None else pct(f.value, total)))
     return end.year, items
 
 
@@ -139,7 +159,8 @@ def company_report(dsn: str, ref: str, today: date) -> ReportContent:
         simulated = _simulated_ids(session, company_id)
         in_review = [f for f in all_facts if f.fact_id not in simulated and f.status in _NOT_SHOWN]
         shown = [f for f in all_facts if f.fact_id not in simulated and f.status not in _NOT_SHOWN]
-        wanted = [f for f in shown if metric_of(f.field_id) in _METRICS]
+        wanted = [f for f in shown if _metric(f.field_id) in _METRICS]
+        pending = frozenset(k for f in in_review if f.basis == "" and (k := _metric(f.field_id)) in _METRICS)
         segment_year, segments = _segments(wanted)
         flt = VoteFilter(company=[row.name])
         votes = _figures(vote_figures(session, flt, group_by="year")["totals"])
@@ -148,7 +169,7 @@ def company_report(dsn: str, ref: str, today: date) -> ReportContent:
             segment_year=segment_year, segments=segments, votes=votes,
             vote_lines=_vote_lines(session, VoteFilter(company=[row.name], against_only=True)),
             engagements=_engagements(session, company_id),
-            sources=sorted(Counter(f.source_label for f in wanted).items()), in_review=len(in_review), simulated=len(simulated))
+            sources=sorted(Counter(f.source_label for f in wanted).items()), in_review=len(in_review), simulated=len(simulated), pending=pending)
         return company.build(inputs, today)
 
 

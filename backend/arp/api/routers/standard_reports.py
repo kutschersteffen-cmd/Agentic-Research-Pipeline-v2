@@ -8,7 +8,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.api import report_inputs
 from arp.api.deps import get_flow_store, get_run_store, settings_dep
@@ -52,7 +52,7 @@ class ReportInfo(BaseModel):
 
 
 class Scope(BaseModel):
-    year: int | None = None
+    year: int | None = Field(None, ge=1900, le=2100)
     fund: str | None = None
     company: str | None = None
     project: str | None = None

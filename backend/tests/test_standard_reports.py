@@ -194,8 +194,7 @@ def test_voting_season_numbers(client, votes):  # AC-57, AC-58
     assert "5 items were voted, 2 of them against management (40.0 % of all items)." in text
     assert "Pay rose by 40 %" in text and "Old" not in text
     for fmt in ("pptx", "docx", "pdf"):
-        assert _post(client, "voting-season", fmt, year=2026).status_code == 200
-    assert "Pay rose by 40 %" in _text_of("docx", _post(client, "voting-season", "docx", year=2026).content)
+        assert "Pay rose by 40 %" in _text_of(fmt, _post(client, "voting-season", fmt, year=2026).content)
 
 
 # --- company (AC-59..AC-64, AC-76) ---
@@ -336,3 +335,145 @@ def test_pptx_table_headers_are_not_upper_cased():
     prs = Presentation(io.BytesIO(render_pptx(stewardship.build(2026, date(2026, 12, 22), [line]))))
     headers = [c.text for sl in prs.slides for sh in sl.shapes if sh.has_table for c in sh.table.rows[0].cells]
     assert "Theme" in headers and "THEME" not in headers
+
+
+# --- the review of PR 882: tables that fit, units, bounds, tests for the rows that had none ---
+
+
+def _long_rows(n: int = 12) -> ReportContent:
+    columns = tuple(f"Column {c}" for c in range(6))
+    rows = tuple(tuple(Label(f"R{i:02d}C{c} " + "lorem ipsum dolor sit amet " * 6) for c in range(6)) for i in range(n))
+    return prepare(ReportContent("Long", "Rows", date(2026, 12, 22), (Section("Votes", table=Table(columns, rows)),)), "pdf")
+
+
+def test_twelve_long_rows_fit_a_slide_in_pdf_and_pptx():
+    import asyncio
+
+    from arp.reporting.browser import measure
+    from arp.reporting.standard.deck import deck_html, render_pdf, render_pptx, slides_of
+
+    content = _long_rows()
+    assert asyncio.run(measure(deck_html(content))) == []
+    table_slides = [sp for sp in slides_of(content) if sp.kind == "table"]
+    assert [len(sp.rows) for sp in table_slides] == [12] and abs(sum(table_slides[0].widths) - 1) < 1e-9
+    assert all(len(cell) <= 60 for row in table_slides[0].rows for cell in row)  # one line of its column
+    pdf = _text_of("pdf", render_pdf(content))
+    pptx = _text_of("pptx", render_pptx(content))
+    for i in range(12):
+        assert f"R{i:02d}C0" in pdf and f"R{i:02d}C5" in pptx
+    shapes = [sh for sl in Presentation(io.BytesIO(render_pptx(content))).slides for sh in sl.shapes if sh.has_table]
+    assert sum(c.width for c in shapes[0].table.columns) == shapes[0].width
+
+
+def test_a_year_outside_the_calendar_is_a_422(client):
+    assert _post(client, "stewardship", "xlsx", year=0).status_code == 422
+    assert _post(client, "voting-season", "xlsx", year=20000).status_code == 422
+
+
+def test_revenue_in_two_units_has_no_growth_and_no_chart():
+    from arp.reporting.standard import company
+
+    inputs = company.CompanyInputs(
+        "Acme", None, None, {"revenue": {2023: (800.0, "JPY million"), 2025: (1000.0, "USD million")}}, None, [], None, [], [], [], 0, 0)
+    section = next(sec for sec in company.build(inputs, date(2026, 12, 22)).sections if sec.heading == "Revenue")
+    assert section.sentences == () and section.chart is None
+    assert all(row[2] is None for row in section.table.rows)
+
+
+def test_a_falling_revenue_is_not_said_to_grow():
+    from arp.reporting.standard import company
+
+    inputs = company.CompanyInputs("Acme", None, None, {"revenue": {2024: (100.0, "USD million"), 2025: (90.0, "USD million")}}, None, [], None, [], [], [], 0, 0)
+    section = next(sec for sec in company.build(inputs, date(2026, 12, 22)).sections if sec.heading == "Revenue")
+    assert "grew" not in sentence_text(section.sentences[0])
+
+
+def test_an_excel_error_name_stays_text(client, pg, alpha):
+    with transaction(pg) as s:
+        s.execute(update(m.Company).where(m.Company.id == alpha).values(name="#N/A"))
+    ws = load_workbook(io.BytesIO(_post(client, "company", "xlsx", company=alpha).content)).active
+    assert next(c for row in ws.iter_rows() for c in row if c.value == "#N/A").data_type == "s"
+
+
+def test_two_period_ends_in_one_year_show_the_latest(client, pg, alpha):  # AC-60
+    fact_id, _ = _fact(pg, alpha, "revenue", 2023)[0]
+    with transaction(pg) as s:
+        s.execute(update(m.CompanyFact).where(m.CompanyFact.id == fact_id).values(period_end=date(2025, 6, 30)))
+    text = _sheet_text(_post(client, "company", "xlsx", company=alpha))
+    assert "1000" in text and "800" not in text
+
+
+def test_a_segment_in_review_is_not_shown(client, pg, alpha):  # AC-61
+    fact_id, _ = _fact(pg, alpha, "revenue", 2023)[0]
+    with transaction(pg) as s:
+        s.execute(update(m.CompanyFact).where(m.CompanyFact.id == fact_id).values(basis="operating_segment:Wind"))
+    shown = _sheet_text(_post(client, "company", "xlsx", company=alpha))
+    assert "operating segment" in shown and "Wind" in shown and "800" in shown  # the axis is words, the value has its unit
+    with transaction(pg) as s:
+        s.execute(update(m.CompanyFact).where(m.CompanyFact.id == fact_id).values(status=m.FactStatus.PENDING_REVIEW))
+    hidden = _sheet_text(_post(client, "company", "xlsx", company=alpha))
+    assert "Wind" not in hidden and "1 value is still in review and not shown" in hidden
+
+
+def test_standard_routes_do_not_take_the_saved_reports(client, tmp_path):  # AC-78
+    from arp.api.deps import get_reporting_store
+    from arp.schemas.reporting import ReportManifest
+    from arp.storage.reporting_store import ReportingStore
+
+    store = ReportingStore(tmp_path / "reports", tmp_path / "templates")
+    manifest = ReportManifest(title="Saved deck")
+    store.save_manifest(manifest)
+    app.dependency_overrides[get_reporting_store] = lambda: store
+    try:
+        body = client.get(f"/api/reports/{manifest.report_id}").json()
+    finally:
+        app.dependency_overrides.pop(get_reporting_store, None)
+    assert body["report_id"] == manifest.report_id and body["title"] == "Saved deck"
+    assert [r["id"] for r in client.get(URL).json()][0] == "stewardship"
+
+
+def test_a_long_chart_label_wraps_or_ends_in_an_ellipsis():
+    from arp.reporting.standard.chart_svg import _label
+
+    text = "HUMAN RIGHTS OR HUMAN CAPITAL/WORKFORCE"
+    assert _label(text, 560, two_lines=True) == ["HUMAN RIGHTS OR HUMAN", "CAPITAL/WORKFORCE"]
+    assert _label(text, 560, two_lines=False)[0].endswith("…")
+    assert _label("Tax", 560, two_lines=False) == ["Tax"]
+
+
+def _extracted_capex(pg, company_id: str, status, year: int = 2025):
+    """An extracted `tc_capex_total` of EUR 11.9 billion, next to the provider figures."""
+    _, observation_id = _fact(pg, company_id, "capex", year)[0]
+    with transaction(pg) as s:
+        s.merge(m.Field(field_id="tc_capex_total", kind=m.FieldKind.EXTRACTED))
+        s.flush()
+        s.add(m.CompanyFact(company_id=company_id, field_id="tc_capex_total", period_end=date(year, 12, 31), basis="", value=11.9, canonical_value=11_900_000_000,
+                            canonical_unit="EUR", status=status, observation_id=observation_id))
+
+
+def _without_provider_capex(pg, company_id: str):
+    with transaction(pg) as s:
+        for fact_id, _ in _fact(pg, company_id, "capex"):
+            s.execute(update(m.CompanyFact).where(m.CompanyFact.id == fact_id).values(status=m.FactStatus.PENDING_REVIEW))
+
+
+def test_an_approved_extracted_capex_is_shown_when_the_provider_has_none(client, pg, alpha):
+    _without_provider_capex(pg, alpha)
+    _extracted_capex(pg, alpha, m.FactStatus.APPROVED)
+    text = _sheet_text(_post(client, "company", "xlsx", company=alpha))
+    assert "11900" in text and "100" not in text.replace("1000", "").replace("11900", "")
+
+
+def test_extracted_capex_in_review_says_so_instead_of_no_data(client, pg, alpha):
+    _without_provider_capex(pg, alpha)
+    _extracted_capex(pg, alpha, m.FactStatus.PENDING_REVIEW)
+    doc = Document(io.BytesIO(_post(client, "company", "docx", company=alpha).content))
+    paragraphs = [p.text for p in doc.paragraphs]
+    assert paragraphs[paragraphs.index("Capex and R&D") + 1] == "A value is still in review and not shown."  # R&D is shown, capex is not
+    assert "11900" not in "\n".join(paragraphs)
+
+
+def test_the_provider_capex_wins_over_an_extracted_one(client, pg, alpha):
+    _extracted_capex(pg, alpha, m.FactStatus.APPROVED)
+    text = _sheet_text(_post(client, "company", "xlsx", company=alpha))
+    assert "100" in text and "11900" not in text

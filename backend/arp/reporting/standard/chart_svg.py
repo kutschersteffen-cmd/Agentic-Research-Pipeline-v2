@@ -4,6 +4,7 @@ gets a native chart."""
 
 from __future__ import annotations
 
+import textwrap
 from html import escape
 
 from arp.reporting.standard.content import Chart, display
@@ -39,9 +40,24 @@ def _columns(chart: Chart, w: float, h: float, color: str) -> list[str]:
     return out
 
 
+_CAPITAL_PX = 20  # the widest character of the 28 px label font
+_LABEL_MAX = 600
+
+
+def _label(text: str, room: float, two_lines: bool) -> list[str]:
+    """The category text in lines that fit `room` px: two where the bars leave the height, else one cut with an ellipsis."""
+    width = max(int(room // _CAPITAL_PX), 4)
+    lines = textwrap.wrap(text, width) or [text]
+    if len(lines) <= (2 if two_lines else 1):
+        return lines
+    keep = lines[: 2 if two_lines else 1]
+    keep[-1] = keep[-1][: width - 1] + "…"
+    return keep
+
+
 def _rows(chart: Chart, w: float, h: float, color: str) -> list[str]:
     s, n = chart.series[0], len(chart.categories)
-    left = min(640, 16 * max(len(c) for c in chart.categories) + 40)
+    left = min(_LABEL_MAX, _CAPITAL_PX * max(len(c) for c in chart.categories) + 40)
     lo, hi = _scale([v.value if v else None for v in s.values])
     room = w - left - 220
     base = left + (-lo) / (hi - lo) * room
@@ -49,7 +65,8 @@ def _rows(chart: Chart, w: float, h: float, color: str) -> list[str]:
     out = []
     for i, (cat, v) in enumerate(zip(chart.categories, s.values, strict=True)):
         cy = 10 + step * (i + 0.5)
-        out.append(_text(left - 14, cy + _SIZE / 3, cat, "end"))
+        lines = _label(cat, left - 24, step >= 2 * _SIZE + 8)
+        out += [_text(left - 14, cy + _SIZE / 3 + (j - (len(lines) - 1) / 2) * (_SIZE + 2), line, "end") for j, line in enumerate(lines)]
         if v is None:
             continue
         end = base + v.value / (hi - lo) * room

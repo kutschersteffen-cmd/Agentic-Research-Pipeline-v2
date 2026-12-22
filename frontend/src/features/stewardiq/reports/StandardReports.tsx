@@ -61,7 +61,7 @@ function ReportCard({ report, initial }: { report: Report; initial: Scope }) {
       {report.scope.map((f) => <Field key={f.name} name={f.name} label={f.label} value={scope[f.name] ?? ""} onChange={(v) => setScope((s) => ({ ...s, [f.name]: v }))} />)}
       <div className="stdrep-formats" role="group" aria-label={`${report.title} format`}>
         {FORMATS.map(([id, label]) => (
-          <button key={id} type="button" className="btn-ghost" disabled={missing || build.isPending} aria-busy={build.isPending && build.variables === id} onClick={() => build.mutate(id)}>
+          <button key={id} type="button" className="secondary" disabled={missing || build.isPending} aria-busy={build.isPending && build.variables === id} onClick={() => build.mutate(id)}>
             {build.isPending && build.variables === id ? "Building…" : label}
           </button>
         ))}
@@ -84,7 +84,7 @@ export function StandardReports() {
   };
   return (
     <div className="page scr-page scr-flat stdrep-page">
-      <header className="wb-head"><h1>Standard reports</h1></header>
+      <header className="wb-head"><h1>Standard reports</h1><p className="muted"><a href="#/agent">Notes &amp; reports</a></p></header>
       <p className="muted">Four fixed reports, built from the data when you press a format. The figures come from the data, not from a model.</p>
       {reports.isError && <p className="error-text" role="alert">The reports could not be loaded: {reports.error.message}</p>}
       <div className="stdrep-grid">

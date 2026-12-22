@@ -43405,6 +43405,8 @@
      "year": {
       "anyOf": [
        {
+        "maximum": 2100.0,
+        "minimum": 1900.0,
         "type": "integer"
        },
        {
