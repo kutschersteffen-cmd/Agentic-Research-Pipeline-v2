@@ -2,7 +2,7 @@
 // the metrics of a component; a locked step lists them as text with no edit control.
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { ScoringStep } from "../src/pages/transition/frameworks/ScoringStep";
 import { BLANK_FIELDS, type Fields, type Scoring } from "../src/lib/frameworks";
 import { renderWithQuery } from "./withQuery";
@@ -37,7 +37,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe("Component metrics on the Scoring step", () => {
   it("adds an Argus field and a project indicator to a component and removes one", async () => {
     renderWithQuery(<Harness locked={false} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit metrics of Ambition" }));
+    fireEvent.click(await within(await screen.findByRole("row", { name: /Ambition/ })).findByRole("button", { name: "Edit metrics" }));
     const picker = (await screen.findByLabelText("Add a field to Ambition")) as HTMLSelectElement;
     await waitFor(() => expect(picker.options.length).toBe(3));
     fireEvent.change(picker, { target: { value: "i1" } });
@@ -57,7 +57,7 @@ describe("Component metrics on the Scoring step", () => {
   it("offers a field once in the whole framework", async () => {
     const used = { ...SCORING, components: [{ ...SCORING.components[0], metrics: [{ field_id: "i1", weight: 1, missing_policy: "reweight", rule: { type: "yes_no" } }] }, SCORING.components[1]] } as unknown as Scoring;
     renderWithQuery(<Harness locked={false} initial={used} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit metrics of Levers" }));
+    fireEvent.click(await within(await screen.findByRole("row", { name: /Levers/ })).findByRole("button", { name: "Edit metrics" }));
     const picker = (await screen.findByLabelText("Add a field to Levers")) as HTMLSelectElement;
     await waitFor(() => expect([...picker.options].map((o) => o.value)).toEqual(["", "f_bool"]));
   });

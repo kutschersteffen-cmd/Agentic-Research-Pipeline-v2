@@ -137,7 +137,7 @@ function Components({ scoring, change, locked, projectId }: { scoring: Scoring; 
                   {!locked && (
                     <td>
                       <div className="fw-row-actions">
-                        <button type="button" className="secondary" aria-label={`Edit metrics of ${c.name}`} aria-expanded={editing === c.id} onClick={() => setEditing(editing === c.id ? null : c.id)}>Edit metrics</button>
+                        <button type="button" className="secondary" aria-expanded={editing === c.id} onClick={() => setEditing(editing === c.id ? null : c.id)}>Edit metrics</button>
                         <button type="button" className="secondary" aria-label={`Remove ${c.name}`} onClick={() => change({ ...scoring, components: scoring.components.filter((_, j) => j !== i) })}>Remove</button>
                       </div>
                     </td>
