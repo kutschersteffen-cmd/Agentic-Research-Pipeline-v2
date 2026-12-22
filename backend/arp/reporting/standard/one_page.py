@@ -97,7 +97,9 @@ FIXED_WORDS = (
     "Reason", "Goal", "Next step", "Timeline", "Result", "Before", "After", "Change", "Data as of", "figures checked against the data",
     "Draft, not released", "Case studies", "case studies", "case study", "Contents", "themes", "theme", "Company",
 )  # fmt: skip
-_FIXED = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in FIXED_WORDS) + r")\b")
+_FIXED = re.compile(
+    r"slot:\w+|\b(?:" + "|".join(re.escape(w) for w in FIXED_WORDS) + r")\b"
+)  # slot:<name> is the name of a shape
 
 
 def searchable(text: str) -> str:

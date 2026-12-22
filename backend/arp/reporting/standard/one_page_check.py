@@ -11,6 +11,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
+from functools import cache
 from html import unescape
 
 from arp.reporting.standard import one_page_docx, one_page_pdf, one_page_pptx
@@ -48,7 +49,8 @@ def pages_of(data: bytes, fmt: str) -> tuple[list[str], list[str]]:
         for child in doc.element.body.iterchildren():
             if child.tag.endswith("}p") and child.find(f"{_W}pPr/{_W}pageBreakBefore") is not None:  # a page starts here
                 pages.append([])
-            pages[-1].append("".join(t.text or "" for t in child.iter(f"{_W}t")))  # nested tables included
+            # one line per paragraph (a name may start or end one), nested tables included
+            pages[-1].append("\n".join("".join(t.text or "" for t in p.iter(f"{_W}t")) for p in child.iter(f"{_W}p")))
         return ["\n".join(p) for p in pages], _properties(doc.core_properties)
     import pymupdf
 
@@ -59,15 +61,33 @@ def pages_of(data: bytes, fmt: str) -> tuple[list[str], list[str]]:
 _TEXT_ATTRIBUTES = re.compile(r'\b(?:descr|title|name|alt|tooltip|text|value|author|initials|lastModifiedBy)="([^"]*)"')
 
 
+@cache
+def _blank(fmt: str) -> dict[str, bytes]:
+    """The parts of an empty file of the library (its theme, styles and layouts): their words are the library's, not ours."""
+    out = io.BytesIO()
+    if fmt == "pptx":
+        from pptx import Presentation
+
+        Presentation().save(out)
+    else:
+        from docx import Document
+
+        Document().save(out)
+    with zipfile.ZipFile(out) as package:
+        return {name: package.read(name) for name in package.namelist()}
+
+
 def hidden_text(data: bytes, fmt: str, pages: list[int]) -> str:
     """What a PowerPoint or Word file holds outside the text of its pages: the attributes with text (alt texts, shape names) of the given slides, and every other part (headers, notes, properties). A PDF has only its properties, which `pages_of` reads."""
     if fmt == "pdf":
         return ""
     own = {f"ppt/slides/slide{n + 1}.xml" for n in pages} if fmt == "pptx" else set()
     body = "word/document.xml" if fmt == "docx" else None
-    out = []
+    out, blank = [], _blank(fmt)
     with zipfile.ZipFile(io.BytesIO(data)) as package:
         for name in package.namelist():
+            if blank.get(name) == package.read(name):
+                continue
             is_slide = re.fullmatch(r"ppt/slides/slide\d+\.xml", name) is not None
             if name.endswith((".xml", ".rels")) and name != body and (name in own or not is_slide):
                 raw = unescape(package.read(name).decode("utf-8", "replace"))

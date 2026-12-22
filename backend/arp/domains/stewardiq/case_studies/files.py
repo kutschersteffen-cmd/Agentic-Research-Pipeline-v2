@@ -75,11 +75,12 @@ def report_content(content: dict, *, ref: str, as_of: date, draft: bool, title: 
     """A case study's content (as `build` made it, or as it was released) as one page of text and figures."""
     header = content["header"]
     when = f"{header['status']}, {header['period']}"
-    subtitle = " · ".join(t for t in (DRAFT if draft else "", header["theme"], when) if t)
+    subtitle = _clean(" · ".join(t for t in (DRAFT if draft else "", header["theme"], when) if t))
     timeline = Table(
-        ("Date", "Entry"), tuple((Label(e["date"]), Quoted(e["text"], f"{ref} timeline")) for e in content["timeline"])
+        ("Date", "Entry"),
+        tuple((Label(_clean(e["date"])), Quoted(_clean(e["text"]), f"{ref} timeline")) for e in content["timeline"]),
     )
-    more = (said(Quoted(content["timeline_more"], f"{ref} timeline")),) if content["timeline_more"] else ()
+    more = (said(Quoted(_clean(content["timeline_more"]), f"{ref} timeline")),) if content["timeline_more"] else ()
     figure = _figure(content["figure"], ref) if content["figure"] else (None, ())
     page = ReportContent(
         _cut(title or header["company"], TITLE_LIMIT), subtitle, as_of,

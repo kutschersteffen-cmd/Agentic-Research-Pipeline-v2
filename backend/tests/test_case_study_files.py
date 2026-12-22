@@ -191,3 +191,109 @@ def test_a_collection_of_up_to_fifty_full_case_studies_is_cover_contents_and_one
     data, name = files.collection_file(_Service(n), [(f"iss_{i}", False) for i in range(n)], fmt, today=DAY)
     contents_pages = -(-n // 24)
     assert name == f"case-studies.{fmt}" and len(pages_of(data, fmt)[0]) == 1 + contents_pages + n
+
+
+def _opened(inp, shown, anonymous=True):
+    return [(inp, {}, anonymous, shown)]
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
+@pytest.mark.parametrize(
+    "reason", ["Bravura has no target.", "The target of Bravura", "Bravura\nhas\nBravura"], ids=["start", "end", "lines"]
+)
+def test_a_name_at_the_start_or_end_of_a_paragraph_gives_no_anonymous_file_ac68(fmt, reason, monkeypatch):
+    from tests.case_study_helpers import inputs_x
+
+    inp = inputs_x(names=("Bravura AG",))
+    shown = page(case_content(reason=reason))
+    monkeypatch.setattr(files, "_open", lambda *a, **k: _opened(inp, shown))
+    with pytest.raises(files.FileRefused) as refused:
+        files.case_file(None, "alpha", "iss_1", fmt, anonymous=True, draft=False, today=DAY)
+    assert refused.value.status == 409 and "iss_1 still names the company" in refused.value.detail
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
+@pytest.mark.parametrize(
+    "name", ["Microsoft Corporation", "National Grid plc", "Fifth Third Bancorp", "SCREEN Holdings", "Next plc"]
+)
+def test_the_words_of_the_library_and_of_the_page_do_not_refuse_an_anonymous_file_ac68(fmt, name, monkeypatch):
+    from tests.case_study_helpers import inputs_x
+
+    inp = inputs_x(names=(name,))
+    shown = page(case_content(reason="No clear target for scope 1. The follow-up was a written escalation."))
+    monkeypatch.setattr(files, "_open", lambda *a, **k: _opened(inp, shown))
+    data, _ = files.case_file(None, "alpha", "iss_1", fmt, anonymous=True, draft=False, today=DAY)
+    assert data
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
+def test_a_vertical_tab_in_the_theme_is_cleaned_in_the_file(fmt, monkeypatch):
+    from tests.case_study_helpers import inputs_x
+
+    content = case_content()
+    content["header"] = {**content["header"], "theme": "Net\x0bzero", "status": "Closed"}
+    monkeypatch.setattr(files, "_open", lambda *a, **k: _opened(inputs_x(), page(content), anonymous=False))
+    data, _ = files.case_file(None, "alpha", "iss_1", fmt, anonymous=False, draft=False, today=DAY)
+    assert (
+        "Net zero" in "".join(pages_of(data, fmt)[0][0].split("\n")).replace("\n", " ") or "Net zero" in pages_of(data, fmt)[0][0]
+    )
+
+
+def test_an_alt_text_with_the_name_gives_no_anonymous_pptx_ac69(monkeypatch):
+    from pptx import Presentation
+
+    from tests.case_study_helpers import inputs_x
+
+    real = one_page_pptx.render
+
+    def leaking(sheets, title, author="ARP"):
+        prs = Presentation(io.BytesIO(real(sheets, title, author)))
+        prs.slides[0].shapes[0]._element.xpath(".//p:cNvPr")[0].set("descr", "Alpha Steel AG")
+        out = io.BytesIO()
+        prs.save(out)
+        return out.getvalue()
+
+    monkeypatch.setattr(one_page_pptx, "render", leaking)
+    monkeypatch.setattr(files, "_open", lambda *a, **k: _opened(inputs_x(), page()))
+    with pytest.raises(files.FileRefused) as refused:
+        files.case_file(None, "alpha", "iss_1", "pptx", anonymous=True, draft=False, today=DAY)
+    assert refused.value.status == 409
+
+
+def test_one_register_company_under_two_ids_is_one_letter_and_the_cover_counts_right(monkeypatch):
+    from types import SimpleNamespace
+
+    def item(i, key):
+        return SimpleNamespace(company_key=key, record=SimpleNamespace(company_id=f"c{i}"), names=(), identifiers=())
+
+    shown = page(case_content())
+    opened = [(item(0, "reg-1"), {}, True, shown), (item(1, "reg-1"), {}, True, shown), (item(2, "reg-2"), {}, True, shown)]
+    monkeypatch.setattr(files, "_open", lambda *a, **k: opened)
+    monkeypatch.setattr(files, "_check", lambda *a, **k: None)
+    data, _ = files.collection_file(None, [("a", True), ("b", True), ("c", True)], "docx", today=DAY)
+    pages = pages_of(data, "docx")[0]
+    cover = pages[0]
+    assert "3 case studies" in cover and "1 theme" in cover and "1 themes" not in cover
+    assert pages[-3].count("Company A") >= 1 and pages[-2].count("Company A") >= 1 and "Company B" in pages[-1]
+
+
+def test_a_released_file_is_dated_with_the_release_day_not_today():
+    from types import SimpleNamespace
+
+    from arp.domains.stewardiq.case_studies import document
+    from tests.case_study_helpers import inputs_x
+
+    doc = document.new_doc()
+    doc["released"][document.slot_of(False)] = {"content": case_content(), "at": "2026-05-10T09:00:00+00:00"}
+    service = SimpleNamespace(sources=lambda ids: {"iss_1": (doc, inputs_x())})
+    ((_, _, _, content),) = files._open(service, [("iss_1", False)], draft=False, today=date(2026, 7, 1))
+    assert content.as_of == date(2026, 5, 10)
+
+
+def test_a_figure_source_that_is_left_out_of_the_file_is_a_miss():
+    good = page()
+    without = page(
+        case_content() | {"figure": {**case_content()["figure"], "from": {**case_content()["figure"]["from"], "source": ""}}}
+    )
+    data = RENDER["docx"]([sheet_of(without)], "t")
+    assert check(data, "docx", [sheet_of(good)], [good])
