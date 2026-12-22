@@ -119,21 +119,23 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
       </div>
       <Mandates positions={p.active.positions} titles={new Map([...titles].map(([id, t]) => [id, t.title]))} meetingParam={meetingParam} />
       <h2>House voting guidelines</h2>
-      <table className="pb-positions" aria-label="House voting guidelines">
-        <thead><tr><th>Position</th><th>Category</th><th>Action</th><th>Target</th><th>Parameters</th><th /></tr></thead>
-        <tbody>
-          {rowsFor.flatMap(([category, list]) => list.map((x) => (
-            <tr key={x.issue_id} data-row aria-selected={picked === x.issue_id} onClick={() => pick(picked === x.issue_id, () => setPicked(x.issue_id), () => setPicked(null))}>
-              <td><button type="button" className="pb-item" aria-expanded={picked === x.issue_id}>{titles.get(x.issue_id)?.title ?? x.issue_id}</button> <span className="muted pb-key">{x.issue_id}</span></td>
-              <td className="muted">{category}</td>
-              <td>{actionText(x.action)}</td>
-              <td className="muted">{x.vote_target}</td>
-              <td className="muted pb-key">{Object.entries(x.parameters).map(([k, v]) => `${k} ${v === null ? "not set" : typeof v === "object" ? JSON.stringify(v) : String(v)}${used && !isUsed(used, x.issue_id, k) ? " (Not used by a rule)" : ""}`).join(" · ")}</td>
-              <td>{checkedIds.has(x.issue_id) && <span className="pb-checked">Checked</span>}</td>
-            </tr>
-          )))}
-        </tbody>
-      </table>
+      <div className="scroll-box">
+        <table className="pb-positions" aria-label="House voting guidelines">
+          <thead><tr><th>Position</th><th>Category</th><th>Action</th><th>Target</th><th>Parameters</th><th /></tr></thead>
+          <tbody>
+            {rowsFor.flatMap(([category, list]) => list.map((x) => (
+              <tr key={x.issue_id} data-row aria-selected={picked === x.issue_id} onClick={() => pick(picked === x.issue_id, () => setPicked(x.issue_id), () => setPicked(null))}>
+                <td><button type="button" className="pb-item" aria-expanded={picked === x.issue_id}>{titles.get(x.issue_id)?.title ?? x.issue_id}</button> <span className="muted pb-key">{x.issue_id}</span></td>
+                <td className="muted">{category}</td>
+                <td>{actionText(x.action)}</td>
+                <td className="muted">{x.vote_target}</td>
+                <td className="muted pb-key">{Object.entries(x.parameters).map(([k, v]) => `${k} ${v === null ? "not set" : typeof v === "object" ? JSON.stringify(v) : String(v)}${used && !isUsed(used, x.issue_id, k) ? " (Not used by a rule)" : ""}`).join(" · ")}</td>
+                <td>{checkedIds.has(x.issue_id) && <span className="pb-checked">Checked</span>}</td>
+              </tr>
+            )))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

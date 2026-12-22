@@ -23,7 +23,7 @@ export function PolicyPathways({ params }: { params: string[] }) {
   if (mode === "sector" && a) return <SectorWorkbench sector={a} />;
   return (
     <div className="page ti-page scr-page ds-page">
-      <ScreenHead reportTitle crumbs={[["Policies & Pathways"]]} title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan assessment, Evidence, Scoring and Assessments." />
+      <ScreenHead reportTitle title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into Plan assessment, Evidence, Scoring and Assessments." />
       <div className="sub-nav" role="tablist" aria-label="Mode">
         <a role="tab" aria-selected={mode !== "sectors"} className={mode !== "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways">Regulatory &amp; Transition Barriers</a>
         <a role="tab" aria-selected={mode === "sectors"} className={mode === "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways/sectors">Sector Pathways &amp; Benchmarks</a>
@@ -103,10 +103,11 @@ function PathwayTable() {
 }
 
 /** The full-window workbench page: research and drafting in one column; a cited document opens in the context panel's Source tab. */
-export function FocusLayout({ back, title, kicker, children }: { back: [string, string]; title: string; kicker: string; children: React.ReactNode }) {
+export function FocusLayout({ back, title, kicker, children }: { back: [href: string, label: string]; title: string; kicker: string; children: React.ReactNode }) {
   return (
     <div className="page ti-page ti-focus scr-page ds-page">
-      <ScreenHead reportTitle crumbs={[[back[1], back[0]], [title]]} title={title} id={kicker} />
+      <ScreenHead reportTitle title={title} />
+      <p className="page-what"><a href={back[0]}>{back[1]}</a> · {kicker}</p>
       <div className="ti-focus-main">{children}</div>
     </div>
   );

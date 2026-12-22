@@ -106,7 +106,7 @@ describe("votes helpers", () => {
 describe("Ballots and grounding", () => {
   it("lists the meeting, counts the tabs and opens an item with its trace and the quote of a fact", async () => {
     setup(meeting());
-    expect(await screen.findByRole("heading", { name: /ProxyDesk/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Ballots and grounding" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ballots and grounding" }).getAttribute("aria-current")).toBe("page");
     expect(await screen.findByText("14 May 2025 · 3 items")).toBeTruthy();
     expect(screen.getByText(/Needs you/).textContent).toContain("3");

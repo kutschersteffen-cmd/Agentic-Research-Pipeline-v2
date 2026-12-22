@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
-import { CHECK_KEYS, MAX_ADDONS, PROJECT_IDS, projectApi, projectKeys, projectResultsQuery, rulesChange, type CheckKey } from "../lib/argusProjects";
+import { CHECK_KEYS, MAX_ADDONS, PROJECT_IDS, projectApi, projectKeys, projectResultsQuery, projectsQuery, rulesChange, type CheckKey } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
 import type { Addon, DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
 
@@ -160,9 +160,10 @@ function ReadinessSection({ project, review, disabled, onChange }: { project: Pr
 /** The released schema versions a project may copy: not another project's own copy. */
 function useReleased() {
   const list = useQuery({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
+  const projects = useQuery(projectsQuery).data;
   const released = useMemo(
-    () => (list.data ?? []).filter((s) => s.release_flag && !PROJECT_IDS.some((id) => s.schema_id.startsWith(`${id}__`))).sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id) || b.version - a.version),
-    [list.data],
+    () => (list.data ?? []).filter((s) => s.release_flag && ![...PROJECT_IDS, ...(projects ?? []).map((p) => p.project_id)].some((id) => s.schema_id.startsWith(`${id}__`))).sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id) || b.version - a.version),
+    [list.data, projects],
   );
   return { list, released };
 }

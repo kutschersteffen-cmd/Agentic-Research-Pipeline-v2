@@ -335,37 +335,39 @@ export function ResearchStepsPane({
               <div className="val">{shockHops} hops</div>
             </div>
           </div>
-          <table className="tl-pd-table" style={{ marginTop: 12 }} aria-label="Research findings">
-            <thead>
-              <tr>
-                <th>Issuer</th>
-                <th>Bucket</th>
-                <th>Rev Share</th>
-                <th>Confidence</th>
-                <th>Citation</th>
-              </tr>
-            </thead>
-            <tbody>
-              {exposureRows.map((co) => (
-                <tr key={co.key} data-company-id={co.id} data-bucket={co.bucket ?? ""}>
-                  <td>{co.name}</td>
-                  <td>{co.bucket ?? "—"}</td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueLabel}</td>
-                  <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.confidenceLabel}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="tl-pd-btn"
-                      disabled={!co.rationale}
-                      onClick={() => onInspectCitation(co.name, co.rationale)}
-                    >
-                      Inspect Source
-                    </button>
-                  </td>
+          <div className="scroll-box">
+            <table className="tl-pd-table" style={{ marginTop: 12 }} aria-label="Research findings">
+              <thead>
+                <tr>
+                  <th>Issuer</th>
+                  <th>Bucket</th>
+                  <th>Rev Share</th>
+                  <th>Confidence</th>
+                  <th>Citation</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {exposureRows.map((co) => (
+                  <tr key={co.key} data-company-id={co.id} data-bucket={co.bucket ?? ""}>
+                    <td>{co.name}</td>
+                    <td>{co.bucket ?? "—"}</td>
+                    <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.revenueLabel}</td>
+                    <td style={{ fontVariantNumeric: "tabular-nums" }}>{co.confidenceLabel}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="tl-pd-btn"
+                        disabled={!co.rationale}
+                        onClick={() => onInspectCitation(co.name, co.rationale)}
+                      >
+                        Inspect Source
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 
@@ -466,7 +468,7 @@ export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPanePro
               </div>
             ))}
           </div>
-          <div style={{ overflowX: "auto" }}>
+          <div className="scroll-box">
           <table className="tl-pd-table" aria-label="Glasbox run companies">
             <thead>
               <tr>

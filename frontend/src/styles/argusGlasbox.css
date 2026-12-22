@@ -2,15 +2,15 @@
 .gb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--arp-line); }
 .gb-run-pick { display: flex; align-items: center; gap: 8px; }
 .gb-run-pick select { height: 30px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 5px; background: var(--arp-ground); color: var(--arp-ink); font: inherit; }
-.gb-mode { display: inline-flex; padding: 2px; border: 1px solid var(--arp-line); border-radius: 5px; background: var(--arp-band); }
-.gb-mode button { height: 26px; min-height: 26px; margin: 0; padding: 0 12px; border: 0; border-radius: 4px; background: none; color: var(--arp-ink2); font: 500 13px var(--font-display); cursor: pointer; }
-.gb-mode button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
 .gb-summary { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.ag-pd-main .gb-toolbar .wb-chips { margin: 0; }
 .gb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .gb-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 /* Flow DAG canvas: clean single-column top-down graph with hairline nodes and pulsing active border */
-.gb-flow-wrap { padding: 0 12px 16px; border-bottom: 1px solid var(--arp-line); }
+/* Flow and Matrix take the same fixed height, so the log below stays put when the view, the filter or the run changes */
+.gb-flow-wrap, .gb-matrix-wrap { --rows: 10; height: calc(var(--rows) * 37px + 78px); }
+.gb-flow-wrap { padding: 4px 12px 0; overflow-y: auto; }
 .gb-chain { display: flex; flex-direction: column; align-items: center; }
 .gb-step-wrap { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 520px; }
 .gb-node { position: relative; width: 100%; border: 1px solid var(--arp-line); border-radius: 6px; background: var(--arp-rail); transition: border-color 160ms ease; }
@@ -64,12 +64,13 @@
 .gb-matrix-wrap { min-width: 0; }
 .gb-matrix-table td.gb-st { white-space: nowrap; font-size: 13px; }
 
-/* Collapsible Engine Stream */
-.gb-stream { margin-top: 18px; border-top: 1px solid var(--arp-line); }
-.gb-stream-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 4px; border: 0; background: none; color: var(--arp-ink); font: 500 13px var(--font-display); cursor: pointer; }
-.gb-stream-toggle:hover { background: var(--arp-hover); }
-.gb-stream-list { max-height: 180px; margin: 0; padding: 6px 0 8px; overflow-y: auto; list-style: none; border-top: 1px solid var(--arp-line); font-size: 13px; }
-.gb-stream-list li { display: grid; grid-template-columns: 74px minmax(110px, 180px) minmax(0, 1fr); gap: 10px; padding: 4px 4px; border-bottom: 1px solid var(--arp-line); }
+/* The log of the run, folded away or six rows high, in the look of the tables above it */
+.gb-stream { margin-top: 18px; }
+.ag-pd-main .gb-stream-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 32px; min-height: 32px; margin: 0; padding: 0 12px; border: 0; border-block: 1px solid var(--arp-line); border-radius: 0; background: none; color: var(--arp-ink3); font: 400 13px/1 var(--font-sans); cursor: pointer; }
+.ag-pd-main .gb-stream-toggle:hover { background: var(--arp-hover); color: var(--arp-ink); }
+.gb-stream-list { height: calc(6 * 37px); margin: 0; padding: 0; overflow-y: scroll; list-style: none; font-size: 13px; }
+.gb-stream-list li { display: grid; grid-template-columns: 74px minmax(110px, 180px) minmax(0, 1fr); align-items: center; gap: 10px; height: 37px; margin: 0; padding: 0 12px; border-bottom: 1px solid var(--arp-line); box-sizing: border-box; }
+.gb-stream-list li.muted { display: flex; }
 .gb-stream-stage { font-weight: 600; }
 .gb-stream-co { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--arp-ink); }
 .gb-stream-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--arp-ink2); }

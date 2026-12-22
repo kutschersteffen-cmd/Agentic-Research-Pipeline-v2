@@ -14,7 +14,6 @@ export function FrameworkList() {
   return (
     <div className="page ti-page scr-page fw-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Frameworks"]]}
         title="Frameworks"
         lead="A framework turns a theme into something ARP can assess: what to read in a company's reports, which barriers decide feasibility, how to score, and which rules to watch."
         aside={canCreate && <button type="button" onClick={() => navigate("/transition/frameworks/new")}>New framework</button>}

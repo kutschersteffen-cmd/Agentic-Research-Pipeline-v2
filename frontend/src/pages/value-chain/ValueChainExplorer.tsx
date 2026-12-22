@@ -81,10 +81,10 @@ export function ValueChainExplorer({ params }: { params: string[] }) {
   if (params[0] === "portfolio") {
     return (
       <div className="page scr-page">
-        <nav className="vc-crumb" aria-label="Breadcrumb">
-          <a href="#/valueChain">Value Chain Explorer</a>
-        </nav>
-        <h1>Portfolio</h1>
+        <header className="page-bar">
+          <h1>Portfolio</h1>
+        </header>
+        <p className="page-what"><a href="#/valueChain">Value Chain Explorer</a></p>
         <p className="help-text">Which sectors and regions a portfolio's companies sit on, what their supply chains draw on, and what one million euro invested carries along the&nbsp;chain.</p>
         <PortfolioView id={params[1]} />
       </div>
@@ -100,10 +100,10 @@ function Recipes({ params }: { params: string[] }) {
   const [title, setTitle] = useState<string | null>(null);
   return (
     <div className="page scr-page">
-      <nav className="vc-crumb" aria-label="Breadcrumb">
-        <a href="#/valueChain">Value Chain Explorer</a> · <a href={recipesHash()}>Recipes</a>
-      </nav>
-      <h1>{rid ? (title ?? rid) : "Recipes"}</h1>
+      <header className="page-bar">
+        <h1>{rid === "new" ? "New recipe" : rid ? (title ?? rid) : "Recipes"}</h1>
+      </header>
+      <p className="page-what"><a href="#/valueChain">Value Chain Explorer</a>{rid && <> · <a href={recipesHash()}>Recipes</a></>}</p>
       <p className="help-text">A recipe describes one product more finely than its sector: what it buys, as shares of its&nbsp;cost.</p>
       {!rid ? (
         <RecipeList />
@@ -134,10 +134,10 @@ function NodeExplorer({ params }: { params: string[] }) {
     <div className="page scr-page">
       {id ? (
         <>
-          <nav className="vc-crumb" aria-label="Breadcrumb">
-            <a href="#/valueChain">Value Chain Explorer</a>
-          </nav>
-          <h1>{title ?? id}</h1>
+          <header className="page-bar">
+            <h1>{title ?? id}</h1>
+          </header>
+          <p className="page-what"><a href="#/valueChain">Value Chain Explorer</a></p>
           <p className="help-text">{PURPOSE}</p>
         </>
       ) : (

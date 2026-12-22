@@ -180,7 +180,7 @@
 .scr-page.rdl-universe .hub-rail [data-seg="wait"] { background: var(--arp-amberDot); animation: none; }
 .scr-page.rdl-universe .hub-rail [data-seg]::before, .scr-page.rdl-universe .hub-rail [data-seg]::after { content: none; }
 
-.scr-page.rdl-universe .hub-flow { margin-top: 12px; padding: 0; border: 0; border-radius: 0; background: none; scrollbar-color: var(--arp-segEdge) transparent; align-items: stretch; }
+.scr-page.rdl-universe .hub-flow { margin-top: 12px; padding: 0; border: 0; border-radius: 0; background: none; align-items: stretch; }
 .scr-page.rdl-universe .hub-flow:focus-visible { outline: 2px solid var(--arp-navy); }
 /* Steps are divided by hairlines, not arrows or frames; only a step that waits on a person keeps a frame (flat-panes) */
 .scr-page.rdl-universe .hub-flow { column-gap: 0; }

@@ -85,7 +85,7 @@ export function CompanyOverview({ head }: { head: S["LedgerHead"] }) {
         {ratings.data?.length ? (
           <ul className="wb-lines">
             {ratings.data.map((r) => (
-              <li key={r.rating_id}><a href={`#/argus/ratings/${encodeURIComponent(r.rating_id)}/v/${r.version}`}>{r.name}</a><span className="mono">{r.letter}</span><span className="muted">version {r.version}{r.provisional ? " · provisional" : ""}</span></li>
+              <li key={r.rating_id}><span>{r.name}</span><span className="mono">{r.letter}</span><span className="muted">version {r.version}{r.provisional ? " · provisional" : ""}</span></li>
             ))}
           </ul>
         ) : <p className="muted">{ratings.isPending ? "Loading…" : "No ratified rating covers this company."}</p>}

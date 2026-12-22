@@ -326,15 +326,15 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 **Source Font:** Source Serif 4 (Georgia fallback), for quoted source text only
 All three are self-hosted (`frontend/src/assets/fonts`); no page loads a font from another host.
 
-**Character:** a report voice in one engineered sans. Titles and big figures are Geist with tight tracking; running text and controls are Geist; a monospace carries IDs, counts, step labels, state and the workspace titles, so data never shifts width. The serif is kept for text that comes from a document, so a quotation looks quoted.
+**Character:** a report voice in one engineered sans. Titles and big figures are Geist with tight tracking; running text and controls are Geist; a monospace carries IDs, counts, step labels and state, so data never shifts width. The serif is kept for text that comes from a document, so a quotation looks quoted.
 
 ### Hierarchy
 The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (15px), `--text-md` (16px), `--text-lg` (22px) and `--text-xl` (24px).
 
 - **Landing headline** (Geist 600, clamp(40px → 64px), 1.02, −0.03em).
-- **Home greeting** (Geist 600, 36px): "Good morning, <name>."
-- **Workspace and screen titles** (Geist Mono 600, 40px, line-height 1, −0.02em), beside the workspace drawing.
-- **Section titles** (Geist 600, 17px); card names 18px.
+- **Page title** (Geist 600, 14.5px, −0.015em) in the page bar, the same on every page (see The Page Bar Rule).
+- **Section titles** (Geist 600, 16px); sub-titles 14px. Key figures 20px.
+- **Tables:** cells Geist 14px with tabular numbers, column heads Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`. Argus states the whole scale once in `styles/argusType.css`.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): all running text and controls; keep help text to about 70ch.
 - **Sidebar** rows Geist 14px; group titles Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`.
 - **Label** (mono 500, 13px): counts, run IDs, step labels, chips, table meta. 13px is the floor for text people must read; the sidebar's 11px group titles and 12px run line are the only exceptions.
@@ -342,9 +342,11 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
 
 ### Named Rules
+**The Page Bar Rule.** Every page starts with one 44px bar (`.page-bar`, `--topbar-h`) that holds the title of the screen and nothing else: no button, no breadcrumb, no drawing, no ids or counts. The bar and its line never change and never move, on any screen, also while the page scrolls. The same bar heads the left pane (the workspace name: 7px square, Geist 600, 10.5px capitals) and the right panel (the title of what it shows, with its expand and close buttons), so one line crosses all three, as in Theme Lab. Everything else is the first row under the line (`.page-sub`): what the screen shows (a run, an as-of date, a way back) at the left (`.page-what`), its buttons and filters at the right. The title sits at the same place on every page, so nothing that loads later can move it; while a page loads, its empty bar is already there.
+
 **The Serif Means Source Rule.** The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.
 
-**The Mono Means Data Rule.** Mono is for IDs, labels, counts, state and the workspace titles. Never set a sentence of prose in mono for a "technical" feel.
+**The Mono Means Data Rule.** Mono is for IDs, labels, counts and state. Never set a sentence of prose in mono for a "technical" feel.
 
 **No pixel type.** Geist Pixel Square (`--font-pixel`) is no longer used by any screen; don't bring it back without a spec.
 
@@ -352,9 +354,11 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 ## Layout
 
-**Shell.** A two-column grid: the sidebar `nav[aria-label="Main"]` (240px, `--arp-rail`, 1px `--arp-line` right edge, full viewport height, scrolls on its own) and `main#main`. The landing page (`#/welcome`) has no shell. Content uses the full width with 40px side padding; there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways.
+**Shell.** A two-column grid: the sidebar `nav[aria-label="Main"]` (240px, `--arp-rail`, 1px `--arp-line` right edge, full viewport height, scrolls on its own) and `main#main`. The landing page (`#/welcome`) has no shell. Content uses the full width with 40px side padding; there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-ink3`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view. Below 760px the page scrolls instead.
 
 **Sizes.** 1280px and up: the full sidebar. 641–1279px: a 64px icon-only sidebar with tooltips and 6px count dots. 640px and less: no sidebar column; a 52px phone bar opens the sidebar as a drawer. `document.documentElement.scrollWidth` never exceeds the viewport width.
+
+**Scrollbars** look the same wherever something scrolls and follow the theme: thin, the thumb in `--arp-scroll` (dark #5F6C85, light #8292A3), the track transparent. Set once in `styles/scroll.css`; no component styles its own.
 
 **Spacing** runs on a 4px base (4, 8, 12, 16, 24, 32, 48), plus two half steps for dense parts: 2px (`--s-0_5`) and 6px (`--s-1_5`). New padding, margin and gap values read from these tokens or the spec's numbers rather than ad-hoc pixels. Groups are tight (8–12px inside), sections generous (24–48px between). Object pages such as a company are denser: 16px between sections, 6px above and below a table row.
 
@@ -420,7 +424,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
 - **Table:** no outer frame; a hairline under the header row and between rows.
 - **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), never tiles.
-- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of five kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding) and `node` (a node of a flow or graph diagram). Anything else with a frame, a fill or a shadow is a bug.
+- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of five kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding) and `node` (a node of a flow or graph diagram). Anything else with a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show shares one amber frame with them: tabs on top, the content scrolling, the decision pinned at the foot (`actionsAtFoot`).
 
 ### Inputs / Fields
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
@@ -431,7 +435,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Sidebar:** top to bottom: the ARP lockup (the flat mark and Geist `ARP`, a link to Home) and a `Ctrl K` button that opens the command palette; Home and Needs you (with the amber count); the current workspace's groups (Argus: Overview, New extraction, Monitor, Review, Inspector, Research Desk, then Data: Company ledger; other workspaces: one group per process); the other workspaces with their 16px icons and amber counts; a footer with the running-run line and a 3px `--arp-run` bar, the signed-in name and the theme button. Group titles 11px mono uppercase; rows 30px, 14px Geist, 5px corners; the current row sits on the `--arp-sel` indicator.
 - **Compact sidebar:** 641–1279px, 64px wide, icons only, a tooltip with the name on hover and focus, counts become 6px dots.
 - **Phone bar:** 640px and less, a 52px bar with an `Open navigation` button (44 × 44px), the workspace and the current screen; the button opens the sidebar as a 240px drawer over `--arp-scrim`, links 44px high; Escape, a backdrop click or a link closes it.
-- **Workspace overview header:** a 48px breadcrumb row (`<workspace> / Overview`), a status pill, the animated workspace drawing (150 × 117px) left of the mono title, a purpose line and a button row: primary, ghost and the `Ask about <workspace>` ghost button.
+- **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line and the buttons: primary, ghost and the `Ask about <workspace>` ghost button.
 - **Process flow** (workspace pages): one band per process (title, cadence chip, Run button, a "Done when" line), then its steps as numbered steps in a row divided by hairlines (a step that waits on you is a `data-box="decision"`); each step is a link to its screen with a status line in `--arp-amber` and an amber edge when it waits on you, in `--run` (`--arp-run`) while it runs, in `--arp-red` when it failed; a planned step is `--arp-ink3`, not a link and without shadow. The header's `Ask about <workspace>` button carries `aria-expanded` and opens the ask popover.
 
 ## Do's and Don'ts

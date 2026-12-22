@@ -1,4 +1,4 @@
-"""Argus projects (spec argus-projects): four projects on the standard Argus process, each with its own schema copy."""
+"""Argus projects (spec argus-projects): the four first projects and those people add, on the standard Argus process, each with its own schema copy."""
 
 from __future__ import annotations
 
@@ -7,22 +7,19 @@ import uuid
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
 from starlette.responses import Response
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_flow_store, get_run_store, settings_dep
-from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, safe_key
+from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice
 from arp.argus.profiles import ProfileStore
-from arp.config import Settings, get_settings
-from arp.db.companies import universe_keys
-from arp.db.models import Company
-from arp.db.origin_facts import activity_codes
+from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
+from arp.domains.argus.companies import register_refs
 from arp.domains.argus.projects import addons, calibration, readiness, rules, store
 from arp.domains.argus.projects import results as project_results
-from arp.domains.argus.projects.model import Name, Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import Name, NewProject, Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import SchemaRef
@@ -49,6 +46,11 @@ async def list_projects(
         return ProjectList(projects=[project_results.summary(p, run_store, flows, principal) for p in store.list_projects()])
 
     return await asyncio.to_thread(build)
+
+
+@router.post("", status_code=201)
+async def create_project(body: NewProject, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    return await asyncio.to_thread(store.create_project, body.name, principal.user_id)
 
 
 @router.get("/{project_id}", dependencies=[Depends(current_user)])
@@ -141,17 +143,8 @@ async def remove_addon(project_id: str, addon_id: str, principal: Principal = De
 
 
 def _company_refs(project: Project) -> list[CompanyRef]:
-    keys = [uuid.UUID(i) for i in project.universe]
     with transaction() as session:
-        by_id = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(keys)))}
-        filed = universe_keys(session, [k for k in keys if k in by_id])
-        activities = activity_codes(list(by_id), min_pct=get_settings().sector_activity_min_pct, session=session)
-        return [
-            CompanyRef(
-                company_id=safe_key(filed[k]), entity_id=k, name=by_id[k].name, country=by_id[k].country,
-                sector=by_id[k].sector, isic_code=by_id[k].isic_code, activity_codes=activities.get(k, []),
-                fiscal_year_end=by_id[k].fiscal_year_end, regimes=list(by_id[k].regimes or []))
-            for k in keys if k in by_id]
+        return register_refs(session, [uuid.UUID(i) for i in project.universe])
 
 
 def _make_flow(project: Project, flows: FlowStore, settings: Settings, principal: Principal, addon_id: str | None) -> ArgusFlow:
