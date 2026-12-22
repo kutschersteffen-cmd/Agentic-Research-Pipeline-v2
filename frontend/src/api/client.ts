@@ -34,15 +34,12 @@ import type {
   LedgerGrid,
   CompanyRating,
   WorkbenchResponse,
-  CaseStudy,
   InteractionType,
   OutreachDraft,
   StyleFlag,
-  MonitoringTrigger,
   ResearchDossier,
   StewardPolicyId,
   StewardPolicyInfo,
-  TriggerEvent,
   UnifiedTrigger,
   HolderStatus,
   IntakeResult,
@@ -63,18 +60,12 @@ import type {
   DeskTurn,
   DeskTurnStarted,
   DeskUpload,
-  SelectionConfirmed,
-  StewardNote,
-  StewardNoteList,
-  VoteList,
   PortfolioGroup,
-  PriorityPreview,
   ProgrammeList,
   ProgrammeDetail,
   SelectionList,
   WorkProgramme,
   Worklist,
-  WorklistScopes,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
 import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RiskResults, RunQuality, ThemeLayers } from "../types";
@@ -397,8 +388,6 @@ export const api = {
   getRfpProject: (id: number) => request<RfpProject>(`/api/rfp/projects/${id}`),
   autofillRfp: (id: number, includeLiveStewardship = false) =>
     request<RfpProject>(`/api/rfp/projects/${id}/autofill`, jsonBody("POST", { include_live_stewardship: includeLiveStewardship })),
-  syncStewardshipLibrary: () =>
-    request<{ inserted: number; skipped: number; total: number }>("/api/rfp/library/sync-stewardship", { method: "POST" }),
   editRfpAnswer: (id: number, qid: number, answer: string) => request<RfpProject>(rfpQuestion(id, qid), jsonBody("PUT", { answer })),
   assignRfp: (id: number, qid: number, userId: string | null) =>
     request<RfpProject>(rfpQuestion(id, qid, "/assignee"), jsonBody("PUT", { user_id: userId })),
@@ -1060,39 +1049,22 @@ export const api = {
     request<OutreachDraft>(`/api/stewardship/drafts/${encodeURIComponent(draftId)}/sent`, {
       method: "POST",
     }),
-  closeEngagement: (body: { company_id: string; issue_id: string; status: "resolved" | "closed"; outcome: string }) =>
-    request("/api/stewardship/close", { method: "POST", body: JSON.stringify(body) }),
-  getCaseStudy: (companyId: string, issueId: string) =>
-    request<CaseStudy>(`/api/stewardship/case-study/${encodeURIComponent(companyId)}/${encodeURIComponent(issueId)}`),
   // The stewardship workbench (spec stewardship-priority-worklist)
   getWorklist: (scope: string) => request<Worklist>(`/api/stewardship/worklist${buildQuery({ scope })}`),
-  getWorklistScopes: () => request<WorklistScopes>("/api/stewardship/worklist/scopes"),
   getSelection: (scope: string, cycle?: string) => request<SelectionList>(`/api/stewardship/selection${buildQuery({ scope, cycle })}`),
-  changeSelection: (body: { cycle: string; scope: string; add?: string[]; remove?: string[] }) =>
-    request<SelectionList>("/api/stewardship/selection", jsonBody("POST", body)),
-  confirmSelection: (body: { cycle: string; scope: string }) =>
-    request<SelectionConfirmed>("/api/stewardship/selection/confirm", jsonBody("POST", body)),
   listProgrammes: () => request<ProgrammeList>("/api/stewardship/programmes"),
   createProgramme: (name: string) => request<WorkProgramme>("/api/stewardship/programmes", jsonBody("POST", { name })),
   addProgrammeMembers: (programmeId: string, add: string[]) =>
     request<ProgrammeDetail>(`/api/stewardship/programmes/${encodeURIComponent(programmeId)}/members`, jsonBody("POST", { add })),
-  previewPriority: (content: unknown) =>
-    request<PriorityPreview>("/api/stewardship/studio/priority/preview", jsonBody("POST", { content })),
   createPortfolioGroup: (body: { name: string; kind: "portfolios" | "companies"; members: string[] }) =>
     request<PortfolioGroup>("/api/portfolio/groups", jsonBody("POST", body)),
   getSimulatedSchema: () => request<DataPointSchema>("/api/climate/simulated-schema"),
-  getNotes: (companyId: string) => request<StewardNoteList>(`/api/stewardship/notes${buildQuery({ company_id: companyId })}`),
-  addNote: (body: { company_id: string; text: string; scope: string }) => request<StewardNote>("/api/stewardship/notes", jsonBody("POST", body)),
   listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
     request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
   getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
-  getVotes: (companyId: string) => request<VoteList>(`/api/stewardship/votes${buildQuery({ company_id: companyId })}`),
-  getMonitoringTriggers: () => request<{ triggers: MonitoringTrigger[] }>("/api/stewardship/studio/monitoring/triggers"),
   openEngagementFromTrigger: (body: { issuer_id: string; rule: string }) =>
     request<{ issue_id: string }>("/api/stewardship/monitoring/open-engagement", { method: "POST", body: JSON.stringify(body) }),
   listEngagementRecords: () => request<{ records: unknown[] }>("/api/engagement/records"),
-  createEngagementRecord: (body: { company_id: string; name: string; sector?: string | null }) =>
-    request("/api/engagement/records", { method: "POST", body: JSON.stringify(body) }),
   getEngagementRecord: (companyId: string) => request(`/api/engagement/records/${encodeURIComponent(companyId)}`),
   addEngagementContact: (companyId: string, body: unknown) =>
     request(`/api/engagement/records/${encodeURIComponent(companyId)}/contacts`, { method: "POST", body: JSON.stringify(body) }),
@@ -1108,8 +1080,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  triggerScan: (body: { companies: unknown[]; signals: unknown[] }) =>
-    request<{ events: TriggerEvent[]; unlisted_signals: { count: number; company_ids: string[] } }>("/api/engagement/trigger-scan", { method: "POST", body: JSON.stringify(body) }),
   draftDossier: (companyId: string, issueId: string, company: unknown) =>
     request<{ dossier: ResearchDossier; needs_review: boolean }>(
       `/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/dossier`,

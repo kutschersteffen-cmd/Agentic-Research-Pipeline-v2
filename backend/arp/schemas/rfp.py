@@ -119,9 +119,3 @@ class RfpApproveIn(BaseModel):
 
 class RfpAutofillIn(BaseModel):
     include_live_stewardship: bool = False
-
-
-class RfpStewardshipSyncOut(BaseModel):
-    inserted: int
-    skipped: int
-    total: int

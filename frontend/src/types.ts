@@ -1009,18 +1009,7 @@ export interface EngagementRecord {
   updated_at: string;
 }
 
-export interface TriggerEvent {
-  trigger_id: string;
-  company_id: string;
-  theme: string;
-  source: TriggerSource;
-  severity: IssueSeverity;
-  detail: string;
-  detected_at: string;
-  raised_issue_id?: string | null;
-}
-
-type OrchestratorAction =
+export type OrchestratorAction =
   | "dispatch_research"
   | "await_response"
   | "dispatch_drafting_summary"
@@ -1639,16 +1628,7 @@ export interface TrackedEngagement {
   milestone: string;
 }
 
-export interface CaseStudy {
-  company: string;
-  theme: string;
-  status: string;
-  text: string;
-  style_flags: StyleFlag[];
-  provenance: string;
-}
-
-interface ClientExceptionItem {
+export interface ClientExceptionItem {
   kind: "client_exception";
   stream_id: string;
   client: string;
@@ -1726,14 +1706,8 @@ export type WorklistScope = Served<S["WorklistScope"]>;
 export type SelectionList = Served<S["SelectionList"]>;
 export type WorkProgramme = Served<S["Programme"]>;
 export type ProgrammeDetail = Served<S["ProgrammeDetail"]>;
-export type PriorityPreview = Served<S["PriorityPreview"]>;
 export type PortfolioGroup = Served<S["PortfolioGroup"]>;
-export type WorklistScopes = Served<S["WorklistScopes"]>;
 export type ProgrammeList = Served<S["ProgrammeList"]>;
-export type SelectionConfirmed = Served<S["SelectionConfirmed"]>;
-export type StewardNote = Served<S["Note"]>;
-export type StewardNoteList = Served<S["NoteList"]>;
-export type VoteList = Served<S["VoteList"]>;
 
 interface PolicyVersionMeta {
   version: number;
@@ -1762,18 +1736,6 @@ export interface StewardPolicyInfo {
 
 
 
-export interface MonitoringTrigger {
-  issuer_id: string;
-  company: string;
-  sector: string;
-  type: string;
-  theme: string;
-  severity: "low" | "medium" | "high";
-  rule: string;
-  reason: string;
-  engagement_id: string | null;
-  demo?: boolean; // raised by demo votes alone; tracking triggers carry none
-}
 
 
 
