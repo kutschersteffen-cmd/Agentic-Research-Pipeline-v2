@@ -36,10 +36,12 @@ from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.domains.argus.projects import calibration
 from arp.domains.stewardiq import vote_backtest as vote_backtest_job
+from arp.domains.stewardiq import vote_gaps as vote_gaps_job
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
 from arp.extraction.schema_drafts import sweep as drafts_sweep
+from arp.ingestion.edgar import EdgarDocumentSource
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import restore_settings, traceback_tail
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
@@ -66,7 +68,7 @@ from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_se
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
 from arp.schemas.thematic import ThemeDefinition
-from arp.stewardship import voting_backtest
+from arp.stewardship import voting_backtest, voting_gaps
 from arp.storage.reporting_store import ReportingStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.research import (
@@ -519,6 +521,22 @@ async def vote_backtest(params: dict) -> None:
 
 def vote_backtest_gave_up(params: dict, error: str) -> None:
     voting_backtest.fail(require_dsn(restore_settings(params.get("settings") or {})), params["backtest_id"], error)
+
+
+async def vote_gap_fill(params: dict) -> None:
+    """Kind `vote_gap_fill`: search the meeting's other filings for its missing facts; one attempt, a failure ends the log."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    source = EdgarDocumentSource(settings.edgar_user_agent, settings.cache_dir)
+    try:
+        await vote_gaps_job.run_job(dsn, settings, source, params["meeting_id"], params["actor"], params["role"])
+    except Exception as exc:
+        voting_gaps.fail(dsn, params["meeting_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_gap_fill_gave_up(params: dict, error: str) -> None:
+    voting_gaps.fail(require_dsn(restore_settings(params.get("settings") or {})), params["meeting_id"], error)
 
 
 async def project_calibration(params: dict) -> None:

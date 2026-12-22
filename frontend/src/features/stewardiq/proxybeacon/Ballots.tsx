@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContextSelection, useRowPick, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
@@ -108,6 +108,7 @@ export function Ballots({ meetingParam }: { meetingParam: string | null }) {
             <>
               <h2>{meeting.company_name ?? meeting.meeting_id}{meeting.meeting_date ? ` · ${dateText(meeting.meeting_date)}` : ""}</h2>
               <MeetingBar meeting={meeting} canWrite={canWrite} />
+              <GapSearch meeting={meeting} canWrite={canWrite} />
               <Dates meeting={meeting} canWrite={canWrite} />
               {items.length === 0 ? <p className="muted">No items in this tab.</p> : (
                 <table className="pb-rows">
@@ -178,6 +179,46 @@ function MeetingBar({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: b
         </>
       )}
       {failed && <p className="error-text" role="alert">{errorDetail(failed)}</p>}
+    </div>
+  );
+}
+
+const IN_FLIGHT = ["queued", "running"];
+
+/** "Find missing facts": the search of the meeting's other filings, and what the last one gave. */
+function GapSearch({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: boolean }) {
+  const qc = useQueryClient();
+  const id = meeting.meeting_id;
+  const log = useQuery({
+    queryKey: voteKeys.gaps(id), queryFn: () => votesApi.gaps(id),
+    refetchInterval: (q) => (q.state.data && IN_FLIGHT.includes(q.state.data.status ?? "") ? 2000 : false),
+  });
+  const start = useMutation({ mutationFn: () => votesApi.findGaps(id), onSuccess: () => qc.invalidateQueries({ queryKey: voteKeys.gaps(id) }) });
+  const status = log.data?.status ?? null;
+  const last = useRef(status);
+  useEffect(() => {  // a search that ends has evaluated the meeting again: show the new recommendations
+    if (last.current != null && IN_FLIGHT.includes(last.current) && status != null && !IN_FLIGHT.includes(status)) {
+      void qc.invalidateQueries({ queryKey: ["stewardiq", "vote"] });
+      void qc.invalidateQueries({ queryKey: queryKeys.waiting });
+    }
+    last.current = status;
+  }, [status, qc]);
+  const frozen = meeting.frozen_at != null;
+  const going = status != null && IN_FLIGHT.includes(status);
+  if (frozen && status == null) return null;
+  const results = log.data?.results ?? [];
+  const word = (s: string) => results.filter((r) => r.status === s).map((r) => (r.director ? `${r.fact_key} (${r.director})` : r.fact_key)).join(", ");
+  return (
+    <div className="pb-bar2" aria-label="Missing facts">
+      {canWrite && !frozen && <button type="button" className="secondary" disabled={going || start.isPending} onClick={() => start.mutate()}>Find missing facts</button>}
+      {going && <span role="status" className="muted">Searching the other filings …</span>}
+      {status === "failed" && <span role="alert" className="error-text">Search failed: {log.data?.error ?? "unknown reason"}</span>}
+      {status === "done" && (
+        <span role="status" className="muted">
+          Search done{word("found") && ` · found: ${word("found")}`}{word("not_found") && ` · not disclosed: ${word("not_found")}`}{word("error") && ` · not read: ${word("error")}`}
+        </span>
+      )}
+      {start.isError && <p className="error-text" role="alert">{errorDetail(start.error)}</p>}
     </div>
   );
 }

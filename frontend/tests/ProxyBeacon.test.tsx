@@ -38,12 +38,14 @@ const row = (open_items: number) => ({
   items: 3, open_items, open_recommendations: open_items, against_items: 1,
 });
 const ME = { user_id: "approver2", name: "approver2", role: "approver" as const };
+const gaps = (over = {}) => ({ meeting_id: "M1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, results: [], documents: [], ...over });
 
 function setup(m: MeetingDetail, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, route = "/proxybeacon", sub?: string, byId?: Record<string, MeetingDetail>) {
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
   vi.spyOn(votesApi, "meetings").mockResolvedValue([row(m.items.filter((i) => !i.recommendation || i.recommendation.status !== "approved").length)]);
   vi.spyOn(votesApi, "meeting").mockImplementation((id) => Promise.resolve(byId?.[id] ?? m));
   vi.spyOn(votesApi, "guidelinesVersion").mockResolvedValue(1);
+  vi.spyOn(votesApi, "gaps").mockResolvedValue(gaps());
   vi.spyOn(votesApi, "document").mockResolvedValue({ document_id: "D1", title: "Test Corp 2025 Proxy Statement", form: "DEF 14A", filed_at: null, source_url: null, text: "Intro. Test Corp board_independence_pct: 45. Outro." });
   const utils = render(
     <QueryClientProvider client={createQueryClient()}>
@@ -199,6 +201,43 @@ describe("Ballots and grounding", () => {
     fireEvent.click(screen.getByRole("button", { name: "Freeze recommendations" }));
     fireEvent.click(screen.getByRole("button", { name: "Freeze" }));
     await waitFor(() => expect(doFreeze).toHaveBeenCalledWith("M1"));
+  });
+
+  it("starts a search for missing facts, shows it running and what it gave, and reloads the meeting when it ends", async () => {
+    setup(meeting());
+    const log = vi.spyOn(votesApi, "gaps").mockResolvedValue(gaps());
+    const find = vi.spyOn(votesApi, "findGaps").mockResolvedValue({ meeting_id: "M1", status: "queued" } as never);
+    fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
+    log.mockResolvedValue(gaps({ status: "running" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Find missing facts" }));
+    await waitFor(() => expect(find).toHaveBeenCalledWith("M1"));
+    expect((await screen.findByText("Searching the other filings …")).getAttribute("role")).toBe("status");
+    expect((screen.getByRole("button", { name: "Find missing facts" }) as HTMLButtonElement).disabled).toBe(true);
+    const reload = vi.spyOn(votesApi, "meeting");
+    const calls = reload.mock.calls.length;
+    log.mockResolvedValue(gaps({ status: "done", results: [
+      { fact_key: "qualified_opinion", director: null, status: "found", documents: ["Test Corp 10-K"] },
+      { fact_key: "targets_disclosed", director: null, status: "not_found", documents: [] },
+      { fact_key: "attendance_pct", director: "Anna Berg", status: "error", documents: [] },
+    ] }));
+    expect((await screen.findByText(/Search done · found: qualified_opinion · not disclosed: targets_disclosed · not read: attendance_pct \(Anna Berg\)/, {}, { timeout: 5000 }))).toBeTruthy();
+    await waitFor(() => expect(reload.mock.calls.length).toBeGreaterThan(calls));
+  });
+
+  it("says a search failed and why, also for a viewer, who has no button", async () => {
+    setup(meeting(), { user_id: "viewer1", name: "viewer1", role: "viewer" });
+    vi.spyOn(votesApi, "gaps").mockResolvedValue(gaps({ status: "failed", error: "EDGAR could not be reached" }));
+    fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Search failed: EDGAR could not be reached");
+    expect(screen.queryByRole("button", { name: "Find missing facts" })).toBeNull();
+  });
+
+  it("shows a refused search's message", async () => {
+    setup(meeting());
+    vi.spyOn(votesApi, "findGaps").mockRejectedValue(new Error("409: The active guidelines have no rules"));
+    fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
+    fireEvent.click(await screen.findByRole("button", { name: "Find missing facts" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The active guidelines have no rules");
   });
 
   it("shows the frozen line and no evaluate or freeze buttons on a frozen meeting", async () => {

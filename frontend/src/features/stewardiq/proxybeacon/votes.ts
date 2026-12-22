@@ -29,6 +29,7 @@ export const voteKeys = {
   readiness: ["stewardiq", "vote", "readiness"] as const,
   significant: ["stewardiq", "vote", "significant"] as const,
   providers: ["stewardiq", "vote", "providers"] as const,
+  gaps: (id: string) => ["stewardiq", "vote", "gaps", id] as const,
   backtests: (version: number) => ["stewardiq", "vote", "backtests", version] as const,
   backtest: (id: string) => ["stewardiq", "vote", "backtest", id] as const,
   npx: ["stewardiq", "vote", "npx"] as const,
@@ -75,6 +76,8 @@ export const votesApi = {
   freeze: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/freeze", meetingPath(id)).then((r) => unwrap(r)),
   document: (id: string) => typedApi.GET("/api/stewardship/voting/documents/{document_id}", { params: { path: { document_id: id } } }).then((r) => unwrap(r)),
   evaluate: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/evaluate", meetingPath(id)).then((r) => unwrap(r)),
+  gaps: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/gaps", meetingPath(id)).then((r) => unwrap(r)),
+  findGaps: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/gaps", meetingPath(id)).then((r) => unwrap(r)),
   lab: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/lab", meetingPath(id)).then((r) => unwrap(r)),
   freezeMeeting: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/freeze", meetingPath(id)).then((r) => unwrap(r)),
   setDates: (id: string, body: { record_date: string | null; cutoff_at: string | null; market_tz: string | null }) =>
