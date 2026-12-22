@@ -4929,6 +4929,14 @@
       "title": "Rows",
       "default": []
      },
+     "voted_by": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Voted By",
+      "default": []
+     },
      "scope": {
       "$ref": "#/components/schemas/VoteScope",
       "default": {
@@ -6405,6 +6413,11 @@
       "title": "Abstain Count",
       "default": 0
      },
+     "withhold_count": {
+      "type": "integer",
+      "title": "Withhold Count",
+      "default": 0
+     },
      "against_management_count": {
       "type": "integer",
       "title": "Against Management Count",
@@ -6449,6 +6462,14 @@
       "type": "number",
       "title": "Against Management Pct",
       "default": 0.0
+     },
+     "against_management_by_company": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Against Management By Company",
+      "default": {}
      },
      "against_management_by_category": {
       "additionalProperties": {
