@@ -16,7 +16,6 @@ from arp.argus.flows import FlowStore
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
-from arp.reporting.standard import deck, docx, xlsx
 from arp.reporting.standard.content import ReportContent, prepare
 
 router = APIRouter(prefix="/api/reports/standard", tags=["reporting"])
@@ -28,7 +27,6 @@ MEDIA = {
     "pdf": "application/pdf",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
-RENDER = {"pptx": deck.render_pptx, "docx": docx.render, "pdf": deck.render_pdf, "xlsx": xlsx.render}
 # report id -> (title, scope fields as (name, label, required)); a report reads only the fields it lists
 REPORTS = {
     "stewardship": ("Stewardship", [("year", "Year", True)]),
@@ -80,6 +78,15 @@ def _content(report: str, scope: Scope, settings: Settings, run_store: RunStore,
     return report_inputs.project_report_content(scope.project, scope.addon or None, run_store, flows, today)
 
 
+def _render(fmt: str, content: ReportContent) -> bytes:
+    """The file in `fmt`. The writers need the optional `reporting` extra (python-pptx), so they are imported when a file is asked for."""
+    try:
+        from arp.reporting.standard import deck, docx, xlsx
+    except ImportError as exc:
+        raise HTTPException(503, "Reports need the reporting extra: pip install 'arp[reporting]'.") from exc
+    return {"pptx": deck.render_pptx, "docx": docx.render, "pdf": deck.render_pdf, "xlsx": xlsx.render}[fmt](content)
+
+
 @router.post("/{report}")
 def post_report(
     report: str, body: Request, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
@@ -91,5 +98,5 @@ def post_report(
         if required and getattr(body.scope, name) in (None, ""):
             raise HTTPException(422, f"The scope needs `{name}`.")
     content = prepare(_content(report, body.scope, settings, run_store, flows), body.format)
-    data = RENDER[body.format](content)
+    data = _render(body.format, content)
     return Response(data, media_type=MEDIA[body.format], headers={"Content-Disposition": f'attachment; filename="{report}.{body.format}"'})
