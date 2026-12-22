@@ -71,7 +71,7 @@ function RunCompanies({ frameworkId, run, onChange, canAct, pushed, onPushed }: 
   const toggle = (ref: string) => setTicked((was) => { const next = new Set(was); if (!next.delete(ref)) next.add(ref); return next; });
   const isApprover = me?.role === "approver";
   return (
-    <section aria-label="Companies of the saved run">
+    <section aria-label="Run companies">
       <div className="table-wrap">
         <table className="data-table pa-table">
           <thead><tr>{canAct && <th><span className="sr-only">Select</span></th>}<th>Company</th><th>Grade</th><th>Override</th></tr></thead>
@@ -113,8 +113,8 @@ function RunRow({ c, frameworkId, canAct, checked, onToggle, proposing, onPropos
         <td><a href={companyScreenHref(c.issuer_ref, frameworkId)} className="ti-company">{c.company}</a></td>
         <td>
           <span>{c.grade ?? "—"}</span>
-          {overridden && <span className="pa-tag">computed {c.computed_grade ?? "—"}</span>}
-          {status && <span className="pa-tag">{status}</span>}
+          {overridden && <> <span className="pa-tag">computed {c.computed_grade ?? "—"}</span></>}
+          {status && <> <span className="pa-tag">{status}</span></>}
         </td>
         <td>
           <div className="fw-row-actions">

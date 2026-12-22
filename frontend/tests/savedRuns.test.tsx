@@ -81,7 +81,7 @@ describe("Saved runs on Plan assessment", () => {
   it("an analyst proposes an override and sees it as proposed, with no Ratify", async () => {
     renderPlans();
     await screen.findByRole("link", { name: "X Corp" });
-    expect(rowOf("X Corp").textContent).toContain("proposed");
+    expect(rowOf("X Corp").textContent).toContain("C proposed");
     expect(screen.queryByRole("button", { name: "Ratify" })).toBeNull();
     fireEvent.click(within(rowOf("Y Corp")).getByRole("button", { name: "Propose override" }));
     fireEvent.change(screen.getByLabelText("Grade"), { target: { value: "B" } });
@@ -96,7 +96,7 @@ describe("Saved runs on Plan assessment", () => {
     await screen.findByRole("link", { name: "X Corp" });
     expect(within(rowOf("Y Corp")).queryByRole("button", { name: "Ratify" })).toBeNull();
     fireEvent.click(within(rowOf("X Corp")).getByRole("button", { name: "Ratify" }));
-    await waitFor(() => expect(rowOf("X Corp").textContent).toContain("computed C"));
+    await waitFor(() => expect(rowOf("X Corp").textContent).toContain("B computed C ratified"));
     expect(rowOf("X Corp").textContent).toContain("B");
     expect(rowOf("X Corp").textContent).toContain("ratified");
   });
