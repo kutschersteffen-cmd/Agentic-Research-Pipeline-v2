@@ -399,6 +399,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/stewardship/case-studies": {
+    "flat": true,
+    "max_sql": 12
+  },
   "GET /api/stewardship/drafts": {
     "flat": true,
     "max_sql": 1

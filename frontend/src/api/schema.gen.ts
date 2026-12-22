@@ -415,7 +415,8 @@ export interface paths {
         put?: never;
         /**
          * Stream Agent Turn
-         * @description SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `delta`, and final `done` events.
+         * @description SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
+         *     read, while the model still writes), `delta`, and final `done` events.
          */
         post: operations["stream_agent_turn_api_agent_turns_stream_post"];
         delete?: never;
@@ -8004,6 +8005,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/case-studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Case Studies */
+        get: operations["list_case_studies_api_stewardship_case_studies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/case-studies/{company_id}/{issue_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Case Study */
+        get: operations["get_case_study_api_stewardship_case_studies__company_id___issue_id__get"];
+        /** Edit Case Study */
+        put: operations["edit_case_study_api_stewardship_case_studies__company_id___issue_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/case-studies/{company_id}/{issue_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Case Study */
+        post: operations["release_case_study_api_stewardship_case_studies__company_id___issue_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/case-studies/{company_id}/{issue_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Case Study */
+        post: operations["withdraw_case_study_api_stewardship_case_studies__company_id___issue_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/case-study/{company_id}/{issue_id}": {
         parameters: {
             query?: never;
@@ -14704,6 +14774,60 @@ export interface components {
             status: "applied" | "pending_step_2";
             /** Step Id */
             step_id: string;
+        };
+        /** CaseStudyEdit */
+        CaseStudyEdit: {
+            /** @description Left out: unchanged; null: no figure */
+            figure?: components["schemas"]["CaseStudyFigure"] | null;
+            /**
+             * Texts
+             * @description A part left out stays; null goes back to the record
+             */
+            texts?: {
+                [key: string]: string | null;
+            };
+            /**
+             * Version
+             * @description 0 before the first save; the one the person edited
+             */
+            version: number;
+        };
+        /** CaseStudyFigure */
+        CaseStudyFigure: {
+            /**
+             * Basis
+             * @default
+             */
+            basis: string;
+            /** Field Id */
+            field_id: string;
+            /** Year From */
+            year_from: number;
+            /** Year To */
+            year_to: number;
+        };
+        /** CaseStudyRelease */
+        CaseStudyRelease: {
+            /**
+             * Anonymous
+             * @default false
+             */
+            anonymous: boolean;
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Identity Checked
+             * @default false
+             */
+            identity_checked: boolean;
+        };
+        /** CaseStudyWithdraw */
+        CaseStudyWithdraw: {
+            /**
+             * Anonymous
+             * @default false
+             */
+            anonymous: boolean;
         };
         /** CatalogCandidate */
         CatalogCandidate: {
@@ -46141,6 +46265,183 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_case_studies_api_stewardship_case_studies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    get_case_study_api_stewardship_case_studies__company_id___issue_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_case_study_api_stewardship_case_studies__company_id___issue_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseStudyEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_case_study_api_stewardship_case_studies__company_id___issue_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseStudyRelease"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not an approver, or an author */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_case_study_api_stewardship_case_studies__company_id___issue_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                issue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseStudyWithdraw"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
