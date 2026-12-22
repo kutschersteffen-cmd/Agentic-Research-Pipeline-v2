@@ -121,6 +121,12 @@ def _update_from(ws: ThemeWorkspace, expected_version: int, **changes: Any) -> T
     return ThemeWorkspaceUpdate(expected_version=expected_version, **base)
 
 
+def back_to_draft(ws: ThemeWorkspace) -> dict[str, Any]:
+    """The fields that send an in-review workspace back to draft: a change after the submit must be submitted again, so a
+    ratification always covers what the other person submitted."""
+    return {"lifecycle_state": "draft", "submitted_by": None} if ws.lifecycle_state == "in_review" else {}
+
+
 def record_override(
     store: ThemeWorkspaceStore,
     taxonomy_id: str,
@@ -149,7 +155,7 @@ def record_override(
     next_log = [*ws.override_log, entry.model_dump(mode="json")]
     return store.save(
         taxonomy_id,
-        _update_from(ws, req.expected_version, override_log=next_log),
+        _update_from(ws, req.expected_version, override_log=next_log, **back_to_draft(ws)),
         updated_by=actor,
     )
 
