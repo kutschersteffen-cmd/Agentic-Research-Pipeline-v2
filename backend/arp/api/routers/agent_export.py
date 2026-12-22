@@ -1,6 +1,6 @@
 """Download an agent answer as Word, PowerPoint, Excel or PDF (spec answer-export).
 
-The body is the turn's payload, as for `POST /api/agent/turns/export-docx`; the file builders are in `arp.agent`."""
+The body is the turn's payload (`TurnExportRequest`); the file builders are in `arp.agent`."""
 from __future__ import annotations
 
 from typing import Literal

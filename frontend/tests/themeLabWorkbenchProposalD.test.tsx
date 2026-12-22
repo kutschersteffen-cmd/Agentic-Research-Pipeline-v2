@@ -295,7 +295,6 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Activity node PGM Catalyst Coating" }));
     expect(screen.getByRole("tabpanel", { name: "Node" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Approve Node" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
 
     fireEvent.click(screen.getByRole("tab", { name: /Schema/ }));
     expect(screen.getByText(/2A\. Embedding, Reranker/)).toBeTruthy();
@@ -354,7 +353,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset Formula" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Execute Research →" })[0]);
     expect(screen.getByRole("heading", { name: "3. Execute Research", level: 1 })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Execute Research Plan ($0)" }));
+    expect(screen.queryByRole("button", { name: /Execute Research Plan/ })).toBeNull(); // nothing runs here, so nothing reports success
     fireEvent.click(screen.getAllByRole("button", { name: "Next: Findings & Evidence →" })[0]);
     expect(screen.getByRole("heading", { name: "4. Findings & Evidence", level: 1 })).toBeTruthy();
     expect(screen.getAllByText("No BoM")).toHaveLength(2); // platinum and iridium: this theme has no BoM
@@ -367,11 +366,10 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Export Markdown" }));
     expect(screen.getByText(/# Research Memo/)).toBeTruthy();
 
-    // Glasbox Batch + Pipeline Waterfall & Done Right Pane tabs
+    // Glasbox Batch: the run's own status, no made-up stage panes
     fireEvent.click(screen.getByRole("button", { name: "Glasbox Batch" }));
-    expect(screen.getByText("STAGE WATERFALL")).toBeTruthy();
-    expect(screen.getByRole("tabpanel", { name: "Done" })).toBeTruthy();
-    expect(screen.getByRole("tabpanel", { name: "Waterfall" })).toBeTruthy();
+    expect(screen.queryByText("STAGE WATERFALL")).toBeNull();
+    expect(screen.queryByRole("tabpanel", { name: "Waterfall" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Advance Stage →" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry Issuer" })).toBeNull();
 
@@ -470,7 +468,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     await waitFor(() => expect(menuItem("Save draft").disabled).toBe(false));
   });
 
-  it("says so when a save, a graph synthesis or a run fails", async () => {
+  it("says so when a save fails", async () => {
     mockPut.mockRejectedValue(new Error("version conflict"));
     renderWorkbench();
     fireEvent.click(await screen.findByRole("button", { name: "Builder →" }));
@@ -480,7 +478,7 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     expect(screen.getByRole("status").textContent).not.toContain("saved locally");
   });
 
-  it("names the failure when discovery, graph synthesis or a run start is refused", async () => {
+  it("names the failure when discovery or a run start is refused", async () => {
     mockPost.mockRejectedValue(new Error("gateway down"));
     vi.mocked(api.startThemeRun).mockRejectedValueOnce(new Error("no workers"));
     renderWorkbench();
@@ -488,8 +486,6 @@ describe("Proposal D 3-pane Theme Lab Workbench (#/rdLab)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "✦ Discover Sources" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Discovery failed: gateway down"));
     fireEvent.click(screen.getByRole("button", { name: "Next: ThemeGraph →" }));
-    fireEvent.click(screen.getByRole("button", { name: "✦ Synthesize Graph" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Graph synthesis failed"));
     fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
     fireEvent.click(screen.getByRole("button", { name: "Run Full Re-Extract" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Run start failed: no workers"));

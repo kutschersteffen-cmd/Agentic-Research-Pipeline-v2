@@ -362,6 +362,33 @@ def db_audit_h2_report(out: Path = typer.Option(..., "--out", help="Folder for t
     typer.echo(f"{changed} rating results that change: {out / 'rating_diff.csv'}")
 
 
+@db_app.command("verdict-migrate")
+def db_verdict_migrate(
+    out: Path = typer.Option(..., "--out", help="Folder for the report"),
+    apply: bool = typer.Option(False, "--apply", help="Also create the drafts a second person ratifies"),
+    author: str | None = typer.Option(None, "--author", help="Who the drafts are by (with --apply)"),
+) -> None:
+    """Shows what one verdict engine does to what is stored (spec one-verdict-engine): diff.csv, not_carried.csv,
+    live_grades.csv and assessments/ go into --out, nothing into the database. With --apply --author it creates drafts
+    (frameworks with the metrics of their scorecard groups, format-2 ratings) and never changes an existing version."""
+    from arp.domains.transition.verdict_migrate import run
+
+    if apply and not author:
+        typer.echo("--apply needs --author USER.", err=True)
+        raise typer.Exit(2)
+    counts = run(out, apply, author)
+    typer.echo(f"{counts['diff']} results in {out / 'diff.csv'}, {counts['not_carried']} items not carried, {counts['live_grades']} live grades.")
+    if counts["rounded"]:
+        typer.echo(f"{counts['rounded']} scores move by 0.1 with the same grade: rounding, the old score used scorecard group scores rounded to one decimal.")
+    if apply:
+        typer.echo(f"Drafts created: {counts['framework_drafts']} frameworks, {counts['rating_drafts']} ratings."
+                   + (" A second person ratifies them." if counts["framework_drafts"] or counts["rating_drafts"] else ""))
+        for fid, draft in counts["bare"].items():
+            weights = ", ".join(f"{name} {weight:g}" for name, weight in draft["weights"].items())
+            typer.echo(f"Before {fid} can be submitted, remove these components or give them metrics: {', '.join(draft['bare'])}."
+                       + (f" Then set the weights {weights} (the same scores)." if weights else ""))
+
+
 @db_app.command("upgrade")
 def db_upgrade() -> None:
     """Apply all pending Alembic migrations up to `head`."""

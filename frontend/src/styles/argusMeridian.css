@@ -826,15 +826,23 @@
   background: var(--arp-rail);
 }
 
-.ag-pd-main .desk-page .orb-chat,
+.ag-pd-main .desk-page .orb-chat {
+  border: 1px solid var(--arp-line);
+  border-radius: var(--r-sm);
+  background: var(--arp-ground);
+  box-shadow: none;
+}
+
+/* Everything else on the desk is a section: a top hairline, no frame or fill. */
 .ag-pd-main .desk-page .desk-saved,
 .ag-pd-main .desk-page .desk-answer,
 .ag-pd-main .desk-page .desk-how,
 .ag-pd-main .desk-page .desk-citation,
 .ag-pd-main .desk-page .desk-earlier {
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-ground);
+  border: 0;
+  border-top: 1px solid var(--arp-line);
+  border-radius: 0;
+  background: none;
   box-shadow: none;
 }
 
@@ -1074,9 +1082,10 @@
 /* ---- Prototype B Enhancements: Glasbox Engine Room, Stage Waterfall, Review Decision Box & Profile Trial Preview ---- */
 .ag-pd-main .ag-eng-drawer {
   margin-top: 14px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-rail);
+  border: 0;
+  border-top: 1px solid var(--arp-line);
+  border-radius: 0;
+  background: none;
   overflow: hidden;
 }
 

@@ -22,7 +22,6 @@ from arp.api.routers import (
     agent,
     agent_board,
     agent_export,
-    agents,
     argus,
     argus_profiles,
     argus_project_workbench,
@@ -197,7 +196,6 @@ app.include_router(plans.router, dependencies=[Depends(authorize)])
 app.include_router(plans.templates_router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
-app.include_router(agents.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's

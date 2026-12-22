@@ -11,14 +11,10 @@ export function RatingScaleEditor({
   change: (s: Scoring) => void;
   locked: boolean;
 }) {
-  const scale = scoring.scale_config ?? { min: 0, max: 100, unit: "%" };
-  const sMin = Number(scale.min ?? 0);
-  const sMax = Number(scale.max ?? 100);
-  const span = Math.max(1e-6, sMax - sMin);
+  const sMin = 0; // the engine scores 0 to 100 only
+  const sMax = 100;
+  const span = sMax - sMin;
   const grades = scoring.grades; // as stored (the API keeps them high to low): sorting while typing moves rows under the cursor
-
-  // Changing the bounds leaves the grade minimums as typed; "Evenly distribute" is the one button that re-spaces them.
-  const updateScale = (patch: Partial<typeof scale>) => change({ ...scoring, scale_config: { ...scale, ...patch } });
 
   const distributeEvenly = () => {
     const count = Math.max(2, grades.length);
@@ -76,28 +72,8 @@ export function RatingScaleEditor({
         )}
       </div>
       <p className="help-text">
-        Define the numeric rating range, unit, and 2–10 rating labels. The bottom label must sit at the scale minimum ({sMin}{scale.unit}).
+        Define 2–10 rating labels on the 0 to 100 scale. The bottom label must sit at 0.
       </p>
-
-      <div className="ra-scale-bounds">
-        <label className="field-label">
-          Scale min
-          <input type="number" aria-label="Scale min" value={sMin} disabled={locked} onChange={(e) => updateScale({ min: Number(e.target.value) })} />
-        </label>
-        <label className="field-label">
-          Scale max
-          <input type="number" aria-label="Scale max" value={sMax} disabled={locked} onChange={(e) => updateScale({ max: Number(e.target.value) })} />
-        </label>
-        <label className="field-label">
-          Unit
-          <input aria-label="Scale unit" value={scale.unit ?? ""} disabled={locked} onChange={(e) => change({ ...scoring, scale_config: { ...scale, unit: e.target.value } })} />
-        </label>
-      </div>
-      {(sMin !== 0 || sMax !== 100) && (
-        <p className="help-text" role="status">
-          Not scored yet: rating scale {sMin} to {sMax}. You can save this draft; it cannot be submitted until the live engine supports it.
-        </p>
-      )}
 
       <div className="ra-scale-bar" role="img" aria-label="Proportional rating scale">
         {segments.map((seg) => (
@@ -105,7 +81,7 @@ export function RatingScaleEditor({
             key={`${seg.grade}-${seg.min}`}
             className="ra-scale-seg"
             style={{ width: `${seg.widthPct}%`, background: seg.color }}
-            title={`${seg.grade}: ≥ ${seg.min}${scale.unit}`}
+            title={`${seg.grade}: ≥ ${seg.min}`}
           >
             {seg.widthPct >= 10 ? seg.grade : ""}
           </div>
@@ -115,7 +91,7 @@ export function RatingScaleEditor({
       <div className="fw-scroll">
         <table className="data-table">
           <thead>
-            <tr><th>Rating label</th><th>Minimum ({scale.unit || "pts"})</th>{!locked && <th />}</tr>
+            <tr><th>Rating label</th><th>Minimum (points)</th>{!locked && <th />}</tr>
           </thead>
           <tbody>
             {grades.map((g, i) => (

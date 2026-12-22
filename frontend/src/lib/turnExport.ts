@@ -1,8 +1,6 @@
 /** Nicely laid-out sharing & export helpers for ARP Agent turns:
  * - Rich HTML + Markdown clipboard copy (pastes cleanly into Outlook, Word, Teams)
- * - Print / Save-as-PDF executive brief window
- * - Native Word (.docx) download via POST /api/agent/turns/export-docx
- * - PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
+ * - Word, PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
 import { API_BASE, fetchFile, saveBlob } from "../api/client";
 import type { AgentTurn } from "../types";
@@ -200,18 +198,6 @@ export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "te
   return "text";
 }
 
-/** Open a clean print-ready executive brief window (for Print or Save as PDF). */
-export function printTurnBrief(turn: AgentTurn): boolean {
-  const win = window.open("", "_blank", "width=900,height=720");
-  if (!win) return false;
-  win.document.open();
-  win.document.write(buildTurnHtmlDocument(turn));
-  win.document.close();
-  win.focus();
-  win.print();
-  return true;
-}
-
 /** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
 async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise<void> {
   const { blob } = await fetchFile(`${API_BASE}${url}`, {
@@ -227,12 +213,8 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise
   saveBlob(blob, name);
 }
 
-/** Download a native formatted Word (.docx) executive brief from the backend. */
-export const downloadTurnDocx = (turn: AgentTurn) =>
-  saveTurnFile("/api/agent/turns/export-docx", `arp-brief-${turn.turn_id.slice(0, 8)}.docx`, turn);
+export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf";
 
-export type TurnFileFormat = "pptx" | "xlsx" | "pdf";
-
-/** Download the answer as PowerPoint, Excel or PDF from the backend (spec answer-export). */
+/** Download the answer as Word, PowerPoint, Excel or PDF from the backend (spec answer-export). */
 export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat) =>
-  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-answer-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);
+  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);

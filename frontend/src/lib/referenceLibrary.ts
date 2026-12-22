@@ -32,9 +32,6 @@ export const referenceLibraryApi = {
       }),
     ),
 
-  listCanvasTemplates: async () =>
-    unwrap(await typedApi.GET("/api/design-studio/canvas-templates")),
-
   specMdUrl: (frameworkId: string, version?: number) => {
     const q = version ? `?version=${version}` : "";
     return `${API_BASE}/api/design-studio/frameworks/${encodeURIComponent(frameworkId)}/spec.md${q}`;

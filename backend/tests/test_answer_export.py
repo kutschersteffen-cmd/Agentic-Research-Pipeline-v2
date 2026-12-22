@@ -227,16 +227,6 @@ def test_docx_lists_each_table_under_its_title(client):
     assert before_second.xpath("string(.)") == "Exposures" and body is not None
 
 
-def test_docx_route_of_the_old_path_still_works(client):
-    from arp.api.routers import agent
-
-    app = FastAPI()
-    app.include_router(agent.router)
-    app.dependency_overrides[current_user] = lambda: Principal(user_id="u1", name="A", role="approver")
-    res = TestClient(app).post("/api/agent/turns/export-docx", json=DAX)
-    assert res.status_code == 200 and Document(io.BytesIO(res.content)).tables[1].rows[1].cells[2].text == "11.77 %"
-
-
 @pytest.mark.parametrize("fmt", ["xlsx", "pptx", "pdf", "docx"])
 def test_disclosure_guard_blocks_every_format(client, fmt):
     res = _export(client, fmt, BLOCKED)

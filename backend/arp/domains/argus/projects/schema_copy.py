@@ -75,8 +75,9 @@ def register_copy(source_ref: SchemaRef, make: Callable[[DataPointSchema], DataP
         raise Invalid("Release this version first.")
     saved = registry.save(make(source))
     released = registry.release(saved.schema_id, saved.version, released_by=by)
+    qualities = registry.qualities({(f.field_id, f.version) for f in source.fields})
     for old, new in zip(source.fields, released.fields, strict=True):
-        if registry.quality(old.field_id, old.version).first_audit_passed:
+        if qualities[(old.field_id, old.version)].first_audit_passed:
             registry.record_first_audit(new.field_id, new.version, f"copied from {source.schema_id}")
     return released
 

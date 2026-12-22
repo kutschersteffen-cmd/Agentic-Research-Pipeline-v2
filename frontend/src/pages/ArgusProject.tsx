@@ -1,5 +1,5 @@
 import "../styles/argusProjects.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
@@ -11,6 +11,7 @@ import { when } from "../lib/runs";
 import { runPercent } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { ArgusReview } from "./ArgusReview";
+import { ArgusProjectCalibration } from "./ArgusProjectCalibration";
 import { ArgusProjectResults } from "./ArgusProjectResults";
 import { ArgusProjectRules } from "./ArgusProjectRules";
 import { ArgusProjectSettings } from "./ArgusProjectSettings";
@@ -32,20 +33,50 @@ function ProjectHead({ project, tab }: { project: Pick<Project, "project_id" | "
   );
 }
 
-/** Start extraction: the project's own flow, filled with its companies, schema and settings, opened at step 1. */
+/** Start extraction: the project's own flow, filled with its companies, schema and settings, opened at step 1. With add-ons the button is a menu over the schemas. */
 function StartButton({ project }: { project: Project }) {
   const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const items = () => Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  useEffect(() => {
+    if (!open) return;
+    items()[0]?.focus();
+    const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOpen(false); wrap.current?.querySelector<HTMLElement>("button")?.focus(); return; }
+      const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const list = items();
+      list[(list.indexOf(document.activeElement as HTMLElement) + step + list.length) % list.length]?.focus();
+    };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
   const start = useMutation({
-    mutationFn: () => projectApi.startFlow(project.project_id),
+    mutationFn: (addonId?: string) => projectApi.startFlow(project.project_id, addonId),
     onSuccess: (flow) => {
       void queryClient.invalidateQueries({ queryKey: ["argus", "flows"] });
       window.location.hash = `#/argus/${encodeURIComponent(flow.flow_id)}/1`;
     },
   });
   const why = !project.schema_ref ? "Copy a schema first." : project.universe.length === 0 ? "Choose companies first." : null;
+  const hasAddons = project.addons.length > 0;
+  const choose = (addonId?: string) => { setOpen(false); start.mutate(addonId); };
   return (
     <div className="aprj-start">
-      <button type="button" className="primary-button" disabled={!!why || start.isPending} onClick={() => start.mutate()}>Start extraction</button>
+      <div className="aprj-menu" ref={wrap}>
+        <button type="button" className="primary-button" disabled={!!why || start.isPending} aria-haspopup={hasAddons ? "menu" : undefined} aria-expanded={hasAddons ? open : undefined}
+          onClick={() => (hasAddons ? setOpen((v) => !v) : choose())}>Start extraction</button>
+        {open && (
+          <div className="aprj-menu-list" role="menu" aria-label="Start extraction with">
+            <button type="button" role="menuitem" className="aprj-menu-item" onClick={() => choose()}>Main schema</button>
+            {project.addons.map((a) => <button key={a.addon_id} type="button" role="menuitem" className="aprj-menu-item" onClick={() => choose(a.addon_id)}>{a.label}</button>)}
+          </div>
+        )}
+      </div>
       {why && <span className="muted">{why}</span>}
       {start.isError && <span className="error-text" role="alert">{start.error.message}</span>}
     </div>
@@ -106,7 +137,7 @@ function Overview({ project, summary }: { project: Project; summary: ProjectSumm
   );
 }
 
-/** `#/argus/projects[/<id>[/results|settings|rules|runs|review|workbench]]`: one of the four Argus projects. */
+/** `#/argus/projects[/<id>[/results|settings|rules|runs|review|workbench|calibration]]`: one of the four Argus projects. */
 export function ArgusProject({ params, search }: { params: string[]; search: string }) {
   const [id, tab = ""] = params;
   const known = !!id && (PROJECT_IDS as readonly string[]).includes(id);
@@ -135,7 +166,8 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
       {tab === "rules" && <ArgusProjectRules project={p} />}
       {tab === "runs" && <RunHistory search={search} project={p} />}
       {tab === "review" && <ArgusReview runId={null} itemKey={null} project={p} />}
-      {tab === "workbench" && <ArgusProjectWorkbench project={p} />}
+      {tab === "workbench" && <ArgusProjectWorkbench project={p} search={search} />}
+      {tab === "calibration" && <ArgusProjectCalibration project={p} />}
       {!PROJECT_TABS.some(([t]) => t === tab) && <p className="scr-empty">There is no such page. <a href={projectHref(p.project_id)}>Back to the overview</a>.</p>}
     </section>
   );

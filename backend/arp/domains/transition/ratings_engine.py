@@ -170,20 +170,40 @@ def _apply_rules(rules: list[Cap | Notch], letters: list[str], letter: str, valu
     return letter, applied
 
 
+def _setup(metrics: list[Metric], companies: dict[str, dict[str, Any]]) -> tuple[dict[str, IndicatorSpec], dict[str, float], dict[str, dict[str, float]]]:
+    """(rule per non-rank metric, top points per metric, rank points per rank metric and company)."""
+    specs = {m.field_id: IndicatorSpec(id=m.field_id, weight=m.weight, missing_policy=m.missing_policy, rule=m.rule)
+             for m in metrics if m.rule.type != "rank"}
+    tops = {m.field_id: RANK_MAX if m.rule.type == "rank" else top_points(specs[m.field_id]) for m in metrics}
+    ranks = {m.field_id: _rank_points(m, companies) for m in metrics if m.rule.type == "rank"}
+    return specs, tops, ranks
+
+
+def _points(metrics: list[Metric], setup: tuple, ref: str, values: dict[str, Any]) -> dict[str, float | None]:
+    specs, _, ranks = setup
+    return {m.field_id: ranks[m.field_id].get(ref) if m.field_id in ranks else rule_output(specs[m.field_id], values)
+            for m in metrics}
+
+
+def metric_scores(metrics: list[Metric], companies: dict[str, dict[str, Any]]) -> dict[str, float | None]:
+    """ref -> the weighted score of `metrics` as one theme, 0 to 100 and not floored; None when no metric counts (a
+    framework component, spec one-verdict-engine). Every company in `companies` is ranked against the others."""
+    setup = _setup(metrics, companies)
+    theme = Theme(id="component", metrics=metrics)
+    return {ref: _theme_score(theme, _points(metrics, setup, ref, values), setup[1]) for ref, values in companies.items()}
+
+
 def evaluate(definition: Definition2, companies: dict[str, dict[str, Any]]) -> dict[str, dict]:
     """ref -> {score, calc_letter, pillars, rules_applied, metrics, sourced}. `companies[ref]` maps field ids (metric
     and rule fields) to values; every company in it is ranked against the others."""
     bands = sorted_bands(definition.rating_scale)
     letters = [b.letter for b in bands]
     metrics = metrics_of(definition)
-    specs = {m.field_id: IndicatorSpec(id=m.field_id, weight=m.weight, missing_policy=m.missing_policy, rule=m.rule)
-             for m in metrics if m.rule.type != "rank"}
-    tops = {m.field_id: RANK_MAX if m.rule.type == "rank" else top_points(specs[m.field_id]) for m in metrics}
-    ranks = {m.field_id: _rank_points(m, companies) for m in metrics if m.rule.type == "rank"}
+    setup = _setup(metrics, companies)
+    tops = setup[1]
     out: dict[str, dict] = {}
     for ref, values in companies.items():
-        points = {m.field_id: ranks[m.field_id].get(ref) if m.field_id in ranks else rule_output(specs[m.field_id], values)
-                  for m in metrics}
+        points = _points(metrics, setup, ref, values)
         pillars = {}
         for p in definition.pillars:
             themes = {t.id: _theme_score(t, points, tops) for t in p.themes}

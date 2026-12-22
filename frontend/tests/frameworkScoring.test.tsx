@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
 
 const SCORING = {
-  components: [{ id: "ambition", name: "Ambition", weight: 60, inputs: [] }, { id: "levers", name: "Levers", weight: 40, inputs: [] }],
+  components: [{ id: "ambition", name: "Ambition", weight: 60, metrics: [] }, { id: "levers", name: "Levers", weight: 40, metrics: [] }],
   rules: [{ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks", action: "cap", amount: 55 }],
   grades: [{ grade: "A", min: 80 }, { grade: "B", min: 50 }],
 };
@@ -73,11 +73,11 @@ describe("Scoring screen", () => {
     expect(screen.getByRole("link", { name: "Component points: Scorecard Builder" }).getAttribute("href")).toBe("#/transition/scorecard?tab=builder");
   });
 
-  it("has no Rating Architecture heading and links to the framework's step 4 (AC-36)", async () => {
+  it("has no rating-scale heading of its own and links to the framework's step 4 (AC-36)", async () => {
     renderAt("/transition/scorecard?fw=fw_f2");
     await screen.findByLabelText("Ambition weight");
-    expect(screen.queryByRole("heading", { name: /Rating Architecture/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /Rating Architecture/ }).getAttribute("href")).toBe("#/transition/frameworks/fw_f2/4");
+    expect(screen.queryByRole("heading", { name: "Rating Architecture" })).toBeNull();
+    expect(screen.getByRole("link", { name: /rating scale \(framework step 4\)/ }).getAttribute("href")).toBe("#/transition/frameworks/fw_f2/4");
   });
 
   it("tries the live scoring on a chosen company and stores nothing (AC-270)", async () => {
