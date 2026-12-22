@@ -88,6 +88,24 @@ def test_a_loaded_meeting_with_fewer_items_than_the_old_table_is_still_refused(p
         assert _upgrade_cli(dsn, monkeypatch).exit_code != 0 and _tables(dsn) == TABLES
 
 
+def test_a_missing_item_is_not_made_up_for_by_an_extra_item_elsewhere(pg, monkeypatch, tmp_path):  # review of PR 879
+    with fresh_database(pg) as dsn:
+        command.upgrade(alembic_config(dsn), BEFORE)
+        _old_screen_data(dsn)  # meeting 1 of customer 1 has one old item
+        _fixture(tmp_path)
+        with transaction(dsn) as s:
+            load_vds(s, tmp_path, years=[2024, 2025], customer_id=1)
+            s.execute(text("INSERT INTO vds_meetings (meeting_id, year, company_name, customer_id) VALUES (90, 2024, 'Gamma SA', 1)"))
+            s.execute(text("INSERT INTO vds_ballot_items (meeting_id, year, proposal_text) VALUES (90, 2024, 'Elect a director')"))
+            # meeting 90 is in vote_meetings but has no item there; the stored vds items outnumber the old rows
+            s.execute(text("INSERT INTO vote_meetings (meeting_id, source, external_id, issuer_name, meeting_date) "
+                           "VALUES ('mtg_90', 'vds', '1:90', 'Gamma SA', '2024-05-01')"))
+        result = _upgrade_cli(dsn, monkeypatch)
+        assert result.exit_code != 0 and "vds_* tables hold votes that are not in vote_*" in result.output
+        assert 'alembic upgrade 0043_vote_funds' in result.output.replace("\n", " ")
+        assert current_revision(dsn) == BEFORE and _tables(dsn) == TABLES
+
+
 def test_a_fund_link_that_is_not_in_vote_stops_the_upgrade(pg, monkeypatch, tmp_path):  # AC-19
     with fresh_database(pg) as dsn:
         command.upgrade(alembic_config(dsn), BEFORE)

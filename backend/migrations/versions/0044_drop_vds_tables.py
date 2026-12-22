@@ -2,9 +2,11 @@
 
 Specs: docs/superpowers/specs/2026-12-22-one-voting-store.md and 2026-12-22-voting-dashboards.md. The voting store is
 `vote_*` (source `vds`); the ISS files are loaded there by `scripts/ingest_vds.py`. This revision refuses to run while a
-`vds_meetings` row has no `vote_meetings` row (`source = 'vds'`, `external_id = customer_id:meeting_id`), while
-`vote_items` holds fewer `vds` items than `vds_ballot_items` has rows, or while a `vds_meeting_funds` link has no
-`vote_meeting_funds` link (`fund_id = customer_id:fund_id`): nothing is changed then, and the message says what to do.
+`vds_meetings` row has no `vote_meetings` row (`source = 'vds'`, `external_id = customer_id:meeting_id`), while a
+`vds_ballot_items` row has no `vote_items` row (item n of a meeting = its n-th row by `id`, `external_id =
+customer_id:meeting_id:n`, checked per meeting, so an extra item elsewhere cannot make up for a missing one), or while a
+`vds_meeting_funds` link has no `vote_meeting_funds` link (`fund_id = customer_id:fund_id`): nothing is changed then,
+and the message says what to do.
 Otherwise it drops `vds_ballot_items`, `vds_meeting_funds`, `vds_meetings`, `vds_funds` and deletes the `app_documents`
 rows of the namespaces `stewardiq_voting_dashboards` and `stewardiq_voting_fund_groups`. One DO block, so it also runs
 as offline SQL; idempotent (a database without the tables passes). Imports nothing from `arp`.
@@ -26,8 +28,9 @@ down_revision: str | Sequence[str] | None = "0043_vote_funds"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_MESSAGE = "vds_* tables hold votes that are not in vote_*. Run scripts/ingest_vds.py on the source files, then upgrade again."
-_LINKS_MESSAGE = "vds_* fund links are not in vote_*. Run scripts/ingest_vds.py on the source files, then upgrade again."
+_STEPS = 'Run "alembic upgrade 0043_vote_funds" in backend/, then scripts/ingest_vds.py on the source files, then upgrade again.'
+_MESSAGE = f"vds_* tables hold votes that are not in vote_*. {_STEPS}"
+_LINKS_MESSAGE = f"vds_* fund links are not in vote_*. {_STEPS}"
 
 
 def upgrade() -> None:
@@ -36,19 +39,22 @@ def upgrade() -> None:
 DO $$
 DECLARE
     missing bigint := 0;
-    loaded bigint := 0;
-    held bigint := 0;
+    unloaded bigint := 0;
     links bigint := 0;
 BEGIN
     IF to_regclass('vds_meetings') IS NOT NULL THEN
         SELECT count(*) INTO missing FROM vds_meetings m WHERE NOT EXISTS (
             SELECT 1 FROM vote_meetings v
             WHERE v.source = 'vds' AND v.external_id = m.customer_id::text || ':' || m.meeting_id::text);
-        SELECT count(*) INTO loaded FROM vote_items WHERE source = 'vds';
         IF to_regclass('vds_ballot_items') IS NOT NULL THEN
-            SELECT count(*) INTO held FROM vds_ballot_items;
+            SELECT count(*) INTO unloaded FROM (
+                SELECT m.customer_id, b.meeting_id, row_number() OVER (PARTITION BY b.meeting_id ORDER BY b.id) AS n
+                FROM vds_ballot_items b JOIN vds_meetings m ON m.meeting_id = b.meeting_id) r
+            WHERE NOT EXISTS (
+                SELECT 1 FROM vote_items i
+                WHERE i.source = 'vds' AND i.external_id = r.customer_id::text || ':' || r.meeting_id::text || ':' || r.n::text);
         END IF;
-        IF missing > 0 OR loaded < held THEN
+        IF missing > 0 OR unloaded > 0 THEN
             RAISE EXCEPTION USING MESSAGE = '{_MESSAGE}';
         END IF;
         IF to_regclass('vds_meeting_funds') IS NOT NULL AND to_regclass('vote_meeting_funds') IS NOT NULL THEN
