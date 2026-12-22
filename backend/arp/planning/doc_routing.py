@@ -5,18 +5,24 @@ from __future__ import annotations
 import hashlib
 import json
 
-from arp.schemas.common import DocumentChunk, SourceDocument
+from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import FieldDefinition
+
+_ANNUAL = {DocType.ANNUAL_REPORT_10K, DocType.ANNUAL_REPORT}  # one kind for routing (spec argus-annual-report)
+
+
+def _same_kind(doc_type: str, wanted: str) -> bool:
+    return doc_type == wanted or (doc_type in _ANNUAL and wanted in _ANNUAL)
 
 
 def route_documents(field: FieldDefinition, documents: list[SourceDocument]) -> list[SourceDocument]:
     r = field.document_routing
     if r is None:
-        return [d for d in documents if not field.source_doc_types or d.doc_type in field.source_doc_types]
+        return [d for d in documents if not field.source_doc_types or any(_same_kind(d.doc_type, t) for t in field.source_doc_types)]
     if not r.doc_types:
         return list(documents)
     for t in r.doc_types:
-        hit = [d for d in documents if d.doc_type == t]
+        hit = [d for d in documents if _same_kind(d.doc_type, t)]
         if hit:
             return hit
     return list(documents) if r.fallback else []

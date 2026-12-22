@@ -1241,6 +1241,7 @@
     "type": "string",
     "enum": [
      "10-K",
+     "annual_report",
      "DEF-14A",
      "sustainability_report",
      "earnings_transcript",

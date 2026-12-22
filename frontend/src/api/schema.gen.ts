@@ -17586,7 +17586,7 @@ export interface components {
          * DocType
          * @enum {string}
          */
-        DocType: "10-K" | "DEF-14A" | "sustainability_report" | "earnings_transcript" | "investor_presentation" | "product_page" | "research_paper" | "transition_plan" | "other";
+        DocType: "10-K" | "annual_report" | "DEF-14A" | "sustainability_report" | "earnings_transcript" | "investor_presentation" | "product_page" | "research_paper" | "transition_plan" | "other";
         /** Document */
         Document: {
             /** Document Id */

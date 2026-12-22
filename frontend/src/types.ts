@@ -7,6 +7,7 @@ export type Served<T> = T extends (infer U)[] ? Served<U>[] : T extends object ?
 
 export type DocType =
   | "10-K"
+  | "annual_report"
   | "DEF-14A"
   | "sustainability_report"
   | "earnings_transcript"
