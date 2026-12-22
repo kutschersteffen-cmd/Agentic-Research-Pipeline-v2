@@ -38,7 +38,8 @@ regions or risk factors. No new report format. No new chart: the bars in "Where 
 5. **Nothing is invented.** "Approved" in this spec means a fact status of `PUBLISHED` (`auto_accepted`, `approved`, `edited`), as
    the ledger's segments already read it. A run started from
    this page sends every value it finds to review, whatever its confidence and also after the first audit: it passes all its field ids as
-   `always_review_fields` of the run's `project_review` (`arp/extraction/project_review.py`). So a person approves every value that such a run adds. A value waiting for review is never shown on Overview as a value. The company description and the
+   `always_review_fields` of the run's `project_review` (`arp/extraction/project_review.py`). So a person approves every value that such a run adds.
+   Its misses reach Argus Review too, which is intended: a person can confirm the miss or enter the value. The gap still reads `missing`. A value waiting for review is never shown on Overview as a value. The company description and the
    number of employees come from a new extraction preset and appear only after approval.
 6. **Own votes first.** On a date with a meeting of source `vds` (our own votes), meetings of other sources on that date are left
    out. What is left stays one row per meeting, also two on one date; undated meetings come last. A meeting of another source
@@ -119,7 +120,7 @@ the extraction panel with that gap ticked.
 - `Engagements` (`h2`): one row per engagement, newest activity first, the first one open, a click opens or closes one. Open it
   shows, each only when it has rows: the reason, stage and priority, `Activity`, `Objectives`, `Commitments by the company`
   (Commitment, Due, Status) and `Our influence (VOICE)`. None: `None yet.`
-- `Shareholder meetings` (`h2`): one row per meeting, newest first, the first one open. Open it shows `We voted against management · <n>`
+- `Shareholder meetings` (`h2`): one row per meeting, newest first, the newest one held open; an upcoming one is closed and shows `upcoming` instead of a vote summary. Open it shows `We voted against management · <n>`
   first and `Other items · <n>` after it (`All items · <n>` when nothing was voted against), columns Item, Resolution,
   Management, Our vote; a shareholder proposal is marked `shareholder proposal`. Link `Open in ProxyBeacon`.
 - One line `Programmes: <name> (<status>), …` for programmes whose status is not `none`.
@@ -147,6 +148,7 @@ the extraction panel with that gap ticked.
   `POST /api/reports/standard/company` as today and saves `<company name> fact sheet.<ext>`. It replaces the link `Export report`.
   The company report then says what Overview says, in all four formats: it gains the six key figures, the description with its source, the full
   Financials table, `At a glance`, `Stewardship`, `Transition`, `Main risks` and `Held in`, each under the rules of Overview and left out when it has nothing.
+  `Held in` needs the same right to read holdings as the page: without it the file has neither the section nor a weight.
   Its segments are read as the ledger reads them, its votes follow decision 6, and its sources stay at the end.
 
 ## Extract missing values (slice 5)
@@ -275,5 +277,7 @@ company-page part (`Export report`). `theme-drivers` AC-35 stays: its address op
 | AC-70 | 5 | `sch_company_profile` not released | open the panel | the gap `Company profile` is disabled and says `An approver must release the schema Company profile first.` | holdout |
 | AC-71 | 5 | stored annual report, preset released, no model configured | `POST …/gaps/extract` | 503; no run is created | unit |
 | AC-72 | 5 | a company without segments | on `/ledger` click `extract` after `Segments and regions` in the last line | the panel opens with only `Revenue by segment` ticked | holdout |
+| AC-73 | 4 | AC-63's company; an analyst without `holdings_reader`, where that right is enforced | download the fact sheet as Excel | the workbook contains neither the portfolio's name nor `Held in` | holdout |
+| AC-74 | 2 | as AC-55 | open `/stewardship` | the meeting of 20 May 2026 is open; the upcoming one is closed and its row has no vote summary | holdout |
 
 Must not change: the Transition tab (AC-7), the war room page and answers beside the named new fields (AC-29, war-room spec rows), `GET …/ledger?tab=` for all ten tabs beside the named new fields and AC-51, `POST /api/engagement/records/{company_id}/issues`.
