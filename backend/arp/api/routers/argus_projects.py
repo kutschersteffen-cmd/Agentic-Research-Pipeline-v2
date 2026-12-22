@@ -1,4 +1,4 @@
-"""Argus projects (spec argus-projects): four projects on the standard Argus process, each with its own schema copy."""
+"""Argus projects (spec argus-projects): the four first projects and those people add, on the standard Argus process, each with its own schema copy."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.projects import addons, calibration, rules, store
 from arp.domains.argus.projects import results as project_results
-from arp.domains.argus.projects.model import Name, Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import Name, NewProject, Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import SchemaRef
@@ -48,6 +48,11 @@ async def list_projects(
         return ProjectList(projects=[project_results.summary(p, run_store, flows, principal) for p in store.list_projects()])
 
     return await asyncio.to_thread(build)
+
+
+@router.post("", status_code=201)
+async def create_project(body: NewProject, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    return await asyncio.to_thread(store.create_project, body.name, principal.user_id)
 
 
 @router.get("/{project_id}", dependencies=[Depends(current_user)])

@@ -40,7 +40,7 @@ test("sidebar_rdlab_groups_are_the_process_names", () => {
 });
 test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);
-  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page"]);
+  assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Progress", "Open reviews", "Run history", "Inspector", "Research Desk", "Documents"]);
   assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS);
   assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]]]);
   assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS);

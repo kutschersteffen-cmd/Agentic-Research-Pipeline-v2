@@ -403,9 +403,9 @@ def test_release_asks_first(page, tmp_path):
     page.goto(f"{URL}/#/argus/{fid}/3")
     _choose(page, s)
     page.get_by_role("button", name="Continue to check").click()  # the Check step names what the Start will do
-    trial = page.locator(".flow-summary li", has_text="A draft runs on one company only")
+    trial = page.get_by_role("group", name="Start the run").get_by_text("A draft runs on one company only")
     trial.wait_for()
-    page.get_by_role("link", name="Change the schema or the settings").click()
+    page.get_by_role("link", name="Change").last.click()  # beside Schema and settings
     asked = []
     page.once("dialog", lambda d: (asked.append(d.message), d.dismiss()))
     page.get_by_role("button", name="Release", exact=True).click()
@@ -415,7 +415,7 @@ def test_release_asks_first(page, tmp_path):
     page.get_by_role("button", name="Release", exact=True).click()
     page.get_by_role("button", name="Release", exact=True).wait_for(state="detached")
     page.get_by_role("button", name="Continue to check").click()
-    page.get_by_text(f"Schema: {s} v1.").wait_for()  # AC-97: the released version runs on all 3 companies, so the one-company note is gone
+    page.get_by_role("region", name="Check").get_by_text(f"{s} v1", exact=True).wait_for()  # AC-97: the released version runs on all 3 companies, so the one-company note is gone
     expect(trial).to_have_count(0)
 
 

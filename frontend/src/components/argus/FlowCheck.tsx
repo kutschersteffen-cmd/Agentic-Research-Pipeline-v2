@@ -1,0 +1,102 @@
+import { useEffect, useState } from "react";
+import { api } from "../../api/client";
+import { canStart, draftHint, flowHref } from "../../lib/argusFlow";
+import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusProfiles";
+import { SETTING_ROWS, settingText } from "../../lib/argusProjects";
+import type { ArgusFlow as Flow, ArgusProfile, DataPointSchema } from "../../types";
+
+const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The Check step of an extraction: an overview of its companies, whether each has its documents, and every setting. Nothing is
+ * changed here; the bar at the bottom says whether the run can start, and starts it (Steffen 2026-12-22). */
+export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart }: {
+  flow: Flow;
+  schema: DataPointSchema | null;
+  canRelease: boolean;
+  /** Time and cost of the last run with this schema. */
+  lastRun: string | null;
+  busy: boolean;
+  onStart: () => void;
+}) {
+  const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null);
+  useEffect(() => {
+    api.listArgusProfiles().then(setProfiles, () => undefined);
+  }, []);
+  const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
+  const settings = picked && effectiveSettings(picked.settings, flow.settings.overrides ?? NO_OVERRIDES);
+
+  const kept = flow.files.filter((f) => f.state === "kept" && f.content_key);
+  const rows = flow.companies.map((c) => ({
+    id: c.company_id,
+    name: c.name,
+    documents: kept.filter((f) => f.company_id === c.company_id).length,
+    skipped: flow.repeat[c.company_id] === "skip" && flow.repeat_rows.some((r) => r.kind === "same" && r.company_id === c.company_id),
+  }));
+  const read = rows.filter((r) => r.documents > 0 && !r.skipped);
+  const without = rows.filter((r) => r.documents === 0);
+  const missing = [
+    !flow.schema_choice && "choose what to extract",
+    read.length === 0 && "keep a document for at least one company",
+    !canStart(flow.repeat_rows, flow.repeat) && "choose Skip or Run again for companies extracted before",
+  ].filter(Boolean);
+  const version = flow.schema_choice?.version;
+  const note = schema ? draftHint(!!schema.release_flag, read.length, canRelease) : null;
+
+  return (
+    <section aria-label="Check" className="flow-check">
+      <div className="flow-check-cols">
+        <div>
+          <div className="flow-check-head">
+            <h2>Companies and documents</h2>
+            <a href={flowHref(flow.flow_id, 1)}>Change</a>
+          </div>
+          <div className="wb-scroll wb-fixed flow-check-table" role="region" aria-label="Companies in this run" tabIndex={0}>
+            <table className="plain-table">
+              <thead><tr><th scope="col">Company</th><th scope="col">Documents</th><th scope="col">In this run</th></tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.name}</td>
+                    <td className={r.documents ? undefined : "await-text"}>{r.documents || "None"}</td>
+                    <td>{r.skipped ? "Skipped, extracted before" : r.documents ? "Yes" : "No"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div className="flow-check-head">
+            <h2>Schema and settings</h2>
+            <a href={flowHref(flow.flow_id, 3)}>Change</a>
+          </div>
+          <dl className="flow-check-settings">
+            <div><dt>Schema</dt><dd>{schema ? `${schema.name}${version ? ` v${version}` : ""}` : "Not chosen yet"}</dd></div>
+            {schema && <div><dt>Fields</dt><dd>{schema.fields?.length ?? 0}</dd></div>}
+            <div><dt>Profile</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
+            <div><dt>Speed</dt><dd>{flow.settings.batch ? "Batch" : "Live"}</dd></div>
+            {settings && SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settingText(row, settings[row.key])}</dd></div>)}
+          </dl>
+        </div>
+      </div>
+      <div className="flow-start" role="group" aria-label="Start the run">
+        <div role="status">
+          {missing.length === 0 ? (
+            <>
+              <strong>Ready to start</strong>
+              <span>{counted(read.length, "company", "companies")}, {counted(kept.filter((f) => read.some((r) => r.id === f.company_id)).length, "document", "documents")}{without.length > 0 && <span className="await-text"> · {counted(without.length, "company has no document", "companies have no document")} and {without.length === 1 ? "is" : "are"} left out</span>}</span>
+              {lastRun && <span>{lastRun}</span>}
+              {note && <span>{note}</span>}
+            </>
+          ) : (
+            <>
+              <strong>Not ready yet</strong>
+              <span>Something is still missing: {missing.join(", ")}.</span>
+            </>
+          )}
+        </div>
+        <button type="button" disabled={busy || missing.length > 0} onClick={onStart}>Start</button>
+      </div>
+    </section>
+  );
+}

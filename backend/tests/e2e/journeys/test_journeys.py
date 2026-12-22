@@ -97,7 +97,7 @@ def test_glasbox(walk):
         if w.phone:  # the Argus pane sits behind the bar's Workspace pane button on a phone
             page.get_by_role("button", name="Workspace pane").first.click()
         # since #748 the Glasbox link lives in the Argus pane; with this run active it opens the run's Glasbox
-        row = page.get_by_role("complementary", name="Argus View").get_by_role("link", name="Glasbox", exact=True)
+        row = page.get_by_role("complementary", name="Argus View").get_by_role("link", name="Progress", exact=True)
         assert row.get_attribute("href") == f"#/argus/glasbox/{RUN}"
         row.click()
         page.wait_for_timeout(3000)
@@ -468,7 +468,7 @@ def _prepare_extraction(w):
         page.wait_for_url(re.compile(r"/check$"))
         page.wait_for_timeout(2500)
         text = w.text()
-        return text[text.rfind("What will happen"):][:220]
+        return text[text.rfind("Ready to start"):][:220]
 
 
 def _start_and_finish_run(w):

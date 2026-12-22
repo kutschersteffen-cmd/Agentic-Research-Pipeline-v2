@@ -28815,30 +28815,6 @@
     "title": "NewIndicator",
     "type": "object"
    },
-   "NewProject": {
-    "properties": {
-     "name": {
-      "minLength": 1,
-      "title": "Name",
-      "type": "string"
-     },
-     "theme": {
-      "enum": [
-       "climate_transition",
-       "nature_tnfd",
-       "custom"
-      ],
-      "title": "Theme",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "theme"
-    ],
-    "title": "NewProject",
-    "type": "object"
-   },
    "NewVersionRequest": {
     "properties": {
      "source_notes": {
@@ -55564,6 +55540,30 @@
     "title": "RunRequest",
     "type": "object"
    },
+   "arp__api__routers__transition_projects__NewProject": {
+    "properties": {
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "theme": {
+      "enum": [
+       "climate_transition",
+       "nature_tnfd",
+       "custom"
+      ],
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "theme"
+    ],
+    "title": "NewProject",
+    "type": "object"
+   },
    "arp__ask__AskRequest": {
     "properties": {
      "history": {
@@ -55585,6 +55585,23 @@
      "question"
     ],
     "title": "AskRequest",
+    "type": "object"
+   },
+   "arp__domains__argus__projects__model__NewProject": {
+    "additionalProperties": false,
+    "description": "`POST /api/argus/projects`: the name is all it takes; companies, settings and schema are set on the project's pages.",
+    "properties": {
+     "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "NewProject",
     "type": "object"
    },
    "arp__domains__rd_lab__drivers__TrendPoint": {
@@ -58283,6 +58300,45 @@
      }
     },
     "summary": "List Projects",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "operationId": "create_project_api_argus_projects_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__domains__argus__projects__model__NewProject"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Project",
     "tags": [
      "argus"
     ]
@@ -87596,7 +87652,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/NewProject"
+        "$ref": "#/components/schemas/arp__api__routers__transition_projects__NewProject"
        }
       }
      },

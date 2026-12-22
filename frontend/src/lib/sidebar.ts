@@ -36,13 +36,13 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
     title: "Argus View",
     links: [
       ["#/argus", "Overview"],
-      ["#/argus/new", "Extraction"],
-      ["#/argus/glasbox", "Glasbox"],
-      ["#/argus/review", "Review"],
+      ["#/argus/new", "New extraction"],
+      ["#/argus/glasbox", "Progress"],
+      ["#/argus/review", "Open reviews"],
       ["#/argus/runs", "Run history"],
       ["#/argus/inspector", "Inspector"],
       ["#/argus/desk", "Research Desk"],
-      ["#/argus/docs", "Docs page"],
+      ["#/argus/docs", "Documents"],
     ],
   },
 ];

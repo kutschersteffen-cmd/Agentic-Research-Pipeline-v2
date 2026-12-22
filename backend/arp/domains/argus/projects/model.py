@@ -56,6 +56,14 @@ class ProjectSettings(ProfileOverrides):
     model_config = ConfigDict(extra="forbid")
 
 
+class NewProject(BaseModel):
+    """`POST /api/argus/projects`: the name is all it takes; companies, settings and schema are set on the project's pages."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: Name
+
+
 class ProjectPatch(BaseModel):
     """`PATCH /api/argus/projects/{id}`: only the given keys change; `settings` replaces the stored object whole."""
 

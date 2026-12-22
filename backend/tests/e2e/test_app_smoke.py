@@ -120,8 +120,13 @@ def test_list_pane_on_argus(page):
     assert pane.get_by_role("heading", level=2).first.inner_text() == "Argus View"
     links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
-    assert [got[k] for k in ("Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page")] == [
-        "#/argus", "#/argus/new", "#/argus/glasbox", "#/argus/review", "#/argus/runs", "#/argus/inspector", "#/argus/desk", "#/argus/docs"]
+    assert [got[k] for k in ("Overview", "New", "Run history", "Research Desk", "Documents", "ESG")] == [
+        "#/argus", "#/argus/new", "#/argus/runs", "#/argus/desk", "#/argus/docs", "#/argus/projects/esg"]
+    assert next(href for name, href in got.items() if name.startswith("Open reviews")) == "#/argus/review"  # its count may follow the name
+    # what belongs to the active study is in its own group, each page named once
+    study = pane.get_by_role("group", name="Active study")
+    assert study.locator("li").evaluate_all("els => els.map(e => e.innerText.split('\\n')[0].trim())") == [
+        "Companies and documents", "Profile", "Check", "Progress", "Review", "Results", "Inspector"]
     assert "Walkthrough" not in got
     assert pane.get_by_role("link", name="Research Desk", exact=True).get_attribute("aria-current") == "page"
     assert page.get_by_role("link", name="Argus View", exact=True).first.get_attribute("aria-current") == "page"

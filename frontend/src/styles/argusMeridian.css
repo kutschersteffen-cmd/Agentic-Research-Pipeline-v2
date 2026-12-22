@@ -64,58 +64,94 @@
   color: var(--arp-ink3);
 }
 
-.ag-pd-pane-head {
+.ag-pd-left.wb-list > h2 {
   flex: none;
-  height: 42px;
-  padding: 0 14px;
+  margin: 0;
+  padding: 12px 16px 6px;
+  font: 600 13px/20px var(--font-sans);
+  letter-spacing: 0;
+  color: var(--arp-ink);
+}
+.ag-pd-left > nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0 12px;
+}
+.ag-pd-left ul {
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+.ag-pd-left li {
+  margin: 0;
+}
+
+.ag-nav-group {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--arp-line);
+}
+.ag-nav-label {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 16px 6px;
+  font: 500 13px/18px var(--font-sans);
+  color: var(--arp-ink3);
+}
+.ag-nav-label label {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+.ag-pd-left.wb-list .ag-nav-label a {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--arp-run);
+  text-decoration: none;
+}
+.ag-pd-left.wb-list .ag-nav-label a:hover {
+  text-decoration: underline;
+}
+
+.ag-pd-left.wb-list a.ag-nav-link,
+.ag-nav-off {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-rail);
-}
-
-.ag-pd-left.wb-list .ag-pd-pane-head h2 {
-  margin: 0;
-  padding: 0;
-  font: 600 12px/1 var(--font-mono);
-  letter-spacing: 0.05em;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font: 400 13px/18px var(--font-sans);
   color: var(--arp-ink2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-decoration: none;
 }
-
-.ag-pd-live {
-  font-size: 12px;
+.ag-pd-left.wb-list a.ag-nav-link:hover {
+  background: var(--arp-hover);
+  color: var(--arp-ink);
+}
+.ag-pd-left.wb-list a.ag-nav-link[aria-current="page"] {
+  background: var(--arp-sel);
+  color: var(--arp-ink);
   font-weight: 500;
+}
+/* a page the study has not reached */
+.ag-nav-off {
   color: var(--arp-ink3);
 }
-
-.ag-pd-live.on {
-  color: var(--arp-run);
-}
-
-.ag-pd-study-box {
-  flex: none;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-rail);
-}
-
-.ag-pd-study-lbl {
-  display: block;
-  margin: 0 0 4px;
-  font: 500 11px/1.2 var(--font-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--arp-ink3);
+.ag-nav-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--arp-amber);
 }
 
 .ag-pd-select {
-  width: 100%;
-  height: 28px;
+  display: block;
+  width: calc(100% - 32px);
+  height: 30px;
+  margin: 0 16px 6px;
   padding: 0 8px;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
@@ -124,238 +160,10 @@
   font: 500 13px/1 var(--font-sans);
   cursor: pointer;
 }
-
 .ag-pd-select:focus-visible {
   outline: 2px solid var(--arp-run);
   outline-offset: 1px;
 }
-
-.ag-pd-nav-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0;
-}
-
-.ag-pd-proc-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ag-scr-row-wrap {
-  display: flex;
-  align-items: stretch;
-  border-bottom: 1px solid var(--arp-line);
-}
-
-.ag-scr-row-wrap:hover {
-  background: var(--arp-hover);
-}
-
-.ag-scr-row-wrap.on {
-  background: var(--arp-sel);
-}
-
-.ag-proc-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--arp-ink);
-  cursor: pointer;
-}
-
-.ag-pd-left.wb-list a.ag-step-title {
-  display: block;
-  padding: 0;
-  margin: 0;
-  min-height: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 1.3;
-  color: var(--arp-ink);
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ag-pd-left.wb-list a.ag-step-title:hover,
-.ag-pd-left.wb-list a.ag-step-title[aria-current="page"] {
-  background: transparent;
-  color: var(--arp-ink);
-}
-
-.ag-step-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-top: 5px;
-  flex: none;
-  background: var(--arp-ink3);
-}
-
-.ag-step-dot.done { background: var(--arp-green); }
-.ag-step-dot.run, .ag-step-dot.active { background: var(--arp-run); }
-.ag-step-dot.warn { background: var(--arp-amber); }
-.ag-step-dot.fail { background: var(--arp-red); }
-.ag-step-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.ag-step-title {
-  font-weight: 500;
-  font-size: 13px;
-  line-height: 1.3;
-  color: var(--arp-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ag-step-meta {
-  font: 400 12px/1.3 var(--font-mono);
-  color: var(--arp-ink3);
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* the selected row's fill is a dark blue in Marine: --arp-ink3 is 4.0:1 there */
-:root:not([data-theme="light"]) .ag-scr-row-wrap.on .ag-step-meta { color: var(--arp-ink2); }
-
-.ag-scr-chev {
-  flex: none;
-  width: 28px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  box-shadow: none;
-  color: var(--arp-ink3);
-  font: 400 11px var(--font-mono);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
-
-.ag-scr-chev:hover {
-  background: var(--arp-hover);
-  color: var(--arp-ink);
-}
-
-/* Vertical-line Extraction Step Tree (1:1 arpv2_workbench_v2.html .ext-tree) */
-.ag-ext-tree {
-  position: relative;
-  padding: 4px 0 6px 26px;
-  border-bottom: 1px solid var(--arp-line);
-  background: color-mix(in srgb, var(--arp-ground) 45%, var(--arp-rail));
-}
-
-.ag-ext-tree .dot-stepper {
-  gap: 0;
-  padding-right: 10px;
-}
-
-/* Every step takes the same row, linked or not. */
-.ag-pd-left .ag-ext-tree .dot-stepper li {
-  min-height: 28px;
-  margin: 0;
-  font-size: 13px;
-}
-
-.ag-pd-left .ag-ext-tree .dot-stepper li > a {
-  min-height: 28px;
-  padding: 0;
-  font-size: 13px;
-}
-
-/* A step not reached yet has no link and reads quieter. */
-.ag-pd-left .ag-ext-tree .dot-stepper li:not(:has(> a)) {
-  color: var(--arp-ink3);
-}
-
-.ag-pd-left .ag-ext-tree .dot-stepper li[aria-current="step"] > a {
-  color: var(--arp-ink);
-  font-weight: 500;
-}
-
-.ag-pd-nav-sec {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--arp-line);
-}
-
-.ag-pd-nav-lbl {
-  margin: 0 0 6px;
-  font: 500 11px/1.2 var(--font-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--arp-ink3);
-}
-
-.ag-pd-mini-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 2px;
-}
-
-.ag-pd-left .ag-pd-mini-list li {
-  margin: 0;
-}
-
-.ag-pd-left.wb-list a.ag-mini-link {
-  min-height: 26px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 6px;
-  border-radius: var(--r-sm);
-  color: var(--arp-ink2);
-  font-size: 13px;
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ag-pd-left.wb-list a.ag-mini-link .ag-step-dot {
-  margin-top: 0;
-}
-
-.ag-pd-left.wb-list a.ag-mini-link:hover {
-  background: var(--arp-hover);
-  color: var(--arp-ink);
-}
-
-.ag-pd-left.wb-list a.ag-mini-link.on {
-  background: var(--arp-sel);
-  color: var(--arp-ink);
-}
-
-/* A project's open-review count in the list pane: amber, pushed right (spec argus-projects). */
-.ag-pd-left.wb-list a.ag-mini-link .ag-mini-count {
-  margin-left: auto;
-  color: var(--arp-amber);
-  font-size: 12px;
-}
-
-/* Pinned DONE WHEN Guidance Footer (1:1 arpv2_workbench_v2.html) */
-
 
 /* ---- Zone 2: Center Main Canvas (1fr, crisp Prototype B hairline density) ---- */
 .ag-pd-main {
@@ -1037,59 +845,6 @@
     animation: none;
   }
 }
-/* ---- Prototype B Enhancements: Glasbox Engine Room, Stage Waterfall, Review Decision Box & Profile Trial Preview ---- */
-.ag-pd-main .ag-eng-drawer {
-  margin-top: 14px;
-  border: 0;
-  border-top: 1px solid var(--arp-line);
-  border-radius: 0;
-  background: none;
-  overflow: hidden;
-}
-
-.ag-pd-main .ag-eng-head {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 30px;
-  min-height: 30px;
-  margin: 0;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--arp-rail);
-  color: var(--arp-ink2);
-  font: 500 13px/1 var(--font-mono);
-  letter-spacing: 0.05em;
-  cursor: pointer;
-}
-
-.ag-pd-main .ag-eng-head:hover {
-  background: var(--arp-hover);
-  color: var(--arp-ink);
-}
-
-.ag-pd-main .ag-eng-log {
-  margin: 0;
-  padding: 8px 12px;
-  list-style: none;
-  max-height: 140px;
-  overflow-y: auto;
-  border-top: 1px solid var(--arp-line);
-  background: var(--arp-ground);
-  font-size: 13px;
-  line-height: 1.55;
-  display: grid;
-  gap: 4px;
-}
-
-.ag-pd-main .ag-eng-log li.muted {
-  display: block;
-  grid-column: 1 / -1;
-}
-
 
 /* The settings of an extraction */
 .flow-setup .flow-set-row select,

@@ -134,6 +134,19 @@ describe("New extraction setup", () => {
     expect(screen.getByText(/Something is still missing/)).toBeTruthy();
   });
 
+  it("Check shows every company with its documents, the schema and the settings, and says who is left out", async () => {
+    stubSettings();
+    vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", version: 1, name: "Capex", release_flag: true, fields: [{}, {}] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    mount("check");
+    const table = within(await screen.findByRole("region", { name: "Companies in this run" }));
+    expect(table.getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent))).toEqual([["Acme", "1", "Yes"], ["Beta", "None", "No"]]);
+    await screen.findByText("Capex v1");
+    expect((await screen.findByText("Quality")).nextElementSibling?.textContent).toBeTruthy(); // the settings of the profile, one per line
+    expect(screen.getByText("Profile").nextElementSibling?.textContent).toBe("Standard");
+    expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
+  });
+
   it("no step opens the right panel by itself", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);

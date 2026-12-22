@@ -69,7 +69,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     render(<ListPane workspace="argus" hash="#/argus/run/r1" onPick={() => {}} />);
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([
-      "Argus View", "Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page",
+      "Argus View", "Overview", "New extraction", "Progress", "Open reviews", "Run history", "Inspector", "Research Desk", "Documents",
     ]);
   });
 
@@ -105,7 +105,7 @@ describe("the list pane (AC-3)", () => {
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
     expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([]);
-    expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["Extraction"]);
+    expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["New extraction"]);
   });
 
   it("tells the shell when a link is followed", () => {

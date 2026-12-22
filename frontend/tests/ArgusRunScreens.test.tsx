@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { ArgusRunPage } from "../src/pages/ArgusRunPage";
 import { ArgusView } from "../src/pages/ArgusView";
 import { RunHistory } from "../src/pages/RunHistory";
-import { flowSteps } from "../src/components/workbench/flowSteps";
+import { studyPages } from "../src/components/workbench/flowSteps";
 import { listedRuns } from "../src/lib/runTrace";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
@@ -303,15 +303,15 @@ describe("Run History (AC-44)", () => {
 });
 
 describe("the list panes (AC-39)", () => {
-  it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
-    const before = flowSteps("F1", "3", null);
-    expect(before.map((s) => s.state)).toEqual(["done", "now", "idle", "idle", "idle", "idle"]);
-    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", undefined, undefined, undefined]);
-    const after = flowSteps("F1", "check", "rA");
-    expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
-    expect(after.slice(3).map((s) => s.href)).toEqual(["#/argus/glasbox/rA", "#/argus/review/rA", "#/argus/run/rA"]); // three steps, three pages
-    expect(flowSteps("F1", undefined, "rA", "Results").map((s) => s.state)).toEqual(["done", "done", "done", "done", "done", "now"]);
-    expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
+  it("studyPages: three setup pages with links, then Progress, Review, Results and Inspector once the study has a run", () => {
+    const before = studyPages("F1", null);
+    expect(before.map((s) => s.label)).toEqual(["Companies and documents", "Profile", "Check", "Progress", "Review", "Results", "Inspector"]);
+    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", null, null, null, null]);
+    const after = studyPages("F1", "rA");
+    expect(after.slice(0, 3).map((s) => s.href)).toEqual(before.slice(0, 3).map((s) => s.href));
+    expect(after.slice(3).map((s) => s.href)).toEqual(["#/argus/glasbox/rA", "#/argus/review/rA", "#/argus/run/rA", "#/argus/inspector/rA"]); // four entries, four pages
+    expect(studyPages(null, "r/1")[3].href).toBe("#/argus/glasbox/r%2F1"); // a run without an extraction: no setup pages, its id escaped
+    expect(studyPages(null, null).every((s) => s.href === null)).toBe(true);
   });
 
   it("listedRuns puts what is running first, then the newest", () => {

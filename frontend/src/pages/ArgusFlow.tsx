@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { CompanyFields, CompanyPicker, type OneCompany } from "../components/CompanyPicker";
 import { AskArpCard } from "../components/argus/AskArpCard";
+import { FlowCheck } from "../components/argus/FlowCheck";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
+import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
@@ -52,7 +53,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
 }
 
 /** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies and documents, step 3 Profile (the schema and the settings),
- * `check` (what will happen, and Start). The flow lives on the server, so a reload or a teammate's link shows the same step and data.
+ * `check` (an overview of both, and Start). The flow lives on the server, so a reload or a teammate's link shows the same step and data.
  * The retired steps 2, 4 and 5 and /review send you to where the flow is now (step 1, the run, Review). */
 export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: string; param: string | undefined; itemKey?: string; view?: string; run?: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
@@ -186,8 +187,6 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     });
   });
   const lastRun = choiceId && pastRuns ? lastRunText(pastRuns.filter((r) => r.params?.schema_id === choiceId)) : null;
-  const canRelease = role === "approver";
-  const plan = useMemo(() => (flow ? runPlan(flow, schema, canRelease, lastRun) : null), [flow, schema, canRelease, lastRun]);
   if (missing)
     return (
       <div className="page">
@@ -222,11 +221,10 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
           <button type="button" disabled={busy || n === 0 || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
         )}
         {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0 || !canStart(flow.repeat_rows, flow.repeat)} title={canStart(flow.repeat_rows, flow.repeat) ? undefined : "Choose Skip or Run again for every company extracted before"} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
-        {step === "check" && <button type="button" disabled={busy || !plan?.ready} onClick={start}>Start</button>}
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
-        <FlowCheck plan={plan!} profileHref={flowHref(flow.flow_id, 3)} />
+        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onStart={start} />
       ) : step === 3 ? (
         <ArgusSchema flow={flow} busy={busy} act={act} onReleased={setSchema} />
       ) : (
@@ -394,38 +392,5 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         </>
       )}
     </div>
-  );
-}
-
-/** What starting the flow will do, in lines (the Check step's "What will happen") and the one note a draft schema adds. */
-function runPlan(flow: Flow, schema: DataPointSchema | null, canRelease: boolean, lastRun: string | null) {
-  const kept = flow.files.filter((f) => f.state === "kept" && f.content_key);
-  const withFiles = new Set(kept.map((f) => f.company_id));
-  const skipped = (id: string) => flow.repeat[id] === "skip" && flow.repeat_rows.some((r) => r.kind === "same" && r.company_id === id);
-  const companies = flow.companies.filter((c) => withFiles.has(c.company_id) && !skipped(c.company_id));
-  const settings = flow.settings;
-  const note = schema ? draftHint(!!schema.release_flag, companies.length, canRelease) : null;
-  const lines = [
-    `${companies.length} ${companies.length === 1 ? "company" : "companies"} with ${kept.length} ${kept.length === 1 ? "document" : "documents"} are read.`,
-    `Schema: ${schema ? `${schema.name}${flow.schema_choice?.version ? ` v${flow.schema_choice.version}` : ""}` : "not chosen yet"}.`,
-    ...(lastRun ? [lastRun] : []),
-    `Settings: ${settings.profile ?? "Standard"}, mode ${settings.overrides?.mode ?? settings.mode}.`,
-    ...(note ? [note] : []),
-    "The run starts at once and opens its own page.",
-  ];
-  return { lines, ready: !!flow.schema_choice && companies.length > 0 && canStart(flow.repeat_rows, flow.repeat) };
-}
-
-/** The Check step: what the run takes, before `Start` in the head. */
-function FlowCheck({ plan, profileHref }: { plan: { lines: string[]; ready: boolean }; profileHref: string }) {
-  return (
-    <section aria-label="Check" className="flow-check">
-      <h2>What will happen</h2>
-      <ul className="flow-summary">
-        {plan.lines.map((line) => <li key={line}>{line}</li>)}
-      </ul>
-      {!plan.ready && <p className="muted">Something is still missing: choose what to extract, keep a document for at least one company, and choose Skip or Run again for companies extracted before.</p>}
-      <p><a href={profileHref}>Change the schema or the settings</a></p>
-    </section>
   );
 }

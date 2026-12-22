@@ -31,9 +31,8 @@ export function ArgusView({ search }: { search: string }) {
 
   return (
     <section className="scr">
-      <ScreenHead screen="Argus View" crumbs="Runs">
+      <ScreenHead screen="Argus View" crumbs="Overview">
         <a className="button-link" href="#/argus/new">Start extraction</a>
-        <a className="btn-ghost" href="#/argus/glasbox">Glasbox</a>
         <a className="btn-ghost" href="#/backgroundAgents">Background Agents</a>
       </ScreenHead>
       <div className="ag-pd-intro">
@@ -48,7 +47,7 @@ export function ArgusView({ search }: { search: string }) {
         ))}
       </div>
       {list.isError && <p className="error-text" role="alert">Runs could not be loaded: {list.error.message}.</p>}
-      <div className="wb-scroll" role="region" aria-label="Runs" tabIndex={0}>
+      <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
         <table className="plain-table">
           <thead>
             <tr><th scope="col">Run</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Started</th><th scope="col"><span className="visually-hidden">Open</span></th></tr>
@@ -64,7 +63,7 @@ export function ArgusView({ search }: { search: string }) {
                 <td>
                   {ARGUS_RUN_TYPES.includes(r.run_type) && (
                     <>
-                      <a href={`#/argus/glasbox/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Glasbox ${r.run_id}`}>Glasbox</a>
+                      <a href={`#/argus/glasbox/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Progress of ${r.run_id}`}>Progress</a>
                       {" · "}
                       <a href={`#/argus/run/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Open run ${r.run_id}`}>Open</a>
                     </>
