@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { ArgusRunPage } from "../src/pages/ArgusRunPage";
 import { ArgusView } from "../src/pages/ArgusView";
 import { RunHistory } from "../src/pages/RunHistory";
-import { flowSteps } from "../src/components/workbench/flowSteps";
+import { extractionPages } from "../src/components/workbench/flowSteps";
 import { listedRuns } from "../src/lib/runTrace";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
@@ -54,6 +54,17 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     expect(within(tab).getAllByText("rB").length).toBeGreaterThan(0);
     expect(tab.querySelector("ol.dot-stepper")).toBeTruthy();
     expect(screen.getByRole("row", { name: /rB/ }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("lists a draft with a company and leads back to it; an empty one stays out", async () => {
+    const draft = (id: string, names: string[], run_id: string | null = null) => ({ flow_id: id, run_id, created_at: "2026-12-14T10:00:00Z", companies: names.map((name) => ({ company_id: name, name })) });
+    stub(runs, { "GET /api/argus/flows": { flows: [draft("d1", ["RWE AG", "SAP SE"]), draft("empty", []), draft("done", ["BASF SE"], "rA")] } });
+    mount(<ArgusView search="" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Drafts (1)" }));
+    expect(screen.getAllByRole("row")).toHaveLength(2); // head + the draft
+    expect(screen.getByRole("link", { name: /Continue RWE AG/ }).getAttribute("href")).toBe("#/argus/d1/1");
+    fireEvent.click(screen.getByRole("row", { name: /RWE AG/ }));
+    expect(window.location.hash).toBe("#/argus/d1/1");
   });
 
   it("a click on a row picks the run through the address", async () => {
@@ -303,15 +314,15 @@ describe("Run History (AC-44)", () => {
 });
 
 describe("the list panes (AC-39)", () => {
-  it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
-    const before = flowSteps("F1", "3", null);
-    expect(before.map((s) => s.state)).toEqual(["done", "now", "idle", "idle", "idle", "idle"]);
-    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", undefined, undefined, undefined]);
-    const after = flowSteps("F1", "check", "rA");
-    expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
-    expect(after.slice(3).map((s) => s.href)).toEqual(["#/argus/glasbox/rA", "#/argus/review/rA", "#/argus/run/rA"]); // three steps, three pages
-    expect(flowSteps("F1", undefined, "rA", "Results").map((s) => s.state)).toEqual(["done", "done", "done", "done", "done", "now"]);
-    expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
+  it("extractionPages: three setup pages with links, then Progress, Review, Results and Inspector once the extraction has a run", () => {
+    const before = extractionPages("F1", null);
+    expect(before.map((s) => s.label)).toEqual(["Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]);
+    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", null, null, null, null]);
+    const after = extractionPages("F1", "rA");
+    expect(after.slice(0, 3).map((s) => s.href)).toEqual(before.slice(0, 3).map((s) => s.href));
+    expect(after.slice(3).map((s) => s.href)).toEqual(["#/argus/glasbox/rA", "#/argus/review/rA", "#/argus/run/rA", "#/argus/inspector/rA"]); // four entries, four pages
+    expect(extractionPages(null, "r/1")[3].href).toBe("#/argus/glasbox/r%2F1"); // a run without an extraction: no setup pages, its id escaped
+    expect(extractionPages(null, null).every((s) => s.href === null)).toBe(true);
   });
 
   it("listedRuns puts what is running first, then the newest", () => {

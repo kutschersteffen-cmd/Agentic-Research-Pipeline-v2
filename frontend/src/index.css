@@ -94,7 +94,6 @@
   --high-fill: var(--high);
   --mid-fill: var(--mid);
   --low-fill: var(--low);
-  --fig-ground: #030304; /* behind a workspace card's drawing */
 
   /* Type scale. Replaces fifteen ad-hoc sizes, nine of which sat between
      0.68 and 0.95rem and read as noise rather than hierarchy. */
@@ -174,6 +173,7 @@
   --arp-ink: #EAF1F7;
   --arp-ink2: #A8B0BD;
   --arp-ink3: #8B94A7;
+  --arp-scroll: #5F6C85; /* the thumb of every scrollbar */
   --arp-btn: #A9D8E2;
   --arp-onBtn: #071426;
   --arp-ghost: #131824;
@@ -254,6 +254,7 @@
   --arp-ink: #071426;
   --arp-ink2: #455B6E;
   --arp-ink3: #526577;
+  --arp-scroll: #8292A3;
   --arp-btn: #071426;
   --arp-onBtn: #FFFFFF;
   --arp-ghost: #FFFFFF;
@@ -606,6 +607,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 :is(.page, .page-body) > .table-wrap { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: 0 var(--s-2); margin-bottom: var(--s-6); }
 .data-table td > :is(input:not([type="checkbox"]), select) { min-width: 8rem; }
 .data-table td:first-child { white-space: nowrap; }
+#main :is(.table-wrap, .radar-table-wrap) > .data-table { margin-top: 0; } /* the head sticks where it stands: no jump on the first scroll */
 
 .data-table {
   width: 100%;
@@ -1293,30 +1295,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* Each card spans four rows of this grid (figure, name, purpose, status) through subgrid, so the parts of one row
    of cards start at the same y. */
 /* Glows are status light: blue while a workspace runs, amber (with the waiting edge) while it waits on you. */
-/* The figure: the workspace's drawing on near-black, a soft glow behind it in the status colour. */
-.hub-card-fig:has(> .ws-drawing[data-flash]) { animation: ws-flash 950ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes ws-flash { from { filter: brightness(2.1); } to { filter: brightness(1); } }
-/* The drawings: dark gradient faces; only the status part lights up (DESIGN.md, The Icon Accent Rule). */
-.ws-drawing { display: block; width: 190px; height: 148px; overflow: visible; }
-.ws-drawing path { stroke-width: 1px; stroke-linejoin: round; }
-.ws-drawing .ws-face { stroke: color-mix(in srgb, var(--text) 30%, transparent); }
-.ws-drawing .ws-top { stroke: color-mix(in srgb, var(--text) 55%, transparent); }
-.ws-drawing .ws-shadow { fill: rgb(255 255 255 / 0.04); stroke: none; }
-.ws-drawing .ws-detail { fill: none; stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-dasharray: 2 4; }
-.ws-g-face-0 { stop-color: #131b24; }
-.ws-g-face-1 { stop-color: #06090d; }
-.ws-g-top-0 { stop-color: #25313f; }
-.ws-g-top-1 { stop-color: #0c1218; }
-.ws-g-now-0 { stop-color: #22345A; }
-.ws-g-now-1 { stop-color: #0D1528; }
-.ws-g-wait-0 { stop-color: #5c3018; }
-.ws-g-wait-1 { stop-color: #24130a; }
-.ws-drawing .ws-accent-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
-.ws-drawing .ws-lit-wait { stroke: var(--hi); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hi) 85%, transparent)); }
-.ws-drawing .ws-accent-now { stroke: var(--run); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--run) 90%, transparent)); }
-.ws-drawing .ws-lit-now { stroke: var(--run); stroke-width: 1.6px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--run) 90%, transparent)); }
-.ws-drawing .ws-extra { fill: color-mix(in srgb, var(--run) 10%, transparent); stroke: var(--run); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--run) 90%, transparent)); }
-.ws-drawing .ws-extra.ws-dash { fill: none; stroke-dasharray: 3 3; filter: none; }
 /* The status: the word, the detail to its right in mono, then the rail. */
 /* The status rail (DESIGN.md, Status Rail): one 10px segment per process, 3px apart. Running flows, waiting
    breathes; nothing else moves. */
@@ -1336,7 +1314,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 @keyframes rail-breathe { 50% { box-shadow: 0 0 14px 1px var(--hi); filter: brightness(1.25); } }
 @media (prefers-reduced-motion: reduce) {
   .hub-rail [data-seg], .hub-rail [data-seg]::before, .hub-rail [data-seg]::after { animation: none; }
-  .hub-card-fig:has(> .ws-drawing[data-flash]) { animation: none; }
 }
 /* A status square per process (top bar menu, process headers). */
 .hub-mark { display: inline-block; width: 8px; height: 8px; }
@@ -1365,7 +1342,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* The flow is its own scroll window (process-flow-viewer): one row of steps, 180px each at 100% (--fz 1), growing by
    equal shares when the window is wider. Each step is zoomed as a whole (text, paddings, number, connector) by --fz;
    a grid, not flex, so a flow taller than the window keeps its cards' full height and scrolls up and down. */
-.hub-flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(180px * var(--fz, 1)), 1fr); column-gap: calc(18px * var(--fz, 1)); margin: var(--s-4) 0 0; padding: 14px; max-height: 70vh; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--well); scrollbar-width: thin; scrollbar-color: var(--panel-border-strong) transparent; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-behavior: auto; }
+.hub-flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(180px * var(--fz, 1)), 1fr); column-gap: calc(18px * var(--fz, 1)); margin: var(--s-4) 0 0; padding: 14px; max-height: 70vh; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--well); overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-behavior: auto; }
 .hub-flow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Where the flow runs on past the window, that edge fades out, so a cut card reads as "more this way". */
 .hub-flow[data-more-end] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
@@ -1422,14 +1399,11 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 
 @media (max-width: 760px) { .hub-step-panel .button-link { min-height: 44px; display: inline-flex; align-items: center; } }
 
-/* Inside a workspace (final layouts): the workspace's drawing, small, left of caption, pixel title, purpose and status
+/* Inside a workspace (final layouts): caption, pixel title, purpose and status
    line; below them the process panels with Ask ARP pinned beside them (the same two-column layout as Argus Start).
    Each process is a panel with a rail of one segment per step. */
-/* Page head: a fixed 96px drawing column, the drawing in the title's row, as tall as the title's capital letters (--cap) with its top on the capital's top (--cap-top); the pixel face's capitals are 0.72 em tall and start 0.1 em below the line box. */
 /* The title follows its column, not the viewport: at the column's width over 5.6 the longest single word
    ("Intelligence", 12 glyphs) fits, so a long name wraps between words only. */
-/* The drawing carries no box: it is the workspace's own mark. Its glow still shows what waits or runs. */
-.hub-ws-fig:has(> .ws-drawing[data-flash]) { animation: ws-flash 950ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The Orb stage of the Research Desk's chat (components/argus/OrbChat.tsx) */
 /* A process panel: a section with a top hairline; a step that waits on a person is the one box (data-box="decision"). */
 .hub-process { padding: 20px 0 22px; border-top: 1px solid var(--arp-line); container: hub-process / inline-size; }
@@ -1448,8 +1422,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .hub-flow-zoom output { min-width: 5ch; text-align: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .hub-flow-zoom button { min-width: 44px; min-height: 44px; } }
 /* Argus's start page keeps its own head; its title takes the workspace title's pixel type. */
-/* The Agent screen's mark: 56 × 56px before the title. */
-.agent-head .scr-icon { width: 56px; height: 56px; }
 /* The flat Orb mark (DESIGN.md, The agent mark): the inner ring turns once per 2.4 s while an agent works. */
 .arp-mark.work .turn, .agent-mark.work .turn { transform-origin: 12px 12px; animation: arp-mark-turn 2.4s linear infinite; }
 @keyframes arp-mark-turn { to { transform: rotate(360deg); } }
@@ -1540,8 +1512,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 
 /* Value Chain Explorer: ranked bar lists, and an upstream tree that grows to the left of the
    selected node. Every tree box has one width, so each level lines up as a column. */
-.vc-crumb { margin-bottom: var(--s-1); font-size: var(--text-sm); color: var(--muted); }
-.vc-crumb a { color: var(--muted); }
 .vc-hits { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--s-1) var(--s-4); max-height: 20rem; overflow-y: auto; }
 .vc-hits a, .vc-bars a, a.vc-box { color: var(--text); }
 .vc-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 0 var(--s-6); }
@@ -1628,31 +1598,12 @@ a.vc-box:hover { border-color: var(--accent); }
 .review-quiet .field-label { flex-basis: 100%; }
 .argus-docs-open { display: flex; gap: var(--s-6); align-items: flex-start; }
 .argus-docs-main { flex: 1 1 auto; min-width: 0; }
-.argus-ask, .argus-ask-first { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
-.argus-ask > *, .argus-ask-first > * { margin: 0; }
-.argus-ask-row { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-start; }
-.argus-ask-row > .argus-ask { flex: 1 1 320px; min-width: 0; }
-.argus-ask-row > .argus-ask-first { flex: 0 1 360px; }
+.argus-ask { display: grid; gap: var(--s-2); margin-bottom: var(--s-4); }
+.argus-ask > * { margin: 0; }
 .argus-ask { grid-template-columns: minmax(0, 1fr); }
 .argus-ask .row-actions { justify-content: flex-start; flex-wrap: wrap; white-space: normal; }
 .argus-ask-head { font-size: var(--text-base); display: flex; gap: var(--s-2); align-items: baseline; }
-.argus-docs-setup { display: grid; gap: var(--s-4); margin-bottom: var(--s-6); }
-.argus-docs-setup :is(.field-label, fieldset) { margin: 0; }
 .argus-year input { width: 7rem; }
-.argus-sources { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); border: 0; padding: 0; }
-.argus-sources legend { font-weight: 600; margin-bottom: var(--s-2); }
-.argus-source { display: inline-flex; align-items: center; gap: var(--s-1_5); }
-.argus-uploads { display: grid; gap: var(--s-3); }
-.argus-uploads-bar { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: end; justify-content: space-between; }
-.argus-uploads-count { font-size: var(--text-sm); }
-.argus-upload-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--panel-border); }
-.argus-upload-row { position: relative; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-2) var(--s-1); border-bottom: 1px solid var(--panel-border); }
-.argus-upload-co { font-weight: 500; overflow-wrap: anywhere; }
-.argus-upload-file { display: flex; gap: var(--s-2); align-items: center; min-width: 0; font-size: var(--text-sm); }
-.argus-upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.argus-upload-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); }
-.argus-upload-dot-ok { background: var(--high); border-color: var(--high); }
-@media (max-width: 640px) { .argus-upload-row { grid-template-columns: minmax(0, 1fr) auto; } .argus-upload-file { grid-column: 1 / -1; order: 3; } }
 .argus-file-preview { position: fixed; z-index: 50; width: 220px; pointer-events: none; padding: var(--s-1); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-sm); box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); }
 .argus-file-preview img { display: block; width: 100%; }
 .argus-keep { display: inline-flex; gap: var(--s-3); align-items: center; }
@@ -1662,11 +1613,10 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-schema-cols { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 4fr); gap: var(--s-6); align-items: start; margin-bottom: var(--s-6); }
 .argus-schema-pick { display: grid; gap: var(--s-3); min-width: 0; }
 .argus-schema-pick > * { min-width: 0; }
-.argus-schema-pick h2, .argus-schema-fields h2, .argus-run-list h2 { font-size: var(--text-md); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.argus-schema-pick h2, .argus-schema-fields h2 { font-size: var(--text-md); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
 .argus-schema-pick :is(p, .field-label) { margin: 0; }
 .argus-schema-pick select { width: 100%; max-width: 100%; }
 .argus-schema-fields { display: grid; gap: var(--s-3); min-width: 0; }
-.argus-schema-fields td input, .argus-schema-fields td select { width: 100%; min-width: 6rem; }
 /* the saved schema's table: the two text columns keep a readable width, and "Look in" shows three lines until asked for more */
 .argus-schema-fields .data-table :is(th, td):nth-child(n+4) { white-space: normal; }
 /* Not on a phone, where each cell is a stacked label/value row. The field name's 7rem is a width, not a floor:
@@ -1694,13 +1644,6 @@ a.vc-box:hover { border-color: var(--accent); }
 .argus-profile-test p { margin: 0; overflow-wrap: anywhere; }
 .argus-profile-section { border: 0; border-top: 1px solid var(--panel-border); margin: 0; padding: var(--s-3) 0 0; display: grid; gap: var(--s-4); }
 .argus-profile-section legend { padding: 0 var(--s-2) 0 0; font-size: 13px; color: var(--muted); }
-.argus-repeat { display: grid; gap: var(--s-2); margin-bottom: var(--s-6); }
-.argus-repeat p, .argus-repeat ul { margin: 0; }
-.argus-repeat ul { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
-.argus-repeat li { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; justify-content: space-between; }
-.argus-repeat-choices { display: inline-flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
-.argus-repeat-choices button[aria-pressed="true"] { border-color: var(--text); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--text); }
-.argus-run-list ul { margin: var(--s-2) 0 0; padding-left: var(--s-6); }
 @media (max-width: 900px) { .argus-schema-cols { grid-template-columns: minmax(0, 1fr); } }
 /* Argus walkthrough: pickers, result card and one white card per step. */
 
@@ -1754,8 +1697,6 @@ a.vc-box:hover { border-color: var(--accent); }
 /* On a phone the page ends at the bottom bar (56px), so the composer sits right above it. */
 @media (min-height: 560px) and (max-width: 759px) {
   .app-shell:has(.agent-page) > .app-main { height: calc(100dvh - 56px); }
-  .agent-head .scr-title:has(> .scr-icon) { flex-wrap: nowrap; } /* the Stage button stays beside the title */
-  .agent-head .scr-title:has(> .scr-icon) > .scr-aside { flex-basis: auto; margin-left: auto; }
 }
 .agent-side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
 .agent-side-head .sub-nav { margin-bottom: 0; }
@@ -2455,19 +2396,6 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 /* Light theme, the rules that cannot be a token. */
 /* Workspace cards: white with a soft edge; the status lights are a ring, not a glow. */
 :root[data-theme="light"] .hub-rail [data-seg="wait"]::after { background: repeating-linear-gradient(90deg, transparent 0 6px, rgb(255 255 255 / 0.5) 6px 8px); }
-/* Workspace drawings in light: the same shapes, pale faces; only the status part carries colour. */
-:root[data-theme="light"] .ws-g-face-0 { stop-color: #FFFFFF; }
-:root[data-theme="light"] .ws-g-face-1 { stop-color: #E6EBF2; }
-:root[data-theme="light"] .ws-g-top-0 { stop-color: #F7F9FC; }
-:root[data-theme="light"] .ws-g-top-1 { stop-color: #DCE3EE; }
-:root[data-theme="light"] .ws-g-wait-0 { stop-color: #FDEBDC; }
-:root[data-theme="light"] .ws-g-wait-1 { stop-color: #F6C9A2; }
-:root[data-theme="light"] .ws-g-now-0 { stop-color: #E3EAF8; }
-:root[data-theme="light"] .ws-g-now-1 { stop-color: #C3D2F0; }
-:root[data-theme="light"] .ws-drawing .ws-face, :root[data-theme="light"] .ws-drawing .ws-top, :root[data-theme="light"] .ws-drawing .ws-detail { stroke: #C3CCD9; }
-:root[data-theme="light"] .ws-drawing .ws-shadow { fill: rgb(26 31 44 / 0.07); }
-:root[data-theme="light"] .ws-drawing .ws-accent-wait, :root[data-theme="light"] .ws-drawing .ws-lit-wait { stroke: #D9772F; filter: none; }
-:root[data-theme="light"] .ws-drawing .ws-accent-now, :root[data-theme="light"] .ws-drawing .ws-lit-now, :root[data-theme="light"] .ws-drawing .ws-extra { filter: none; }
 /* Light: waiting is a ring and a flat amber, not a glow; the rail still breathes, without the light. */
 @keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
 :root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }

@@ -1,13 +1,12 @@
-import type { RatingSummary } from "./ratingBoard";
 import { ITEM_KIND_LABEL, flaggedReasons } from "./reviewKeys";
 import { reasonSentence } from "./routeReasons";
 import { runTitle } from "./runningNow";
 import type { ReviewItem, ReviewItemKind, RunManifest } from "../types";
 
-// The Inbox: everything that waits for a person, one row each. Classification, Document and Rating rows are decided in the
+// The Inbox: everything that waits for a person, one row each. Classification, Document and Action rows are decided in the
 // panel; Fields (the extracted values of one run), Runs (failed) and Stewardship rows open the page that decides them.
 
-export type InboxKind = "Classification" | "Document" | "Rating" | "Action" | "Fields" | "Runs" | "Stewardship";
+export type InboxKind = "Classification" | "Document" | "Action" | "Fields" | "Runs" | "Stewardship";
 
 export type OntologyActionReceipt = {
   action_id: string;
@@ -33,7 +32,7 @@ const CLASSIFICATION: ReviewItemKind[] = ["sector_code", "identity", "security",
 const DOCUMENT: ReviewItemKind[] = ["quarantined_document", "discovered_document", "no_documents", "restatement_candidate"];
 
 export type InboxRow = {
-  /** Unique over all sources: `<run>/<item key>`, `rating/<id>/<version>`, or `action/<id>`. */
+  /** Unique over all sources: `<run>/<item key>`, or `action/<id>`. */
   key: string;
   kind: InboxKind;
   /** What it is, who or what it is about, and why it waits. */
@@ -43,14 +42,13 @@ export type InboxRow = {
   /** ISO time the wait began, null when the source does not say. */
   since: string | null;
   review?: ReviewItem;
-  rating?: { id: string; version: number };
   action?: OntologyActionReceipt;
-  /** The address that opens this row: the Inbox with the row chosen, or (no `review`, no `rating`) the page that decides it. */
+  /** The address that opens this row: the Inbox with the row chosen, or (no `review`, no `action`) the page that decides it. */
   href: string;
 };
 
 /** A row decided in the Inbox's panel. */
-export const inPanel = (r: InboxRow): boolean => !!(r.review || r.rating || r.action);
+export const inPanel = (r: InboxRow): boolean => !!(r.review || r.action);
 
 const named = (i: ReviewItem): string => {
   const { name } = i.payload;
@@ -69,11 +67,6 @@ function rowOfItem(i: ReviewItem, created: Map<string, string>): InboxRow | null
     href: `#/inbox?item=${encodeURIComponent(key)}`,
   };
 }
-
-const rowOfRating = (r: RatingSummary, version: number): InboxRow => ({
-  key: `rating/${r.id}/${version}`, kind: "Rating", rating: { id: r.id, version }, item: `${r.name} v${version}`, subject: r.name,
-  why: "Draft version waits for ratification", since: null, href: `#/inbox?rating=${encodeURIComponent(`${r.id}/${version}`)}`,
-});
 
 const rowOfAction = (a: OntologyActionReceipt): InboxRow => ({
   key: `action/${a.action_id}`, kind: "Action", action: a, item: a.action_kind.replace(/^propose_/, "").replace(/_/g, " "),
@@ -104,31 +97,29 @@ function pageRows(items: ReviewItem[], runs: RunManifest[], second: number, now:
   return [...fields, ...failed, ...steward];
 }
 
-/** The Inbox rows: the classification and document items of every run, every draft rating version, pending ontology action proposals, then the rows that open a
+/** The Inbox rows: the classification and document items of every run, pending ontology action proposals, then the rows that open a
  * page (values per run, failed runs, StewardIQ's second-person items). An item that waits for a second reviewer is still
  * listed (the backend refuses a double decision). */
 export function inboxRows(
-  items: ReviewItem[], ratings: RatingSummary[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
+  items: ReviewItem[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
 ): InboxRow[] {
   const created = new Map(runs.map((r) => [r.run_id, r.created_at]));
   const fromItems = items.flatMap((i) => rowOfItem(i, created) ?? []);
-  const fromRatings = ratings.flatMap((r) => r.versions.filter((v) => v.status === "draft").map((v) => rowOfRating(r, v.version)));
   const fromActions = actions.filter((a) => a.status === "PENDING_APPROVAL").map(rowOfAction);
-  return [...fromItems, ...fromRatings, ...fromActions, ...pageRows(items, runs, second, now)];
+  return [...fromItems, ...fromActions, ...pageRows(items, runs, second, now)];
 }
 
 /** How many rows of each kind `inboxRows` would return, from the review summary instead of the items: the classification and document
- * items, one Fields row per run with an open value, the draft ratings, the pending actions, the runs that failed in the last 7 days
- * and StewardIQ's one row. All seven kinds are present, 0 included. */
+ * items, one Fields row per run with an open value, the pending actions, the runs that failed in the last 7 days
+ * and StewardIQ's one row. All six kinds are present, 0 included. */
 export function inboxCountByKind(
-  summary: { by_kind: Record<string, number>; value_runs: string[] }, ratings: RatingSummary[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
+  summary: { by_kind: Record<string, number>; value_runs: string[] }, runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
 ): Record<InboxKind, number> {
   const ofKinds = (kinds: ReviewItemKind[]) => kinds.reduce((n, k) => n + (summary.by_kind[k] ?? 0), 0);
   return {
     Fields: summary.value_runs.length,
     Classification: ofKinds(CLASSIFICATION),
     Document: ofKinds(DOCUMENT),
-    Rating: ratings.reduce((n, r) => n + r.versions.filter((v) => v.status === "draft").length, 0),
     Action: actions.filter((a) => a.status === "PENDING_APPROVAL").length,
     Runs: runs.filter((r) => r.status === "failed" && now - new Date(r.created_at).getTime() <= WEEK_MS).length,
     Stewardship: second > 0 ? 1 : 0,
@@ -137,9 +128,9 @@ export function inboxCountByKind(
 
 /** How many rows `inboxRows` would return: the sum of `inboxCountByKind`. */
 export function inboxCount(
-  summary: { by_kind: Record<string, number>; value_runs: string[] }, ratings: RatingSummary[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
+  summary: { by_kind: Record<string, number>; value_runs: string[] }, runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
 ): number {
-  return Object.values(inboxCountByKind(summary, ratings, runs, actions, second, now)).reduce((n, c) => n + c, 0);
+  return Object.values(inboxCountByKind(summary, runs, actions, second, now)).reduce((n, c) => n + c, 0);
 }
 
 const MINUTE = 60_000;

@@ -17,15 +17,14 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
   ];
   const tab = panel.chosen && tabs.some((t) => t.id === panel.chosen) ? panel.chosen : tabs[0]?.id;
   const pane = selection?.panes?.find((p) => p.id === tab);
+  const atFoot = !!selection?.actions && !!selection.actionsAtFoot && tab !== "ask";
   const wide = panel.width >= PANEL_MAX - 24;
   return (
     <aside className="ctx-panel" aria-label="Context">
       <PaneGrip label="Resize panel" side="left" value={panel.width} min={PANEL_MIN} max={PANEL_MAX} onChange={panel.setWidth} onReset={panel.resetWidth} />
       <header className="ctx-head">
-        <div>
-          <h2>{selection?.title ?? title}</h2>
-          {selection?.detail && <p>{selection.detail}</p>}
-        </div>
+        <h2 title={selection?.title ?? title}>{selection?.title ?? title}</h2>
+        {selection?.detail && <p>{selection.detail}</p>}
         <button
           type="button"
           className="ctx-close"
@@ -41,18 +40,21 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
         <button type="button" className="ctx-close" aria-label="Close panel" onClick={panel.hide}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
         </button>
-        {selection?.actions && <div className="ctx-actions">{selection.actions}</div>}
+        {selection?.actions && !atFoot && <div className="ctx-actions">{selection.actions}</div>}
         {selection?.chart && <div className="ctx-chart">{selection.chart}</div>}
       </header>
-      <div className="ctx-tabs" role="tablist" aria-label="Panel">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`ctx-tab-${t.id}`} aria-controls="ctx-tabpanel" aria-selected={t.id === tab} onClick={() => panel.setTab(t.id)}>{t.label}</button>
-        ))}
+      <div className={atFoot ? "ctx-unit" : "ctx-plain"}>
+        <div className="ctx-tabs" role="tablist" aria-label="Panel">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" id={`ctx-tab-${t.id}`} aria-controls="ctx-tabpanel" aria-selected={t.id === tab} onClick={() => panel.setTab(t.id)}>{t.label}</button>
+          ))}
+        </div>
+        <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>
+          {!tab ? <p className="muted ctx-empty">Pick something on the page to see its details here.</p>
+            : tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : pane ? <div className="ctx-pane">{pane.content}</div> : selection?.tabs[tab as "source"]}
+        </div>
       </div>
-      <div className="ctx-body" role="tabpanel" id="ctx-tabpanel" aria-labelledby={`ctx-tab-${tab}`}>
-        {!tab ? <p className="muted ctx-empty">Pick something on the page to see its details here.</p>
-          : tab === "ask" ? <>{selection?.ask}<AskTab chat={chat} /></> : pane ? <div className="ctx-pane">{pane.content}</div> : selection?.tabs[tab as "source"]}
-      </div>
+      {atFoot && <div className="ctx-foot">{selection.actions}</div>}
     </aside>
   );
 }

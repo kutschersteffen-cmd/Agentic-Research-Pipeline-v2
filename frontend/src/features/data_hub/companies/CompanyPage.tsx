@@ -58,20 +58,27 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
 
   if (ledger.isError) {
     const missing = ledger.error.message.startsWith("404");
-    return <p className="error-text" role="alert">{missing ? "Company not found." : ledger.error.message} <a href="#/companies">Back to the company list</a></p>;
+    return (
+      <div className="page wb-page">
+        <header className="page-bar"><h1>Company</h1></header>
+        <p className="error-text" role="alert">{missing ? "Company not found." : ledger.error.message} <a href="#/companies">Back to the company list</a></p>
+      </div>
+    );
   }
-  if (!head) return <p className="muted" role="status">Loading…</p>;
+  if (!head) return <div className="page wb-page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
 
   const filing = head.latest_filing;
   const onSource = filing ? () => openSource({ title: filingText(filing), detail: head.name, node: (close) => <FilingSource head={head} onClose={close} /> }) : undefined;
   const top = ratings.data?.[0];
   return (
     <div className="page wb-page">
-      <header className="wb-head wb-head-company">
+      <header className="page-bar">
         <h1>{head.name}</h1>
-        <p className="muted mono">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
-        <p><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
       </header>
+      <div className="page-sub">
+        <p className="page-what">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
+        <p className="scr-actions"><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
+      </div>
       <KeyFigures figures={[
         { label: "Revenue", value: money(head.revenue), title: stored(head.revenue), onSource },
         { label: "Capex", value: money(head.capex), title: stored(head.capex), onSource },

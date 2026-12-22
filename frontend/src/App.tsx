@@ -42,7 +42,7 @@ import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
@@ -191,7 +191,6 @@ function App() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems, refetchType: "none" }); // stale only: the 2 MB list is read when a screen that lists it mounts, not on every route change
-    void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
   }, [route, queryClient]);
 
   useEffect(() => {
@@ -200,7 +199,6 @@ function App() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.ratings });
     };
     window.addEventListener("arp:decided", onDecided);
     return () => window.removeEventListener("arp:decided", onDecided);
@@ -417,7 +415,6 @@ function App() {
             {route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
             {route.params[0] === "settings" && <ArgusSettings flowId={new URLSearchParams(location.search).get("flow")} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
-            {route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "runs" && <RunHistory search={location.search} />}
             {route.params[0] === "inspector" && <ArgusInspector key={route.params[1] ?? "inspector"} runId={route.params[1] ?? null} companyId={route.params[2] ?? null} fieldId={route.params[3] ?? null} />}

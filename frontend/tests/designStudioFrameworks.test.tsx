@@ -209,11 +209,11 @@ describe("Framework builder", () => {
     expect(document.querySelector("main ol.fw-steps, main .fw-n")).toBeNull();
   });
 
-  it("names Design Studio once in the breadcrumb, and shows the rating scale on step 4 only (AC-35, AC-36)", async () => {
+  it("names the framework only in the head, and shows the rating scale on step 4 only (AC-35, AC-36)", async () => {
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
     renderAt("/transition/frameworks/fw_000000000001/4");
     expect(await screen.findByRole("heading", { level: 2, name: "Rating Scale" })).toBeTruthy();
-    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
+    expect(document.querySelector(".page-bar")!.textContent).toBe(screen.getByRole("heading", { level: 1 }).textContent);
     expect(screen.getByRole("button", { name: "Open What-If" })).toBeTruthy();
     cleanup();
     renderAt("/transition/frameworks/fw_000000000001/3");

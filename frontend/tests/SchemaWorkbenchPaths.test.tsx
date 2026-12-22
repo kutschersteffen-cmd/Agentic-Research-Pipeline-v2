@@ -155,6 +155,23 @@ describe("Schema line", () => {
     expect(bench.getByRole("button", { name: "Edit fields" })).toBeTruthy();
   });
 
+  it("adds a field by hand and leaves out one without a name", async () => {
+    mockSchema(schema());
+    const save = vi.spyOn(api, "registerSchema").mockImplementation(async (draft) => ({ ...draft, version: 2 }));
+    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
+    const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
+    fireEvent.click(await bench.findByRole("button", { name: "Edit fields" }));
+    fireEvent.click(bench.getByRole("button", { name: "Add field" }));
+    expect(bench.getByRole("button", { name: /New field/ }).getAttribute("aria-current")).toBe("true");
+    fireEvent.click(bench.getByRole("button", { name: "Add field" }));
+    fireEvent.change(bench.getByLabelText("Field 1 name"), { target: { value: "Capex" } });
+    fireEvent.click(bench.getByRole("button", { name: "Save new draft version" }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0][0].fields.map((f) => f.name)).toEqual(["Grid revenue", "Capex"]);
+    expect(save.mock.calls[0][0].fields[1].field_id).toMatch(/^fld_[0-9a-f]{12}$/);
+  });
+
   it("orders, removes and relaxes the preferred document types of a field", async () => {
     const routed = { ...field, document_routing: { doc_types: ["10-K" as const, "other" as const], sections: [], fallback: true } };
     mockSchema(schema({ release_flag: true, fields: [routed] }));

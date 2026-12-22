@@ -680,6 +680,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/held-companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Held Companies
+         * @description The companies step 1 offers: those in at least one portfolio.
+         */
+        get: operations["list_held_companies_api_argus_held_companies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/model-roles": {
         parameters: {
             query?: never;
@@ -824,7 +844,8 @@ export interface paths {
         /** List Projects */
         get: operations["list_projects_api_argus_projects_get"];
         put?: never;
-        post?: never;
+        /** Create Project */
+        post: operations["create_project_api_argus_projects_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12168,6 +12189,11 @@ export interface components {
         /** AddCompanies */
         AddCompanies: {
             company?: components["schemas"]["CompanyInput"] | null;
+            /**
+             * Company Ids
+             * @description Companies picked from `GET /api/argus/held-companies`.
+             */
+            company_ids?: string[];
             /** Universe Path */
             universe_path?: string | null;
         };
@@ -12831,6 +12857,8 @@ export interface components {
              * @default []
              */
             companies: components["schemas"]["CompanyRef"][];
+            /** Companies Confirmed */
+            companies_confirmed?: boolean | null;
             /** Created At */
             created_at: string;
             /**
@@ -12907,7 +12935,7 @@ export interface components {
              * @default Typed
              * @enum {string}
              */
-            started_from: "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
+            started_from: "Portfolios" | "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
             /**
              * Starting
              * @default false
@@ -12931,6 +12959,8 @@ export interface components {
              * @default []
              */
             companies: components["schemas"]["CompanyRef"][];
+            /** Companies Confirmed */
+            companies_confirmed?: boolean | null;
             /** Created At */
             created_at: string;
             /**
@@ -13024,7 +13054,7 @@ export interface components {
              * @default Typed
              * @enum {string}
              */
-            started_from: "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
+            started_from: "Portfolios" | "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
             /**
              * Starting
              * @default false
@@ -18927,6 +18957,8 @@ export interface components {
         };
         /** FlowPatch */
         FlowPatch: {
+            /** Companies Confirmed */
+            companies_confirmed?: boolean | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
             /** Repeat */
@@ -20118,6 +20150,20 @@ export interface components {
             programme_name: string;
             /** Skipped */
             skipped: string[];
+        };
+        /** HeldCompany */
+        HeldCompany: {
+            /** Country */
+            country: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string | null;
         };
         /** HeldIn */
         HeldIn: {
@@ -21546,16 +21592,6 @@ export interface components {
             rules?: {
                 [key: string]: unknown;
             }[] | null;
-        };
-        /** NewProject */
-        NewProject: {
-            /** Name */
-            name: string;
-            /**
-             * Theme
-             * @enum {string}
-             */
-            theme: "climate_transition" | "nature_tnfd" | "custom";
         };
         /** NewVersionRequest */
         NewVersionRequest: {
@@ -30801,12 +30837,30 @@ export interface components {
              */
             use_sample_io: boolean;
         };
+        /** NewProject */
+        arp__api__routers__transition_projects__NewProject: {
+            /** Name */
+            name: string;
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "climate_transition" | "nature_tnfd" | "custom";
+        };
         /** AskRequest */
         arp__ask__AskRequest: {
             /** History */
             history?: components["schemas"]["HistoryTurn"][];
             /** Question */
             question: string;
+        };
+        /**
+         * NewProject
+         * @description `POST /api/argus/projects`: the name is all it takes; companies, settings and schema are set on the project's pages.
+         */
+        arp__domains__argus__projects__model__NewProject: {
+            /** Name */
+            name: string;
         };
         /** TrendPoint */
         arp__domains__rd_lab__drivers__TrendPoint: {
@@ -32115,6 +32169,26 @@ export interface operations {
             };
         };
     };
+    list_held_companies_api_argus_held_companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldCompany"][];
+                };
+            };
+        };
+    };
     list_model_roles_api_argus_model_roles_get: {
         parameters: {
             query?: never;
@@ -32399,6 +32473,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+        };
+    };
+    create_project_api_argus_projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__domains__argus__projects__model__NewProject"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -51340,7 +51447,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewProject"];
+                "application/json": components["schemas"]["arp__api__routers__transition_projects__NewProject"];
             };
         };
         responses: {

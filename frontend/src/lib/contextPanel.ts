@@ -27,6 +27,8 @@ export type PanelSelection = {
   detail?: string;
   /** Decision controls and the like, in the head under the title. */
   actions?: ReactNode;
+  /** The actions decide on what the tabs show: they stand below a line under the framed content, always in view. */
+  actionsAtFoot?: boolean;
   /** A small chart under the title (the ledger value's years). */
   chart?: ReactNode;
   /** Shown above the chat in the Ask tab (what Ask ARP says about this page's work). */

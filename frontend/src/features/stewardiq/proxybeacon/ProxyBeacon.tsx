@@ -5,7 +5,6 @@ import "../../../styles/proxydesk.css";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import { SignedInAs } from "../../../components/SignedInAs";
 import { Ballots } from "./Ballots";
 import { Corrections } from "./Corrections";
 import { KpiStrip } from "./KpiStrip";
@@ -40,8 +39,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
 
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
-      <ArgusScreenHead screen="ProxyDesk" crumbs={active.label}>
-        <SignedInAs compact />
+      <ArgusScreenHead title={active.label}>
         <a className="st-ghost" href="#/whatif">What-If Simulator</a>
       </ArgusScreenHead>
       <DeskTabs key={tab} tab={tab} meeting={meeting} />

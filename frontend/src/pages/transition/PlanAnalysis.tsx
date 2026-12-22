@@ -19,7 +19,6 @@ export function PlanAnalysis() {
   return (
     <div className="page ti-page scr-page pa-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Plan assessment"]]}
         title="Plan assessment"
         lead="Each company's transition plan against the framework's barriers: how credible the plan is, how feasible it is, and the grade the scoring rules give it."
       />

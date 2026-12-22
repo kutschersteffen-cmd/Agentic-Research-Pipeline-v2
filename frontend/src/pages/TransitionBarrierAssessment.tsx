@@ -246,7 +246,6 @@ function BarrierMatrixPage() {
   return (
     <div className="page scr-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Barriers"]]}
         title="Barriers"
         lead={<>What blocks a company from carrying out its plan, by pillar and region. <strong>Supports means the barrier is low</strong>: the transition is more feasible there.</>}
       />

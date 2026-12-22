@@ -12,7 +12,6 @@ const SCREEN_META: Record<string, string> = {
   "#/argus/inspector": "calls · prompts · chunks",
   "#/argus/desk": "grounded Q&A",
   "#/argus/docs": "parsed · raw PDFs",
-  "#/argus/ratings": "verdicts · sign-off",
   "#/argus/ledger": "company values",
   "#/argus/settings": "profiles · models",
   "#/rdLab": "themes · candidates",

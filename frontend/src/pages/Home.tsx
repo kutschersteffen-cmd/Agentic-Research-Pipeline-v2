@@ -27,7 +27,7 @@ function RunningRow({ run }: { run: RunManifest }) {
 
 // The Needs your decision table: the kinds in the order they are listed, and the workspace that decides each.
 const DECISION_KINDS: [InboxKind, where: string][] = [
-  ["Fields", "Argus View"], ["Classification", "Theme Lab"], ["Rating", "Design Studio"], ["Action", "Data Hub"],
+  ["Fields", "Argus View"], ["Classification", "Theme Lab"], ["Action", "Data Hub"],
   ["Runs", "Runs"], ["Stewardship", "StewardIQ"], ["Document", "Argus View"],
 ];
 
@@ -44,7 +44,7 @@ export function HomePage() {
 
   return (
     <div className="home">
-      <h1>{greeting(new Date().getHours())}{name && name !== "dev" ? `, ${name}` : ""}</h1>
+      <header className="page-bar"><h1>{greeting(new Date().getHours())}{name && name !== "dev" ? `, ${name}` : ""}</h1></header>
 
       <h2>Needs your decision {waiting.length > 0 && <span className="count">{waiting.length}</span>}</h2>
       {waiting.length > 0 ? (

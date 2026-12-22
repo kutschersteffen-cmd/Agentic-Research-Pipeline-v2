@@ -9,6 +9,7 @@ import { GLYPH, STAGES, STAGE_LABEL, isActive } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
+import { activatable } from "../lib/activatable";
 import { when } from "../lib/runs";
 
 const SHOWN = 300;
@@ -22,16 +23,17 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
     const extraction = (runs.data ?? []).filter((r) => ARGUS_RUN_TYPES.includes(r.run_type));
     return (
       <section className="scr">
-        <ScreenHead screen="Argus View" crumbs="Inspector" />
+        <ScreenHead title="Inspector" />
         {runs.isError && <p className="error-text" role="alert">Runs could not be loaded: {runs.error.message}.</p>}
         {runs.isSuccess && extraction.length === 0 && <p className="scr-empty">No extraction runs yet <a href="#/argus/new">Start extraction</a></p>}
+        {extraction.length > 0 && <p className="muted">Pick a run to see what each step read, asked and answered.</p>}
         {extraction.length > 0 && (
-          <div className="wb-scroll" role="region" aria-label="Runs" tabIndex={0}>
+          <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
             <table className="plain-table">
-              <thead><tr><th scope="col">Schema</th><th scope="col">Status</th><th scope="col">Companies</th><th scope="col">Started</th><th scope="col">Run</th></tr></thead>
+              <thead><tr><th scope="col">Study</th><th scope="col">Status</th><th scope="col">Companies</th><th scope="col">Created</th><th scope="col">Run ID</th></tr></thead>
               <tbody>
                 {extraction.map((r) => (
-                  <tr key={r.run_id}>
+                  <tr key={r.run_id} {...activatable(() => { window.location.hash = `#/argus/inspector/${encodeURIComponent(r.run_id)}`; })}>
                     <td><a href={`#/argus/inspector/${encodeURIComponent(r.run_id)}`}>{label(r)}</a></td>
                     <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
                     <td className="mono">{r.company_count}</td>
@@ -88,11 +90,10 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
 
   return (
     <section className="scr">
-      <ScreenHead screen="Argus View" crumbs={<><span className="mono scr-run">{runId}</span> <span className="scr-sep">/</span> Inspector</>}>
+      <ScreenHead title="Inspector" what={<span className="mono scr-run">{runId}</span>}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Run</a>
         <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
       </ScreenHead>
-      <h2>Inspector</h2>
       {progress.isError && <p className="muted" role="status">The stages of this run are not available.</p>}
       <div className="wb-scroll" role="region" aria-label="Stages per company" tabIndex={0}>
         <table className="plain-table">
