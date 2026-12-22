@@ -49,7 +49,7 @@ export function SavedRuns({ frameworkId }: { frameworkId: string }) {
       )}
       {sent && <p role="status">{Object.keys(sent.sent).length} grades sent to StewardIQ, {sent.skipped.length} skipped.</p>}
       {error && <p className="error-text" role="alert">{(error as Error).message}</p>}
-      {runId && Array.isArray(run.data?.companies) && <RunCompanies frameworkId={frameworkId} run={run.data!} onChange={saveRun} canAct={canRun} pushed={pushed} onPushed={setPushed} />}
+      {runId && Array.isArray(run.data?.companies) && <RunCompanies key={runId} frameworkId={frameworkId} run={run.data!} onChange={saveRun} canAct={canRun} pushed={pushed} onPushed={setPushed} />}
     </div>
   );
 }
@@ -61,7 +61,7 @@ function RunCompanies({ frameworkId, run, onChange, canAct, pushed, onPushed }: 
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
   const [proposing, setProposing] = useState<string | null>(null);
-  const grades = useQuery({ queryKey: ["framework-grades", frameworkId], queryFn: () => frameworksApi.get(frameworkId) });
+  const grades = useQuery({ queryKey: ["framework-grades", frameworkId, run.version], queryFn: () => frameworksApi.get(frameworkId, run.version) });
   const letters = (grades.data?.scoring.grades ?? []).map((g) => g.grade);
   const ratify = useMutation({ mutationFn: (overrideId: string) => assessApi.ratify(frameworkId, run.assessment_id, overrideId), onSuccess: onChange });
   const push = useMutation({

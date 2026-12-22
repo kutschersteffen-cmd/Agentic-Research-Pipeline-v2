@@ -45,7 +45,7 @@ beforeEach(() => {
     if (method === "POST") posts.push({ url: u, body });
     if (u.includes("/api/me")) return json({ user_id: `${role}1`, name: role, role });
     if (u.endsWith("/api/design-studio/frameworks")) return json({ frameworks: [{ framework_id: "fw_f2", name: "F2 test", live_version: 1 }] });
-    if (u.endsWith("/frameworks/fw_f2")) return json({ framework_id: "fw_f2", version: 1, scoring: { components: [], rules: [], grades: [{ grade: "A", min_score: 75 }, { grade: "B", min_score: 55 }, { grade: "C", min_score: 0 }] } });
+    if (u.split("?")[0].endsWith("/frameworks/fw_f2")) return json({ framework_id: "fw_f2", version: 1, scoring: { components: [], rules: [], grades: [{ grade: "A", min_score: 75 }, { grade: "B", min_score: 55 }, { grade: "C", min_score: 0 }] } });
     if (u.endsWith("/companies")) return json({ framework_id: "fw_f2", version: 1, companies: [] });
     if (u.endsWith("/assessments")) return json({ assessments: runs.map((r) => ({ assessment_id: r.assessment_id, version: 1, created_by: "analyst1", created_at: r.created_at, company_count: r.companies.length })) });
     if (u.endsWith("/overrides") && method === "POST") return json(runs[0], 201);

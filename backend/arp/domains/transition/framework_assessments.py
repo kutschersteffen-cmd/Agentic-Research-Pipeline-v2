@@ -70,8 +70,10 @@ class FrameworkProgrammeRequest(BaseModel):
 
 
 class FrameworkProgrammeResult(BaseModel):
+    handoff_id: str
     programme_id: str
     issuer_ids: list[str]
+    members: list[dict]
     asks: dict[str, list[dict]]
 
 

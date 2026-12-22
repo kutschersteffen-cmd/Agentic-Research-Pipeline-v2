@@ -104,6 +104,7 @@ def test_a_programme_push_adds_proposed_members_and_the_runs_asks(api, run):  # 
     res = call(api, ANALYST, "post", run["url"] + "/programme", {"issuer_refs": [run["X"]], "programme_name": "Laggards"})
     assert res.status_code == 201, res.text
     body = res.json()
+    assert body["handoff_id"].startswith("hof_") and [m["issuer_id"] for m in body["members"]] == [run["X"]]
     assert body["issuer_ids"] == [run["X"]] and body["asks"][run["X"]] == [{"kind": "indicator", "indicator_id": "i2", "text": "Is i2?"}]
     memberships = ProgrammeLog(get_settings().postgres_dsn).memberships()[run["X"]]
     assert [(m["name"], m["status"]) for m in memberships] == [("Laggards", "proposed")]

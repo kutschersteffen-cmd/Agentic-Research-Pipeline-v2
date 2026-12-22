@@ -20236,8 +20236,14 @@ export interface components {
                     [key: string]: unknown;
                 }[];
             };
+            /** Handoff Id */
+            handoff_id: string;
             /** Issuer Ids */
             issuer_ids: string[];
+            /** Members */
+            members: {
+                [key: string]: unknown;
+            }[];
             /** Programme Id */
             programme_id: string;
         };

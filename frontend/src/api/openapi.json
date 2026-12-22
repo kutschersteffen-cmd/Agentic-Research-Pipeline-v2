@@ -22234,11 +22234,23 @@
       "title": "Asks",
       "type": "object"
      },
+     "handoff_id": {
+      "title": "Handoff Id",
+      "type": "string"
+     },
      "issuer_ids": {
       "items": {
        "type": "string"
       },
       "title": "Issuer Ids",
+      "type": "array"
+     },
+     "members": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Members",
       "type": "array"
      },
      "programme_id": {
@@ -22247,8 +22259,10 @@
      }
     },
     "required": [
+     "handoff_id",
      "programme_id",
      "issuer_ids",
+     "members",
      "asks"
     ],
     "title": "FrameworkProgrammeResult",
