@@ -106,7 +106,8 @@ Order when several apply: `not_applicable`, `skipped`, `missing` (then `undisclo
    `for`: that result.
 4. A house rule is `missing`: `refer`.
 5. A required position covers the item and has no trace entry from a house or default rule: `refer`; the position is
-   listed as `not_checked`, also when a constraint or an exception has an entry for it. (A position with `required: false` is listed too, but does not stop the direction.)
+   listed as `not_checked`, also when a constraint or an exception has an entry for it. (A position with `required: false` is listed too, but
+   does not stop the direction.)
 6. House rules fired, all with `for`: `for`.
 7. A default rule fired: its result; different results: `refer` (conflict). None fired: `refer`.
 
@@ -172,7 +173,7 @@ first message). Errors: a `rule_id` twice; unknown `issue_id`, `level`, `kind`, 
 parameter; an operator that does not fit the fact's type; a `result` on an exception or none on another rule; nesting
 deeper than 3; `overrides` on a rule that is not an exception, or naming an unknown rule, a constraint or another
 exception; `valid_from` after `valid_to`. Warnings (do not block saving): `uncovered: <issue_id>` for a required
-position without a rule, `no default rule for <kind>`.
+position without a house or default rule, `no default rule for <kind>`.
 
 **Where the code goes.** `arp/stewardship/voting_rules.py` (pure engine, validation, tests) and
 `arp/stewardship/data/`, beside `voting.py`: `config_store` needs them, and a legacy package cannot import a domain.
