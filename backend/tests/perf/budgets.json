@@ -30,6 +30,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/argus/held-companies": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/argus/model-roles": {
     "flat": true,
     "max_sql": 0

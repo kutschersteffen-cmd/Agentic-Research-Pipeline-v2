@@ -424,10 +424,8 @@ def _prepare_extraction(w):
 
     @w.step("upload the annual report and keep it")
     def _():
-        page.get_by_label("I upload them").click()
-        page.wait_for_timeout(1200)
-        inputs = page.locator('input[type="file"]')
-        inputs.nth(inputs.count() - 1).set_input_files(str(pdf))
+        page.get_by_role("button", name="Confirm 1 company").click()  # the documents follow once the list is confirmed
+        page.get_by_label("RWE AG", exact=True).set_input_files(str(pdf), timeout=30_000)
         files = page.get_by_role("table", name="Files")
         files.get_by_text(pdf.name).first.wait_for(timeout=120_000)
         page.wait_for_timeout(3000)
