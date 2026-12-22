@@ -2,7 +2,8 @@
 `source = 'vds'` (spec one-voting-store, slice 1).
 
 Idempotent: a row is found by `(source, external_id)`, created when new, updated when a stored field differs, and never
-deleted. A meeting file has one row per fund; the first row of a `meetingid` wins (fund-level data is not kept).
+deleted. A meeting file has one row per fund; the first row of a `meetingid` gives the meeting, every row gives a fund
+link (`vote_meeting_funds`); `funds.json` names the funds and their legal entities (`vote_funds`, voting-dashboards slice B).
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from typing import Any
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
-from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
+from arp.db.postgres_models import VoteDecisionModel, VoteFundModel, VoteItemModel, VoteMeetingFundModel, VoteMeetingModel
 from arp.schemas.common import new_id
 from arp.schemas.vote_ledger import VoteValue
 from arp.stewardship.npx_load import _VOTE, registry_company
@@ -150,8 +151,12 @@ def _meeting_fields(r: dict[str, Any], session: Session) -> dict[str, Any]:
     }
 
 
-def _read_meetings(data_dir: Path, years: Iterable[int], customer_id: int, session: Session) -> dict[int, dict[str, Any]]:
+def _read_meetings(
+    data_dir: Path, years: Iterable[int], customer_id: int, session: Session
+) -> tuple[dict[int, dict[str, Any]], dict[int, set[int]]]:
+    """(meetings, fund ids by meeting id)."""
     meetings: dict[int, dict[str, Any]] = {}
+    funds: dict[int, set[int]] = {}
     for year in years:
         path = data_dir / f"meetings_{year}.json"
         if not path.exists():
@@ -159,13 +164,63 @@ def _read_meetings(data_dir: Path, years: Iterable[int], customer_id: int, sessi
         seen: set[int] = set()
         for r in json.loads(path.read_text(encoding="utf-8")).get("data", []):
             mid = int(r["meetingid"])
+            if r.get("FundID") is not None:
+                funds.setdefault(mid, set()).add(int(r["FundID"]))
             if mid in seen:
-                continue  # one row per fund: the first wins
+                continue  # one row per fund: the first gives the meeting
             if mid in meetings:
                 raise ValueError(f"meeting {mid} is in the files of two years; no data was loaded")
             seen.add(mid)
             meetings[mid] = {"external_id": f"{customer_id}:{mid}", **_meeting_fields(r, session)}
-    return meetings
+    return meetings, funds
+
+
+def _read_funds(data_dir: Path, customer_id: int, linked: set[int]) -> tuple[dict[str, dict[str, Any]], set[str]]:
+    """(funds by id, ids that `funds.json` names). A linked fund that the file lacks is named `Fund <FundID>`."""
+    funds: dict[str, dict[str, Any]] = {}
+    path = data_dir / "funds.json"
+    rows = json.loads(path.read_text(encoding="utf-8")).get("data", []) if path.exists() else []
+    for r in rows:
+        if r.get("fundID") is None:
+            continue
+        fid = int(r["fundID"])
+        funds[f"{customer_id}:{fid}"] = {
+            "name": str(r.get("fundName") or "").strip() or f"Fund {fid}",
+            "family_id": int(r["FundFamilyID"]) if r.get("FundFamilyID") is not None else None,
+            "family_name": str(r.get("FundFamilyName") or "").strip() or None,
+        }
+    named = set(funds)
+    for fid in linked:
+        funds.setdefault(f"{customer_id}:{fid}", {"name": f"Fund {fid}", "family_id": None, "family_name": None})
+    return funds, named
+
+
+def _upsert_funds(session: Session, funds: dict[str, dict[str, Any]], named: set[str]) -> dict[str, int]:
+    """Create missing funds, update the ones `funds.json` names; a fund only linked by a meeting is never renamed."""
+    stored = {r.fund_id: r for r in session.execute(select(VoteFundModel).where(VoteFundModel.source == SOURCE)).scalars()}
+    counts = {"created": 0, "updated": 0, "unchanged": 0}
+    for fid, fresh in funds.items():
+        row = stored.get(fid)
+        if row is None:
+            session.add(VoteFundModel(fund_id=fid, source=SOURCE, **fresh))
+            counts["created"] += 1
+        elif fid in named and any(getattr(row, k) != v for k, v in fresh.items()):
+            for k, v in fresh.items():
+                setattr(row, k, v)
+            counts["updated"] += 1
+        else:
+            counts["unchanged"] += 1
+    session.flush()
+    return counts
+
+
+def _link_funds(session: Session, links: set[tuple[str, str]], meeting_ids: set[str]) -> dict[str, int]:
+    """Add the missing (meeting, fund) links; none is removed."""
+    stored = set(session.execute(select(VoteMeetingFundModel.meeting_id, VoteMeetingFundModel.fund_id).where(VoteMeetingFundModel.meeting_id.in_(meeting_ids)))) if meeting_ids else set()
+    new = links - stored
+    if new:
+        session.execute(insert(VoteMeetingFundModel), [{"meeting_id": m, "fund_id": f} for m, f in sorted(new)])
+    return {"created": len(new), "updated": 0, "unchanged": len(links & stored)}
 
 
 def _read_ballots(data_dir: Path, years: Iterable[int], customer_id: int, meetings: dict[int, dict[str, Any]]):
@@ -246,12 +301,15 @@ def load_vds(session: Session, data_dir: Path, *, years: Iterable[int] = DEFAULT
     """Load the files of `years` found in `data_dir`. Raises ValueError, and the caller rolls back, when the files
     contradict each other (see `_read_meetings`, `_read_ballots`)."""
     years = sorted(set(years))  # item positions follow the file order, so the years are read oldest first
-    meetings = _read_meetings(data_dir, years, customer_id, session)
+    meetings, fund_links = _read_meetings(data_dir, years, customer_id, session)
+    funds, named = _read_funds(data_dir, customer_id, {f for fs in fund_links.values() for f in fs})
     items, decisions = _read_ballots(data_dir, years, customer_id, meetings)
     meeting_counts, meeting_ids = _upsert(
         session, VoteMeetingModel, "meeting_id", {m["external_id"]: m for m in meetings.values()}, "mtg", keep_if_none=("company_uuid", "record_date")
     )
     by_meeting = {mid: meeting_ids[m["external_id"]] for mid, m in meetings.items()}
+    fund_counts = _upsert_funds(session, funds, named)
+    link_counts = _link_funds(session, {(by_meeting[mid], f"{customer_id}:{f}") for mid, fs in fund_links.items() for f in fs}, set(by_meeting.values()))
     item_rows = {ext: {**v, "meeting_id": by_meeting[v["meeting"]]} for ext, v in items.items()}
     item_counts, item_ids = _upsert(session, VoteItemModel, "item_id", item_rows, "vitem")
     decision_rows = {ext: {**v, "item_id": item_ids[ext]} for ext, v in decisions.items()}
@@ -264,6 +322,8 @@ def load_vds(session: Session, data_dir: Path, *, years: Iterable[int] = DEFAULT
         "meetings": meeting_counts,
         "items": item_counts,
         "decisions": decision_counts,
+        "funds": fund_counts,
+        "meeting_funds": link_counts,
         "stale_items": sum(1 for ext, owner in stored_items if owner in meetings_loaded and ext not in items),
         "stale_decisions": sum(1 for ext, owner in stored_decisions if owner in items_loaded and ext not in decisions),
     }
