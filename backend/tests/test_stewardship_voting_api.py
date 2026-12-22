@@ -676,6 +676,10 @@ def test_a_conflict_in_the_backtest_blocks_the_activation(db):
         content["rules"].append({"rule_id": rule_id, "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["director_election"],
                                  "fires_if": None, "result": result, "rationale": "x"})  # fmt: skip
         content["tests"].append({"rule_id": rule_id, "name": "fires", "facts": {}, "expect": "fired"})
+    for rule_id in ("c.d", "c.e"):  # two rules that agree are no conflict
+        content["rules"].append({"rule_id": rule_id, "issue_id": "audit.auditor_tenure", "level": "constraint", "kinds": ["auditor_ratification"],
+                                 "fires_if": None, "result": "against", "rationale": "x"})  # fmt: skip
+        content["tests"].append({"rule_id": rule_id, "name": "fires", "facts": {}, "expect": "fired"})
     assert _as("approver1").post(VERSIONS, json={"content": content}).status_code == 200
     done = backtest()
     assert done["status"] == "done" and {c["item_id"] for c in done["total"]["conflicts"]} == {"M1-1", "M1-2"}  # the two elections, no other item
@@ -693,6 +697,19 @@ def test_a_backtest_can_compare_with_a_provider(db):
     assert done["total"]["vs_provider"]["checked"] == 1 and done["total"]["vs_votes"]["checked"] > 1
     by_provider = backtest({"version": 0, "seasons": [2025], "provider": "ISS", "vote_source": "provider"})
     assert by_provider["total"]["vs_votes"] == by_provider["total"]["vs_provider"] and by_provider["total"]["vs_votes"]["checked"] == 1
+
+
+def test_a_job_given_up_ends_the_backtest_after_two_attempts(db):
+    from arp.job_runtime import jobs
+    from arp.runtime import job_handlers, job_kinds
+    from arp.stewardship import voting_backtest
+
+    job_kinds.register_job_kinds()
+    assert jobs._KINDS["vote_backtest"].max_attempts == 2 and jobs._KINDS["vote_backtest"].on_fail is job_handlers.vote_backtest_gave_up
+    dsn = os.environ["ARP_POSTGRES_DSN"]
+    queued = voting_backtest.create(dsn, {"version": 0, "baseline_version": None, "seasons": [2025], "vote_source": "npx", "provider": None}, "analyst1")
+    job_handlers.vote_backtest_gave_up({"backtest_id": queued, "settings": jobs.settings_patch(get_settings())}, "interrupted")
+    assert voting_backtest.get(dsn, queued)["status"] == "failed" and voting_backtest.get(dsn, queued)["error"] == "interrupted"
 
 
 def test_a_backtest_that_raises_ends_as_failed(db, monkeypatch):

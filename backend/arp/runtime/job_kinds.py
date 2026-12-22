@@ -180,6 +180,6 @@ def register_job_kinds() -> None:
                           on_fail=job_handlers.profile_test_gave_up, sweep=job_handlers.sweep_profile_tests))
     register_kind(JobKind("project_calibration", job_handlers.project_calibration, timeout_s=PROJECT_CALIBRATION_TIMEOUT_S,
                           on_fail=job_handlers.project_calibration_gave_up, sweep=job_handlers.sweep_project_calibrations))
-    register_kind(JobKind("vote_backtest", job_handlers.vote_backtest, timeout_s=VOTE_BACKTEST_TIMEOUT_S,
+    register_kind(JobKind("vote_backtest", job_handlers.vote_backtest, max_attempts=2, timeout_s=VOTE_BACKTEST_TIMEOUT_S,
                           on_fail=job_handlers.vote_backtest_gave_up))
     _registered = True

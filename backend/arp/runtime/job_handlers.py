@@ -505,7 +505,8 @@ def profile_test_gave_up(params: dict, error: str) -> None:
 
 
 async def vote_backtest(params: dict) -> None:
-    """Kind `vote_backtest`: evaluate the stored request. An error ends the document as failed; a lost worker's job is given up."""
+    """Kind `vote_backtest`: evaluate the stored request. An error ends the document as failed. The kind has two attempts: the engine
+    repeats a job only after a lost worker, and a job given up after the second attempt ends the document (`vote_backtest_gave_up`)."""
     settings = restore_settings(params.get("settings") or {})
     dsn = require_dsn(settings)
     try:
