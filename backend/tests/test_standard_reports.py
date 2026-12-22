@@ -518,3 +518,24 @@ def test_two_different_extracted_capex_values_for_a_year_show_none(client, pg, a
                             canonical_unit="USD", status=m.FactStatus.APPROVED, observation_id=fact.observation_id))
     text = _sheet_text(_post(client, "company", "xlsx", company=alpha))
     assert "3422" not in text
+
+
+def test_a_report_with_a_wrong_number_is_not_released(client, issues, monkeypatch, caplog):  # AC-91
+    from arp.api.routers import standard_reports as router
+    from arp.reporting.standard import xlsx
+
+    def wrong(fmt, content):
+        book = load_workbook(io.BytesIO(xlsx.render(content)))
+        cell = next(c for row in book.worksheets[0].iter_rows() for c in row if isinstance(c.value, (int, float)) and not isinstance(c.value, bool))
+        cell.value += 1
+        out = io.BytesIO()
+        book.save(out)
+        return out.getvalue()
+
+    monkeypatch.setattr(router, "_render", wrong)
+    response = _post(client, "stewardship", "xlsx", year=2026)
+    body = response.json()
+    assert response.status_code == 409 and response.headers["content-type"].startswith("application/json")
+    assert body["detail"] == "The report was not released: 1 figures do not match the data."
+    assert [set(x) for x in body["misses"]] == [{"where", "text", "expected", "reason"}]
+    assert body["misses"][0]["reason"] == "different" and "not released" in caplog.text
