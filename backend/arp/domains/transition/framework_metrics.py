@@ -58,9 +58,21 @@ def with_metric_values(companies: dict[str, dict], scoring: dict, preset_fields:
             company["indicators"] = {**found[ref]["indicators"], **company.get("indicators", {})}
 
 
-def component_scores(companies: dict[str, dict], scoring: dict) -> dict[str, dict[str, float | None]]:
-    """company ref -> component id -> score, for the components that have metrics (the others are not in the result)."""
+def component_results(companies: dict[str, dict], scoring: dict) -> dict[str, dict[str, tuple[float | None, dict[str, float | None]]]]:
+    """company ref -> component id -> (score, points per metric), for the components that have metrics (the others are not in the result)."""
     values = {ref: c.get("indicators") or {} for ref, c in companies.items()}
     per_component = {c["id"]: metric_scores([Metric.model_validate(m) for m in c["metrics"]], values)
                      for c in scoring["components"] if c.get("metrics")}
-    return {ref: {cid: scores[ref] for cid, scores in per_component.items()} for ref in companies}
+    return {ref: {cid: results[ref] for cid, results in per_component.items()} for ref in companies}
+
+
+def indicator_asks(scoring: dict, results: dict[str, tuple[float | None, dict[str, float | None]]], questions: dict[str, str | None]) -> list[dict]:
+    """What a company is asked for: each metric with 0 points, or no value under `score_0`, with the indicator's question."""
+    asks = []
+    for component in scoring["components"]:
+        points = results.get(component["id"], (None, {}))[1]
+        for metric in component.get("metrics") or []:
+            got = points.get(metric["field_id"])
+            if got == 0 or (got is None and metric["missing_policy"] == "score_0"):
+                asks.append({"kind": "indicator", "indicator_id": metric["field_id"], "text": questions.get(metric["field_id"]) or metric["field_id"]})
+    return asks

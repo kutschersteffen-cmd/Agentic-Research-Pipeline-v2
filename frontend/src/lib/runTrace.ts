@@ -94,6 +94,14 @@ export function pickRun(runs: RunManifest[]): RunManifest | null {
 
 export const isActive = (r: RunManifest | undefined): boolean => r?.status === "running" || r?.status === "pending";
 
+/** Why a run that is over did not finish as planned (stopped, failed, or with failed companies), else null: its reason and error as the server stored them. */
+export function runEndLine(r: Pick<RunManifest, "status" | "params" | "error" | "failed_count" | "company_count">): string | null {
+  const detail = [r.params?.stop_reason, r.error].filter((x): x is string => typeof x === "string" && x !== "").join(" · ");
+  const head = r.status === "cancelled" ? "Stopped" : r.status === "failed" ? "Failed"
+    : r.status === "partially_completed" ? `${r.failed_count} of ${r.company_count} companies failed` : null;
+  return head && (detail ? `${head}: ${detail}` : head);
+}
+
 /** Running first, then newest first. */
 export const listedRuns = (runs: RunManifest[]): RunManifest[] =>
   [...runs].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b));

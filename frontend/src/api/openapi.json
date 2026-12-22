@@ -20709,7 +20709,7 @@
      },
      "companies": {
       "items": {
-       "$ref": "#/components/schemas/FrameworkCompanyRow"
+       "$ref": "#/components/schemas/FrameworkRunCompany"
       },
       "title": "Companies",
       "type": "array"
@@ -21937,6 +21937,124 @@
     "title": "FrameworkList",
     "type": "object"
    },
+   "FrameworkOverride": {
+    "properties": {
+     "evidence_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Url"
+     },
+     "grade": {
+      "title": "Grade",
+      "type": "string"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "override_id": {
+      "title": "Override Id",
+      "type": "string"
+     },
+     "proposed_at": {
+      "title": "Proposed At",
+      "type": "string"
+     },
+     "proposed_by": {
+      "title": "Proposed By",
+      "type": "string"
+     },
+     "ratified_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified At"
+     },
+     "ratified_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ratified By"
+     },
+     "rationale": {
+      "title": "Rationale",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "proposed",
+       "ratified",
+       "superseded"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "override_id",
+     "issuer_ref",
+     "grade",
+     "rationale",
+     "evidence_url",
+     "status",
+     "proposed_by",
+     "proposed_at",
+     "ratified_by",
+     "ratified_at"
+    ],
+    "title": "FrameworkOverride",
+    "type": "object"
+   },
+   "FrameworkOverrideRequest": {
+    "properties": {
+     "evidence_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Url"
+     },
+     "grade": {
+      "title": "Grade",
+      "type": "string"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "rationale": {
+      "title": "Rationale",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "grade",
+     "rationale"
+    ],
+    "title": "FrameworkOverrideRequest",
+    "type": "object"
+   },
    "FrameworkPillarRatings": {
     "properties": {
      "any_pillar": {
@@ -22066,6 +22184,91 @@
     "title": "FrameworkPillars",
     "type": "object"
    },
+   "FrameworkProgrammeRequest": {
+    "properties": {
+     "issuer_refs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Issuer Refs",
+      "type": "array"
+     },
+     "programme_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Id"
+     },
+     "programme_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Programme Name"
+     }
+    },
+    "required": [
+     "issuer_refs"
+    ],
+    "title": "FrameworkProgrammeRequest",
+    "type": "object"
+   },
+   "FrameworkProgrammeResult": {
+    "properties": {
+     "asks": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "title": "Asks",
+      "type": "object"
+     },
+     "handoff_id": {
+      "title": "Handoff Id",
+      "type": "string"
+     },
+     "issuer_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Issuer Ids",
+      "type": "array"
+     },
+     "members": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "handoff_id",
+     "programme_id",
+     "issuer_ids",
+     "members",
+     "asks"
+    ],
+    "title": "FrameworkProgrammeResult",
+    "type": "object"
+   },
    "FrameworkRuleTrace": {
     "properties": {
      "fired": {
@@ -22111,6 +22314,220 @@
      "score_after"
     ],
     "title": "FrameworkRuleTrace",
+    "type": "object"
+   },
+   "FrameworkRunCompany": {
+    "description": "A company of a saved run: the grade is the newest ratified override's, `computed_grade` the one the run made.",
+    "properties": {
+     "asks": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Asks",
+      "type": "array"
+     },
+     "blocked_share_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Share Pct"
+     },
+     "capped": {
+      "title": "Capped",
+      "type": "boolean"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "computed_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Computed Grade"
+     },
+     "conclusion": {
+      "title": "Conclusion",
+      "type": "string"
+     },
+     "credibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credibility"
+     },
+     "credibility_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "Advanced",
+         "Intermediate",
+         "Basic"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credibility Tier"
+     },
+     "feasibility": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility"
+     },
+     "feasibility_tier": {
+      "anyOf": [
+       {
+        "enum": [
+         "High",
+         "Moderate",
+         "Low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feasibility Tier"
+     },
+     "final_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Score"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "issuer_ref": {
+      "title": "Issuer Ref",
+      "type": "string"
+     },
+     "override_status": {
+      "anyOf": [
+       {
+        "enum": [
+         "proposed",
+         "ratified",
+         "superseded"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Status"
+     },
+     "overrides": {
+      "items": {
+       "$ref": "#/components/schemas/FrameworkOverride"
+      },
+      "title": "Overrides",
+      "type": "array"
+     },
+     "pillars": {
+      "$ref": "#/components/schemas/FrameworkPillarRatings"
+     },
+     "provisional": {
+      "title": "Provisional",
+      "type": "boolean"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Region"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "stewardiq_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stewardiq Grade"
+     }
+    },
+    "required": [
+     "issuer_ref",
+     "company",
+     "sector",
+     "region",
+     "credibility",
+     "credibility_tier",
+     "feasibility",
+     "feasibility_tier",
+     "blocked_share_pct",
+     "pillars",
+     "final_score",
+     "capped",
+     "grade",
+     "stewardiq_grade",
+     "conclusion",
+     "provisional",
+     "computed_grade",
+     "override_status",
+     "overrides",
+     "asks"
+    ],
+    "title": "FrameworkRunCompany",
     "type": "object"
    },
    "FrameworkScoring": {
@@ -31370,6 +31787,41 @@
      "engaged_weight_pct"
     ],
     "title": "PortfolioStewardshipCoverage",
+    "type": "object"
+   },
+   "PortfolioThemeInputs": {
+    "description": "A portfolio's held companies (weights of its newest snapshot) and what the newest finished theme runs say about them.",
+    "properties": {
+     "as_of": {
+      "title": "As Of",
+      "type": "string"
+     },
+     "exposures": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompanyExposure"
+      },
+      "title": "Exposures",
+      "type": "array"
+     },
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioHolding"
+      },
+      "title": "Holdings",
+      "type": "array"
+     },
+     "portfolio_name": {
+      "title": "Portfolio Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "portfolio_name",
+     "as_of",
+     "holdings",
+     "exposures"
+    ],
+    "title": "PortfolioThemeInputs",
     "type": "object"
    },
    "PreFilterCascadeRequest": {
@@ -62561,6 +63013,188 @@
     ]
    }
   },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides": {
+   "post": {
+    "operationId": "propose_assessment_override_api_design_studio_frameworks__framework_id__assessments__assessment_id__overrides_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FrameworkOverrideRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkOverride"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Propose Assessment Override",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides/{override_id}/ratify": {
+   "post": {
+    "operationId": "ratify_assessment_override_api_design_studio_frameworks__framework_id__assessments__assessment_id__overrides__override_id__ratify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "override_id",
+      "required": true,
+      "schema": {
+       "title": "Override Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkOverride"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ratify Assessment Override",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/programme": {
+   "post": {
+    "operationId": "hand_off_programme_api_design_studio_frameworks__framework_id__assessments__assessment_id__programme_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "framework_id",
+      "required": true,
+      "schema": {
+       "title": "Framework Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "assessment_id",
+      "required": true,
+      "schema": {
+       "title": "Assessment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FrameworkProgrammeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FrameworkProgrammeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hand Off Programme",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/frameworks/{framework_id}/barriers": {
    "get": {
     "operationId": "framework_barriers_api_design_studio_frameworks__framework_id__barriers_get",
@@ -68141,7 +68775,7 @@
   },
   "/api/extraction/runs/{run_id}/results": {
    "get": {
-    "description": "One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation\n(a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and\n`company_id` (repeatable) narrow the rows, and `total` counts the rows that match.",
+    "description": "One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation\n(a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and\n`company_id` (repeatable) narrow the rows, and `total` counts the rows that match. A slim field carries the reviewed value\nand its `review_status`, as an export gives them.",
     "operationId": "get_extraction_results_api_extraction_runs__run_id__results_get",
     "parameters": [
      {
@@ -72812,6 +73446,48 @@
      }
     },
     "summary": "Portfolio Concentration Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/portfolio-concentration/{portfolio_id}": {
+   "get": {
+    "operationId": "portfolio_theme_inputs_api_rd_lab_portfolio_concentration__portfolio_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PortfolioThemeInputs"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Portfolio Theme Inputs",
     "tags": [
      "rd-lab"
     ]

@@ -34,6 +34,7 @@ WORKSPACE, WS_STORE = "tests/state_models/test_theme_workspace.py", "arp/domains
 ARGUS_FLOW, FLOWS = "tests/state_models/test_argus_flow.py", "arp/argus/flows.py"
 FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
 SR_RULES = "arp/domains/transition/screen_rules.py"
+FA_TEST, FA_STORE = "tests/state_models/test_framework_overrides.py", "arp/domains/transition/framework_assessments.py"
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 JOBM = "tests/state_models/test_jobs.py"
 RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
@@ -129,6 +130,10 @@ BUGS: list[dict] = [
     {"id": "FW7-1", "file": FW_RULES, "find": "fields = {k: copy.deepcopy(newest.get(k, defaults[k])) for k in EDITABLE}",
      "replace": 'fields = {k: copy.deepcopy(defaults[k] if k == "indicators" else newest.get(k, defaults[k])) for k in EDITABLE}', "test": FRAMEWORKS},
     {"id": "FW4-1", "file": FW_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": FRAMEWORKS},
+    {"id": "FA1-1", "file": FA_STORE, "find": 'o["issuer_ref"] == body.issuer_ref and o["status"] == "proposed"', "replace": "False", "test": FA_TEST},
+    {"id": "FA2-1", "file": FA_STORE, "find": 'if found["status"] != "proposed":', "replace": "if False:", "test": FA_TEST},
+    {"id": "FA3-1", "file": FA_STORE, "find": 'if found["proposed_by"] == by:', "replace": "if False:", "test": FA_TEST},
+    {"id": "FA4-1", "file": FA_STORE, "find": '"computed_grade": company["grade"]', "replace": '"computed_grade": grade', "test": FA_TEST},
     {"id": "RS1-1", "file": RR_STORE, "find": 'if hit.state != "open":', "replace": "if False:", "test": RUN_REVIEW},
     {"id": "RS2-1", "file": RR_AGENT, "find": "MAX_SUGGESTIONS = 5", "replace": "MAX_SUGGESTIONS = 6", "test": RUN_REVIEW},
     {"id": "RS3-1", "file": RR_STORE, "find": 'if current is not None and StoredReview.model_validate(current).status == "running":', "replace": 'if current is not None and StoredReview.model_validate(current).status == "never":', "test": RUN_REVIEW},
@@ -174,7 +179,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

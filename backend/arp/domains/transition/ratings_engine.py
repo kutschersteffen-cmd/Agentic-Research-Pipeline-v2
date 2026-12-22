@@ -185,12 +185,17 @@ def _points(metrics: list[Metric], setup: tuple, ref: str, values: dict[str, Any
             for m in metrics}
 
 
-def metric_scores(metrics: list[Metric], companies: dict[str, dict[str, Any]]) -> dict[str, float | None]:
-    """ref -> the weighted score of `metrics` as one theme, 0 to 100 and not floored; None when no metric counts (a
-    framework component, spec one-verdict-engine). Every company in `companies` is ranked against the others."""
+def metric_scores(metrics: list[Metric], companies: dict[str, dict[str, Any]]) -> dict[str, tuple[float | None, dict[str, float | None]]]:
+    """ref -> (the weighted score of `metrics` as one theme, 0 to 100 and not floored, None when no metric counts; the
+    points of each metric, None when it has no value). A framework component's points (spec one-verdict-engine); every
+    company in `companies` is ranked against the others."""
     setup = _setup(metrics, companies)
     theme = Theme(id="component", metrics=metrics)
-    return {ref: _theme_score(theme, _points(metrics, setup, ref, values), setup[1]) for ref, values in companies.items()}
+    out = {}
+    for ref, values in companies.items():
+        points = _points(metrics, setup, ref, values)
+        out[ref] = (_theme_score(theme, points, setup[1]), points)
+    return out
 
 
 def evaluate(definition: Definition2, companies: dict[str, dict[str, Any]]) -> dict[str, dict]:

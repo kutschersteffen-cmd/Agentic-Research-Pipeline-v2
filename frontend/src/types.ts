@@ -436,6 +436,8 @@ export interface Correction {
 }
 
 export interface ExtractedField {
+  /** On a run page row only: how a reviewer decided on the value (approve, correct, reject); the value is then the reviewed one. */
+  review_status?: string;
   field_id: string;
   field_name: string;
   value: string | number | boolean | null;
