@@ -4,7 +4,7 @@ import { CompanyFields, CompanyPicker, type OneCompany } from "../components/Com
 import { AskArpCard } from "../components/argus/AskArpCard";
 import { FlowCheck } from "../components/argus/FlowCheck";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { canStart, checkHref, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
+import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
@@ -64,6 +64,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   // while the form is open. `opened` is the id it was opened under, the form's key, so what was typed stays.
   const [editing, setEditing] = useState<{ row: number; name: string; opened: string } | null>(null);
   const [companiesTable, focusRow] = useRowFocus();
+  const documentsHead = useRef<HTMLHeadingElement>(null);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const [pastRuns, setPastRuns] = useState<RunManifest[] | null>(null);
   const [savedStudies, setSavedStudies] = useState<ArgusDraft[]>([]);
@@ -202,6 +203,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const unmatchedCompanies = flow.companies.filter((c) => !c.entity_id);
   const n = flow.companies.length;
   const locked = companiesLocked(flow);
+  const confirmed = locked || companiesConfirmed(flow);
 
   if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} run={run} />;
   if (step === null) return <div className="page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
@@ -218,7 +220,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     <div className="page argus-flow">
       <ScreenHead screen="New extraction" crumbs={<><span className="mono scr-run" title={flow.flow_id}>{flow.flow_id.slice(0, 8)}</span>{n > 0 && <> · {companiesSummary(flow.companies.map((c) => c.name))}</>}</>}>
         {step === 1 && (
-          <button type="button" disabled={busy || n === 0 || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
+          <button type="button" disabled={busy || n === 0 || !confirmed || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to profile</button>
         )}
         {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0 || !canStart(flow.repeat_rows, flow.repeat)} title={canStart(flow.repeat_rows, flow.repeat) ? undefined : "Choose Skip or Run again for every company extracted before"} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
       </ScreenHead>
@@ -226,16 +228,16 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       {step === "check" ? (
         <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onStart={start} />
       ) : step === 3 ? (
-        <ArgusSchema flow={flow} busy={busy} act={act} onReleased={setSchema} />
+        <ArgusSchema flow={flow} busy={busy} act={act} />
       ) : (
         <>
         <div className="stp">
-          <aside className="stp-rail" aria-label="Selected companies">
+          <aside className="stp-rail" aria-label="Companies of this study">
             <div className="stp-rail-head">
-              <h2>Selected</h2>
+              <h2>Companies</h2>
               <span className="mono">{n}</span>
             </div>
-            {!locked && savedStudies.length > 0 && (
+            {!confirmed && savedStudies.length > 0 && (
               <div className="argus-study-loader">
                 <label className="field-label" htmlFor="argus-saved-study">
                   Load saved study as draft
@@ -273,13 +275,13 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                 </div>
               </div>
             )}
-            {!locked && <CompanyPicker
+            {!confirmed && <CompanyPicker
               busy={busy}
               onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
               onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
               onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
             />}
-            {locked ? <p className="muted">This extraction has started. Make a new one to change its companies.</p> : <AskArpCard
+            {!confirmed && <AskArpCard
               flowId={flow.flow_id}
               step={1}
               watch={flow.rows.map((r) => `${r.company_id}:${r.problem ?? ""}`).join("|")}
@@ -290,12 +292,12 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
               }}
             />}
             <div className="row-actions argus-flow-actions">
-              {!locked && identity && (
+              {!confirmed && identity && (
                 <span role="status">
                   {identity.text} <a href="#/argus/runs">Open identity runs</a>
                 </span>
               )}
-              {!locked && unmatched.length > 0 && (!identity || identity.again) && (
+              {!confirmed && unmatched.length > 0 && (!identity || identity.again) && (
                 <button
                   type="button"
                   className="secondary"
@@ -324,11 +326,11 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                     <th scope="col">Country</th>
                     <th scope="col">Extracted before</th>
                     <th scope="col">Documents on file</th>
-                    {!locked && <th scope="col"><span className="visually-hidden">Actions</span></th>}
+                    {!confirmed && <th scope="col"><span className="visually-hidden">Actions</span></th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {flow.rows.map((r, i) => !locked && editing?.row === i && editing.name === r.name && flow.companies.some((c) => c.company_id === r.company_id) ? (
+                  {flow.rows.map((r, i) => !confirmed && editing?.row === i && editing.name === r.name && flow.companies.some((c) => c.company_id === r.company_id) ? (
                     <EditCompanyRow
                       key={`edit:${editing.opened}`}
                       company={flow.companies.find((c) => c.company_id === r.company_id)!}
@@ -359,7 +361,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                       <td data-label="Country">{r.country ?? ""}</td>
                       <td data-label="Extracted before">{extractedBeforeText(r.extracted_before)}</td>
                       <td data-label="Documents on file">{documentsText(r.documents, r.document_types)}</td>
-                      {!locked && (
+                      {!confirmed && (
                         <td>
                           <span className="row-actions">
                             <button type="button" className="link-button" aria-label={`Edit ${r.name}`} disabled={busy} onClick={() => setEditing({ row: i, name: r.name, opened: r.company_id })}>Edit</button>
@@ -384,11 +386,31 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                 </tbody>
               </table>
             </div>
-            {n === 0 && <p className="muted">No companies yet. Upload a list, pick a saved universe or add one company.</p>}
+            <div className="stp-confirm" role="group" aria-label="Confirm the companies">
+              <span role="status">
+                {locked ? "This extraction has started. Make a new one to change its companies."
+                  : n === 0 ? "No companies yet. Upload a list, pick a saved universe or add one company."
+                  : confirmed ? `✓ ${n} ${n === 1 ? "company" : "companies"} confirmed`
+                  : "Check the table, then confirm it. The documents come next."}
+              </span>
+              {!locked && (confirmed ? (
+                <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: false }))}>Change companies</button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy || n === 0 || editing !== null}
+                  onClick={async () => {
+                    if (await act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: true }))) documentsHead.current?.focus();
+                  }}
+                >
+                  {n === 0 ? "Confirm companies" : `Confirm ${n} ${n === 1 ? "company" : "companies"}`}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-        <h2 className="argus-docs-head">Documents</h2>
-        <ArgusDocuments flow={flow} busy={busy} act={act} refresh={refresh} />
+        <h2 ref={documentsHead} tabIndex={-1} className="argus-docs-head">Documents</h2>
+        {confirmed ? <ArgusDocuments flow={flow} busy={busy} act={act} refresh={refresh} /> : <p className="muted">Confirm the companies first. Then every company is listed here with its documents.</p>}
         </>
       )}
     </div>

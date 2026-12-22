@@ -2688,6 +2688,17 @@
       "title": "Companies",
       "type": "array"
      },
+     "companies_confirmed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Companies Confirmed"
+     },
      "created_at": {
       "title": "Created At",
       "type": "string"
@@ -2964,6 +2975,17 @@
       },
       "title": "Companies",
       "type": "array"
+     },
+     "companies_confirmed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Companies Confirmed"
      },
      "created_at": {
       "title": "Created At",
@@ -19956,6 +19978,17 @@
    },
    "FlowPatch": {
     "properties": {
+     "companies_confirmed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Companies Confirmed"
+     },
      "identity_run_id": {
       "anyOf": [
        {

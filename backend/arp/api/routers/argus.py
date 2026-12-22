@@ -92,6 +92,7 @@ class FlowList(BaseModel):
 
 
 class FlowPatch(BaseModel):
+    companies_confirmed: bool | None = None
     identity_run_id: str | None = None
     reporting_year: int | None = Field(default=None, ge=1990, le=2100)
     source: Literal["upload", "import", "filings", "filings_web"] | None = None
@@ -813,6 +814,7 @@ def _add(flow_id: str, rows: list[dict], ticker_problems: dict[int, str], store:
         if not f.companies:
             f.started_from = started_from
         add_companies(f, companies)
+        f.companies_confirmed = False  # a changed list is confirmed again
         f.problems.update({c.company_id: why for c, why in registered if c is not None and why and not c.entity_id})
 
     return view(store.update(flow_id, apply))
@@ -850,6 +852,7 @@ def edit_company(
         except Refused as exc:
             raise HTTPException(exc.status, exc.detail) from exc
         _replace(f, index, new)
+        f.companies_confirmed = False
         if ticker_problem and not new.entity_id:
             f.problems[new.company_id] = ticker_problem
 
@@ -866,6 +869,7 @@ def remove_company(
     def apply(f: ArgusFlow) -> None:
         _unstarted(f, company_id)
         f.companies = [c for c in f.companies if c.company_id != company_id]
+        f.companies_confirmed = False
         f.decisions = {k: v for k, v in f.decisions.items() if k not in gone}
         f.skipped_uploads = [s for s in f.skipped_uploads if s.company_id != company_id]
         f.repeat.pop(company_id, None)

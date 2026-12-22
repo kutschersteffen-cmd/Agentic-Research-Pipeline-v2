@@ -84,6 +84,7 @@ class ArgusFlow(BaseModel):
     started_by_name: str
     step: int = 1  # the furthest step reached, 1..5
     companies: list[CompanyRef] = []
+    companies_confirmed: bool | None = None  # the user confirmed the list; None: never asked (flows from before this field)
     identity_run_id: str | None = None
     # step 2
     reporting_year: int | None = None  # None reads as the previous calendar year

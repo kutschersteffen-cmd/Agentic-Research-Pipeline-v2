@@ -392,8 +392,7 @@
   background: var(--arp-hover);
 }
 
-.ag-pd-main .stp-docs .argus-ask,
-.ag-pd-main .stp-docs .argus-ask-first {
+.ag-pd-main .stp-docs .argus-ask {
   border-radius: var(--r-md);
   border-color: var(--arp-line);
   background: var(--arp-band);

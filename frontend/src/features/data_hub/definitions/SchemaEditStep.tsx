@@ -95,7 +95,7 @@ function Changes({ previous, schema }: { previous: DataPointSchema; schema: Data
 
 /** The `Edit` step: the field list (each field tagged new or changed against the previous version), the selected field and
  * what the version changed. `fields` are the draft's while editing, else the shown version's. */
-export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onField, editing, onFields, leftOut, onToggleTerm, sourceFile }: {
+export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onField, editing, onFields, leftOut, onToggleTerm, sourceFile, markers, onMarkerClick }: {
   schema: DataPointSchema;
   /** False for a draft that is not registered yet: it has no trial sample to preview against. */
   saved: boolean;
@@ -109,6 +109,9 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
   onToggleTerm: (key: string) => void;
   /** The stored file of a draft from a document, for the `Open document` link of each field's sources. */
   sourceFile?: { url: string; title: string };
+  /** While editing: how many rules a field has, by field id; a click goes to them. */
+  markers?: Record<string, string>;
+  onMarkerClick?: (fieldId: string) => void;
 }) {
   const tags = previous && schema.version !== 1 ? fieldTags(schemaChanges(previous, schema)) : new Map<string, "new" | "changed">();
   const field = fields.find((f) => f.field_id === fieldId) ?? fields[0];
@@ -137,7 +140,7 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
           <FieldSources field={field} sourceFile={sourceFile} />
           {editing && <p className="muted">Underlined fields can be changed. Plain text is a label.</p>}
           {editing
-            ? <SchemaFieldsEditor fields={[field]} onChange={([edited]) => onFields(fields.map((f) => (f.field_id === edited.field_id ? edited : f)))} />
+            ? <SchemaFieldsEditor fields={[field]} markers={markers} onMarkerClick={onMarkerClick} onChange={([edited]) => onFields(fields.map((f) => (f.field_id === edited.field_id ? edited : f)))} />
             : <FieldDetails field={field} />}
           <GraphTerms field={field} editing={editing} leftOut={leftOut} onToggle={onToggleTerm} />
           <PreviewHitsButton

@@ -12685,6 +12685,8 @@ export interface components {
              * @default []
              */
             companies: components["schemas"]["CompanyRef"][];
+            /** Companies Confirmed */
+            companies_confirmed?: boolean | null;
             /** Created At */
             created_at: string;
             /**
@@ -12785,6 +12787,8 @@ export interface components {
              * @default []
              */
             companies: components["schemas"]["CompanyRef"][];
+            /** Companies Confirmed */
+            companies_confirmed?: boolean | null;
             /** Created At */
             created_at: string;
             /**
@@ -18759,6 +18763,8 @@ export interface components {
         };
         /** FlowPatch */
         FlowPatch: {
+            /** Companies Confirmed */
+            companies_confirmed?: boolean | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
             /** Repeat */
