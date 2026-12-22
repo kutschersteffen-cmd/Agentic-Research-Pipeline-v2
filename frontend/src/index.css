@@ -1448,8 +1448,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .hub-flow-zoom output { min-width: 5ch; text-align: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .hub-flow-zoom button { min-width: 44px; min-height: 44px; } }
 /* Argus's start page keeps its own head; its title takes the workspace title's pixel type. */
-/* The Agent screen's mark: 56 × 56px before the title. */
-.agent-head .scr-icon { width: 56px; height: 56px; }
 /* The flat Orb mark (DESIGN.md, The agent mark): the inner ring turns once per 2.4 s while an agent works. */
 .arp-mark.work .turn, .agent-mark.work .turn { transform-origin: 12px 12px; animation: arp-mark-turn 2.4s linear infinite; }
 @keyframes arp-mark-turn { to { transform: rotate(360deg); } }

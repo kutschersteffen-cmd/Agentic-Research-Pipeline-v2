@@ -1,0 +1,54 @@
+/* The one page head of the app: a 44 px bar at the top of every page, holding its title and actions. It stays put
+   while the page scrolls, and the title sits at the same place on every page. What belongs to the page's content (scope,
+   filters, a lead) comes below it, so nothing that loads later can move the title.
+   --bar-x and --bar-y: how far the bar reaches over the padding around it; 0 where the page has none. */
+#main .page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0 12px;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  min-height: var(--topbar-h);
+  margin: calc(-1 * var(--bar-y, var(--pad-y, 0px))) calc(-1 * var(--bar-x, var(--pad-x, 0px))) 16px;
+  padding: 0 var(--pad-x);
+  border-bottom: 1px solid var(--arp-line);
+  background: var(--arp-ground);
+}
+#main .page-bar h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--arp-ink);
+  font: 600 14.5px/calc(var(--topbar-h) - 1px) var(--font-sans); /* the first row is always as high as the bar: actions that do not fit go below, and the title stays */
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  text-wrap: nowrap;
+  white-space: nowrap;
+}
+#main .page-bar > :is(p, a, span) { margin: 0; font-size: 13px; white-space: nowrap; }
+#main .page-bar > :is(.scr-aside, .scr-actions, .page-bar-end) { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 0 auto; padding: 6px 0; }
+#main .page-bar :is(button, .button-link) { min-height: 30px; height: 30px; margin: 0; }
+#main .scr > .page-bar { margin-bottom: 0; } /* the page's own gap follows */
+#main .page-bar .scr-icon { flex: none; width: 28px; height: 22px; }
+#main .page-bar .scr-icon svg { display: block; width: 100%; height: 100%; }
+/* The breadcrumbs before the title. The last one is the title itself, so it is only read out. */
+#main .page-bar .scr-crumbs { display: flex; flex: none; align-items: center; font-size: 13px; }
+#main .page-bar .scr-crumbs ol { height: auto; flex-wrap: nowrap; font-size: 13px; white-space: nowrap; }
+#main .page-bar .scr-crumbs::after { content: "/"; margin: 0 -4px 0 8px; color: var(--arp-ink3); }
+#main .page-bar .scr-crumbs :is(ol, li) { display: flex; align-items: center; }
+/* A head that holds the bar and a lead: the bar sticks to the page, not to the head. */
+header:has(> .page-bar) { display: contents; }
+.scr-head > .page-bar + p, .page-bar + .scr-lead { margin-top: 0; }
+.scr-head > p:last-child { margin-bottom: 20px; }
+
+@media (max-width: 759px) {
+  #main .page-bar .scr-crumbs li:not(:nth-last-child(2)) { display: none; }
+  #main .page-bar .scr-crumbs li::before { content: none; }
+  #main .page-bar :is(button, .button-link) { min-height: 44px; height: auto; }
+  .app-shell-list .page-bar { --bar-y: 0px; } /* the Back link sits above it */
+}

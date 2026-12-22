@@ -195,7 +195,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         <a href="#/argus">Back to Argus View</a>
       </div>
     );
-  if (!flow) return <div className="page">{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;
+  if (!flow) return <div className="page"><header className="page-bar" />{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;
 
   const unmatched = flow.rows.filter((r) => r.problem);
   const identity = identityStatus(flow.identity_run_id, flow.identity?.status ?? null, unmatched.length);
@@ -204,7 +204,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const locked = companiesLocked(flow);
 
   if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} run={run} />;
-  if (step === null) return <div className="page"><p className="muted" role="status">Loading…</p></div>;
+  if (step === null) return <div className="page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
 
   const files = continueFilesLabel(flow.files);
   const moveTo = (to: number | "check", href: string) =>

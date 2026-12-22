@@ -2,6 +2,10 @@
  * Scoped cleanly under `.tl-pd` so global `:root` tokens and `nightDeskTokens.test.ts` remain untouched. */
 
 .tl-pd {
+  --pad-x: 22px;
+  --bar-x: 0px;
+  --bar-y: 0px;
+
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -34,11 +38,12 @@
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) .dim { color: var(--arp-ink3); }
 
-/* ---- Calm Meridian 52px Top Global Bar ---- */
+/* ---- The theme row under the page bar ---- */
 .tl-pd-topbar {
   flex: none;
-  height: 52px;
-  padding: 0 18px;
+  min-height: 44px;
+  padding: 6px var(--pad-x);
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -46,7 +51,8 @@
   background: var(--arp-ground);
   border-bottom: 1px solid var(--arp-line);
 }
-.tl-pd-top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.tl-pd-top-actions button { margin: 0; }
+.tl-pd-top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* ---- Zone 1: Simplified Left Process Panel ---- */
 .tl-pd-left {
@@ -191,27 +197,8 @@
   min-height: 0;
   background: var(--arp-ground);
 }
-.tl-pd-screen-head {
-  flex: none;
-  height: 44px;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--arp-ground);
-  border-bottom: 1px solid var(--arp-line);
-}
 .tl-pd-head-l { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
 .tl-pd-head-l > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tl-pd-screen-head h1 {
-  margin: 0;
-  font: 600 13.5px/1 var(--font-sans, inherit);
-  color: var(--arp-ink);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  flex: none;
-}
 .tl-pd-head-r { display: flex; align-items: center; gap: 6px; flex: none; }
 
 /* Flush horizontal hairline sections (zero outer card boxes) */
@@ -463,7 +450,8 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
 }
 
 /* ---- Proposal D Extended Parity Utilities ---- */
-.tl-pd-top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.tl-pd-top-actions button { margin: 0; }
+.tl-pd-top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .tl-pd-center-body { padding: 0; overflow-y: auto; flex: 1; min-height: 0; }
 .tl-pd-center-body > .tl-pd-pad { padding: 18px 20px 28px; }
 .tl-pd-sec { padding: 18px 20px; border-bottom: 1px solid var(--arp-line); }

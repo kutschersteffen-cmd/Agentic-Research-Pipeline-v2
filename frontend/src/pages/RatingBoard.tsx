@@ -156,14 +156,14 @@ function Builder({ init, fields }: { init: Loaded; fields: RatingField[] }) {
   return (
     <BoardProvider edit={canEdit}>
       <div className="page rb-page">
-        <p className="rb-crumb"><a href="#/argus/ratings">Ratings</a> › {name || "Untitled rating"}</p>
-        <div className="rb-head">
+        <div className="rb-head page-bar">
+          <a href="#/argus/ratings">Ratings</a>
           <h1>
             <NameInput className="rb-title" label="Rating name" value={name} disabled={!canEdit} onCommit={setName} />
             {init.version !== null && <span className="rb-pill">v{init.version}</span>}
             <span className="rb-pill" data-state={init.status}>{init.status === "ratified" ? "Ratified" : "Draft"}</span>
           </h1>
-          <div className="rb-actions">
+          <div className="rb-actions page-bar-end">
             <span className="rb-dim">Following <b>{followed?.company ?? "–"}</b></span>
             {canEdit && <button type="button" className="secondary" disabled={!history.canUndo} onClick={undo} title="Ctrl+Z">Undo</button>}
             {init.ratingId !== null && init.version !== null && (
@@ -198,15 +198,14 @@ export function RatingBoard({ ratingId, version }: { ratingId: string | null; ve
   const fields = useQuery({ queryKey: ["rating-fields"], queryFn: api.ratingFields });
   const rating = useQuery<RatingSummary>({ queryKey: ["rating", ratingId], queryFn: () => api.getRating(ratingId!), enabled: ratingId !== null });
   if (fields.isError || rating.isError) return <div className="page"><p className="error-text" role="alert">{apiMessage(fields.error ?? rating.error)}</p><p><a href="#/argus/ratings">Back to Ratings</a></p></div>;
-  if (!fields.data || (ratingId !== null && !rating.data)) return <p className="muted" role="status">Loading…</p>;
+  if (!fields.data || (ratingId !== null && !rating.data)) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
   if (ratingId === null) return <Builder key="new" fields={fields.data} init={{ ratingId, version: null, name: pendingRatingName(), status: "draft", draft: newDraft() }} />;
   const v = rating.data!.versions.find((x) => x.version === version);
   if (!v) return <div className="page"><p className="error-text" role="alert">This rating has no version {version}.</p><p><a href="#/argus/ratings">Back to Ratings</a></p></div>;
   if (!isFormat2(v)) {
     return (
       <div className="page rb-page">
-        <p className="rb-crumb"><a href="#/argus/ratings">Ratings</a> › {rating.data!.name}</p>
-        <h1>{rating.data!.name} <span className="rb-pill">v{v.version}</span></h1>
+        <div className="page-bar"><a href="#/argus/ratings">Ratings</a><h1>{rating.data!.name} <span className="rb-pill">v{v.version}</span></h1></div>
         <p className="rb-dim">This version uses the older single-level format, which the Boards builder cannot edit. Its results stay available as a file.</p>
         <button type="button" className="secondary" onClick={() => void api.downloadRatingCsv(rating.data!.id, v.version)}>CSV</button>
       </div>

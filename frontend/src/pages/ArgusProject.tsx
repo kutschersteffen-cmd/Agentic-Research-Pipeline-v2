@@ -176,7 +176,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
   const project = useQuery({ ...projectQuery(id ?? ""), enabled: !!id && !isNew });
   const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === id);
 
-  if (!id) return <p className="muted" role="status">Loading…</p>;
+  if (!id) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
   if (isNew) return <NewProject />;
   if (project.error?.message.startsWith("404")) {
     return <section className="scr"><ScreenHead screen="Argus View" crumbs="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;
@@ -185,7 +185,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
     return <section className="scr"><ScreenHead screen="Argus View" crumbs="Projects" /><p className="error-text" role="alert">The project could not be loaded: {project.error.message}.</p></section>;
   }
   const p = project.data;
-  if (!p) return <p className="muted" role="status">Loading…</p>;
+  if (!p) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
 
   return (
     <section className="scr aprj" aria-label={p.name}>

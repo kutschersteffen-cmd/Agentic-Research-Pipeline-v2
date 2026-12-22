@@ -44,7 +44,7 @@ export function HomePage() {
 
   return (
     <div className="home">
-      <h1>{greeting(new Date().getHours())}{name && name !== "dev" ? `, ${name}` : ""}</h1>
+      <header className="page-bar"><h1>{greeting(new Date().getHours())}{name && name !== "dev" ? `, ${name}` : ""}</h1></header>
 
       <h2>Needs your decision {waiting.length > 0 && <span className="count">{waiting.length}</span>}</h2>
       {waiting.length > 0 ? (

@@ -254,8 +254,8 @@ export function Inbox({ search }: { search: string }) {
 
   return (
     <section className="inbox" aria-label="Inbox">
-      <header className="inbox-head">
-        <h1>Inbox</h1>
+      <header>
+        <div className="page-bar"><h1>Inbox</h1></div>
         <div className="inbox-chips">
           {CHIPS.map((k) => (
             <button key={k} type="button" aria-pressed={chip === k} onClick={() => pressChip(k)}>{k} <span aria-hidden="true">{count(k)}</span></button>

@@ -93,10 +93,8 @@ export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transition
 
   return (
     <div className="page scr-page scr-flat wb-overview">
-      <header className="wbo-title">
-        <h1>{w.name}</h1>
-        <p className="scr-lead">{lead}</p>
-      </header>
+      <header className="page-bar"><h1>{w.name}</h1></header>
+      <p className="scr-lead">{lead}</p>
       {error && (
         <p className="error-text" role="alert">
           Runs could not be loaded: {error}. <button type="button" className="link-button" onClick={retry}>Retry</button>

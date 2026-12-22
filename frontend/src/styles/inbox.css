@@ -1,9 +1,7 @@
 /* The Inbox and Home tables (spec research-workbench, slice 2): plain tables with horizontal hairlines only, no cell or row fills.
    A chosen row is marked by a 2 px bar and its text, never a background. */
 .inbox { min-width: 0; }
-.inbox-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 24px; margin-bottom: 16px; }
-.inbox-head h1 { margin: 0; color: var(--arp-ink); font: 600 28px/1.15 var(--font-display); letter-spacing: -0.01em; }
-.inbox-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.inbox-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .inbox-chips button { margin: 0; height: 28px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
 .inbox-chips button[aria-pressed="true"] { border-color: var(--arp-ink2); color: var(--arp-ink); }
 .inbox-chips span { margin-left: 4px; color: var(--arp-ink3); font-family: var(--font-mono); }
@@ -33,9 +31,9 @@
 
 /* Home: the five workspaces and what runs. */
 .home { min-width: 0; }
-.home h1 { margin: 0 0 24px; color: var(--arp-ink); font: 600 32px/1.1 var(--font-display); letter-spacing: -0.02em; }
 .home h2 { display: flex; align-items: baseline; gap: 10px; margin: 40px 0 12px; color: var(--arp-ink); font: 500 19px/1.2 var(--font-display); }
 .home h2 span { color: var(--arp-amber); font-family: var(--font-mono); font-size: 15px; }
+.home .page-bar + h2 { margin-top: 24px; }
 .home-none { margin: 0; color: var(--arp-ink3); }
 .home-decisions td a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
 .home-decisions td a:hover { color: var(--arp-ink); text-decoration: underline; }

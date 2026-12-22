@@ -1,8 +1,8 @@
 /* The Review screen (spec app-layout-linear, slice 8): the open values of a run in one table, the chosen one on the right.
    Colours come from the --arp-* palette and the paper tokens only. */
 .rv { margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 0; color: var(--arp-ink); }
-.rv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--arp-line); }
-.rv-head h1 { margin: 0; font: 500 16px/1 var(--font-display); letter-spacing: 0; }
+.rv { --bar-x: 0px; --bar-y: 0px; }
+.rv-head { justify-content: space-between; }
 .rv-head h1 span { color: var(--arp-ink3); font-family: var(--font-mono); font-size: 14px; font-weight: 400; }
 .rv-head h1 b { color: var(--arp-navy); font-weight: 400; }
 .rv-need { margin: 0; white-space: nowrap; color: var(--arp-amber); font: 13px var(--font-mono); }

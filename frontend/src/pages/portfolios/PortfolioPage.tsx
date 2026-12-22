@@ -30,7 +30,7 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
 
   return (
     <div className="page wb-page">
-      <header className="wb-head">
+      <header className="page-bar">
         <h1>{name}</h1>
         {data?.as_of_date && <span className="muted">As of {data.as_of_date}</span>}
       </header>

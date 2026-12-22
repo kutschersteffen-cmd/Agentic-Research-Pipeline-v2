@@ -86,23 +86,25 @@ export function CompaniesPage() {
 
   return (
     <div className="page wb-page">
-      <header className="wb-head">
-        <h1>Companies</h1>
-        <fieldset className="co-scope">
-          <legend className="visually-hidden">Scope</legend>
-          {radios.map(([id, label]) => (
-            <label key={id}>
-              <input type="radio" name="scope" checked={shown === id} onChange={() => pick(id)} />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <FilterButton groups={[
-          { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
-          { name: "Country", options: countries.map((c) => ({ value: c, label: c })), value: country, onChange: setCountry },
-        ]} />
+      <header>
+        <div className="page-bar"><h1>Companies</h1></div>
+        <div className="wb-toolbar">
+          <fieldset className="co-scope">
+            <legend className="visually-hidden">Scope</legend>
+            {radios.map(([id, label]) => (
+              <label key={id}>
+                <input type="radio" name="scope" checked={shown === id} onChange={() => pick(id)} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <FilterButton groups={[
+            { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
+            { name: "Country", options: countries.map((c) => ({ value: c, label: c })), value: country, onChange: setCountry },
+          ]} />
+        </div>
       </header>
-      <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" value={typed} onChange={(e) => setTyped(e.target.value)} />
       {saved && <p className="muted">{saved.name}</p>}
       {error && <p className="error-text" role="alert">{error.message}</p>}
       {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && <p className="muted">{typed || nace || country ? "No company matches." : EMPTY[shown ?? "all"]}</p>}

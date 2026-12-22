@@ -133,33 +133,6 @@
 .scr-page.st-meridian ::-webkit-scrollbar-thumb { background: var(--arp-segEdge); border-radius: 2px; }
 .scr-page.st-meridian ::-webkit-scrollbar-thumb:hover { background: var(--arp-ink3); }
 
-/* Locked 44px single-row screen header (matching ProxyDesk & Meridian .screen-head) */
-.scr-page.st-meridian > .scr-head {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 44px;
-  min-height: 44px;
-  margin: calc(-1 * var(--pad-y, 0px)) calc(-1 * var(--pad-x, 0px)) 12px;
-  padding: 0 var(--pad-x, 0px);
-  border-bottom: 1px solid var(--arp-line);
-}
-.scr-page.st-meridian > .scr-head h1.scr-crumb {
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--arp-ink);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  white-space: nowrap;
-}
-
 /* Strict 2px corners, keyboard focus rings, tactile press */
 .scr-page.st-meridian :is(button, input, select, textarea, a.button-link) {
   border-radius: var(--st-r);

@@ -98,7 +98,7 @@ export function StandardReports() {
   };
   return (
     <div className="page scr-page scr-flat stdrep-page">
-      <header className="wb-head"><h1>Standard reports</h1><p className="muted"><a href="#/agent">Notes &amp; reports</a></p></header>
+      <header className="page-bar"><h1>Standard reports</h1><p className="muted"><a href="#/agent">Notes &amp; reports</a></p></header>
       <p className="muted">Four fixed reports, built from the data when you press a format. The figures come from the data, not from a model.</p>
       {reports.isError && <p className="error-text" role="alert">The reports could not be loaded: {reports.error.message}</p>}
       <div className="stdrep-grid">

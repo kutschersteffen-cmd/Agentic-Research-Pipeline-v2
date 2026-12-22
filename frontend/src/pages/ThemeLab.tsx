@@ -663,6 +663,84 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
       </LeftPane>
 
       <div className="tl-pd-body">
+        <div className="tl-pd-screen-head page-bar">
+          <div className="tl-pd-head-l">
+            <h1>{screenTitle}</h1>
+            <span className="muted">{screenSubtitle}</span>
+          </div>
+          <div className="page-bar-end">
+            {screen === "builder" && builderStep > 1 && (
+              <button
+                type="button"
+                className="tl-pd-btn"
+                onClick={() => setBuilderStep((builderStep - 1) as 1 | 2 | 3)}
+              >
+                ← Back
+              </button>
+            )}
+            {screen === "builder" && builderStep < 4 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => setBuilderStep((builderStep + 1) as 2 | 3 | 4)}
+              >
+                Next:{" "}
+                {builderStep === 1
+                  ? "ThemeGraph →"
+                  : builderStep === 2
+                    ? "Issuer Scope →"
+                    : "Analytics & Ratify →"}
+              </button>
+            )}
+            {screen === "builder" && builderStep === 4 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => {
+                  goTo("research", 1);
+                }}
+              >
+                Open Research →
+              </button>
+            )}
+            {screen === "research" && researchStep > 1 && (
+              <button
+                type="button"
+                className="tl-pd-btn"
+                onClick={() => setResearchStep((researchStep - 1) as 1 | 2 | 3 | 4)}
+              >
+                ← Back
+              </button>
+            )}
+            {screen === "research" && researchStep < 5 && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => setResearchStep((researchStep + 1) as 2 | 3 | 4 | 5)}
+              >
+                Next:{" "}
+                {researchStep === 1
+                  ? "Design & Method →"
+                  : researchStep === 2
+                    ? "Execute Research →"
+                    : researchStep === 3
+                      ? "Findings & Evidence →"
+                      : "Memo & Hypothesis →"}
+              </button>
+            )}
+            {screen === "overview" && (
+              <button
+                type="button"
+                className="tl-pd-btn pri"
+                onClick={() => {
+                  goTo("builder", 1);
+                }}
+              >
+                Open Theme Builder →
+              </button>
+            )}
+          </div>
+        </div>
         <header className="tl-pd-topbar">
           <div className="tl-pd-brand">
             <select
@@ -722,84 +800,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         </header>
 
         <section className="tl-pd-center" aria-label="Theme Lab workspace">
-          <div className="tl-pd-screen-head">
-            <div className="tl-pd-head-l">
-              <h1>{screenTitle}</h1>
-              <span className="muted">{screenSubtitle}</span>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {screen === "builder" && builderStep > 1 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn"
-                  onClick={() => setBuilderStep((builderStep - 1) as 1 | 2 | 3)}
-                >
-                  ← Back
-                </button>
-              )}
-              {screen === "builder" && builderStep < 4 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => setBuilderStep((builderStep + 1) as 2 | 3 | 4)}
-                >
-                  Next:{" "}
-                  {builderStep === 1
-                    ? "ThemeGraph →"
-                    : builderStep === 2
-                      ? "Issuer Scope →"
-                      : "Analytics & Ratify →"}
-                </button>
-              )}
-              {screen === "builder" && builderStep === 4 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => {
-                    goTo("research", 1);
-                  }}
-                >
-                  Open Research →
-                </button>
-              )}
-              {screen === "research" && researchStep > 1 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn"
-                  onClick={() => setResearchStep((researchStep - 1) as 1 | 2 | 3 | 4)}
-                >
-                  ← Back
-                </button>
-              )}
-              {screen === "research" && researchStep < 5 && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => setResearchStep((researchStep + 1) as 2 | 3 | 4 | 5)}
-                >
-                  Next:{" "}
-                  {researchStep === 1
-                    ? "Design & Method →"
-                    : researchStep === 2
-                      ? "Execute Research →"
-                      : researchStep === 3
-                        ? "Findings & Evidence →"
-                        : "Memo & Hypothesis →"}
-                </button>
-              )}
-              {screen === "overview" && (
-                <button
-                  type="button"
-                  className="tl-pd-btn pri"
-                  onClick={() => {
-                    goTo("builder", 1);
-                  }}
-                >
-                  Open Theme Builder →
-                </button>
-              )}
-            </div>
-          </div>
 
           <div className="tl-pd-center-body">
             {screen === "overview" && (

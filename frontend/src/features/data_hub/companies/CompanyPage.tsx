@@ -59,17 +59,17 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
     const missing = ledger.error.message.startsWith("404");
     return <p className="error-text" role="alert">{missing ? "Company not found." : ledger.error.message} <a href="#/companies">Back to the company list</a></p>;
   }
-  if (!head) return <p className="muted" role="status">Loading…</p>;
+  if (!head) return <div className="page wb-page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
 
   const filing = head.latest_filing;
   const onSource = filing ? () => openSource({ title: filingText(filing), detail: head.name, node: (close) => <FilingSource head={head} onClose={close} /> }) : undefined;
   const top = ratings.data?.[0];
   return (
     <div className="page wb-page">
-      <header className="wb-head wb-head-company">
+      <header className="page-bar">
         <h1>{head.name}</h1>
         <p className="muted mono">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
-        <p><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
+        <p className="page-bar-end"><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
       </header>
       <KeyFigures figures={[
         { label: "Revenue", value: money(head.revenue), onSource },

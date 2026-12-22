@@ -171,31 +171,9 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 22px 48px;
+  --bar-y: 0px; /* no padding at the top: a sticky bar would stop below it */
+  padding: 0 22px 48px;
   background: var(--arp-ground);
-}
-
-/* Flush 42px single-row header aligning with Left & Right pane heads, while allowing multi-line headers (Research Desk, Docs, Settings) to grow without clipping */
-.ag-pd-main .scr-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  min-height: 42px;
-  height: auto;
-  margin: -16px -22px 16px;
-  padding: 6px 22px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-ground);
-}
-
-.ag-pd-main .scr-head h1,
-.ag-pd-main .scr-head .scr-crumb {
-  margin: 0;
-  font: 600 14.5px/1.25 var(--font-sans);
-  letter-spacing: -0.015em;
-  color: var(--arp-ink);
 }
 
 .ag-pd-main .scr-head .scr-sep {
@@ -277,21 +255,6 @@
   color: var(--arp-ink);
   font-weight: 500;
   vertical-align: middle;
-}
-
-/* The pages Argus shares with Data Hub and Home (Docs page, settings profiles, Background Agents): title on the left, one line, its lead below. */
-.ag-pd-main .scr-head:has(> .scr-title) { display: block; padding-block: 11px; }
-.ag-pd-main .scr-head > .scr-crumbs { display: none; }
-.ag-pd-main .scr-head > .scr-title { padding: 0; }
-.ag-pd-main .scr-head .scr-lead { margin: 4px 0 0; font-size: 13px; }
-
-/* Review 42px header alignment */
-.ag-pd-main .rv-head {
-  min-height: 42px;
-  height: auto;
-  padding: 6px 22px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-ground);
 }
 
 .ag-pd-intro {
@@ -479,6 +442,8 @@
 }
 
 .ag-pd-main .desk-page {
+  --bar-x: 0px;
+  --bar-y: 0px;
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
@@ -487,14 +452,6 @@
   padding: 0;
   max-width: none;
   overflow: hidden;
-}
-
-.ag-pd-main .desk-page .scr-head {
-  flex: none;
-  height: 42px;
-  min-height: 42px;
-  margin: 0;
-  padding: 0 18px;
 }
 
 /* Slim single-row horizontal chats bar (replaces redundant left Chats side window) */

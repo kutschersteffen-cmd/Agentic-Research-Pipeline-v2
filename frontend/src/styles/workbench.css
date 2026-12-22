@@ -1,7 +1,7 @@
 /* The workbench shell (spec research-workbench, slice 1): a labeled nav rail, a resizable workspace list pane, the page, and the
    context panel. Colours come from the --arp-* palette only: Marine in dark, Schneeweiß in light.
-   --pad-x and --pad-y are the page gutter; the shared page head (.wk-head) reaches over it. */
-.app-shell-linear { --pad-x: var(--s-8); --pad-y: var(--s-12); --pad-b: 80px; --nav-w: 196px; --list-w: 228px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
+   --pad-x and --pad-y are the page gutter; the page bar (pageBar.css, --topbar-h high) reaches over it. */
+.app-shell-linear { --topbar-h: 44px; --pad-x: 22px; --pad-y: var(--s-12); --pad-b: 80px; --nav-w: 196px; --list-w: 228px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr); min-height: 100vh; }
 .app-shell-compact { --nav-w: 56px; }
 .app-shell-list { grid-template-columns: var(--nav-w) var(--list-w) minmax(0, 1fr); }
 /* The context panel (spec context-panel) is a last column from 1101 px; below that it lies over the page. */
@@ -123,17 +123,17 @@
 .wb-list-action { margin: 0 8px; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .wb-list li a { gap: 6px; }
-.wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 12px; }
-.wb-head h1 { margin: 0 12px 0 0; color: var(--arp-ink); font: 600 24px/1.2 var(--font-display); overflow-wrap: anywhere; }
-.wb-head-company { display: block; margin-bottom: 4px; }
-.wb-head-company p { margin: 4px 0 0; }
+.wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 .co-scope { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; border: 0; }
 .co-scope label { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-ink2); font-size: 14px; }
-.wb-head .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
-.app-main .wb-page input.wb-search { box-sizing: border-box; width: min(100%, 360px); height: 32px; margin: 0 0 12px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
+.wb-toolbar .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
+.app-main .wb-page input.wb-search { box-sizing: border-box; width: min(100%, 360px); height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
 .co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
 .co-table th, .co-table td { padding: 8px 10px 8px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
-.co-table th { color: var(--arp-ink3); font: 400 12px var(--font-mono); }
+/* The counts arrive after the page: their room is kept, so nothing beside them moves. */
+.co-scope label:nth-of-type(2) { min-width: 104px; }
+.co-scope label:nth-of-type(3) { min-width: 164px; }
+.co-table th { position: sticky; top: var(--topbar-h); z-index: 1; background: var(--arp-ground); color: var(--arp-ink3); font: 400 12px var(--font-mono); }
 .co-table tbody tr { cursor: pointer; }
 .co-table tbody tr:hover { background: var(--arp-hover); }
 .co-table a { color: var(--arp-ink); text-decoration: none; }
@@ -204,8 +204,8 @@
   .app-shell-linear { align-content: start; } /* the empty rail row takes no share of the free height */
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list-wrap { display: none; }
+  .app-shell-list .app-main:not(:has(> .ag-pd, > .tl-pd)) > .wb-back { margin-inline: 0; }
   .app-shell-list .wb-back { display: inline-block; margin: 10px var(--pad-x) 0; font-size: 13px; color: var(--arp-ink2); }
-  .app-shell-list .scr-head { margin-top: 0; } /* the Argus bar pulls up by the page padding: here the Back link sits above it */
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
 .wb-list h2 a { color: inherit; text-decoration: none; }
@@ -276,8 +276,6 @@
 
 /* Portfolios (spec research-workbench, slice 4): head, search, new-group zone, tables, tabs. No frames: hairlines only (decision 7).
    The tables are `pf-table`: `wb-table` is the sticky-header table of index.css. */
-.wb-page .wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 6px; margin: 0 0 var(--s-4); }
-.wb-page .wb-head h1 { margin: 0 18px 0 0; font: 600 28px/1.1 var(--font-mono); letter-spacing: -0.02em; text-wrap: nowrap; }
 .wb-page :is(button, input, select) { box-sizing: border-box; height: 32px; margin: 0; padding: 0 12px; font-size: 13px; line-height: 1; }
 .wb-page button { border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); white-space: nowrap; cursor: pointer; }
 .wb-page button:hover:not(:disabled) { background: var(--arp-hover); }
@@ -312,7 +310,6 @@
 .wb-tabs a { padding: 8px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
 .wb-tabs a[aria-selected="true"] { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
 .wb-charts .card { padding: 0; border: 0; background: none; box-shadow: none; }
-@media (max-width: 759px) { .wb-page .wb-head h1 { font-size: 22px; } }
 
 /* A link inside muted running text is underlined and in the full ink, so it does not read as plain text (WCAG 1.4.1, F2-08). */
 .muted a:not([class]), .help-text a:not([class]) { color: var(--arp-ink, var(--text)); text-decoration: underline; text-underline-offset: 2px; }

@@ -12,31 +12,6 @@
 .tl-page ::-webkit-scrollbar-thumb { background: var(--arp-ghostEdge); border-radius: var(--tl-radius); }
 .tl-page ::-webkit-scrollbar-track { background: transparent; }
 
-/* Locked 44px single-row headline bar on Theme Lab sub-screens (TaxonomyStepper & Research).
- * Note: WorkspaceHead (.wk-head) on #/rdLab preserves its shared layout for cross-workspace E2E invariants. */
-.tl-page .scr-head,
-.tl-screen-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: 44px;
-  margin: 0 0 12px;
-  padding: 6px 0 10px;
-  border-bottom: 1px solid var(--arp-line);
-}
-.tl-page .scr-head h1,
-.tl-screen-head h1 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  color: var(--arp-ink);
-}
-.tl-screen-head-actions { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
-
 /* Strict 2px corners on all Theme Lab interactive controls, chips, inputs, and selects. */
 .tl-page :is(button, input, select, textarea, .wsp-btn, .chip) {
   border-radius: var(--tl-radius);
