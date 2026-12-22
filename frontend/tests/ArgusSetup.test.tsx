@@ -121,7 +121,7 @@ describe("New extraction setup", () => {
     mount("check");
     const button = await screen.findByRole("button", { name: "Start" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(screen.getByText(/choose what to extract, and keep/)).toBeTruthy();
+    expect(screen.getByText(/choose what to extract, keep a document/)).toBeTruthy();
     fireEvent.click(button);
     expect(start).not.toHaveBeenCalled();
   });
