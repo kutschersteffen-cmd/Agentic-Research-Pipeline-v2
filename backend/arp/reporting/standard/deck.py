@@ -133,9 +133,12 @@ def render_pptx(content: ReportContent) -> bytes:
     with tempfile.TemporaryDirectory(prefix="arp_standard_") as tmp:
         path = build_house_pptx(built.deck, built.datasets, Path(tmp) / "report.pptx")
         prs = Presentation(str(path))
-        for n, slide in enumerate(prs.slides):
+        for n, (slide, spec) in enumerate(zip(prs.slides, slides_of(content), strict=True)):
             if n in built.charts:
                 _native_chart(next(s for s in slide.shapes if s.has_chart), built.charts[n])
+            if spec.kind == "table":  # the house builder upper-cases table headers; the report says them as written
+                for cell, name in zip(next(s for s in slide.shapes if s.has_table).table.rows[0].cells, spec.columns, strict=True):
+                    cell.text_frame.paragraphs[0].runs[0].text = name
         prs.save(str(path))
         return path.read_bytes()
 

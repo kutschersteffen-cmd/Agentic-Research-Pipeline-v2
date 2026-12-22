@@ -326,3 +326,13 @@ def test_a_chart_has_one_series_per_category():
     with pytest.raises(ValueError):
         Chart("bar", "X", ("a", "b"), (Series("s", (None,)),))
     assert Label("2024").text == "2024"
+
+
+def test_pptx_table_headers_are_not_upper_cased():
+    from arp.reporting.standard import stewardship
+    from arp.reporting.standard.deck import render_pptx
+
+    line = stewardship.IssueLine("Acme", "climate_transition", date(2026, 3, 1), False, None, "Letter sent", False, False, False)
+    prs = Presentation(io.BytesIO(render_pptx(stewardship.build(2026, date(2026, 12, 22), [line]))))
+    headers = [c.text for sl in prs.slides for sh in sl.shapes if sh.has_table for c in sh.table.rows[0].cells]
+    assert "Theme" in headers and "THEME" not in headers
