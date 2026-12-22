@@ -20,7 +20,7 @@ from arp import ask
 from arp.agent import loop, quant_loop, turn_run
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
-from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, system_prompt, user_prompt
+from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, resolve, settings_dep
@@ -762,6 +762,9 @@ class TurnThread(BaseModel):
     workspace: str
     updated_at: str
     turns: int
+    status: str  # of its last turn
+    exploration_ids: list[str] = []  # what its turns made
+    plan_ids: list[str] = []
 
 
 @router.get("/turn-threads", response_model=list[TurnThread])
@@ -800,6 +803,15 @@ def get_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), princip
     if found is None:
         raise HTTPException(404, "turn not found")
     return _settled(found)
+
+
+@router.post("/turns/{turn_id}/stop", response_model=AgentTurn)
+def stop_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), principal: Principal = Depends(current_user)) -> dict:
+    """The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped."""
+    if turns.get(turn_id, principal.user_id) is None:
+        raise HTTPException(404, "turn not found")
+    turns.finish(turn_id, failed(STOPPED))
+    return get_agent_turn(turn_id, turns, principal)
 
 
 class TurnExportRequest(BaseModel):

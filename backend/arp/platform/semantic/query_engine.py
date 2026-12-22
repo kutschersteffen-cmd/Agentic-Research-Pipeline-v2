@@ -130,6 +130,7 @@ class QueryFactsRequest(BaseModel):
 
 class FactRow(BaseModel):
     company_id: str
+    company_name: str | None = None
     field_id: str  # as requested (a built-in metric id or a stored field id)
     stored_field_id: str
     period_end: str | None
@@ -626,6 +627,8 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
         )
         for sf, _ in picked.rows for fid in requested_for[sf.field_id]
     ][: req.limit]
+    named = registry.get("EntityResolver").describe(sorted({r.company_id for r in rows})) if rows else {}
+    rows = [r.model_copy(update={"company_name": named[r.company_id].name}) if r.company_id in named else r for r in rows]
     missing = 0
     if uuids is not None:
         have = {(r.company_id, r.field_id) for r in rows}

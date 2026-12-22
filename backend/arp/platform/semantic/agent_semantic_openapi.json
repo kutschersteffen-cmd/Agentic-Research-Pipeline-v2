@@ -2054,6 +2054,17 @@
       "type": "string",
       "title": "Company Id"
      },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
      "field_id": {
       "type": "string",
       "title": "Field Id"

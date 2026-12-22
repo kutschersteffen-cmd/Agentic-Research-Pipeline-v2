@@ -424,6 +424,14 @@ async def _draft_plan_turn(question: str, llm: LLMClient, store: PlanStore, skil
     return {"status": "draft", "plan_id": plan_id}
 
 
+def _drop_stopped(outcome: dict, dsn: str, user_id: str) -> None:
+    """What a turn made after its asker stopped it must not wait for a review."""
+    if outcome.get("exploration_id"):
+        ExplorationStore(dsn).discard(outcome["exploration_id"], user_id)
+    if outcome.get("plan_id"):
+        PlanStore(dsn).set_status(outcome["plan_id"], "cancelled")
+
+
 async def agent_turn(params: dict) -> None:
     """Kind `agent_turn`: runs a `code` or `plan` turn and writes its outcome into the stored turn.
     A handler that raises ends its own turn: `on_fail` runs only on a timeout or a give-up."""
@@ -442,7 +450,9 @@ async def agent_turn(params: dict) -> None:
                 outcome = await _draft_plan_turn(params["question"], build_llm_client(settings), PlanStore(dsn), skill)
         except NotConfigured as exc:
             outcome = agent_turns.failed(str(exc))
-        agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+        kept = agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+        if not kept:
+            _drop_stopped(outcome, dsn, principal.user_id)
     except Exception as exc:
         agent_turns.TurnStore(require_dsn(get_settings())).finish(params["turn_id"], agent_turns.failed(f"the turn failed: {exc}"))
         raise

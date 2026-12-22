@@ -18909,6 +18909,17 @@
       "title": "Company Id",
       "type": "string"
      },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
      "field_id": {
       "title": "Field Id",
       "type": "string"
@@ -49237,6 +49248,26 @@
    },
    "TurnThread": {
     "properties": {
+     "exploration_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Exploration Ids",
+      "type": "array"
+     },
+     "plan_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Plan Ids",
+      "type": "array"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
      "thread_id": {
       "title": "Thread Id",
       "type": "string"
@@ -49263,7 +49294,8 @@
      "title",
      "workspace",
      "updated_at",
-     "turns"
+     "turns",
+     "status"
     ],
     "title": "TurnThread",
     "type": "object"
@@ -54904,6 +54936,49 @@
      }
     },
     "summary": "Get Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/stop": {
+   "post": {
+    "description": "The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped.",
+    "operationId": "stop_agent_turn_api_agent_turns__turn_id__stop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentTurn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop Agent Turn",
     "tags": [
      "agent"
     ]
