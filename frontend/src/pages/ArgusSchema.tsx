@@ -164,7 +164,7 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
                       }}
                     >
                       {/* the study keeps the version it was set up with, also when a newer one exists */}
-                      <option value="-1" disabled>{schema ? `${schema.name} v${schema.version} · not the newest version` : "Choose one…"}</option>
+                      <option value="-1" disabled>{schema && !saved.some(isChosen) ? `${schema.name} v${schema.version} · not the newest version` : "Choose one…"}</option>
                       {[true, false].map((rel) => (
                         <optgroup key={String(rel)} label={rel ? "Released" : "Draft"}>
                           {saved.map((s, i) => !!s.release_flag === rel && (

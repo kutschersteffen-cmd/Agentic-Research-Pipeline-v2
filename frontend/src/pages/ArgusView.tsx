@@ -9,6 +9,7 @@ import { activatable } from "../lib/activatable";
 import { runTypeLabel, when } from "../lib/runs";
 import { isActive, listedRuns, runPercent } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
+import type { RunManifest } from "../types";
 
 type StatusFilter = "all" | "draft" | "running" | "failed" | "completed";
 
@@ -32,6 +33,25 @@ export function ArgusView({ search }: { search: string }) {
   const chosen = visible.find((r) => r.run_id === wanted) ?? runs.find((r) => r.run_id === wanted) ?? visible[0] ?? null;
   useRunSelection(chosen);
   const showPanel = useShowPanel(); // closed until a run is picked
+
+  const runRow = (r: RunManifest) => (
+    <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
+      <td className="mono">{r.run_id}</td>
+      <td>{runTypeLabel(r.run_type)}</td>
+      <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
+      <td className="mono">{r.completed_count + r.failed_count}/{r.company_count} · {runPercent(r)}%</td>
+      <td className="mono">{when(r.created_at)}</td>
+      <td>
+        {ARGUS_RUN_TYPES.includes(r.run_type) && (
+          <>
+            <a href={`#/argus/glasbox/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Progress of ${r.run_id}`}>Progress</a>
+            {" · "}
+            <a href={`#/argus/run/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Open run ${r.run_id}`}>Open</a>
+          </>
+        )}
+      </td>
+    </tr>
+  );
 
   return (
     <section className="scr">
@@ -57,6 +77,7 @@ export function ArgusView({ search }: { search: string }) {
             <tr><th scope="col">Run</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Started</th><th scope="col"><span className="visually-hidden">Open</span></th></tr>
           </thead>
           <tbody>
+            {visible.filter(isActive).map(runRow)}
             {(filter === "all" || filter === "draft") && drafts.map((d) => (
               <tr key={d.flow_id} {...activatable(() => { window.location.hash = `#/argus/${d.flow_id}/1`; })}>
                 <td>{companiesSummary(d.companies.map((c) => c.name))}</td>
@@ -67,24 +88,7 @@ export function ArgusView({ search }: { search: string }) {
                 <td><a href={`#/argus/${d.flow_id}/1`} onClick={(e) => e.stopPropagation()} aria-label={`Continue ${companiesSummary(d.companies.map((c) => c.name))}`}>Continue</a></td>
               </tr>
             ))}
-            {visible.map((r) => (
-              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
-                <td className="mono">{r.run_id}</td>
-                <td>{runTypeLabel(r.run_type)}</td>
-                <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
-                <td className="mono">{r.completed_count + r.failed_count}/{r.company_count} · {runPercent(r)}%</td>
-                <td className="mono">{when(r.created_at)}</td>
-                <td>
-                  {ARGUS_RUN_TYPES.includes(r.run_type) && (
-                    <>
-                      <a href={`#/argus/glasbox/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Progress of ${r.run_id}`}>Progress</a>
-                      {" · "}
-                      <a href={`#/argus/run/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Open run ${r.run_id}`}>Open</a>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {visible.filter((r) => !isActive(r)).map(runRow)}
           </tbody>
         </table>
         {list.isSuccess && visible.length === 0 && (filter === "draft" || filter === "all" ? drafts.length === 0 : true) && <p className="scr-empty">No runs yet.</p>}

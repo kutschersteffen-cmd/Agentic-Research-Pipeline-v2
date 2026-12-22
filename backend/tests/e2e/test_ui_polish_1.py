@@ -117,7 +117,7 @@ def test_ac10_captions_and_passes_on(page):
 
 
 # legacy-screens-linear: no hub is left; the Runs screens have the shared head and no tab strip above it.
-@pytest.mark.parametrize("path,title", [("/#/argus/runs", "Argus View / Run history")])
+@pytest.mark.parametrize("path,title", [("/#/argus/runs", "Run history")])
 def test_ac6_hub_title_shows_and_links_are_tabs(page, path, title):
     _open(page, path)
     h1 = page.locator("main h1").first

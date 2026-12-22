@@ -5,6 +5,7 @@ import { ConfirmSignedIn } from "../../../components/ConfirmSignedIn";
 import { StepTabs } from "../../../components/StepTabs";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
+import { newFieldId } from "../../../lib/argusFlow";
 import { useStableCallback } from "../../../lib/useStableCallback";
 import type { CheckReport, DataPointSchema, FieldDefinition } from "../../../types";
 import "./definitions.css";
@@ -16,6 +17,14 @@ import { useSchemaRules } from "./useSchemaRules";
 
 const STEPS = [["start", "Start version"], ["edit", "Edit"], ["verify", "Verify"], ["release", "Release"], ["inuse", "In use"]] as const;
 type StepId = (typeof STEPS)[number][0];
+
+const blankField = (): FieldDefinition => ({
+  field_id: newFieldId(), name: "", description: "", data_type: "number", unit: null, extraction_instructions: "", required: false,
+  source_doc_types: [], seed_keywords: [],
+});
+
+/** What a save registers: a field added by hand and left without a name is not part of it. */
+const named = (s: DataPointSchema): DataPointSchema => ({ ...s, fields: s.fields.filter((f) => f.name.trim()) });
 
 const READ_ONLY_TEXT = "The rule book schema is read-only; change rule_book.json and sign it.";
 
@@ -189,8 +198,20 @@ export function SchemaWorkbench({ schemaId, version, unsaved, taxonomy, sourceFi
             {canEdit && !draft && <button type="button" onClick={() => openDraft(schema)} disabled={busy || !field}>Edit fields</button>}
             {draft && canEdit && (
               <>
-                <button type="button" disabled={busy || rules.waiting > 0} onClick={() => void run(() => api.registerSchema(prepareSave(draft, latest ?? null, leftOut), base), afterSave)}>
+                <button type="button" disabled={busy || rules.waiting > 0 || !named(draft).fields.length} onClick={() => void run(() => api.registerSchema(prepareSave(named(draft), latest ?? null, leftOut), base), afterSave)}>
                   {rules.waiting > 0 ? `${rules.waiting} rule ${rules.waiting === 1 ? "suggestion" : "suggestions"} waiting` : "Save new draft version"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    const added = blankField();
+                    setDraft({ ...draft, fields: [...draft.fields, added] });
+                    setFieldId(added.field_id);
+                  }}
+                >
+                  Add field
                 </button>
                 <button type="button" className="secondary" disabled={busy || !!unsaved} onClick={() => setDraft(null)}>Cancel</button>
               </>

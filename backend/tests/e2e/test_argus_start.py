@@ -31,7 +31,7 @@ def page():
 
 def test_argus_view_has_one_start_control_and_the_runs_table(page):  # spec research-workbench, slice 5 (AC-36)
     page.goto(URL + "/#/argus")
-    page.get_by_role("heading", level=1, name="Argus View").wait_for()
+    page.get_by_role("heading", level=1, name="Overview").wait_for()
     start = page.locator("main#main").get_by_role("link", name="Start extraction")
     assert start.count() == 1 and start.get_attribute("href") == "#/argus/new"
     assert page.get_by_role("region", name="Runs").get_by_role("table").count() == 1

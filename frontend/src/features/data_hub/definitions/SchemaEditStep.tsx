@@ -124,7 +124,7 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
           <li key={f.field_id}>
             <button type="button" className="defs-field" aria-current={f === field} onClick={() => { onField(f.field_id); showField(); }}>
               <span>
-                {f.name}
+                {f.name || <em>New field</em>}
                 {tags.get(f.field_id) && <span className={`defs-tag defs-tag-${tags.get(f.field_id)}`}>{tags.get(f.field_id)}</span>}
               </span>
               <code>{f.field_id}</code>

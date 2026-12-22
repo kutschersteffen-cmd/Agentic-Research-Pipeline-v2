@@ -53,7 +53,7 @@ def test_the_ways_to_add_companies_span_the_page_above_the_table(page, width):
     page.set_viewport_size({"width": width, "height": 900})
     flow_id = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     page.goto(f"{URL}/#/argus/{flow_id}/1")
-    band = page.get_by_role("complementary", name="Selected companies")
+    band = page.get_by_role("complementary", name="Companies of this study")
     page.locator('.stp-rail input[type="file"]').set_input_files({"name": "one.csv", "mimeType": "text/csv", "buffer": b"name\nUnknown Holding SE\n"})
     page.get_by_role("table", name="Companies").get_by_text("Unknown Holding SE").wait_for()
     add, table, flow = (loc.bounding_box() for loc in (band, page.locator(".stp-main .table-wrap"), page.locator(".argus-flow .stp")))
@@ -78,7 +78,7 @@ def test_many_unmatched_companies_leave_the_table_on_the_screen(page, tmp_path):
 def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
     # the study's pages are a group in the list pane: the setup pages, then the ones it reaches after the start
-    bar = page.get_by_role("group", name="Extraction").locator("li")
+    bar = page.get_by_role("group", name="Extraction", exact=True).locator("li")
     assert [i.inner_text() for i in bar.all()] == ["Overview", "Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]
     assert bar.nth(1).locator("a").get_attribute("aria-current") == "page"
     assert _names(page) == []

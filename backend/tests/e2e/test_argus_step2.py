@@ -45,11 +45,10 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     csv.write_text(CSV)
     page.locator('input[type="file"]').set_input_files(str(csv))
     page.get_by_role("table", name="Companies").get_by_text(SAP).wait_for()
-    # the documents sit under the companies on step 1 (spec research-workbench, slice 5): no step of their own
+    page.get_by_role("button", name="Confirm 3 companies").click()  # the documents follow once the list is confirmed
     page.locator("#argus-reporting-year").fill("2025")
     page.locator("#argus-reporting-year").blur()
-    page.get_by_label("I upload them").click()  # saved on the flow first, then shown checked
-    page.get_by_label(APPLE, exact=True).wait_for()
+    page.get_by_label(APPLE, exact=True).wait_for(state="attached")
     good = make_pdf(tmp_path / "apple-2025.pdf", [f"{APPLE} Annual Report 2025", FILLER], n_pages=2)
     bad = make_pdf(tmp_path / "apple-other.pdf", [f"{MSFT} Annual Report 2025", FILLER], n_pages=2)
     files = page.get_by_role("table", name="Files")
