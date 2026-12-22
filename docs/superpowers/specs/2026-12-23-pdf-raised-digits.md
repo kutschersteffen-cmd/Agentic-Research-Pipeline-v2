@@ -1,0 +1,77 @@
+# PDF text: a footnote mark never becomes part of a number
+
+Status: Approved 2026-12-23 by the working thread under the owner's standing overnight rule (spec critic findings resolved)
+Slug: `pdf-raised-digits`
+Risk: `risk:normal`. No new dependency, no schema change, no change to auth.
+Size: `S`, one PR.
+
+## Summary
+
+When ARP reads a PDF with pypdf, a small raised digit (a footnote mark or an exponent) is written straight against the
+number beside it. The report says "a penalty of EUR 100" with mark 114; the text says "EUR 100114". The quote check
+compares a quote with that same text, so the wrong number passes it. After this change the text keeps the mark apart
+from the number, so a person or a model reading it sees two numbers and a quote with the digits written together is refused.
+
+## What was found
+
+Measured on the 21 PDFs in `backend/tests` and four larger public reports, against the glyph positions in each file:
+
+- 39 marks right after a number were joined to it, for example "in 2030" + 6, "EUR 100" + 114, "ETS2" + 9.
+- 85 marks right before a number were joined to it, all in the tables of the USGS Mineral Commodity Summaries 2026: mark
+  7 before 3,700,000 reads "73,700,000".
+- pypdf 6 did the same (20 of the 22 cases in the repository's own PDFs), so going back to it would not help.
+- Docling and the hybrid reader's PyMuPDF4LLM pages already keep the mark apart. They are not changed.
+
+## Decisions
+
+1. **Where.** One function, `page_text(page)` in `backend/arp/core/pdf_text.py`. Every place that keeps the text pypdf
+   returns calls it: `ingestion/local_files.py::_pypdf_pages`, `transition_barrier/facts.py::pdf_pages`,
+   `research/taxonomy_sources/fetch.py::extract_pdf_pages`, `themes/research.py::_pdf_document` and
+   `discovery/doc_check.py::check_document`. Places that only count characters stay as they are.
+2. **What counts as a mark.** Two digits that touch in the text, where one is set at most 0.8 times as large as the other
+   and its baseline is raised by 0.1 to 0.7 of the larger size. "Raised" follows the direction of the text, so a table
+   printed sideways works too.
+3. **What is written.** Two spaces between the two. The number check (`arp/checks/numeric.py`) joins "100 114" across one
+   space, because PDFs also print thousands that way, and splits at two.
+   A mark counts whether the PDF raises it by the text position or by the text-rise operator (`Ts`).
+4. **Old documents.** The parser version of pypdf text gets a `|raised=1` part before its `|pdf=` ending, so text stored
+   under the old version is not reused. The daily re-grounding job then checks old citations against the new text, as for
+   any parser change: it starts when the version of the app's own reader changes, so with Docling as the app's reader it
+   does not start because of this change. Documents already stored for the transition barriers keep their text: a fetched
+   source gets a new row at its next fetch, an uploaded one stays as it is. No migration.
+
+## Not in this change
+
+- The `text` reader when PyMuPDF is installed has the same fault (all 22 cases in the repository's PDFs). It needs its own
+  measurement and its own PR.
+- A mark inside a form object that shrinks its text only by the text matrix is not seen. None of the PDFs has one.
+- The number check still accepts 59218 for a quote typed with one space, "592 18", because it joins digits across one
+  space. That is so today for every reader, Docling included. Closing it means checking the number against the matched
+  text of the document instead of the typed quote, in its own PR.
+- A mark that pypdf already sets apart by one space is left alone.
+
+## Acceptance
+
+The endpoint is `POST /api/transition-barrier/cells/PWR-T2/European Union/facts` with `fact=storage_gw`, `unit=GW` and an
+uploaded one-page PDF (title, publisher, as-of date, `tier=primary`). `592^18` means: 592 at 12 pt, directly followed by
+18 at 8 pt with its baseline 4 pt higher, raised by the text position unless a row says otherwise. `^7 3,700` means the same small raised 7 directly in front of 3,700 at 12 pt.
+
+| ID   | Given | When | Then (observable, exact) | Checked by |
+|------|-------|------|--------------------------|------------|
+| AC-1 | A PDF with the line `Storage capacity will reach 592^18 GW by the end of the decade` | posted with value `59218` and quote `Storage capacity will reach 59218 GW by the end of the decade` | 422, detail `Quote not found in the uploaded document.` | holdout |
+| AC-2 | The PDF of AC-1 | posted with value `592` and quote `Storage capacity will reach 592  18 GW by the end of the decade` (two spaces) | 201, `page` 1, `machine_checked` true | holdout |
+| AC-3 | The PDF of AC-1 | posted with value `59218` and the quote of AC-2 | 422, detail `Number not in quote.` | holdout |
+| AC-4 | A PDF with the line `Storage capacity will reach ^7 3,700 GW by the end of the decade` (no space on the page between the mark and 3,700) | posted with value `73700` and quote `Storage capacity will reach 73,700 GW by the end of the decade` | 422, detail `Quote not found in the uploaded document.` | holdout |
+| AC-5 | The PDF of AC-4 | posted with value `3700` and quote `Storage capacity will reach 7  3,700 GW by the end of the decade` | 201, `machine_checked` true | holdout |
+| AC-6 | The line of AC-1 drawn with a text matrix turned 90 degrees counter-clockwise on a page without `/Rotate`, the 18 raised 4 pt at right angles to the reading direction | posted as in AC-1 | 422, detail `Quote not found in the uploaded document.` | holdout |
+| AC-7 | A PDF with `Storage capacity will reach 592 GW by the end of the decade`, all at 12 pt on one baseline | posted with value `592` and that line as the quote | 201, `page` 1, `machine_checked` true | holdout |
+| AC-8 | `eu-com-2024-538-carbon-market-report.pdf`, `us-eia-lcoe-aeo2022.pdf` and `us-doe-saf-grand-challenge-roadmap-2022.pdf` in the golden documents | each page is read with `page_text` | the text holds `EUR 100  114`, `August 2024  13`, `2023  89`, `costs for 2024  2` and `Volume 2  31` | unit |
+| AC-9 | Every PDF under `backend/tests` | each page is read with `page_text` and with pypdf's `extract_text` | the two texts are the same except for the added pairs of spaces, each between two digits | unit |
+| AC-10 | PDFs are read with pypdf | the parser version is read | it ends in `\|raised=1\|pdf=pypdf` (Docling not usable) or `\|raised=1\|pdf=text-pypdf` (text reader without PyMuPDF) | unit |
+| AC-11 | Docling, hybrid or the PyMuPDF text reader is in use | the parser version is read | it has no `raised=` part | unit |
+| AC-12 | A citation stamped `...\|pdf=text-pypdf` without `raised=` | the re-grounding job picks its reader | it picks the text reader, and the current version differs from the stamped one | unit |
+| AC-13 | The line of AC-1 with the 18 raised by `Ts 4` instead of the text position | posted as in AC-1 | 422, detail `Quote not found in the uploaded document.` | holdout |
+| AC-14 | The PDF of AC-1 | read through `_pypdf_pages`, `pdf_pages`, `extract_pdf_pages` and `_pdf_document` | each text holds `592  18` and not `59218` | unit |
+| AC-15 | A PDF whose first page says `Annual Report 2024^2` | `check_document` reads it | `reporting_year` is 2024 | unit |
+
+Must not change: numbers without a raised mark (AC-7), all other text (AC-9), the keys of the other readers (AC-11).
