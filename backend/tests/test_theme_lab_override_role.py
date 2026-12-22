@@ -85,3 +85,18 @@ def test_a_new_workspace_takes_the_version_of_its_theme_from_the_server():
     res = client.put("/api/rd-lab/workspaces/tax_h2", json={"expected_version": 0, "taxonomy_version": 1})
     assert res.status_code == 200
     assert store.get("tax_h2").taxonomy_version == 3  # the body's 1 is ignored
+
+
+def test_a_change_to_a_submitted_workspace_sends_it_back_to_draft():
+    client, store = _client("analyst")
+    stored = store.get("tax_h2")
+    store.save("tax_h2", ThemeWorkspaceUpdate(expected_version=stored.version, lifecycle_state="in_review", submitted_by="analyst1", thesis_text="submitted"))
+    saved = client.put("/api/rd-lab/workspaces/tax_h2", json={"expected_version": store.get("tax_h2").version, "thesis_text": "edited"})
+    assert saved.status_code == 200
+    assert (saved.json()["lifecycle_state"], saved.json()["submitted_by"], saved.json()["thesis_text"]) == ("draft", None, "edited")
+
+    client.post("/api/rd-lab/workspaces/tax_h2/submit", json={"expected_version": saved.json()["version"], "company_count": 2})
+    assert store.get("tax_h2").lifecycle_state == "in_review"
+    overridden = client.post("/api/rd-lab/workspaces/tax_h2/override", json={**BODY, "expected_version": store.get("tax_h2").version})
+    assert overridden.status_code == 200
+    assert (overridden.json()["lifecycle_state"], overridden.json()["submitted_by"]) == ("draft", None)

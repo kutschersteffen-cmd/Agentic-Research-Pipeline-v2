@@ -177,7 +177,7 @@ def metered(meter: Meter) -> Iterator[None]:
         return reading.run_read(routing, *rest)
 
     # `run_read` is imported by name into the modules that call it; each is pointed at the recording one
-    callers = [sys.modules[n] for n in ("arp.api.routers.agent", "arp.agent.loop") if n in sys.modules]
+    callers = [m for n in ("arp.api.routers.agent", "arp.agent.loop") if (m := sys.modules.get(n)) and hasattr(m, "run_read")]
     for cls in classes:
         cls.complete_structured = wrap(cls)
     for module in callers:

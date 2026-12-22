@@ -12544,6 +12544,11 @@ export interface components {
             desk_chat_id?: number | null;
             /** Desk Turn Id */
             desk_turn_id?: number | null;
+            /**
+             * Earlier Reads
+             * @default []
+             */
+            earlier_reads: components["schemas"]["EarlierRead"][];
             /** Error */
             error?: string | null;
             /** Exploration Id */
@@ -15834,6 +15839,11 @@ export interface components {
             company_role?: components["schemas"]["CompanyRole"] | null;
             /** Confidence */
             confidence: number;
+            /**
+             * Decided At
+             * @description Set by the results route: when the reviewer last approved, edited or rejected this match.
+             */
+            decided_at?: string | null;
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
@@ -15857,6 +15867,11 @@ export interface components {
             rd_exposure?: components["schemas"]["RDExposureResult"] | null;
             /** @description Revenue/capex-based exposure resolved via the catalogue -> extraction -> qualitative-debate cascade (arp/research/revenue_exposure/). None when no revenue catalogue/mapping was supplied for this run. */
             revenue_exposure?: components["schemas"]["RevenueExposureResult"] | null;
+            /**
+             * Review Decision
+             * @description Set by the results route: the latest reviewer decision on this match (approve, edit or reject).
+             */
+            review_decision?: string | null;
             /** Ticker */
             ticker?: string | null;
             verdict: components["schemas"]["MatchVerdict"];
@@ -18135,6 +18150,16 @@ export interface components {
         DuplicateDashboardIn: {
             /** Name */
             name?: string | null;
+        };
+        /**
+         * EarlierRead
+         * @description A read of a turn that went on after it (spec one-ask-loop): the turn's own `capability` and `result` are the last.
+         */
+        EarlierRead: {
+            /** Capability */
+            capability: string;
+            /** Result */
+            result?: unknown;
         };
         /** EdgeIn */
         EdgeIn: {
@@ -30512,6 +30537,11 @@ export interface components {
             allow_blocked: boolean;
             /** Capability */
             capability?: string | null;
+            /**
+             * Earlier Reads
+             * @default []
+             */
+            earlier_reads: components["schemas"]["EarlierRead"][];
             /** Narrative */
             narrative?: string | null;
             /**

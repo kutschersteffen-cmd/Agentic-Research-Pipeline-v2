@@ -1,11 +1,12 @@
-"""Tests for <3s agent fast-path routing, slim schemas, Gemini Hydrogen router, policy TTL cache, and parallel brief."""
+"""Tests for slim router schemas, the Gemini Hydrogen router, the later-step client, policy TTL cache, and parallel brief."""
 
 from __future__ import annotations
 
+import contextlib
 from types import SimpleNamespace
 
-from arp.agent.router import _compact_schema, system_prompt, try_fast_route
-from arp.api.routers.agent import _router_llm, _summary_llm, _turn_settings
+from arp.agent.router import _compact_schema, system_prompt
+from arp.api.routers.agent import LaterLLM, _router_llm, _turn_settings
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.llm.gemini_client import GeminiClient
@@ -28,32 +29,6 @@ def test_compact_schema_strips_verbose_metadata() -> None:
     assert "query_stewardship_brief:" in prompt
 
 
-def test_try_fast_route_matches_stewardship_reads_in_zero_ms() -> None:
-    # Vote questions go to the router model (spec ask-voting-answers): composite and pure votes have no fast path
-    assert try_fast_route("What is our stance on Big Tech governance and how have we voted and engaged? [Output format: Executive Brief]", {"portfolio_id": "pf-1"}, None, []) is None
-
-    # VOICE ledger -> query_voice_ledger (external)
-    r2 = try_fast_route("Show the FIR VOICE ledger for our portfolio", {}, None, [])
-    assert r2 is not None and r2.capability == "query_voice_ledger" and r2.args["audience"] == "external"
-
-    assert try_fast_route("How have we voted against management in 2025?", {}, None, []) is None
-
-    # Pure policy -> query_stewardship_policy
-    r4 = try_fast_route("What is our stewardship policy on dual-class shares?", {}, None, [])
-    assert r4 is not None and r4.capability == "query_stewardship_policy"
-
-    # Pure engagements -> query_stewardship
-    r5 = try_fast_route("Which companies had engagement milestones this year?", {"company_id": "c1"}, None, [])
-    assert r5 is not None and r5.capability == "query_stewardship"
-    # without a company in the context the question goes to the router model (spec agent-reads-by-name item 4)
-    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []) is None
-
-    # Skips fast-path when history or edit document is present, or unrelated question
-    assert try_fast_route("How have we voted?", {}, None, ["Q: earlier -> read: earlier"]) is None
-    assert try_fast_route("How have we voted?", {"document": {"id": "1", "kind": "deck"}}, None, []) is None
-    assert try_fast_route("Compare Q3 revenue vs capex for Siemens", {}, None, []) is None
-
-
 def test_router_llm_upgrades_gemini_client_to_hydrogen_and_preserves_fakes(tmp_path) -> None:
     s = Settings(_env_file=None, anthropic_api_key=None, gemini_api_key="g", cache_dir=tmp_path)
     primary = GeminiClient(api_key="g", model="gemini-3.8-flash", cache_dir=tmp_path)
@@ -65,15 +40,26 @@ def test_router_llm_upgrades_gemini_client_to_hydrogen_and_preserves_fakes(tmp_p
     assert _router_llm(fake, s) is fake
 
 
-def test_vote_summary_client_uses_the_turns_thinking_level_and_preserves_fakes(tmp_path) -> None:
+async def test_later_step_client_uses_the_turns_thinking_level_and_preserves_fakes(tmp_path) -> None:
     s = Settings(_env_file=None, anthropic_api_key=None, gemini_api_key="g", cache_dir=tmp_path, llm_model="gemini-3.8-flash")
     primary = GeminiClient(api_key="g", model="gemini-3.8-flash", cache_dir=tmp_path, thinking_level=s.gemini_thinking_level)
-    assert _summary_llm(primary, s) is primary  # no level picked: the request's client
-    summary = _summary_llm(primary, _turn_settings(s, "high"))
-    assert isinstance(summary, GeminiClient) and (summary.model, summary.thinking_level) == ("gemini-3.8-flash", "high")
 
-    fake = SimpleNamespace(complete_structured=lambda **kw: None)
-    assert _summary_llm(fake, _turn_settings(s, "high")) is fake
+    async def call(llm, settings) -> object:
+        later = LaterLLM(llm, settings)
+        with contextlib.suppress(Exception):  # the call itself would reach Gemini; only the client it picked matters
+            await later.complete_structured(system="s", prompt="p", output_model=dict)
+        return later._client
+
+    assert await call(primary, s) is primary  # no level picked: the request's client
+    picked = await call(primary, _turn_settings(s, "high"))
+    assert isinstance(picked, GeminiClient) and (picked.model, picked.thinking_level) == ("gemini-3.8-flash", "high")
+
+    fake = SimpleNamespace(complete_structured=_answers)
+    assert await call(fake, _turn_settings(s, "high")) is fake
+
+
+async def _answers(**_kw):
+    return None
 
 
 def test_policy_ttl_cache_and_parallel_stewardship_brief(monkeypatch) -> None:
@@ -193,20 +179,8 @@ def test_user_thinking_level_settings_and_router_override() -> None:
 
 
 def test_proxydesk_vds_agent_capabilities_and_routing(monkeypatch) -> None:
-    """Analytical ProxyDesk voting questions must bypass legacy query_votes(summary_only=True)
-    and have full access to query_vds_voting and query_vds_benchmarks."""
+    """The voting skill has full access to query_vds_voting and query_vds_benchmarks."""
     from arp.agent.skills import load_skills
-
-    # 1. Analytical voting questions must NOT be hijacked by try_fast_route into legacy query_votes
-    analytical_qs = [
-        "In how far was board independence a trigger for votes against Big Tech?",
-        "Which companies did our vote against 3+ years in a row for the same guideline?",
-        "Did Alpha Asset Management and Beta Funds S.A. ever vote differently on the same resolution?",
-        "How does our dissent in Europe compare against peer median and emerging topics?",
-        "Which funds hold equity positions in Siemens and what is its voting timeline?",
-    ]
-    for q in analytical_qs:
-        assert try_fast_route(q, {}, None, []) is None, f"Should not fast-route analytical VDS question: {q}"
 
     # 2. Skill exposes both ProxyDesk VDS capabilities
     skills = {s.id: s for s in load_skills()}
@@ -250,12 +224,3 @@ def test_proxydesk_vds_agent_capabilities_and_routing(monkeypatch) -> None:
     assert b_res.view == "company_timeline"
     assert b_res.data["company_name"] == "Siemens AG"
     assert seen[-1][0] == "vds_benchmarks"
-
-
-
-
-def test_milestone_or_engaged_alone_is_not_a_stewardship_question() -> None:  # B2-C07
-    assert try_fast_route("What milestone did Shell set for its 2030 net zero target?", {}, None, []) is None
-    assert try_fast_route("How engaged is the board of Siemens on climate oversight?", {}, None, []) is None
-    assert try_fast_route("Which companies had engagement milestones this year?", {}, None, []) is None
-    assert try_fast_route("Which companies had engagement milestones this year?", {"company_id": "c1"}, None, []).capability == "query_stewardship"

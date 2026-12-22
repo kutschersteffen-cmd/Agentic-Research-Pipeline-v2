@@ -195,13 +195,15 @@ function RowTable({ rows, csvName }: { rows: Row[]; csvName: string }) {
 
 /** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars.
  * A model-written `narrative` comes first; a `query_votes` read shows its scope and four fixed tiles (spec ask-voting-answers). */
-function ReadResult({ result, csvName, turn }: { result: unknown; csvName: string; turn?: AgentTurn }) {
+function ReadResult({ result, csvName, turn, capability, quiet }: {
+  result: unknown; csvName: string; turn?: AgentTurn; capability?: string; quiet?: boolean;
+}) {
   const found = isRow(result) ? result : {};
-  const votes = turn?.capability === "query_votes";
+  const votes = (capability ?? turn?.capability) === "query_votes";
   const head = (
     <>
       {votes && <VoteScope found={found} />}
-      {turn && <Narrative turn={turn} />}
+      {turn && !quiet && <Narrative turn={turn} />}
     </>
   );
   const hasNarrative = typeof turn?.narrative === "string" && turn.narrative.trim() !== "";
@@ -291,7 +293,24 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   if (t.status === "running" && (t.route === "code" || t.route === "plan")) {
     return <p className="ask-working" role="status">{t.route === "code" ? "Running analysis…" : "Drafting plan…"}</p>;
   }
-  if (t.route === "read") return <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} turn={t} />;
+  if (t.route === "read") {
+    const earlier = t.earlier_reads ?? [];
+    // With several reads the written answer comes first, then each read under its capability name.
+    return (
+      <>
+        {earlier.length > 0 && <Narrative turn={t} />}
+        {earlier.map((r, i) => (
+          <section key={`${r.capability}-${i}`} className="ask-earlier-read" aria-label={r.capability}>
+            <h4 className="ask-read-caption">{r.capability}</h4>
+            <ReadResult result={r.result} csvName={`${r.capability}-${t.turn_id.slice(0, 8)}.csv`} capability={r.capability} />
+          </section>
+        ))}
+        {earlier.length > 0 && <h4 className="ask-read-caption">{t.capability}</h4>}
+        <ReadResult result={t.result} csvName={`${t.capability ?? "read"}-${t.turn_id.slice(0, 8)}.csv`} turn={t}
+          quiet={earlier.length > 0} />
+      </>
+    );
+  }
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;

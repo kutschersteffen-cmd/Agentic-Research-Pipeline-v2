@@ -140,8 +140,8 @@ def test_the_command_prints_one_line_per_case_and_exits_1_below_min_pass(tmp_pat
 
 async def test_the_meter_counts_model_calls_and_the_reads_that_run(tmp_path):
     import arp.agent.router as reading
+    from arp.agent import loop as agent
     from arp.agent.router import TurnRouting
-    from arp.api.routers import agent
     from arp.standins import StandInLLMClient
 
     (tmp_path / "model").mkdir()
