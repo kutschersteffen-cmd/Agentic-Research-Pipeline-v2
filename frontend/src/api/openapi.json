@@ -10089,6 +10089,18 @@
       "title": "Confidence",
       "type": "number"
      },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set by the results route: when the reviewer last approved, edited or rejected this match.",
+      "title": "Decided At"
+     },
      "evidence": {
       "items": {
        "$ref": "#/components/schemas/EvidenceRef"
@@ -10182,6 +10194,18 @@
        }
       ],
       "description": "Revenue/capex-based exposure resolved via the catalogue -> extraction -> qualitative-debate cascade (arp/research/revenue_exposure/). None when no revenue catalogue/mapping was supplied for this run."
+     },
+     "review_decision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set by the results route: the latest reviewer decision on this match (approve, edit or reject).",
+      "title": "Review Decision"
      },
      "ticker": {
       "anyOf": [
