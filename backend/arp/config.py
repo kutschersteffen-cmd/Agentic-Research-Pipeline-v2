@@ -146,6 +146,7 @@ class Settings(BaseSettings):
         description="Host headers the API answers (TrustedHostMiddleware; blocks DNS rebinding). 'testserver' is FastAPI's TestClient.",
     )
     runs_dir: Path = Field(default=REPO_ROOT / "runs")
+    schema_registry_dir: Path = REPO_ROOT / "schemas"
     identifier_map_path: Path = REPO_ROOT / "data" / "identifier_map.jsonl"
     taxonomies_dir: Path = Field(default=REPO_ROOT / "taxonomies")
     scorecards_dir: Path = Field(default=REPO_ROOT / "scorecards", description="Holdout reports of `arp golden-set theme`.")
