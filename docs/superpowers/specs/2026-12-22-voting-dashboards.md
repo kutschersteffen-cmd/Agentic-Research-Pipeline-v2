@@ -1,6 +1,6 @@
 # Voting dashboards on the one store: charts, builder, exports, fund reports
 
-Status: Slices A to E built 2026-12-22. Amendment "Widgets on every page" (slices F to K): draft 2026-12-22, for the owner's approval
+Status: Slices A to E built 2026-12-22. Amendment "Widgets on every page" (slices F to K): approved by the owner 2026-12-22
 Slug: `voting-dashboards`
 Risk: slice B is `risk:high` (an Alembic revision); the others are `risk:normal`. No new dependency, no change to auth.
 Size: `L`, five slices, one PR each. Each PR says `Spec: voting-dashboards` and a `Rows:` line with single ids.
@@ -200,7 +200,8 @@ A2. **Labels of an item** come from pure functions in `arp/domains/stewardiq/vot
     - `issue`: the agenda text without roles, years and brackets, so that the same item is found at the next meeting;
     - `area`: the subject every item has, from its type: `board`, `pay`, or the id of one policy issue;
     - `guidelines`: a list of `{id, section, expects}`. **Recorded:** the section numbers in the stored reason (`1.1.9`) are looked up in
-      `arp/stewardship/data/guideline_sections.json`. **Derived:** the item was voted against management and its reason names no known
+      `arp/stewardship/data/guideline_sections.json` (a number counts at the start of the reason or of a
+      line, and after `- ` or `: `; "Please refer to Item 4.1.1" does not count). **Derived:** the item was voted against management and its reason names no known
       section, or there is no reason: one entry with the id of the area and `section` null. Else the list is empty.
       `area` is then the area of the first recorded guideline, so that chart and reason never contradict each other.
     N-PX items have no `area` and no `guidelines`: the filing gives no reason and the votes are not ours.
@@ -243,7 +244,7 @@ First match wins, case is ignored, `\b` stands around each word group.
   discrimination.
 - **`issue`:** drop ` (…)`; drop ` for Fiscal …` to the end; `Approve Discharge of Management Board Member `, `Approve Discharge of Supervisory Board Member ` and
   `Approve Discharge of ` become `Discharge: `; `Elect [Director]` and
-  `Reelect [Director]` become `Election: `; for elections, ratifications and appointments drop ` as …` and ` to …`. So `Elect John Doe as director` gives
+  `Reelect [Director]` (also `Re-elect`) become `Election: `; for elections, ratifications and appointments drop ` as …` and ` to …`. So `Elect John Doe as director` gives
   `Election: John Doe`, and `Approve Discharge of Management Board Member Jane Roe for Fiscal Year 2024` gives `Discharge: Jane Roe`.
 - **`area`:** in this order: `one-vote`, `recapitalization plan` → `capital.one_share_one_vote`; for management proposals `virtual` → `rights.shareholder_rights`,
   `appoint` with `committee` → `board`, `repurchase` → `capital.share_buybacks`, `stock plan` → `pay`; for shareholder proposals `child`, `human rights`, `hate`,

@@ -9372,7 +9372,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Votes */
+        /**
+         * Get Votes
+         * @description `desc` is true by default for the date, false for the other columns.
+         */
         get: operations["get_votes_api_stewardship_voting_votes_get"];
         put?: never;
         post?: never;
@@ -9482,6 +9485,26 @@ export interface paths {
         };
         /** Get Funds */
         get: operations["get_funds_api_stewardship_voting_votes_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/guidelines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Guidelines
+         * @description Every guideline a vote can refer to, in our own words.
+         */
+        get: operations["get_guidelines_api_stewardship_voting_votes_guidelines_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -19944,6 +19967,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Guideline */
+        Guideline: {
+            /** Expects */
+            expects: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -20779,6 +20811,15 @@ export interface components {
             last_scan_id?: string | null;
             /** Next Run At */
             next_run_at?: string | null;
+        };
+        /** LineGuideline */
+        LineGuideline: {
+            /** Expects */
+            expects: string;
+            /** Id */
+            id: string;
+            /** Section */
+            section: string | null;
         };
         /**
          * LinkRule
@@ -29547,6 +29588,8 @@ export interface components {
         VoteLine: {
             /** Against Management */
             against_management: boolean;
+            /** Area */
+            area: string | null;
             /** Categories */
             categories: string[];
             /** Company */
@@ -29555,6 +29598,12 @@ export interface components {
             country: string;
             /** Description */
             description: string | null;
+            /** Guidelines */
+            guidelines: components["schemas"]["LineGuideline"][];
+            /** Isin */
+            isin: string | null;
+            /** Issue */
+            issue: string;
             /** Item Id */
             item_id: string;
             /** Item Number */
@@ -29565,12 +29614,21 @@ export interface components {
             meeting_date: string | null;
             /** Meeting Id */
             meeting_id: string;
+            /** Meeting Type */
+            meeting_type: string | null;
+            /**
+             * Pillar
+             * @enum {string}
+             */
+            pillar: "E" | "S" | "G";
             /** Proponent */
             proponent: string;
             /** Rationale */
             rationale: string | null;
             /** Source */
             source: string;
+            /** Topic */
+            topic: string | null;
             /** Vote */
             vote: string | null;
         };
@@ -48196,6 +48254,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: "date" | "company" | "item" | "category" | "vote";
+                desc?: boolean | null;
                 year?: number[];
                 company?: string[];
                 category?: string[];
@@ -48208,6 +48268,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -48397,6 +48464,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -48497,6 +48571,26 @@ export interface operations {
             };
         };
     };
+    get_guidelines_api_stewardship_voting_votes_guidelines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Guideline"][];
+                };
+            };
+        };
+    };
     get_report_api_stewardship_voting_votes_report_get: {
         parameters: {
             query: {
@@ -48514,6 +48608,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -48562,6 +48663,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
