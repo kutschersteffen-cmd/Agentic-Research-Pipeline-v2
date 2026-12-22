@@ -38,7 +38,8 @@ def _payload_numbers(value: Any, key: str = "", digits: int = 2) -> set[float]:
 
 _ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b")  # 2026-05-14 and 14.05.2026
 _LIST_NUMBER = re.compile(r"^\s*\d{1,2}[.)]\s", re.MULTILINE)  # "1. RWE", the number of a list line
-_NAME_SUFFIX = re.compile(r"[A-Z]\b")  # "SECTION 14A"
+_NAME_SUFFIX = re.compile(r"(?![KMBT])[A-Z]\b")  # "SECTION 14A", not the amount "500M"
+_UUID = re.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b")
 
 
 def _readings(digits: str) -> list[float]:
@@ -58,14 +59,14 @@ def _readings(digits: str) -> list[float]:
 def unverified_numbers(narrative: str, payload: Any) -> list[float]:
     """The narrative's numbers, in order, that no number in `payload` equals after rounding both to 2 decimals.
     English and German notation both count (`_readings`; one reading that matches is enough). Integers 1900-2100 written
-    without a separator count as years; dates (`YYYY-MM-DD`, `DD.MM.YYYY`), the numbers of list lines and numbers in a
-    name ("SECTION 14A") are skipped. A number with a scale word ("3.1 billion", "3,1 Mrd.") is checked as the full number.
+    without a separator count as years; dates (`YYYY-MM-DD`, `DD.MM.YYYY`), the numbers of list lines, UUIDs and numbers
+    in a name ("SECTION 14A") are skipped. A number with a scale word ("3.1 billion", "3,1 Mrd.") is checked as the full number.
     A number followed by `%` also passes when it is 100 times a payload fraction ("8.94%" for 0.0894479, both to 4 decimals).
     A number written with fewer than 2 decimals ("11.8") passes when a payload number rounds to it ("11.765")."""
     known = _payload_numbers(payload)
     fractions = _payload_numbers(payload, digits=4)
     known_one_decimal = {round(v, 1) for v in known}
-    text = _LIST_NUMBER.sub(" ", _ISO_DATE.sub(" ", narrative or ""))
+    text = _LIST_NUMBER.sub(" ", _ISO_DATE.sub(" ", _UUID.sub(" ", narrative or "")))
     out = []
     for match in _NUMBER.finditer(text):
         digits, scale = match.group("digits"), match.group("scale")

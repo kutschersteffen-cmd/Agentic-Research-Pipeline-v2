@@ -261,23 +261,25 @@ class PostgresStewardshipSource:
             if not meetings:
                 return {**_empty_votes_result(), "name_scope": name_scope}
 
-            items = s.scalars(
-                select(VoteItemModel).where(VoteItemModel.meeting_id.in_(meetings))
+            # table rows, not ORM objects: a question without a company reads every own vote (over 100,000)
+            items = s.execute(
+                select(VoteItemModel.__table__).where(VoteItemModel.meeting_id.in_(meetings))
                 .order_by(VoteItemModel.meeting_id, VoteItemModel.item_number, VoteItemModel.item_id)
             ).all()
-            item_ids = [i.item_id for i in items]
+            # a subquery, not the ids: Postgres takes at most 65,535 parameters
+            item_ids = select(VoteItemModel.item_id).where(VoteItemModel.meeting_id.in_(meetings))
             decisions: defaultdict[str, list[VoteDecisionModel]] = defaultdict(list)
-            if item_ids:
-                for d in s.scalars(select(VoteDecisionModel).where(VoteDecisionModel.item_id.in_(item_ids))
+            if items:
+                for d in s.execute(select(VoteDecisionModel.__table__).where(VoteDecisionModel.item_id.in_(item_ids))
                                    .order_by(VoteDecisionModel.decision_id)):
                     decisions[d.item_id].append(d)
             recs = {
                 r.item_id: r for r in s.scalars(
                     select(VoteRecommendationModel).where(VoteRecommendationModel.item_id.in_(item_ids))
                 )
-            } if item_ids else {}
+            } if items else {}
             links: defaultdict[str, list[dict[str, Any]]] = defaultdict(list)
-            if item_ids:
+            if items:
                 for lk in s.scalars(select(StwObjectiveVoteLinkModel).where(
                     StwObjectiveVoteLinkModel.vote_item_id.in_(item_ids)
                 )):

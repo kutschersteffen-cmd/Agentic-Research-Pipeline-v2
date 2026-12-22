@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from typer.testing import CliRunner
 
 from arp.api.auth import current_user
@@ -153,6 +154,14 @@ def test_house_votes_win_over_the_public_fund_filing(client, pg):
     assert both["provenance"]["warnings"] == ['No votes found for "Beta".']
     beta = _votes(client, companies=["Beta"])
     assert beta["summary"]["total_items"] == 1 and "not our own funds" in beta["voted_by"][0]
+
+
+def test_more_votes_than_postgres_takes_as_parameters(client, pg):
+    with transaction(pg) as s:
+        meeting = _meeting(s, "Alpha Corp")
+        s.execute(text("INSERT INTO vote_items (item_id, source, external_id, meeting_id, description, categories) "
+                       "SELECT 'big' || i, 't', 'big' || i, :m, 'Item', '{}' FROM generate_series(1, 65536) i"), {"m": meeting})
+    assert _votes(client, summary_only=True)["summary"]["total_items"] == 65536
 
 
 def test_votes_dates_year_figures_and_decisions(client, pg):
