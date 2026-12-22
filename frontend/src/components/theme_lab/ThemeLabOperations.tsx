@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ThemeConcentrationPanel } from "../ThemeConcentrationPanel";
+import { PortfolioConcentration } from "../PortfolioConcentration";
 import { DownstreamHandoffPanel } from "../DownstreamHandoffPanel";
 import {
   type ExposureRow,
@@ -676,7 +676,7 @@ export function ThemeLabPortfoliosPane({ activeTheme, exposureRows }: ThemeLabPo
           Cross-Theme Value Chain &amp; Shocks →
         </a>
       </div>
-      <ThemeConcentrationPanel />
+      <PortfolioConcentration />
       {activeTheme && (
         <DownstreamHandoffPanel
           taxonomyId={activeTheme.taxonomy_id}
