@@ -2136,6 +2136,184 @@
     "title": "AmountOut",
     "type": "object"
    },
+   "Analysis": {
+    "properties": {
+     "answers": {
+      "items": {
+       "$ref": "#/components/schemas/AnalysisAnswer"
+      },
+      "title": "Answers",
+      "type": "array"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "queued_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Queued At"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "enum": [
+         "queued",
+         "running",
+         "done",
+         "failed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "required": [
+     "item_id",
+     "status",
+     "started_by",
+     "queued_at",
+     "finished_at",
+     "error",
+     "model",
+     "answers"
+    ],
+    "title": "Analysis",
+    "type": "object"
+   },
+   "AnalysisAnswer": {
+    "properties": {
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "question_id": {
+      "title": "Question Id",
+      "type": "string"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "status": {
+      "enum": [
+       "answered",
+       "not_found",
+       "error"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "value": {
+      "enum": [
+       "yes",
+       "no",
+       "not_found"
+      ],
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question_id",
+     "question",
+     "status",
+     "value",
+     "text",
+     "document_id",
+     "document",
+     "quote"
+    ],
+    "title": "AnalysisAnswer",
+    "type": "object"
+   },
    "AnalyticSpec": {
     "description": "A saved, reusable analytic: filter -> group-by -> aggregation mode.\nExecuted entirely by the deterministic engine in `aggregation.py` --\nan LLM may draft one (see `qa_agent.py`) but never computes the number\nitself.",
     "properties": {
@@ -14338,6 +14516,136 @@
     "title": "DocumentSectionOut",
     "type": "object"
    },
+   "Dossier": {
+    "properties": {
+     "against": {
+      "items": {
+       "$ref": "#/components/schemas/TraceEntry"
+      },
+      "title": "Against",
+      "type": "array"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "deadline": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deadline"
+     },
+     "decision": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DossierDecision"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "engagement": {
+      "$ref": "#/components/schemas/DossierEngagement"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/DossierFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "for": {
+      "items": {
+       "$ref": "#/components/schemas/TraceEntry"
+      },
+      "title": "For",
+      "type": "array"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "open": {
+      "items": {
+       "$ref": "#/components/schemas/DossierOpen"
+      },
+      "title": "Open",
+      "type": "array"
+     },
+     "peers": {
+      "items": {
+       "$ref": "#/components/schemas/DossierPeer"
+      },
+      "title": "Peers",
+      "type": "array"
+     },
+     "prior_year": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DossierPrior"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal"
+     },
+     "question": {
+      "$ref": "#/components/schemas/DossierQuestion"
+     }
+    },
+    "required": [
+     "item_id",
+     "meeting_id",
+     "question",
+     "decision",
+     "proposal",
+     "confidence",
+     "against",
+     "for",
+     "open",
+     "facts",
+     "prior_year",
+     "peers",
+     "engagement",
+     "deadline"
+    ],
+    "title": "Dossier",
+    "type": "object"
+   },
    "DossierCreate": {
     "properties": {
      "name": {
@@ -14360,6 +14668,205 @@
      "name"
     ],
     "title": "DossierCreate",
+    "type": "object"
+   },
+   "DossierDecision": {
+    "properties": {
+     "direction": {
+      "title": "Direction",
+      "type": "string"
+     },
+     "final_direction": {
+      "title": "Final Direction",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "direction",
+     "final_direction",
+     "status",
+     "reason"
+    ],
+    "title": "DossierDecision",
+    "type": "object"
+   },
+   "DossierEngagement": {
+    "properties": {
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/DossierIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+     },
+     "missed_commitments": {
+      "title": "Missed Commitments",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "issues",
+     "missed_commitments"
+    ],
+    "title": "DossierEngagement",
+    "type": "object"
+   },
+   "DossierFact": {
+    "properties": {
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "boolean"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "fact_id",
+     "fact_key",
+     "director_name",
+     "value",
+     "document_id",
+     "document",
+     "page",
+     "quote",
+     "grounded"
+    ],
+    "title": "DossierFact",
+    "type": "object"
+   },
+   "DossierIssue": {
+    "properties": {
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "escalation_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Escalation Stage"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "theme",
+     "status",
+     "escalation_stage"
+    ],
+    "title": "DossierIssue",
     "type": "object"
    },
    "DossierItem": {
@@ -14447,6 +14954,134 @@
     "title": "DossierList",
     "type": "object"
    },
+   "DossierOpen": {
+    "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "documents": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "fact_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fact Ids",
+      "type": "array"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "limit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit"
+     },
+     "outcome": {
+      "enum": [
+       "fired",
+       "passed",
+       "missing",
+       "skipped",
+       "not_checked",
+       "out_of_scope",
+       "not_applicable",
+       "excepted",
+       "undisclosed",
+       "decided"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "rule_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Id"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "issue_id",
+     "outcome",
+     "reason",
+     "fact_ids",
+     "documents"
+    ],
+    "title": "DossierOpen",
+    "type": "object"
+   },
    "DossierPatch": {
     "properties": {
      "reason": {
@@ -14488,6 +15123,157 @@
      }
     },
     "title": "DossierPatch",
+    "type": "object"
+   },
+   "DossierPeer": {
+    "properties": {
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "median": {
+      "title": "Median",
+      "type": "number"
+     },
+     "peers": {
+      "title": "Peers",
+      "type": "integer"
+     },
+     "percentile": {
+      "title": "Percentile",
+      "type": "integer"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "fact_key",
+     "value",
+     "median",
+     "peers",
+     "percentile"
+    ],
+    "title": "DossierPeer",
+    "type": "object"
+   },
+   "DossierPrior": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "support_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Support Pct"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/FiledVote"
+      },
+      "title": "Votes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "meeting_date",
+     "item_id",
+     "description",
+     "votes",
+     "support_pct"
+    ],
+    "title": "DossierPrior",
+    "type": "object"
+   },
+   "DossierQuestion": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "kind",
+     "director_name",
+     "company",
+     "meeting_date"
+    ],
+    "title": "DossierQuestion",
     "type": "object"
    },
    "DossierStep": {
@@ -81074,6 +81860,135 @@
      }
     },
     "summary": "Put Fact Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/items/{item_id}/analysis": {
+   "get": {
+    "description": "The last analysis of the item, with the model that wrote it and when.",
+    "operationId": "get_analysis_api_stewardship_voting_items__item_id__analysis_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Analysis"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Analysis",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "description": "Have the model answer the questions of the item's kind from the company's documents (job `vote_analysis`).",
+    "operationId": "post_analysis_api_stewardship_voting_items__item_id__analysis_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Post Analysis Api Stewardship Voting Items  Item Id  Analysis Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Analysis",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/items/{item_id}/dossier": {
+   "get": {
+    "description": "What an analyst needs to decide an item: the decision, its reasons, what is open and the context.",
+    "operationId": "get_dossier_api_stewardship_voting_items__item_id__dossier_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Dossier"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dossier",
     "tags": [
      "stewardship"
     ]
