@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -17,7 +18,7 @@ from sqlalchemy import select
 from arp.config import Settings
 from arp.db.postgres_models import VoteItemModel
 from arp.db.session import transaction
-from arp.domains.stewardiq import vote_facts, vote_lab, vote_season, vote_store
+from arp.domains.stewardiq import vote_context, vote_facts, vote_lab, vote_season, vote_store
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.schemas.common import CompanyRef, DocType
@@ -32,6 +33,8 @@ FORMS = {"DEF 14A": DocType.PROXY_DEF14A, "10-K": DocType.ANNUAL_REPORT_10K}  # 
 # the 10-K of the year before the meeting a few months ahead. An older one is last year's.
 WINDOW_DAYS = {"DEF 14A": 180, "10-K": 450}
 BATCH = 12  # fact keys read, and their facts saved, at a time
+PARALLEL = 6  # batches read at the same time: each one reads the whole filing again, a minute or more with a real model
+SPECIAL_MEETING_DAYS = 3  # a period of report after the filing date and further than this from the meeting date is another meeting's
 NO_RULES = "The active guidelines have no rules"
 NO_EDGAR = "EDGAR could not be reached"
 NO_MODEL = "The model could not be reached"
@@ -47,7 +50,7 @@ class _Filing:
     error: str | None = None  # no filing of this meeting, or its download failed: every key that lists it is `error`
     asked: set[str] = field(default_factory=set)  # the fact keys read from it
     unread: set[str] = field(default_factory=set)  # of those, the keys whose reading failed
-    read: dict = field(default_factory=dict)
+    reads: list[dict] = field(default_factory=list)  # what each batch gave, kept apart: the director numbers are the batch's own
 
     @property
     def exists(self) -> bool:
@@ -129,32 +132,51 @@ async def _fetch(dsn: str, source: EdgarDocumentSource, target: vote_lab._Target
     filed = vote_lab.filed(found) if found else None
     if found is None or (day and filed and (day - filed).days > WINDOW_DAYS[form]):  # none, or the one of an earlier year
         return _Filing(error=f"No {form} of {target.name} filed for the meeting of {day or 'this date'}")
+    if form == "DEF 14A" and day and filed and _other_meeting(found.title, filed, day):
+        return _Filing(error=f"No {form} of {target.name} filed for the meeting of {day}")
     document_id = await asyncio.to_thread(vote_lab._keep, dsn, found, target.stw_company_id, form)
     return _Filing(document_id, found.title, filed)
 
 
+def _other_meeting(title: str, filed: date, day: date) -> bool:
+    """Whether EDGAR's period of report (in the title) names a meeting that is not this one. Many companies enter their fiscal
+    year end or the filing date there instead, so only a period after the filing date, which can only be a meeting, counts."""
+    match = re.search(r"\(period (\d{4}-\d{2}-\d{2})\)", title)
+    period = date.fromisoformat(match.group(1)) if match else None
+    return period is not None and period > filed and abs((period - day).days) > SPECIAL_MEETING_DAYS
+
+
 async def _read(
-    dsn: str, settings: Settings, meeting_id: str, name: str, form: str, filing: _Filing, asked: list, actor: str
+    dsn: str, settings: Settings, meeting_id: str, name: str, filings: dict[str, _Filing], asked: list, actor: str
 ) -> None:
-    """Read the asked fields of one filing, a batch of keys at a time, and keep the facts of each batch at once, so a search
-    that is stopped keeps what it read; a batch that fails leaves its keys in `filing.unread`."""
-    pairs = [p for p in asked if form in _forms(p[0])]
-    keys = list(dict.fromkeys(k for k, _ in pairs))
-    if not vote_facts.field_ids(pairs, form):
-        return
-    filing.asked = set(keys)
-    document = await asyncio.to_thread(_text, dsn, filing.document_id)
-    for start in range(0, len(keys), BATCH):
-        batch = keys[start : start + BATCH]
-        fields = vote_facts.field_ids([p for p in pairs if p[0] in batch], form)
-        try:
-            read = await vote_facts.read_document(document["text"], document["title"], name, settings, form, fields)
-        except Exception as exc:  # noqa: BLE001 - a missing key, a gateway error or a bad answer all end the same way
-            logger.warning("Reading %s failed: %s: %s", filing.document_id, type(exc).__name__, exc)
-            filing.unread |= set(batch)
+    """Read the asked fields of the filings, a batch of keys at a time and `PARALLEL` batches at the same time, and keep the
+    facts of each batch as soon as it is read, so a search that is stopped keeps what it read. A batch that fails leaves its
+    keys in `filing.unread`."""
+    gate, saving = asyncio.Semaphore(PARALLEL), asyncio.Lock()
+
+    async def batch(form: str, filing: _Filing, document: dict, pairs: list, keys: list[str]) -> None:
+        fields = vote_facts.field_ids([p for p in pairs if p[0] in keys], form)
+        async with gate:
+            try:
+                read = await vote_facts.read_document(document["text"], document["title"], name, settings, form, fields)
+            except Exception as exc:  # noqa: BLE001 - a missing key, a gateway error or a bad answer all end the same way
+                logger.warning("Reading %s failed: %s: %s", filing.document_id, type(exc).__name__, exc)
+                filing.unread |= set(keys)
+                return
+        filing.reads.append(read)
+        async with saving:
+            await asyncio.to_thread(_save, dsn, meeting_id, filing.document_id, read, actor)
+
+    jobs = []
+    for form, filing in filings.items():
+        pairs = [p for p in asked if form in _forms(p[0])]
+        keys = list(dict.fromkeys(k for k, _ in pairs))
+        if not filing.exists or not vote_facts.field_ids(pairs, form):
             continue
-        filing.read.update(read)
-        await asyncio.to_thread(_save, dsn, meeting_id, filing.document_id, read, actor)
+        filing.asked = set(keys)
+        document = await asyncio.to_thread(_text, dsn, filing.document_id)
+        jobs += [batch(form, filing, document, pairs, keys[i : i + BATCH]) for i in range(0, len(keys), BATCH)]
+    await asyncio.gather(*jobs)
 
 
 def _save(dsn: str, meeting_id: str, document_id: str | None, read: dict, actor: str) -> None:
@@ -167,42 +189,48 @@ def _text(dsn: str, document_id: str | None) -> dict:
         return vote_store.get_document(s, document_id)
 
 
-def _valued(key: str, director: str | None, used: list[_Filing], directors: set[str]) -> bool:
+def _valued(key: str, director: str | None, used: list[_Filing], nominees: set[str]) -> bool:
     """Whether the model gave a value for this key (of this director) that no grounded fact came of: its quote was not in
     the filing, it had no fiscal period, it was not a number, or its director is spelled otherwise than on the ballot."""
-    for filing in used:
+    for read in (r for filing in used for r in filing.reads):
         if director is None:
-            if key in filing.read:
+            if key in read:
                 return True
             continue
-        slots = [n for n in range(1, vote_facts.MAX_DIRECTORS + 1) if f"director_{n}_{key}" in filing.read]
-        names = {str(getattr(filing.read.get(f"director_{n}_name"), "value", "")).strip().casefold() for n in slots}
-        if director.casefold() in names or names - directors:
+        slots = [n for n in range(1, vote_facts.MAX_DIRECTORS + 1) if f"director_{n}_{key}" in read]
+        names = {str(getattr(read.get(f"director_{n}_name"), "value", "")).strip().casefold() for n in slots}
+        if director.casefold() in names or names - nominees:
             return True
     return False
 
 
-def _leaf(key: str, director: str | None, filings: dict[str, _Filing], got: set, directors: set[str]) -> str:
+def _leaf(key: str, director: str | None, filings: dict[str, _Filing], got: set, nominees: set[str]) -> str:
     """`found`, `not_found` (every filing it lists loaded, read, and the model gave no value) or `error`."""
     forms = _forms(key)
     used = [filings[f] for f in forms if f in filings]
     if (key, (director or "").casefold()) in got:
         return "found"
     failed = len(used) < len(forms) or any(f.error or key in f.unread for f in used)
-    return "error" if failed or _valued(key, director, used, directors) else "not_found"
+    return "error" if failed or _valued(key, director, used, nominees) else "not_found"
 
 
-def _result(key: str, director: str | None, filings: dict[str, _Filing], got: set, directors: dict[str, set[str]]) -> dict:
+def _result(key: str, director: str | None, filings: dict[str, _Filing], got: set, nominees: set[str]) -> dict:
     """What a search gave for one key. A computed key is `found` when its inputs all are; else `error` if one of them
     (or its own reading) failed, else `not_found`."""
-    parts = [_leaf(key, director, filings, got, directors.get(key, set()))] if _forms(key) else []
-    inputs = [_leaf(k, d, filings, got, directors.get(k, set())) for k, d in _inputs(key, director)]
+    parts = [_leaf(key, director, filings, got, nominees)] if _forms(key) else []
+    inputs = [_leaf(k, d, filings, got, nominees) for k, d in _inputs(key, director)]
     if "found" in parts or (inputs and all(i == "found" for i in inputs)):
         status = "found"
     else:
         status = "error" if "error" in parts + inputs else "not_found"
     titles = [f.title for k in [key, *INPUTS.get(key, ())] for f in (filings.get(x) for x in _forms(k)) if f and f.title]
     return {"fact_key": key, "director": director, "status": status, "documents": list(dict.fromkeys(titles))}
+
+
+def _nominees(dsn: str, meeting_id: str) -> set[str]:
+    """The directors up for election at the meeting, in lower case: any of them a value may be about."""
+    with transaction(dsn) as s:
+        return {n.casefold() for n in vote_context.nominees(s, meeting_id)}
 
 
 def _got(dsn: str, meeting_id: str) -> set[tuple[str, str]]:
@@ -224,18 +252,13 @@ async def run_job(dsn: str, settings: Settings, source: EdgarDocumentSource, mee
     if not read:
         voting_gaps.fail(dsn, meeting_id, next(f.error for f in filings.values()))
         return
-    for form, filing in filings.items():
-        if filing.exists:
-            await _read(dsn, settings, meeting_id, target.name, form, filing, asked, actor)
+    await _read(dsn, settings, meeting_id, target.name, filings, asked, actor)
     if all(f.asked and f.unread == f.asked for f in read):
         voting_gaps.fail(dsn, meeting_id, NO_MODEL)
         return
     got = await asyncio.to_thread(_got, dsn, meeting_id)
-    directors: dict[str, set[str]] = {}
-    for key, director in asked:
-        if director:
-            directors.setdefault(key, set()).add(director.casefold())
-    results = {voting_gaps.slot(k, d): _result(k, d, filings, got, directors) for k, d in asked}
+    nominees = await asyncio.to_thread(_nominees, dsn, meeting_id)
+    results = {voting_gaps.slot(k, d): _result(k, d, filings, got, nominees) for k, d in asked}
     documents = [{"form": form, "document_id": f.document_id, "title": f.title, "filed_at": f.filed_at.isoformat() if f.filed_at else None}
                  for form, f in filings.items() if f.exists]  # fmt: skip
     voting_gaps.record(dsn, meeting_id, results, documents)
