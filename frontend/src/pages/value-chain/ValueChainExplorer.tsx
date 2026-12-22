@@ -101,7 +101,7 @@ function Recipes({ params }: { params: string[] }) {
   return (
     <div className="page scr-page">
       <header className="page-bar">
-        <h1>{rid ? (title ?? rid) : "Recipes"}</h1>
+        <h1>{rid === "new" ? "New recipe" : rid ? (title ?? rid) : "Recipes"}</h1>
       </header>
       <p className="page-what"><a href="#/valueChain">Value Chain Explorer</a>{rid && <> · <a href={recipesHash()}>Recipes</a></>}</p>
       <p className="help-text">A recipe describes one product more finely than its sector: what it buys, as shares of its&nbsp;cost.</p>

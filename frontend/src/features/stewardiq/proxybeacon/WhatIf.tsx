@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import { SignedInAs } from "../../../components/SignedInAs";
 import { useMe } from "../../../lib/reviewer";
 import { withParameters } from "./guidelines";
 import { errorDetail, voteKeys, votesApi, type Guidelines } from "./votes";
@@ -103,7 +102,6 @@ export function WhatIf() {
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
       <ArgusScreenHead title="What-If Simulator">
-        <SignedInAs compact />
         <a className="st-ghost" href="#/proxybeacon/policy">Policy and backtest</a>
       </ArgusScreenHead>
       <WhatIfBody />

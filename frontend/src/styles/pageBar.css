@@ -33,7 +33,9 @@
 }
 #main .page-bar > :is(p, a, span) { margin: 0; font-size: 13px; white-space: nowrap; }
 #main .page-bar > :is(.scr-aside, .scr-actions, .page-bar-end) { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 0 auto; padding: 6px 0; }
-#main .page-bar :is(button, .button-link) { min-height: 30px; height: 30px; margin: 0; }
+#main .page-bar :is(button, .button-link, select) { min-height: 30px; height: 30px; margin: 0; }
+#main .page-bar .st-seg { height: 30px; } /* its buttons share the frame, so the bar keeps its height */
+#main .page-bar .st-seg button { min-height: 0; height: 100%; }
 #main .scr > .page-bar { margin-bottom: 0; } /* the page's own gap follows */
 /* A head that holds the bar and a lead: the bar sticks to the page, not to the head. */
 header:has(> .page-bar) { display: contents; }
@@ -68,9 +70,9 @@ header:has(> .page-bar) { display: contents; }
 .ag-pd-left.wb-list > h2 { margin: 0; }
 
 @media (max-width: 759px) {
-  #main .page-bar :is(button, .button-link) { min-height: 44px; height: auto; }
+  #main .page-bar :is(button, .button-link, select) { min-height: 44px; height: auto; }
+  #main .page-bar .st-seg { height: auto; }
   /* The Back link stands above the bar, and both stay while the page scrolls. */
   .app-shell-list :is(.app-main:has(> .ag-pd, > .tl-pd), .ag-pd, .tl-pd, .ag-pd-main, .tl-pd-main) { overflow: visible; }
-  .app-shell-list .page-bar { --bar-y: 0px; }
   .app-shell-list #main .page-bar { top: 36px; }
 }

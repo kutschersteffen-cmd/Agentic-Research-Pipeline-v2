@@ -3,7 +3,6 @@ import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
 import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import { SignedInAs } from "../../../components/SignedInAs";
 import { Ballots } from "./Ballots";
 import { KpiStrip } from "./KpiStrip";
 import { Policy } from "./Policy";
@@ -31,7 +30,6 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
     return (
       <section className="page scr scr-page pb-page st-meridian pb-argus">
         <ArgusScreenHead title="Voting Analytics">
-          <SignedInAs compact />
           <a className="st-ghost" href="#/whatif">What-If Simulator</a>
         </ArgusScreenHead>
         <VotingStats />
@@ -42,7 +40,6 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
       <ArgusScreenHead title={activeTab.label}>
-        <SignedInAs compact />
         <a className="st-ghost" href="#/whatif">What-If Simulator</a>
       </ArgusScreenHead>
       <KpiStrip />

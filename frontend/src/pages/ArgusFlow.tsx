@@ -394,7 +394,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
             <div className="stp-confirm" role="group" aria-label="Confirm the companies">
               <span role="status">
                 {locked ? "This extraction has started. Make a new one to change its companies."
-                  : n === 0 ? "No companies yet. Upload a list, pick a saved universe or add one company."
+                  : n === 0 ? "No companies yet. Tick them in the list, upload a file or pick a saved universe."
                   : confirmed ? `✓ ${n} ${n === 1 ? "company" : "companies"} confirmed`
                   : "Check the table, then confirm it. The documents come next."}
               </span>

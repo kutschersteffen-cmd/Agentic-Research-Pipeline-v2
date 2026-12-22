@@ -24,6 +24,7 @@ function stub(flow: Record<string, unknown>, assist: Record<string, unknown> | (
     if (path === "/api/argus/flows/f1") return json(flow);
     if (path === "/api/argus/flows/f1/assist") return json(typeof assist === "function" ? assist(JSON.parse(String(init?.body)).step) : assist);
     if (path === "/api/argus/flows/f1/documents/find") return json(flow);
+    if (path === "/api/argus/held-companies") return json([]);
     if (path.startsWith("/api/")) return json({});
     return json({ detail: "unrouted" }, 500);
   }));

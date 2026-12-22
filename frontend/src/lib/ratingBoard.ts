@@ -280,7 +280,7 @@ export function withField(r: RuleBlock, f: RatingField): RuleBlock {
 // ---- reading a result ----
 
 /** An analyst's override of a letter; it counts once an approver other than the proposer approves it. */
-export interface RatingOverride { letter: string; reason: string; proposed_by: string; status: "proposed" | "approved"; approved_by: string | null }
+interface RatingOverride { letter: string; reason: string; proposed_by: string; status: "proposed" | "approved"; approved_by: string | null }
 /** The primary citation of a stored value (saved versions only; a preview carries none). */
 interface Citation { quote: string | null; page: number | null; title: string | null; doc_id: string | null }
 export interface CompanyResult {
@@ -292,11 +292,6 @@ export interface CompanyResult {
   indicators: Record<string, { value: unknown; points: number | null; max_points: number; missing: boolean; citation?: Citation | null }>;
 }
 export interface PreviewResult { companies: CompanyResult[] }
-/** `GET /api/ratings/{id}/versions/{v}/results`. */
-export interface RatingResults extends PreviewResult { rating_id: string; version: number; status: "draft" | "ratified" }
-/** `GET /api/ratings/{id}/versions/{v}/diff`: who changes letter against an earlier version. */
-export interface RatingDiff { against: number; changed: { issuer_ref: string; company: string | null; from: string | null; to: string | null; score_from: number | null; score_to: number | null }[] }
-
 /** Who changed letter between two results, with the direction on the scale (up = better). */
 export function movedBetween(scale: Scale, before: PreviewResult | null, after: PreviewResult | null) {
   if (!before || !after) return null;
@@ -315,15 +310,6 @@ export const completeIndex = (rules: RuleBlock[], i: number): number | null => (
 /** Companies for which rule number `i` (from 0, among the complete rules) changed the letter. */
 export const hitsOf = (result: PreviewResult | null, i: number): number =>
   result ? result.companies.filter((c) => c.rules_applied.some((r) => r.rule === i + 1)).length : 0;
-
-/** A rating as `GET /api/ratings[/{id}]` returns it: its versions carry the stored definition (format 2 has `pillars`). */
-export interface RatingVersion { version: number; status: "draft" | "ratified"; definition: Record<string, unknown>; created_by: string | null; ratified_by: string | null }
-export interface RatingSummary { id: string; name: string; version: number; status: "draft" | "ratified"; versions: RatingVersion[] }
-
-let pendingName = "";
-/** The name typed on the list's New rating; the unsaved board starts with it until it is saved. */
-export const setPendingRatingName = (name: string): void => { pendingName = name; };
-export const pendingRatingName = (): string => pendingName || "Untitled rating";
 
 /** The fill of a letter: red at the bottom of the scale through yellow to green at the top, one step per letter. */
 export function letterFill(scale: Scale, letter: string | null | undefined): string | undefined {

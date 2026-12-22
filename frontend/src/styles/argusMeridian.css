@@ -79,6 +79,7 @@
   padding-top: 12px;
   border-top: 1px solid var(--arp-line);
 }
+.ag-nav-group:first-child { margin-top: 0; border-top: 0; } /* the pane's head has the line */
 .ag-nav-label {
   display: flex;
   justify-content: space-between;

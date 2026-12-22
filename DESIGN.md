@@ -342,7 +342,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
 
 ### Named Rules
-**The Page Bar Rule.** Every page starts with one 44px bar (`.page-bar`, `--topbar-h`) that holds its title and its actions and stays put while the page scrolls. The title sits at the same place on every page. A lead, a scope or filters belong to the content below the bar, so nothing that loads later can move the title; while a page loads, its empty bar is already there.
+**The Page Bar Rule.** Every page starts with one 44px bar (`.page-bar`, `--topbar-h`) that holds the title of the screen and its actions, nothing else: no breadcrumb, no drawing, no ids or counts. It stays put while the page scrolls. The name of the left pane stands in the same bar (7px square, Geist 600, 10.5px capitals), so one line crosses both, as in Theme Lab. What the screen shows (a run, an as-of date, a way back) is the first line under the bar (`.page-what`). The title sits at the same place on every page. A lead, a scope or filters belong to the content below the bar, so nothing that loads later can move the title; while a page loads, its empty bar is already there.
 
 **The Serif Means Source Rule.** The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.
 
