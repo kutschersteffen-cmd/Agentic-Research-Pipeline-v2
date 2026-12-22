@@ -226,6 +226,13 @@ async def test_ac88_approving_one_segment_leaves_the_other_open(tmp_path, fake_l
 
 
 async def test_xbrl_data_newer_than_the_report_are_used(tmp_path, fake_llm):
-    rows, llm = await _rows(tmp_path, fake_llm, {"ClassifyDraft": [GRID_ONLY]}, store=True, year=2026)
+    coal = ActivityDraft(activity="thermal_coal_mining", share_low_pct=_c(5, "between 5 % and 8 % of group revenue", "%"),
+                         share_high_pct=_c(8, "between 5 % and 8 % of group revenue", "%"))
+    shares = classes(ShareDraft(segment="Grid", nace="35.13", share_pct=100, quote="Grid", page=1), activities=[coal])
+    rows, llm = await _rows(tmp_path, fake_llm, {"ClassifyDraft": [shares]}, store=True, year=2026)
     assert llm.calls == ["ClassifyDraft"] and {r.method for r in of(rows, "seg_revenue_external")} == {"tagged"}
     assert {r.period_end for r in of(rows, "seg_revenue_external")} == {"2026-12-31"}
+    # the report is of 2025: its shares are estimates for 2026, and its activities (2025 shares of 2026 revenue) are left out
+    (share,) = of(rows, "seg_nace_share_pct")
+    assert share.qualifiers == ["estimated"] and share.period_end == "2026-12-31"
+    assert of(rows, "act_revenue_low") == [] and of(rows, "act_revenue_high") == []

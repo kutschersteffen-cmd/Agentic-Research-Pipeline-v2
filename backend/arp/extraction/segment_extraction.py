@@ -194,8 +194,10 @@ def amount_rows(
 
 def classification_rows(
     draft: ClassifyDraft, defs: dict[str, FieldDefinition], document: SourceDocument, passages: dict, fuzzy: float,
-    period_end: str | None, provenance: dict[str, ProvenanceInfo], group: ExtractedField | None,
+    period_end: str | None, provenance: dict[str, ProvenanceInfo], group: ExtractedField | None, *, older_report: bool = False,
 ) -> list[ExtractedField]:
+    """`older_report`: the report is of an earlier year than the period of the rows (newer XBRL data). Its shares are then
+    estimates for that period, and its activities, which belong to the report's year, are left out."""
     def row(field_id: str, c: Cited, basis: str) -> ExtractedField:
         return _row(defs[field_id], c, document, passages, fuzzy, draft.confidence, basis=basis, period_end=period_end,
                     provenance=provenance[field_id])
@@ -206,8 +208,8 @@ def classification_rows(
         if not nace_known(nace, "2"):  # a class Rev. 2 does not know is dropped
             continue
         r = row(NACE_SHARE, Cited(value=s.share_pct, unit="%", quote=s.quote, page=s.page), f"{segment_basis(s.segment)} nace:{nace}")
-        out.append(r.model_copy(update={"qualifiers": ["estimated"]}) if s.estimated else r)
-    for a in draft.activities:
+        out.append(r.model_copy(update={"qualifiers": ["estimated"]}) if s.estimated or older_report else r)
+    for a in () if older_report else draft.activities:
         low, high = _activity_amounts(a, group)
         if low is None or high is None:
             continue
@@ -271,5 +273,6 @@ async def extract_segments(
         classes, usage = await classify(company, names, chunks, llm)
         usages.append(usage)
         group = next((r for r in rows if r.field_id == defs[GROUP].field_id), None)
-        rows += classification_rows(classes, defs, document, passages, fuzzy, period_end, provenance(usage), group)
+        older_report = bool(tagged and report_period and report_period[:4] < tagged.period_end[:4])
+        rows += classification_rows(classes, defs, document, passages, fuzzy, period_end, provenance(usage), group, older_report=older_report)
     return rows, usages
