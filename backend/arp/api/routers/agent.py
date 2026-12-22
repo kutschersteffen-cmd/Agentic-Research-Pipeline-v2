@@ -621,11 +621,12 @@ def _extract_stream_text(outcome: dict[str, Any]) -> str:
 
 async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
                            settings: Settings, principal: Principal, reports: ReportingStore, run_store: RunStore,
-                           llm: LLMClient | LazyLLM) -> dict[str, Any]:
+                           llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
     """The routes that answer in the request: reads (the loop), the Research Desk and an edit, or a skill's refusal."""
     if routing.route in ("read", "answer"):
         ask = loop.Ask(question=req.question, context=context, trust_floor=req.trust_floor, who=principal, settings=settings,
-                       skill=skill, llm=LaterLLM(llm, settings), base_prompt=prompt, has_document=req.context.document is not None)
+                       skill=skill, llm=LaterLLM(llm, settings), base_prompt=prompt, has_document=req.context.document is not None,
+                       on_read=on_read)
         return await loop.run(routing, ask)
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:
@@ -662,7 +663,8 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                             principal: Principal = Depends(current_user),
                             reports: ReportingStore = Depends(get_reporting_store),
                             run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
-    """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `delta`, and final `done` events."""
+    """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
+    read, while the model still writes), `delta`, and final `done` events."""
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
 
     async def events():
@@ -692,8 +694,17 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                     return  # still going: the client reads the turn with GET
                 turn = settled or {**turn, **failed("the turn is gone")}
         else:
-            outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports,
-                                             run_store, llm)
+            reads: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+            work = asyncio.create_task(_dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal,
+                                                        reports, run_store, llm, on_read=reads.put_nowait))
+            work.add_done_callback(lambda _: reads.put_nowait(None))
+            try:
+                while (read := await reads.get()) is not None:
+                    yield _sse("read", read)
+                    yield _sse("status", {"stage": "writing", "route": routing.route, "label": "Writing the answer…"})
+                outcome = await work
+            finally:
+                work.cancel()  # the client left; no effect on a finished task
             turn = _new_turn(req, routing, skill, outcome)
             await run_in_threadpool(turns.add, turn, principal.user_id, context)
         text = _extract_stream_text(turn)

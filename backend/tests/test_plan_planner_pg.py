@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from arp.cli import plan as plan_cli
-from arp.orchestration.plan_planner import SYSTEM, draft_plan, planner_context, step_schemas
+from arp.orchestration.plan_planner import SYSTEM, PlanSteps, draft_plan, planner_context, step_schemas
 from arp.orchestration.plan_store import PlanStore
 from tests.plan_fixtures import planned, ref, step, universe
 
@@ -104,3 +105,9 @@ async def test_an_invented_or_draft_schema_id_is_retried_with_the_error(pg, fake
     assert [s["params"]["schema_id"] for s in PlanStore(pg).get(plan_id)["dry_run"] if s["kind"] == "extraction"] == ["emissions_v1"]
     assert _check_planned([{"kind": "extraction", "params": {"schema_id": "draft_only"}}]) == [
         'Unknown extraction schema "draft_only". Use one of the listed extraction schemas.']
+
+
+def test_planner_answer_without_steps_is_no_answer():
+    """The LLM client asks again after an invalid answer and does not cache it, so a second try can succeed."""
+    with pytest.raises(ValidationError):
+        PlanSteps.model_validate({"steps": []})

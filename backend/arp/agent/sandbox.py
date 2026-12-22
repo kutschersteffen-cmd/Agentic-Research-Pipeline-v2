@@ -172,8 +172,6 @@ PRIMITIVES = {
     "aggregate_holdings": qe.aggregate_holdings,
     "query_stewardship": qe.query_stewardship,
     "query_votes": qe.query_votes,
-    "query_vds_voting": qe.query_vds_voting,
-    "query_vds_benchmarks": qe.query_vds_benchmarks,
     "query_voice_ledger": qe.query_voice_ledger,
     "query_stewardship_policy": qe.query_stewardship_policy,
     "query_stewardship_brief": qe.query_stewardship_brief,
