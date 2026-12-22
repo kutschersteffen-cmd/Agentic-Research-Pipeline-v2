@@ -439,3 +439,21 @@ def test_selection_later_added_never_overwrites_a_confirmed_row(pg):
 # stewardship-decisions-round-2, area 3: Confirm drops proposed companies no longer held
 
 
+
+
+def test_build_reads_the_component_ids_once(root, monkeypatch):
+    calls = []
+    real = worklist.component_ids
+    monkeypatch.setattr(worklist, "component_ids", lambda: calls.append(1) or real())
+    worklist.build(root, _sample(), [], dsn=get_settings().postgres_dsn)
+    assert len(calls) == 1
+
+
+def test_confirm_drops_proposed_rows_outside_the_scope(pg):  # AC-15, AC-16, AC-17
+    log, today = worklist.SelectionLog(pg), datetime.now(UTC).date()
+    q = worklist.cycle_of(today)
+    log.change(q, today, {"SYN01": "One", "SYN02": "Two"}, ["SYN01", "SYN02"], [], "T", 0)
+    assert log.confirm(q, today, "T", 0, in_scope={"SYN01", "SYN02"}) == (2, [])  # every company still held: none dropped
+    log.change(q, today, {"SYN03": "Three", "SYN04": "Four"}, ["SYN03", "SYN04"], [], "T", 0)
+    assert log.confirm(q, today, "T", 0, in_scope={"SYN03"}) == (1, ["Four"])  # SYN04 left the scope: removed and named
+    assert [(r["issuer_id"], r["status"]) for r in log.rows(q)] == [("SYN01", "confirmed"), ("SYN02", "confirmed"), ("SYN03", "confirmed")]
