@@ -1018,6 +1018,21 @@
     "title": "Addon",
     "type": "object"
    },
+   "AdoptRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "variant": {
+      "const": "B",
+      "title": "Variant",
+      "type": "string"
+     }
+    },
+    "required": [
+     "variant"
+    ],
+    "title": "AdoptRequest",
+    "type": "object"
+   },
    "AgentAsk": {
     "properties": {
      "asked_by": {
@@ -7753,6 +7768,53 @@
     "title": "CatalogueIssue",
     "type": "object"
    },
+   "Cell": {
+    "description": "One variant's value for one company and field.",
+    "properties": {
+     "failed_checks": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Failed Checks",
+      "type": "array"
+     },
+     "route": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Route"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "route",
+     "failed_checks"
+    ],
+    "title": "Cell",
+    "type": "object"
+   },
    "CellProposal": {
     "properties": {
      "confidence": {
@@ -11890,6 +11952,29 @@
      "item_key"
     ],
     "title": "CosignRequest",
+    "type": "object"
+   },
+   "Counts": {
+    "properties": {
+     "failed": {
+      "title": "Failed",
+      "type": "integer"
+     },
+     "review": {
+      "title": "Review",
+      "type": "integer"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "values",
+     "review",
+     "failed"
+    ],
+    "title": "Counts",
     "type": "object"
    },
    "CoverageActionOut": {
@@ -16271,6 +16356,122 @@
      "history"
     ],
     "title": "DriverTrend",
+    "type": "object"
+   },
+   "DryRow": {
+    "properties": {
+     "a": {
+      "$ref": "#/components/schemas/Cell"
+     },
+     "b": {
+      "$ref": "#/components/schemas/Cell"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "differs": {
+      "title": "Differs",
+      "type": "boolean"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Reference"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "company_id",
+     "company",
+     "field_id",
+     "field",
+     "a",
+     "b",
+     "differs",
+     "reference"
+    ],
+    "title": "DryRow",
+    "type": "object"
+   },
+   "DryRun": {
+    "properties": {
+     "rows": {
+      "description": "Empty until status is done.",
+      "items": {
+       "$ref": "#/components/schemas/DryRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "variants": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/VariantRun"
+      },
+      "title": "Variants",
+      "type": "object"
+     },
+     "workbench_id": {
+      "title": "Workbench Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workbench_id",
+     "status",
+     "variants",
+     "rows"
+    ],
+    "title": "DryRun",
+    "type": "object"
+   },
+   "DryRunRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "companies": {
+      "description": "Registry company ids of the project's universe.",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 3,
+      "title": "Companies",
+      "type": "array"
+     },
+     "variant": {
+      "$ref": "#/components/schemas/Variant"
+     }
+    },
+    "required": [
+     "companies",
+     "variant"
+    ],
+    "title": "DryRunRequest",
     "type": "object"
    },
    "DuplicateDashboardIn": {
@@ -37022,6 +37223,43 @@
     "title": "RedlineOut",
     "type": "object"
    },
+   "Reference": {
+    "description": "A second-reviewed value for the cell, and whether each variant reproduces it.",
+    "properties": {
+     "a_matches": {
+      "title": "A Matches",
+      "type": "boolean"
+     },
+     "b_matches": {
+      "title": "B Matches",
+      "type": "boolean"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "a_matches",
+     "b_matches"
+    ],
+    "title": "Reference",
+    "type": "object"
+   },
    "ReferenceCaseRequest": {
     "properties": {
      "company_id": {
@@ -46260,6 +46498,25 @@
     "title": "StartRequest",
     "type": "object"
    },
+   "Started": {
+    "properties": {
+     "status": {
+      "const": "running",
+      "title": "Status",
+      "type": "string"
+     },
+     "workbench_id": {
+      "title": "Workbench Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workbench_id",
+     "status"
+    ],
+    "title": "Started",
+    "type": "object"
+   },
    "StepSettings": {
     "description": "Per-run overrides; a field left out keeps the app's setting.",
     "properties": {
@@ -52511,6 +52768,74 @@
     "title": "ValueState",
     "type": "string"
    },
+   "Variant": {
+    "additionalProperties": false,
+    "description": "What the candidate changes. `settings` keys are merged over the project's (a null key changes nothing, so a deviation\ncannot be dropped here), `review` replaces them, `rules` is the body of the rules save.",
+    "properties": {
+     "review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewRules"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RulesBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "settings": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProjectSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "title": "Variant",
+    "type": "object"
+   },
+   "VariantRun": {
+    "properties": {
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
+     },
+     "counts": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Counts"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null until both runs have finished."
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "cost_usd",
+     "counts"
+    ],
+    "title": "VariantRun",
+    "type": "object"
+   },
    "VerifyCommitmentRequest": {
     "properties": {
      "commitment_id": {
@@ -58626,6 +58951,172 @@
      }
     },
     "summary": "Save Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/workbench": {
+   "post": {
+    "description": "Two trial runs, the project as it is (A) and with the candidate's changes (B), on 3 to 5 of its companies.",
+    "operationId": "start_dry_run_api_argus_projects__project_id__workbench_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DryRunRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Started"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Dry Run",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/workbench/{workbench_id}": {
+   "get": {
+    "operationId": "get_dry_run_api_argus_projects__project_id__workbench__workbench_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workbench_id",
+      "required": true,
+      "schema": {
+       "title": "Workbench Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DryRun"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dry Run",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/workbench/{workbench_id}/adopt": {
+   "post": {
+    "description": "Variant B becomes the project's settings, review rules and rules version.",
+    "operationId": "adopt_api_argus_projects__project_id__workbench__workbench_id__adopt_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "workbench_id",
+      "required": true,
+      "schema": {
+       "title": "Workbench Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdoptRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Adopt",
     "tags": [
      "argus"
     ]
