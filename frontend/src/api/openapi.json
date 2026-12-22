@@ -23363,6 +23363,62 @@
     "title": "FromDesk",
     "type": "object"
    },
+   "Fund": {
+    "properties": {
+     "fund_id": {
+      "title": "Fund Id",
+      "type": "string"
+     },
+     "legal_entity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Legal Entity"
+     },
+     "meetings": {
+      "title": "Meetings",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fund_id",
+     "name",
+     "legal_entity",
+     "meetings"
+    ],
+    "title": "Fund",
+    "type": "object"
+   },
+   "FundGroup": {
+    "properties": {
+     "fund_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fund Ids",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "fund_ids"
+    ],
+    "title": "FundGroup",
+    "type": "object"
+   },
    "FundGroupIn": {
     "properties": {
      "description": {
@@ -83769,6 +83825,32 @@
      },
      {
       "in": "query",
+      "name": "fund",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Fund",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "legal_entity",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Legal Entity",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
       "name": "against_only",
       "required": false,
       "schema": {
@@ -83945,6 +84027,32 @@
      },
      {
       "in": "query",
+      "name": "fund",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Fund",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "legal_entity",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Legal Entity",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
       "name": "against_only",
       "required": false,
       "schema": {
@@ -83991,6 +84099,103 @@
      }
     },
     "summary": "Get Export",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/fund-groups": {
+   "get": {
+    "operationId": "get_fund_groups_api_stewardship_voting_votes_fund_groups_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FundGroup"
+         },
+         "title": "Response Get Fund Groups Api Stewardship Voting Votes Fund Groups Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Fund Groups",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "put": {
+    "operationId": "put_fund_groups_api_stewardship_voting_votes_fund_groups_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "items": {
+         "$ref": "#/components/schemas/FundGroup"
+        },
+        "title": "Groups",
+        "type": "array"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FundGroup"
+         },
+         "title": "Response Put Fund Groups Api Stewardship Voting Votes Fund Groups Put",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Fund Groups",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/funds": {
+   "get": {
+    "operationId": "get_funds_api_stewardship_voting_votes_funds_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Fund"
+         },
+         "title": "Response Get Funds Api Stewardship Voting Votes Funds Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Funds",
     "tags": [
      "stewardship"
     ]
@@ -84200,6 +84405,32 @@
         "type": "string"
        },
        "title": "Proponent",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "fund",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Fund",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "legal_entity",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Legal Entity",
        "type": "array"
       }
      },

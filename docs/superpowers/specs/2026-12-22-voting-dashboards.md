@@ -30,8 +30,9 @@ Routes below are written `/votes/...`; the prefix is `/api/stewardship/voting/vo
    query parameters of `GET /votes/stats` (including `fund` and `legal_entity`). A **dashboard** is `{id, title,
    widgets}`. The four views stay exactly as `one-voting-store` built them; a `Save as dashboard` button on each view
    copies its tables and its current filters into a custom dashboard, shown in a fifth tab `Dashboards`
-   (`view=dashboards`). Custom dashboards and fund groups are `app_documents` (namespaces `stewardiq_voting_dashboards`
-   and `stewardiq_voting_fund_groups`, key = id), shared by all users, last write wins; no new table.
+   (`view=dashboards`). Custom dashboards and fund groups are `app_documents` (namespaces `vote_dashboards` and `vote_fund_groups`, key = id; the
+   namespaces `stewardiq_voting_dashboards` and `stewardiq_voting_fund_groups` hold the old screen's documents, which slice E
+   deletes, so they are not reused), shared by all users, last write wins; no new table.
 4. **Charts** are hand-drawn SVG (no chart library): `Bars`, `Lines`, `Ranking bars`, `Lollipop ranking`,
    `Stacked share`, `Donut`, `Treemap`, `Waffle`, `For vs against`, `Scatter`, `Heat map`, `Small multiples`. The table is
    the default; every chart can be shown as the table of the same rows.
@@ -47,7 +48,7 @@ Routes below are written `/votes/...`; the prefix is `/api/stewardship/voting/vo
 
 ### Funds (slice B)
 
-- Revision `<next>_vote_funds`, `down_revision` the single head on `main` (`0040_vote_meeting_country` today).
+- Revision `<next>_vote_funds`, `down_revision` the single head on `main` (at the time of writing `0042_one_verdict_guard`).
   `vote_funds(fund_id text pk = '<customer_id>:<FundID>', source, name, family_id int null, family_name null)` and
   `vote_meeting_funds(meeting_id fk vote_meetings.meeting_id, fund_id fk vote_funds.fund_id, pk both)`. Idempotent
   (`if_not_exists`), one head. A meeting row whose `FundID` is not in `funds.json` gets a fund named `Fund <FundID>`
@@ -103,11 +104,11 @@ unique with ` (2)`. The PDF needs Chromium; tests of it skip without it, as the 
 
 | # | Content | Risk | Order | Rows |
 |---|---|---|---|------|
-| A | `then_by` on stats; `charts.tsx`; Table/Chart switch; tests (built, in review order after PR 845) | `risk:normal` | after PR 845 | AC-1..6 |
-| B | Revision `<next>_vote_funds`; loader; filters; fund list and groups; the slice 5 guard | `risk:high` | after A | AC-7..19 |
+| A | `then_by` on stats; `charts.tsx`; Table/Chart switch; tests (built, in review order after PR 845) | `risk:normal` | after PR 845 | AC-1..7 |
+| B | Revision `0043_vote_funds`; loader; filters; fund list and groups; `ingest_vds.py --dry-run` | `risk:high` | after A | AC-8..18 |
 | C | `/votes/report`; `Excel report` button | `risk:normal` | after B | AC-20..29 |
 | D | Widgets, dashboards routes and tab, dashboard and widget export | `risk:normal` | after C | AC-30..44 |
-| E | Slices 4 and 5 of `one-voting-store`, after D | as there | after D | its rows |
+| E | Slices 4 and 5 of `one-voting-store`, after D; the drop revision is `0044_drop_vds_tables` and carries the fund-link guard | as there | after D | its rows, AC-19 |
 
 Slices C and D have journey rows: each gets a throwaway prototype first (factory stage 1b).
 

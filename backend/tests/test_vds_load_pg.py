@@ -85,7 +85,8 @@ def test_load_creates_rows_and_is_idempotent(pg, tmp_path):  # AC-1, AC-2
     before = _counts(pg)
     again = _load(pg, tmp_path)
     assert again == {"meetings": {"created": 0, "updated": 0, "unchanged": 3}, "items": {"created": 0, "updated": 0, "unchanged": 6},
-                     "decisions": {"created": 0, "updated": 0, "unchanged": 6}, "stale_items": 0, "stale_decisions": 0}  # fmt: skip
+                     "decisions": {"created": 0, "updated": 0, "unchanged": 6}, "stale_items": 0, "stale_decisions": 0,
+                     "funds": {"created": 0, "updated": 0, "unchanged": 2}, "meeting_funds": {"created": 0, "updated": 0, "unchanged": 4}}  # fmt: skip
     assert _counts(pg) == before == (3, 6, 6)
 
 

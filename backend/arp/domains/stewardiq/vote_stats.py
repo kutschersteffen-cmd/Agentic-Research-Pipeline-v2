@@ -20,7 +20,14 @@ from sqlalchemy.orm import Session
 
 from arp.core.csv_safe import csv_text
 from arp.db.models import Company
-from arp.db.postgres_models import StwCompanyModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
+from arp.db.postgres_models import (
+    StwCompanyModel,
+    VoteDecisionModel,
+    VoteFundModel,
+    VoteItemModel,
+    VoteMeetingFundModel,
+    VoteMeetingModel,
+)
 
 UNKNOWN = "Unknown"
 REGIONS = {
@@ -72,6 +79,8 @@ class VoteFilter:
     sector: list[str] = field(default_factory=list)
     source: list[str] = field(default_factory=list)
     proponent: list[str] = field(default_factory=list)
+    fund: list[str] = field(default_factory=list)  # `<customer_id>:<FundID>`
+    legal_entity: list[str] = field(default_factory=list)  # a fund family name
     against_only: bool = False
     q: str | None = None
     name: str | None = None  # company picker: companies whose name contains it
@@ -87,6 +96,13 @@ class VoteFilter:
         ]  # fmt: skip
         if self.category:
             out.append(_categories.overlap(cast(array(self.category), ARRAY(Text))))
+        if self.fund or self.legal_entity:  # a meeting passes when a selected fund, or a fund of a selected entity, held it
+            picked = [c for c in (VoteFundModel.fund_id.in_(self.fund) if self.fund else None, VoteFundModel.family_name.in_(self.legal_entity) if self.legal_entity else None) if c is not None]
+            out.append(
+                exists().where(
+                    VoteMeetingFundModel.meeting_id == _M.meeting_id, VoteMeetingFundModel.fund_id == VoteFundModel.fund_id, or_(*picked)
+                )
+            )
         if self.against_only:
             out.append(_against)
         if self.name:
