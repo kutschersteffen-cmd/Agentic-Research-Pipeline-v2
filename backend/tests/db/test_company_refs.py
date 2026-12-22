@@ -22,6 +22,8 @@ def test_cli_company_takes_uuid_universe_id_and_scheme_value_and_follows_a_merge
     assert [cli_company(settings, r) for r in (str(keep), "K", "UNIVERSE:K")] == [keep] * 3
     assert cli_company(settings, str(drop)) == keep  # a merged-away id opens the company it went into
     assert cli_company(settings, "nobody") is None
+    unknown = "11111111-1111-1111-1111-111111111111"
+    assert str(cli_company(settings, unknown)) == unknown  # a UUID the registry does not know is handed on, as before
 
 
 def test_run_results_are_found_by_universe_id_and_by_scheme_value(pg):
