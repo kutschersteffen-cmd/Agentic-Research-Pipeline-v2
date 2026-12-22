@@ -28,8 +28,9 @@ export function SettingControl({ row, value, profile, disabled, onChange, label 
 
 /** A number typed freely: it is taken once it is inside the range, and the text is put back when the field is left. */
 function NumberCell({ label, placeholder, row, value, disabled, onChange }: { label: string; placeholder: string; row: SettingRow; value: number | null; disabled: boolean; onChange: (v: number | null) => void }) {
-  const [text, setText] = useState(value === null ? "" : String(value));
-  useEffect(() => setText(value === null ? "" : String(value)), [value]);
+  const shown = value == null ? "" : String(value); // a candidate leaves the key out: undefined, not null
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
   return (
     <input aria-label={label} type="number" min={row.min} max={row.max} step={row.step} placeholder={placeholder} disabled={disabled} value={text}
       onChange={(e) => {
@@ -38,7 +39,7 @@ function NumberCell({ label, placeholder, row, value, disabled, onChange }: { la
         if (e.target.value.trim() === "") onChange(null);
         else if (Number.isFinite(n) && n >= row.min! && n <= row.max!) onChange(n);
       }}
-      onBlur={() => setText(value === null ? "" : String(value))} />
+      onBlur={() => setText(shown)} />
   );
 }
 
