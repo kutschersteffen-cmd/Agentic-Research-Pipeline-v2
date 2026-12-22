@@ -236,13 +236,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     ro.observe(el);
     return () => ro.disconnect();
   }, [ownsPanel]); // the chat's scroller is only there outside the builder and RFP pages: observe the new one when it comes back
-  // The text box grows with its text; CSS caps it at about 8 lines, then it scrolls inside itself.
-  useLayoutEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
-  }, [text]);
   function onStreamScroll() {
     const el = scroller.current;
     if (!el) return;
@@ -555,11 +548,12 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       ))}
     </div>
   );
+  const composerError = refine.doc ? refine.error : presentSel ? present.error : null;
+  // The same box at the same place in every mode: its text scrolls inside, the deck's options open over the page, an error takes the help line's place.
   const composerNode = (
       <form className="agent-composer" data-box="chat" aria-label="Composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        {!fixed && mode === "Present" && <PresentControls draft={draft} onChange={setDraft} disabled={closed} />}
         <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
-        <textarea id="agent-brief" ref={input} rows={2} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
+        <textarea id="agent-brief" ref={input} rows={3} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
               e.preventDefault();
@@ -568,11 +562,15 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
           }}
           aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
         <div className="agent-composer-foot">
-          <p id="agent-brief-help" className="muted">{copy.help}</p>
+          {!fixed && mode === "Present" && (
+            <details className="present-options">
+              <summary>Slide options</summary>
+              <PresentControls draft={draft} onChange={setDraft} disabled={closed} />
+            </details>
+          )}
+          <p id="agent-brief-help" className={composerError ? "error-text" : "muted"} role={composerError ? "alert" : undefined}>{composerError ?? copy.help}</p>
           <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
         </div>
-        {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
-        {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
       </form>
   );
 
@@ -589,21 +587,27 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     />
   );
 
-  // The report builder and the RFP questions are pages, not a conversation: they scroll with the page, outside the chat's scroller.
+  // The report builder and the RFP questions are pages, not a conversation: they scroll in the conversation's place, above the composer.
   if (ownsPanel) {
     return (
-      <div className="page notes-page scr-page scr-flat">
+      <div className="page agent-page scr-page scr-flat">
         {head}
         {error && <p className="error-text" role="alert">{error}</p>}
-        {segmentNode}
-        {builderPage && canAsk && composerNode}
-        <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-          {rfpPage ? (
-            <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
-          ) : (
-            <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
-          )}
-        </Suspense>
+        <div className="agent-shell">
+          <section className="agent-stream" aria-label={headTitle}>
+            {segmentNode}
+            <div className="agent-scroll">
+              <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+                {rfpPage ? (
+                  <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
+                ) : (
+                  <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
+                )}
+              </Suspense>
+            </div>
+            {builderPage && canAsk && composerNode}
+          </section>
+        </div>
       </div>
     );
   }

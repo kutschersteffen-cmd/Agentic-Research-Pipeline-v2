@@ -123,16 +123,16 @@ export const composerModes = (canAsk: boolean): { modes: Mode[]; initial: Mode }
 
 /** The composer's label, submit button (and its text while sending) and help line per mode. */
 export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; sending: string; help: string; placeholder: string }> = {
-  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "Enter asks ARP; Shift+Enter adds a line.",
-    placeholder: "What is our portfolio exposure to Germany?" },
+  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "ARP answers from your stored data and names the source. Enter asks, Shift+Enter adds a line.",
+    placeholder: "Ask about portfolio exposure, stored data or a company’s transition plan" },
   Plan: { label: "Research brief", submit: "Draft plan", sending: "Drafting…",
-    help: "Enter drafts a plan; Shift+Enter adds a line. Name a saved universe in the brief.",
-    placeholder: 'Grid-storage companies in the saved universe "eu listed": extract green capex, score, report' },
-  Explore: { label: "Question", submit: "Explore", sending: "Exploring…", help: "Enter runs an exploration; Shift+Enter adds a line.",
-    placeholder: "Which holdings lack a reviewed transition plan, by sector weight?" },
+    help: "ARP drafts the steps; nothing runs until you approve them. Enter drafts, Shift+Enter adds a line.",
+    placeholder: "Describe what to find out, for which companies or saved universe, and from which documents" },
+  Explore: { label: "Question", submit: "Explore", sending: "Exploring…", help: "ARP runs code; results stay unreviewed until accepted. Enter explores, Shift+Enter adds a line.",
+    placeholder: "Ask a question that needs a calculation across your stored data" },
   Present: { label: "Deck brief", submit: "Draft storyline", sending: "Starting…",
-    help: "Enter drafts a storyline for a deck; Shift+Enter adds a line. Nothing is built until you approve it.",
-    placeholder: "Q3 climate update for the investment committee" },
+    help: "ARP drafts a storyline first; slides are built after you approve it. Enter drafts, Shift+Enter adds a line.",
+    placeholder: "Describe the topic, the audience and the decision the slides should support" },
 };
 
 /** What the composer sends on Enter: an ask (a follow-up when an ask thread is selected), a plan brief or an
