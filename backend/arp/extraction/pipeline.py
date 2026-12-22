@@ -14,7 +14,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry, UnreleasedFieldError
 from arp.db.runs import RunStore
 from arp.extraction.aggregator import no_evidence_field
-from arp.extraction.computed import add_computed_rows
+from arp.extraction.computed import add_computed_rows, latest_past
 from arp.extraction.corrections import apply_corrections
 from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
@@ -650,6 +650,7 @@ async def _extract_company(
     before = {f.field_id for f in fields}
     fields = await add_computed_rows(
         schema, fields, check_ctx, trial=trial, project_review=project_review, run_id=run_id, company_id=company.company_id,
+        report_period=latest_past(d.period_plan.current for d in kept if d.period_plan),
     )
     for f in fields:
         if f.field_id not in before:

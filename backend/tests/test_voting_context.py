@@ -78,7 +78,7 @@ def published(monkeypatch, valid_from):
 
     def stand_in(store, as_of, *, issuer_key=None, field_id=None):
         ok = issuer_key == CU1 and field_id == "test.net_zero" and as_of >= valid_from
-        return [SimpleNamespace(value=False, period_end="2025-12-31")] if ok else []
+        return [SimpleNamespace(value=False, period_end="2025-12-31", valid_from=valid_from)] if ok else []
 
     monkeypatch.setattr(vote_context, "facts_as_of", stand_in)
 

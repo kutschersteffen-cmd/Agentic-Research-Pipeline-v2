@@ -780,7 +780,7 @@ async def start_flow(
     except StartError as exc:
         raise HTTPException(400, str(exc)) from exc
     if flow.project_id and body.get("profile_params"):  # the project as it was when the flow was made; the not-ready fields as they are now
-        review = await asyncio.to_thread(readiness.with_not_ready, flow.project_review, flow.project_id, flow.project_addon, run_store)
+        review = await asyncio.to_thread(readiness.with_not_ready, flow.project_review, flow.project_id, flow.project_addon, run_store, schema)
         body["profile_params"]["project"] = {"project_id": flow.project_id, "project_rev": flow.project_rev,
                                              "project_review": review, "project_addon": flow.project_addon}
 

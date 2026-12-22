@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arp.db.origin_facts import origin_facts
+from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
 from arp.domains.data_hub.semantic.action_executors import register_default_action_executors
@@ -41,6 +41,7 @@ __all__ = [
     "PublishStore",
     "build_portfolio_store",
     "climate_factors",
+    "copies_of",
     "facts_as_of",
     "import_backbone",
     "legacy_keys",
