@@ -94,12 +94,19 @@ VOTE = {"meeting_id": "m1", "meeting_date": "2026-05-14", "meeting_type": "AGM",
 def test_a_table_leads_with_the_date_and_a_vote_with_who_what_and_how_and_ends_with_ids():  # S2-01: Word cut both
     [(_, rows)] = answer_tables([VOTE], {HSBC: "HSBC HOLDINGS PLC"})
     cols = list(rows[0])
-    assert cols[:6] == ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "meeting_type"]
+    assert cols[:6] == ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "company"]
     assert cols[-2:] == ["meeting_id", "item_id"] and "provenance" not in cols and rows[0]["company"] == "HSBC HOLDINGS PLC"
     facts = {"field_id": "revenue", "company_id": HSBC, "basis": "reported", "value": 5.0, "unit": "EUR", "period_end": "2025-12-31",
              "tier": "accepted", "stored_field_id": "r", "citations": ["c1"]}
     [(_, rows)] = answer_tables([facts], {HSBC: "HSBC HOLDINGS PLC"})
-    assert list(rows[0])[:5] == ["period_end", "field_id", "company", "basis", "value"] and list(rows[0])[-2:] == ["stored_field_id", "citations"]
+    assert list(rows[0])[:5] == ["period_end", "field_id", "company", "value", "unit"] and list(rows[0])[-2:] == ["stored_field_id", "citations"]
+
+
+def test_a_reopened_facts_table_keeps_the_metric_the_company_and_the_value_in_the_first_six():  # review of #814: JSONB order
+    keys = ["tier", "unit", "basis", "value", "source", "field_id", "citations", "company_id", "period_end", "valid_from"]
+    facts = dict.fromkeys(keys, "x") | {"company_id": HSBC}
+    first_six = list(answer_tables([facts], {HSBC: "HSBC"})[0][1][0])[:6]
+    assert {"period_end", "field_id", "company", "value", "unit"} <= set(first_six)
 
 
 def test_a_list_of_scalars_is_joined_and_a_dict_is_still_dotted():  # S2-06

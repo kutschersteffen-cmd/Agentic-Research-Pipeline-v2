@@ -33,7 +33,7 @@ def _payload_numbers(value: Any, key: str = "", digits: int = 2) -> set[float]:
 
 
 _ISO_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b")  # 2026-05-14 and 14.05.2026
-_GERMAN_THOUSANDS = re.compile(r"\d{1,3}\.\d{3}")  # "1.234" may be 1234
+_GERMAN_THOUSANDS = re.compile(r"-?\d{1,3}\.\d{3}")  # "1.234" may be 1234
 
 
 def unverified_numbers(narrative: str, payload: Any) -> list[float]:

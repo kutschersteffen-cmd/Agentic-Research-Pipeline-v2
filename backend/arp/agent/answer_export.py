@@ -136,23 +136,18 @@ def _is_company_column(col: str) -> bool:
     return col == "company_id" or col.endswith("_company_id")
 
 
-# A Word table or a slide shows the first columns only, so the date (and for a vote its when, who, what, how) comes
-# first and ids and citations last. The rest keeps the result's order. `provenance` is raw JSON: never shown.
-_DATES = ("meeting_date", "period_end", "date")
-_VOTE_LEAD = ("meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management")
+# A Word table or a slide shows the first columns only, so a table with a date leads with when, who, what and the value (a vote:
+# issuer, description, vote, recommendation) and ends with ids and citations. The rest keeps the result's order, which
+# a reopened chat has changed (JSONB). `provenance` is raw JSON: never shown.
+_LEAD = ("meeting_date", "period_end", "date", "issuer_name", "field_id", "description", "vote", "management_recommendation",
+         "against_management", "company", "value", "unit")
 _NEVER = {"provenance"}
 
 
-def _lead(columns: list[str]) -> list[str]:
-    if "vote" in columns and "meeting_date" in columns:
-        return [c for c in _VOTE_LEAD if c in columns]
-    return [c for c in _DATES if c in columns]
-
-
 def _ordered(columns: list[str]) -> list[str]:
-    lead = _lead(columns)
-    trail = [c for c in columns if (c == "id" or c.endswith("_id") or c == "citations") and c != "field_id"]  # field_id names the metric
-    return [*lead, *(c for c in columns if c not in lead and c not in trail), *(c for c in trail if c not in lead)]
+    lead = [c for c in _LEAD if c in columns] if any(c in columns for c in _LEAD[:3]) else []  # only tables with a date
+    trail = [c for c in columns if (c == "id" or c.endswith("_id") or c == "citations") and c not in lead]
+    return [*lead, *(c for c in columns if c not in lead and c not in trail), *trail]
 
 
 def answer_tables(result: Any, names: dict[str, str]) -> list[tuple[str, list[dict]]]:

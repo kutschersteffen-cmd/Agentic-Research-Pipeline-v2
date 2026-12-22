@@ -22,6 +22,7 @@ from arp.agent.narrative_check import unverified_numbers
     ("Am 14.05.2026 stimmten wir ab.", {"d": "2026-05-14"}, []),  # S2-08: a German date is not 14.05 and 2026
     ("Es waren 1.234 Punkte.", {"points": 1234}, []),  # a German thousands point
     ("Es waren 1.234 Punkte.", {"points": 99}, [1.234]),
+    ("Es waren -1.234 Punkte.", {"points": -1234}, []),
     ("SAP holds about 11.8% of it.", {"weight_pct": 11.765}, []),  # stated at one decimal
     ("SAP holds about 11.9% of it.", {"weight_pct": 11.765}, [11.9]),
 ])
