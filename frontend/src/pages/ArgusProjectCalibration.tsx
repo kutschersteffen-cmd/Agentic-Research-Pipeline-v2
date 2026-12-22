@@ -1,0 +1,83 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { errorDetail } from "../lib/barrier";
+import { latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery } from "../lib/argusProjects";
+import { useMe } from "../lib/reviewer";
+import type { Calibration, Project } from "../types";
+
+const POLL_MS = 3000;
+
+/** `#/argus/projects/<id>/calibration`: what the project's reviewed values suggest changing in its rules. The page only proposes; the workbench tries a proposal and a person adopts it. */
+export function ArgusProjectCalibration({ project }: { project: Project }) {
+  const queryClient = useQueryClient();
+  const id = project.project_id;
+  const canEdit = (useMe()?.role ?? "viewer") !== "viewer";
+  const latest = useQuery(latestCalibrationQuery(id));
+  const names = useQuery({ ...projectResultsQuery(id), enabled: !!project.schema_ref }).data?.fields;
+  const [cid, setCid] = useState<string | null>(null);
+
+  const start = useMutation({ mutationFn: () => projectApi.startCalibration(id), onSuccess: (r) => setCid(r.calibration_id) });
+  const running = useQuery({
+    queryKey: [...projectKeys.calibration(id), cid ?? ""],
+    queryFn: () => projectApi.calibration(id, cid!),
+    enabled: !!cid,
+    staleTime: 0,
+    refetchInterval: (q) => (q.state.data && q.state.data.status !== "running" ? false : POLL_MS),
+  });
+  const status = running.data?.status ?? (cid ? "running" : null);
+  // A finished analysis becomes the newest one the page shows.
+  const finished = running.data?.status === "done" ? running.data : null;
+  const shown: Calibration | null | undefined = finished ?? latest.data;
+  const finishedId = finished?.calibration_id;
+  useEffect(() => { if (finishedId) void queryClient.invalidateQueries({ queryKey: projectKeys.calibration(id), exact: true }); }, [finishedId, id, queryClient]);
+
+  const fieldName = (fieldId: string) => names?.find((f) => f.field_id === fieldId)?.name ?? fieldId;
+  const busy = start.isPending || status === "running";
+
+  if (!project.schema_ref) return <div className="aprj-body"><p className="scr-empty">This project has no schema yet. Copy one first.</p></div>;
+  return (
+    <div className="aprj-body">
+      <p className="muted">The analysis reads the corrections and check results of this project's reviewed runs and proposes rule changes. It changes nothing by itself.</p>
+      <div className="row-actions aprj-save">
+        <button type="button" className="primary-button" disabled={!canEdit || busy} onClick={() => start.mutate()}>Run analysis</button>
+        {!canEdit && <span className="muted">Only analysts can run the analysis.</span>}
+        {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
+      </div>
+      {status === "running" && <p className="muted" role="status">The analysis is reading the project's reviewed runs.</p>}
+      {status === "failed" && <p className="error-text" role="alert">The analysis failed. Run it again.</p>}
+      {running.isError && <p className="error-text" role="alert">The analysis could not be read: {running.error.message}.</p>}
+      {latest.isError && <p className="error-text" role="alert">The last analysis could not be loaded: {latest.error.message}.</p>}
+
+      {latest.isSuccess && !shown && status !== "running" && <p className="scr-empty">No analysis yet.</p>}
+      {shown && (
+        <section aria-labelledby="aprj-cal-proposals">
+          <h2 id="aprj-cal-proposals" className="aprj-sub">Proposals</h2>
+          <p className="muted">Read {shown.runs_read} {shown.runs_read === 1 ? "run" : "runs"}.</p>
+          {shown.proposals.length === 0 && <p className="scr-empty">No proposals. The reviewed values give no reason to change a rule.</p>}
+          {shown.proposals.length > 0 && (
+            <div className="wb-scroll" role="region" aria-label="Proposed rule changes" tabIndex={0}>
+              <table className="plain-table aprj-proposals">
+                <thead>
+                  <tr><th scope="col">Proposal and evidence</th><th scope="col"><span className="visually-hidden">Action</span></th></tr>
+                </thead>
+                <tbody>
+                  {shown.proposals.map((p) => (
+                    <tr key={p.proposal_id}>
+                      <th scope="row">
+                        <span className="aprj-prop-field">{fieldName(p.field_id)}:</span> {p.sentence}
+                        {p.evidence.map((line, n) => <span key={n} className="aprj-prop-evidence mono">{line}</span>)}
+                      </th>
+                      <td>
+                        <button type="button" className="btn-ghost" onClick={() => { window.location.hash = `${projectHref(id, "workbench")}?proposal=${encodeURIComponent(p.proposal_id)}`; }}>Try in workbench</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
