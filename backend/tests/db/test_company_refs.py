@@ -34,3 +34,16 @@ def test_run_results_are_found_by_universe_id_and_by_scheme_value(pg):
         s.flush()
         assert results_by_company(s, "t", "RWE") == results_by_company(s, "t", "UNIVERSE:RWE") == [{"x": 1}]
         assert results_by_company(s, "t", "other") == []
+
+
+def test_a_universe_id_with_a_colon_is_found_whole(pg):  # the provisional issuer key ARP:<uuid>
+    settings = Settings(anthropic_api_key="unused", postgres_dsn=pg)
+    with transaction(pg) as s:
+        cid = _company(s, "ARP:0f0f0f0f-0000-4000-8000-000000000001", "")
+        s.add(Run(run_id="r2", run_type="t", status="running"))
+        s.flush()
+        s.add(RunCompany(run_id="r2", company_id=cid, ordinal=0, ref={"company_id": "x", "name": "x"}))
+        s.add(RunResult(run_id="r2", result_key="k", company_id=cid, result={"x": 2}))
+        s.flush()
+        assert results_by_company(s, "t", "ARP:0f0f0f0f-0000-4000-8000-000000000001") == [{"x": 2}]
+    assert cli_company(settings, "ARP:0f0f0f0f-0000-4000-8000-000000000001") == cid

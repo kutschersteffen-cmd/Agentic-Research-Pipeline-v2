@@ -20942,6 +20942,11 @@ export interface components {
             region: string;
             /** Sector */
             sector: string;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Waci Tco2E Per Eur M */
             waci_tco2e_per_eur_m: number | null;
             /** Walk Talk Gap */
@@ -21064,6 +21069,11 @@ export interface components {
             hotspot_count: number;
             /** Issuer Count */
             issuer_count: number;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Waci Coverage Pct */
             waci_coverage_pct: number;
             /** Waci Tco2E Per Eur M */

@@ -129,6 +129,30 @@ def test_monitor_reads_climate_data_of_a_resolved_security_and_prefers_real_data
 
 
 @needs_pg
+def test_monitor_combines_the_universe_keys_of_one_company_and_labels_simulated_data():  # review of R5
+    """A company with two securities under two universe keys: emissions add up key by key, WACI is exposure-weighted
+    over the keys, simulated data is flagged, and the older list's second sector names read as GICS names."""
+    with _database() as dsn:
+        engine = create_engine(dsn, poolclass=pool.NullPool)
+        with engine.begin() as conn:
+            for sql in F1_SQL:
+                conn.execute(text(sql))
+            conn.execute(text("UPDATE legacy_companies SET sector = 'Telecommunications' WHERE company_id = 'alpha'"))
+            conn.execute(text("INSERT INTO legacy_companies (company_id, name) VALUES ('alpha2', 'Alpha Power 2')"))
+            conn.execute(text("UPDATE securities SET company_id = 'alpha2' WHERE security_id = 'A-BD'"))
+            conn.execute(text(observations_sql(("alpha2", "climate_evic_eur_m", 100), ("alpha2", "climate_scope1_tco2e", 100000),
+                                               ("alpha2", "climate_scope2_tco2e", 0), ("alpha2", "climate_carbon_intensity", 100),
+                                               source="simulated")))
+        engine.dispose()
+        m = compute_monitor(dsn, MonitorFilters())
+    by = _by_name(m)
+    alpha = by["Alpha Power"]  # 100 EUR m at 500 t per EUR m (alpha) + 20 EUR m at 1,000 (alpha2)
+    assert (alpha.exposure_eur, alpha.financed_emissions_ktco2e, alpha.waci_tco2e_per_eur_m) == (120000000.0, 70.0, 350.0)
+    assert (alpha.simulated, by["Beta Steel"].simulated, m.kpis.simulated) == (True, False, True)
+    assert alpha.sector == "Communication Services"
+
+
+@needs_pg
 def test_monitor_kpis_and_breakdowns(f1):  # AC-8 .. AC-13
     m = compute_monitor(f1, MonitorFilters())
     k = m.kpis

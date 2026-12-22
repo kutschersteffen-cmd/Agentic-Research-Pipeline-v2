@@ -401,9 +401,15 @@ def trail(session: Session, fact_id: int) -> FactTrail:
 # --- run-result queries (formerly api/company_results.py) -------------------------------------
 
 
+def _company_of(session: Session, ref: str) -> UUID | None:
+    """`ref` is what the old endpoints took, the universe company id; a UUID or `SCHEME:value` also works. A universe
+    id may itself hold a colon (`ARP:<uuid>`), so it is also tried whole."""
+    return resolve_ref(session, ref) or lookup(session, "UNIVERSE", ref)
+
+
 def results_by_company(session: Session, run_type: str, ref: str) -> list[dict]:
     """Every result row for one company across every run of the type, newest run first."""
-    cid = resolve_ref(session, ref)  # the old endpoints took the universe company id; a UUID or `SCHEME:value` also works
+    cid = _company_of(session, ref)
     if cid is None:
         return []
     return list(session.scalars(

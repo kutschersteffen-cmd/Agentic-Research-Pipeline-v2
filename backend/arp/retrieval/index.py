@@ -258,10 +258,11 @@ def index_rows(settings: Settings, store: DocumentContentStore, rows: Iterable[D
 
 
 def resolve_company(settings: Settings, ref: str) -> UUID | None:
-    """A registry company from its UUID (a merged-away one gives the company it went into), universe id, `SCHEME:value`
-    or ticker."""
+    """A registry company from its UUID (a merged-away one gives the company it went into), universe id (which may hold
+    a colon, `ARP:<uuid>`), `SCHEME:value` or ticker."""
     with transaction(require_dsn(settings)) as session:
-        return resolve_ref(session, ref) or lookup(session, IdScheme.TICKER, ref)
+        return (resolve_ref(session, ref) or lookup(session, IdScheme.UNIVERSE, ref)
+                or lookup(session, IdScheme.TICKER, ref))
 
 
 def stale_rows(settings: Settings) -> list[Document]:

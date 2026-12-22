@@ -15,6 +15,7 @@ from arp.api.saved_universe import UNREADABLE, require_saved_universe
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db.companies import universe_key
+from arp.db.company_view import resolve_ref
 from arp.db.documents import get_document
 from arp.db.session import require_dsn, transaction
 from arp.ingestion.parsing import DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS, chunk_document
@@ -50,7 +51,7 @@ def _filing_key(company_id: str, settings: Settings) -> str:
     except ValueError:
         return company_id
     with transaction(require_dsn(settings)) as session:
-        return universe_key(session, company)
+        return universe_key(session, resolve_ref(session, company_id) or company)  # a merged-away id: the company it went into
 
 
 @router.post("/upload")
@@ -161,7 +162,7 @@ def get_document_raw(
     "view source" link opens it directly in the browser's native viewer --
     for a PDF, that's what lets a `#page=N` URL fragment jump straight to
     the cited page."""
-    path = _safe_document_path(settings.documents_dir, company_id, doc_type.value, filename)
+    path = _safe_document_path(settings.documents_dir, _filing_key(company_id, settings), doc_type.value, filename)
     media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     headers = {"Content-Disposition": _inline_disposition(path.name), "X-Content-Type-Options": "nosniff"}
     if media_type != "application/pdf":
@@ -170,7 +171,7 @@ def get_document_raw(
 
 
 def _pdf_path(settings: Settings, company_id: str, doc_type: DocType, filename: str) -> Path:
-    path = _safe_document_path(settings.documents_dir, company_id, doc_type.value, filename)
+    path = _safe_document_path(settings.documents_dir, _filing_key(company_id, settings), doc_type.value, filename)
     if path.suffix.lower() != ".pdf":
         raise HTTPException(400, "Not a PDF")
     return path

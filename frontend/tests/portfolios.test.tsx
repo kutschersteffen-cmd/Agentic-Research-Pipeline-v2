@@ -189,6 +189,21 @@ describe("the page (AC-35)", () => {
     expect(screen.getByText("RWE").closest("tr")!.textContent).not.toContain("kt");
   });
 
+  it("says Simulated next to figures built on simulated data, and shows small issuers in tonnes", async () => {  // review of R5
+    stub();
+    api.GET.mockImplementation((path: string) => Promise.resolve({
+      data: path === "/api/portfolio/groups" ? [] : {
+        ...monitor,
+        kpis: { ...monitor.kpis, simulated: true },
+        issuers: monitor.issuers.map((i) => ({ ...i, financed_emissions_ktco2e: 0.826, simulated: true })),
+      },
+    }));
+    wrap(<PortfolioPage portfolioId="p1" tab="holdings" />);
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
+    expect(document.querySelector(".key-figures")!.textContent).toContain("Simulated");
+    expect(screen.getByText("RWE").closest("tr")!.textContent).toContain("826 t · Simulated");
+  });
+
   it("keeps the Holdings h2 when there are no holdings, and right-aligns only the number columns of Alerts", async () => {
     stub();
     api.GET.mockImplementation((path: string) => Promise.resolve({ data: path === "/api/portfolio/groups" ? GROUPS : { ...monitor, issuers: [] } }));

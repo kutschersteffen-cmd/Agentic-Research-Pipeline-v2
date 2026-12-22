@@ -6,9 +6,11 @@ from fastapi.testclient import TestClient
 from arp.api import deps
 from arp.api.deps import get_document_content_store
 from arp.api.main import app
+from arp.api.routers.documents import _pdf_path
 from arp.config import Settings, get_settings
 from arp.db.companies import ensure_universe_company
 from arp.db.session import transaction
+from arp.schemas.common import DocType
 from arp.storage.document_store import DocumentContentStore
 from tests.postgres_helpers import pg_dsn
 
@@ -40,6 +42,8 @@ def test_a_company_uuid_lists_and_receives_files_under_its_universe_key(client):
     up = c.post("/api/documents/upload", data={"company_id": uuid, "doc_type": "10-K"}, files={"file": ("new.pdf", b"x")})
     assert up.status_code == 200, up.text
     assert (report / "new.pdf").is_file() and not (settings.documents_dir / uuid).exists()
+    assert c.get(f"/api/documents/{uuid}/10-K/rwe.pdf/raw").status_code == 200  # the listed file opens by the same id
+    assert _pdf_path(settings, uuid, DocType.ANNUAL_REPORT_10K, "rwe.pdf") == (report / "rwe.pdf").resolve()  # pages and boxes
 
 
 def test_a_key_that_is_not_a_uuid_is_used_as_it_is(client):

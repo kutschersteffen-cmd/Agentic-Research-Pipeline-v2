@@ -65,6 +65,7 @@ class Issuer(BaseModel):
     is_hotspot: bool
     programme_gaps: dict[str, float | None]
     as_of: str | None = None
+    simulated: bool = False  # its financed emissions or WACI rest on simulated data
 
 
 class Kpis(BaseModel):
@@ -77,6 +78,7 @@ class Kpis(BaseModel):
     issuer_count: int
     hotspot_count: int
     engaged_exposure_pct: float
+    simulated: bool = False  # a figure above rests on simulated data: shown as "Simulated" next to it
 
 
 class Breakdown(BaseModel):
@@ -138,7 +140,8 @@ def _pct(part: float, whole: float) -> float:
 
 
 # Sector and country come from the company list the portfolio analytics group by (`legacy_companies`, reached by the
-# security's universe key), else from the registry: one source in the portfolio screens, so a sector is one row.
+# security's universe key), else from the registry. A company can hold several universe keys: one row per (company, key),
+# combined in `_combine`.
 _ROLLUP_SQL = """
 WITH latest AS (
     SELECT portfolio_id, MAX(as_of_date) AS as_of_date
@@ -152,13 +155,13 @@ rollup AS (
         SUM(CASE WHEN lower(s.asset_class) = 'equity' THEN COALESCE(h.market_value_eur, 0) ELSE 0 END) AS equity_eur,
         SUM(CASE WHEN lower(s.asset_class) IN :fi THEN COALESCE(h.market_value_eur, 0) ELSE 0 END) AS fixed_income_eur,
         ARRAY_AGG(DISTINCT h.portfolio_id ORDER BY h.portfolio_id) AS portfolio_ids,
-        MAX(COALESCE(s.company_id, rs.company_id)) AS universe_key
+        COALESCE(s.company_id, rs.company_id) AS universe_key
     FROM holdings h
     JOIN latest l ON l.portfolio_id = h.portfolio_id AND l.as_of_date = h.as_of_date
     JOIN securities s ON s.security_id = h.security_id
     LEFT JOIN security_resolutions rs ON rs.security_id = s.security_id AND NOT rs.needs_review
     WHERE h.kind = 'portfolio' AND COALESCE(h.company_id, s.company_uuid) IS NOT NULL {where}
-    GROUP BY COALESCE(h.company_id, s.company_uuid)
+    GROUP BY COALESCE(h.company_id, s.company_uuid), COALESCE(s.company_id, rs.company_id)
 )
 SELECT r.company_id::text AS company_id, r.as_of, co.name AS issuer_name,
        COALESCE(lc.sector, co.sector) AS sector, COALESCE(lc.country, co.country) AS region,
@@ -206,19 +209,47 @@ def _programme_scores(session) -> dict[str, dict[str, float]]:
     return out
 
 
-def _issuer(raw: dict[str, Any], scores: dict[str, float], programme_ids: list[str], threshold: float,
-            factors: ClimateFactors | None) -> Issuer:
+# The classification of the older company list names some GICS sectors differently from the rest.
+_SECTOR_ALIASES = {"tech": "Information Technology", "technology": "Information Technology",
+                   "telecommunications": "Communication Services"}
+
+
+def _combine(rows: list[dict[str, Any]], climate: dict[str, ClimateFactors]) -> list[dict[str, Any]]:
+    """One row per issuer from its (company, universe key) rows: exposures add up, financed emissions add up over the
+    keys that have data (None when none has), WACI is the exposure-weighted mean over them."""
+    by_company: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        by_company[r["company_id"]].append(r)
+    out = []
+    for parts in by_company.values():
+        parts.sort(key=lambda r: -float(r["exposure_eur"] or 0))  # name, sector and risk fields: the largest key's
+        row = dict(parts[0])
+        for field in ("exposure_eur", "equity_eur", "fixed_income_eur"):
+            row[field] = sum(float(r[field] or 0) for r in parts)
+        row["portfolio_ids"] = sorted({p for r in parts for p in r["portfolio_ids"] or []})
+        row["as_of"] = max((r["as_of"] for r in parts if r["as_of"]), default=None)
+        known = [(float(r["exposure_eur"] or 0), climate[r["universe_key"]]) for r in parts if r["universe_key"] in climate]
+        emissions = [exposure / 1_000_000 * f.financed_tco2e_per_eur_m / 1000
+                     for exposure, f in known if f.financed_tco2e_per_eur_m is not None]  # ktCO2e
+        row["emissions_ktco2e"] = sum(emissions) if emissions else None
+        row["waci"] = _weighted([(f.waci_tco2e_per_eur_m, exposure) for exposure, f in known
+                                 if f.waci_tco2e_per_eur_m is not None])
+        row["simulated"] = any(f.simulated for _, f in known)
+        out.append(row)
+    return out
+
+
+def _issuer(raw: dict[str, Any], scores: dict[str, float], programme_ids: list[str], threshold: float) -> Issuer:
     exposure = round(float(raw["exposure_eur"] or 0), 2)
-    per_eur_m = factors.financed_tco2e_per_eur_m if factors else None
-    emissions = None if per_eur_m is None else round(exposure / 1_000_000 * per_eur_m / 1000, 4)  # ktCO2e
+    emissions = raw["emissions_ktco2e"]
     composite = _f(raw["composite_risk_score"])
-    waci = factors.waci_tco2e_per_eur_m if factors else None
+    waci = raw["waci"]
     ids = list(raw["portfolio_ids"] or [])
     as_of = raw["as_of"]
     return Issuer(
         company_id=str(raw["company_id"]),
         issuer_name=str(raw["issuer_name"]),
-        sector=raw["sector"] or "Unclassified",
+        sector=_SECTOR_ALIASES.get((raw["sector"] or "").lower(), raw["sector"]) or "Unclassified",
         region=raw["region"] or "Unclassified",
         exposure_eur=exposure,
         equity_eur=round(float(raw["equity_eur"] or 0), 2),
@@ -226,13 +257,14 @@ def _issuer(raw: dict[str, Any], scores: dict[str, float], programme_ids: list[s
         portfolios_holding=len(ids),
         portfolio_ids=ids,
         waci_tco2e_per_eur_m=None if waci is None else round(waci, 2),
-        financed_emissions_ktco2e=emissions,
+        financed_emissions_ktco2e=None if emissions is None else round(emissions, 4),
         walk_talk_gap=round(float(raw["walk_talk_gap"] or 0), 2),
         composite_risk_score=None if composite is None else round(composite, 2),
         active_engagement_id=raw["active_engagement_id"],
         is_hotspot=composite is not None and composite >= HOTSPOT_RISK and exposure >= threshold,
         programme_gaps={k: scores.get(k) for k in programme_ids},
         as_of=str(as_of)[:10] if as_of is not None else None,
+        simulated=raw["simulated"],
     )
 
 
@@ -253,7 +285,7 @@ def load_issuers(dsn: str, f: MonitorFilters) -> tuple[list[Issuer], list[Portfo
             text("SELECT programme_id, label FROM stw_programmes WHERE active ORDER BY programme_id")).fetchall()]
     threshold = HOTSPOT_EUR_ONE_FUND if f.portfolio_id else HOTSPOT_EUR_ALL
     ids = [p for p, _ in programmes]
-    issuers = [_issuer(r, scores.get(str(r["company_id"]), {}), ids, threshold, climate.get(r["universe_key"])) for r in raw]
+    issuers = [_issuer(r, scores.get(str(r["company_id"]), {}), ids, threshold) for r in _combine(raw, climate)]
     if f.sector:
         issuers = [i for i in issuers if i.sector.lower() == f.sector.lower()]
     if f.region:
@@ -285,6 +317,7 @@ def kpis(issuers: list[Issuer]) -> Kpis:
         issuer_count=len(issuers),
         hotspot_count=sum(i.is_hotspot for i in issuers),
         engaged_exposure_pct=_pct(sum(i.exposure_eur for i in issuers if i.active_engagement_id), exposure),
+        simulated=any(i.simulated for i in issuers),
     )
 
 

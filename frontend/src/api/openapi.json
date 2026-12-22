@@ -24865,6 +24865,11 @@
       "title": "Sector",
       "type": "string"
      },
+     "simulated": {
+      "default": false,
+      "title": "Simulated",
+      "type": "boolean"
+     },
      "waci_tco2e_per_eur_m": {
       "anyOf": [
        {
@@ -25307,6 +25312,11 @@
      "issuer_count": {
       "title": "Issuer Count",
       "type": "integer"
+     },
+     "simulated": {
+      "default": false,
+      "title": "Simulated",
+      "type": "boolean"
      },
      "waci_coverage_pct": {
       "title": "Waci Coverage Pct",
