@@ -24,7 +24,7 @@ from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects import store
-from arp.domains.argus.projects.model import Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSettings, ReviewRules
 from arp.domains.argus.projects.rules import RulesBody, apply_rules, carry_first_audits, changed_fields, check_review_fields
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.extraction.check_report import compare_reference
@@ -46,12 +46,12 @@ StartRun = Callable[[StartRequest], Awaitable[str]]
 
 
 class Variant(BaseModel):
-    """What the candidate changes. `settings` keys are merged over the project's, `review` replaces them, `rules` is the
-    body of the rules save."""
+    """What the candidate changes. `settings` keys are merged over the project's (a null key changes nothing, so a deviation
+    cannot be dropped here), `review` replaces them, `rules` is the body of the rules save."""
 
     model_config = ConfigDict(extra="forbid")
 
-    settings: ProfileOverrides | None = None
+    settings: ProjectSettings | None = None
     rules: RulesBody | None = None
     review: ReviewRules | None = None
 
@@ -72,17 +72,68 @@ class AdoptRequest(BaseModel):
 class Candidate(BaseModel):
     """Variant B as the project would become, whole."""
 
-    settings: ProfileOverrides
+    settings: ProjectSettings
     review: ReviewRules
     schema_ref: SchemaRef | None = Field(default=None, description="Set only when the candidate changes rules: its draft version.")
+
+
+class Started(BaseModel):
+    workbench_id: str
+    status: Literal["running"]
+
+
+class Cell(BaseModel):
+    """One variant's value for one company and field."""
+
+    value: str | float | bool | None
+    route: str | None
+    failed_checks: list[str]
+
+
+class Reference(BaseModel):
+    """A second-reviewed value for the cell, and whether each variant reproduces it."""
+
+    value: str | float | bool | None
+    a_matches: bool
+    b_matches: bool
+
+
+class DryRow(BaseModel):
+    company_id: str
+    company: str
+    field_id: str
+    field: str
+    a: Cell
+    b: Cell
+    differs: bool
+    reference: Reference | None
+
+
+class Counts(BaseModel):
+    values: int
+    review: int
+    failed: int
+
+
+class VariantRun(BaseModel):
+    run_id: str
+    cost_usd: float
+    counts: Counts | None = Field(description="Null until both runs have finished.")
+
+
+class DryRun(BaseModel):
+    workbench_id: str
+    status: Literal["running", "done", "failed"]
+    variants: dict[str, VariantRun]
+    rows: list[DryRow] = Field(description="Empty until status is done.")
 
 
 def _repo(settings: Settings) -> JsonDocumentRepo:
     return JsonDocumentRepo(settings.postgres_dsn, NAMESPACE)
 
 
-def merged_settings(stored: ProfileOverrides, change: ProfileOverrides | None) -> ProfileOverrides:
-    return ProfileOverrides(**{**stored.model_dump(), **(change.model_dump(exclude_none=True) if change else {})})
+def merged_settings(stored: ProfileOverrides, change: ProjectSettings | None) -> ProjectSettings:
+    return ProjectSettings(**{**stored.model_dump(), **(change.model_dump(exclude_none=True) if change else {})})
 
 
 # --- starting --------------------------------------------------------------------------------------------------------
@@ -135,7 +186,7 @@ def _start_request(
         profile_params=params)
 
 
-async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: Settings, run_store: RunStore, start: StartRun) -> dict:
+async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: Settings, run_store: RunStore, start: StartRun) -> Started:
     """Saves the candidate's rules as a draft, starts the two trial runs and stores the dry run. `start` starts one run
     and returns its id; the router passes `POST /api/extraction/start`."""
     project = store.get_project(project_id)
@@ -162,13 +213,13 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
         for run_id in runs.values():  # no run is left running for a dry run that does not exist
             JobManager(run_store).request_cancel(run_id)
         raise
-    candidate = Candidate(settings=candidate_settings, review=candidate_review, schema_ref=ref_b if req.variant.rules else None)
+    candidate = Candidate(settings=candidate_settings, review=candidate_review, schema_ref=ref_b if ref_b != project.schema_ref else None)
     _repo(settings).put(wid, {
         "workbench_id": wid, "project_id": project_id, "project_rev": project.rev, "companies": ids, "started_by": by,
         "started_at": datetime.now(UTC).isoformat(),
         "variants": {n: {"run_id": runs[n], "schema_ref": plan[n][0].model_dump(), "review": plan[n][2].model_dump()} for n in VARIANTS},
         "candidate": candidate.model_dump(mode="json")})
-    return {"workbench_id": wid, "status": "running"}
+    return Started(workbench_id=wid, status="running")
 
 
 # --- reading ---------------------------------------------------------------------------------------------------------
@@ -192,15 +243,17 @@ def _status(doc: dict, run_store: RunStore) -> Literal["running", "done", "faile
     return "failed" if any(not run_store.read_results(r) and run_store.read_errors(r) for r in run_ids) else "done"
 
 
-def _routed(schema: DataPointSchema, record: dict, registry: SchemaRegistry, review: dict, seed: str) -> dict[str, ExtractedField]:
+def _routed(schema: DataPointSchema, record: dict, qualities: dict, review: dict, seed: str) -> dict[str, ExtractedField]:
     """field_id -> the company's latest-period row, routed as a released run would route it, then the review rules.
     A derived row is worked out again from the routed inputs, except one a rule skipped. `seed` takes the place of the run
     id in the review sample, so both variants sample the same values."""
     released = schema.model_copy(update={"fields": [f.model_copy(update={"status": FieldStatus.RELEASED}) for f in schema.fields]})
     derived = {f.field_id for f in schema.fields if f.derived_rule}
-    rows = [r for f in record.get("fields", []) if (r := ExtractedField.model_validate(f)) and (
-        r.field_id not in derived or NOT_APPLICABLE in r.route_reasons)]
-    qualities = {(f.field_id, f.version): registry.quality(f.field_id, f.version) for f in schema.fields}
+    rows = []
+    for raw in record.get("fields", []):
+        row = ExtractedField.model_validate(raw)
+        if row.field_id not in derived or NOT_APPLICABLE in row.route_reasons:
+            rows.append(row)
     all_held = bool(record.get("held_documents")) and not record.get("documents")
     rows = _route_and_derive(released, rows, qualities=qualities, all_held=all_held, trial=False, traces=None)
     rows = apply_project_review_rows(rows, review, run_id=seed, company_id=record["company_id"])
@@ -211,53 +264,41 @@ def _routed(schema: DataPointSchema, record: dict, registry: SchemaRegistry, rev
     return latest
 
 
-def _cell(row: ExtractedField | None) -> dict:
+def _cell(row: ExtractedField | None) -> Cell:
     if row is None:
-        return {"value": None, "route": None, "failed_checks": []}
-    return {"value": row.value, "route": row.route.value if row.route else None,
-            "failed_checks": [c.check_id for c in row.checks if is_failing(c)]}
+        return Cell(value=None, route=None, failed_checks=[])
+    return Cell(value=row.value, route=row.route.value if row.route else None, failed_checks=[c.check_id for c in row.checks if is_failing(c)])
 
 
 def _by_company(run_store: RunStore, registry: SchemaRegistry, run_id: str, schema: DataPointSchema, review: dict, wid: str) -> dict:
     """registry company id -> field_id -> routed row, for one variant's run."""
     ids = {c.company_id: str(c.entity_id) for c in run_store.load_companies(run_id) or [] if c.entity_id}
-    return {ids.get(rec["company_id"], rec["company_id"]): _routed(schema, rec, registry, review, wid)
+    qualities = {(f.field_id, f.version): registry.quality(f.field_id, f.version) for f in schema.fields}
+    return {ids.get(rec["company_id"], rec["company_id"]): _routed(schema, rec, qualities, review, wid)
             for rec in run_store.read_results(run_id)}
 
 
-def _counts(by_company: dict, errors: int) -> dict:
+def _counts(by_company: dict, errors: int) -> Counts:
     rows = [r for fields in by_company.values() for r in fields.values()]
-    return {"values": sum(r.value is not None for r in rows), "review": sum(r.route == "review" for r in rows), "failed": errors}
+    return Counts(values=sum(r.value is not None for r in rows), review=sum(r.route == "review" for r in rows), failed=errors)
 
 
-def _reference(case: dict | None, a_rows: list[dict], b_rows: list[dict]) -> dict | None:
+def _reference(case: dict | None, a_rows: list[dict], b_rows: list[dict]) -> Reference | None:
     if case is None:
         return None
     found = compare_reference([case], [case["company_id"]], a_rows, b_rows)
-    return {"value": case["value"], "a_matches": found["matched_version"] == 1, "b_matches": found["matched_baseline"] == 1}
+    return Reference(value=case["value"], a_matches=found["matched_version"] == 1, b_matches=found["matched_baseline"] == 1)
 
 
 def _flat(by_company: dict) -> list[dict]:
     return [{"company_id": c, "field_id": f, "period_end": r.period_end, "value": r.value} for c, fields in by_company.items() for f, r in fields.items()]
 
 
-def get_dry_run(project_id: str, wid: str, settings: Settings, run_store: RunStore) -> dict:
-    doc = _record(settings, project_id, wid)
-    status = _status(doc, run_store)
-    registry = SchemaRegistry(settings.postgres_dsn)
-    variants = {n: {"run_id": v["run_id"], "cost_usd": m.estimated_cost_usd if (m := run_store.load_manifest(v["run_id"])) else 0.0,
-                    "counts": None} for n, v in doc["variants"].items()}
-    body = {"workbench_id": wid, "status": status, "variants": variants, "rows": []}
-    if status != "done":
-        return body
-    schemas = {n: registry.get(**doc["variants"][n]["schema_ref"]) for n in VARIANTS}
-    routed = {n: _by_company(run_store, registry, doc["variants"][n]["run_id"], schemas[n], doc["variants"][n]["review"], wid) for n in VARIANTS}
-    for n in VARIANTS:
-        variants[n]["counts"] = _counts(routed[n], len(run_store.read_errors(doc["variants"][n]["run_id"])))
-    names = {str(c.id): c.name for c in _companies(settings.postgres_dsn, doc["companies"])}
-    cases = reference_cases(settings, run_store, doc["variants"]["A"]["schema_ref"]["schema_id"])
+def _rows(doc: dict, routed: dict, schemas: dict, cases: list[dict], names: dict) -> list[DryRow]:
+    """One row per company and field, in the order the companies were chosen. A field B adds comes after A's."""
     fields = [*schemas["A"].fields, *(f for f in schemas["B"].fields if f.field_id not in {x.field_id for x in schemas["A"].fields})]
     a_flat, b_flat = _flat(routed["A"]), _flat(routed["B"])
+    rows = []
     for company_id in doc["companies"]:
         for f in fields:
             a, b = routed["A"].get(company_id, {}).get(f.field_id), routed["B"].get(company_id, {}).get(f.field_id)
@@ -265,11 +306,27 @@ def get_dry_run(project_id: str, wid: str, settings: Settings, run_store: RunSto
             period = (a or b).period_end if (a or b) else None
             case = next((c for c in cases if c["company_id"] == company_id and c["field_id"] == f.field_id
                          and c.get("period_end") in (None, period)), None)
-            body["rows"].append({
-                "company_id": company_id, "company": names.get(company_id, company_id), "field_id": f.field_id, "field": f.name,
-                "a": cell_a, "b": cell_b, "differs": (cell_a["value"], cell_a["route"]) != (cell_b["value"], cell_b["route"]),
-                "reference": _reference(case, a_flat, b_flat)})
-    return body
+            rows.append(DryRow(
+                company_id=company_id, company=names.get(company_id, company_id), field_id=f.field_id, field=f.name, a=cell_a, b=cell_b,
+                differs=(cell_a.value, cell_a.route) != (cell_b.value, cell_b.route), reference=_reference(case, a_flat, b_flat)))
+    return rows
+
+
+def get_dry_run(project_id: str, wid: str, settings: Settings, run_store: RunStore) -> DryRun:
+    doc = _record(settings, project_id, wid)
+    status = _status(doc, run_store)
+    variants = {n: VariantRun(run_id=v["run_id"], counts=None, cost_usd=m.estimated_cost_usd if (m := run_store.load_manifest(v["run_id"])) else 0.0)
+                for n, v in doc["variants"].items()}
+    if status != "done":
+        return DryRun(workbench_id=wid, status=status, variants=variants, rows=[])
+    registry = SchemaRegistry(settings.postgres_dsn)
+    schemas = {n: registry.get(**doc["variants"][n]["schema_ref"]) for n in VARIANTS}
+    routed = {n: _by_company(run_store, registry, doc["variants"][n]["run_id"], schemas[n], doc["variants"][n]["review"], wid) for n in VARIANTS}
+    for n in VARIANTS:
+        variants[n].counts = _counts(routed[n], len(run_store.read_errors(doc["variants"][n]["run_id"])))
+    names = {str(c.id): c.name for c in _companies(settings.postgres_dsn, doc["companies"])}
+    cases = reference_cases(settings, run_store, doc["variants"]["A"]["schema_ref"]["schema_id"])
+    return DryRun(workbench_id=wid, status=status, variants=variants, rows=_rows(doc, routed, schemas, cases, names))
 
 
 def _companies(dsn: str, ids: list[str]) -> list[Company]:
@@ -287,11 +344,11 @@ def adopt(project_id: str, wid: str, by: str, settings: Settings, run_store: Run
     becomes `schema_ref`. Only a finished dry run of an unchanged project; adopting twice changes nothing."""
     doc = _record(settings, project_id, wid)
     if _status(doc, run_store) != "done":
-        raise Conflict("The dry run has not finished.")
+        raise Conflict("Only a finished dry run can be adopted.")
     candidate = Candidate.model_validate(doc["candidate"])
 
     def equals_candidate(p: Project) -> bool:
-        return (p.settings == candidate.settings and p.review == candidate.review
+        return (p.settings.model_dump() == candidate.settings.model_dump() and p.review == candidate.review
                 and (candidate.schema_ref is None or p.schema_ref == candidate.schema_ref))
 
     def unchanged(p: Project) -> None:
@@ -305,5 +362,5 @@ def adopt(project_id: str, wid: str, by: str, settings: Settings, run_store: Run
     if candidate.schema_ref is not None:
         SchemaRegistry(settings.postgres_dsn).release(candidate.schema_ref.schema_id, candidate.schema_ref.version, released_by=by)
     return store.update_project(
-        project_id, by, patch=ProjectPatch(settings=candidate.settings.model_dump()), review=candidate.review, schema_ref=candidate.schema_ref,
+        project_id, by, patch=ProjectPatch(settings=candidate.settings), review=candidate.review, schema_ref=candidate.schema_ref,
         require=unchanged)

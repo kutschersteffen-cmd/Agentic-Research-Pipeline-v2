@@ -130,7 +130,7 @@ def test_check_zip_rejects_a_total_over_the_cap():
 # ---- intake -------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name, data", [("a.xlsx", _bomb(_xlsx())), ("a.docx", _bomb(_docx())), ("a.zip", _only_bomb())])
+@pytest.mark.parametrize("name, data", [("a.xlsx", _bomb(_xlsx())), ("a.docx", _bomb(_docx())), ("a.zip", _only_bomb())], ids=["xlsx", "docx", "zip"])
 def test_intake_quarantines_a_bomb(tmp_path, name, data):  # AC-4, AC-5, AC-47
     path = tmp_path / name
     path.write_bytes(data)
@@ -138,7 +138,7 @@ def test_intake_quarantines_a_bomb(tmp_path, name, data):  # AC-4, AC-5, AC-47
     assert (result.state, result.reason) == (IntakeState.QUARANTINED, MSG)
 
 
-@pytest.mark.parametrize("name, data", [("a.xlsx", _xlsx()), ("a.docx", _docx())])
+@pytest.mark.parametrize("name, data", [("a.xlsx", _xlsx()), ("a.docx", _docx())], ids=["xlsx", "docx"])
 def test_intake_accepts_valid_office_files(tmp_path, name, data):  # AC-6
     path = tmp_path / name
     path.write_bytes(data)
