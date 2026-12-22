@@ -112,21 +112,25 @@ def test_review_rules_never_set_have_no_key_and_the_switch_is_kept(env):  # AC-7
     assert store.get_project(PROJECT).review == ReviewRules(require_ready=True)
 
 
-def test_a_flow_stores_the_fields_that_are_not_ready_and_keeps_them(env):  # AC-69, AC-70
+def test_a_flow_is_made_with_the_switch_but_without_a_list(env):  # AC-71
     env.project("c1")
-    _store_run(env, _decided("f1", 20))
+    flow = lambda: env.client.post(f"/api/argus/projects/{PROJECT}/flows").json()["project_review"]  # noqa: E731
+    assert "require_ready" not in flow() and "not_ready_fields" not in flow()
     store.update_project(PROJECT, "u-1", review=ReviewRules(require_ready=True))
-    start = lambda: env.client.post(f"/api/argus/projects/{PROJECT}/flows").json()  # noqa: E731
-    first = start()
-    assert first["project_review"]["not_ready_fields"] == ["f2"]
-    _store_run(env, _decided("f2", 20))
-    assert env.client.get(f"/api/argus/flows/{first['flow_id']}").json()["project_review"]["not_ready_fields"] == ["f2"]
-    assert start()["project_review"]["not_ready_fields"] == []
+    assert flow() == {"sample_pct": 0, "always_review_fields": [], "require_ready": True}  # the list is made when the run starts
 
 
-def test_a_flow_without_the_switch_stores_no_list(env):  # AC-71
-    env.project("c1")
-    assert "not_ready_fields" not in env.client.post(f"/api/argus/projects/{PROJECT}/flows").json()["project_review"]
+def test_the_switch_and_the_not_ready_list_of_a_dry_run_and_of_an_adopted_variant(env):  # AC-91
+    ids = env.project("c1", "c2", "c3")
+    store.update_project(PROJECT, "u-1", review=ReviewRules(require_ready=True))
+    wid = env.start(ids, review={"sample_pct": 10, "always_review_fields": []})["workbench_id"]
+    for run_id in env.runs(wid).values():
+        env.finish(run_id, {i: [workbench._row("f1", 5)] for i in ids})
+    got = env.get(wid)["variants"]
+    assert got["A"]["counts"]["review"] == got["A"]["counts"]["values"] == 3  # no field is ready: a real run would review them all
+    adopted = env.client.post(f"/api/argus/projects/{PROJECT}/workbench/{wid}/adopt", json={"variant": "B"})
+    assert adopted.status_code == 200, adopted.text
+    assert store.get_project(PROJECT).review == ReviewRules(sample_pct=10, require_ready=True)
 
 
 async def test_a_value_of_a_field_that_is_not_ready_goes_to_review_first(pg, tmp_path, answers):  # AC-69, AC-71
@@ -141,3 +145,17 @@ async def test_a_value_of_a_field_that_is_not_ready_goes_to_review_first(pg, tmp
     assert review_run._route(rows["b__b1"]) == ("review", ("project_sample",))
     unset = await review_run._run(pg, tmp_path, review_run._schema("c"), {"project_review": {"sample_pct": 0, "always_review_fields": []}})
     assert {review_run._route(f) for f in unset.values()} == {("auto_accept", ())}
+
+
+async def test_a_computed_row_follows_its_inputs_and_the_reason_is_not_field_not_ready(pg, tmp_path, answers):  # AC-90
+    from arp.schemas.datapoints import DataPointSchema
+    from arp.schemas.rules import ComputedFrom
+    fields = [review_run._field("k__f1"), review_run._field("k__f2"),
+              review_run._field("k__c", FieldDataType.BOOLEAN, computed_from=ComputedFrom(formula="all_found", inputs=["k__f1", "k__f2"]))]
+    answers.update({"k__f1": 5, "k__f2": 7})
+    review = {"sample_pct": 0, "always_review_fields": [], "not_ready_fields": ["k__f2"]}
+    rows = await review_run._run(pg, tmp_path, DataPointSchema(schema_id="k__s", name="s", fields=fields), {"project_review": review})
+    assert review_run._route(rows["k__f1"]) == ("auto_accept", ())
+    assert review_run._route(rows["k__f2"]) == ("review", ("field_not_ready",))
+    route, reasons = review_run._route(rows["k__c"])
+    assert route == "review" and "field_not_ready" not in reasons and "input_not_accepted" in reasons

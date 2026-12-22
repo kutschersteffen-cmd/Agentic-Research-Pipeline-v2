@@ -154,9 +154,7 @@ def _company_refs(project: Project) -> list[CompanyRef]:
             for k in keys if k in by_id]
 
 
-def _make_flow(
-    project: Project, flows: FlowStore, settings: Settings, principal: Principal, addon_id: str | None, run_store: RunStore,
-) -> ArgusFlow:
+def _make_flow(project: Project, flows: FlowStore, settings: Settings, principal: Principal, addon_id: str | None) -> ArgusFlow:
     if project.schema_ref is None:
         raise store.Conflict("Copy a schema first.")
     if not project.universe:
@@ -168,14 +166,11 @@ def _make_flow(
     companies = _company_refs(project)
     profile = ProfileStore(require_dsn(settings)).default().name
     choice = SchemaChoice(schema_id=ref.schema_id, version=ref.version, pinned=True)
-    review = project.review.model_dump()
-    if project.review.require_ready:  # the fields that are not ready now stay not ready for this whole run
-        review["not_ready_fields"] = readiness.not_ready_fields(project, run_store, addon_id)
 
     def fill(f: ArgusFlow) -> None:
         f.companies, f.started_from, f.step = companies, "Saved universe", 2
         f.schema_choice, f.settings = choice, FlowSettings(profile=profile, overrides=project.settings)
-        f.project_id, f.project_rev, f.project_review = project.project_id, project.rev, review
+        f.project_id, f.project_rev, f.project_review = project.project_id, project.rev, project.review.model_dump()
         f.project_addon = addon_id
         f.doc_types = list(project.document_kinds)
 
@@ -188,12 +183,11 @@ def _make_flow(
 async def create_project_flow(
     project_id: str, body: FlowStart | None = None, flows: FlowStore = Depends(get_flow_store),
     settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst")),
-    run_store: RunStore = Depends(get_run_store),
 ) -> ArgusFlow:
     """An Argus flow prefilled from the project: its companies, schema (the main one, or an add-on's), settings and
     document kinds."""
     addon_id = (body.addon_id if body else None) or None
-    return await asyncio.to_thread(lambda: _make_flow(store.get_project(project_id), flows, settings, principal, addon_id, run_store))
+    return await asyncio.to_thread(lambda: _make_flow(store.get_project(project_id), flows, settings, principal, addon_id))
 
 
 @router.post("/{project_id}/calibration", status_code=202)

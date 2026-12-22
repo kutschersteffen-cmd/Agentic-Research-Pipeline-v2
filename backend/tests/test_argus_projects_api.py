@@ -201,7 +201,7 @@ def test_runs_and_review_items_filter_by_project(client, run_store):  # AC-20, A
     assert (esg["runs"], esg["open_review"]) == (2, 3)  # the batch counts once; the dry run not at all
 
 
-def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: str | None = None):
+def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: str | None = None, review: dict | None = None):
     """A flow with one kept file started through `POST /flows/{id}/start`; returns the params the run is created with."""
     from arp.api.routers import extraction
     from tests.pdf_fixtures import FILLER, make_pdf
@@ -231,7 +231,7 @@ def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: s
     def mark(f) -> None:
         f.settings.profile, f.settings.overrides.cost_limit_usd = "Standard", 10
         if project:
-            f.project_id, f.project_rev, f.project_review = "esg", 4, {"sample_pct": 5, "always_review_fields": []}
+            f.project_id, f.project_rev, f.project_review = "esg", 4, review or {"sample_pct": 5, "always_review_fields": []}
             f.project_addon = addon
 
     store.update(fid, mark)
@@ -244,6 +244,21 @@ def test_start_records_the_project_in_the_run_params(client, settings, tmp_path,
     assert (params["project_id"], params["project_rev"], params["cost_limit_usd"]) == ("esg", 4, 10)
     assert params["project_review"] == {"sample_pct": 5, "always_review_fields": []}
     assert "workbench_id" not in params and "variant" not in params and "project" not in params
+
+
+def test_start_works_out_the_fields_that_are_not_ready_at_that_moment(client, settings, tmp_path, monkeypatch):  # AC-69, AC-70
+    from arp.domains.argus.projects import readiness
+    calls: list = []
+    monkeypatch.setattr(readiness, "not_ready_fields", lambda project, run_store, addon_id=None: calls.append(addon_id) or ["f1"])
+    review = {"sample_pct": 0, "always_review_fields": [], "require_ready": True}
+    params = _started(client, settings, tmp_path, monkeypatch, project=True, addon="a1", review=review)  # the flow was made without a list
+    assert params["project_review"] == {**review, "not_ready_fields": ["f1"]} and calls == ["a1"]
+
+
+def test_start_leaves_a_run_without_the_switch_alone(client, settings, tmp_path, monkeypatch):  # AC-71
+    from arp.domains.argus.projects import readiness
+    monkeypatch.setattr(readiness, "not_ready_fields", lambda *a, **k: pytest.fail("the fields are only needed with `require_ready`"))
+    assert "not_ready_fields" not in _started(client, settings, tmp_path, monkeypatch, project=True)["project_review"]
 
 
 def test_a_flow_without_a_project_starts_as_before(client, settings, tmp_path, monkeypatch):  # AC-19

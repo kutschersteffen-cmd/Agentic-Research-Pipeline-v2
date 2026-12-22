@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
+from arp.domains.argus.projects import store
 from arp.domains.argus.projects.calibration import project_runs, read_values
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.results import schema_ref_of
@@ -46,7 +47,7 @@ def _counts_for_readiness(f: FieldDefinition) -> bool:
 
 def _field(f: FieldDefinition, decided: int, right: int) -> ProjectFieldReadiness:
     right_pct = round(100 * right / decided, 1) if decided else None
-    status = "needs_checks" if decided < MIN_DECIDED else "ready" if right_pct >= MIN_RIGHT_PCT else "below_target"
+    status = "needs_checks" if decided < MIN_DECIDED else "ready" if 100 * right >= MIN_RIGHT_PCT * decided else "below_target"  # the unrounded share counts
     return ProjectFieldReadiness(field_id=f.field_id, name=f.name, sector=sector_of(f), decided=decided, right=right, right_pct=right_pct, status=status)
 
 
@@ -64,5 +65,13 @@ def readiness(project: Project, run_store: RunStore, addon_id: str | None = None
 
 
 def not_ready_fields(project: Project, run_store: RunStore, addon_id: str | None = None) -> list[str]:
-    """The ids of the fields that are not `ready` now: what a run with `require_ready` stores at its start."""
+    """The ids of the fields that are not `ready` now."""
     return [f.field_id for f in readiness(project, run_store, addon_id).fields if f.status != "ready"]
+
+
+def with_not_ready(review: dict | None, project_id: str, addon_id: str | None, run_store: RunStore) -> dict | None:
+    """The review rules of a run that is starting now: with `require_ready`, plus the fields that are not ready at this moment.
+    The list is fixed here and stored with the run, so a field that becomes ready or falls back later does not change it."""
+    if not review or not review.get("require_ready"):
+        return review
+    return {**review, "not_ready_fields": not_ready_fields(store.get_project(project_id), run_store, addon_id)}

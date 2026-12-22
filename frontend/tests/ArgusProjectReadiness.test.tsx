@@ -16,18 +16,19 @@ const field = (id: string, name: string) => ({
   auto_accept_min: 0.9, rules: [],
 });
 const schema = { schema_id: "esg__s", name: "ESG: Climate", description: "", fields: [field("esg__f1", "Scope 1"), field("esg__f2", "Scope 2")], created_at: "2026-12-21T10:00:00Z", version: 1, release_flag: true } as unknown as DataPointSchema;
-const project = (): Project => ({ project_id: "esg", name: "ESG", universe: [], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1 });
+let addons: Project["addons"] = [];
+const project = (): Project => ({ project_id: "esg", name: "ESG", universe: [], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons, rev: 1 });
 const row = (id: string, name: string, decided: number, right: number, status: string) =>
   ({ field_id: id, name, sector: null, decided, right, right_pct: decided ? Math.round((1000 * right) / decided) / 10 : null, status });
 
-function mount(readiness: () => Response, puts: unknown[] = []) {
+function mount(readiness: (addon: string | null) => Response, puts: unknown[] = []) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
     const url = new URL(req ? req.url : String(input), "http://x");
     const method = (req?.method ?? init?.method ?? "GET").toUpperCase();
     if (url.pathname === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
-    if (url.pathname === "/api/extraction/schemas/esg__s") return json(schema);
-    if (url.pathname === "/api/argus/projects/esg/readiness") return readiness();
+    if (url.pathname.startsWith("/api/extraction/schemas/")) return json(schema);
+    if (url.pathname === "/api/argus/projects/esg/readiness") return readiness(url.searchParams.get("addon"));
     if (url.pathname === "/api/argus/projects/esg/review-rules" && method === "PUT") {
       const body = JSON.parse(await (req ? req.clone().text() : String(init?.body)));
       puts.push(body);
@@ -40,6 +41,7 @@ function mount(readiness: () => Response, puts: unknown[] = []) {
 }
 
 afterEach(() => {
+  addons = [];
   setMe(null);
   cleanup();
   vi.unstubAllGlobals();
@@ -65,6 +67,14 @@ describe("the Readiness panel", () => {
     fireEvent.click(switchBox);
     fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
     await waitFor(() => expect(puts).toEqual([{ sample_pct: 0, always_review_fields: [], require_ready: true }]));
+  });
+
+  it("an add-on has its own readiness, shown by choosing it", async () => {
+    addons = [{ addon_id: "a1", label: "Allocation", schema_ref: { schema_id: "esg__a1__s", version: 1 }, source_schema_ref: { schema_id: "src", version: 1 } }];
+    mount((addon) => json({ min_decided: 20, min_right_pct: 95, fields: [row(addon ? "esg__a1__f1" : "esg__f1", addon ? "Allocation field" : "Scope 1", 20, 20, "ready")] }));
+    await screen.findByRole("row", { name: /Scope 1/ });
+    fireEvent.change(screen.getByLabelText("Schema"), { target: { value: "a1" } });
+    expect(await screen.findByRole("row", { name: /Allocation field/ })).toBeTruthy();
   });
 
   it("shows the error when the readiness cannot be loaded", async () => {

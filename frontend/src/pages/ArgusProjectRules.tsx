@@ -97,9 +97,11 @@ const READY_WORDS = { needs_checks: "Needs checks", ready: "Ready", below_target
 
 /** `Readiness`: which fields may be accepted without a person, and the switch that sends every value to review until they are. */
 function ReadinessSection({ project, review, disabled, onChange }: { project: Project; review: ReviewRules; disabled: boolean; onChange: (r: ReviewRules) => void }) {
-  const ready = useQuery({ queryKey: projectKeys.readiness(project.project_id), queryFn: () => projectApi.readiness(project.project_id), staleTime: 0 });
-  const names = useQuery(projectResultsQuery(project.project_id)).data?.sectors ?? [];
+  const [addon, setAddon] = useState("");
   const [sector, setSector] = useState("");
+  const chosen = project.addons.some((a) => a.addon_id === addon) ? addon : ""; // an add-on that was removed meanwhile falls back to the main schema
+  const ready = useQuery({ queryKey: projectKeys.readiness(project.project_id, chosen || undefined), queryFn: () => projectApi.readiness(project.project_id, chosen || undefined), staleTime: 0 });
+  const names = useQuery(projectResultsQuery(project.project_id, chosen || undefined)).data?.sectors ?? [];
   const all = ready.data?.fields ?? [];
   const sectors = [...new Set(all.map((f) => f.sector).filter((s): s is string => !!s))];
   const shown = sector ? all.filter((f) => f.sector === sector) : all;
@@ -111,6 +113,15 @@ function ReadinessSection({ project, review, disabled, onChange }: { project: Pr
         <input type="checkbox" disabled={disabled} checked={!!review.require_ready} onChange={(e) => onChange(e.target.checked ? { ...rest, require_ready: true } : rest)} />
         Review every value until a field is ready
       </label>
+      {project.addons.length > 0 && (
+        <label className="field-label aprj-sector">
+          Schema
+          <select value={chosen} onChange={(e) => { setAddon(e.target.value); setSector(""); }}>
+            <option value="">Main schema</option>
+            {project.addons.map((a) => <option key={a.addon_id} value={a.addon_id}>{a.label}</option>)}
+          </select>
+        </label>
+      )}
       {ready.isPending && <p className="muted" role="status">Loading…</p>}
       {ready.isError && <p className="error-text" role="alert">The readiness could not be loaded: {errorDetail(ready.error)}</p>}
       {ready.data && !all.some((f) => f.decided > 0) && <p className="scr-empty">No decided values yet</p>}
@@ -127,14 +138,14 @@ function ReadinessSection({ project, review, disabled, onChange }: { project: Pr
           </p>
           <div className="wb-scroll" role="region" aria-label="Readiness per field" tabIndex={0}>
             <table className="plain-table aprj-rules">
-              <thead><tr><th scope="col">Field</th><th scope="col">Decided</th><th scope="col">Approved</th><th scope="col">Status</th></tr></thead>
+              <thead><tr><th scope="col">Field</th><th scope="col">Status</th><th scope="col">Decided</th><th scope="col">Approved</th></tr></thead>
               <tbody>
                 {shown.map((f) => (
                   <tr key={f.field_id}>
                     <th scope="row">{f.name}</th>
+                    <td>{READY_WORDS[f.status]}</td>
                     <td className="mono">{f.decided}</td>
                     <td className="mono">{f.right_pct === null ? "–" : `${f.right_pct.toFixed(1)} %`}</td>
-                    <td>{READY_WORDS[f.status]}</td>
                   </tr>
                 ))}
               </tbody>
