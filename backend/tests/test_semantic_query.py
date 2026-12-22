@@ -466,6 +466,19 @@ def test_group_by_and_holdings_metrics(pg, client, p1):
     assert count["value"] == 3.0
 
 
+def test_top_n_answers_the_largest_named_groups_first(pg, client, p1):
+    """Agent ARP shows the ten largest holdings: by name, largest first, with their total. The unresolved rest is no holding."""
+    body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "portfolio_weight_pct",
+                                                "group_by": "company_id", "top_n": 1}).json()
+    a, _b = p1
+    assert [(g["key"], g["label"], g["value"]) for g in body["groups"]] == [(a, "Company A", 60.0)]
+    assert (body["group_count"], body["top_value"], body["value"], body["unit"]) == (3, 60.0, 100.0, "%")
+    whole = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "portfolio_weight_pct",
+                                                 "group_by": "company_id"}).json()
+    assert (len(whole["groups"]), whole["top_value"]) == (3, None)
+    assert next(g["label"] for g in whole["groups"] if g["key"] == "(unresolved)") is None
+
+
 def test_simulated_values_stay_out_of_waci_by_default(pg, client, engine):
     _company(pg, "comp_a", "A")
     _company(pg, "comp_b", "B")

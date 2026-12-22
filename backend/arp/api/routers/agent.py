@@ -279,6 +279,19 @@ def accept_exploration(exploration_id: str, store: ExplorationStore = Depends(ex
     return found
 
 
+@router.post("/explorations/{exploration_id}/discard", response_model=Exploration)
+def discard_exploration(exploration_id: str, store: ExplorationStore = Depends(exploration_store),
+                        principal: Principal = Depends(current_user)) -> dict:
+    """A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record."""
+    current = store.get(exploration_id)
+    if current is None:
+        raise HTTPException(404, "exploration not found")
+    found = store.discard(exploration_id, principal.user_id)
+    if found is None:
+        raise HTTPException(409, "only a done exploration nobody accepted can be discarded")
+    return found
+
+
 @router.post("/explorations/{exploration_id}/miniapp", response_model=Exploration)
 async def create_miniapp(exploration_id: str, store: ExplorationStore = Depends(exploration_store),
                          settings: Settings = Depends(settings_dep)) -> dict:
@@ -365,6 +378,15 @@ class EarlierRead(BaseModel):
     result: Any = None
 
 
+class TurnStep(BaseModel):
+    """What ARP did for the answer, in order, for the Steps tab of Agent ARP."""
+
+    kind: Literal["read"]
+    capability: str
+    args: dict[str, Any] = {}
+    seconds: float | None = None
+
+
 class AgentTurn(BaseModel):
     turn_id: str
     thread_id: str
@@ -385,6 +407,7 @@ class AgentTurn(BaseModel):
     narrative: str | None = None
     narrative_unverified: list[float] = []
     earlier_reads: list[EarlierRead] = []  # oldest first
+    steps: list[TurnStep] = []  # empty on turns stored before 2026-12-23
 
 
 class LazyLLM:

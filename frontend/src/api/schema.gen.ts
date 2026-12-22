@@ -196,6 +196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/explorations/{exploration_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Exploration
+         * @description A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record.
+         */
+        post: operations["discard_exploration_api_agent_explorations__exploration_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/explorations/{exploration_id}/miniapp": {
         parameters: {
             query?: never;
@@ -12190,6 +12210,11 @@ export interface components {
              * @enum {string}
              */
             status: "done" | "running" | "draft" | "failed";
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["TurnStep"][];
             /** Thread Id */
             thread_id: string;
             /** Turn Id */
@@ -12219,6 +12244,8 @@ export interface components {
         AggregateGroup: {
             /** Key */
             key: string;
+            /** Label */
+            label?: string | null;
             provenance: components["schemas"]["ProvenanceEnvelope"];
             /** Value */
             value: number | null;
@@ -12242,6 +12269,8 @@ export interface components {
             metric_id: string;
             /** Portfolio Ids */
             portfolio_ids?: string[] | null;
+            /** Top N */
+            top_n?: number | null;
             /**
              * Trust Floor
              * @default accepted
@@ -12255,13 +12284,26 @@ export interface components {
             aggregation: string;
             /** Denominator Count */
             denominator_count?: number | null;
+            /** Group Count */
+            group_count?: number | null;
             /** Groups */
             groups?: components["schemas"]["AggregateGroup"][] | null;
             /** Metric Id */
             metric_id: string;
+            /** Metric Name */
+            metric_name?: string | null;
             /** Numerator Count */
             numerator_count?: number | null;
+            /**
+             * Portfolio Names
+             * @default []
+             */
+            portfolio_names: string[];
             provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** Top Value */
+            top_value?: number | null;
+            /** Unit */
+            unit?: string | null;
             /** Value */
             value: number | null;
         };
@@ -28936,6 +28978,28 @@ export interface components {
             /** Skill */
             skill?: string | null;
         };
+        /**
+         * TurnStep
+         * @description What ARP did for the answer, in order, for the Steps tab of Agent ARP.
+         */
+        TurnStep: {
+            /**
+             * Args
+             * @default {}
+             */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Capability */
+            capability: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "read";
+            /** Seconds */
+            seconds?: number | null;
+        };
         /** TurnThread */
         TurnThread: {
             /** Thread Id */
@@ -30881,6 +30945,37 @@ export interface operations {
         };
     };
     accept_exploration_api_agent_explorations__exploration_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exploration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exploration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_exploration_api_agent_explorations__exploration_id__discard_post: {
         parameters: {
             query?: never;
             header?: never;
