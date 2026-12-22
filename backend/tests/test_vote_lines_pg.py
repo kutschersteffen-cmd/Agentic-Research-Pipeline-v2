@@ -13,7 +13,7 @@ from sqlalchemy import update
 
 from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
-from arp.domains.stewardiq import vote_index
+from arp.domains.stewardiq import vote_index, vote_labels
 from arp.domains.stewardiq.vds_load import classify, load_vds
 from arp.domains.stewardiq.vote_labels import FILING_SOURCE
 from arp.domains.stewardiq.vote_stats import VoteFilter, count_items
@@ -134,6 +134,7 @@ def test_sort(client, own):  # AC-98  # noqa: F811
     assert items == sorted(items, key=lambda t: t.strip("=").casefold()) or items[0].startswith("=")
     assert [i["vote"] for i in _votes(client, sort="vote")["items"]] == ["against"] * 2 + ["for"] * 4
     assert client.get(BASE, params={"sort": "bogus"}).status_code == 422
+    assert [client.get(BASE, params={"month": m}).status_code for m in (0, 1, 12, 13)] == [422, 200, 200, 422]
 
 
 def test_agenda_order_reads_numbers_by_value(client, pg):  # AC-96  # noqa: F811
@@ -192,3 +193,12 @@ def test_a_reason_does_not_move_an_item_to_another_category(pg, tmp_path):  # AC
         load_vds(s, tmp_path, years=[2025], customer_id=1)
         item = s.query(VoteItemModel).filter_by(description="Approve remuneration report").one()
         assert (item.proponent, item.categories) == ("issuer", ["SECTION 14A SAY-ON-PAY VOTES"])
+
+
+def test_export_joins_several_guidelines(client, pg):  # AC-124  # noqa: F811
+    _add_meeting(pg, "vds", ["1"])
+    with transaction(pg) as s:
+        s.get(VoteDecisionModel, "m:1").rationale = "Against - 1.1.12. Not independent.\n1.1.9. Overboarded."
+    _, row = csv.reader(io.StringIO(client.get(f"{BASE}/export", params={"format": "csv"}).content.decode("utf-8-sig")))
+    names, expects = (vote_labels.GUIDELINES[i][0] for i in ("board.committee_independence", "board.overboarding")), (vote_labels.SECTIONS[n]["expects"] for n in ("1.1.12", "1.1.9"))
+    assert row[12:] == ["; ".join(names), "; ".join(expects)]

@@ -242,18 +242,22 @@ First match wins, case is ignored, `\b` stands around each word group.
   chain emissions, methane, fossil fuel, financed emissions, ghg, greenhouse. `Workforce and human rights`: human rights, living wage, freedom of
   association, pay gap, gender pay, worker safety, supply chain labor. `Anti-ESG proposals`: anti-esg, dei, civil rights audit, viewpoint, debanking, ideological,
   discrimination.
-- **`issue`:** drop ` (…)`; drop ` for Fiscal …` to the end; `Approve Discharge of Management Board Member `, `Approve Discharge of Supervisory Board Member ` and
+- **`issue`:** drop ` (…)`; drop ` for Fiscal Year …`, ` for FY …` and ` for the Year Ended …` to the end, and a year at the end (` for 2025`); a year that
+  names a plan (`2025 Share Scheme`) stays; `Approve Discharge of Management Board Member `, `Approve Discharge of Supervisory Board Member ` and
   `Approve Discharge of ` become `Discharge: `; `Elect [Director]` and
   `Reelect [Director]` (also `Re-elect`) become `Election: `; for elections, ratifications and appointments drop ` as …` and ` to …`. So `Elect John Doe as director` gives
   `Election: John Doe`, and `Approve Discharge of Management Board Member Jane Roe for Fiscal Year 2024` gives `Discharge: Jane Roe`.
 - **`area`:** in this order: `one-vote`, `recapitalization plan` → `capital.one_share_one_vote`; for management proposals `virtual` → `rights.shareholder_rights`,
-  `appoint` with `committee` → `board`, `repurchase` → `capital.share_buybacks`, `stock plan` → `pay`; for shareholder proposals `child`, `human rights`, `hate`,
+  `appoint` with `committee` → `board`, `repurchase` → `capital.share_buybacks`, `stock plan` → `pay` (these words also inside a longer one: `Reappoint … Compensation Committee` is `board`); for shareholder proposals `child`, `human rights`, `hate`,
   `pay gap` → `social.shareholder_proposals`; then the kind of `voting_kinds.classify`: `director_election` → `board`; `say_on_pay`,
   `say_on_pay_frequency`, `remuneration_policy` → `pay`; `auditor_ratification` → `audit.auditor_tenure`; any other kind → the first position of the house policy with that `vote_target`; without
   one `gov.shareholder_proposals` or `general.default_management`. Every `board.*` id folds to `board`, every `pay.*` id to `pay`.
 - **Sections in a reason:** every number of two or three parts, with an optional letter part (`1.1.11.b`), that stands at the start of the reason, or after `Against - `,
   `For - `, `Withhold - `, `Abstain - ` or a line break. Whole parts are compared: `1.1.11.c` falls back to `1.1.11`, `1.1.1.b` never matches `1.1.11.b`; a section that is not in
   the file takes the entry of the longest shorter one; none found means unknown (`2.9.9`: neither `2.9` nor `2` is in the file). Several sections give several guidelines, in the order of the text, each id once.
+  A number that runs on (`5.12.2024`, `5.5%`) is no section.
+- **Older numbers:** in spring 2026 the guidelines renumbered the sections about issuing shares. When the words after the number speak of an `issuance`, of shares that `can be
+  issued` or of `preferred shares`, 4.3.2, 4.3.3 and 4.4.4 are read as today's 4.2, 4.3.5 as 4.2.7, 4.3.6 as 4.2.8 and 4.3.7 as 4.2.5. `section` stays the published number.
 - **Section file** (slice F writes `section: {id, expects}`, the texts are part of its PR), id and its sections:
   `gov.controversy_accountability`: 1.1.1, 1.1.1.a, 1.1.1.d, 1.1.1.e;
   `climate.disclosure`: 1.1.1.b;
@@ -370,7 +374,8 @@ their limits. On the Company page the Excel file is the whole report (`layout` `
 
 The public vote disclosure publishes a reason per item, for nearly every vote against management from October 2024 on; the build step of the demo pack skipped the field.
 `own_votes_files.py` (repo `arp-demo-data`) fills `rationale` with the published text: `NA` and repeated parts are dropped, several texts are joined by a line break, and the
-name of the asset manager is replaced by `we`, `our` or `us`. Nothing else is changed. The loader reads
+name of the asset manager is replaced by `we`, `our` or `us`. Guidelines quoted in full and the sentence about a watchlist are left out; their place reads `[Shortened: …]`, and
+of a quote the number of its section stays. Nothing else is changed. The loader reads
 the words `shareholder proposal` in a reason as a sign of who proposed the item; slice F takes this out, so that a reason cannot move an item to another category. The new pack is loaded only after a dry run and the owner's tap on a card with the
 differences. Slices F to K work without it: they then show derived guidelines only.
 
@@ -378,7 +383,7 @@ differences. Slices F to K work without it: they then show derived guidelines on
 
 | # | Content | Order | Rows |
 |---|---|---|---|
-| F | Labels, section file, filters, lines, guidelines route, default source, CSV and XLSX export | now | AC-45 to AC-57, AC-92 to AC-99, AC-122 to AC-124, AC-126 |
+| F | Labels, section file, filters, lines, guidelines route, default source, CSV and XLSX export | now | AC-45 to AC-57, AC-92 to AC-99, AC-122 to AC-124, AC-126, AC-129 |
 | G | `/votes/cube`, `/votes/repeats`, dashboard fields | after F | AC-58 to AC-60, AC-72 to AC-76, AC-100 to AC-102, AC-125 |
 | H | `WidgetGrid`, page frame, Overview | after G, PR 908 and the shared widget | AC-61 to AC-71, AC-90, AC-91, AC-103 to AC-111, AC-128 |
 | I | Company page | after H | AC-77 to AC-81, AC-112, AC-113, AC-127 |
@@ -481,6 +486,7 @@ empty database, then `e2e_stack.sh up` on it.
 | AC-126 | 70,000 item ids | Filter `GET /votes` by a label that matches all of them | 200 | unit |
 | AC-127 | Company with two different items against for the reason `1.1.9` at two meetings | Timeline, `Same reason` | One line links the two | unit |
 | AC-128 | N-PX votes loaded, no `vds` rows | Open the Overview | The index fund is selected, its figures are shown, the breaches widget has the text of the design | unit |
+| AC-129 | Reasons `4.3.5. The cumulative equity issuances …` and `4.3.5. … the share repurchase program exceeds 10% …` | Read the guidelines | `capital.share_issuance` with the text of section 4.2.7; `capital.share_buybacks` with the text of 4.3.5; `section` `4.3.5` both times | unit |
 
 Must not change: AC-1 to AC-3, AC-8 to AC-28, AC-33 to AC-43 of this spec; `one-voting-store` AC-1 to AC-25, AC-30, AC-31 and AC-33 to AC-42.
 

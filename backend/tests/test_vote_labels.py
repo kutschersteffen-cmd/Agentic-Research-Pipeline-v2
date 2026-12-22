@@ -33,6 +33,41 @@ def test_reason_names_the_guideline(reason, expected):
     assert _guidelines(*ELECTION, reason) == ("board", expected)
 
 
+@pytest.mark.parametrize(
+    ("older", "today"),
+    [
+        ("4.3.5. The cumulative equity issuances without subscription rights exceed the maximum level.", "4.2.7"),
+        ("4.4.4. A vote AGAINST is warranted because shares can be issued at an unreasonable discount.", "4.2"),
+        ("4.3.6. The combined authorization for equity issuance exceeds 40% of the outstanding share capital.", "4.2.8"),
+        ("4.3.2. Requests for the issuance of preferred shares are assessed on a CASE-BY-CASE basis.", "4.2"),
+        ("4.3.3. Requests for the issuance of preferred shares are assessed on a CASE-BY-CASE basis.", "4.2"),
+        ("4.3.7. A vote AGAINST is warranted because the equity issuance has the purpose of defending against hostile takeover threats.", "4.2.5"),
+    ],
+)
+def test_older_numbers_of_the_share_issue_sections(older, today):  # AC-129
+    (found,) = vote_labels.recorded_guidelines(f"Against - {older}")
+    assert (found.id, found.expects) == tuple(vote_labels.SECTIONS[today][k] for k in ("id", "expects"))
+    assert older.startswith(f"{found.section}. ")  # the number as published
+
+
+@pytest.mark.parametrize(
+    ("section", "words"),
+    [
+        ("4.3.5", "the share repurchase program exceeds 10% of issued share capital."),
+        ("4.4.4", "the maximum offer premium exceeds a maximum threshold of 10%."),
+        ("4.3.3", "the share repurchase has the purpose of defending against a takeover threat."),
+    ],
+)
+def test_the_same_numbers_about_buybacks(section, words):  # AC-129
+    (found,) = vote_labels.recorded_guidelines(f"Against - {section}. A vote AGAINST is warranted because {words}")
+    assert (found.id, found.expects) == tuple(vote_labels.SECTIONS[section][k] for k in ("id", "expects"))
+
+
+@pytest.mark.parametrize("reason", ["Against - Dilution\n- 5.5% of the capital", "5.12.2024: the meeting was moved"])
+def test_a_share_or_a_date_is_no_section(reason):
+    assert vote_labels.recorded_guidelines(reason) == ()
+
+
 def test_longest_known_section_wins():  # AC-93
     discharge = ("Approve Discharge of Management Board Member Jane Roe for Fiscal Year 2024", ["CORPORATE GOVERNANCE"], "issuer")
     assert _guidelines(*discharge, "Against - 1.2.3. A vote AGAINST is warranted.") == ("audit.discharge", [("audit.discharge", "1.2.3")])
@@ -103,6 +138,12 @@ def test_pillar():
         ("Approve Discharge of Board for Fiscal 2024", "Discharge: Board"),
         ("Ratify KPMG AG as Auditors for Fiscal Year 2025", "Ratify KPMG AG"),
         ("Approve Remuneration Report (Advisory)", "Approve Remuneration Report"),
+        ("Accept Financial Statements and Statutory Reports for Fiscal Year Ended Dec. 31, 2024", "Accept Financial Statements and Statutory Reports"),
+        ("Approve Discharge of Directors for FY 2024", "Discharge: Directors"),
+        ("Approve Remuneration of Directors for the Year Ended 31 December 2024", "Approve Remuneration of Directors"),
+        ("Approve Upper Limit of Donations for 2025", "Approve Upper Limit of Donations"),
+        ("Approve 2025 Share Scheme", "Approve 2025 Share Scheme"),  # the year names the plan
+        ("Approve Remuneration of Fiscal Council Members", "Approve Remuneration of Fiscal Council Members"),
         (None, ""),
     ],
 )

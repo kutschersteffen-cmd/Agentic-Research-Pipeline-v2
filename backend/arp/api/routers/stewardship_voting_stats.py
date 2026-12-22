@@ -4,10 +4,10 @@ same filtered lines. The queries are in `arp.domains.stewardiq.vote_stats`."""
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.api.auth import current_user
 from arp.api.deps import settings_dep
@@ -91,12 +91,15 @@ class VoteLines(BaseModel):
     items: list[VoteLine]
 
 
+Month = Annotated[int, Field(ge=1, le=12)]
+
+
 def vote_filter(
     year: list[int] = Query(default=[]), company: list[str] = Query(default=[]), category: list[str] = Query(default=[]),
     country: list[str] = Query(default=[]), region: list[str] = Query(default=[]), sector: list[str] = Query(default=[]),
     source: list[str] = Query(default=[]), proponent: list[str] = Query(default=[]), fund: list[str] = Query(default=[]),
     legal_entity: list[str] = Query(default=[]), against_only: bool = False, q: str | None = None,
-    month: list[int] = Query(default=[]), vote: list[str] = Query(default=[]), meeting_type: list[str] = Query(default=[]),
+    month: list[Month] = Query(default=[]), vote: list[str] = Query(default=[]), meeting_type: list[str] = Query(default=[]),
     pillar: list[Literal["E", "S", "G"]] = Query(default=[]), topic: list[str] = Query(default=[]),
     area: list[str] = Query(default=[]), guideline: list[str] = Query(default=[]),
     settings: Settings = Depends(settings_dep),

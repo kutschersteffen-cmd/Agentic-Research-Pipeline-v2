@@ -81323,6 +81323,8 @@
       "schema": {
        "default": [],
        "items": {
+        "maximum": 12,
+        "minimum": 1,
         "type": "integer"
        },
        "title": "Month",
@@ -81818,6 +81820,8 @@
       "schema": {
        "default": [],
        "items": {
+        "maximum": 12,
+        "minimum": 1,
         "type": "integer"
        },
        "title": "Month",
@@ -82251,6 +82255,8 @@
       "schema": {
        "default": [],
        "items": {
+        "maximum": 12,
+        "minimum": 1,
         "type": "integer"
        },
        "title": "Month",
@@ -82633,6 +82639,8 @@
       "schema": {
        "default": [],
        "items": {
+        "maximum": 12,
+        "minimum": 1,
         "type": "integer"
        },
        "title": "Month",

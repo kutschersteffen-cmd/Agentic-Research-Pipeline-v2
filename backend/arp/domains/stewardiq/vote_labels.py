@@ -52,7 +52,11 @@ TOPICS = tuple(name for name, _ in _TOPICS)
 _ANY_TOPIC = re.compile("|".join(words.pattern for _, words in _TOPICS), re.IGNORECASE)  # most items have none
 _SOCIAL_WORDS = ("child", "human rights", "hate", "pay gap")
 # a number like 1.1.9 or 1.1.11.b that opens a reason or one of its parts; "Please refer to Item 4.1.1" does not
-_SECTION_RE = re.compile(r"(?:^|\n|- |: )\s*(\d{1,2}(?:\.\d{1,2}){1,2}(?:\.[a-z]\b)?)")
+_SECTION_RE = re.compile(r"(?:^|\n|- |: )\s*(\d{1,2}(?:\.\d{1,2}){1,2}(?:\.[a-z]\b)?)(?![\d.]*[\d%])(.*)")
+# In spring 2026 the guidelines got new numbers for issuing shares; both numberings occur side by side for a few days, so the words after
+# the number decide: 4.3.5 was about issues without subscription rights and is now about the size of a buyback.
+_SHARE_ISSUE = re.compile(r"issuance|can be issued|preferred shares", re.IGNORECASE)
+_ISSUE_SECTIONS = {"4.3.2": "4.2", "4.3.3": "4.2", "4.3.5": "4.2.7", "4.3.6": "4.2.8", "4.3.7": "4.2.5", "4.4.4": "4.2"}  # old number -> new
 
 
 @dataclass(frozen=True)
@@ -85,7 +89,7 @@ def topic(text: str) -> str | None:
 def issue(text: str | None) -> str:
     """The item without brackets, years and roles, so that the same item is found at the next meeting."""
     text = re.sub(r" \([^)]*\)", "", text or "")
-    text = re.sub(r" for Fiscal( Year)? \d+.*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r" for (the )?(Fiscal Year|Fiscal(?= \d)|FY|Year(?= \d| End)).*| for \d{4}$", "", text, flags=re.IGNORECASE)
     text = re.sub(r"^Approve Discharge of ((Management|Supervisory) Board Member )?", "Discharge: ", text, flags=re.IGNORECASE)
     text = re.sub(r"^(Re-?e|E)lect (Director )?", "Election: ", text, flags=re.IGNORECASE)
     if re.match(r"Election|Ratify|Appoint|Reappoint", text):
@@ -130,10 +134,11 @@ def _known(section: str) -> dict[str, str] | None:
 
 
 def recorded_guidelines(reason: str | None) -> tuple[Guideline, ...]:
-    """The guidelines a published reason names, in its order, each once."""
+    """The guidelines a published reason names, in its order, each once; `section` is the number as published."""
     found: dict[str, Guideline] = {}
-    for section in _SECTION_RE.findall(reason or ""):
-        if entry := _known(section):
+    for section, words in _SECTION_RE.findall(reason or ""):
+        today = _ISSUE_SECTIONS.get(section, section) if _SHARE_ISSUE.search(words) else section
+        if entry := _known(today):
             found.setdefault(entry["id"], Guideline(entry["id"], section, entry["expects"]))
     return tuple(found.values())
 
