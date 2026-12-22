@@ -128,15 +128,12 @@ def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, bat
     return job_id
 
 
-def enqueue_run(run_store: RunStore, run_id: str, settings: Settings, *, mode: str = "start", review_after: bool = False,
-                company_ids: list[str] | None = None, restore_errors: list[dict] | None = None,
-                use_current_settings: bool = False) -> int:
+def enqueue_run(run_store: RunStore, run_id: str, settings: Settings, *, mode: str = "start", use_current_settings: bool = False) -> int:
     """Enqueues the `run` job of an existing run (kind `run`, see arp.runtime.job_kinds). Call it last: everything the
     job reads is written first. A batch's sub-run (`BATCH_SLOT` set while it was created) is queued in batch order."""
     from arp.job_runtime.job_manager import BATCH_SLOT
 
-    params = {"mode": mode, "settings": settings_patch(settings), "review_after": review_after,
-              "company_ids": company_ids, "restore_errors": restore_errors,
+    params = {"mode": mode, "settings": settings_patch(settings),
               **({"use_current_settings": True} if use_current_settings else {})}  # resume a run that stored no settings anyway
     slot = BATCH_SLOT.get()
     return enqueue(run_store.dsn, "run", params, run_id=run_id,
@@ -665,7 +662,7 @@ async def run_until_done(settings: Settings, job_ids: list[int]) -> None:
         await asyncio.to_thread(recover, dsn)
 
 
-async def run_as_job(run_store: RunStore, run_id: str, settings: Settings, *, review_after: bool = False) -> None:
+async def run_as_job(run_store: RunStore, run_id: str, settings: Settings) -> None:
     """Runs the stored execution of a run the caller has just created (a plan step, a scheduler, a CLI command) as a
     `run` job: enqueued, then run here (or by a worker that claims it first) until it has ended. A run that already has
     an active job (a plan resumed after a crash) is waited for the same way, a dead worker's job being requeued and run
@@ -675,7 +672,7 @@ async def run_as_job(run_store: RunStore, run_id: str, settings: Settings, *, re
     dsn = require_dsn(settings)
     while True:
         try:
-            job_id = enqueue_run(run_store, run_id, settings, review_after=review_after)
+            job_id = enqueue_run(run_store, run_id, settings)
         except RunBusy:
             await run_until_done(settings, await asyncio.to_thread(_active_job_ids, dsn, run_id))
             manifest = run_store.load_manifest(run_id)

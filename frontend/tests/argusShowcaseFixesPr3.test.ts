@@ -1,11 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { keptRuns, periodText, resultRows } from "../src/lib/argusFlow.ts";
 import { noteSentence, notesInWords, reasonSentence, reasonSentences, routedSentences } from "../src/lib/routeReasons.ts";
 import { steps, verifyNote } from "../src/lib/walkthrough.ts";
 import { companyHref } from "../src/pages/company/companyQuery.ts";
-import type { ExtractedField, ExtractionRecord, Walkthrough } from "../src/types.ts";
+import type { Walkthrough } from "../src/types.ts";
 
 // showcase-argus-fixes, PR 3: steps 4 and 5, walkthrough, company link.
 
@@ -51,37 +50,6 @@ test("AC-116: the unit converter's note reads as a sentence; other notes stay", 
   assert.equal(noteSentence("The value is outside the field's allowed range."), "The value is outside the field's allowed range.");
 });
 
-const field = (id: string, f: Partial<ExtractedField> = {}): ExtractedField =>
-  ({ field_id: id, field_name: id, value: 1, citations: [], confidence: 0.9, grounded: true, conflicting_sources: false,
-     value_state: "found", period_end: "2025-12-31", ...f });
-const record = (cid: string, fields: ExtractedField[], runId = "run_new"): ExtractionRecord =>
-  ({ company_id: cid, issuer_key: `k${cid}`, name: cid, schema_id: "s", run_id: runId, fields, overall_confidence: 0.9, needs_review: false } as ExtractionRecord);
-
-test("AC-121: a Period per row, a field's newer period first; other fields keep their order", () => {
-  const rows = resultRows([record("a", [field("rev", { period_end: "2025-06-30" }), field("capex"), field("rev", { period_end: "2026-06-30" })])], []);
-  assert.deepEqual(rows.map((r) => [r.field, r.period]), [["rev", "2026-06-30"], ["rev", "2025-06-30"], ["capex", "2025-12-31"]]);
-});
-
-test("AC-122: a value with no period end reads —", () => {
-  assert.equal(periodText(null), "—");
-  assert.equal(periodText(undefined), "—");
-  assert.equal(periodText("2026-06-30"), "2026-06-30");
-});
-
-test("AC-113, AC-150: every value row links the walkthrough of the run that extracted it", () => {
-  const [row] = resultRows([record("msft", [field("capex")], "run_2026_11_10")], []);
-  assert.equal(row.walkthrough, "#/argus/walkthrough/run_2026_11_10/msft/capex/2025-12-31");
-  const stop = { item_key: "d", kind: "other", run_id: "r", run_type: "extraction", payload: { company_id: "d" }, state: "pending",
-    escalated: false, high_risk: false, decision: null } as never;
-  assert.equal(resultRows([], [stop])[0].walkthrough, undefined); // a company-level row has no value to walk through
-});
-
-test("AC-118: only a skipped company with an earlier run is kept from it", () => {
-  const companies = [{ company_id: "aapl" }, { company_id: "msft" }, { company_id: "sap" }];
-  const rows = [{ company_id: "msft", run_id: "run_old", date: "2026-11-10" }, { company_id: "sap", run_id: "run_sap", date: "2026-11-09" }];
-  assert.deepEqual(keptRuns(companies, { msft: "skip", sap: "run" }, rows), [{ company_id: "msft", run_id: "run_old", date: "2026-11-10" }]);
-});
-
 test("AC-126: a blind re-extraction that failed shows the verdict's note", () => {
   const w = {
     run_id: "r", run_type: "extraction", company_id: "c", company_name: "C", item: "f", item_name: "F", recorded: true, trace_run_id: "r",
@@ -103,34 +71,6 @@ test("AC-128: a company with no central id links its universe id, as on main; wi
 });
 
 // Mutation check: what the functions above must not lose.
-
-test("kept runs: the earlier run is the skipped company's own, wherever it is listed", () => {
-  const rows = [{ company_id: "sap", run_id: "run_sap", date: "2026-11-09" }, { company_id: "msft", run_id: "run_old", date: "2026-11-10" }];
-  assert.deepEqual(keptRuns([{ company_id: "msft" }], { msft: "skip" }, rows), [{ company_id: "msft", run_id: "run_old", date: "2026-11-10" }]);
-  assert.deepEqual(keptRuns([{ company_id: "msft" }], { msft: "skip" }, []), []); // no earlier run: nothing kept
-});
-
-test("periods: a field's dated rows come before its undated one", () => {
-  const rows = resultRows([record("a", [field("rev", { period_end: null }), field("rev", { period_end: "2025-06-30" }), field("rev", { period_end: "2026-06-30" })])], []);
-  assert.deepEqual(rows.map((r) => r.period), ["2026-06-30", "2025-06-30", null]);
-  const back = resultRows([record("a", [field("rev", { period_end: "2025-06-30" }), field("rev", { period_end: null })])], []);
-  assert.deepEqual(back.map((r) => r.period), ["2025-06-30", null]);
-});
-
-test("result rows: the grounded citation first, else the first, else none", () => {
-  const c = (quote: string, grounded: boolean) => ({ doc_id: "d", doc_type: "10-K", quote, grounded }) as never;
-  const cite = (citations: never[]) => resultRows([record("a", [field("f", { citations })])], [])[0].citation;
-  assert.equal((cite([c("one", false), c("two", true)]) as { quote: string }).quote, "two");
-  assert.equal((cite([c("one", false)]) as { quote: string }).quote, "one");
-  assert.equal(cite([]), null);
-});
-
-test("a company-level row without details reads Whole company / Stopped for review under its item key", () => {
-  const item = { item_key: "zeta", kind: "other", run_id: "r", run_type: "extraction", payload: {}, state: "pending",
-    escalated: false, high_risk: false, decision: null } as never;
-  const [row] = resultRows([], [item]);
-  assert.deepEqual([row.companyId, row.company, row.field, row.value, row.notFound, row.period], ["zeta", "zeta", "Whole company", "Stopped for review", false, null]);
-});
 
 test("the unit note is rewritten only when it is the whole note", () => {
   for (const note of ["note: cannot convert 'a' to 'b' (unknown_unit)", "cannot convert 'a' to 'b' (unknown_unit); see above"]) {

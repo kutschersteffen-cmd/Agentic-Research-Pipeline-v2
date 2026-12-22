@@ -280,10 +280,9 @@ function Holdings({ c }: { c: S["HoldingsContent"] }) {
 }
 
 function Sources({ c }: { c: S["SourcesContent"] }) {
-  if (!c.documents.length && !c.runs.length && !c.provider_loads.length && !c.argus_ledger) return <p className="muted">{NONE}</p>;
+  if (!c.documents.length && !c.runs.length && !c.provider_loads.length) return <p className="muted">{NONE}</p>;
   return (
     <>
-      {c.argus_ledger && <p><a href={`#/argus/ledger/${encodeURIComponent(c.argus_ledger)}`}>Open the Argus ledger</a></p>}
       {c.provider_loads.length > 0 && (
         <Section title="Provider data">
           <ul className="ledger-list">{c.provider_loads.map((p) => <li key={p.source_label}>{p.source_label} <span className="muted mono">as of {day(p.as_of)}</span></li>)}</ul>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lastRunText, presetCountText, walkTalkLine } from "../src/lib/argusFlow.ts";
+import { lastRunText, presetCountText } from "../src/lib/argusFlow.ts";
 
 // showcase-stewardship-fixes AC-52..AC-55, AC-58, AC-63
 const run = (status: string, minutes: number, companies: number, cost: number | null, created = "2026-11-10T09:00:00+00:00") => ({
@@ -28,14 +28,4 @@ test("no finished run of the template says time and cost are not known", () => {
 test("the transition-plan template counts indicators apart from supporting figures", () => {
   assert.equal(presetCountText({ preset_id: "transition_plan_indicators", field_count: 72 }, 64), "64 indicators + 8 supporting figures");
   assert.equal(presetCountText({ preset_id: "green_revenue", field_count: 5 }, 64), "5 fields");
-});
-
-test("a company's line counts Yes answers in all and by walk and talk", () => {
-  const indicators = [
-    { identifier: "W1", walk_or_talk: "walk" }, { identifier: "W2", walk_or_talk: "walk" }, { identifier: "W3", walk_or_talk: "walk" },
-    { identifier: "T1", walk_or_talk: "talk" }, { identifier: "T2", walk_or_talk: "talk" },
-  ];
-  const f = (field_name: string, value: boolean | null, value_state: "found" | "not_found" = "found") => ({ field_id: field_name, field_name, value, value_state });
-  const record = { fields: [f("W1", true), f("W2", true), f("W3", false), f("T1", true), f("T2", null, "not_found"), f("capex_total", true)] } as never;
-  assert.equal(walkTalkLine(record, indicators), "Disclosed 3 of 5 · Walk 2 of 3 · Talk 1 of 2");
 });

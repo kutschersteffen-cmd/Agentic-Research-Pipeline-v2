@@ -180,7 +180,7 @@ def test_drafts_that_fail_a_check_are_dropped_and_counted(env):  # AC-14..18, AC
     cases = [
         ([settings_draft(evidence=["nope"]), settings_draft(evidence=[]), settings_draft()], 1, 2),  # AC-14
         ([settings_draft(), other], 1, 1),  # AC-15
-        ([settings_draft(settings={"run_review": False})], 0, 1),  # AC-16
+        ([settings_draft(settings={"run_review": False, "mode": "max"})], 0, 1),  # AC-16: an unknown key drops the draft though "mode" is a real change
         ([settings_draft(settings={"passages_per_field": 999})], 0, 1),  # AC-17
         ([settings_draft(settings=standard_settings().model_dump(exclude={"run_review"}))], 0, 1),  # AC-18
         ([{"kind": "definition", "title": "t", "why": "w", "evidence": ["run:values"], "expected_effect": "e", "field_id": "zz",

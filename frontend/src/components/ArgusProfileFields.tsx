@@ -7,7 +7,7 @@ type Patch = Partial<ArgusProfileSettings>;
 
 /** The element ids, as step 3 had them before profiles (`argus-mode`, `argus-evidence`). */
 const IDS: Record<Key, string> = {
-  mode: "mode", passages_per_field: "evidence", batch_size: "group", send_below_score: "score", model: "model", ocr: "ocr", cost_limit_usd: "cost", run_review: "review",
+  mode: "mode", passages_per_field: "evidence", batch_size: "group", send_below_score: "score", model: "model", ocr: "ocr", cost_limit_usd: "cost",
   parser: "parser", search: "search", reranker: "reranker", rerank_candidates: "rerank-top", verifier_model: "verifier", adjudicator_model: "adjudicator",
 };
 
@@ -168,12 +168,6 @@ export function ArgusProfileFields({ value, onChange, onCommit, disabled, prefix
     ),
     cost_limit_usd: <NumberField key="c" id={id("cost_limit_usd")} label="Stop a run at (USD)" hint="No new company starts once a run has cost this much; those running finish." value={value.cost_limit_usd} min={0.01} max={100000} step={1} disabled={disabled}
       onChange={(n) => onChange({ cost_limit_usd: n })} onBlur={onCommit} />,
-    run_review: (
-      <label className="checkbox-label" key="run_review">
-        <input id={id("run_review")} type="checkbox" checked={value.run_review} disabled={disabled} onChange={(e) => { onChange({ run_review: e.target.checked }, true); }} />
-        Review the run when it ends
-      </label>
-    ),
   };
   return (
     <>

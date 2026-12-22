@@ -371,6 +371,7 @@ def adopt(project_id: str, wid: str, by: str, settings: Settings, run_store: Run
     doc = _record(settings, project_id, wid)
     if _status(doc, run_store) != "done":
         raise Conflict("Only a finished dry run can be adopted.")
+    doc["candidate"].get("settings", {}).pop("run_review", None)  # a dry run stored before that setting was removed
     candidate = Candidate.model_validate(doc["candidate"])
 
     def equals_candidate(p: Project) -> bool:
