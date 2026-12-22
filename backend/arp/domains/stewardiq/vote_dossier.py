@@ -3,7 +3,9 @@ open, what the company's earlier meeting and its peers show. Assembled from stor
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from collections.abc import Callable
+
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import (
@@ -27,22 +29,36 @@ NOT_FROM_PROXY = (
 )  # the basis of a used fact that is not from this year's proxy statement
 
 
-def _used(entry: dict, rules: dict[str, dict]) -> bool:
-    """Whether the entry rests on a fact other than a ballot, sector or proxy statement fact: from another document, computed,
-    or read from engagement or ESG data."""
-    if entry.get("basis") not in NOT_FROM_PROXY:
-        return False
-    if entry["basis"] != "context":
+def _used(entry: dict, rules: dict[str, dict], forms: dict[str, str | None]) -> bool:
+    """Whether the entry rests on a fact other than a ballot, sector or proxy statement fact: from another document, computed
+    from one, or read from engagement or ESG data. A value computed from this year's proxy statement alone is not."""
+    basis = entry.get("basis")
+    if basis == "computed":
+        ids = entry.get("fact_ids") or []
+        return not ids or any(forms.get(i) not in (None, "DEF 14A") for i in ids)
+    if basis == "other document":
         return True
+    if basis != "context":
+        return False
     rule = rules.get(entry.get("rule_id") or "") or {}
     keys = {leaf["fact"] for part in ("when", "fires_if") for leaf in leaves(rule.get(part))}
     return any(set(voting.CATALOGUE.get(k, {}).get("sources", ())) & {"esg", "engagement"} for k in keys)
 
 
-def _confidence(entries: list[dict], opened: list[dict], rules: dict[str, dict]) -> str:
-    if opened or any(e["outcome"] == "undisclosed" for e in entries):
+def _confidence(entries: list[dict], opened: list[dict], rules: dict[str, dict], forms: dict[str, str | None]) -> str:
+    if opened or any(e["outcome"] == "undisclosed" or e.get("basis") == "not disclosed" for e in entries):
         return "low"
-    return "medium" if any(_used(e, rules) for e in entries) else "high"
+    return "medium" if any(_used(e, rules, forms) for e in entries) else "high"
+
+
+def _result(entry: dict) -> str | None:
+    """What a fired entry says to do. The bundled draft (version 0) has no rules and no result: a fired check is against."""
+    return entry.get("result") or ("against" if entry["outcome"] == "fired" and "level" not in entry else None)
+
+
+def _missing_keys(entry: dict) -> list[str]:
+    """The fact keys a `missing` entry lacks, from its reason (`key: no grounded fact; key: not known`)."""
+    return [part.split(":")[0] for part in entry["reason"].split("; ")] if entry["outcome"] == "missing" else []
 
 
 def _value(fact: dict) -> str | float | bool | None:
@@ -79,40 +95,49 @@ def _filed(s: Session, item_id: str) -> list[dict]:
     ]
 
 
+def _previous_items(s: Session, meeting: VoteMeetingModel) -> list[tuple[VoteMeetingModel, VoteItemModel]]:
+    """The items of the company's previous meeting date, in a fixed order (a demo pack holds the same meeting twice)."""
+    mine = vote_context.own(VoteMeetingModel, meeting.company_id, meeting.company_uuid)
+    day = s.scalar(select(func.max(VoteMeetingModel.meeting_date)).where(mine, VoteMeetingModel.meeting_date < meeting.meeting_date))
+    if day is None:
+        return []
+    q = (
+        select(VoteMeetingModel, VoteItemModel)
+        .join(VoteItemModel, VoteItemModel.meeting_id == VoteMeetingModel.meeting_id)
+        .where(mine, VoteMeetingModel.meeting_date == day)
+        .order_by(VoteMeetingModel.meeting_id, VoteItemModel.item_id)
+    )
+    return [(m, i) for m, i in s.execute(q)]
+
+
 def _prior_year(
-    s: Session, meeting: VoteMeetingModel, item: VoteItemModel, kind: str, director: str | None, facts: list[dict]
+    s: Session, meeting: VoteMeetingModel, kind: str, director: str | None, facts: list[dict]
 ) -> dict | None:
-    """The same kind of item (of the same director) at the company's previous meeting, with the votes filed on it."""
-    if meeting.company_id is None or meeting.meeting_date is None:
+    """The same kind of item (of the same director) at the company's previous meeting, with the votes filed on it; where the
+    meeting is there twice, the one with votes."""
+    if (meeting.company_id is None and meeting.company_uuid is None) or meeting.meeting_date is None:
         return None
-    previous = s.scalar(
-        select(VoteMeetingModel).where(VoteMeetingModel.company_id == meeting.company_id, VoteMeetingModel.meeting_date < meeting.meeting_date)
-        .order_by(VoteMeetingModel.meeting_date.desc()).limit(1)
-    )  # fmt: skip
-    if previous is None:
-        return None
-    for other in s.scalars(
-        select(VoteItemModel).where(VoteItemModel.meeting_id == previous.meeting_id).order_by(VoteItemModel.item_id)
-    ):
+    found = []
+    for previous, other in _previous_items(s, meeting):
         other_kind, other_director = voting_rules.classify(other.description, list(other.categories or []), other.proponent)
         if other_kind == kind and (
             kind != "director_election" or (other_director or "").casefold() == (director or "").casefold()
         ):
-            support = (
-                next((f["value_num"] for f in facts if f["fact_key"] == "prior_say_on_pay_support_pct" and f["grounded"]), None)
-                if kind == "say_on_pay"
-                else None
-            )
-            return {"meeting_id": previous.meeting_id, "meeting_date": previous.meeting_date, "item_id": other.item_id, "description": other.description,
-                    "votes": _filed(s, other.item_id), "support_pct": support}  # fmt: skip
-    return None
+            found.append((previous, other, _filed(s, other.item_id)))
+    if not found:
+        return None
+    previous, other, votes = next((f for f in found if f[2]), found[0])
+    support = [f["value_num"] for f in facts if f["fact_key"] == "prior_say_on_pay_support_pct" and f["grounded"]]  # oldest first
+    return {"meeting_id": previous.meeting_id, "meeting_date": previous.meeting_date, "item_id": other.item_id, "description": other.description,
+            "votes": votes, "support_pct": support[-1] if support and kind == "say_on_pay" else None}  # fmt: skip
 
 
 def _engagement(s: Session, meeting: VoteMeetingModel, context: voting_rules.MeetingContext) -> dict:
+    mine = vote_context.own(StwEngagementModel, meeting.company_id, meeting.company_uuid)
     rows = s.scalars(
-        select(StwEngagementModel).where(StwEngagementModel.company_id == meeting.company_id, StwEngagementModel.status.in_(vote_context.OPEN_ENGAGEMENT))
+        select(StwEngagementModel).where(mine, func.lower(StwEngagementModel.status).in_(vote_context.OPEN_ENGAGEMENT))
         .order_by(StwEngagementModel.started_at)
-    ) if meeting.company_id else []  # fmt: skip
+    ) if meeting.company_id or meeting.company_uuid else []  # fmt: skip
     issues = [
         {"engagement_id": e.engagement_id, "theme": e.theme, "status": e.status, "escalation_stage": e.escalation_stage}
         for e in rows
@@ -120,8 +145,9 @@ def _engagement(s: Session, meeting: VoteMeetingModel, context: voting_rules.Mee
     return {"issues": issues, "missed_commitments": context.missed_commitments or 0}
 
 
-def build(s: Session, item_id: str, content: dict) -> dict:
-    """The dossier of an item under the active guidelines `content`; vote_store.NotFound for an unknown item."""
+def build(s: Session, item_id: str, content_of: Callable[[int], dict]) -> dict:
+    """The dossier of an item; `content_of(version)` gives the guidelines of a version. What the recommendation rests on is
+    read under the version that made it. vote_store.NotFound for an unknown item."""
     item = s.get(VoteItemModel, item_id)
     if item is None:
         raise vote_store.NotFound(f"Unknown item {item_id}")
@@ -130,12 +156,18 @@ def build(s: Session, item_id: str, content: dict) -> dict:
     facts, context = vote_store._facts(s, meeting.meeting_id), vote_store.meeting_context(s, meeting)
     rec = s.scalar(select(VoteRecommendationModel).where(VoteRecommendationModel.item_id == item_id))
     kind, director = voting_rules.classify(item.description, list(item.categories or []), item.proponent)
+    content = content_of(rec.policy_version) if rec else {}
     rules = {r["rule_id"]: r for r in content.get("rules", [])}
     trace = [t for t in (rec.trace if rec else []) if t["outcome"] != "decided"]
     live = [t for t in trace if t["outcome"] in ("fired", "undisclosed", "passed")]
     searched = vote_context.searched(s, meeting.meeting_id)
-    opened = [{**t, "documents": searched} for t in trace if t["outcome"] in ("missing", "not_checked")]
+    opened = [
+        {**t, "documents": list(dict.fromkeys(d for k in _missing_keys(t) for d in searched.get(k, [])))}
+        for t in trace
+        if t["outcome"] in ("missing", "not_checked") or (t["outcome"] == "fired" and _result(t) not in (*AGAINST, "for"))
+    ]
     used = {i for t in live for i in t["fact_ids"]}
+    forms = {f["fact_id"]: f.get("document_form") for f in facts}
     benchmarks = vote_store._benchmarks(
         s, meeting, company.sector if company else None, [f for f in facts if f["fact_id"] in used]
     )
@@ -146,12 +178,12 @@ def build(s: Session, item_id: str, content: dict) -> dict:
                      "meeting_date": meeting.meeting_date},  # fmt: skip
         "decision": {"direction": rec.policy_direction, "final_direction": rec.final_direction, "status": rec.status, "reason": decision["reason"] if decision else ""} if rec else None,
         "proposal": voting_rules.proposal(content, vote_store.item_text(item), facts, context) if rec else None,
-        "confidence": _confidence(live, opened, rules) if rec else None,
-        "against": [t for t in live if t["outcome"] in ("fired", "undisclosed") and t.get("result") in AGAINST],
-        "for": [t for t in live if t["outcome"] == "passed" or (t["outcome"] == "fired" and t.get("result") == "for")],
+        "confidence": _confidence(live, opened, rules, forms) if rec else None,
+        "against": [t for t in live if t["outcome"] in ("fired", "undisclosed") and _result(t) in AGAINST],
+        "for": [t for t in live if t["outcome"] == "passed" or (t["outcome"] == "fired" and _result(t) == "for")],
         "open": opened,
         "facts": _fact_rows(s, facts, used),
-        "prior_year": _prior_year(s, meeting, item, kind, director, facts),
+        "prior_year": _prior_year(s, meeting, kind, director, facts),
         "peers": [{"fact_key": next(f["fact_key"] for f in facts if f["fact_id"] == fid), **b} for fid, b in benchmarks.items()],
         "engagement": _engagement(s, meeting, context),
         "deadline": vote_store.meeting_dates(meeting)["ready_by"],

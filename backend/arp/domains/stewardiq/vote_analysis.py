@@ -6,23 +6,27 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import re
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from arp.config import Settings
-from arp.db.postgres_models import VoteDocumentModel, VoteItemModel
+from arp.db.postgres_models import VoteDocumentModel, VoteGovernanceFactModel, VoteItemModel
 from arp.db.session import transaction
 from arp.domains.stewardiq import vote_store
 from arp.domains.stewardiq.vote_workflow import VoteRefused
+from arp.grounding import is_grounded
 from arp.platform.llm.base import LLMClient
 from arp.stewardship import voting_analysis, voting_rules
 
 logger = logging.getLogger(__name__)
 
 NO_MODEL = "The model could not be reached"
+BAD_ANSWERS = "The model's answers could not be read"
+PIECE_CHARS = 800  # a document is read in pieces of about this size
 EXCERPT_CHARS = 24_000  # of the documents, per question
 MAX_DOCUMENTS = 5
 SYSTEM = (
@@ -39,28 +43,53 @@ class Answer(BaseModel):
     quote: str | None = None
 
 
-def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().casefold()
+def _stem(word: str) -> str:
+    return word[:5]
+
+
+def _pieces(text: str) -> list[str]:
+    """The text cut into pieces of at most PIECE_CHARS: at sentence and line ends, a longer sentence (a filing can be one line) at spaces."""
+    sentences = []
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", text):
+        while len(sentence) > PIECE_CHARS:
+            cut = sentence.rfind(" ", 0, PIECE_CHARS) + 1 or PIECE_CHARS
+            sentences.append(sentence[:cut])
+            sentence = sentence[cut:]
+        if sentence.strip():
+            sentences.append(sentence)
+    pieces, current = [], ""
+    for sentence in sentences:
+        if current and len(current) + 1 + len(sentence) > PIECE_CHARS:
+            pieces.append(current)
+            current = sentence
+        else:
+            current = f"{current} {sentence}" if current else sentence
+    return [*pieces, current] if current else pieces
 
 
 def _excerpt(text: str, question: str, limit: int) -> str:
-    """The paragraphs of a document that share the most words with the question, in document order, up to `limit` characters."""
-    words = {w for w in re.findall(r"[a-z]{4,}", question.casefold())}
-    paragraphs = [p for p in re.split(r"\n\s*\n|(?<=\.)\s{2,}", text) if p.strip()]
-    ranked = sorted(range(len(paragraphs)), key=lambda i: -len(words & set(re.findall(r"[a-z]{4,}", paragraphs[i].casefold()))))
+    """The pieces of a document that fit the question best, in document order, up to `limit` characters. A word counts the
+    less the more pieces hold it, so "proxy" or "statement" do not decide; with no word in common the document starts."""
+    pieces = _pieces(text)
+    words = {_stem(w) for w in re.findall(r"[a-z]{4,}", question.casefold())}
+    held = [{_stem(w) for w in re.findall(r"[a-z]{4,}", p.casefold())} & words for p in pieces]
+    weight = {w: math.log(1 + len(pieces) / sum(w in h for h in held)) for w in words if any(w in h for h in held)}
+    score = [sum(weight[w] for w in h) for h in held]
     chosen, used = [], 0
-    for i in ranked:
-        if used + len(paragraphs[i]) > limit and chosen:
-            break
+    for i in sorted(range(len(pieces)), key=lambda i: (-score[i], i)):
+        if used + len(pieces[i]) + 2 > limit:
+            if chosen:
+                continue  # a smaller piece may still fit
+            return pieces[i][:limit]
         chosen.append(i)
-        used += len(paragraphs[i])
-    return "\n\n".join(paragraphs[i] for i in sorted(chosen))
+        used += len(pieces[i]) + 2
+    return "\n\n".join(pieces[i] for i in sorted(chosen))
 
 
 def checked(answer: Answer, documents: list[dict]) -> dict:
     """The stored form of an answer: `answered` for a yes or no whose quote is in the cited document, else `not_found`."""
     doc = next((d for d in documents if d["document_id"] == answer.document_id), None)
-    if answer.value == "not_found" or doc is None or not answer.quote or _norm(answer.quote) not in _norm(doc["text"]):
+    if answer.value == "not_found" or doc is None or not answer.quote or not is_grounded(answer.quote, doc["text"]):
         return {"status": "not_found", "value": "not_found", "text": "", "document_id": None, "document": None, "quote": None}
     return {
         "status": "answered",
@@ -82,14 +111,17 @@ async def answer_question(llm: LLMClient, question: str, item: str, documents: l
 
 
 def _documents(s, meeting) -> list[dict]:
-    """The company's stored documents filed on or before the meeting, newest first."""
-    q = (
-        select(VoteDocumentModel).where(VoteDocumentModel.company_id == meeting.company_id)
-        if meeting.company_id
-        else select(VoteDocumentModel).where(False)
+    """The documents the meeting's facts were read from and the company's other stored documents, filed on or before the
+    meeting: this meeting's proxy statement first, then the newest. A demo meeting has no company id, only its facts."""
+    read = select(VoteGovernanceFactModel.document_id).where(
+        VoteGovernanceFactModel.meeting_id == meeting.meeting_id, VoteGovernanceFactModel.document_id.is_not(None)
     )
-    docs = [d for d in s.scalars(q.order_by(VoteDocumentModel.filed_at.desc().nulls_last(), VoteDocumentModel.document_id))
-            if meeting.meeting_date is None or d.filed_at is None or d.filed_at <= meeting.meeting_date.date()]  # fmt: skip
+    ways = [VoteDocumentModel.document_id.in_(read), *([VoteDocumentModel.company_id == meeting.company_id] if meeting.company_id else [])]
+    day = meeting.meeting_date.date() if meeting.meeting_date else None
+    docs = [d for d in s.scalars(select(VoteDocumentModel).where(or_(*ways)).order_by(VoteDocumentModel.filed_at.desc().nulls_last(), VoteDocumentModel.document_id))
+            if day is None or d.filed_at is None or d.filed_at <= day]  # fmt: skip
+    mine = set(s.scalars(read))
+    docs.sort(key=lambda d: not (d.document_id in mine and d.form == "DEF 14A"))  # stable: the newest stay first
     return [{"document_id": d.document_id, "title": d.title, "text": d.text} for d in docs[:MAX_DOCUMENTS]]
 
 
@@ -124,7 +156,7 @@ async def run_job(dsn: str, settings: Settings, llm: LLMClient, item_id: str) ->
     """The analysis of `item_id`: its document ends `done`, or `failed` when no question could be answered."""
     voting_analysis.start(dsn, item_id)
     asked, item, documents, _ = await asyncio.to_thread(_load, dsn, item_id)
-    answers, errors = [], 0
+    answers, errors = [], []
     for q in asked:
         try:
             answers.append(
@@ -132,10 +164,10 @@ async def run_job(dsn: str, settings: Settings, llm: LLMClient, item_id: str) ->
             )
         except Exception as exc:  # noqa: BLE001 - a gateway error or a bad answer ends this question only
             logger.warning("Analysis of %s, question %s failed: %s: %s", item_id, q["id"], type(exc).__name__, exc)
-            errors += 1
+            errors.append(exc)
             answers.append({"question_id": q["id"], "question": q["question"], "status": "error", "value": "not_found", "text": "", "document_id": None, "document": None, "quote": None})  # fmt: skip
-    if errors == len(asked):
-        voting_analysis.fail(dsn, item_id, NO_MODEL)
+    if len(errors) == len(asked):
+        voting_analysis.fail(dsn, item_id, BAD_ANSWERS if all(isinstance(e, ValueError) for e in errors) else NO_MODEL)
     else:
         voting_analysis.finish(dsn, item_id, answers, settings.llm_model)
 

@@ -1,4 +1,6 @@
 """The analysis of one ballot item (spec voting-rules-engine, slice 5): the questions per kind and the document an analysis keeps.
+`answers`, `model` and `finished_at` belong together: the run that wrote the answers. A later run that is queued, running or
+failed leaves them as they were.
 The model calls live in `arp.domains.stewardiq.vote_analysis`.
 
 An analysis is `queued`, then `running`, then `done` or `failed`; an item has at most one that is `queued` or `running`. It never
@@ -30,13 +32,14 @@ def repo(dsn: str) -> JsonDocumentRepo:
 
 
 def queue(dsn: str, item_id: str, meeting_id: str, actor: str) -> None:
-    """A `queued` analysis of the item; AlreadyRunning when one is going. The earlier answers stay until a new one is done."""
+    """A `queued` analysis of the item; AlreadyRunning when one is going. The earlier answers, model and time stay until a new one is done."""
 
     def update(doc: dict | None) -> dict:
         if doc is not None and doc["status"] in ACTIVE:
             raise AlreadyRunning
+        last = doc or {}
         return {"item_id": item_id, "meeting_id": meeting_id, "status": "queued", "started_by": actor, "queued_at": datetime.now(UTC).isoformat(),
-                "finished_at": None, "error": None, "model": None, "answers": (doc or {}).get("answers", [])}  # fmt: skip
+                "error": None, "answers": last.get("answers", []), "model": last.get("model"), "finished_at": last.get("finished_at")}  # fmt: skip
 
     repo(dsn).update(item_id, update)
 
@@ -70,7 +73,7 @@ def finish(dsn: str, item_id: str, answers: list[dict], model: str) -> bool:
 
 
 def fail(dsn: str, item_id: str, error: str) -> bool:
-    return _move(dsn, item_id, ACTIVE, {"status": "failed", "error": error, "finished_at": datetime.now(UTC).isoformat()})
+    return _move(dsn, item_id, ACTIVE, {"status": "failed", "error": error})
 
 
 def get(dsn: str, item_id: str) -> dict | None:

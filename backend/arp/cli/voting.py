@@ -79,6 +79,9 @@ def analysis_golden_cmd(
     except (OSError, ValueError, KeyError) as exc:
         typer.echo(f"Cannot read the cases: {exc}", err=True)
         raise typer.Exit(1) from exc
+    if not data:
+        typer.echo("The file has no cases", err=True)
+        raise typer.Exit(1)
     results = asyncio.run(vote_analysis.golden(build_llm_client(get_settings()), data))
     for r in results:
         typer.echo(f"{r['id']}: expected {r['expected']}, got {r['got']}{'' if r['correct'] else '  <- wrong'}")

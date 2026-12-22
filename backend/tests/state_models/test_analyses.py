@@ -1,6 +1,6 @@
 """Analyses of ballot items (spec voting-rules-engine AN1): an analysis is queued, running, then done or failed, and an item has
 at most one that is queued or running. The real document store runs on Postgres; steps are queueing an analysis (also while one
-is going), a worker starting it, finishing it and failing it, in any order. A new analysis keeps the answers of the earlier ones."""
+is going), a worker starting it, finishing it and failing it, in any order. A new or failed analysis keeps the answers, model and time of the earlier one."""
 
 from __future__ import annotations
 
@@ -74,6 +74,8 @@ class AnalysisMachine(RuleBasedStateMachine):
             if doc is not None:
                 assert doc["status"] in ("queued", "running", "done", "failed")
                 assert doc["answers"] == self.answered[item], f"AN1: the answers of {item} changed without a finished analysis"
+                assert doc["model"] == ("model" if self.answered[item] else None), f"AN1: the model of {item} is not the one that wrote the answers"
+                assert (doc["finished_at"] is not None) == bool(self.answered[item]), f"AN1: the time of {item} is not the one of the answers"
 
 
 def test_analyses(pg):

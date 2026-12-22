@@ -33,7 +33,7 @@ class Llm:
     """Stands in for the model: an answer per question id (by the question text in the prompt); a question without one fails."""
 
     def __init__(self, answers):
-        self.answers, self.asked = answers, []
+        self.answers, self.asked, self.prompts = answers, [], []
 
     async def complete_structured(self, *, system, prompt, output_model, **kwargs):
         from arp.stewardship import voting_analysis as va
@@ -41,6 +41,7 @@ class Llm:
         for q in va.questions("say_on_pay"):
             if q["question"] in prompt:
                 self.asked.append(q["id"])
+                self.prompts.append(prompt)
                 if q["id"] not in self.answers:
                     raise RuntimeError("no model")
                 return self.answers[q["id"]], None
@@ -155,9 +156,138 @@ def test_the_route_starts_an_analysis_and_shows_it(db, monkeypatch):  # AC-64a (
     assert _as("viewer1").get(f"{BASE}/items/NOPE/analysis").status_code == 404
 
 
-def test_the_excerpt_keeps_the_paragraphs_that_share_words_with_the_question():
-    paragraphs = [f"Filler paragraph number {n} about nothing." for n in range(50)] + [
-        "The plan adds shares and dilution is 4 percent of shares outstanding."
-    ]
-    excerpt = vote_analysis._excerpt("\n\n".join(paragraphs), "Does the plan state the dilution of shares outstanding?", 200)
-    assert "dilution is 4 percent" in excerpt and len(excerpt) <= 260
+def test_the_excerpt_finds_the_sentence_in_a_document_of_one_line():
+    """The demo pack's filings are one line of a million characters."""
+    filler = " ".join(f"Filler sentence number {n} about nothing at all." for n in range(30_000))
+    line = filler[:600_000] + " The plan allows repricing of options without shareholder approval. " + filler[600_000:]
+    assert "\n" not in line and len(line) > 1_000_000
+    excerpt = vote_analysis._excerpt(line, "Does the plan allow repricing of options or stock appreciation rights without shareholder approval?", 4_800)
+    assert "allows repricing of options without shareholder approval" in excerpt and len(excerpt) <= 4_800
+
+
+def test_words_every_question_shares_do_not_decide_the_excerpt():
+    lorem = "lorem ipsum dolor " * 25  # a piece is about one sentence of this size
+    filler = [f"The proxy statement does state topic {n} {lorem}." for n in range(40)]
+    peer = f"The peer group is named in the table {lorem}."  # two rare words against three that every piece has
+    excerpt = vote_analysis._excerpt(" ".join([*filler, peer]), "Does the proxy statement name the peer group used to set executive pay?", 600)
+    assert "peer group is named" in excerpt
+
+
+def test_a_document_without_a_word_of_the_question_starts_the_excerpt():
+    assert vote_analysis._excerpt("Alpha beta gamma. " * 500, "Zzzz qqqq?", 200).startswith("Alpha beta gamma.")
+    assert vote_analysis._excerpt("", "Anything at all?", 200) == ""
+
+
+def test_five_documents_share_the_limit(db):
+    seed_facts()
+    docs = [{"document_id": f"X{n}", "title": f"Doc {n}", "text": " ".join(f"Sentence {n}-{i} of a long filing." for i in range(5_000))} for n in range(5)]
+    llm = Llm({})
+    with pytest.raises(RuntimeError):
+        asyncio.run(vote_analysis.answer_question(llm, voting_analysis.questions("say_on_pay")[0]["question"], "item", docs))
+    assert len(llm.prompts[0]) < vote_analysis.EXCERPT_CHARS + 2_000
+
+
+@pytest.mark.parametrize("quote", ["", " ", "a", "-"])
+def test_a_blank_or_one_letter_quote_is_no_evidence(db, quote):
+    seed_facts()
+    doc = {"document_id": "D1", "title": "T", "text": "A plan, a table - and more."}
+    assert vote_analysis.checked(Answer(value="yes", document_id="D1", quote=quote), [doc])["status"] == "not_found"
+
+
+def test_a_quote_may_differ_in_apostrophes_and_hyphens():
+    doc = {"document_id": "D1", "title": "T", "text": "The Company\u2019s long\u2011term plan gives awards that vest over three years."}
+    got = vote_analysis.checked(Answer(value="yes", document_id="D1", quote="The Company's long-term plan gives awards"), [doc])
+    assert got["status"] == "answered"
+
+
+def test_the_documents_of_a_meeting_with_only_a_registry_id(db):
+    """A demo meeting has no company id: its documents are the ones its facts were read from; the proxy statement of this meeting
+    comes first, a filing after the meeting is left out."""
+    seed_facts()
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_meetings SET company_id = NULL WHERE meeting_id = 'M1'"))
+        for n in range(6):  # newer than D1, of the same company but not read for this meeting
+            conn.execute(text("INSERT INTO vote_documents (document_id, company_id, title, form, filed_at, sha256, text) VALUES (:i, 'TC1', :t, '10-K', :d, 'x', 'Other filing.')"),
+                         {"i": f"N{n}", "t": f"Other {n}", "d": f"2025-04-0{n + 1}"})  # fmt: skip
+        conn.execute(text("UPDATE vote_documents SET filed_at = '2025-03-01' WHERE document_id = 'D1'"))
+        conn.execute(text("INSERT INTO vote_documents (document_id, company_id, title, form, filed_at, sha256, text) VALUES ('LATE', 'TC1', 'After', 'DEF 14A', '2025-06-01', 'x', 'Too late.')"))
+        conn.execute(text("UPDATE vote_governance_facts SET document_id = 'LATE' WHERE fact_key = 'attendance_pct'"))
+    assert vote_analysis.check_request(dsn(db), "M1-3") == "M1"
+    llm = Llm({})
+    analyse(db, llm)
+    prompt = llm.prompts[0]
+    assert "[document D1]" in prompt and "Too late." not in prompt and "Other filing." not in prompt  # D1 read for the meeting, no company id to find the rest
+    sql_ids = [d["document_id"] for d in _documents_of(db)]
+    assert sql_ids == ["D1"]
+
+
+def _documents_of(db):
+    from arp.db.session import transaction
+
+    with transaction(dsn(db)) as s:
+        meeting = vote_analysis.vote_store._meeting(s, "M1")
+        return vote_analysis._documents(s, meeting)
+
+
+def test_the_proxy_statement_of_the_meeting_comes_before_newer_filings(db):
+    seed_facts()
+    with db.begin() as conn:
+        for n in range(6):
+            conn.execute(text("INSERT INTO vote_documents (document_id, company_id, title, form, filed_at, sha256, text) VALUES (:i, 'TC1', :t, '10-K', :d, 'x', 'Other filing.')"),
+                         {"i": f"N{n}", "t": f"Other {n}", "d": f"2025-04-0{n + 1}"})  # fmt: skip
+        conn.execute(text("UPDATE vote_documents SET filed_at = '2025-03-01' WHERE document_id = 'D1'"))
+        conn.execute(text("INSERT INTO vote_documents (document_id, company_id, title, form, filed_at, sha256, text) VALUES ('LATE', 'TC1', 'After', '10-K', '2025-06-01', 'x', 'Too late.')"))
+    ids = [d["document_id"] for d in _documents_of(db)]
+    assert ids[0] == "D1" and "LATE" not in ids and len(ids) == vote_analysis.MAX_DOCUMENTS
+
+
+def test_a_failed_analysis_keeps_the_answers_with_their_own_model_and_time(db):
+    seed_facts()
+    first = analyse(db, Llm({"pay_peer_group": Answer(value="yes", text="Peers.", document_id="D1", quote=QUOTE)}))
+    assert first["status"] == "done" and first["model"]
+    second = analyse(db, Llm({}))
+    assert second["status"] == "failed" and second["error"] == vote_analysis.NO_MODEL
+    assert (second["answers"], second["model"], second["finished_at"]) == (first["answers"], first["model"], first["finished_at"])
+    queued = voting_analysis.queue(dsn(db), "M1-3", "M1", "analyst1") or voting_analysis.get(dsn(db), "M1-3")
+    assert (queued["status"], queued["answers"], queued["model"]) == ("queued", first["answers"], first["model"])
+
+
+def test_answers_the_model_gives_in_a_wrong_shape_are_not_a_missing_model(db):
+    seed_facts()
+
+    class Odd(Llm):
+        async def complete_structured(self, *, system, prompt, output_model, **kwargs):
+            output_model.model_validate({"value": "maybe"})  # a pydantic error, as a model answer that is no Answer gives
+
+    log = analyse(db, Odd({}))
+    assert (log["status"], log["error"]) == ("failed", vote_analysis.BAD_ANSWERS)
+
+
+def test_a_crash_in_the_job_ends_the_analysis_not_running(db, monkeypatch):
+    from arp.job_runtime.jobs import join_in_process_jobs
+    from arp.runtime import job_handlers
+
+    seed_facts()
+
+    async def crash(*args, **kwargs):
+        raise RuntimeError("worker crashed")
+
+    monkeypatch.setattr(job_handlers, "build_llm_client", lambda settings: Llm({}))
+    monkeypatch.setattr(job_handlers.vote_analysis_job, "run_job", crash)
+    assert _as("analyst1").post(f"{BASE}/items/M1-3/analysis").status_code == 202
+    join_in_process_jobs()
+    log = _as("viewer1").get(f"{BASE}/items/M1-3/analysis").json()
+    assert (log["status"], log["error"]) == ("failed", "RuntimeError: worker crashed")
+    job_handlers.vote_analysis_gave_up({"item_id": "M1-3", "settings": {}}, "interrupted")  # a lost worker ends it too
+    assert _as("viewer1").get(f"{BASE}/items/M1-3/analysis").json()["status"] == "failed"
+
+
+def test_a_case_file_without_cases_is_refused(tmp_path):
+    from typer.testing import CliRunner
+
+    from arp.cli.voting import voting_app
+
+    cases = tmp_path / "cases.json"
+    cases.write_text('{"cases": []}')
+    result = CliRunner().invoke(voting_app, ["analysis-golden", "--cases", str(cases)])
+    assert result.exit_code == 1 and "no cases" in result.output

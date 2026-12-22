@@ -4,13 +4,27 @@ F-meeting of test_stewardship_voting_api."""
 # ruff: noqa: F811  (the fixtures are imported from test_stewardship_voting_api and used by name)
 from __future__ import annotations
 
+import json
 from datetime import date
 
 import pytest
 from sqlalchemy import text
 
+from arp.db.session import transaction
+from arp.domains.stewardiq import vote_dossier
 from arp.stewardship import voting_rules as vr
-from tests.test_stewardship_voting_api import BASE, DSN, _as, activate_starter, db, evaluate, head_db, seed_facts  # noqa: F401
+from tests.test_stewardship_voting_api import (  # noqa: F401
+    BASE,
+    CU1,
+    DSN,
+    _as,
+    activate_starter,
+    db,
+    evaluate,
+    head_db,
+    post_fact,
+    seed_facts,
+)
 
 CONTEXT = vr.MeetingContext(market="US", sector="Financials", meeting_date=date(2025, 5, 14))
 
@@ -126,11 +140,12 @@ def test_the_dossier_shows_last_years_votes_and_the_documents_a_search_read(db):
             text(
                 "INSERT INTO app_documents (namespace, doc_key, payload, version) VALUES ('vote_gaps', 'M1', CAST(:p AS jsonb), 1)"
             ),
-            {"p": '{"status": "done", "results": {}, "documents": [{"form": "10-K", "title": "Test Corp 10-K"}]}'},
+            {"p": json.dumps({"status": "done", "documents": [], "results": {"0": {"fact_key": "climate_metric_in_pay", "director": None, "status": "not_found", "documents": ["Test Corp 10-K"]}}})},
         )
     d = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
     assert d["prior_year"]["item_id"] == "M0-1" and [v["vote"] for v in d["prior_year"]["votes"]] == ["against"]
-    assert d["open"][0]["documents"] == ["Test Corp 10-K"]
+    assert {e["issue_id"]: e["documents"] for e in d["open"] if e["outcome"] == "missing"}["pay.esg_metrics"] == ["Test Corp 10-K"]
+    assert [e["documents"] for e in d["open"] if e["issue_id"] != "pay.esg_metrics"] == [[]] * (len(d["open"]) - 1)  # per fact, not all
     with db.begin() as conn:
         conn.execute(text("DELETE FROM app_documents WHERE namespace = 'vote_gaps'"))
         conn.execute(
@@ -138,3 +153,120 @@ def test_the_dossier_shows_last_years_votes_and_the_documents_a_search_read(db):
                 "DELETE FROM vote_decisions WHERE decision_id = 'D0'; DELETE FROM vote_items WHERE meeting_id = 'M0'; DELETE FROM vote_meetings WHERE meeting_id = 'M0'"
             )
         )
+
+
+def sql(db, statement, **params):
+    with db.begin() as conn:
+        conn.execute(text(statement), params)
+
+
+def meeting_with_items(db, meeting_id, day, *, with_vote=None, company_id=None, source="t"):
+    """A meeting of the test company (by `company_uuid`; `company_id` only when given) with a say-on-pay item and an election of Anna Berg."""
+    sql(db, "INSERT INTO vote_meetings (meeting_id, source, company_id, company_uuid, issuer_name, meeting_date) VALUES (:m, :s, :c, :u, 'Test Corp', :d)",
+        m=meeting_id, s=source, c=company_id, u=CU1, d=f"{day}T00:00:00+00")  # fmt: skip
+    for n, description, categories in (
+        (1, "Elect Director Anna Berg", ["DIRECTOR ELECTIONS"]),
+        (2, "Elect Director Carl Dahl", ["DIRECTOR ELECTIONS"]),
+        (3, "Advisory Vote to Ratify Named Executive Officers' Compensation", ["SECTION 14A SAY-ON-PAY VOTES"]),
+    ):
+        sql(db, "INSERT INTO vote_items (item_id, source, meeting_id, item_number, description, categories, proponent) VALUES (:i, :s, :m, :n, :d, :c, 'issuer')",
+            i=f"{meeting_id}-{n}", s=source, m=meeting_id, n=str(n), d=description, c=categories)  # fmt: skip
+        if with_vote:
+            sql(db, "INSERT INTO vote_decisions (decision_id, source, item_id, vote) VALUES (:d, 'test', :i, :v)", d=f"{meeting_id}-D{n}", i=f"{meeting_id}-{n}", v=with_vote)
+
+
+@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
+def test_the_dossier_of_a_demo_meeting_that_has_only_a_registry_id(db):
+    """The demo pack's meetings have a `company_uuid` and no `company_id`; the same meeting is there twice."""
+    seed_facts()
+    activate_starter(db)
+    evaluate()
+    sql(db, "UPDATE vote_meetings SET company_id = NULL WHERE meeting_id = 'M1'")
+    meeting_with_items(db, "M0a", "2024-05-14")
+    meeting_with_items(db, "M0b", "2024-05-14", with_vote="against", source="vds")  # the same meeting, with the votes
+    meeting_with_items(db, "M00", "2023-05-14", with_vote="for")  # older
+    meeting_with_items(db, "M2", "2026-05-14", with_vote="for")  # later
+    sql(db, "INSERT INTO stw_engagements (engagement_id, source, company_id, company_uuid, theme, status) VALUES ('E1', 't', 'TC1', :u, 'Pay', 'open'), ('E2', 't', 'TC1', :u, 'Old', 'closed')", u=CU1)  # fmt: skip
+    d = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
+    assert d["question"]["meeting_date"].startswith("2025-05-14") and d["against"]
+    assert (d["prior_year"]["meeting_id"], d["prior_year"]["item_id"]) == ("M0b", "M0b-3")
+    assert [v["vote"] for v in d["prior_year"]["votes"]] == ["against"]
+    assert [e["theme"] for e in d["engagement"]["issues"]] == ["Pay"]  # not the closed one
+    director = _as("viewer1").get(f"{BASE}/items/M1-1/dossier").json()
+    assert director["prior_year"]["item_id"] == "M0b-1"  # Anna Berg's item, not Carl Dahl's
+    dahl = _as("viewer1").get(f"{BASE}/items/M1-2/dossier").json()
+    assert dahl["prior_year"]["item_id"] == "M0b-2"
+
+
+@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
+def test_last_years_support_is_the_newest_grounded_fact(db):
+    seed_facts()
+    meeting_with_items(db, "M0", "2024-05-14", with_vote="for")
+    sql(db, "UPDATE vote_documents SET text = text || ' Support was 80. Support was 70.' WHERE document_id = 'D1'")
+    for value in (80, 70):
+        assert post_fact("prior_say_on_pay_support_pct", None, value, quote_text=f"Support was {value}.").status_code == 201
+    d = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
+    assert d["prior_year"]["support_pct"] == 70
+
+
+@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
+def test_the_draft_version_keeps_its_reasons(db):
+    """Version 0 (the bundled draft) has no rules and no result in its trace: a fired check is still against."""
+    seed_facts()
+    evaluate()
+    d = _as("viewer1").get(f"{BASE}/items/M1-1/dossier").json()
+    assert d["decision"]["direction"] == "against" and d["proposal"] is None
+    assert d["against"] and all(e["outcome"] == "fired" for e in d["against"])
+
+
+@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
+def test_a_fired_rule_that_refers_is_open_not_against(db):
+    seed_facts()
+    activate_starter(db)
+    evaluate()
+    with db.begin() as conn:
+        trace = conn.execute(text("SELECT trace FROM vote_recommendations WHERE item_id = 'M1-3'")).scalar()
+        for e in trace:
+            if e["rule_id"] == "pay.quantum":
+                e["result"] = "refer"
+        conn.execute(text("UPDATE vote_recommendations SET trace = CAST(:t AS jsonb) WHERE item_id = 'M1-3'"), {"t": json.dumps(trace)})
+    d = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
+    assert "pay.quantum" not in [e["rule_id"] for e in d["against"]]
+    assert "pay.quantum" in [e["rule_id"] for e in d["open"]]
+
+
+@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
+def test_the_proposal_and_the_confidence_use_the_version_that_made_the_recommendation(db):
+    seed_facts()
+    activate_starter(db)
+    evaluate()
+    from arp.stewardship import voting_rules
+
+    asked = []
+
+    def content_of(version):
+        asked.append(version)
+        assert version == 1, "the dossier read a version other than the one of the recommendation"
+        return voting_rules.starter()
+
+    with transaction(db.url.render_as_string(hide_password=False)) as s:
+        d = vote_dossier.build(s, "M1-3", content_of)
+    assert asked and d["proposal"] in ("for", "against", "refer", None) and d["decision"]["direction"] == "against"
+
+
+def entry(outcome="fired", basis="proxy statement", **rest):
+    return {"outcome": outcome, "basis": basis, "rule_id": "r", "fact_ids": [], "result": "against", **rest}
+
+
+def test_confidence():
+    forms = {"f1": "DEF 14A", "f2": "10-K", "f3": None}
+    rule = {"r": {"when": None, "fires_if": None}}
+    confidence = lambda entries, opened=(): vote_dossier._confidence(entries, list(opened), rule, forms)  # noqa: E731
+    assert confidence([entry()]) == "high"
+    assert confidence([entry()], [entry("missing")]) == "low"  # something is open
+    assert confidence([entry("undisclosed", "not disclosed")]) == "low"
+    assert confidence([entry("passed", "not disclosed", result=None)]) == "low"  # a rule that passes because nothing was found
+    assert confidence([entry(basis="other document")]) == "medium"
+    assert confidence([entry(basis="computed", fact_ids=["f1", "f3"])]) == "high"  # computed from this year's proxy statement alone
+    assert confidence([entry(basis="computed", fact_ids=["f1", "f2"])]) == "medium"
+    assert confidence([entry(basis="computed")]) == "medium"  # no fact behind it

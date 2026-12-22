@@ -62,7 +62,7 @@
   },
   {
    "id": "deal_termination_fee",
-   "question": "Does the merger agreement contain a termination fee, and is it above 4 percent of the equity value?"
+   "question": "Does the merger agreement set a termination fee of more than 4 percent of the equity value?"
   }
  ],
  "contested_director_election": [

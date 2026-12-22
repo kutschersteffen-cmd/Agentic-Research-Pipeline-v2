@@ -746,8 +746,7 @@ async def post_lab(
 def get_dossier(item_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
     """What an analyst needs to decide an item: the decision, its reasons, what is open and the context."""
     policies = PolicyStore(require_dsn(settings))
-    content = policies.content(POLICY, policies.active_version(POLICY))
-    return _run(settings, vote_dossier.build, item_id, content)
+    return _run(settings, vote_dossier.build, item_id, lambda version: policies.content(POLICY, version))
 
 
 @router.post("/items/{item_id}/analysis", status_code=202)
