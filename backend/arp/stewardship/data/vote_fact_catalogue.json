@@ -1044,7 +1044,9 @@
    "esg"
   ],
   "prompt": "The company has a net-zero target.",
-  "published_field_ids": []
+  "published_field_ids": [
+   "tn_netzero_target"
+  ]
  },
  {
   "key": "interim_target",
@@ -1056,7 +1058,9 @@
    "esg"
   ],
   "prompt": "The company has an interim emission target.",
-  "published_field_ids": []
+  "published_field_ids": [
+   "tn_interim_target"
+  ]
  },
  {
   "key": "scope1_2_disclosed",
@@ -1068,7 +1072,9 @@
    "esg"
   ],
   "prompt": "The company discloses scope 1 and 2 emissions.",
-  "published_field_ids": []
+  "published_field_ids": [
+   "tn_scope12_disclosed"
+  ]
  },
  {
   "key": "scope3_disclosed",
@@ -1080,7 +1086,9 @@
    "esg"
   ],
   "prompt": "The company discloses scope 3 emissions.",
-  "published_field_ids": []
+  "published_field_ids": [
+   "tn_scope3_disclosed"
+  ]
  },
  {
   "key": "framework_aligned",
@@ -1092,7 +1100,9 @@
    "esg"
   ],
   "prompt": "The company reports in line with a climate framework.",
-  "published_field_ids": []
+  "published_field_ids": [
+   "tn_framework_aligned"
+  ]
  },
  {
   "key": "tnfd_aligned",
@@ -1104,7 +1114,9 @@
    "esg"
   ],
   "prompt": "The company reports in line with TNFD.",
-  "published_field_ids": []
+  "published_field_ids": [
+   "na_tnfd_aligned"
+  ]
  },
  {
   "key": "item_text",
