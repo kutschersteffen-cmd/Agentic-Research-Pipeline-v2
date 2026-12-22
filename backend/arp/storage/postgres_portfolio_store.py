@@ -347,7 +347,7 @@ class PostgresPortfolioStore(PortfolioRecords):
 
         latest, on_clause = self._holdings_as_of_join(as_of_date, portfolio_ids)
         with self._session() as session:
-            rows = session.scalars(select(HoldingModel).join(latest, on_clause)).all()
+            rows = session.scalars(select(HoldingModel).join(latest, on_clause).order_by(HoldingModel.id)).all()
             return [_holding_from_row(r) for r in rows]
 
     def market_value_by_security(self, as_of_date: str) -> dict[str, float]:
