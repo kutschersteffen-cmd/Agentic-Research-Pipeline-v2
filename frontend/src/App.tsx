@@ -45,7 +45,7 @@ import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusLedger, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusLedger, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, RatingsRoute, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
@@ -421,6 +421,7 @@ function App() {
             {route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
             {route.params[0] === "ledger" && <ArgusLedger companyId={route.params[1] ?? null} />}
             {route.params[0] === "settings" && <ArgusSettings />}
+            {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "ratings" && <RatingsRoute params={route.params.slice(1)} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "runs" && <RunHistory search={location.search} />}

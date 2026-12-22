@@ -22,6 +22,15 @@ class ReviewRules(BaseModel):
     always_review_fields: list[str] = Field(default_factory=list)
 
 
+class Addon(BaseModel):
+    """One more schema copy of a project (spec argus-projects-extras). The API lists only the add-ons not removed."""
+
+    addon_id: str = Field(description="`a<n>`, n one above the highest number the project ever used.")
+    label: Name
+    schema_ref: SchemaRef
+    source_schema_ref: SchemaRef
+
+
 class Project(BaseModel):
     project_id: str
     name: str
@@ -31,7 +40,11 @@ class Project(BaseModel):
     schema_ref: SchemaRef | None = Field(default=None, description="The project's own schema and the version runs use.")
     source_schema_ref: SchemaRef | None = Field(default=None, description="What the schema was copied from.")
     review: ReviewRules = Field(default_factory=ReviewRules)
+    addons: list[Addon] = Field(default_factory=list, description="Up to 3 more schema copies; they never change `rev`.")
     rev: int = Field(default=1, ge=1, description="Rises by 1 whenever settings, schema_ref or review change.")
+
+    def addon(self, addon_id: str) -> Addon | None:
+        return next((a for a in self.addons if a.addon_id == addon_id), None)
 
 
 class ProjectSettings(ProfileOverrides):

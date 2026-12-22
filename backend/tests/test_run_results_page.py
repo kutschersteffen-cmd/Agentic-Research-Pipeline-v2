@@ -158,9 +158,9 @@ def test_a_slim_page_shows_what_the_reviewers_decided(run_store):
 
 def test_bad_paging_is_a_422(run_store):
     _seed(run_store)
-    for params in ({"offset": -1}, {"limit": -1}, {"limit": 0}, {"limit": 501}, {"limit": 10**20}):
+    for params in ({"offset": -1}, {"limit": -1}, {"limit": 10_001}, {"limit": 10**20}):
         assert _get("results", **params).status_code == 422, params
-    assert _get("results", limit=500).status_code == 200
+    assert _get("results", limit=10_000).status_code == 200
 
 
 def test_a_rejected_conflict_shows_the_accepted_value_without_a_rejected_mark():

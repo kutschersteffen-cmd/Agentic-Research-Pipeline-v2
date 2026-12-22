@@ -200,7 +200,7 @@ def test_runs_and_review_items_filter_by_project(client, run_store):  # AC-20, A
     assert (esg["runs"], esg["open_review"]) == (2, 3)  # the batch counts once; the dry run not at all
 
 
-def _started(client, settings, tmp_path, monkeypatch, *, project: bool):
+def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: str | None = None):
     """A flow with one kept file started through `POST /flows/{id}/start`; returns the params the run is created with."""
     from arp.api.routers import extraction
     from tests.pdf_fixtures import FILLER, make_pdf
@@ -231,6 +231,7 @@ def _started(client, settings, tmp_path, monkeypatch, *, project: bool):
         f.settings.profile, f.settings.overrides.cost_limit_usd = "Standard", 10
         if project:
             f.project_id, f.project_rev, f.project_review = "esg", 4, {"sample_pct": 5, "always_review_fields": []}
+            f.project_addon = addon
 
     store.update(fid, mark)
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
