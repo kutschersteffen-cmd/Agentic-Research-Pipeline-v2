@@ -208,4 +208,16 @@ describe("New extraction setup", () => {
     fireEvent.change(within(rail).getByLabelText("Upload a list"), { target: { files: [new File(["name\nZed"], "z.csv")] } });
     await waitFor(() => expect(upload).toHaveBeenCalled());
   });
+
+  it("a started extraction offers no way to add companies", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ run_id: "R" }) as never);
+    mount("1");
+    const band = await screen.findByRole("complementary", { name: "Selected companies" });
+    expect(within(band).queryByRole("region", { name: "Add companies" })).toBeNull();
+    cleanup();
+    get.mockResolvedValue(flow({}) as never);
+    mount("1");
+    expect(await screen.findByRole("region", { name: "Add companies" })).toBeTruthy();
+  });
 });

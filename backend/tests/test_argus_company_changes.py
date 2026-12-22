@@ -283,6 +283,9 @@ def test_a_started_flow_cannot_change_its_companies(client, fid, settings):  # A
     FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows").update(fid, lambda f: setattr(f, "run_id", "extraction_x"))
     for r in (edit(client, fid, acme, name="Acme Corp"), client.delete(f"/api/argus/flows/{fid}/companies/{acme}")):
         assert (r.status_code, r.json()["detail"]) == (409, STARTED)
+    for r in (client.post(f"/api/argus/flows/{fid}/companies", json={"company": {"name": "Late AG"}}),
+              client.post(f"/api/argus/flows/{fid}/companies/upload", files={"file": ("l.csv", b"name\nLate AG\n", "text/csv")})):
+        assert (r.status_code, r.json()["detail"]) == (409, STARTED)
     r = client.post(f"/api/argus/flows/{fid}/discard")
     assert (r.status_code, r.json()["detail"]) == (409, "An extraction that has started cannot be deleted.")
     assert client.get(f"/api/argus/flows/{fid}").status_code == 200

@@ -286,12 +286,12 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                 </div>
               </div>
             )}
-            <CompanyPicker
+            {!locked && <CompanyPicker
               busy={busy}
               onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
               onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
               onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
-            />
+            />}
             <AskArpCard
               flowId={flow.flow_id}
               step={1}
