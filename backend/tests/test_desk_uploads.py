@@ -138,6 +138,23 @@ def test_a_valid_pdf_is_read_and_added_to_the_chat_scope(env):
     assert stored.is_file() and r.json()["filename"] == "Q3 report (final).pdf"
 
 
+def test_a_question_waits_while_an_upload_is_still_being_read(env):  # S2-04: it was answered "no reports" and stored
+    cid = env.chat()
+    row = env.settled(cid, env.upload(cid, "a.pdf", pdf("Annual report")).json()["id"])
+
+    def set_status(status):
+        with transaction() as s:
+            s.execute(update(m.DeskUpload).where(m.DeskUpload.id == row["id"]).values(status=status))
+
+    ask = {"question": "capex", "mode": "quick"}
+    set_status("reading")
+    r = env.client.post(f"/api/desk/chats/{cid}/turns", json=ask)
+    assert r.status_code == 409 and r.json()["detail"] == "Still reading a.pdf. Ask again when it is ready."
+    assert env.client.get(f"/api/desk/chats/{cid}").json()["turns"] == []
+    set_status("ready")
+    assert env.client.post(f"/api/desk/chats/{cid}/turns", json=ask).status_code == 202
+
+
 @pytest.mark.parametrize(("name", "data", "status", "detail"), [
     (".hidden.pdf", b"%PDF-1", 400, "File names cannot start with a dot."),
     ("a.html", b"<p>", 415, REFUSED_TYPE),

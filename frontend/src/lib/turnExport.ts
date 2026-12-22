@@ -15,7 +15,8 @@ const MAX_EXPORT_COLS = 8;
 const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
 const isRowList = (v: unknown): v is Row[] => Array.isArray(v) && v.every(isRow);
 const isScalar = (v: unknown) => v === null || ["string", "number", "boolean"].includes(typeof v);
-const cellStr = (v: unknown) => (!isScalar(v) ? "…" : v === null ? "—" : String(v));
+const cellStr = (v: unknown): string =>
+  Array.isArray(v) && v.every(isScalar) ? v.map(cellStr).join(", ") || "—" : !isScalar(v) ? "…" : v === null ? "—" : String(v);
 const prettyKey = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -39,7 +40,7 @@ const VOTE_COLUMNS = ["meeting_date", "issuer_name", "description", "vote", "man
 /** The first `max` columns of a result table. A stored turn comes back from JSONB with its keys reordered, so a vote
  * row (spec ask-voting-answers AC-40) leads with its columns by name: when, who, what, how we voted. */
 export function tableColumns(rows: Row[], max: number): string[] {
-  const keys = Object.keys(rows[0]);
+  const keys = Object.keys(rows[0]).filter((k) => k !== "provenance"); // raw JSON, not a column
   const lead = VOTE_COLUMNS.every((c) => c in rows[0]) ? VOTE_COLUMNS : [];
   return [...lead, ...keys.filter((k) => !lead.includes(k))].slice(0, max);
 }
