@@ -6,13 +6,14 @@ from __future__ import annotations
 import asyncio
 import re
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from arp.reporting.browser import write_pdf
 from arp.reporting.house_pptx import build_house_pptx
 from arp.reporting.house_style import load_tokens
 from arp.reporting.html_render import render_deck_html
+from arp.reporting.standard.blocks import clean
 from arp.reporting.standard.chart_svg import chart_svg
 from arp.reporting.standard.content import Chart, ReportContent, cell_text, excel_format, sentence_text
 from arp.schemas.reporting import (
@@ -91,6 +92,21 @@ def _fit(columns: tuple[str, ...], rows: list[tuple[str, ...]]) -> tuple[list[tu
     return cut, tuple((w + PAD_PX) / total for w in widths)
 
 
+_BIDI_OVERRIDES = re.compile("[\u202a-\u202e\u2066-\u2069]")
+
+
+def _text(text: str) -> str:
+    """Text as the files can hold it: a control character is written as "_x0007_" by PowerPoint and dropped by the PDF, and a
+    bidi override turns the text after it round in the PDF (and can make a name read as another)."""
+    return _BIDI_OVERRIDES.sub("", clean(text))
+
+
+def _clean(spec: SlideSpec) -> SlideSpec:
+    chart = spec.chart and replace(spec.chart, categories=tuple(_text(c) for c in spec.chart.categories))
+    return replace(spec, headline=_text(spec.headline), subtitle=_text(spec.subtitle), items=tuple(map(_text, spec.items)),
+                   columns=tuple(map(_text, spec.columns)), rows=tuple(tuple(map(_text, r)) for r in spec.rows), chart=chart)
+
+
 def slides_of(content: ReportContent) -> list[SlideSpec]:
     """What each slide says, in order. The release check reads the file against this list."""
     out = [SlideSpec("title", content.title, f"{content.subtitle} · as of {content.as_of.isoformat()}")]
@@ -106,7 +122,7 @@ def slides_of(content: ReportContent) -> list[SlideSpec]:
             out.append(SlideSpec("chart", sec.heading, chart=sec.chart))
     if content.closing:
         out.append(SlideSpec("bullets", "Data check", items=(sentence_text(content.closing),)))
-    return out
+    return [_clean(spec) for spec in out]
 
 
 def _chart_dataset(chart: Chart, name: str) -> tuple[QuantitativeDataset, ChartSpec]:
