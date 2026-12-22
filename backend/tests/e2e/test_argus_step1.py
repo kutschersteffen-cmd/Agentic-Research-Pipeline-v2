@@ -78,10 +78,10 @@ def test_many_unmatched_companies_leave_the_table_on_the_screen(page, tmp_path):
 
 def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     flow_id = _new_flow(page)
-    # the flow's steps are a dot stepper in the list pane (spec research-workbench, slice 5): setup steps, then the steps after the start
-    bar = page.locator("aside.wb-list ol.dot-stepper > li")
-    assert [i.inner_text() for i in bar.all()] == ["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]
-    assert bar.nth(0).get_attribute("aria-current") == "step"
+    # the study's pages are a group in the list pane: the setup pages, then the ones it reaches after the start
+    bar = page.get_by_role("group", name="Active study").locator("li")
+    assert [i.inner_text() for i in bar.all()] == ["Companies and documents", "Profile", "Check", "Progress", "Review", "Results", "Inspector"]
+    assert bar.nth(0).locator("a").get_attribute("aria-current") == "page"
     assert _names(page) == []
     assert page.locator('[role="tablist"]').count() == 0
     # the run list names a draft only once it has a company (spec showcase-argus-fixes, decided item 7)
@@ -89,10 +89,11 @@ def test_start_new_extraction_opens_empty_step_1_and_lists_a_draft(page):
     page.get_by_role("button", name="Add", exact=True).click()
     page.get_by_role("table", name="Companies").get_by_text("Listed Draft Co").wait_for()
     page.goto(URL + "/#/argus")
-    # the overview's extraction stepper also links to the newest draft's step 1; the draft's own row is in "In setup"
-    row = page.get_by_role("complementary", name="Argus View").locator(".ag-pd-mini-list").locator(f'a[href="#/argus/{flow_id}/1"]')
-    row.wait_for()
-    assert row.inner_text() == "Listed Draft Co"
+    # the draft is a choice in the pane's Active study select; choosing it opens it
+    study = page.get_by_label("Active study").locator("select")
+    study.locator(f'option[value="flow:{flow_id}"]', has_text="Draft · 1 company").wait_for(state="attached")
+    study.select_option(f"flow:{flow_id}")
+    page.wait_for_url(f"**/#/argus/{flow_id}/*")
     assert page.console_errors == []
 
 

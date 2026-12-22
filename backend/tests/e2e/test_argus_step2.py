@@ -70,6 +70,6 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     page.reload()
     page.get_by_text("Continue with 1 file for 1 company").wait_for()
     assert page.locator('[role="tablist"]').count() == 0
-    bar = page.locator("aside.wb-list ol.dot-stepper > li")
-    assert bar.nth(0).get_attribute("aria-current") == "step" and bar.nth(0).inner_text() == "Companies and documents"
+    bar = page.get_by_role("group", name="Active study").locator("li a")
+    assert bar.nth(0).get_attribute("aria-current") == "page" and bar.nth(0).inner_text() == "Companies and documents"
     assert page.console_errors == []

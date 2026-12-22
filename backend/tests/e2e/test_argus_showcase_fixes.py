@@ -170,7 +170,7 @@ def test_a_step_that_does_not_exist_goes_to_the_furthest_step(page):
         page.goto(f"{URL}/#/argus/{fid}/{bad}")
         page.wait_for_function(f"() => location.hash === '#/argus/{fid}/1'")  # the documents are part of step 1 now (spec research-workbench, slice 5)
         page.get_by_role("table", name="Files").wait_for()
-        assert page.locator("aside.wb-list ol.dot-stepper > li").nth(0).get_attribute("aria-current") == "step"
+        assert page.get_by_role("group", name="Active study").locator("li a").nth(0).get_attribute("aria-current") == "page"
     new = _flow(page.request)  # AC-105: a real step the flow has not reached still opens
     page.goto(f"{URL}/#/argus/{new}/3")
     page.get_by_role("region", name="What to extract").wait_for()
