@@ -308,7 +308,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                   {identity.text} <a href="#/argus/runs">Open identity runs</a>
                 </span>
               )}
-              {unmatched.length > 0 && (!identity || identity.again) && (
+              {!locked && unmatched.length > 0 && (!identity || identity.again) && (
                 <button
                   type="button"
                   className="secondary"

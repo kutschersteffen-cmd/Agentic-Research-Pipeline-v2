@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_edgar_source, get_run_store, settings_dep
 from arp.api.main import app
+from arp.api.routers import argus
 from arp.argus.flows import FlowStore, safe_key
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -419,6 +420,20 @@ def test_a_flow_being_started_cannot_be_changed_or_discarded(client, fid, settin
         assert (r.status_code, r.json()["detail"]) == (409, STARTED)
     r = client.post(f"/api/argus/flows/{fid}/discard")
     assert (r.status_code, r.json()["detail"]) == (409, "An extraction that has started cannot be deleted.")
+
+
+def test_a_start_while_a_list_is_being_saved_keeps_the_list_out(client, fid, settings, monkeypatch):
+    add(client, fid, name="Acme")
+    register = argus.register
+
+    def start_meanwhile(session, row):
+        rewrite(settings, fid, run_id="extraction_x")
+        return register(session, row)
+
+    monkeypatch.setattr(argus, "register", start_meanwhile)
+    r = client.post(f"/api/argus/flows/{fid}/companies/upload", files={"file": ("l.csv", b"name\nLate AG\n", "text/csv")})
+    assert (r.status_code, r.json()["detail"]) == (409, STARTED)
+    assert [c["name"] for c in client.get(f"/api/argus/flows/{fid}").json()["companies"]] == ["Acme"]
 
 
 def test_a_save_does_not_make_an_old_start_flag_fresh(client, fid, settings):

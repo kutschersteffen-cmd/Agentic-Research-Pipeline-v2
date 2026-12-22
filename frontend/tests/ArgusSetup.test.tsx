@@ -209,15 +209,18 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(upload).toHaveBeenCalled());
   });
 
-  it("a started extraction offers no way to add companies", async () => {
+  it("a started extraction offers no way to add companies or resolve identities", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
-    const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ run_id: "R" }) as never);
+    const rows = [{ company_id: "c2", name: "Beta", problem: "No identifier", identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }];
+    const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ rows, run_id: "R" }) as never);
     mount("1");
     const band = await screen.findByRole("complementary", { name: "Selected companies" });
     expect(within(band).queryByRole("region", { name: "Add companies" })).toBeNull();
+    expect(within(band).queryByRole("button", { name: "Resolve identities" })).toBeNull();
     cleanup();
-    get.mockResolvedValue(flow({}) as never);
+    get.mockResolvedValue(flow({ rows }) as never);
     mount("1");
     expect(await screen.findByRole("region", { name: "Add companies" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resolve identities" })).toBeTruthy();
   });
 });
