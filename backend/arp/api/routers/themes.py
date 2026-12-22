@@ -220,7 +220,7 @@ class RiskRunStarted(BaseModel):
 
 
 @router.post("/risk-runs", response_model=RiskRunStarted)
-async def start_risk_run(
+def start_risk_run(
     req: RiskRunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
