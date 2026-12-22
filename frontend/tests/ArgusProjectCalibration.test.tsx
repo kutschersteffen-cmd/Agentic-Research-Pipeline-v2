@@ -18,6 +18,7 @@ const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", 
 const WIDEN: Proposal = { proposal_id: "cal_1.p1", kind: "widen_check", field_id: "esg__f1", sentence: "Raise the maximum from 100 to 130", evidence: ["6 failed, 5 approved"], change: { rules: { fields: { esg__f1: { check_config: { max_value: 130 } } } } } };
 const ALWAYS: Proposal = { proposal_id: "cal_1.p2", kind: "always_review", field_id: "esg__f2", sentence: "Always send this field to review", evidence: ["10 decided, 4 corrected or rejected", "5 decided, 2 corrected"], change: { review: { sample_pct: 5, always_review_fields: ["esg__f2"] } } };
 const calibration = (proposals: Proposal[]): Calibration => ({ calibration_id: "cal_1", status: "done", proposals, runs_read: 3 });
+const SCHEMA = { schema_id: "esg__s", name: "ESG: Climate", description: "", version: 1, release_flag: true, created_at: "2026-12-21T10:00:00Z", fields: [{ field_id: "esg__f1", name: "Scope 1", unit: "t", description: "", type: "number", check_config: { max_value: 100 }, rules: [] }] };
 const doneRun: DryRun = {
   workbench_id: "wb_1", status: "done",
   variants: { A: { run_id: "ra", cost_usd: 0.5, counts: { values: 3, review: 0, failed: 0 } }, B: { run_id: "rb", cost_usd: 0.75, counts: { values: 3, review: 1, failed: 0 } } },
@@ -45,6 +46,7 @@ function stub(w: World) {
       w.latest = w.started ?? calibration([]);
       return json({ ...w.latest, calibration_id: "cal_2" });
     }
+    if (path === "/api/extraction/schemas/esg__s") return json(SCHEMA);
     if (path === "/api/argus/profiles") return json({ profiles: [{ name: "Standard", default: true, settings: STANDARD }] });
     if (path === "/api/argus/projects/esg/workbench" && method === "POST") return json({ workbench_id: "wb_1", status: "running" }, 202);
     if (path === "/api/argus/projects/esg/workbench/wb_1/adopt") {
@@ -183,7 +185,7 @@ describe("the workbench started from a proposal", () => {
   });
 
   it("a dry run kept from the own controls cannot be adopted while the page shows a proposal", async () => {
-    sessionStorage.setItem("arp.workbench.esg", JSON.stringify({ wid: "wb_1", chosen: ["c1", "c2", "c3"], change: {}, samplePct: "", always: [] }));
+    sessionStorage.setItem("arp.workbench.esg", JSON.stringify({ wid: "wb_1", chosen: ["c1", "c2", "c3"], change: {}, samplePct: "", always: [], draft: SCHEMA }));
     mount(world({ latest: calibration([WIDEN]) }), "workbench", "?proposal=cal_1.p1");
     await screen.findByText(/Raise the maximum from 100 to 130/);
     await waitFor(() => expect((screen.getByRole("button", { name: "Adopt candidate" }) as HTMLButtonElement).disabled).toBe(true));
