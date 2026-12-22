@@ -1,20 +1,64 @@
 from __future__ import annotations
 
+import shutil
+import tempfile
+from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from arp.api.auth import Principal, current_user
-from arp.api.deps import get_stream_store, settings_dep
+from arp.api.deps import get_engagement_store, get_stream_store, settings_dep
+from arp.api.report_inputs import real_holdings_only
 from arp.config import Settings, get_settings
 from arp.core.auth import ROLE_RANK
 from arp.db.session import require_dsn
 from arp.domains.stewardiq.public import ApprovalRefused, layer_a, layer_b, runs
+from arp.stewardship.client_report import build_pptx, client_report
 from arp.stewardship.config_store import PolicyStore, StreamStore
+from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
 router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
+
+
+# --- Stewardship report (House Deck PPTX) ---
+
+
+def _deck_response(build, data, filename: str, background: BackgroundTasks) -> FileResponse:
+    """`build(data, path, pdf=False)` into a temp dir that is removed once the file is sent."""
+    tmp = Path(tempfile.mkdtemp(prefix="arp_deck_"))
+    try:
+        path = build(data, tmp / filename, pdf=False)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    background.add_task(shutil.rmtree, tmp, ignore_errors=True)
+    return FileResponse(
+        path,
+        filename=path.name,
+        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    )
+
+
+@router.get("/report", dependencies=[Depends(real_holdings_only)])
+def get_house_report(
+    streams: StreamStore = Depends(get_stream_store),
+    engagements: EngagementStore = Depends(get_engagement_store),
+) -> dict:
+    return client_report(streams.root, "House programme", engagements.list_all())
+
+
+@router.get("/report.pptx", dependencies=[Depends(real_holdings_only)])
+def get_house_report_pptx(
+    background: BackgroundTasks,
+    streams: StreamStore = Depends(get_stream_store),
+    engagements: EngagementStore = Depends(get_engagement_store),
+) -> FileResponse:
+    """The house stewardship summary as a PowerPoint deck, rendered on request."""
+    report = client_report(streams.root, "House programme", engagements.list_all())
+    return _deck_response(build_pptx, report, "house-stewardship-report.pptx", background)
 
 
 # --- FIR VOICE reporting: Layer A ledger and Layer B narrative (spec stewardiq-reporting-design) ---

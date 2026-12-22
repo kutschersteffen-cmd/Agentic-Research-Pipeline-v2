@@ -317,6 +317,11 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/reports/standard": {
+    "class": "page",
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/reports/templates": {
     "flat": true,
     "max_sql": 0
@@ -429,6 +434,16 @@
   "GET /api/stewardship/programmes": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/stewardship/report": {
+    "class": "page",
+    "flat": true,
+    "max_sql": 6
+  },
+  "GET /api/stewardship/report.pptx": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 6
   },
   "GET /api/stewardship/reporting/layer-a": {
     "flat": true,

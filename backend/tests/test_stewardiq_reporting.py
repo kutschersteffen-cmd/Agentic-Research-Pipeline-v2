@@ -417,6 +417,12 @@ def test_ac59_no_llm_in_reporting():
     assert "arp.llm" not in src and "arp.platform.llm" not in src
 
 
+@needs_pg
+def test_house_report_reads_the_voice_demo_rows(api):
+    r = api("GET", "/../report", "tv")
+    assert r.status_code == 200, r.text
+
+
 def test_markdown_pdf_keeps_every_string_closed():
     """Review blocker: a long line with brackets must not leave a PDF string open."""
     from arp.domains.stewardiq.reporting.render import render_markdown_pdf

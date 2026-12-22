@@ -4,11 +4,15 @@ Each deck must come out with both files, a PDF page per slide, and no fit or lin
 scripted text is written clean on purpose: if a rule starts firing here, the rule or the layout changed.
 """
 
+import asyncio
 
+import pytest
 from pypdf import PdfReader
 
 from arp.config import Settings
 from arp.db.runs import RunStore
+from arp.reporting.fit import fit_deck
+from arp.reporting.lint import lint_deck
 from arp.reporting.service import ReportingService
 from arp.reporting.visual_qa import QAResult
 from arp.schemas.common import RunManifest
@@ -82,3 +86,29 @@ async def test_periodic_brief_reruns_on_fresh_run_data(tmp_path, fake_llm, pg):
     second = await service.rerun(first.report_id, fake_llm({"SlideContent": [fill], "QAResult": [QAResult(edits=[])]}))
     assert second.status == ReportStatus.COMPLETED and second.rerun_of == first.report_id
     _assert_clean_deck(store, second.report_id)
+
+
+def test_client_brief_renders_without_an_llm(tmp_path, fake_llm, monkeypatch, pg):  # vote_items reads runs
+    pytest.importorskip("pptx")
+    from arp.reporting import house_pptx
+    from arp.stewardship import client_report as cr
+    from arp.stewardship.config_store import StreamStore
+
+    streams = StreamStore(tmp_path)
+    seen = {}
+    real = house_pptx.build_house_pptx
+    monkeypatch.setattr(house_pptx, "build_house_pptx", lambda deck, datasets, *a, **k: seen.update(deck=deck, datasets=datasets) or real(deck, datasets, *a, **k))
+
+    out = cr.build_pptx(cr.client_report(streams.root, "House programme", []), tmp_path / "r.pptx")
+
+    deck = seen["deck"]
+    assert out.exists() and len(PdfReader(out.with_suffix(".pdf")).pages) == len(deck.slides)
+    # The text is hand-written from the report's own numbers, so the notes are that same text: this checks the
+    # style rules (stock words, dashes, openers) and leaves number_not_in_source nothing to disagree with.
+    notes = " ".join(str(v) for s in deck.slides for v in s.slots.values())
+    request = ReportRequest(title="x", qualitative_notes=notes, datasets=seen["datasets"], layout=LayoutInstructions(output_format=OutputFormat.HOUSE_DECK))
+    _, fit_findings = asyncio.run(fit_deck(deck, request, fake_llm({})))  # a rewrite call would hit the empty script and fail
+    assert deck.slides and fit_findings == []
+    # over_word_limit and bold_label do not apply: they steer the LLM's rewrite, and the report's own summary
+    # lines are longer than the slot guide and use 'Label: value' form, yet fit the slide (fit_findings is empty).
+    assert [f for f in lint_deck(deck, request) if f.rule not in ("over_word_limit", "bold_label")] == []

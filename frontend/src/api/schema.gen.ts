@@ -6324,6 +6324,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_reports_standard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/standard/{report}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Report */
+        post: operations["post_report_api_reports_standard__report__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/templates": {
         parameters: {
             query?: never;
@@ -8521,6 +8555,43 @@ export interface paths {
          * @description Companies with an open or stalled issue on the programme's theme that are not members yet. Writes nothing.
          */
         get: operations["get_programme_suggestions_api_stewardship_programmes__programme_id__suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get House Report */
+        get: operations["get_house_report_api_stewardship_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/report.pptx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get House Report Pptx
+         * @description The house stewardship summary as a PowerPoint deck, rendered on request.
+         */
+        get: operations["get_house_report_pptx_api_stewardship_report_pptx_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -24590,6 +24661,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ReportInfo */
+        ReportInfo: {
+            /** Formats */
+            formats: string[];
+            /** Id */
+            id: string;
+            /** Scope */
+            scope: components["schemas"]["ScopeField"][];
+            /** Title */
+            title: string;
+        };
         /**
          * ReportPlan
          * @description The Content Planner's full structured output -- deliberately the
@@ -24670,6 +24752,16 @@ export interface components {
              */
             speaker_notes: string;
             table?: components["schemas"]["TableSpec"] | null;
+        };
+        /** Request */
+        Request: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pptx" | "docx" | "pdf" | "xlsx";
+            /** @default {} */
+            scope: components["schemas"]["Scope"];
         };
         /** RequiresRule */
         RequiresRule: {
@@ -25995,6 +26087,28 @@ export interface components {
             schema_id: string;
             /** Version */
             version: number;
+        };
+        /** Scope */
+        Scope: {
+            /** Addon */
+            addon?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Fund */
+            fund?: string | null;
+            /** Project */
+            project?: string | null;
+            /** Year */
+            year?: number | null;
+        };
+        /** ScopeField */
+        ScopeField: {
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
         };
         /** ScorePart */
         ScorePart: {
@@ -42348,6 +42462,61 @@ export interface operations {
             };
         };
     };
+    list_reports_api_reports_standard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInfo"][];
+                };
+            };
+        };
+    };
+    post_report_api_reports_standard__report__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Request"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_templates_api_reports_templates_get: {
         parameters: {
             query?: never;
@@ -46370,6 +46539,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_house_report_api_stewardship_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get_house_report_pptx_api_stewardship_report_pptx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

@@ -3,6 +3,7 @@ import { lazy } from "react";
 export const StewardWorkflow = lazy(() => import("../../pages/StewardWorkflow").then((x) => ({ default: x.StewardWorkflow })));
 export const Engagements = lazy(() => import("./engagements/Engagements").then((x) => ({ default: x.Engagements })));
 export const ReportBuilder = lazy(() => import("../../pages/ReportBuilder").then((x) => ({ default: x.ReportBuilder })));
+export const StandardReports = lazy(() => import("./reports/StandardReports").then((x) => ({ default: x.StandardReports })));
 export const RfpAnswers = lazy(() => import("../../pages/RfpAnswers").then((x) => ({ default: x.RfpAnswers })));
 export const Issuer360 = lazy(() => import("./Issuer360").then((x) => ({ default: x.Issuer360 })));
 export const ProxyBeacon = lazy(() => import("./proxybeacon/ProxyBeacon").then((x) => ({ default: x.ProxyBeacon })));

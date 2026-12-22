@@ -29,6 +29,7 @@ const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 // workspaceOfRoute cannot say. `portfolio-monitoring` still opens Holdings Intake and the alert rules, which Portfolios does not replace.
 const TAB_AREA: Record<string, AreaId> = {
   "portfolio-monitoring": "portfolios",
+  reports: "agent",
   argus: "argus", backgroundAgents: "argus",
   rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",
   stewardiq: "stewardiq", issuer360: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
