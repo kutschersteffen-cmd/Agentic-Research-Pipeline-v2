@@ -134,11 +134,13 @@ describe("the run page (AC-41, AC-42)", () => {
     const marked = { total: 2, results: [
       { ...record("c1", [1100]), fields: [{ ...field("f0", 1100), review_status: "correct" }] },
       { ...record("c2", [5]), fields: [{ ...field("f0", null), review_status: "reject" }] },
+      { ...record("c3", [7]), fields: [{ ...field("f0", 7), route: "review", review_status: null }] },
     ] };
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": marked });
     mount(<ArgusRunPage runId="rA" />);
     expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1100 corrected");
     expect(screen.getByRole("button", { name: "Company c2, Field f0" }).textContent).toBe("— rejected");
+    expect(screen.getByRole("button", { name: "Company c3, Field f0" }).textContent).toBe("7 needs review");
   });
   it("S1-03: a run that stopped or failed says why under its header", async () => {
     stub([run("rA", { status: "cancelled", params: { stop_reason: "Cost limit reached" } })], { "GET /api/extraction/runs/rA/results": { total: 0, results: [] } });

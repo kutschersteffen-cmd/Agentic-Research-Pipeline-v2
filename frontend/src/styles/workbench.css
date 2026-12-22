@@ -191,8 +191,9 @@
   .app-shell-linear .app-main { min-height: calc(100vh - 56px); padding-bottom: calc(var(--pad-b) + 56px); }
   .wb-rail-wrap, .wb-list-wrap { position: static; height: auto; }
   .wb-pane-grip { display: none; }
-  .ag-pd, .tl-pd { height: auto; min-height: calc(100dvh - 56px); overflow: visible; }
-  .app-main:has(> .ag-pd, > .tl-pd) { overflow: visible; }
+  /* the page scrolls, not the pane; its end stays clear of the bar at the bottom (more specific than the panes' own sheets, which load later) */
+  .app-shell-linear :is(.ag-pd, .tl-pd) { height: auto; min-height: calc(100dvh - 56px); overflow: visible; }
+  .app-shell-linear .app-main:has(> .ag-pd, > .tl-pd) { overflow: visible; padding-bottom: 56px; }
   .wb-rail { position: fixed; top: auto; right: 0; bottom: 0; left: 0; flex-direction: row; align-items: center; width: auto; height: 56px; padding: 0 6px; overflow: hidden; border-top: 1px solid var(--arp-line); border-right: 0; }
   .wb-rail-top, .wb-rail .wb-label, .wb-rail .wb-collapse { display: none; }
   .wb-nav-scroll { flex: 1 1 0; flex-direction: row; align-items: center; min-width: 0; overflow: auto hidden; scrollbar-width: none; }

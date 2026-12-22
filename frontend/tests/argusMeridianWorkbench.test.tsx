@@ -97,6 +97,13 @@ describe("ArgusMeridianLeftPane", () => {
     expect(aside.querySelector(".ag-done-when")).toBeNull(); // shown once, on the workspace overview (spec workbench-shell D2)
   });
 
+  it("the count beside Review leaves out what waits for a second person, as the Review page does", async () => {
+    const mine = { state: "first_done", decision: { mine: true } };
+    vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [{ state: "pending" }, mine] } as never);
+    pane({ hash: "#/argus/desk", flowId: "F1" });
+    expect(await screen.findByRole("link", { name: "Review 1" })).toBeTruthy();
+  });
+
   it("shows the pages a draft has not reached without a link", () => {
     pane({ hash: "#/argus/draft-1/1", flowId: "draft-1", extraction: "flow:draft-1" });
     expect(linksOf("Extraction").map(([name]) => name)).toEqual(["New", "Overview", "Companies", "Extraction Profile", "Check"]);

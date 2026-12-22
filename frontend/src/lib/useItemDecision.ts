@@ -2,13 +2,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { announce } from "./announce";
 import { itemTitle } from "./itemTitle";
+import type { DecidedAs } from "./reviewRows";
 import type { ItemContext, ItemDecisionBody, ReviewItem } from "../types";
 
 const SPOKEN = { approve: "Approved", reject: "Rejected", correct: "Corrected", escalate: "Escalated" };
 
+/** What the server refuses, as the person who typed the value reads it. */
+const REFUSED = {
+  "corrected number not in the cited text": "This number is not in the passage above, so it cannot replace the value. Type a number from the passage, or reject the value and say why in the note.",
+  "a correction needs a citation": "This value has no passage, so a new value would have no source. Reject it and write the right value in the note.",
+};
+
 /** Deciding one value of an Argus run through the review decision route. `decide` keeps its identity, so a selection that calls it
  * is not published again on every render; `note` is the text typed in the panel head, read when the decision is made. */
-export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | undefined, onDone: () => void) {
+export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | undefined, onDone: (done: DecidedAs) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const note = useRef("");
@@ -25,11 +32,12 @@ export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | unde
     };
     if (decision === "correct" && evidence) body.correction_citation = { doc_id: evidence.doc_id, doc_type: evidence.doc_type, quote: evidence.quote };
     try {
-      await api.decideItem(item.run_id, item.item_key, body);
+      const { state } = await api.decideItem(item.run_id, item.item_key, body);
       announce(`${SPOKEN[decision]}: ${itemTitle(item)}`);
-      onDone();
+      onDone({ decision, state });
     } catch (err) {
-      setError((err as Error).message);
+      const text = (err as Error).message;
+      setError(Object.entries(REFUSED).find(([code]) => text.includes(code))?.[1] ?? text);
     } finally {
       setBusy(false);
     }
