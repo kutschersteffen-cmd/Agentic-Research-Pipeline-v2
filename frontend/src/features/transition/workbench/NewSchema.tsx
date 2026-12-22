@@ -95,7 +95,7 @@ export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverv
       <section className="swb-left" aria-label="New schema">
         <h2>New schema</h2>
         <p className="swb-line">Choose how to start. The result is always a draft that you can read and change.</p>
-        <form className="swb-form" noValidate onSubmit={(e) => { e.preventDefault(); void create(); }}>
+        <form className="swb-form" noValidate inert={busy} onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <fieldset className="swb-ways">
             <legend className="visually-hidden">How to start</legend>
             {WAYS.map(([value, title, what]) => (
