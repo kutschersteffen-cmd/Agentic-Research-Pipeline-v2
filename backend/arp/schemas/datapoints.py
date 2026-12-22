@@ -104,6 +104,17 @@ class ApplicabilityRules(BaseModel):
     sector_codes: list[str] = Field(default_factory=list, description="ISIC Rev.4 code prefixes, e.g. '10'..'33'.")
     countries: list[str] = Field(default_factory=list, description="ISO 3166-1 alpha-2 codes.")
     regimes: list[str] = Field(default_factory=list, description="Reporting regimes, e.g. 'CSRD', 'SEC'.")
+    unknown_sector: Literal["include", "exclude"] = Field(
+        default="include", description="`exclude`: a company with no ISIC or activity code gets `not_applicable`."
+    )
+
+    @model_serializer(mode="wrap")
+    def _omit_default(self, handler):
+        # an unset key stays out of the dump, so stored field definitions keep their content hash
+        out = handler(self)
+        if self.unknown_sector == "include":
+            out.pop("unknown_sector", None)
+        return out
 
 
 class DocumentRouting(BaseModel):
@@ -239,6 +250,17 @@ class DataPointSchema(BaseModel):
     release_flag: bool = False
     released_by: str | None = None
     released_at: str | None = None
+    default_applicability: ApplicabilityRules | None = Field(
+        default=None, description="Checked before every field's own applicability rules."
+    )
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_keys(self, handler):
+        # an unset key stays out of the dump, so stored schemas keep their content hash
+        out = handler(self)
+        if self.default_applicability is None:
+            out.pop("default_applicability", None)
+        return out
 
     @model_validator(mode="after")
     def _derived_inputs_valid(self) -> DataPointSchema:

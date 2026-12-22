@@ -1019,7 +1019,7 @@ export interface paths {
         put?: never;
         /**
          * Add Addon
-         * @description Copies a released schema version into the project as an add-on schema (at most 3).
+         * @description Copies a released schema version into the project as an add-on schema (at most 5).
          */
         post: operations["add_addon_api_argus_projects__project_id__addons_post"];
         delete?: never;
@@ -13038,6 +13038,13 @@ export interface components {
              * @description ISIC Rev.4 code prefixes, e.g. '10'..'33'.
              */
             sector_codes?: string[];
+            /**
+             * Unknown Sector
+             * @description `exclude`: a company with no ISIC or activity code gets `not_applicable`.
+             * @default include
+             * @enum {string}
+             */
+            unknown_sector: "include" | "exclude";
         };
         /** ApproveDraftRequest */
         ApproveDraftRequest: {
@@ -15953,6 +15960,11 @@ export interface components {
          */
         CompanyRef: {
             /**
+             * Activity Codes
+             * @description ISIC Rev.4 codes of activities with a large revenue share, from published segment facts.
+             */
+            activity_codes?: string[];
+            /**
              * Cik
              * @description SEC CIK, if known (enables direct EDGAR lookup).
              */
@@ -16500,6 +16512,8 @@ export interface components {
         DataPointSchema: {
             /** Created At */
             created_at?: string;
+            /** @description Checked before every field's own applicability rules. */
+            default_applicability?: components["schemas"]["ApplicabilityRules"] | null;
             /**
              * Description
              * @default
@@ -23641,6 +23655,11 @@ export interface components {
             fields: components["schemas"]["ResultField"][];
             /** Rows */
             rows: components["schemas"]["ResultRow"][];
+            /**
+             * Sectors
+             * @default []
+             */
+            sectors: components["schemas"]["SectorRef"][];
             /** Year */
             year: number | null;
         };
@@ -27225,6 +27244,13 @@ export interface components {
             total: number;
             /** Uncovered */
             uncovered: components["schemas"]["UncoveredSector"][];
+        };
+        /** SectorRef */
+        SectorRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** SegmentAxis */
         SegmentAxis: {
@@ -33563,6 +33589,7 @@ export interface operations {
         parameters: {
             query?: {
                 addon?: string | null;
+                sector?: string | null;
             };
             header?: never;
             path: {
@@ -33596,6 +33623,7 @@ export interface operations {
         parameters: {
             query?: {
                 addon?: string | null;
+                sector?: string | null;
             };
             header?: never;
             path: {

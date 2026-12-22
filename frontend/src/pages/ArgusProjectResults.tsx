@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { cellText } from "../lib/argusLedger";
-import { projectApi, projectResultsQuery } from "../lib/argusProjects";
+import { projectApi, projectHref, projectResultsQuery } from "../lib/argusProjects";
 import type { Project, ProjectResults } from "../types";
 
 type ResultCell = ProjectResults["rows"][number]["values"][string];
@@ -10,14 +10,16 @@ type ResultCell = ProjectResults["rows"][number]["values"][string];
 type Picked = { company: string; field: string; cell: ResultCell };
 
 /** `#/argus/projects/<id>/results`: the project's companies by the fields of its own schema (or an add-on's), each cell with the schema version it was checked under. */
-export function ArgusProjectResults({ project }: { project: Project }) {
+export function ArgusProjectResults({ project, search = "" }: { project: Project; search?: string }) {
   const [chosenAddon, setAddon] = useState<string | undefined>(undefined);
   // An add-on that was removed meanwhile falls back to the main schema.
   const addon = project.addons.some((a) => a.addon_id === chosenAddon) ? chosenAddon : undefined;
-  const results = useQuery(projectResultsQuery(project.project_id, addon));
-  const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, addon) });
+  const sector = new URLSearchParams(search).get("sector") || undefined; // in the address, so a reload keeps it
+  const setSector = (id: string) => { window.location.hash = `${projectHref(project.project_id, "results")}${id ? `?sector=${encodeURIComponent(id)}` : ""}`; };
+  const results = useQuery(projectResultsQuery(project.project_id, addon, sector));
+  const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, addon, sector) });
   const [picked, setPicked] = useState<Picked | null>(null);
-  const switchTo = (id: string | undefined) => { setAddon(id); setPicked(null); };
+  const switchTo = (id: string | undefined) => { setAddon(id); setPicked(null); if (sector) setSector(""); };
   const showPanel = useShowPanel();
   const data = results.data;
   const hasValues = !!data?.rows.some((r) => Object.keys(r.values).length > 0);
@@ -52,6 +54,15 @@ export function ArgusProjectResults({ project }: { project: Project }) {
               <button key={a.addon_id} type="button" className="wb-chip-button" aria-pressed={addon === a.addon_id} onClick={() => switchTo(a.addon_id)}>{a.label}</button>
             ))}
           </div>
+        )}
+        {!!data?.sectors.length && (
+          <label className="aprj-sector">
+            <span className="muted">Sector</span>
+            <select value={sector ?? ""} onChange={(e) => { setPicked(null); setSector(e.target.value); }}>
+              <option value="">All sectors</option>
+              {data.sectors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
         )}
         {data?.year != null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
         {hasRows && <a className="btn-ghost aprj-export" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}`}>Export report</a>}

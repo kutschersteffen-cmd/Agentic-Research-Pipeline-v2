@@ -98,25 +98,25 @@ class FlowStart(BaseModel):
 
 @router.get("/{project_id}/results", dependencies=[Depends(current_user)])
 async def get_results(
-    project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store),
+    project_id: str, addon: str | None = None, sector: str | None = None, run_store: RunStore = Depends(get_run_store),
     flows: FlowStore = Depends(get_flow_store),
 ) -> project_results.ProjectResults:
-    return await asyncio.to_thread(lambda: project_results.results(store.get_project(project_id), run_store, flows, addon or None))
+    return await asyncio.to_thread(lambda: project_results.results(store.get_project(project_id), run_store, flows, addon or None, sector or None))
 
 
 @router.get("/{project_id}/results.csv", dependencies=[Depends(current_user)], response_class=Response)
 async def get_results_csv(
-    project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store),
+    project_id: str, addon: str | None = None, sector: str | None = None, run_store: RunStore = Depends(get_run_store),
     flows: FlowStore = Depends(get_flow_store),
 ) -> Response:
-    text = await asyncio.to_thread(lambda: project_results.results_csv(store.get_project(project_id), run_store, flows, addon or None))
+    text = await asyncio.to_thread(lambda: project_results.results_csv(store.get_project(project_id), run_store, flows, addon or None, sector or None))
     name = f"{project_id}-{addon + '-' if addon else ''}results.csv"  # an empty `addon` means the main schema
     return Response(text, media_type="text/csv; charset=utf-8", headers={"content-disposition": f'attachment; filename="{name}"'})
 
 
 @router.post("/{project_id}/addons")
 async def add_addon(project_id: str, body: AddAddon, principal: Principal = Depends(require_role("analyst"))) -> Project:
-    """Copies a released schema version into the project as an add-on schema (at most 3)."""
+    """Copies a released schema version into the project as an add-on schema (at most 5)."""
     return await asyncio.to_thread(lambda: addons.add_addon(project_id, body.label, body.from_, principal.user_id))
 
 

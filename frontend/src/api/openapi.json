@@ -2532,6 +2532,16 @@
       },
       "title": "Sector Codes",
       "type": "array"
+     },
+     "unknown_sector": {
+      "default": "include",
+      "description": "`exclude`: a company with no ISIC or activity code gets `not_applicable`.",
+      "enum": [
+       "include",
+       "exclude"
+      ],
+      "title": "Unknown Sector",
+      "type": "string"
      }
     },
     "title": "ApplicabilityRules",
@@ -10463,6 +10473,14 @@
    "CompanyRef": {
     "description": "Minimal identity for a company, as supplied by the user's universe file.",
     "properties": {
+     "activity_codes": {
+      "description": "ISIC Rev.4 codes of activities with a large revenue share, from published segment facts.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Activity Codes",
+      "type": "array"
+     },
      "cik": {
       "anyOf": [
        {
@@ -12033,6 +12051,17 @@
      "created_at": {
       "title": "Created At",
       "type": "string"
+     },
+     "default_applicability": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicabilityRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Checked before every field's own applicability rules."
      },
      "description": {
       "default": "",
@@ -33361,6 +33390,14 @@
       "title": "Rows",
       "type": "array"
      },
+     "sectors": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SectorRef"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
      "year": {
       "anyOf": [
        {
@@ -43108,6 +43145,24 @@
      "total"
     ],
     "title": "SectorGapReport",
+    "type": "object"
+   },
+   "SectorRef": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "SectorRef",
     "type": "object"
    },
    "SegmentAxis": {
@@ -57767,7 +57822,7 @@
   },
   "/api/argus/projects/{project_id}/addons": {
    "post": {
-    "description": "Copies a released schema version into the project as an add-on schema (at most 3).",
+    "description": "Copies a released schema version into the project as an add-on schema (at most 5).",
     "operationId": "add_addon_api_argus_projects__project_id__addons_post",
     "parameters": [
      {
@@ -58154,6 +58209,22 @@
        ],
        "title": "Addon"
       }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
      }
     ],
     "responses": {
@@ -58211,6 +58282,22 @@
         }
        ],
        "title": "Addon"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
       }
      }
     ],

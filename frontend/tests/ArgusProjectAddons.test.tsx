@@ -25,7 +25,7 @@ const results = (field_id: string, name: string, value: number): ProjectResults 
   rows: [{ company_id: "c1", name: "Acme", values: { [field_id]: { value, unit: "t", status: "approved", needs_review: false, schema_version: 1 } } }],
 });
 
-interface World { project: Project; schemas: Record<string, DataPointSchema>; calls: { method: string; path: string; search: string; body?: any }[]; role?: string; csv?: Response }
+interface World { project: Project; schemas: Record<string, DataPointSchema>; calls: { method: string; path: string; search: string; body?: any }[]; role?: string; csv?: Response; sectors?: { id: string; name: string }[] }
 function stub(w: World) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -41,7 +41,7 @@ function stub(w: World) {
     const stored = path.match(/^\/api\/extraction\/schemas\/(.+)$/);
     if (stored) return json(w.schemas[`${stored[1]}@${url.searchParams.get("version")}`]);
     if (path === "/api/argus/projects/esg/addons" && method === "POST") {
-      if (w.project.addons.length >= 3) return json({ detail: "A project can have at most 3 add-on schemas." }, 409);
+      if (w.project.addons.length >= 5) return json({ detail: "A project can have at most 5 add-on schemas." }, 409);
       const a = addon(`a${w.project.addons.length + 1}`, body.label);
       w.schemas[`${a.schema_ref.schema_id}@1`] = schema(a.schema_ref.schema_id, "Allocation", 1, [field("esg__a1__g1", "Green share", 100)]);
       w.project = { ...w.project, addons: [...w.project.addons, a] };
@@ -59,7 +59,7 @@ function stub(w: World) {
     const remove = path.match(/^\/api\/argus\/projects\/esg\/addons\/(a\d)$/);
     if (remove && method === "DELETE") { w.project = { ...w.project, addons: w.project.addons.filter((x) => x.addon_id !== remove[1]) }; return json(w.project); }
     if (path === "/api/argus/projects/esg/results.csv") return w.csv ?? new Response("# project: ESG\r\n", { status: 200, headers: { "Content-Type": "text/csv; charset=utf-8" } });
-    if (path === "/api/argus/projects/esg/results") return json(url.searchParams.get("addon") === "a1" ? results("esg__a1__g1", "Green share", 42) : results("esg__f1", "Scope 1", 1200));
+    if (path === "/api/argus/projects/esg/results") return json({ ...(url.searchParams.get("addon") === "a1" ? results("esg__a1__g1", "Green share", 42) : results("esg__f1", "Scope 1", 1200)), sectors: w.sectors ?? [] });
     if (path === "/api/argus/projects/esg/flows") return json({ flow_id: "flow-9" }, 201);
     if (path === "/api/argus/projects/esg") return json(w.project);
     if (path === "/api/runs") return json({ runs: [] });
@@ -72,9 +72,9 @@ const world = (over: Partial<World> = {}): World => ({
   schemas: { "esg__s@1": schema("esg__s", "ESG: Climate", 1, [field("esg__f1", "Scope 1")]), "esg__a1__src@1": schema("esg__a1__src", "Allocation", 1, [field("esg__a1__g1", "Green share")]) },
   ...over,
 });
-const mount = (w: World, tab = "") => {
+const mount = (w: World, tab = "", search = "") => {
   stub(w);
-  return render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["esg", ...(tab ? [tab] : [])]} search="" /></PanelHost></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["esg", ...(tab ? [tab] : [])]} search={search} /></PanelHost></QueryClientProvider>);
 };
 const calls = (w: World, method: string, path: string) => w.calls.filter((c) => c.method === method && c.path === path);
 
@@ -119,10 +119,10 @@ describe("add-on schemas on the Rules page", () => {
     expect(screen.getByText("No add-on schemas yet.")).toBeTruthy();
   });
 
-  it("AC-3: with three add-ons Add schema is disabled and says so", async () => {
-    const w = world({ project: project({ addons: [addon("a1", "One"), addon("a2", "Two"), addon("a3", "Three")] }) });
+  it("AC-3: with five add-ons Add schema is disabled and says so", async () => {
+    const w = world({ project: project({ addons: ["One", "Two", "Three", "Four", "Five"].map((label, i) => addon(`a${i + 1}`, label)) }) });
     mount(w, "rules");
-    await screen.findByText("The project has 3 add-on schemas.");
+    await screen.findByText("The project has 5 add-on schemas.");
     expect((screen.getByRole("button", { name: "Add schema" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -151,6 +151,25 @@ describe("results and start", () => {
     mount(world(), "results");
     await screen.findByRole("region", { name: "Results" });
     expect(screen.queryByRole("group", { name: "Schema" })).toBeNull();
+  });
+
+  it("AC-43: a schema with sector fields has a Sector select that follows the address", async () => {
+    const w = world({ sectors: [{ id: "power", name: "Power utilities" }, { id: "cement", name: "Cement" }] });
+    mount(w, "results", "?sector=cement");
+    const select = (await screen.findByRole("combobox", { name: "Sector" })) as HTMLSelectElement;
+    expect(select.value).toBe("cement");
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["All sectors", "Power utilities", "Cement"]);
+    expect(w.calls.some((c) => c.path === "/api/argus/projects/esg/results" && c.search === "?sector=cement")).toBe(true);
+    fireEvent.change(select, { target: { value: "power" } });
+    expect(window.location.hash).toBe("#/argus/projects/esg/results?sector=power");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(window.location.hash).toBe("#/argus/projects/esg/results");
+  });
+
+  it("without sector fields there is no Sector select", async () => {
+    mount(world(), "results");
+    await screen.findByRole("region", { name: "Results" });
+    expect(screen.queryByRole("combobox", { name: "Sector" })).toBeNull();
   });
 
   it("AC-17: Export CSV downloads the file the server names; with an add-on chosen it asks for that add-on", async () => {
