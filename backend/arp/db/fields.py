@@ -120,11 +120,11 @@ def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
         if row is None or row.released_at is None:
             continue
         inc = f.model_dump(mode="json")
-        stored = FieldDefinition.model_validate(row.definition).model_dump(mode="json")  # keys added since release take their default
+        kept = FieldDefinition.model_validate(row.definition).model_dump(mode="json")  # keys added since release take their default
         same = (
             (row.name, row.data_type, row.unit) == (f.name, str(f.data_type.value), f.unit)
             and {k: v for k, v in inc.items() if k not in _LIFECYCLE}
-            == {k: v for k, v in stored.items() if k not in _LIFECYCLE}
+            == {k: v for k, v in kept.items() if k not in _LIFECYCLE}
             and (not f.effective_from or f.effective_from == row.effective_from.isoformat())
         )
         if not same:
@@ -316,7 +316,7 @@ class SchemaRegistry:
         with transaction(self.dsn) as s:
             rows = s.execute(select(m.FieldDefinition.field_id, m.FieldDefinition.version, m.FieldDefinition.quality).where(
                 tuple_(m.FieldDefinition.field_id, m.FieldDefinition.version).in_(keys), m.FieldDefinition.quality.is_not(None))).all()
-        found = {(f, v): FieldQuality.model_validate(q) for f, v, q in rows if q}
+        found = {(f, v): FieldQuality.model_validate(q) for f, v, q in rows}
         return {(f, v): found.get((f, v)) or FieldQuality(field_id=f, version=v) for f, v in keys}
 
     def record_first_audit(self, field_id: str, version: int, audited_by: str) -> FieldQuality:

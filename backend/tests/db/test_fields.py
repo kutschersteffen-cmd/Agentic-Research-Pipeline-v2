@@ -286,3 +286,14 @@ def test_schema_registry_refuses_a_retired_field(pg):
         retire_field(s, fid)
     with pytest.raises(ValueError, match="retired"):
         reg.save(DataPointSchema(name="T", fields=[_schema().fields[0].model_copy(update={"field_id": fid})]))
+
+
+def test_second_released_field_in_another_schema_is_refused(pg):
+    reg = SchemaRegistry(pg)
+    fields = [FieldDefinition(name=f"g{i}", description="d", data_type=FieldDataType.NUMBER, extraction_instructions="x") for i in range(2)]
+    saved = reg.save(DataPointSchema(name="Two", fields=fields))
+    rel = reg.release(saved.schema_id, saved.version, released_by="u1")
+    other = DataPointSchema(name="Other", fields=[f.model_copy(deep=True) for f in rel.fields])
+    other.fields[1].unit = "EUR"
+    with pytest.raises(FieldVersionError):
+        reg.save(other)
