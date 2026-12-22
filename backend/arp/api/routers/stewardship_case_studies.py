@@ -91,9 +91,7 @@ def download_collection(
 
 
 @router.get("/{company_id}/{issue_id}")
-def get_case_study(
-    company_id: str, issue_id: str, _: Principal = Depends(current_user), service: CaseStudies = Depends(_service)
-) -> dict:
+def get_case_study(company_id: str, issue_id: str, _: Principal = Depends(current_user), service: CaseStudies = Depends(_service)) -> dict:
     try:
         return service.get(company_id, issue_id)
     except LookupError as exc:
@@ -132,20 +130,14 @@ def edit_case_study(
     except LookupError as exc:
         raise _unknown(exc) from exc
     except case_study_document.VersionConflict:
-        return JSONResponse(
-            {"detail": "The case study was changed meanwhile", **service.get(company_id, issue_id)}, status_code=409
-        )
+        return JSONResponse({"detail": "The case study was changed meanwhile", **service.get(company_id, issue_id)}, status_code=409)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
 
 @router.post("/{company_id}/{issue_id}/release", responses={403: {"description": "Not an approver, or an author"}})
 def release_case_study(
-    company_id: str,
-    issue_id: str,
-    body: CaseStudyRelease,
-    principal: Principal = Depends(current_user),
-    service: CaseStudies = Depends(_service),
+    company_id: str, issue_id: str, body: CaseStudyRelease, principal: Principal = Depends(current_user), service: CaseStudies = Depends(_service)
 ) -> dict:
     try:
         return service.release(
@@ -166,11 +158,7 @@ def release_case_study(
 
 @router.post("/{company_id}/{issue_id}/withdraw")
 def withdraw_case_study(
-    company_id: str,
-    issue_id: str,
-    body: CaseStudyWithdraw,
-    _: Principal = Depends(require_role("approver")),
-    service: CaseStudies = Depends(_service),
+    company_id: str, issue_id: str, body: CaseStudyWithdraw, _: Principal = Depends(require_role("approver")), service: CaseStudies = Depends(_service)
 ) -> dict:
     try:
         return service.withdraw(company_id, issue_id, anonymous=body.anonymous)

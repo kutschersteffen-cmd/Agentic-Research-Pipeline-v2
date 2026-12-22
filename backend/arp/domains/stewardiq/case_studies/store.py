@@ -111,6 +111,7 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         out[issue.issue_id] = Inputs(
             record=record, issue=issue, closed_on=closed.get(issue.issue_id),
             register_sector=company[1] if company else None, linked=company is not None,
+            company_key=str(company_uuid) if company_uuid else record.company_id,
             restricted=bool(company and company[2]), levels=dict(levels[issue.issue_id]),
             names=tuple(sorted({record.name, *(n for u in group for n in names[u]), *(companies[u][0] for u in group if u in companies)} - {""})),
             identifiers=tuple(sorted(i for u in group for i in identifiers[u])),

@@ -11,7 +11,7 @@ import pytest
 
 from arp.domains.stewardiq.case_studies import files
 from arp.reporting.standard import one_page_docx, one_page_pdf, one_page_pptx
-from arp.reporting.standard.content import Label, Num, ReportContent, Section, Table, said, with_closing
+from arp.reporting.standard.content import Num, ReportContent, Section, said
 from arp.reporting.standard.one_page import MIN_SIZE, sheet_of
 from arp.reporting.standard.one_page_check import check, pages_of
 from arp.reporting.standard.release_check import _totals
@@ -103,7 +103,7 @@ def test_a_change_of_a_value_that_was_zero_is_not_a_number():
     figure = case_content()["figure"]
     zero = {**figure, "from": {**figure["from"], "value": 0.0}}
     sheet = sheet_of(page(case_content(figure=False) | {"figure": zero}))
-    assert sheet.change == "Change: n/a" and sheet.closing.endswith("2 figures checked against the data.")
+    assert sheet.change == "n/a" and sheet.closing.endswith("2 figures checked against the data.")
 
 
 @pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
@@ -116,7 +116,7 @@ def test_a_figure_in_the_file_that_is_not_in_the_data_is_a_miss(fmt):
         | {"figure": {**case_content()["figure"], "to": {**case_content()["figure"]["to"], "value": 81.0}}}
     )
     misses = check(data, fmt, [sheet_of(other)], [other])
-    assert {m.reason for m in misses} >= {"missing", "not in data"}
+    assert "different" in {m.reason for m in misses}
 
 
 def test_a_draft_says_so_and_a_gap_says_it_is_not_in_the_record():
@@ -130,7 +130,64 @@ def test_the_letters_of_anonymous_companies():
     assert [files._letters(n) for n in (0, 1, 25, 26, 27, 51, 52)] == ["A", "B", "Z", "AA", "AB", "AZ", "BA"]
 
 
-def test_a_sheet_lists_every_text_in_reading_order():
-    pieces = sheet_of(page(case_content(figure=False))).pieces()
-    assert pieces[0] == "Alpha Steel AG" and pieces[-1] == "Data as of 2026-05-10."
-    assert Label and Table and with_closing  # the content model is that of fast-rfp-and-reports
+def _figure_page(**side) -> ReportContent:
+    figure = case_content()["figure"]
+    return page(case_content() | {"figure": {**figure, "to": {**figure["to"], **side}}})
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
+@pytest.mark.parametrize(
+    "fault",
+    [{"value": -80.0}, {"value": 80.0, "unit": "tCO2e per year"}, {"value": 8.0}],
+    ids=["minus sign", "longer unit", "figure shortened"],
+)
+def test_a_file_whose_figure_differs_from_the_data_in_any_way_is_a_miss(fmt, fault):
+    good = page()
+    data = RENDER[fmt]([sheet_of(_figure_page(**fault))], "t")
+    assert check(data, fmt, [sheet_of(good)], [good])
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
+def test_a_file_with_the_texts_of_two_slots_swapped_or_a_wrong_date_is_a_miss(fmt):
+    good = case_content(goal="Goal text.", result="Result text.")
+    swapped = case_content(goal="Result text.", result="Goal text.")
+    assert check(RENDER[fmt]([sheet_of(page(swapped))], "t"), fmt, [sheet_of(page(good))], [page(good)])
+    dated = good | {"timeline": [{**good["timeline"][0], "date": "2025-09-09"}, *good["timeline"][1:]]}
+    assert check(RENDER[fmt]([sheet_of(page(dated))], "t"), fmt, [sheet_of(page(good))], [page(good)])
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
+def test_six_long_goal_paragraphs_a_vertical_tab_and_a_long_title_still_fit_and_pass(fmt):
+    goal = "\n".join(f"Paragraph {i}: " + words(83) for i in range(6))
+    content = case_content(goal=goal, reason="Line one\x0bline two\r\nline three")
+    content["header"] = {**content["header"], "company": "A very long company name " * 8}
+    shown = page(content)
+    sheets = [sheet_of(shown)]
+    data = RENDER[fmt](sheets, "t")
+    assert check(data, fmt, sheets, [shown]) == [] and len(pages_of(data, fmt)[0]) == 1
+    assert all("\x0b" not in text for text in pages_of(data, fmt)[0])
+
+
+class _Service:
+    def __init__(self, n: int):
+        self.n = n
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
+@pytest.mark.parametrize("n", [1, 21, 50])
+def test_a_collection_of_up_to_fifty_full_case_studies_is_cover_contents_and_one_page_each(fmt, n, monkeypatch):
+    from types import SimpleNamespace
+
+    opened = [
+        (
+            SimpleNamespace(company_key=f"c{i}", record=SimpleNamespace(company_id=f"c{i}")),
+            {},
+            False,
+            page(case_content(figure=i % 2 == 0)),
+        )
+        for i in range(n)
+    ]
+    monkeypatch.setattr(files, "_open", lambda *a, **k: opened)
+    data, name = files.collection_file(_Service(n), [(f"iss_{i}", False) for i in range(n)], fmt, today=DAY)
+    contents_pages = -(-n // 24)
+    assert name == f"case-studies.{fmt}" and len(pages_of(data, fmt)[0]) == 1 + contents_pages + n

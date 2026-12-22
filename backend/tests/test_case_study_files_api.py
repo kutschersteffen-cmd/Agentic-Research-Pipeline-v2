@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.main import app
 from arp.config import get_settings
-from arp.reporting.standard import one_page_pptx
+from arp.reporting.standard import one_page_docx, one_page_pdf, one_page_pptx
 from arp.reporting.standard.one_page_check import pages_of
 from tests.case_study_helpers import make_x_in_db
 from tests.test_case_studies_api import (
@@ -95,7 +95,8 @@ def test_an_anonymous_file_names_nobody_ac68(client, pg, fmt):
     link_register(pg)
     assert release_as(client, issue, "alpha", anonymous=True).status_code == 200
     res = file(client, issue, fmt, anonymous=True)
-    assert res.status_code == 200 and res.headers["content-disposition"] == f'attachment; filename="case-study.{fmt}"'
+    assert res.status_code == 200, res.text[:600]
+    assert res.headers["content-disposition"] == f'attachment; filename="case-study.{fmt}"'
     text = text_of(res.content, fmt)
     assert "Alpha" not in text and "DE000A0TEST1" not in text and "Steel company" in text
     assert file(client, issue, fmt, anonymous=False).status_code == 404  # only the anonymous slot is released
@@ -177,19 +178,42 @@ def test_one_company_named_and_anonymous_is_refused_ac76(client, pg):
 
 
 def test_a_name_in_the_contents_line_of_an_anonymous_page_is_refused_ac77(client, pg, monkeypatch):
-    issue = make_x_in_db(pg)
-    assert release_as(client, issue, "alpha", anonymous=True).status_code == 200
+    named = released(client, pg, company_id="alpha")
+    issue = make_x_in_db(pg, company_id="beta", name="Beta Works AG")
+    assert release_as(client, issue, "beta", anonymous=True).status_code == 200
     from arp.domains.stewardiq.case_studies import files
 
-    real = files.report_content
+    real = files.contents_line
+    monkeypatch.setattr(files, "contents_line", lambda n, title: real(n, title + " Beta Works AG" if n == 2 else title))
+    res = collect(client, [(named, False), (issue, True)])
+    assert res.status_code == 409 and f"The anonymous file of {issue} still names the company" in res.json()["detail"]
 
-    def leaking(content, **kw):
-        out = real(content, **kw)
-        return type(out)(out.title, out.subtitle + " · Alpha Steel AG", out.as_of, out.sections, out.closing)
 
-    monkeypatch.setattr(files, "report_content", leaking)
-    res = collect(client, [(issue, True)])
-    assert res.status_code == 409 and "still names the company" in res.json()["detail"]
+def test_the_name_of_a_named_company_in_the_contents_does_not_refuse_an_anonymous_page_ac77(client, pg):
+    named = released(client, pg, company_id="alpha")
+    issue = make_x_in_db(pg, company_id="beta", name="Beta Works AG")
+    assert release_as(client, issue, "beta", anonymous=True).status_code == 200
+    assert collect(client, [(named, False), (issue, True)]).status_code == 200
+
+
+@pytest.mark.parametrize("fmt", ["docx", "pdf"])
+def test_a_name_in_the_properties_of_a_word_or_pdf_file_gives_no_anonymous_file_ac69(client, pg, monkeypatch, fmt):
+    issue = make_x_in_db(pg)
+    assert release_as(client, issue, "alpha", anonymous=True).status_code == 200
+    module = one_page_docx if fmt == "docx" else one_page_pdf
+    real = module.render
+
+    def leaking(sheets, title, author="ARP"):
+        return real(sheets, title, "Alpha Steel AG")
+
+    monkeypatch.setattr(module, "render", leaking)
+    res = file(client, issue, fmt, anonymous=True)
+    assert res.status_code == 409 and f"The anonymous file of {issue} still names the company" in res.json()["detail"]
+
+
+def test_a_file_asked_under_another_company_is_not_found(client, pg):
+    issue = released(client, pg, company_id="alpha")
+    assert file(client, issue, "pptx", company="beta").status_code == 404
 
 
 def test_a_collection_with_a_restricted_company_or_an_unreleased_case_study_names_the_issue_ac79_80(client, pg):

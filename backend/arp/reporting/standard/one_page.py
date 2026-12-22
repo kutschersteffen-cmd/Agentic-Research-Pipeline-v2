@@ -6,15 +6,18 @@ plain text per slot. The writers draw only what a sheet holds, so the check comp
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from math import ceil
 
 from arp.reporting.standard.content import ReportContent, cell_text, sentence_text, table_of
 
+CONTENTS_PER_PAGE = 24  # lines of one contents page, each at most CONTENTS_CUT characters
+CONTENTS_CUT = 60
 LEFT = ("Reason", "Goal", "Next step")
 FIGURE_HEADING = "Before and after"
-CHAR_WIDTH = 0.55  # of the font size: wider than the real text, so an estimate that fits is safe
-LINE_HEIGHT = 1.25
+CHAR_WIDTH = 0.58  # of the font size: an average sans-serif letter; the real page is checked in LibreOffice (evaluator row)
+LINE_HEIGHT = 1.2
 BODY, SMALL, MIN_SIZE = 10.0, 9.0, 9.0  # point sizes of the text; nothing is smaller than MIN_SIZE
 
 
@@ -31,14 +34,19 @@ class Sheet:
     lines: tuple[str, ...] = ()  # cover and contents
     closing: str = ""
 
-    def pieces(self) -> list[str]:
-        """Every text of the sheet, in reading order."""
+    def boxes(self) -> list[tuple[str, str, str, str]]:
+        """Before, after and change as the writers draw them: label, year, value and source."""
+        boxes = [(label, *row) for label, row in zip(("Before", "After"), self.figure, strict=False)]
+        return boxes + ([("Change", "", self.change, "")] if self.change else [])
+
+    def drawn(self) -> list[str]:
+        """Every text of the page in the order the three writers draw it: header, slots, figure boxes, closing line."""
         out = [self.title, self.subtitle]
-        for heading, paragraphs in self.left:
-            out += [heading, *paragraphs]
-        out += [*(t for row in self.timeline for t in row if t), *self.result]
-        out += [t for row in self.figure for t in row] + [self.change, *self.lines, self.closing]
-        return [t for t in out if t]
+        if self.kind == "case":
+            for paragraphs in slot_paragraphs(self).values():
+                out += paragraphs
+            out += [t for box in self.boxes() for t in box]
+        return [t for t in [*out, *self.lines, self.closing] if t]
 
 
 def sheet_of(content: ReportContent) -> Sheet:
@@ -56,7 +64,7 @@ def sheet_of(content: ReportContent) -> Sheet:
     return Sheet(
         "case", content.title, content.subtitle, tuple((h, paragraphs(h)) for h in LEFT), rows, paragraphs("Result"),
         tuple((cell_text(r[0]), cell_text(r[1]), cell_text(r[2])) for r in table.rows) if table else (),
-        " ".join(sentence_text(s) for s in figure.sentences), closing=sentence_text(content.closing),
+        " ".join(sentence_text(s) for s in figure.sentences).removeprefix("Change: "), closing=sentence_text(content.closing),
     )  # fmt: skip
 
 
@@ -82,3 +90,16 @@ def slot_paragraphs(sheet: Sheet) -> dict[str, list[str]]:
     out["timeline"] = ["Timeline", *timeline_paragraphs(sheet)]
     out["result"] = ["Result", *sheet.result]
     return out
+
+
+# Words every file has itself (headings, the closing line, the cover): they are not searched for a company's name.
+FIXED_WORDS = (
+    "Reason", "Goal", "Next step", "Timeline", "Result", "Before", "After", "Change", "Data as of", "figures checked against the data",
+    "Draft, not released", "Case studies", "case studies", "case study", "Contents", "themes", "theme", "Company",
+)  # fmt: skip
+_FIXED = re.compile(r"\b(?:" + "|".join(re.escape(w) for w in FIXED_WORDS) + r")\b")
+
+
+def searchable(text: str) -> str:
+    """`text` for the search for names: the file's own words left out and every run of white space one space (a name wraps)."""
+    return re.sub(r"\s+", " ", _FIXED.sub(" ", text))

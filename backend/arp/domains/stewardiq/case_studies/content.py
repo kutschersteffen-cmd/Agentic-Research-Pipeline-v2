@@ -74,6 +74,7 @@ class Inputs:
     closed_on: str | None = None  # day of the last status event to resolved or closed
     register_sector: str | None = None
     linked: bool = False
+    company_key: str = ""  # the register company (one for every stewardship id that points to it), else the stewardship id
     restricted: bool = False
     levels: dict[str, str] = field(default_factory=dict)  # objective_id -> reportable influence level, when shown
     names: tuple[str, ...] = ()  # every name of the company, merged ones included

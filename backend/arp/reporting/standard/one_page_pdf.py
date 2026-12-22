@@ -15,64 +15,56 @@ CSS = """
 body { margin: 0; font-family: %(font)s; color: %(ink)s; font-size: 9.5pt; line-height: 1.3 }
 .page { width: 210mm; height: 297mm; padding: 12mm; page-break-after: always; position: relative; overflow: hidden }
 .page:last-child { page-break-after: auto }
-.head { background: %(ink)s; color: #fff; padding: 4mm 5mm; height: 24mm }
-.head h1 { margin: 0; font-size: 18pt } .head p { margin: 1mm 0 0; font-size: 10pt }
+.head { background: %(ink)s; color: #fff; padding: 4mm 5mm; height: 28mm; overflow: hidden; overflow-wrap: anywhere }
+.head h1 { margin: 0; font-size: 18pt; line-height: 1.2 } .head p { margin: 1mm 0 0; font-size: 10pt }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 4mm }
 .slot { overflow: hidden; overflow-wrap: anywhere } .slot h2 { margin: 0 0 1mm; font-size: 9.5pt; color: %(accent)s } .slot p { margin: 0 0 1mm }
 .row { display: grid; grid-template-columns: 22mm 1fr; gap: 2mm; margin: 0 0 1mm }
-.figure { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6mm; margin-top: 4mm; height: 32mm }
+.figure { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6mm; margin-top: 4mm; height: 34mm }
 .figure .slot small { color: %(muted)s; font-size: 9pt; display: block } .figure .slot b { font-size: 18pt; display: block }
-.closing { position: absolute; left: 12mm; right: 12mm; bottom: 8mm; color: %(muted)s; font-size: 9pt }
+.closing { position: absolute; left: 12mm; right: 12mm; bottom: 8mm; height: 8mm; overflow: hidden; color: %(muted)s; font-size: 9pt }
 .list p { font-size: 12pt; margin: 0 0 2mm }
 """
-HEIGHTS = {"reason": 68, "goal": 68, "next_step": 38, "timeline": 100, "result": 76}  # mm
+HEIGHTS = {"reason": 74, "goal": 74, "next_step": 42, "timeline": 100, "result": 80}  # mm
 
 
-def _slot(name: str, paragraphs: list[str], height: float) -> str:
+def _slot(name: str, paragraphs: list[str], height: float, rows: tuple[tuple[str, str], ...] = ()) -> str:
     heading, *rest = paragraphs
     if name == "timeline":
-        body = "".join(f'<div class="row"><b>{escape(d)}</b><span>{escape(t)}</span></div>' for d, t in _rows(rest))
+        body = "".join(f'<div class="row"><b>{escape(d)}</b><span>{escape(t)}</span></div>' for d, t in rows)
     else:
         body = "".join(f"<p>{escape(p)}</p>" for p in rest)
     return f'<div class="slot" data-slot="{name}" style="height:{height}mm"><h2>{escape(heading)}</h2>{body}</div>'
 
 
-def _rows(entries: list[str]) -> list[tuple[str, str]]:
-    return [(e[:10], e[12:]) if len(e) > 12 and e[10:12] == "  " else ("", e) for e in entries]
-
-
 def _figure(sheet: Sheet) -> str:
-    cells = [
-        ("Before", *sheet.figure[0]) if sheet.figure else None,
-        ("After", *sheet.figure[1]) if len(sheet.figure) > 1 else None,
-    ]
-    cells.append(("Change", "", sheet.change, "") if sheet.change else None)
+    boxes = sheet.boxes()
     out = []
-    for cell in cells:
-        if cell is None:
+    for i in range(3):
+        if i >= len(boxes):
             out.append("<div></div>")
             continue
-        label, year, value, source = cell
+        label, year, value, source = boxes[i]
         out.append(
-            f'<div class="slot" data-slot="{label.lower()}"><small>{escape((label + " " + year).strip())}</small><b>{escape(value)}</b>'
+            f'<div class="slot" data-slot="{label.lower()}"><small>{escape(f"{label} {year}".strip())}</small><b>{escape(value)}</b>'
             f"<small>{escape(source)}</small></div>"
         )
     return f'<div class="figure">{"".join(out)}</div>'
 
 
 def _page(sheet: Sheet) -> str:
-    head = f'<div class="head"><h1>{escape(sheet.title)}</h1><p>{escape(sheet.subtitle)}</p></div>'
+    head = f'<div class="head" data-slot="head"><h1>{escape(sheet.title)}</h1><p>{escape(sheet.subtitle)}</p></div>'
     if sheet.kind != "case":
         lines = "".join(f"<p>{escape(line)}</p>" for line in sheet.lines)
         return f'<div class="page">{head}<div class="list" style="margin-top:6mm">{lines}</div></div>'
     slots = slot_paragraphs(sheet)
 
     def column(names: tuple[str, ...]) -> str:
-        return "".join(_slot(n, slots[n], HEIGHTS[n]) for n in names)
+        return "".join(_slot(n, slots[n], HEIGHTS[n], sheet.timeline) for n in names)
 
     return (
         f'<div class="page">{head}<div class="cols"><div>{column(("reason", "goal", "next_step"))}</div>'
-        f'<div>{column(("timeline", "result"))}</div></div>{_figure(sheet)}<div class="closing">{escape(sheet.closing)}</div></div>'
+        f'<div>{column(("timeline", "result"))}</div></div>{_figure(sheet)}<div class="closing" data-slot="closing">{escape(sheet.closing)}</div></div>'
     )
 
 
@@ -90,7 +82,7 @@ def render(sheets: list[Sheet], title: str, author: str = "ARP") -> bytes:
 
     data = print_a4_pdf(html(sheets))
     with pymupdf.open(stream=data, filetype="pdf") as pdf:
-        pdf.set_metadata({"title": title, "author": author})
+        pdf.set_metadata({"title": title, "author": author, "creator": "ARP", "producer": "ARP"})
         out = io.BytesIO()
         pdf.save(out)
     return out.getvalue()
