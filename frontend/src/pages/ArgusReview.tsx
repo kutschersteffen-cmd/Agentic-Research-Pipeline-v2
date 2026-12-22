@@ -230,7 +230,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     <section className="rv" aria-label="Review">
       <header className="rv-head">
         {!project && <h1>{all ? "Needs you" : "Review"} {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>}
-        <p className="rv-need">{shown.length} need you</p>
+        <p className={shown.length > 0 ? "rv-need" : "muted"}>{shown.length} need you</p>
       </header>
       <div className="rv-body">
         <div className="rv-main">

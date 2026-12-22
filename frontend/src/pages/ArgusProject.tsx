@@ -62,7 +62,7 @@ function StartButton({ project }: { project: Project }) {
       window.location.hash = `#/argus/${encodeURIComponent(flow.flow_id)}/1`;
     },
   });
-  const why = !project.schema_ref ? "Copy a schema first." : project.universe.length === 0 ? "Choose companies first." : null;
+  const why = !project.schema_ref ? <a href={projectHref(project.project_id, "rules")}>Copy a schema first.</a> : project.universe.length === 0 ? "Choose companies first." : null;
   const hasAddons = project.addons.length > 0;
   const choose = (addonId?: string) => { setOpen(false); start.mutate(addonId); };
   return (
@@ -161,7 +161,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
     <section className="scr aprj" aria-label={p.name}>
       <ProjectHead project={p} tab={tab} />
       {tab === "" && <Overview project={p} summary={summary} />}
-      {tab === "results" && <ArgusProjectResults project={p} />}
+      {tab === "results" && <ArgusProjectResults project={p} search={search} />}
       {tab === "settings" && <ArgusProjectSettings project={p} />}
       {tab === "rules" && <ArgusProjectRules project={p} />}
       {tab === "runs" && <RunHistory search={search} project={p} />}

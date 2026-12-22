@@ -27,7 +27,7 @@ export type DryRunStart = DryRunVariantBody | { from_proposal: string };
 /** `PUT .../schema/rules`: per field the keys to change; a key left out keeps the field's value. */
 export type RulesChange = Record<string, { check_config?: Record<string, number | boolean | null>; auto_accept_min?: number; rules?: FieldRule[] }>;
 
-export const MAX_ADDONS = 3;
+export const MAX_ADDONS = 5;
 
 const at = (id: string) => ({ params: { path: { project_id: id } } });
 
@@ -35,11 +35,15 @@ export const projectApi = {
   list: () => typedApi.GET("/api/argus/projects").then((r) => unwrap(r).projects as ProjectSummary[]),
   get: (id: string) => typedApi.GET("/api/argus/projects/{project_id}", at(id)).then((r) => unwrap(r) as Project),
   patch: (id: string, body: ProjectPatch) => typedApi.PATCH("/api/argus/projects/{project_id}", { ...at(id), body }).then((r) => unwrap(r) as Project),
-  results: (id: string, addon?: string) =>
-    typedApi.GET("/api/argus/projects/{project_id}/results", { params: { path: { project_id: id }, query: { addon } } }).then((r) => unwrap(r) as ProjectResults),
-  /** The results as a CSV file: the main schema's, or an add-on's. */
-  downloadCsv: (id: string, addon?: string) =>
-    downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/results.csv${addon ? `?addon=${encodeURIComponent(addon)}` : ""}`, `${id}${addon ? `-${addon}` : ""}-results.csv`),
+  results: (id: string, addon?: string, sector?: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/results", { params: { path: { project_id: id }, query: { addon, sector } } }).then((r) => unwrap(r) as ProjectResults),
+  /** The results as a CSV file: the main schema's, or an add-on's, and one sector's fields when a sector is chosen. */
+  downloadCsv: (id: string, addon?: string, sector?: string) => {
+    const query = new URLSearchParams();
+    if (addon) query.set("addon", addon);
+    if (sector) query.set("sector", sector);
+    return downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/results.csv${query.size ? `?${query}` : ""}`, `${id}${addon ? `-${addon}` : ""}-results.csv`);
+  },
   addAddon: (id: string, label: string, from: SchemaRef) => typedApi.POST("/api/argus/projects/{project_id}/addons", { ...at(id), body: { label, from } }).then((r) => unwrap(r) as Project),
   saveAddonRules: (id: string, addonId: string, fields: RulesChange) =>
     typedApi.PUT("/api/argus/projects/{project_id}/addons/{addon_id}/rules", { params: { path: { project_id: id, addon_id: addonId } }, body: { fields } as S["RulesBody"] }).then((r) => unwrap(r) as Project),
@@ -66,7 +70,7 @@ export const projectApi = {
 export const projectKeys = {
   all: ["argus", "projects"] as const,
   one: (id: string) => ["argus", "projects", id] as const,
-  results: (id: string, addon?: string) => ["argus", "projects", id, "results", ...(addon ? [addon] : [])] as const,
+  results: (id: string, addon?: string, sector?: string) => ["argus", "projects", id, "results", ...(addon ? [addon] : []), ...(sector ? [`sector:${sector}`] : [])] as const,
   dryRun: (id: string, wid: string) => ["argus", "projects", id, "workbench", wid] as const,
   calibration: (id: string) => ["argus", "projects", id, "calibration"] as const,
 };
@@ -74,7 +78,7 @@ export const projectKeys = {
 export const projectsQuery = queryOptions({ queryKey: projectKeys.all, queryFn: projectApi.list, staleTime: 30_000 });
 export const projectQuery = (id: string) => queryOptions({ queryKey: projectKeys.one(id), queryFn: () => projectApi.get(id), staleTime: 0 });
 export const latestCalibrationQuery = (id: string) => queryOptions({ queryKey: projectKeys.calibration(id), queryFn: () => projectApi.latestCalibration(id), staleTime: 0 });
-export const projectResultsQuery = (id: string, addon?: string) => queryOptions({ queryKey: projectKeys.results(id, addon), queryFn: () => projectApi.results(id, addon), staleTime: 0 });
+export const projectResultsQuery = (id: string, addon?: string, sector?: string) => queryOptions({ queryKey: projectKeys.results(id, addon, sector), queryFn: () => projectApi.results(id, addon, sector), staleTime: 0 });
 
 export const projectHref = (id: string, tab = "") => `#/argus/projects/${id}${tab ? `/${tab}` : ""}`;
 

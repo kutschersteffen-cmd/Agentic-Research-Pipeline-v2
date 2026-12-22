@@ -412,6 +412,18 @@ def deciding_issue_ids(trace: list[dict], direction: str) -> list[str]:
     return list(dict.fromkeys(ids))
 
 
+def deciding_rule_ids(trace: list[dict], direction: str) -> list[str]:
+    """The rules (the position for a version without rules) behind a direction, as `deciding_issue_ids` names positions."""
+    return list(dict.fromkeys(t.get("rule_id") or t["issue_id"] for t in trace if _decides(t, direction)))
+
+
+def conflict_rule_ids(trace: list[dict]) -> list[str]:
+    """The constraints that disagree, when the decision of this trace is a conflict (else none)."""
+    if not trace or not str(trace[-1].get("reason", "")).startswith("conflict: "):
+        return []
+    return [t["rule_id"] for t in trace if t.get("level") == "constraint" and t["outcome"] in _LIVE]
+
+
 def _decides(entry: dict, direction: str) -> bool:
     if "level" not in entry:
         return entry["outcome"] == "fired"

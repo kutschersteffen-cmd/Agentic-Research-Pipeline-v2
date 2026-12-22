@@ -20,10 +20,12 @@ break: it is not a proof.
 | `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |
 | `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
 | `test_argus_flow.py` | Argus draft flow: companies, keep or remove, schema, Start that dispatches or dies, delete | AF1..AF6 |
-| `test_policy_versions.py` | house policy versions: save (with or without rules), activate with a second person | PV1..PV4 |
+| `test_policy_versions.py` | house policy versions: save (with or without rules), activate with a second person | PV1..PV5 |
+| `test_backtests.py` | backtests of policy versions: queued, running, done or failed, retries and late workers | BT1, BT2 |
 | `test_argus_projects.py` | an Argus project's `rev`: settings, review rules and schema change in any order | PJ1 |
 | `test_agent_turns.py` | a code or plan agent turn run as an `agent_turn` job, with a sweep | T1, T2 |
 | `test_workbench.py` | a project workbench dry run (two trial runs), the project changing meanwhile, adopt B | W1 |
+| `test_computed_fields.py` | a computed row's inputs approved, rejected or edited in any order, and the run read for publication | C1, C1x |
 | `test_case_study.py` | an engagement case study: texts and figure written by four people, record changes, release and withdrawal of the named and anonymous version | C1, C2 |
 | `test_calibration.py` | a project's calibration analyses: start, worker runs or loses the job, time passes, sweep | K1, K2 |
 | `test_rfp_project.py` | an RFP project's answers: copies by code, the check of similar answers, drafting, people editing, approving or leaving blank meanwhile | F1, F2 |

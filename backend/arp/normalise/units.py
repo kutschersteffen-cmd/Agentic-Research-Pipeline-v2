@@ -30,8 +30,16 @@ class Conversion:
     reason: str | None
 
 
+# Subscript two and superscripts two and three read as plain digits before any lookup ("CO₂", "m²", "m³").
+_DIGITS = str.maketrans("₂²³", "223")
+
+
+def _clean(text: str) -> str:
+    return re.sub(r"\s+", " ", text.translate(_DIGITS)).strip()
+
+
 def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().casefold()
+    return _clean(text).casefold()
 
 
 def _read(name: str) -> list[dict[str, str]]:
@@ -54,20 +62,21 @@ def _scales() -> dict[str, tuple[float, bool]]:
 
 # Megatonnes are told from metric tons by the case of "M": "Mt" is megatonnes, "MT" and "mt" (the US "metric ton")
 # are not. A spelling that differs from the table's in case is ambiguous, never a million times too big.
-_CASE_GUARDED = {"mt", "mtco2e"}
+# "ML" is megalitres, "ml" millilitres.
+_CASE_GUARDED = {"mt", "mtco2e", "ml", "mt co2", "mtco2", "mt co2e"}
 
 
 def lookup_unit(text: str) -> UnitInfo | None:
     key = _norm(text)
     info = _units().get(key)
-    if info is not None and key in _CASE_GUARDED and re.sub(r"\s+", " ", text).strip() not in _guarded_spellings():
+    if info is not None and key in _CASE_GUARDED and _clean(text) not in _guarded_spellings():
         return replace(info, ambiguous=True)
     return info
 
 
 @cache
 def _guarded_spellings() -> frozenset[str]:
-    return frozenset(r["alias"] for r in _read(UNITS_TABLE) if _norm(r["alias"]) in _CASE_GUARDED)
+    return frozenset(_clean(r["alias"]) for r in _read(UNITS_TABLE) if _norm(r["alias"]) in _CASE_GUARDED)
 
 
 def lookup_scale(word: str) -> tuple[float, bool] | None:
@@ -77,8 +86,8 @@ def lookup_scale(word: str) -> tuple[float, bool] | None:
 
 def split_unit(text: str) -> tuple[float, bool, str]:
     """Split a leading or trailing scale word off ``text``: (scale, scale_ambiguous, base_text)."""
-    text = re.sub(r"\s+", " ", text).strip()
-    if lookup_unit(text) is None:
+    text = _clean(text)
+    if not is_known(text):
         words = text.split(" ")
         if len(words) > 1:
             for scale_word, base in ((words[0], words[1:]), (words[-1], words[:-1])):
@@ -88,20 +97,98 @@ def split_unit(text: str) -> tuple[float, bool, str]:
     return 1.0, False, text
 
 
-def convert(value: float, from_text: str, to_text: str) -> Conversion:
-    from_scale, from_amb, from_base = split_unit(from_text)
-    to_scale, to_amb, to_base = split_unit(to_text)
-    src, dst = lookup_unit(from_base), lookup_unit(to_base)
-    if src is None or dst is None:
-        return Conversion(None, from_scale, None, False, "unknown_unit")
-    ambiguous = from_amb or to_amb or src.ambiguous or dst.ambiguous
+_PER = re.compile(r"\s*/\s*|\s+per\s+", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class _Side:
+    info: UnitInfo
+    scale: float
+    scale_ambiguous: bool
+
+    @property
+    def ambiguous(self) -> bool:
+        return self.scale_ambiguous or self.info.ambiguous
+
+
+def _side(text: str, *, prefix: bool = False) -> _Side | None:
+    """One side of "<a>/<b>". With `prefix`, words after a known unit are ignored ("t of cementitious material")."""
+    words = _clean(text).split(" ")
+    for k in range(len(words), 0, -1) if prefix else [len(words)]:
+        scale, amb, base = split_unit(" ".join(words[:k]))
+        info = lookup_unit(base)
+        if info is not None:
+            return _Side(info, scale, amb)
+    return None
+
+
+def _ratio(text: str) -> tuple[_Side, _Side] | None:
+    """The numerator and denominator of "<a>/<b>" or "<a> per <b>", each a known unit; None for anything else."""
+    m = _PER.search(_clean(text))
+    if m is None:
+        return None
+    text = _clean(text)
+    num, den = _side(text[: m.start()]), _side(text[m.end() :], prefix=True)
+    return (num, den) if num is not None and den is not None else None
+
+
+def is_known(text: str) -> bool:
+    """A unit of the table, or a per-unit built from two of them."""
+    return lookup_unit(text) is not None or _ratio(text) is not None
+
+
+def is_ratio(text: str) -> bool:
+    return lookup_unit(text) is None and _ratio(text) is not None
+
+
+def numerator_scale(text: str) -> float:
+    """The scale words written before a per-unit's numerator ("million USD/MW" -> 1e6); 1 for any other text."""
+    parts = _ratio(text)
+    return parts[0].scale if parts else 1.0
+
+
+def _plain(text: str) -> _Side | None:
+    scale, amb, base = split_unit(text)
+    info = lookup_unit(base)
+    return _Side(info, scale, amb) if info is not None else None
+
+
+def _convert_ratio(value: float, a: tuple[_Side, _Side], b: tuple[_Side, _Side]) -> Conversion:
+    (n1, d1), (n2, d2) = a, b
+    ambiguous = any(s.ambiguous for s in (n1, d1, n2, d2))
+    from_scale = n1.scale / d1.scale
+    from_canonical = f"{n1.info.canonical}/{d1.info.canonical}"
 
     def fail(reason: str) -> Conversion:
-        return Conversion(None, from_scale, src.canonical, ambiguous, reason)
+        return Conversion(None, from_scale, from_canonical, ambiguous, reason)
+
+    if n1.info.dimension != n2.info.dimension or d1.info.dimension != d2.info.dimension:
+        return fail("dimension_mismatch")
+    if any(x.info.dimension == "currency" and x.info.canonical != y.info.canonical for x, y in ((n1, n2), (d1, d2))):
+        return fail("needs_fx")
+    out = value * from_scale * (n1.info.factor / d1.info.factor) / ((n2.scale / d2.scale) * (n2.info.factor / d2.info.factor))
+    return Conversion(out, from_scale, from_canonical, ambiguous, None)
+
+
+def convert(value: float, from_text: str, to_text: str) -> Conversion:
+    a, b = _plain(from_text), _plain(to_text)
+    if a is None or b is None:
+        ra = _ratio(from_text) if a is None else None
+        rb = _ratio(to_text) if b is None else None
+        if (a is None and ra is None) or (b is None and rb is None):
+            return Conversion(None, split_unit(from_text)[0], None, False, "unknown_unit")
+        if ra is not None and rb is not None:
+            return _convert_ratio(value, ra, rb)
+        return Conversion(None, split_unit(from_text)[0], None, False, "dimension_mismatch")  # a per-unit against a plain unit
+    src, dst = a.info, b.info
+    ambiguous = a.ambiguous or b.ambiguous
+
+    def fail(reason: str) -> Conversion:
+        return Conversion(None, a.scale, src.canonical, ambiguous, reason)
 
     if src.dimension != dst.dimension:
         return fail("dimension_mismatch")
     if src.dimension == "currency" and src.canonical != dst.canonical:
         return fail("needs_fx")
-    out = value * from_scale * src.factor / (to_scale * dst.factor)
-    return Conversion(out, from_scale, src.canonical, ambiguous, None)
+    out = value * a.scale * src.factor / (b.scale * dst.factor)
+    return Conversion(out, a.scale, src.canonical, ambiguous, None)

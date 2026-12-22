@@ -135,7 +135,7 @@ async def test_rfp_job_handler_forwards_include_live_stewardship(monkeypatch):
 
     calls: list[tuple[str, bool]] = []
 
-    async def fake_autofill(_pid, _llm, _ver, _settings=None, *, include_live_stewardship=False):
+    async def fake_autofill(_pid, _llm, _ver, _settings=None, *, include_live_stewardship=False, notes=None):
         calls.append(("autofill", include_live_stewardship))
 
     monkeypatch.setattr(job_handlers, "build_llm_client", lambda _s: object())

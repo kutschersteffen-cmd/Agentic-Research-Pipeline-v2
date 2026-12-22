@@ -126,6 +126,7 @@ the model. After the checks and routes of the other fields, rows are made per pe
   `period_end`. A formula without yearly inputs (`annual_reduction_pct`) gives one row with the period of the latest
   reduction input. If all yearly inputs have a single row without a period, one row without a period is made. A period
   without a result gets no row; only when no period has one does the field have a single `not_found` row.
+- An input that is found but not grounded counts as missing. When a person approves it later, the computed value appears only after a new run.
 - The row is `grounded`, `value` and `canonical_value` are the result, `unit` and `canonical_unit` the field's unit,
   `value_state` `found` (`zero` for 0), confidence 1, `verifier_notes` `Computed from <input ids>.`, with the inputs'
   citations. Its own range, sign, percentage and `le_of` checks run on it.
@@ -169,8 +170,9 @@ id, name, type, unit, sector, definition, what not to use, keywords, checks), re
 existing ones. The table at the end of this spec ("Field list") is the content; the definition texts are written by the
 builder from the named reporting standard and reviewed in the PR.
 
-- For every field: report each financial year stated, achieved figures only, group level as consolidated in the report;
-  a figure for a part of the group is not a value for the group.
+- For every field: report each financial year stated, achieved figures only (except a field whose definition asks for a
+  stated plan, target or order, such as a coal exit year), the unit as the report prints it (the code converts), group
+  level as consolidated in the report; a figure for a part of the group is not a value for the group.
 - `DataPointSchema.default_applicability: ApplicabilityRules | null`, checked in `plan_fields` before a field's own
   rules, and `ApplicabilityRules.unknown_sector: "include" | "exclude"`, default `include`. This schema's default has
   all sector codes below and `exclude`: a company without a code gets `not_applicable` with the note `no sector code`.

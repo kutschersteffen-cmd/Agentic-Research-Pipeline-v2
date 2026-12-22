@@ -103,7 +103,9 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
     ]);
     expect(within(pane).getByRole("link", { name: "Research Desk" }).getAttribute("aria-current")).toBe("page");
     expect(pane.querySelector(".ag-done-when")).toBeNull(); // shown once, on the workspace overview (spec workbench-shell D2)
-    // the same six-step stepper as on a flow route, none of it current
+    // the steps belong to an extraction: off one they are folded away, so every screen fits; opened, they are the flow's six steps, none current
+    expect(pane.querySelector("ol.dot-stepper")).toBeNull();
+    fireEvent.click(within(pane).getByRole("button", { name: "Expand Extraction" }));
     expect([...pane.querySelectorAll("ol.dot-stepper > li")].map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]);
     expect(pane.querySelector('ol.dot-stepper [aria-current="step"]')).toBeNull();
   });
@@ -134,6 +136,26 @@ describe("ArgusMeridianLeftPane (1:1 Meridian x Argus)", () => {
     ]);
     fireEvent.click(screen.getByRole("button", { name: "Collapse Extraction" }));
     expect(document.querySelectorAll("aside.wb-list ol.dot-stepper > li")).toHaveLength(0);
+  });
+
+  it.each([["#/argus/run/ext-run-0", "Results"], ["#/argus/run-review/ext-run-0", "Results"], ["#/argus/glasbox/ext-run-0", "Runs"], ["#/argus/review/ext-run-0", "Review"]])("a page of an extraction's run keeps that extraction's steps: %s is %s", (hash, step) => {
+    const runFlow = { flow_id: "F7", run_id: "ext-run-0", companies: [] } as unknown as ArgusDraft;
+    wrap(<ArgusMeridianLeftPane hash={hash} search="" runs={sampleRuns} drafts={[]} runFlow={runFlow} inboxCount={0} selectValue="" onSelectContext={() => {}} statusDots={{}} onPick={() => {}} />);
+    expect(document.querySelector('ol.dot-stepper [aria-current="step"]')?.textContent).toBe(step);
+    expect(screen.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("#/argus/F7/3");
+  });
+
+  it("the settings opened from an extraction keep that extraction's steps, not the newest draft's", () => {
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue({ flow_id: "F1", run_id: null, step: 3 } as never);
+    wrap(<ArgusMeridianLeftPane hash="#/argus/settings" search="?flow=F1" runs={[]} drafts={sampleDrafts} inboxCount={0} selectValue="" onSelectContext={() => {}} statusDots={{}} onPick={() => {}} />);
+    expect(screen.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("#/argus/F1/3");
+    expect(document.querySelector('ol.dot-stepper [aria-current="step"]')?.textContent).toBe("Profile");
+  });
+
+  it("a run page without an extraction marks Run history, not Overview", () => {
+    wrap(<ArgusMeridianLeftPane hash="#/argus/run/ext-run-0" search="" runs={sampleRuns} drafts={[]} inboxCount={0} selectValue="" onSelectContext={() => {}} statusDots={{}} onPick={() => {}} />);
+    expect(screen.getByRole("link", { name: "Run history" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("shows collapsible Recent runs and In setup drafts on #/argus", () => {
@@ -197,6 +219,27 @@ describe("ArgusMeridianShell", () => {
   });
 });
 
+describe("the study selector", () => {
+  it.each([
+    ["#/argus/run/ext-run-1", "#/argus/run/ext-run-0"],
+    ["#/argus/run-review/ext-run-1", "#/argus/run-review/ext-run-0"],
+    ["#/argus/review/ext-run-1", "#/argus/review/ext-run-0"],
+    ["#/argus/inspector/ext-run-1", "#/argus/inspector/ext-run-0"],
+    ["#/argus", "#/argus?run=ext-run-0"],
+    ["#/argus/docs", "#/argus/run/ext-run-0"],
+    ["#/backgroundAgents", "#/argus/run/ext-run-0"],
+  ])("choosing another study on %s opens %s", async (hash, to) => {
+    vi.spyOn(api, "listRuns").mockResolvedValue({ runs: sampleRuns } as never);
+    vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ role: "approver" }), { status: 200 }));
+    wrap(inShell(<ArgusMeridianShell hash={hash} search="" inboxCount={0} onPick={() => {}}><div /></ArgusMeridianShell>));
+    const select = (await screen.findByLabelText("Switch active Argus study or run")) as HTMLSelectElement;
+    await waitFor(() => expect([...select.options].map((o) => o.value)).toContain("run:ext-run-0"));
+    fireEvent.change(select, { target: { value: "run:ext-run-0" } });
+    expect(window.location.hash).toBe(to);
+  });
+});
+
 describe("ArgusGlasbox empty-state pipeline", () => {
   it("renders the 5-stage Flow DAG and Matrix table cleanly even when no extraction runs exist yet", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
@@ -224,7 +267,7 @@ describe("the Glasbox row counts studies and opens the active study", () => {
 });
 
 describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
-  it("expands Glasbox & Review sub-trees, navigates via Extraction preview steps, and handles row clicks", () => {
+  it("navigates via the Extraction steps, has no second way to one page, and handles row clicks", () => {
     const onPick = vi.fn();
     wrap(
       <ArgusMeridianLeftPane
@@ -240,21 +283,15 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Expand Extraction" }));
     // The extraction's stepper links to the latest draft's step 3
     const profile = screen.getByRole("link", { name: "Profile" });
     expect(profile.getAttribute("href")).toBe("#/argus/draft-1/3");
     fireEvent.click(profile);
     expect(onPick).toHaveBeenCalled();
 
-    // Expand Glasbox sub-tree and click Running filter
-    fireEvent.click(screen.getByRole("button", { name: "Expand Glasbox" }));
-    fireEvent.click(screen.getByRole("button", { name: /Running \(1\)/i }));
-    expect(window.location.hash).toBe("#/argus/glasbox/ext-run-1");
-
-    // Expand Review sub-tree and click Open filter
-    fireEvent.click(screen.getByRole("button", { name: "Expand Review" }));
-    fireEvent.click(screen.getByRole("button", { name: /Open \(2\)/i }));
-    expect(window.location.hash).toBe("#/argus/review");
+    // Glasbox and Review are one page each: no sub-list whose entries all open the same page
+    expect(screen.queryByRole("button", { name: /Glasbox|Review/ })).toBeNull();
 
     // Click row body outside anchor
     const inspectorRow = screen.getByText("Model calls & spans").closest(".ag-proc-step")!;

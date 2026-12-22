@@ -126,18 +126,17 @@ def stub_flow(page, step, **changes):
     return fid
 
 
-def test_step_3_states_time_and_cost_before_a_first_run(page):  # AC-56
+def test_check_states_time_and_cost_before_a_first_run(page):  # AC-56
     company = {"company_id": "acme", "entity_id": None, "name": "Acme", "ticker": None, "website": None, "cik": None,
                "lei": None, "isin": None, "country": None, "sector": None}
     fid = stub_flow(page, 3, companies=[company], schema_choice={"kind": "schema", "schema_id": TP, "version": 1, "profile": None},
                     files=[{"key": "acme/x/a.pdf", "company_id": "acme", "company_name": "Acme", "doc_type": "x", "filename": "a.pdf",
                             "year": 2025, "source": "upload", "check": "ok", "passes": True, "state": "kept", "content_key": "k"}])
     page.route(re.compile(r".*/api/runs\?run_type=extraction$"), lambda r: r.fulfill(json={"runs": []}))
-    page.goto(f"{URL}/#/argus/{fid}/3")
-    panel = page.locator("aside.ctx-panel")  # open with the page; the note is a line of the Setup tab's summary, above its Start button (spec research-workbench, slice 5)
-    note = panel.get_by_text("No earlier run of this template yet, so time and cost are not known. Try it on 1 company first: the run shows both.")
+    page.goto(f"{URL}/#/argus/{fid}/check")
+    note = page.get_by_role("region", name="Check").get_by_text("No earlier run of this template yet, so time and cost are not known. Try it on 1 company first: the run shows both.")
     note.wait_for()
-    assert panel.get_by_role("button", name="Start", exact=True).count() == 1
+    assert page.get_by_role("button", name="Start", exact=True).count() == 1
 
 
 def field(name, value, state="found"):

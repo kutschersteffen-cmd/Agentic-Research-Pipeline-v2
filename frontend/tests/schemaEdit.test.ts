@@ -73,3 +73,12 @@ test("a copy renames every field id and every reference to one, and starts every
     { rule_id: "r3", kind: "requires", field: "green_copy_a", equals: true },
   ]);
 });
+
+test("a copy renames the inputs of a computed field", () => {
+  const source = schema([
+    field("a", { data_type: "number" }),
+    field("b", { data_type: "number", computed_from: { formula: "quotient", inputs: ["a", "outside"], factor: 2 } }),
+  ]);
+  const [, b] = copySchema(source, "sch_green_copy", "Green copy").fields;
+  assert.deepEqual(b.computed_from, { formula: "quotient", inputs: ["green_copy_a", "outside"], factor: 2 });
+});

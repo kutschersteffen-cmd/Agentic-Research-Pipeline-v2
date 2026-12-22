@@ -4,6 +4,7 @@ import { useContextSelection, useRowPick, type PanelSelection } from "../../../l
 import { useMe } from "../../../lib/reviewer";
 import { actionText, CHECKED, LEAVE, checkedByRules, NUMERIC, usedParameters, withParameters } from "./guidelines";
 import { Mandates } from "./Mandates";
+import { BacktestView } from "./Backtest";
 import { RulesView } from "./Rules";
 import { WhatIfBody } from "./WhatIf";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Position } from "./votes";
@@ -11,10 +12,10 @@ import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, typ
 /** Whether a rule reads the parameter, or one inside it (`markets_with_higher_threshold.EU`). */
 const isUsed = (used: Set<string>, issue: string, name: string) => [...used].some((u) => u === `${issue}.${name}` || u.startsWith(`${issue}.${name}.`));
 
-type PolicyView = "guidelines" | "rules" | "whatif";
+type PolicyView = "guidelines" | "rules" | "backtest" | "whatif";
 
 function ViewToggle({ view, onPick }: { view: PolicyView; onPick: (v: PolicyView) => void }) {
-  const views: [PolicyView, string][] = [["guidelines", "Guidelines & backtest"], ["rules", "Rules"], ["whatif", "What-If Simulator"]];
+  const views: [PolicyView, string][] = [["guidelines", "Guidelines & backtest"], ["rules", "Rules"], ["backtest", "Backtest"], ["whatif", "What-If Simulator"]];
   return (
     <div className="st-seg" role="group" aria-label="Policy view">
       {views.map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => onPick(v)}>{label}</button>)}
@@ -58,7 +59,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const activating = activate.isPending;
   const activateError = activate.error;
   const selection = useMemo<PanelSelection | null>(() => {
-    if (!p || view === "whatif" || view === "rules") return null;
+    if (!p || view === "whatif" || view === "rules" || view === "backtest") return null;
     const onChange = (name: string, value: unknown) => position && setChanges((c) => ({ ...c, [position.issue_id]: { ...c[position.issue_id], [name]: value } }));
     const title = position ? (titles.get(position.issue_id)?.title ?? position.issue_id) : "House voting guidelines";
     const content = (
@@ -75,6 +76,14 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
       <div className="pb-policy">
         <ViewToggle view="whatif" onPick={setSubView} />
         <WhatIfBody />
+      </div>
+    );
+  }
+  if (view === "backtest" && p) {
+    return (
+      <div className="pb-policy">
+        <ViewToggle view="backtest" onPick={setSubView} />
+        <BacktestView policy={p} canWrite={canWrite} />
       </div>
     );
   }

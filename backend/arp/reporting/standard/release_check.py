@@ -38,8 +38,26 @@ def _words(text: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", text).split())
 
 
+_ALEF = str.maketrans("", "", "\u0627\u0623\u0625\u0622\u0671")  # the PDF text layer drops the alef of a lam-alef ligature
+_RTL = re.compile(r"[\u0590-\u08ff]")
+_SCRIPT_EDGE = re.compile(r"(?<=[\u0590-\u08ff])(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=[\u0590-\u08ff])")
+
+
 def _squash(text: str) -> str:
-    return "".join(unicodedata.normalize("NFKC", text).split())
+    visible = "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")  # the PDF drops invisible format characters
+    return "".join(visible.split()).translate(_ALEF)
+
+
+def _logical(line: str) -> str:
+    """A line as the PDF text layer gives it, with the words of every run of Arabic or Hebrew in their visual order, back in reading order."""
+    out, run = [], []
+    for word in _SCRIPT_EDGE.sub(" ", line).split(" "):  # two cells may run together: "شركةELECTION"
+        if _RTL.search(word):
+            run.append(word)
+            continue
+        out += [*reversed(run), word]
+        run = []
+    return " ".join([*out, *reversed(run)])
 
 
 def _differs(where: str, found: str, expected: str) -> Miss | None:
@@ -89,14 +107,20 @@ def _stray(where: str, texts: list[str], content: ReportContent, pages: int) -> 
 
 
 def _totals(content: ReportContent) -> list[Miss]:
+    """Sums add up and changes follow from their two values, both within a relative 1e-9."""
     out, seen = [], set()
     for num in all_nums(content):
-        if not num.parts or num.source in seen:
+        if num.source in seen:
+            continue
+        if num.parts:
+            expected = sum(p.value for p in num.parts)
+        elif num.of and num.of[0].value:
+            expected = (num.of[1].value - num.of[0].value) / num.of[0].value * 100
+        else:
             continue
         seen.add(num.source)
-        total = sum(p.value for p in num.parts)
-        if abs(num.value - total) > _SUM_TOLERANCE * max(abs(num.value), abs(total), 1e-300):
-            out.append(Miss(num.source, display(num), display(replace(num, value=total)), "total"))
+        if abs(num.value - expected) > _SUM_TOLERANCE * max(abs(num.value), abs(expected), 1e-300):
+            out.append(Miss(num.source, display(num), display(replace(num, value=expected)), "total"))
     return out
 
 
@@ -267,7 +291,7 @@ def _pdf_pages(data: bytes) -> list[str]:
     import pymupdf
 
     with pymupdf.open(stream=data, filetype="pdf") as pdf:
-        return [_squash(page.get_text()) for page in pdf]
+        return [_squash("\n".join(map(_logical, page.get_text().split("\n")))) for page in pdf]
 
 
 class _Page:

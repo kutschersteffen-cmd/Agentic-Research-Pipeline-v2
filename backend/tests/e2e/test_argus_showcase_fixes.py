@@ -24,11 +24,6 @@ pytestmark = [
 TAG = "".join(choices(ascii_lowercase, k=6))
 
 
-def _close_panel(page):
-    """Below 1600 px the context panel opens with the page and lies over the right of it: close it before acting on the page."""
-    page.get_by_role("button", name="Close panel").click()
-
-
 @pytest.fixture
 def page():
     from playwright.sync_api import sync_playwright
@@ -68,7 +63,6 @@ def test_step_1_rows_can_be_edited_and_removed_until_the_run_starts(page):
     apple, borealis, cedar, isin = f"Apple {TAG}", f"Borealis {TAG}", f"Cedar {TAG}", _isin()
     fid = _flow(page.request, f"name,isin\n{apple},{isin}\n{borealis},\n{cedar},\n")
     page.goto(f"{URL}/#/argus/{fid}/1")
-    _close_panel(page)
     table = page.get_by_role("table", name="Companies")
     table.get_by_text(cedar).wait_for()
     rows = table.locator("tbody tr")
@@ -124,7 +118,6 @@ def test_an_identity_run_that_ends_updates_step_1_without_a_reload(page):
 
     page.route(f"**/api/argus/flows/{fid}", flow)
     page.goto(f"{URL}/#/argus/{fid}/1")
-    _close_panel(page)
     page.get_by_text("Identity run started.").wait_for()
     assert page.locator(".argus-row-await").count() == 1
     state["status"] = "completed"
@@ -150,7 +143,6 @@ def test_an_open_edit_form_keeps_what_was_typed_when_the_identity_run_ends(page,
 
     page.route(f"**/api/argus/flows/{fid}", flow)
     page.goto(f"{URL}/#/argus/{fid}/1")
-    _close_panel(page)
     page.get_by_text("Identity run started.").wait_for()
     page.get_by_role("table", name="Companies").get_by_role("button", name=f"Edit Acme {TAG}k{rekeyed}", exact=True).click()  # the Ask ARP card repeats it
     ticker = page.get_by_role("form", name=f"Edit Acme {TAG}k{rekeyed}").get_by_label("Ticker", exact=True)
@@ -166,7 +158,6 @@ def test_saved_universes_with_the_same_name_differ_by_their_time(page):
              "status": "saved", "by": None, "count": 3, "used_by": []} for i in (0, 1)]
     page.route("**/api/outputs?kind=universe", lambda route: route.fulfill(json={"outputs": outs}))
     page.goto(f"{URL}/#/argus/{_flow(page.request)}/1")
-    _close_panel(page)
     options = page.get_by_label("Or pick a saved universe").locator("option")
     options.nth(2).wait_for(state="attached")
     texts = options.all_inner_texts()[1:]
@@ -182,7 +173,6 @@ def test_a_step_that_does_not_exist_goes_to_the_furthest_step(page):
         assert page.locator("aside.wb-list ol.dot-stepper > li").nth(0).get_attribute("aria-current") == "step"
     new = _flow(page.request)  # AC-105: a real step the flow has not reached still opens
     page.goto(f"{URL}/#/argus/{new}/3")
-    _close_panel(page)
     page.get_by_role("region", name="What to extract").wait_for()
     assert page.evaluate("location.hash") == f"#/argus/{new}/3"
 
@@ -190,7 +180,6 @@ def test_a_step_that_does_not_exist_goes_to_the_furthest_step(page):
 def test_an_error_banner_has_no_status_number(page):
     fid = _flow(page.request, step=2, source="filings")
     page.goto(f"{URL}/#/argus/{fid}/2")
-    _close_panel(page)
     page.get_by_role("button", name="Find documents").click()
     alert = page.get_by_role("alert")
     alert.wait_for()
@@ -205,7 +194,6 @@ def test_row_actions_name_their_row_and_keep_keyboard_focus(page):
     a, b, c = (f"{n} {TAG}f" for n in ("Ash", "Birch", "Cedar"))
     fid = _flow(api, f"name\n{a}\n{b}\n{c}\n")
     page.goto(f"{URL}/#/argus/{fid}/1")
-    _close_panel(page)
     table = page.get_by_role("table", name="Companies")
     table.get_by_text(c).wait_for()
     for name in (a, b, c):  # a screen reader's button list tells the rows apart
@@ -265,7 +253,6 @@ def test_step_2_keeps_a_passing_upload_and_labels_type_and_state(page, tmp_path)
     a, b = f"Applewood {TAG}", f"Birchwood {TAG}"
     fid = _flow(page.request, f"name\n{a}\n{b}\n", step=2, reporting_year=2025, source="upload")
     page.goto(f"{URL}/#/argus/{fid}/1")
-    _close_panel(page)
     page.get_by_label(a, exact=True).wait_for()
     imp = page.get_by_label("From the import folder (not available yet)", exact=True)  # AC-86
     assert imp.is_disabled() and "Available once" not in page.locator(".argus-sources").inner_text()
@@ -322,7 +309,6 @@ def test_a_saved_schema_with_long_texts_keeps_its_layout(page):
     fields = [{**f, "name": n, "unit": "USD millions"} for f, n in zip(_fields("w", 4, look_in), ("Revenue", "Capex", "Scope 1", "Green capex share"), strict=True)]
     _schema(page.request, "wide", name, fields)
     page.goto(f"{URL}/#/argus/{_flow(page.request)}/3")
-    _close_panel(page)
     table = _choose(page, name)
     table.get_by_text("Meaning 3").wait_for()
     # no word of a field name or an ordinary unit is broken across lines ("USD / milli / ons")
@@ -378,7 +364,6 @@ def test_added_fields_get_ids_no_other_schema_or_field_has(page):
     for key, name in (("a", alpha), ("b", beta), ("g", gamma)):
         _schema(api, key, name, _fields(key, 2))
     page.goto(f"{URL}/#/argus/{_flow(api)}/3")
-    _close_panel(page)
     page.on("dialog", lambda d: d.accept())  # Release asks first
 
     _choose(page, alpha)
@@ -416,12 +401,11 @@ def test_release_asks_first(page, tmp_path):
     s = f"Release {TAG}"
     _schema(api, "rel", s, _fields("r", 2))
     page.goto(f"{URL}/#/argus/{fid}/3")
-    _close_panel(page)
     _choose(page, s)
-    page.get_by_role("button", name="Panel").click()  # the Setup tab's summary names what the Start will do (spec research-workbench, slice 5)
-    trial = page.locator("aside.ctx-panel .flow-summary li", has_text="A draft runs on one company only")
+    page.get_by_role("button", name="Continue to check").click()  # the Check step names what the Start will do
+    trial = page.locator(".flow-summary li", has_text="A draft runs on one company only")
     trial.wait_for()
-    page.get_by_role("button", name="Close panel").click()  # the panel covers the right of the page, where Release is
+    page.get_by_role("link", name="Change the schema or the settings").click()
     asked = []
     page.once("dialog", lambda d: (asked.append(d.message), d.dismiss()))
     page.get_by_role("button", name="Release", exact=True).click()
@@ -429,7 +413,8 @@ def test_release_asks_first(page, tmp_path):
     assert page.get_by_role("button", name="Release", exact=True).count() == 1  # AC-96
     page.once("dialog", lambda d: d.accept())
     page.get_by_role("button", name="Release", exact=True).click()
-    page.get_by_role("button", name="Panel").click()
+    page.get_by_role("button", name="Release", exact=True).wait_for(state="detached")
+    page.get_by_role("button", name="Continue to check").click()
     page.get_by_text(f"Schema: {s} v1.").wait_for()  # AC-97: the released version runs on all 3 companies, so the one-company note is gone
     expect(trial).to_have_count(0)
 
@@ -443,7 +428,6 @@ def test_an_unsaved_draft_survives_a_reload_and_stays_in_its_flow(page):
     first, second = _flow(page.request), _flow(page.request)
     words = page.get_by_label("What should be extracted?")
     page.goto(f"{URL}/#/argus/{first}/3")
-    _close_panel(page)
     words.fill("Green capex and its share")
     page.get_by_role("button", name="Draft fields").click()
     page.get_by_label("Field 2 name").wait_for()
@@ -451,18 +435,15 @@ def test_an_unsaved_draft_survives_a_reload_and_stays_in_its_flow(page):
 
     page.reload()  # AC-98
     page.get_by_label("Field 2 name").wait_for()
-    _close_panel(page)  # it opens again with the page
     assert [page.get_by_label(f"Field {i} name").input_value() for i in (1, 2)] == ["d field 0", "d field 1"]
     assert words.input_value() == "Green capex and its share"
     assert "not saved" in page.get_by_role("heading", name=re.compile(f"Drafted {TAG}")).inner_text()
 
     page.goto(f"{URL}/#/argus/{second}/3")  # AC-100
-    _close_panel(page)
     page.get_by_text("Choose a saved schema or a template").wait_for()
     assert page.get_by_label("Field 1 name").count() == 0 and words.input_value() == ""
 
     page.goto(f"{URL}/#/argus/{first}/3")  # AC-99
-    _close_panel(page)
     page.get_by_label("Field 2 name").wait_for()
     page.get_by_role("button", name="Save as a draft schema").click()
     table = page.get_by_role("table", name="Fields to extract")
@@ -475,8 +456,6 @@ def test_an_unsaved_draft_survives_a_reload_and_stays_in_its_flow(page):
 def test_settings_are_disabled_while_a_save_is_in_flight(page):
     fid = _flow(page.request)
     page.goto(f"{URL}/#/argus/{fid}/3")
-    _close_panel(page)
-    page.get_by_role("button", name="Panel").click()  # the settings are the panel's Setup tab
     held = []  # the save stays in flight until continued
     page.route(f"**/api/argus/flows/{fid}", lambda route: held.append(route) if route.request.method == "PATCH" else route.continue_())
     speed = page.locator("#fs-batch")
@@ -492,7 +471,6 @@ def test_a_chosen_schema_that_no_longer_exists_is_cleared_with_a_message(page):
     api = page.request
     fid = _flow(api, schema_choice={"kind": "schema", "schema_id": f"sch_gone_{TAG}", "version": 1, "profile": None})
     page.goto(f"{URL}/#/argus/{fid}/3")
-    _close_panel(page)
     page.get_by_text("The schema chosen earlier no longer exists. Choose another.").wait_for()  # AC-102
     expect(page.get_by_role("button", name="Continue to check")).to_be_disabled()  # nothing is chosen, so the step cannot move on
     page.wait_for_function("async (u) => (await (await fetch(u)).json()).schema_choice === null", arg=f"{API}/api/argus/flows/{fid}")  # AC-103

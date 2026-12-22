@@ -114,6 +114,7 @@ describe("the overview", () => {
 describe("the results", () => {
   const results: ProjectResults = {
     year: 2025,
+    sectors: [],
     fields: [{ field_id: "esg__f1", name: "Scope 1", unit: "tCO2e" }, { field_id: "esg__f2", name: "Scope 2", unit: "tCO2e" }],
     rows: [
       { company_id: "c1", name: "Acme", values: { esg__f1: { value: 1200, unit: "tCO2e", status: "approved", needs_review: false, schema_version: 1 }, esg__f2: { value: 30, unit: "tCO2e", status: "needs_you", needs_review: true, schema_version: 2 } } },

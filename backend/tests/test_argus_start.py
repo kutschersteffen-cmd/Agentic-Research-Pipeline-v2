@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_run_store, settings_dep
 from arp.api.main import app
-from arp.api.routers import extraction
+from arp.api.routers import argus, extraction
 from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.db.fields import SchemaRegistry
@@ -270,6 +270,22 @@ def test_a_fresh_start_flag_still_blocks_start(client, fid, calls, settings):  #
     r = client.post(f"/api/argus/flows/{fid}/start")
     assert (r.status_code, r.json()["detail"]) == (409, "This extraction is already starting.")
     assert calls == []
+
+
+def test_a_company_added_while_a_start_is_prepared_stops_the_start(client, fid, calls, monkeypatch, settings):
+    _choose(client, fid, _schema(settings, released=True))
+    prepare = argus.start_request
+
+    def add_meanwhile(*args, **kwargs):
+        assert client.post(f"/api/argus/flows/{fid}/companies", json={"company": {"name": "Between AG"}}).status_code == 200
+        return prepare(*args, **kwargs)
+
+    monkeypatch.setattr(argus, "start_request", add_meanwhile)
+    r = client.post(f"/api/argus/flows/{fid}/start")
+    assert (r.status_code, r.json()["detail"]) == (409, "The companies changed while the extraction was starting. Press Start again.")
+    assert calls == []
+    monkeypatch.setattr(argus, "start_request", prepare)
+    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
 
 
 def test_a_kept_file_record_that_fails_leaves_no_job_and_a_failed_run(client, fid, calls, monkeypatch, settings, run_store, pg):  # replaces AC-44/154: enqueue last

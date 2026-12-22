@@ -34,7 +34,6 @@ export function ArgusView({ search }: { search: string }) {
       <ScreenHead screen="Argus View" crumbs="Runs">
         <a className="button-link" href="#/argus/new">Start extraction</a>
         <a className="btn-ghost" href="#/argus/glasbox">Glasbox</a>
-        <a className="btn-ghost" href="#/argus/settings">Settings</a>
         <a className="btn-ghost" href="#/backgroundAgents">Background Agents</a>
       </ScreenHead>
       <div className="ag-pd-intro">

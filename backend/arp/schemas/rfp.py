@@ -102,8 +102,16 @@ class RfpProjectSummary(BaseModel):
     approved_count: int
 
 
+class RfpRange(BaseModel):
+    first: str  # a location, e.g. `Sheet1!A12`
+    last: str
+
+
 class RfpProjectOut(RfpProjectSummary):
     questions: list[RfpQuestionOut]
+    answered_count: int  # questions whose status is not `no source`
+    open_count: int  # questions the running job has not finished
+    not_checked: list[RfpRange]  # parts of the file the model has not read
 
 
 class RfpAnswerIn(BaseModel):
@@ -131,3 +139,4 @@ class RfpApproveUnchangedOut(BaseModel):
 
 class RfpAutofillIn(BaseModel):
     include_live_stewardship: bool = False
+    only_not_checked: bool = False  # read only the parts of the file not read before, and draft only what that finds

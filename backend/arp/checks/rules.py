@@ -3,6 +3,8 @@ from __future__ import annotations
 import operator
 from typing import TYPE_CHECKING
 
+from arp.checks.formulas import apply as apply_formula
+from arp.checks.formulas import roll_forward, unit_group
 from arp.schemas.datapoints import (
     CheckOutcome,
     CheckResult,
@@ -27,6 +29,15 @@ def format_value(v: bool | float | str | None) -> str:
     return str(v)
 
 
+_EXPRESSIONS = {
+    "ratio_pct": lambda i: f"{i[0]} ÷ {i[1]} × 100",
+    "sum": lambda i: " + ".join(i),
+    "difference": lambda i: f"{i[0]} − {i[1]}",
+    "quotient": lambda i: f"{i[0]} ÷ {i[1]}",
+    "roll_forward": lambda i: f"its value a year earlier + {i[0]} − {i[1]}",
+}
+
+
 def rule_sentence(rule: FieldRule, field_id: str, schema: DataPointSchema) -> str:
     names = {f.field_id: f.name for f in schema.fields}
     n = lambda fid: names.get(fid, fid)  # noqa: E731 - unknown ids fall back to the id
@@ -41,8 +52,9 @@ def rule_sentence(rule: FieldRule, field_id: str, schema: DataPointSchema) -> st
         body = f"{n(rule.field)} must not be " + " or ".join(rule.not_in) + "."
     elif isinstance(rule, ComputedRule):
         ins = [n(i) for i in rule.inputs]
-        expr = f"{ins[0]} ÷ {ins[1]} × 100" if rule.formula == "ratio_pct" else " + ".join(ins)
-        body = f"{n(field_id)} should equal {expr}, within {format_value(rule.tolerance)}."
+        expr = _EXPRESSIONS.get(rule.formula, lambda i: f"{rule.formula}({', '.join(i)})")(ins)
+        within = format_value(rule.tolerance) if rule.tolerance_pct is None else f"{format_value(rule.tolerance_pct)} %"
+        body = f"{n(field_id)} should equal {expr}, within {within}."
     if rule.when is None:
         return body[0].upper() + body[1:]
     return f"When {n(field_id)} is {format_value(rule.when)}: {body}"
@@ -90,12 +102,15 @@ def _matches(r: ExtractedField, target) -> bool:
     return _num(r) == target if _is_num(target) else _same(_shown(r), target)
 
 
-def _pick(fid: str, row: ExtractedField, ctx: CheckContext) -> ExtractedField | None:
-    """The other field's row for this checked row (spec "Periods", order 1-4), or None."""
+def _pick(fid: str, row: ExtractedField, ctx: CheckContext, *, exact: bool = False) -> ExtractedField | None:
+    """The other field's row for this checked row (spec "Periods", order 1-4), or None. `exact`: only the row with the
+    checked row's own period end counts."""
     rows = [r for r in ctx.record_fields if r.field_id == fid]
     same = [r for r in rows if r.period_end == row.period_end]
     if same:
         return same[0]
+    if exact:
+        return None
     if len(rows) == 1:
         return rows[0]
     dated = [r for r in rows if r.period_end]
@@ -146,37 +161,63 @@ def _eval_series(rule: SeriesRule, ctx: CheckContext, names: dict[str, str]) -> 
     return ok, _detail(found, missing_s, "Units differ." if units_differ else "")
 
 
-def _eval_computed(rule: ComputedRule, row: ExtractedField, picked: dict, names: dict[str, str], field_id: str) -> tuple[bool, str]:
+def _year(period_end: str | None) -> int | None:
+    return int(period_end[:4]) if period_end else None
+
+
+def _previous(row: ExtractedField, ctx: CheckContext) -> ExtractedField | None:
+    """The same field's row one year earlier."""
+    year = _year(row.period_end)
+    return next((r for r in ctx.record_fields if r.field_id == row.field_id and year is not None and _year(r.period_end) == year - 1), None)
+
+
+def _expected(rule: ComputedRule, ins: list[ExtractedField], row: ExtractedField, previous: ExtractedField | None) -> float | None:
+    values = [_num(r) for r in ins]
+    if rule.formula == "roll_forward":
+        return roll_forward(_num(previous), *values)
+    return apply_formula(rule.formula, values, factor=rule.factor, row_year=_year(row.period_end))
+
+
+def _eval_computed(
+    rule: ComputedRule, row: ExtractedField, ctx: CheckContext, names: dict[str, str], field_id: str
+) -> tuple[bool | None, str]:
+    """(passed, found part); passed is None when `skip_missing` and an input is missing."""
+    picked = {i: _pick(i, row, ctx, exact=rule.skip_missing) for i in rule.inputs}
     found, missing = _found_part(rule.inputs, picked, names, numeric=True)
     if _num(row) is None:
         missing.append(names[field_id])
     else:
         found.append(_cited(names[field_id], row))
+    previous = _previous(row, ctx) if rule.formula == "roll_forward" else None
+    if rule.formula == "roll_forward":
+        label = f"{names[field_id]} a year earlier"
+        if _found(previous, numeric=True):
+            found.append(_cited(label, previous))
+        else:
+            missing.append(label)
     if missing:
-        return False, _detail(found, missing)
+        return (None if rule.skip_missing else False), _detail(found, missing)
     ins = [picked[i] for i in rule.inputs]
-    group = ins if rule.formula == "ratio_pct" else [*ins, row]
-    if len({r.canonical_unit for r in group}) > 1:
+    if len({r.canonical_unit for r in unit_group(rule.formula, ins, row, previous)}) > 1:
         return False, _detail(found, [], "Units differ.")
-    if rule.formula == "ratio_pct":
-        if _num(ins[1]) == 0:
-            return False, _detail(found, [], "Cannot divide by zero.")
-        expected = _num(ins[0]) / _num(ins[1]) * 100
-    else:
-        expected = sum(_num(r) for r in ins)
-    if abs(_num(row) - expected) <= rule.tolerance:
+    expected = _expected(rule, ins, row, previous)
+    if expected is None:
+        zero = rule.formula in ("ratio_pct", "quotient") and _num(ins[1]) == 0
+        return False, _detail(found, [], "Cannot divide by zero." if zero else "No result.")
+    allowed = max(rule.tolerance, 0 if rule.tolerance_pct is None else rule.tolerance_pct / 100 * abs(expected))
+    if abs(_num(row) - expected) <= allowed:
         return True, ""
     return False, f"{_detail(found, [])} Expected {format_value(round(expected, 2))}."
 
 
-def _eval(rule: FieldRule, row: ExtractedField, ctx: CheckContext, names: dict[str, str], field_id: str) -> tuple[bool, str]:
-    """(passed, found part) for a rule that applies to this row."""
+def _eval(rule: FieldRule, row: ExtractedField, ctx: CheckContext, names: dict[str, str], field_id: str) -> tuple[bool | None, str]:
+    """(passed, found part) for a rule that applies to this row; passed None = not applicable."""
     if isinstance(rule, SeriesRule):
         return _eval_series(rule, ctx, names)
+    if isinstance(rule, ComputedRule):
+        return _eval_computed(rule, row, ctx, names, field_id)
     ids = rule_inputs(rule)
     picked = {i: _pick(i, row, ctx) for i in ids}
-    if isinstance(rule, ComputedRule):
-        return _eval_computed(rule, row, picked, names, field_id)
     numeric = isinstance(rule, ThresholdRule) or (isinstance(rule, RequiresRule) and _is_num(rule.equals))
     found, missing = _found_part(ids, picked, names, numeric=numeric)
     if missing:
@@ -199,8 +240,8 @@ def evaluate_rules(spec: FieldDefinition, row: ExtractedField, ctx: CheckContext
         outcome, detail = CheckOutcome.NOT_APPLICABLE, ""
         if _found(row) and (rule.when is None or _matches(row, rule.when)):
             ok, part = _eval(rule, row, ctx, names, spec.field_id)
-            outcome = CheckOutcome.PASS if ok else CheckOutcome.FAIL
-            detail = "" if ok else f"{rule_sentence(rule, spec.field_id, ctx.schema)} Failed. {part}"
+            outcome = CheckOutcome.NOT_APPLICABLE if ok is None else CheckOutcome.PASS if ok else CheckOutcome.FAIL
+            detail = f"{rule_sentence(rule, spec.field_id, ctx.schema)} Failed. {part}" if ok is False else ""
         out.append(CheckResult(
             check_id=f"rule.{rule.rule_id}", layer=3, outcome=outcome, severity=Severity.WARN, detail=detail,
             threshold_ref=f"{spec.field_id}:v{spec.version}:rules.{rule.rule_id}",

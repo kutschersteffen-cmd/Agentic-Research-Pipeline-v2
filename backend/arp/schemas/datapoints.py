@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, model_serializer, model_validator
 
 from arp.schemas.common import Citation, DocType, ProvenanceInfo, new_id, now_iso
 from arp.schemas.review import ReasonCode
-from arp.schemas.rules import ComputedRule, FieldRule, LabelRule, SeriesRule, ThresholdRule, rule_inputs
+from arp.schemas.rules import ComputedFrom, ComputedRule, FieldRule, LabelRule, SeriesRule, ThresholdRule, rule_inputs
 
 
 class FieldDataType(StrEnum):
@@ -75,6 +75,9 @@ class CheckConfig(BaseModel):
     part_of: str | None = Field(default=None, description="field_id of the whole this field is part of.")
     sum_of: list[str] = Field(default_factory=list, description="This field equals the sum of these field_ids.")
     sum_tolerance: float = Field(default=0.01, description="Relative.")
+    sum_partial: bool = Field(
+        default=False, description="With `sum_of`: a missing part does not skip the check; it fails when the parts found exceed the total."
+    )
     le_of: list[str] = Field(default_factory=list, description="field_ids this field must not exceed (same period and unit).")
     sum_target: float | None = Field(default=None, description="The `sum_of` parts plus this field add up to this (tolerance relative to it).")
     sum_target_field: str | None = Field(
@@ -90,6 +93,8 @@ class CheckConfig(BaseModel):
         out = handler(self)
         if not self.ratio_of:
             out.pop("ratio_of", None)
+        if not self.sum_partial:
+            out.pop("sum_partial", None)
         return out
 
 
@@ -99,6 +104,17 @@ class ApplicabilityRules(BaseModel):
     sector_codes: list[str] = Field(default_factory=list, description="ISIC Rev.4 code prefixes, e.g. '10'..'33'.")
     countries: list[str] = Field(default_factory=list, description="ISO 3166-1 alpha-2 codes.")
     regimes: list[str] = Field(default_factory=list, description="Reporting regimes, e.g. 'CSRD', 'SEC'.")
+    unknown_sector: Literal["include", "exclude"] = Field(
+        default="include", description="`exclude`: a company with no ISIC or activity code gets `not_applicable`."
+    )
+
+    @model_serializer(mode="wrap")
+    def _omit_default(self, handler):
+        # an unset key stays out of the dump, so stored field definitions keep their content hash
+        out = handler(self)
+        if self.unknown_sector == "include":
+            out.pop("unknown_sector", None)
+        return out
 
 
 class DocumentRouting(BaseModel):
@@ -185,13 +201,23 @@ class FieldDefinition(BaseModel):
     source_refs: list[SourceRef] = Field(
         default_factory=list, description="Where the field comes from in a source document (at most 5); empty for most fields."
     )
+    computed_from: ComputedFrom | None = Field(
+        default=None, description="Made from other fields of the schema by a formula, with no model call."
+    )
+    source_field_id: str | None = Field(
+        default=None, description="The id this field had in the schema first copied (bundled or not); empty outside a project copy."
+    )
 
     @model_serializer(mode="wrap")
-    def _omit_empty_source_refs(self, handler):
-        # an unset source_refs stays out of the dump, so stored field definitions keep their content hash
+    def _omit_unset_keys(self, handler):
+        # unset keys stay out of the dump, so stored field definitions keep their content hash
         out = handler(self)
         if not self.source_refs:
             out.pop("source_refs", None)
+        if self.computed_from is None:
+            out.pop("computed_from", None)
+        if self.source_field_id is None:
+            out.pop("source_field_id", None)
         return out
 
     @model_validator(mode="after")
@@ -224,6 +250,17 @@ class DataPointSchema(BaseModel):
     release_flag: bool = False
     released_by: str | None = None
     released_at: str | None = None
+    default_applicability: ApplicabilityRules | None = Field(
+        default=None, description="Checked before every field's own applicability rules."
+    )
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_keys(self, handler):
+        # an unset key stays out of the dump, so stored schemas keep their content hash
+        out = handler(self)
+        if self.default_applicability is None:
+            out.pop("default_applicability", None)
+        return out
 
     @model_validator(mode="after")
     def _derived_inputs_valid(self) -> DataPointSchema:
@@ -240,6 +277,50 @@ class DataPointSchema(BaseModel):
                 if src.derived_rule:
                     raise ValueError(f"{f.field_id}: derived_rule input {i} is itself derived")
         return self
+
+    @model_validator(mode="after")
+    def _computed_valid(self) -> DataPointSchema:
+        by_id = {f.field_id: f for f in self.fields}
+        computed = {f.field_id for f in self.fields if f.computed_from}
+        numeric = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
+        for f in self.fields:
+            if f.computed_from:
+                self._computed_problem(f, by_id, computed, numeric)
+            for i in self._references(f):
+                if i in computed:
+                    raise ValueError(f"{f.field_id}: names computed field {i}")
+        return self
+
+    @staticmethod
+    def _references(f: FieldDefinition) -> list[str]:
+        c = f.check_config
+        refs = [*c.sum_of, *c.le_of, *c.ratio_of, *([c.part_of] if c.part_of else []), *([c.sum_target_field] if c.sum_target_field else [])]
+        for r in f.rules:
+            refs += rule_inputs(r)
+        if f.derived_rule:
+            refs += [*f.derived_rule.all_of, *f.derived_rule.any_of]
+        if f.computed_from:
+            refs += f.computed_from.inputs
+        return refs
+
+    @staticmethod
+    def _computed_problem(f: FieldDefinition, by_id: dict[str, FieldDefinition], computed: set[str], numeric: set) -> None:
+        cf = f.computed_from
+        if f.rules or f.derived_rule:
+            raise ValueError(f"{f.field_id}: a computed field has no rules or derived_rule")
+        want_boolean = cf.formula == "all_found"
+        if (f.data_type == FieldDataType.BOOLEAN) != want_boolean or (not want_boolean and f.data_type not in numeric):
+            raise ValueError(f"{f.field_id}: {cf.formula} gives a {'boolean' if want_boolean else 'numeric'} field")
+        for i in cf.inputs:
+            src = by_id.get(i)
+            if src is None or i == f.field_id:
+                raise ValueError(f"{f.field_id}: computed_from names unknown or self field_id {i}")
+            if src.computed_from:
+                raise ValueError(f"{f.field_id}: computed_from input {i} is itself computed")
+            if not want_boolean and src.data_type not in numeric:
+                raise ValueError(f"{f.field_id}: computed_from input {i} is not a number, currency amount or percentage")
+            if src.derived_rule:
+                raise ValueError(f"{f.field_id}: computed_from input {i} is a derived field")
 
     @model_validator(mode="after")
     def _rules_valid(self) -> DataPointSchema:
@@ -342,6 +423,9 @@ class ExtractedField(BaseModel):
     reused_from_run: str | None = None
     method: Literal["extracted", "tagged", "adjudicated"] = "extracted"
     corrections: list[Correction] = Field(default_factory=list, description="Deterministic auto-corrections applied to this row.")
+    computed_used: list[dict] = Field(
+        default_factory=list, description="A computed row: the input rows it was made of (field_id, period_end, value)."
+    )
 
     @model_validator(mode="before")
     @classmethod

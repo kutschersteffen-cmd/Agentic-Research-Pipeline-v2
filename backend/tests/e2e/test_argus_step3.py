@@ -21,11 +21,6 @@ APPLE = f"Applewood {TAG}"
 SCHEMA = f"Green capex {TAG}"
 
 
-def _close_panel(page):
-    """Below 1600 px the context panel opens with the page and lies over the right of it: close it before acting on the page."""
-    page.get_by_role("button", name="Close panel").click()
-
-
 @pytest.fixture
 def page():
     from playwright.sync_api import sync_playwright
@@ -62,7 +57,6 @@ def _open_step_3(page, tmp_path):
     _ok(api.post(API + "/api/extraction/schemas", data={"schema_id": f"sch_e2e_{TAG}", "name": SCHEMA, "fields": fields}))
 
     page.goto(f"{URL}/#/argus/{fid}/3")
-    _close_panel(page)
     pick = page.get_by_role("region", name="What to extract")
     for heading in ("Saved schemas", "Templates", "Describe it in words"):
         pick.get_by_role("heading", name=heading).wait_for()
@@ -77,8 +71,9 @@ def _open_step_3(page, tmp_path):
     headers = table.locator("thead th").all_inner_texts()
     assert [h.strip().lower() for h in headers] == ["field", "type", "unit", "what it means", "look in"]  # AC-26
     assert table.locator("tbody tr").count() == 4
-    page.get_by_role("button", name="Panel").click()
-    start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)  # AC-29: Start is in the panel's Setup tab (spec research-workbench, slice 5)
+    page.get_by_role("complementary", name="Settings").get_by_label("Mode").wait_for()  # the settings stand beside the schema
+    page.get_by_role("button", name="Continue to check").click()
+    start = page.get_by_role("button", name="Start", exact=True)  # AC-29: Start is on the Check step
     start.wait_for()
     return fid, start
 

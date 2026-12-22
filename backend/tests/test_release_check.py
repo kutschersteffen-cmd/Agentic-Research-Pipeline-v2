@@ -189,3 +189,36 @@ def test_a_text_box_with_a_number_that_is_not_in_the_data_is_a_miss():
     out = io.BytesIO()
     deck_file.save(out)
     assert [m.reason for m in check(out.getvalue(), "pptx", prepare(content, "pptx"))] == ["not in data"]
+
+
+# --- text the files cannot hold as it is: Arabic in the PDF text layer, control characters ---
+
+
+def _names(text: str) -> ReportContent:
+    section = Section("Names", (said(text),), Table(("Name", "Item"), ((Label(text), Label("ELECTION OF " + text)),)))
+    return with_closing(ReportContent("Names", "A test", date(2026, 12, 22), (section,)))
+
+
+@pytest.mark.parametrize("fmt", ALL)
+@pytest.mark.parametrize("text", ["شركة الاتحاد للطيران", "ABC شركة الاتحاد DEF", "Alpha\x07Beta\u200bGamma\u202eDelta"])
+def test_arabic_and_control_characters_are_no_miss(fmt, text):
+    content = _names(text)
+    assert _check(fmt, content, content) == []
+
+
+def test_a_wrong_arabic_name_in_the_pdf_is_still_a_miss():
+    assert _check("pdf", _names("شركة الاتحاد للطيران"), _names("شركة الاتحاد للنفط"))
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "pdf"])
+@pytest.mark.parametrize("text", ["Line one\rline two", "Alpha\x85Beta\x7fGamma", "Alpha\ufffeBeta"])
+def test_a_carriage_return_and_the_last_control_characters_are_no_miss(fmt, text):
+    content = _names(text)
+    assert _check(fmt, content, content) == []
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "pdf"])
+def test_a_chart_label_with_a_non_character_does_not_stop_the_render(fmt):
+    content = _content([[3.0], [7.0]], chart=True)
+    labelled = replace(content, sections=(replace(content.sections[0], chart=replace(content.sections[0].chart, categories=("Row\ufffeA", "Row B"))),))
+    assert _check(fmt, labelled, labelled) == []

@@ -222,7 +222,7 @@ async def create_project(
     created: dict[str, int] = {}
 
     def create() -> str:  # called once both model clients resolved, so a missing key leaves no project behind
-        run_id = JobManager(run_store).create_run("rfp", {"finding_done": False}, 0).run_id
+        run_id = JobManager(run_store).create_run("rfp", {"finding_done": False, "not_checked": []}, 0).run_id
         with transaction() as s:
             p = m.RfpProject(investor=investor, due_date=due_date, filename=PurePath(file.filename).name, content_key=key,
                              run_id=run_id, run_status="detecting", created_by=user.user_id)
@@ -251,8 +251,10 @@ async def autofill_project(
     run_store=Depends(get_run_store),
 ) -> RfpProjectOut:
     """Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not
-    all found (its detection failed) finds them first."""
+    all found (its detection failed, or parts of the file were not read) finds them first; `only_not_checked` reads only
+    those parts and drafts only the questions that adds."""
     live = bool(body.include_live_stewardship) if body is not None else False
+    only_new = bool(body.only_not_checked) if body is not None else False
     # One transaction with the project row locked from the check to the new run_id, so two quick clicks start one run.
     with transaction() as s:
         p = s.get(m.RfpProject, project_id, with_for_update=True)
@@ -260,16 +262,22 @@ async def autofill_project(
             raise HTTPException(404, "RFP project not found")
         if p.run_status in ("detecting", "drafting") and job_alive(run_store.dsn, p.run_id):
             raise HTTPException(409, "This RFP is still being processed.")
-        done = store.finding_done(run_store, p.run_id, bool(store.questions_of(s, project_id)))
-        redetect = not done
+        last = store.run_params(run_store, p.run_id)
+        done = last.get("finding_done", bool(store.questions_of(s, project_id)))  # no key: a project from before it
+        not_checked = last.get("not_checked", [])
+        if only_new and not not_checked:
+            return store.project_out(s, p)  # every part of the file has been read: nothing to start
+        redetect = not done or bool(not_checked)
 
         def create() -> str:
-            run_id = JobManager(run_store).create_run("rfp", {"project_id": project_id, "finding_done": done}, 0).run_id
+            run_id = JobManager(run_store).create_run(
+                "rfp", {"project_id": project_id, "finding_done": done, "not_checked": not_checked}, 0).run_id
             p.run_status, p.run_id = ("detecting" if redetect else "drafting"), run_id
             return run_id
 
         schedule_job("rfp_draft", create_fn=create, settings=settings, run_store=run_store,
-                     params={"project_id": project_id, "redetect": redetect, "include_live_stewardship": live})
+                     params={"project_id": project_id, "redetect": redetect, "include_live_stewardship": live,
+                             "only_new": only_new})
     return get_project(project_id)
 
 
