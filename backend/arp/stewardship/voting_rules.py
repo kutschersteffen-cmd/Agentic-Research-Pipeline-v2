@@ -97,6 +97,8 @@ class _Values:
             return self._dissent()
         if key == "non_audit_to_audit_fee_ratio":
             return self._fee_ratio()
+        if key == "board_tenure_years":
+            return self._tenure()
         if "true_for" in entry:
             return self._sector(entry)
         return self._stored(key)
@@ -111,6 +113,10 @@ class _Values:
     def _dissent(self) -> Got:
         support = self._stored("prior_say_on_pay_support_pct")
         return Got(None if support.value is None else 100 - support.value, support.ids, "computed")
+
+    def _tenure(self) -> Got:
+        since, day = self._stored("director_since_year"), self.context.meeting_date
+        return Got(None if since.value is None or day is None else day.year - since.value, since.ids, "computed")
 
     def _sector(self, entry: dict) -> Got:
         sector = (self.context.sector or "").strip().casefold()

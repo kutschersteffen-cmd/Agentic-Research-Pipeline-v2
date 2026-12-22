@@ -616,7 +616,7 @@
   "sources": [
    "DEF 14A"
   ],
-  "prompt": "Length of the performance period of the CEO's long-term performance awards, in years; the shortest one when there are several. Not the vesting period of time-based awards."
+  "prompt": "Length of the performance period of the CEO's main long-term performance plan, in years; when there are several plans, the one with the largest target value. Not the vesting period of time-based awards."
  },
  {
   "key": "bonus_exceeds_long_term",
@@ -660,7 +660,7 @@
   "sources": [
    "DEF 14A"
   ],
-  "prompt": "true when executives must hold a minimum of company shares and unvested or unearned performance awards do not count towards it, false when there is no such guideline or when they count."
+  "prompt": "true when executives must hold a minimum of company shares and unvested or unearned awards do not count towards it, false when there is no such guideline or when they count."
  },
  {
   "key": "nonexec_supplement_share_pct",
@@ -768,9 +768,20 @@
   "unit": null,
   "period_field": null,
   "sources": [
+   "analyst"
+  ],
+  "prompt": "Number of public-company boards this director sits on, the company's own board included, counting a board twice where the director is its chief executive officer, its chair or the chair of its audit committee. Fund boards of one fund family count as one. Entered by an analyst with a document and a quote."
+ },
+ {
+  "key": "director_since_year",
+  "type": "number",
+  "level": "director",
+  "unit": null,
+  "period_field": null,
+  "sources": [
    "DEF 14A"
   ],
-  "prompt": "Number of public-company boards this director sits on, the company's own board included, counting a board twice where the director is its chief executive officer, its chair or the chair of its audit committee. Fund boards of one fund family count as one."
+  "prompt": "The year this director first joined the company's board, as stated (for example 2014 for 'Director since 2014')."
  },
  {
   "key": "board_tenure_years",
@@ -779,9 +790,9 @@
   "unit": "years",
   "period_field": null,
   "sources": [
-   "DEF 14A"
+   "computed"
   ],
-  "prompt": "How many years this director has served on the company's board, counted from the stated year of first election to the year of the meeting."
+  "prompt": "Year of the meeting minus the year the director joined the board."
  },
  {
   "key": "attendance_explained",

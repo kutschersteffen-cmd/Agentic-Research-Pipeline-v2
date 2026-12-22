@@ -14,7 +14,7 @@ from tests.test_voting_rules import decision, entries, fact
 
 POLICY = load("am_house_voting_policy.json")
 DIRECTOR = {
-    "independent": True, "is_executive": False, "mandates": 2, "weighted_mandates": 3, "attendance_pct": 95, "board_tenure_years": 4, "roles": "none",
+    "independent": True, "is_executive": False, "mandates": 2, "attendance_pct": 95, "director_since_year": 2023, "roles": "none",
 }  # fmt: skip
 BOARD = {
     "board_independence_pct": 80, "controlled_company": False, "key_committees_exist": True, "audit_committee_independence_pct": 100,
@@ -23,7 +23,7 @@ BOARD = {
     "prior_say_on_pay_support_pct": 95, "dual_class": False, "ungc_fail": False, "controversy_severity": 1,
 }  # fmt: skip
 PAY = {
-    "performance_period_years": 3, "bonus_exceeds_long_term": False, "fixed_pay_share_pct": 15, "clawback_in_place": True, "malus_in_place": True,
+    "performance_period_years": 3, "bonus_exceeds_long_term": False, "fixed_pay_share_pct": 15, "long_term_share_pct": 65, "clawback_in_place": True, "malus_in_place": True,
     "ownership_guideline_in_place": True, "incentive_caps_in_place": True, "ceo_pay_peer_percentile": 45, "severance_multiple": 2,
     "single_trigger": False, "targets_disclosed": True, "individual_pay_disclosed": True, "pay_peer_group_disclosed": True,
     "undisclosed_discretion": False, "nonfinancial_metric_in_pay": True, "long_term_share_price_only": False,
@@ -35,7 +35,7 @@ AUDIT = {
 NOMINATION, CHAIR, PAY_CHAIR = ({"roles": f"{r}_chair"} for r in ("nomination_committee", "board", "compensation_committee"))
 
 
-def vote(text, facts, director=None, market="US", sector="Financials", **context):
+def vote(text, facts, director=None, market="DE", sector="Financials", **context):
     rows = [fact(k, v) for k, v in facts.items() if v is not None]
     rows += [fact(k, v, "Anna Berg") for k, v in (director or {}).items() if v is not None]
     return vr.evaluate_item(POLICY, vr.Item(text), rows, vr.MeetingContext(market, sector, date(2027, 5, 14), **context))
@@ -48,7 +48,7 @@ def elect(board=None, market="US", sector="Financials", **director):
 def test_the_policy_is_valid_and_every_kind_has_a_rule():
     validate_voting_guidelines(POLICY)
     checked = vr.check(POLICY)
-    # transactions always go to a person and takeover defences are always opposed, so neither needs a default
+    # transactions and takeover defences always go to a person, so neither needs a default
     assert checked.warnings == ["no default rule for takeover_defence", "no default rule for merger_acquisition"]
 
 
@@ -57,13 +57,14 @@ def test_the_policy_is_valid_and_every_kind_has_a_rule():
     # independence: more than half of the board, 33% when controlled or in emerging markets; from year 11 not independent
     ({"independent": False}, {"board_independence_pct": 50}, "US", "against"),
     ({"independent": False}, {"board_independence_pct": 51}, "US", "for"),
-    ({"board_tenure_years": 11}, {"board_independence_pct": 50}, "US", "against"),
-    ({"board_tenure_years": 10}, {"board_independence_pct": 50}, "US", "for"),
+    ({"director_since_year": 2016}, {"board_independence_pct": 50}, "US", "against"),
+    ({"director_since_year": 2017}, {"board_independence_pct": 50}, "US", "for"),
     ({"independent": False}, {"board_independence_pct": 33, "controlled_company": True}, "US", "for"),
     ({"independent": False}, {"board_independence_pct": 32, "controlled_company": True}, "US", "against"),
     ({"independent": False}, {"board_independence_pct": 32}, "BR", "against"),
     ({"independent": False}, {"board_independence_pct": 33}, "BR", "for"),
-    ({"independent": False}, {"board_independence_pct": 33}, "JP", "against"),
+    ({"independent": False}, {"board_independence_pct": 32}, "JP", "against"),
+    ({"independent": False}, {"board_independence_pct": 33}, "JP", "refer"),
     ({"independent": False}, {"board_independence_pct": 40}, "JP", "refer"),
     # key committees: at least half independent, a financial expert in the chair, no executives on the audit committee
     ({"roles": "audit_committee_member", "independent": False}, {"audit_committee_independence_pct": 49}, "US", "against"),
@@ -73,11 +74,16 @@ def test_the_policy_is_valid_and_every_kind_has_a_rule():
     (NOMINATION, {"audit_chair_financial_expert": False}, "US", "against"),
     ({}, {"key_committees_exist": False}, "US", "against"),
     # mandates: five seats, an executive three; the own seat of a CEO counts twice, so one external seat is the limit
-    ({"weighted_mandates": 5}, {}, "US", "for"),
-    ({"weighted_mandates": 6}, {}, "US", "against"),
-    ({"is_executive": True, "mandates": 3, "weighted_mandates": 3}, {}, "US", "for"),
-    ({"is_executive": True, "mandates": 3, "weighted_mandates": 4}, {}, "US", "against"),
-    ({"is_executive": True, "mandates": 2, "weighted_mandates": 3}, {}, "US", "for"),
+    ({"mandates": 5, "weighted_mandates": 5}, {}, "US", "for"),
+    ({"mandates": 6}, {}, "US", "against"),
+    ({"mandates": 3, "weighted_mandates": 6}, {}, "US", "against"),
+    ({"mandates": 3}, {}, "US", "refer"),  # doubled seats could matter and nobody counted them yet
+    ({"is_executive": True, "independent": False, "mandates": 1}, {}, "US", "for"),
+    ({"is_executive": True, "independent": False, "mandates": 2}, {}, "US", "refer"),
+    ({"is_executive": True, "independent": False, "mandates": 4}, {}, "US", "against"),
+    ({"is_executive": True, "independent": False, "mandates": 3, "weighted_mandates": 3}, {}, "US", "for"),
+    ({"is_executive": True, "independent": False, "mandates": 3, "weighted_mandates": 4}, {}, "US", "against"),
+    ({"is_executive": True, "independent": False, "mandates": 2, "weighted_mandates": 3}, {}, "US", "for"),
     # attendance
     ({"attendance_pct": 75}, {}, "US", "for"),
     ({"attendance_pct": 74}, {}, "US", "against"),
@@ -101,12 +107,15 @@ def test_the_policy_is_valid_and_every_kind_has_a_rule():
     (CHAIR, {"dual_class": True}, "US", "against"),
     (CHAIR, {"ungc_fail": True}, "US", "refer"),
     (CHAIR, {"chair_is_former_ceo": True}, "US", "refer"),
-    ({**CHAIR, "is_executive": True, "independent": False},
+    ({**CHAIR, "is_executive": True, "independent": False, "mandates": 1},
      {"chair_ceo_combined": True, "lead_independent_director": False, "board_independence_pct": 50}, "US", "against"),
-    ({**CHAIR, "is_executive": True, "independent": False}, {"chair_ceo_combined": True, "lead_independent_director": False}, "US", "for"),
+    ({**CHAIR, "is_executive": True, "independent": False, "mandates": 1}, {"chair_ceo_combined": True, "lead_independent_director": False}, "US", "for"),
+    ({**CHAIR, "is_executive": True, "independent": False, "mandates": 1}, {"chair_is_former_ceo": True}, "US", "refer"),
+    ({**CHAIR, "is_executive": True, "independent": False, "mandates": 1},
+     {"chair_ceo_combined": True, "lead_independent_director": False, "board_independence_pct": 10}, "KY", "refer"),
     # a market on no list goes to an analyst, so does a missing fact
     ({}, {}, "KY", "refer"),
-    ({"board_tenure_years": None}, {}, "US", "refer"),
+    ({"director_since_year": None}, {}, "US", "refer"),
 ])  # fmt: skip
 def test_director_elections(director, board, market, direction):
     result = elect(board, market, **director)
@@ -118,7 +127,9 @@ def test_a_proxy_statement_that_is_silent_on_control_or_executive_status_does_no
     assert elect(silent, is_executive=None).evaluation.direction == "for"
     assert elect(silent, **CHAIR).evaluation.direction == "for"
     assert elect({**silent, "board_independence_pct": 32}, independent=False).evaluation.direction == "against"
-    assert elect(is_executive=None, weighted_mandates=4).evaluation.direction == "refer"  # over the limit only for an executive
+    assert (
+        elect(is_executive=None, independent=False, mandates=3, weighted_mandates=4).evaluation.direction == "refer"
+    )  # over the limit only for an executive
 
 
 def test_climate_rules_need_a_high_emitting_sector():
@@ -131,15 +142,16 @@ def test_climate_rules_need_a_high_emitting_sector():
 
 def test_escalated_engagement_and_contested_elections():
     facts, director = BOARD, {**DIRECTOR, **CHAIR}
-    assert vote("Elect Director: Anna Berg", facts, director, escalating=True).evaluation.direction == "against"
-    assert vote("Elect Director: Anna Berg", facts, director, contested=True).evaluation.direction == "refer"
+    assert vote("Elect Director: Anna Berg", facts, director, "US", escalating=True).evaluation.direction == "against"
+    assert vote("Elect Director: Anna Berg", facts, director, "US", contested=True).evaluation.direction == "refer"
 
 
 @pytest.mark.parametrize(("change", "market", "direction"), [
     ({}, "DE", "for"),
     ({"performance_period_years": 2}, "DE", "against"),
     ({"bonus_exceeds_long_term": True}, "DE", "against"),
-    ({"fixed_pay_share_pct": 51}, "DE", "refer"),
+    ({"fixed_pay_share_pct": 51, "long_term_share_pct": 20}, "DE", "refer"),
+    ({"fixed_pay_share_pct": None}, "DE", "for"),  # half of pay is long-term, so fixed pay cannot outweigh it
     ({"long_term_share_price_only": True}, "DE", "against"),
     ({"long_term_share_price_only": True}, "FR", "for"),
     ({"clawback_in_place": False}, "DE", "against"),
@@ -151,6 +163,7 @@ def test_escalated_engagement_and_contested_elections():
     ({"severance_multiple": 3.1}, "DE", "refer"),
     ({"targets_disclosed": False}, "DE", "against"),
     ({"individual_pay_disclosed": False}, "DE", "against"),
+    ({"individual_pay_disclosed": None}, "US", "for"),
     ({"pay_peer_group_disclosed": False}, "DE", "against"),
     ({"undisclosed_discretion": True}, "DE", "against"),
     ({"malus_in_place": None}, "DE", "refer"),
@@ -167,7 +180,8 @@ def test_pay(change, market, direction):
     ({"auditor_tenure_years": 11}, "US", "for"),
     ({"auditor_tenure_years": 10, "auditor_retention_explained": False}, "US", "for"),
     ({"auditor_tenure_years": 11, "auditor_retention_explained": False}, "US", "against"),
-    ({"auditor_change_unexplained": True}, "US", "against"),
+    ({"auditor_tenure_years": 1, "auditor_change_unexplained": True}, "US", "against"),
+    ({"auditor_change_unexplained": None}, "US", "for"),
     ({"lead_partner_disclosed": False}, "DE", "against"),
     ({"lead_partner_disclosed": False, "lead_partner_years": None}, "US", "for"),
     ({"lead_partner_years": 5}, "DE", "for"),
@@ -184,11 +198,14 @@ def test_auditor(change, market, direction):
     ("Authorise issue of equity with pre-emptive rights", {"issuance_with_preemption_pct": 40, "issuance_authority_years": 3}, "share_issuance", "for"),
     ("Authorise issue of equity with pre-emptive rights", {"issuance_with_preemption_pct": 41, "issuance_authority_years": 1}, "share_issuance", "against"),
     ("Authorise issue of equity with pre-emptive rights", {"issuance_with_preemption_pct": 20, "issuance_authority_years": 4}, "share_issuance", "against"),
+    ("Issue shares with or without preemptive rights", {"issuance_without_preemption_pct": 10, "issuance_with_preemption_pct": 80, "issuance_authority_years": 5},
+     "share_issuance", "against"),
     ("Amend pre-emptive rights", {}, "share_issuance", "refer"),
     ("Authorise share repurchase programme", {"buyback_pct_of_shares": 10, "buyback_max_premium_pct": 10}, "share_buyback", "for"),
     ("Authorise share repurchase programme", {"buyback_pct_of_shares": 11, "buyback_max_premium_pct": 5}, "share_buyback", "against"),
     ("Authorise share repurchase programme", {"buyback_pct_of_shares": 5, "buyback_max_premium_pct": 11}, "share_buyback", "against"),
-    ("Approve the shareholder rights plan", {}, "takeover_defence", "against"),
+    ("Approve the shareholder rights plan", {}, "takeover_defence", "refer"),
+    ("Redeem the poison pill", {}, "takeover_defence", "refer"),
     ("Approve the merger agreement", {}, "merger_acquisition", "refer"),
     ("Approve related party transaction", {"related_party_reviewed": False}, "related_party_transaction", "against"),
     ("Approve related party transaction", {"related_party_reviewed": True}, "related_party_transaction", "refer"),
@@ -218,5 +235,10 @@ def test_every_live_rule_has_a_firing_test_case():
     parameters = {p["issue_id"]: p["parameters"] for p in POLICY["positions"]}
     fired = {t["rule_id"] for t in POLICY["tests"] if t["expect"] == "fired"}
     off = {r["rule_id"] for r in POLICY["rules"]} - fired
-    assert off == {"board.gender_diversity.us", "pay.esg_metrics.us", "audit.auditor_tenure.partner_us"}
+    assert off == {
+        "board.gender_diversity.us",
+        "pay.disclosure.individual_us",
+        "pay.esg_metrics.us",
+        "audit.auditor_tenure.partner_us",
+    }
     assert parameters["board.gender_diversity"]["markets_with_higher_threshold"]["US"] is None
