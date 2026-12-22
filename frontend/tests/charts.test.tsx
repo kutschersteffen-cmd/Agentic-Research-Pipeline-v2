@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { CHARTS, Chart, type ChartType } from "../src/features/stewardiq/proxybeacon/charts";
+import { CHARTS, Chart, type ChartType } from "../src/features/stewardiq/proxybeacon/voteCharts";
 import type { StatsRow } from "../src/features/stewardiq/proxybeacon/votingStats";
 
 afterEach(cleanup);

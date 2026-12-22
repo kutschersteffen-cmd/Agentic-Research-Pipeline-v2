@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { chartPng } from "../src/features/stewardiq/proxybeacon/chartPng";
+import { chartPng } from "../src/features/stewardiq/proxybeacon/voteCharts";
 
 const ROWS = [{ key: "2025", meetings: 1, items: 5, voted: 5, against_management: 2, against_pct: 40 }];
 

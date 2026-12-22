@@ -7,7 +7,7 @@ import { Dashboards } from "./Dashboards";
 import { VotesReport } from "./VotesReport";
 import { dashboardKeys, dashboardsApi, tableWidget } from "./dashboards";
 import { StatsTable, n } from "./StatsTable";
-import { ADDITIVE, CHARTS, Chart, MEASURES, capOf, type ChartType, type Measure } from "./charts";
+import { ADDITIVE, CHARTS, Chart, MEASURES, capOf, type ChartType, type Measure } from "./voteCharts";
 import { GROUP_LABELS, PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsExtra, type StatsRow } from "./votingStats";
 
 const VIEWS = [
@@ -79,7 +79,7 @@ function StatsBlock({ title, group, filters, rows, sort, limit, onPick, initial 
             {CHARTS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </label>
-        {chart && !("noMeasure" in chart) && (
+        {chart && !("pair" in chart) && (
           <label className="pb-field">Measure
             <select value={used} onChange={(e) => setMeasure(e.target.value as Measure)}>
               {measures.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}

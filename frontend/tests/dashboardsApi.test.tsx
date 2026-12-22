@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { downloadFile } from "../src/api/client";
 import { typedApi } from "../src/api/typedClient";
-import { chartPng } from "../src/features/stewardiq/proxybeacon/chartPng";
+import { chartPng } from "../src/features/stewardiq/proxybeacon/voteCharts";
 import { dashboardsApi, downloadExport, tableWidget, widgetRows, type Widget } from "../src/features/stewardiq/proxybeacon/dashboards";
 
 vi.mock("../src/api/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/api/client")>()), downloadFile: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("../src/features/stewardiq/proxybeacon/chartPng", () => ({ chartPng: vi.fn().mockResolvedValue("PNG") }));
+vi.mock("../src/features/stewardiq/proxybeacon/voteCharts", () => ({ chartPng: vi.fn().mockResolvedValue("PNG") }));
 
 afterEach(() => {
   vi.restoreAllMocks();
