@@ -777,7 +777,7 @@ async def start_flow(
         raise HTTPException(400, str(exc)) from exc
     if flow.project_id and body.get("profile_params"):  # the project as it was when the flow was made
         body["profile_params"]["project"] = {"project_id": flow.project_id, "project_rev": flow.project_rev,
-                                             "project_review": flow.project_review}
+                                             "project_review": flow.project_review, "project_addon": flow.project_addon}
 
     def claim(f: ArgusFlow) -> None:  # under the flow's lock: a second Start meanwhile gets a 409
         if is_starting(f):
