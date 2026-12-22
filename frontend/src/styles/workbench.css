@@ -139,6 +139,7 @@
 .co-scope label:nth-of-type(2) { min-width: 104px; }
 .co-scope label:nth-of-type(3) { min-width: 164px; }
 .co-table th { position: sticky; top: var(--topbar-h); z-index: 1; background: var(--arp-ground); color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.co-scroll .co-table th { top: 0; }
 .co-table tbody tr { cursor: pointer; }
 .co-table tbody tr:hover { background: var(--arp-hover); }
 .co-table a { color: var(--arp-ink); text-decoration: none; }
