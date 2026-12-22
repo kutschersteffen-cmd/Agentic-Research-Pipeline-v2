@@ -182,7 +182,16 @@ describe("the builder pages sit outside the conversation", () => {
     expect(hand.open).toBe(false);
     expect(hand.querySelector("summary")?.textContent).toBe("Build the plan by hand");
     expect(composer.compareDocumentPosition(hand) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy(); // the composer is last, where every mode has it
-    expect((composer.querySelector("details.present-options") as HTMLDetailsElement).open).toBe(false); // the options are folded: the box keeps its height
+    const options = composer.querySelector("details.present-options") as HTMLDetailsElement;
+    expect(options.open).toBe(false); // the options are folded: the box keeps its height
+    options.open = true;
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(options.open).toBe(false);
+    options.open = true;
+    fireEvent.pointerDown(options);
+    expect(options.open).toBe(true); // a press inside keeps it open
+    fireEvent.pointerDown(document.body);
+    expect(options.open).toBe(false);
     unmount();
     render(<Screen search="?mode=rfp" />);
     await screen.findByText("No RFPs yet. Upload one in the Library.");

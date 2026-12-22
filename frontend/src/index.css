@@ -1754,6 +1754,8 @@ a.vc-box:hover { border-color: var(--accent); }
 /* On a phone the page ends at the bottom bar (56px), so the composer sits right above it. */
 @media (min-height: 560px) and (max-width: 759px) {
   .app-shell:has(.agent-page) > .app-main { height: calc(100dvh - 56px); }
+  .agent-head .scr-title:has(> .scr-icon) { flex-wrap: nowrap; } /* the Stage button stays beside the title */
+  .agent-head .scr-title:has(> .scr-icon) > .scr-aside { flex-basis: auto; margin-left: auto; }
 }
 .agent-side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
 .agent-side-head .sub-nav { margin-bottom: 0; }
@@ -1782,13 +1784,14 @@ a.vc-box:hover { border-color: var(--accent); }
 /* The composer never changes its height, so it stays put in every mode: three lines of text that scroll inside the box, two lines of help. */
 .agent-composer textarea { field-sizing: fixed; width: 100%; box-sizing: border-box; resize: none; overflow-y: auto; }
 .agent-composer-foot { display: flex; align-items: center; gap: var(--s-3); height: 44px; margin-top: var(--s-2); }
-.agent-composer-foot > p { flex: 1 1 0; max-height: 100%; margin: 0; overflow-y: auto; font-size: var(--text-sm); line-height: 1.4; }
+.agent-composer-foot > p { flex: 1 1 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0; overflow: hidden; font-size: var(--text-sm); line-height: 1.4; }
 .agent-composer-foot > button { flex: none; min-width: 132px; }
-/* On a phone the help has its own line, above the options and the button. */
+/* On a phone the box is lower, to leave room for the conversation: two lines of text, one line of help above the options and the button. */
 @media (max-width: 759px) {
-  .agent-composer-foot { flex-wrap: wrap; align-content: space-between; height: 92px; }
-  .agent-composer-foot > p { order: -1; flex-basis: 100%; }
-  .agent-composer-foot > button { margin-left: auto; }
+  .agent-composer textarea { height: calc(2lh + 2 * var(--s-2) + 2px); }
+  .agent-composer-foot { flex-wrap: wrap; gap: var(--s-1) var(--s-3); height: 56px; }
+  .agent-composer-foot > p { order: -1; flex-basis: 100%; -webkit-line-clamp: 1; }
+  .agent-composer-foot > button { margin: 0 0 0 auto; }
 }
 .agent-modes { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-bottom: var(--s-2); }
 .agent-modes button { margin: 0; }
@@ -1798,10 +1801,10 @@ a.vc-box:hover { border-color: var(--accent); }
 .present-options > summary { cursor: pointer; font-size: var(--text-sm); }
 /* The options float over the page above the composer, so opening them moves nothing. */
 .present-controls { position: absolute; z-index: 5; bottom: calc(100% + var(--s-2)); left: 0; display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); max-width: 100%; max-height: 50vh; overflow-y: auto; padding: var(--s-3); border: 1px solid var(--panel-border-strong); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-md); }
-.present-controls label { display: grid; gap: 2px; font-size: 0.85rem; }
-.present-controls select { width: auto; margin: 0; }
-.present-attach { flex-basis: 100%; }
-.present-attach label { margin-top: var(--s-1); }
+.present-controls label { display: grid; min-width: 0; max-width: 100%; gap: 2px; font-size: 0.85rem; }
+.present-controls select { width: auto; max-width: 100%; margin: 0; }
+.present-attach { flex-basis: 100%; min-width: 0; }
+.present-attach label { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-1); }
 .present-attached { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
 .present-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .present-bar p { margin: 0; }

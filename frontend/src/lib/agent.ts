@@ -121,17 +121,17 @@ export function addressMode(selected: Selection, search: string, canAsk: boolean
 export const composerModes = (canAsk: boolean): { modes: Mode[]; initial: Mode } =>
   canAsk ? { modes: ["Ask", "Plan", "Explore", "Present"], initial: "Ask" } : { modes: ["Plan", "Explore"], initial: "Plan" };
 
-/** The composer's label, submit button (and its text while sending) and help line per mode. */
+/** The composer's label, submit button (and its text while sending) and help line per mode. A phone cuts the help after its first sentence. */
 export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; sending: string; help: string; placeholder: string }> = {
-  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "ARP answers from your stored data and names the source. Enter asks, Shift+Enter adds a line.",
+  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "Answers from stored data, with the source. Enter asks, Shift+Enter adds a line.",
     placeholder: "Ask about portfolio exposure, stored data or a company’s transition plan" },
   Plan: { label: "Research brief", submit: "Draft plan", sending: "Drafting…",
-    help: "ARP drafts the steps; nothing runs until you approve them. Enter drafts, Shift+Enter adds a line.",
+    help: "Nothing runs until you approve the steps. Enter drafts, Shift+Enter adds a line.",
     placeholder: "Describe what to find out, for which companies or saved universe, and from which documents" },
-  Explore: { label: "Question", submit: "Explore", sending: "Exploring…", help: "ARP runs code; results stay unreviewed until accepted. Enter explores, Shift+Enter adds a line.",
+  Explore: { label: "Question", submit: "Explore", sending: "Exploring…", help: "Runs code; unreviewed until you accept it. Enter explores, Shift+Enter adds a line.",
     placeholder: "Ask a question that needs a calculation across your stored data" },
   Present: { label: "Deck brief", submit: "Draft storyline", sending: "Starting…",
-    help: "ARP drafts a storyline first; slides are built after you approve it. Enter drafts, Shift+Enter adds a line.",
+    help: "Slides wait for your approval. Enter drafts, Shift+Enter adds a line.",
     placeholder: "Describe the topic, the audience and the decision the slides should support" },
 };
 

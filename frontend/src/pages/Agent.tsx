@@ -9,7 +9,7 @@ import { AgentMark } from "../components/AgentMark";
 import { AskCard } from "../components/AskCards";
 import { ExplorationCard } from "../components/ExplorationCard";
 import { MiniAppFrame } from "../components/MiniAppFrame";
-import { EMPTY_DRAFT, PresentControls, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
+import { EMPTY_DRAFT, PresentOptions, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine, useRefineThreads } from "../components/RefineThread";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { DotStepper } from "../components/workbench/DotStepper";
@@ -216,7 +216,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     h?.scrollIntoView({ block: "start" });
     h?.focus({ preventScroll: true });
   }, [shownPlan]);
-  // When the stream grows, or its box shrinks under a taller composer, follow it down only if the reader was at the end.
+  // When the stream grows, or its box shrinks, follow it down only if the reader was at the end.
   useEffect(() => {
     const el = scroller.current;
     if (!el || !content.current) return;
@@ -549,8 +549,10 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     </div>
   );
   const composerError = refine.doc ? refine.error : presentSel ? present.error : null;
-  // The same box at the same place in every mode: its text scrolls inside, the deck's options open over the page, an error takes the help line's place.
+  // The same box at the same place in every mode: its text scrolls inside, the deck's options open over the page, and an error above it takes its room from the part that scrolls.
   const composerNode = (
+    <>
+      {composerError && <p className="error-text" role="alert">{composerError}</p>}
       <form className="agent-composer" data-box="chat" aria-label="Composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
         <textarea id="agent-brief" ref={input} rows={3} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
@@ -562,16 +564,12 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
           }}
           aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
         <div className="agent-composer-foot">
-          {!fixed && mode === "Present" && (
-            <details className="present-options">
-              <summary>Slide options</summary>
-              <PresentControls draft={draft} onChange={setDraft} disabled={closed} />
-            </details>
-          )}
-          <p id="agent-brief-help" className={composerError ? "error-text" : "muted"} role={composerError ? "alert" : undefined}>{composerError ?? copy.help}</p>
+          {!fixed && mode === "Present" && <PresentOptions draft={draft} onChange={setDraft} disabled={closed} />}
+          <p id="agent-brief-help" className="muted">{copy.help}</p>
           <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
         </div>
       </form>
+    </>
   );
 
   const head = (
