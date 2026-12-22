@@ -43,7 +43,7 @@ class CompanyRow:
     def as_dict(self) -> dict:
         """The row as the page shows it, while the turn runs and after: the first sentence and where it stands."""
         sentences = self.checked["sentences"] if self.checked else []
-        cited = next((c for s in sentences for c in s["citations"] if c["grounded"]), None)
+        cited = next((c for s in sentences[:1] for c in s["citations"] if c["grounded"]), None)
         return {"company_id": self.company_id, "company_name": self.name, "upload_id": self.upload_id,
                 "status": self.status, "error": self.error,
                 "answer": sentences[0]["text"] if self.status == "answered" else None,

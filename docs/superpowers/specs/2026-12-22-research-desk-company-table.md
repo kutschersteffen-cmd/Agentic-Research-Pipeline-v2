@@ -23,9 +23,10 @@ answered for two and said "Every figure checked", although a third report names 
   read when the question names it. A name that fits several companies
   comes back under `ambiguous`; the page asks which one is meant. It only reads. The page then puts the companies
   into the chat's scope, so the existing chat, scope and turn routes stay as they are.
-- A company is known by its name without legal form, any case for names of several words, with its capital for one
-  word. A company with a report is also known by the beginning of its name ("Heidelberg"). Registry entries with the
-  same short name count once: the one with the largest reports; without any report, once per legal form.
+- A company is known by its name without legal form, written with its capitals ("Eni" is also ENI). A company with a
+  report is also known by the beginning of its name ("Heidelberg"), unless that is ordinary words ("Green Hydrogen").
+  Registry entries with the same short name count once: the one with the largest reports; without any report, once per
+  legal form.
 - A turn searches, asks the model and checks the quotes **per company** (and per uploaded report): 4 searches and 6
   model calls at once. A company's quotes are checked against its own sources only.
 - `answer.companies` holds a row per company in scope order: `company_id`, `company_name`, `upload_id`, `status`
@@ -44,7 +45,7 @@ which holds the title only, so "Recent questions" and "New question" sit in the 
 
 - `research-desk-wave1`: AC-36, AC-37, AC-38, AC-39, AC-40, AC-41, AC-44, AC-47, AC-49, AC-60 (slice 2).
 - `desk-uploads-ledger` rows that drop files on the start page or read the chat's upload list (slice 2).
-- The Desk 10-K risk rows: at most 18 risks in all (AC-9) becomes at most 3 per company, without a total. With a
+- The Desk 10-K risk rows: at most 18 risks in all (AC-8) becomes at most 3 per company, without a total. With a
   total the seventh company's risks were left out without a word.
 
 ## Acceptance

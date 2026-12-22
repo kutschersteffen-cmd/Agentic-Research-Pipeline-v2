@@ -56,6 +56,7 @@ APPROVED = ("approve", "edit", "correct")
 MAX_SUB_QUESTIONS = 4
 HISTORY_TURNS = 5
 NO_SOURCES = "I found no reports or saved data in this chat's scope."
+UNREADABLE = "The reports in this chat's scope could not be read."
 
 _SYSTEM = """You answer an analyst's question about companies using only the numbered sources given. Write short
 sentences. Each sentence cites the sources it relies on, with a quote copied word for word from that source. When a
@@ -336,12 +337,20 @@ def _profile(thorough: bool, settings: Settings) -> Profile | None:
     return None  # the configured profile
 
 
-def _prompt(question: str, company: str, history: list[tuple[str, dict]], sources: list[dict]) -> str:
-    parts = [f"Question: {question}", f"Company: {company}"]
+def _own_text(answer: dict, row: CompanyRow) -> str:
+    """What an earlier answer said about this row's company; an answer from before there was one per company, in full."""
+    sentences = answer.get("sentences", [])
+    if "companies" in answer:
+        own = {n for r in answer["companies"] if (r["company_id"], r["upload_id"]) == (row.company_id, row.upload_id) for n in r["sentences"]}
+        sentences = [s for s in sentences if s["n"] in own]
+    return " ".join(s["text"] for s in sentences)
+
+
+def _prompt(question: str, row: CompanyRow, history: list[tuple[str, dict]]) -> str:
+    parts = [f"Question: {question}", f"Company: {row.name}"]
     if history:
-        parts.append("Earlier in this chat:\n" + "\n".join(
-            f"Q: {q}\nA: {' '.join(s['text'] for s in a.get('sentences', []))}" for q, a in history))
-    parts.append("Sources:\n" + "\n".join(f"[{s['n']}] {s['text']}" for s in sources))
+        parts.append("Earlier in this chat:\n" + "\n".join(f"Q: {q}\nA: {_own_text(a, row)}" for q, a in history))
+    parts.append("Sources:\n" + "\n".join(f"[{s['n']}] {s['text']}" for s in row.sources))
     return "\n\n".join(parts)
 
 
@@ -469,7 +478,7 @@ async def _model(llm: LLMClient, output_model, system: str, prompt: str):
 def _finish_empty(progress: _Progress, rows: list[CompanyRow]) -> None:
     """No company of the scope has anything to read: the turn says so without a model call."""
     check = {"found": 0, "calculated": 0, "to_check": 1}
-    nothing = {"n": 1, "text": NO_SOURCES, "status": "to_check", "citations": [], "calculation": None}
+    nothing = {"n": 1, "text": UNREADABLE if any(r.status == "unreadable" for r in rows) else NO_SOURCES, "status": "to_check", "citations": [], "calculation": None}
     progress.skip("split", "search", "rank", "write")
     progress.stages["check"].update(status="done", ms=0, detail=check)
     progress.save(answer={**joined_answer(rows), "sentences": [nothing], "check": check}, status="done", finished_at=func.now())
@@ -561,7 +570,7 @@ async def run_turn(turn_id: int, llm: LLMClient) -> None:
         sources = await _find_sources(progress, readable, questions, thorough)
         progress.save(sources=sources)
         await _write_answers(progress, rows, lambda row: _model(
-            llm, DeskAnswer, _SYSTEM, _prompt(question, row.name, earlier, row.sources)))
+            llm, DeskAnswer, _SYSTEM, _prompt(question, row, earlier)))
 
         progress.start("check")
         answer = joined_answer(rows)

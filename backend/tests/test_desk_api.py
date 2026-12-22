@@ -402,7 +402,7 @@ def test_desk_risk_citation_is_checked_in_code(env, tmp_path):  # AC-7, AC-14
     assert [(s["n"], s["used"]) for s in _sources(out)] == [(1, True), (2, False)]
 
 
-def test_desk_risk_caps_per_company_not_in_all(env, tmp_path):  # AC-8; research-desk-company-table drops AC-9's total
+def test_desk_risk_caps_per_company_not_in_all(env, tmp_path):  # AC-9; research-desk-company-table drops AC-8's total
     risks = [_risk(f"r{i}", f"Tariff exposure number {i}.") for i in range(1, 6)]
     _import_risks(tmp_path, {f"C{i}": risks for i in range(7)})
     cid = env.client.post("/api/desk/chats", json={}).json()["id"]

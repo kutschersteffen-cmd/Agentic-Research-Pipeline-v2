@@ -15,7 +15,7 @@ from tests.test_desk_api import env  # noqa: F401 -- the fixture
 KNOWN = [KnownCompany(i, n, r) for i, n, r in [
     ("RWE", "RWE AG", 1), ("EOAN", "E.ON SE", 1), ("TKA", "thyssenkrupp AG", 1), ("HEI", "Heidelberg Materials AG", 1),
     ("SIE", "Siemens AG", 1), ("ENR", "Siemens Energy AG", 1), ("GHS", "Green Hydrogen Systems A/S", 1), ("SHEL", "Shell plc", 1),
-    ("NOREP", "Duke Realty Corp", 0), ("DUK", "Duke Energy Corporation", 1), ("GOOG", "Alphabet Inc. Class C", 0)]]
+    ("NOREP", "Duke Realty Corp", 0), ("ENI", "ENI SPA", 0), ("TIM", "TIM SA", 0), ("NXT", "NEXT PLC", 0), ("EH2", "Electric Hydrogen Co", 1), ("DUK", "Duke Energy Corporation", 1), ("GOOG", "Alphabet Inc. Class C", 0)]]
 
 
 @pytest.mark.parametrize(("question", "ids"), [
@@ -26,6 +26,14 @@ KNOWN = [KnownCompany(i, n, r) for i, n, r in [
     ("What does Duke Realty say?", ["NOREP"]),
     ("What did Alphabet's report say?", ["GOOG"]),
     ("Green capex share and what the shell of a building costs", []),
+    ("Which companies plan green hydrogen projects?", []),  # a beginning made of ordinary words
+    ("What does Green Hydrogen Systems plan?", ["GHS"]),
+    ("Who builds an electric hydrogen plant?", []),
+    ("What does Electric Hydrogen build?", ["EH2"]),
+    ("Next year's capex plans?", []),  # a sentence starts with a capital anyway
+    ("What does Next plan?", ["NXT"]),
+    ("Compare RWE and Eni on coal", ["RWE", "ENI"]),  # the registry stores ENI
+    ("Has Tim or TIM a target?", ["TIM"]),
 ])
 def test_the_question_names_its_companies(question, ids):
     found = named_companies(question, KNOWN)
@@ -142,3 +150,32 @@ def test_calculation_ids_stay_out_of_the_text_and_apart_between_companies():
     assert [(s["n"], s["status"], s["calculation"]) for s in answer["sentences"]] == [(1, "calculated", "1.c1"), (2, "calculated", "2.c1")]
     assert [c["id"] for c in answer["calculations"]] == ["1.c1", "2.c1"]
     assert json.dumps(answer)  # it is stored as JSON
+
+
+def test_a_row_shows_the_page_of_its_own_sentence():
+    row = CompanyRow("a", "A", sources=[{"n": 1, "text": "Capex was EUR 5 million."}])
+    row.take(DeskAnswer.model_validate({"found": True, "sentences": [
+        {"text": "A exits coal in 2038.", "citations": [{"source": 1, "quote": "coal exit 2038"}]},
+        {"text": "Capex was EUR 5 million.", "citations": [{"source": 1, "quote": "Capex was EUR 5 million."}]}]}))
+    assert (row.as_dict()["to_check"], row.as_dict()["source"]) == (True, None)
+
+
+def test_a_company_is_told_only_its_own_earlier_answer(env):  # noqa: F811
+    acme = env.folder.parent / "documents" / "acme" / "other"
+    acme.mkdir(parents=True)
+    (acme / "acme-2025.txt").write_text("Capex of Acme was EUR 5 million.\n")
+    cid = _two_companies(env, "acme")
+    first = env.wait(env.ask(cid))
+    assert [r["sentences"] for r in first["answer"]["companies"]] == [[1], [2]]
+    env.wait(env.ask(cid, "And the capex the year before?"))
+    prompts = [c["prompt"] for c in env.model_calls("DeskAnswer")][-2:]
+    text = first["answer"]["sentences"][0]["text"]
+    assert [p.split("Sources:")[0].count(text) for p in prompts] == [1, 1]
+
+
+def test_only_unreadable_reports_are_not_called_missing(env):  # noqa: F811
+    bad = env.folder.parent / "documents" / "bad" / "other"
+    bad.mkdir(parents=True)
+    (bad / "bad-2025.txt").write_text("  \n")
+    cid = env.chat("bad")
+    assert env.wait(env.ask(cid))["answer"]["sentences"][0]["text"] == "The reports in this chat's scope could not be read."

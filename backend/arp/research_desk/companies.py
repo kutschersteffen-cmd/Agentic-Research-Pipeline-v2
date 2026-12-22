@@ -12,10 +12,13 @@ from arp.research_desk.turn import company_names, report_files
 _LEGAL_FORMS = {"&", "ab", "ag", "as", "asa", "co", "company", "corp", "corporation", "gmbh", "inc", "incorporated", "kgaa",
                 "limited", "llc", "lp", "ltd", "nv", "oyj", "plc", "sa", "se", "spa"}
 _SHARE_CLASSES = {"a", "b", "n", "adr"}  # "SIEMENS N AG", "SNAP INC A": holdings files name the share, not only the company
-# first words of company names that a question also uses for something else: never enough to name a company
-_GENERIC_WORDS = {"advanced", "american", "block", "capital", "clean", "electric", "energy", "first", "fuel", "general", "global",
-                  "green", "international", "match", "national", "news", "public", "renewable", "standard", "strategy", "target",
-                  "united"}
+# words of company names that a question also uses for something else: a name's beginning made of them alone ("Green Hydrogen")
+# names no company, and a name that is one of them ("Next") does so only inside a sentence, where its capital means something
+_GENERIC_WORDS = {"advanced", "american", "block", "capital", "clean", "coherent", "discovery", "electric", "energy", "evolution",
+                  "first", "fuel", "fusion", "general", "global", "green", "hydrogen", "international", "investor", "match",
+                  "national", "news", "next", "power", "public", "rational", "renewable", "solar", "southern", "standard",
+                  "strategy", "target", "united", "water", "waters", "wind"}
+_SHORT_WORDS = {"apr", "bid", "gem", "rec", "tim"}  # short names stored in capitals that are also words: only their capitals name them
 MIN_SHORT_NAME = 4
 
 
@@ -70,7 +73,7 @@ def named_companies(question: str, companies: list[KnownCompany]) -> Named:
         if alias.lower() not in lowered:  # a cheap filter before the regex
             continue
         for hit in re.finditer(rf"(?<!\w){re.escape(alias)}(?!\w)", question, re.IGNORECASE):
-            if _written_as_name(hit.group(), alias) and not any(hit.start() < end and start < hit.end() for start, end, _ in hits):
+            if _written_as_name(question, hit, alias) and not any(hit.start() < end and start < hit.end() for start, end, _ in hits):
                 hits.append((hit.start(), hit.end(), alias))
     named: dict[str, KnownCompany] = {}
     ambiguous: dict[str, Ambiguous] = {}
@@ -105,13 +108,18 @@ def _aliases(company: KnownCompany) -> list[str]:
     ("Heidelberg" for Heidelberg Materials). Without a report that would let thousands of registry names in."""
     words = _short_name(company.name).split()
     aliases = [" ".join(words[:n]) for n in range(1, len(words))] if company.reports else []
-    aliases = [a for a in aliases if len(a) >= MIN_SHORT_NAME and a.lower() not in _GENERIC_WORDS]
-    whole = " ".join(words)
-    return [*aliases, whole] if whole.lower() not in _GENERIC_WORDS else aliases
+    return [*(a for a in aliases if len(a) >= MIN_SHORT_NAME and not set(a.lower().split()) <= _GENERIC_WORDS), " ".join(words)]
 
 
-def _written_as_name(found: str, alias: str) -> bool:
-    """A one-word name needs its capital ("Shell", not "shell"), and an abbreviation all of them ("RWE")."""
-    if " " in alias or alias[0].islower():
+def _written_as_name(question: str, hit: re.Match[str], alias: str) -> bool:
+    """A name needs its capitals: "Shell", not "shell", and "Electric Hydrogen", not "electric hydrogen". The registry
+    stores many names in capitals, so "Eni" is ENI too."""
+    words = hit.group().split()
+    if alias[0].islower():
         return True
-    return found == alias if len(alias) < MIN_SHORT_NAME and alias.isupper() else not found[0].islower()
+    if words[0][0].islower() or words[-1][0].islower():
+        return False
+    if alias.lower() in _SHORT_WORDS:
+        return hit.group() == alias
+    starts_sentence = re.search(r"(^|[.?!:]\s)\W*$", question[:hit.start()]) is not None
+    return not (starts_sentence and alias.lower() in _GENERIC_WORDS)
