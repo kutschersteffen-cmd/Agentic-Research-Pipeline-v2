@@ -383,6 +383,12 @@ def _name_problems(texts: dict[str, str], inp: Inputs, sector: str | None) -> li
     return problems
 
 
+def names_in(text: str, inp: Inputs) -> list[str]:
+    """What of the company's names and identifiers still stands in `text` (a file's text, for instance)."""
+    found = [p["value"] for p in _name_problems({"file": text}, inp, sector_of(inp))]
+    return found + (["name"] if not found and _anonymiser(inp)(text) != text else [])
+
+
 # ---- the version ----------------------------------------------------------------------------------------------------
 
 

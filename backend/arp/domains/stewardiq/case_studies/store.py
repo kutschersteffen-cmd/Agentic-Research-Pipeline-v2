@@ -13,10 +13,10 @@ from sqlalchemy import Text, bindparam, select, text
 from arp.db import models as m
 from arp.db.company_view import _primary_citations
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.db.postgres_models import StwCompanyModel, StwEventModel
+from arp.db.postgres_models import StwCompanyModel
 from arp.db.session import transaction
 from arp.domains.stewardiq.case_studies import document
-from arp.domains.stewardiq.case_studies.content import CLOSED, FactView, Inputs, build, sha256_of
+from arp.domains.stewardiq.case_studies.content import FactView, Inputs, build, sha256_of
 from arp.domains.stewardiq.reporting.layer_a import is_held
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import EngagementIssue, EngagementRecord
@@ -56,18 +56,6 @@ def _fact_views(session, uuids: set[UUID], fields: set[str]) -> dict[tuple[UUID,
             from_provider=obs.source_kind == m.SourceKind.PROVIDER,
         )  # fmt: skip
     return out
-
-
-def _closed_on(session, company_ids: list[str]) -> dict[str, str]:
-    """issue id -> day of the last status event to resolved or closed (spec: no close date is stored on the issue)."""
-    e = StwEventModel
-    rows = session.scalars(
-        select(e)
-        .where(e.company_id.in_(company_ids), e.event_type == "issue_status_changed",
-               e.detail["status"].astext.in_([s.value for s in CLOSED]))
-        .order_by(e.event_id)
-    )  # fmt: skip
-    return {row.detail["issue_id"]: row.at.date().isoformat() for row in rows if row.at is not None}
 
 
 def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]) -> dict[str, Inputs]:
@@ -111,8 +99,8 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         for case_id, objective_id, level, gate in s.execute(_LEVELS, {"ids": issue_ids}):
             if level is not None and not is_held({"reporting_gate_status": gate}):
                 levels[case_id][objective_id] = str(level)
-        closed = _closed_on(s, company_ids)
         facts = _fact_views(s, uuids, fields)
+    closed = {issue_id: at.date().isoformat() for issue_id, at in PostgresEngagementStore(dsn).closed_at().items()}
     blocklist = PolicyStore(dsn).active("phrase_blocklist")
     out = {}
     for record, issue in targets:
@@ -176,6 +164,15 @@ class CaseStudies:
                 },
             }  # fmt: skip
         return out
+
+    def sources(self, issue_ids: list[str]) -> dict[str, tuple[dict, Inputs]]:
+        """Stored document and compiled inputs of each issue, in one batch; raises LookupError for an unknown one."""
+        found = {i.issue_id: (r, i) for r in self.engagements.list_all() for i in r.issues if i.issue_id in set(issue_ids)}
+        if missing := [i for i in issue_ids if i not in found]:
+            raise LookupError(missing[0])
+        docs = {i: self._stored(i) for i in found}
+        inputs = load_inputs(self.dsn, list(found.values()), {i: docs[i]["figure"] for i in found})
+        return {i: (docs[i], inputs[i]) for i in found}
 
     def get(self, company_id: str, issue_id: str) -> dict:
         target = self._target(company_id, issue_id)

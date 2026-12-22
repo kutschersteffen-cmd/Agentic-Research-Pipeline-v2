@@ -138,6 +138,21 @@ def print_a4_pdf(html: str) -> bytes:
     return asyncio.run(render())
 
 
+_OVERFLOW_JS = """() => [...document.querySelectorAll('[data-slot]')]
+  .filter(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+  .map(el => el.closest('.page') ? [...document.querySelectorAll('.page')].indexOf(el.closest('.page')) + 1 + ':' + el.dataset.slot : el.dataset.slot)"""
+
+
+def overflowing_slots(html: str) -> list[str]:
+    """`<page>:<slot>` of every `[data-slot]` whose content is larger than its box. Call from a worker thread."""
+
+    async def measure_slots() -> list[str]:
+        async with _page(html) as page:
+            return await page.evaluate(_OVERFLOW_JS)
+
+    return asyncio.run(measure_slots())
+
+
 async def write_pngs(html: str, out_dir: Path, scale: float = 0.5) -> list[Path]:
     """One page-NNN.png per slide. Call after write_pdf so the PNGs' mtime is newer than the PDF's
     (preview.ensure_preview_images treats them as fresh); zero padding keeps sorted() right past 9 slides."""
