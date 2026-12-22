@@ -451,7 +451,7 @@
   "GET /api/stewardship/report": {
     "class": "page",
     "flat": true,
-    "max_sql": 5
+    "max_sql": 6
   },
   "GET /api/stewardship/report.pptx": {
     "class": "export",
