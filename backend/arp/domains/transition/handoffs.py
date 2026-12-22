@@ -160,6 +160,30 @@ def handoff_programme(project_id: str, assessment_id: str, body: dict, by: str) 
     return _record(project_id, assessment_id, PROGRAMME, payload)
 
 
+def framework_programme(project_id: str, assessment: dict, body: dict, by: str) -> dict:
+    """The programme handoff of a saved framework run (spec one-verdict-engine): the issuers become `proposed` members and
+    the run's own asks are recorded."""
+    issuer_ids = list(dict.fromkeys(body.get("issuer_refs") or []))
+    if not issuer_ids:
+        raise Invalid("issuer_refs must name at least one company")
+    by_ref = {c["issuer_ref"]: c for c in assessment["companies"]}
+    if missing := next((i for i in issuer_ids if i not in by_ref), None):
+        raise NotFound(f"{missing} is not in assessment {assessment['assessment_id']}.")
+    programmes = stewardiq.ProgrammeLog(get_settings().postgres_dsn)
+    names = {i["issuer_id"]: i["name"] for i in stewardiq.load_sample()["issuers"]}
+    pid = _programme(programmes, body, by)
+    try:
+        programmes.change(pid, names, issuer_ids, [], [], None, by)
+    except KeyError:
+        raise NotFound(f"unknown programme {pid}") from None
+    except ValueError as exc:
+        raise Invalid(str(exc)) from None
+    members = [{"issuer_id": iid, "company": names.get(iid, iid), "asks": by_ref[iid]["asks"]} for iid in issuer_ids]
+    payload = {"programme_id": pid, "issuer_ids": issuer_ids, "members": members,
+               "asks": {m["issuer_id"]: m["asks"] for m in members}, "by": by, "at": now()}
+    return _record(project_id, assessment["assessment_id"], PROGRAMME, payload)
+
+
 # --- Argus presets (Screen 7, D17, D24) --------------------------------------------------------------------
 
 

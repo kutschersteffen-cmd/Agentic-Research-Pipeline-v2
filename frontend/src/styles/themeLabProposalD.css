@@ -653,3 +653,8 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
 .tl-pd-menu-item { height: 30px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink); font: 500 12px/1 var(--font-sans); text-align: left; cursor: pointer; }
 .tl-pd-menu-item:hover:not(:disabled) { background: var(--arp-hover); }
 .tl-pd-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* A phone: the rail is a fixed 56 px bar at the bottom; the flush page leaves room for it, so the last controls (Prepare StewardIQ cohort) are not under it. */
+@media (max-width: 759px) {
+  .app-main:has(> .tl-pd) { padding-bottom: 56px; }
+}

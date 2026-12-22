@@ -57,7 +57,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
 /** #/argus/<flow_id>/<step>: one extraction being set up: step 1 Companies and documents, step 3 Profile, `check`. The settings and the Start
  * are the panel's `Setup` tab. The flow lives on the server, so a reload or a teammate's link shows the same step and data.
  * The retired steps 2, 4 and 5 and /review send you to where the flow is now (step 1, the run, Review). */
-export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; param: string | undefined; itemKey?: string; view?: string }) {
+export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: string; param: string | undefined; itemKey?: string; view?: string; run?: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -76,7 +76,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const target = flow ? setupTarget(param, flow, itemKey) : null;
   const step = target && "step" in target ? target.step : null;
   useOpenPanel(step !== null, "setup"); // below 1101 px the panel starts closed, and its Setup tab holds the only Start
-  // `#/argus/<flow>/5/<item>/source` is the one step-5 address that stays: the value's document on a page of its own.
+  // `#/argus/<flow>/5/<item>/source[/<run>]` is the one step-5 address that stays: the value's document on a page of its own.
   const sourceHash = param === "5" && view === "source" && !!itemKey;
   const showSource = sourceHash && !!flow?.run_id;
   // A retired step is read fresh (the flow shown may be older than its run) before it sends you on.
@@ -216,7 +216,7 @@ export function ArgusFlow({ flowId, param, itemKey, view }: { flowId: string; pa
   const n = flow.companies.length;
   const locked = companiesLocked(flow);
 
-  if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} />;
+  if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} run={run} />;
   if (step === null) return <div className="page"><p className="muted" role="status">Loading…</p></div>;
 
   const files = continueFilesLabel(flow.files);
