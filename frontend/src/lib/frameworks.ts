@@ -56,11 +56,6 @@ export const BLANK_FIELDS: Fields = {
   name: "", theme: { source: "blank" }, description: "", standards: [], sectors: [], regions: [], unit: "", schema_id: null,
   scoring: {
     components: [], rules: [], grades: [],
-    architecture: "pillar",
-    scale_config: { min: 0, max: 100, unit: "%" },
-    flat_config: { mode: "pct", mandatory_policy: "flag", mandatory_cap: 45, mandatory_override_grade: null },
-    staged_config: { stages: 4, unlock_pct: 75, require_mandatory_per_stage: true },
-    canvas_graph: null,
   },
   rule_ids: [], pillar_map: {},
 };

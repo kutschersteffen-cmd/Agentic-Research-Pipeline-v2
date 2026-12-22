@@ -51,11 +51,11 @@ function Scoring() {
             Version {live.data.version}, live.{" "}
             <a href={SCORECARD_BUILDER_HREF}>Component points: Scorecard Builder</a>
             {" · "}
-            <a href={`#${frameworkPath(chosen, 3)}`}>Rating Architecture / Synthesis Paradigm (framework step 4)</a>
+            <a href={`#${frameworkPath(chosen, 3)}`}>Components, rules and rating scale (framework step 4)</a>
             {me && me.role !== "viewer" && <> <button type="button" className="secondary" onClick={editAsNewVersion}>Edit as new version</button></>}
           </p>
           {error && <p className="error-text" role="alert">{error}</p>}
-          <ScoringStep fields={fieldsOf(live.data)} set={() => undefined} locked architecture={false} projectId={live.data.project_id} />
+          <ScoringStep fields={fieldsOf(live.data)} set={() => undefined} locked projectId={live.data.project_id} />
           <WhatIfPane frameworkId={chosen} scoring={live.data.scoring} />
         </>
       )}

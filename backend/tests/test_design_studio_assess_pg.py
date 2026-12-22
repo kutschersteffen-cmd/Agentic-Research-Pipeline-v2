@@ -430,8 +430,9 @@ def test_what_if_refuses_what_it_cannot_score_or_check(client):  # AC-18 to AC-2
     for bad in (120, -1, "50", True, None):
         res = _what_if(client, fw, ALPHA, {"ambition": bad})
         assert (res.status_code, res.json()["detail"]) == (422, "A score is between 0 and 100."), bad
-    flat = _what_if(client, fw, ALPHA, {}, scoring={**default_scoring(), "architecture": "flat"})
-    assert (flat.status_code, flat.json()["detail"]) == (422, "Not scored yet: architecture flat.")
+    compound = {**default_scoring()["rules"][0], "logic": "AND", "conditions": [{"reads": "barrier", "field": "technology", "comparator": "eq", "value": "blocks"}]}
+    unscored = _what_if(client, fw, ALPHA, {}, rules=[compound])
+    assert (unscored.status_code, unscored.json()["detail"]) == (422, "Not scored yet: compound rule conditions.")
     assert post(client, fw, "/companies/nobody/try", {"scoring": default_scoring()}).status_code == 404
 
 
@@ -464,29 +465,27 @@ def test_a_draft_with_unscored_settings_can_be_saved_but_not_submitted(client): 
 
     base = default_scoring()
     rule = {**base["rules"][0], "logic": "AND", "conditions": [{"reads": "barrier", "field": "technology", "comparator": "eq", "value": "blocks"}]}
-    cases = [({**base, "architecture": "flat"}, "architecture flat"),
-             ({**base, "scale_config": {"min": 1, "max": 10, "unit": "pts"}, "grades": [{"grade": "A", "min": 7}, {"grade": "B", "min": 4}, {"grade": "C", "min": 1}]},
-              "rating scale 1 to 10"),
-             ({**base, "rules": [rule]}, "compound rule conditions"),
-             ({**base, "architecture": "staged", "scale_config": {"min": 0, "max": 5, "unit": "x"}, "grades": [{"grade": "A", "min": 3}, {"grade": "C", "min": 0}],
-               "rules": [rule]}, "architecture staged; rating scale 0 to 5; compound rule conditions")]
+    cases = [({**base, "rules": [rule]}, "compound rule conditions")]
     for scoring, said in cases:
         doc = draft(scoring)
         res = submit(doc)
         assert (res.status_code, res.json()["detail"]) == (422, f"Not scored yet: {said}."), said
         assert client.get(f"{FW}/{doc['framework_id']}").json()["status"] == "draft"
-    ok = draft({**base, "architecture": "pillar", "scale_config": {"min": 0, "max": 100, "unit": "%"},
-                "rules": [{**base["rules"][0], "logic": "AND", "conditions": []}]})
+    ok = draft({**base, "rules": [{**base["rules"][0], "logic": "AND", "conditions": []}]})
     res = submit(ok)
     assert (res.status_code, res.json()["status"]) == (200, "to_ratify")
 
 
-def test_a_cyclic_canvas_is_refused_on_create_and_edit(client):  # AC-21, AC-21b
-    cycle = {"nodes": [{"id": "a", "kind": "group", "label": "A"}, {"id": "b", "kind": "group", "label": "B"}],
-             "edges": [{"source": "a", "target": "b"}, {"source": "b", "target": "a"}]}
-    res = client.post(FW, json={"name": "AC-21b abc", "scoring": {**default_scoring(), "canvas_graph": cycle}}, headers=as_("analyst1"))
-    assert (res.status_code, res.json()["detail"]) == (422, "Cycle in the canvas: a, b.")
-    doc = client.post(FW, json={"name": "AC-21 abc", "theme": {"source": "blank"}}, headers=as_("analyst1")).json()
-    res = client.put(f"{FW}/{doc['framework_id']}/versions/{doc['version']}", json={"scoring": {**default_scoring(), "canvas_graph": cycle}},
-                     headers=as_("analyst1"))
-    assert (res.status_code, res.json()["detail"]) == (422, "Cycle in the canvas: a, b.")
+def test_a_stored_architecture_is_refused_until_the_scoring_is_saved_again(client):  # AC-33, S6-08
+    doc = client.post(FW, json={"name": "AC-33 abc", "theme": {"source": "blank"}, "sectors": ["Steel"], "schema_id": "transition_plan_indicators"},
+                      headers=as_("analyst1")).json()
+    repo = JsonDocumentRepo(get_settings().postgres_dsn, "design_studio_frameworks")
+    repo.update(version_key(doc["framework_id"], 1), lambda cur: {**cur, "scoring": {**cur["scoring"], "architecture": "flat", "canvas_graph": {"nodes": [], "edges": []},
+                                                                                         "scale_config": {"min": 0, "max": 100, "unit": "%"}}})
+    base = f"{FW}/{doc['framework_id']}/versions/1"
+    refused = client.post(base + "/submit", headers=as_("analyst1"))
+    assert (refused.status_code, refused.json()["detail"]) == (422, "Not scored yet: architecture flat.")
+    saved = client.put(base, json={"scoring": client.get(f"{FW}/{doc['framework_id']}?version=1").json()["scoring"]}, headers=as_("analyst1"))
+    assert saved.status_code == 200, saved.text
+    assert not {"architecture", "canvas_graph", "scale_config"} & set(client.get(f"{FW}/{doc['framework_id']}?version=1").json()["scoring"])
+    assert client.post(base + "/submit", headers=as_("analyst1")).status_code == 200

@@ -2199,23 +2199,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/design-studio/canvas-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Canvas Templates */
-        get: operations["list_canvas_templates_api_design_studio_canvas_templates_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/design-studio/framework-templates": {
         parameters: {
             query?: never;
@@ -15069,77 +15052,6 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** CanvasEdge */
-        CanvasEdge: {
-            /**
-             * Id
-             * @default
-             */
-            id: string;
-            /**
-             * Port
-             * @default main
-             * @enum {string}
-             */
-            port: "main" | "cond";
-            /** Source */
-            source: string;
-            /** Target */
-            target: string;
-            /**
-             * Weight
-             * @default 1
-             */
-            weight: number;
-        };
-        /** CanvasGraph */
-        CanvasGraph: {
-            /** Edges */
-            edges?: components["schemas"]["CanvasEdge"][];
-            /** Nodes */
-            nodes?: components["schemas"]["CanvasNode"][];
-        };
-        /** CanvasNode */
-        CanvasNode: {
-            /** Config */
-            config?: {
-                [key: string]: unknown;
-            };
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "indicator" | "group" | "logic" | "rule" | "bucket";
-            /** Label */
-            label: string;
-            /**
-             * X
-             * @default 0
-             */
-            x: number;
-            /**
-             * Y
-             * @default 0
-             */
-            y: number;
-        };
-        /** CanvasTemplate */
-        CanvasTemplate: {
-            /** Description */
-            description: string;
-            graph: components["schemas"]["CanvasGraph"];
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-        };
-        /** CanvasTemplateList */
-        CanvasTemplateList: {
-            /** Templates */
-            templates: components["schemas"]["CanvasTemplate"][];
-        };
         /** CapabilityOut */
         CapabilityOut: {
             /** Domain */
@@ -19730,28 +19642,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** FlatConfig */
-        FlatConfig: {
-            /**
-             * Mandatory Cap
-             * @default 45
-             */
-            mandatory_cap: number;
-            /** Mandatory Override Grade */
-            mandatory_override_grade?: string | null;
-            /**
-             * Mandatory Policy
-             * @default flag
-             * @enum {string}
-             */
-            mandatory_policy: "flag" | "cap" | "override";
-            /**
-             * Mode
-             * @default pct
-             * @enum {string}
-             */
-            mode: "1pt" | "100pt" | "pct";
-        };
         /** FlowFile */
         FlowFile: {
             /** Check */
@@ -20315,18 +20205,12 @@ export interface components {
         };
         /** FrameworkScoring */
         FrameworkScoring: {
-            /** Architecture */
-            architecture?: ("pillar" | "flat" | "staged" | "canvas") | null;
-            canvas_graph?: components["schemas"]["CanvasGraph"] | null;
             /** Components */
             components: components["schemas"]["ScoringComponent"][];
-            flat_config?: components["schemas"]["FlatConfig"] | null;
             /** Grades */
             grades: components["schemas"]["ScoringGrade"][];
             /** Rules */
             rules: components["schemas"]["ScoringRule"][];
-            scale_config?: components["schemas"]["ScaleConfig"] | null;
-            staged_config?: components["schemas"]["StagedConfig"] | null;
         };
         /** FrameworkSkipped */
         FrameworkSkipped: {
@@ -27555,24 +27439,6 @@ export interface components {
             /** Value */
             value: number;
         };
-        /** ScaleConfig */
-        ScaleConfig: {
-            /**
-             * Max
-             * @default 100
-             */
-            max: number;
-            /**
-             * Min
-             * @default 0
-             */
-            min: number;
-            /**
-             * Unit
-             * @default %
-             */
-            unit: string;
-        };
         /** ScaleRule */
         ScaleRule: {
             /** Bands */
@@ -28965,24 +28831,6 @@ export interface components {
             seconds: number;
             /** Stage */
             stage: string;
-        };
-        /** StagedConfig */
-        StagedConfig: {
-            /**
-             * Require Mandatory Per Stage
-             * @default true
-             */
-            require_mandatory_per_stage: boolean;
-            /**
-             * Stages
-             * @default 4
-             */
-            stages: number;
-            /**
-             * Unlock Pct
-             * @default 75
-             */
-            unlock_pct: number;
         };
         /** StalenessReport */
         StalenessReport: {
@@ -36598,26 +36446,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_canvas_templates_api_design_studio_canvas_templates_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CanvasTemplateList"];
                 };
             };
         };
