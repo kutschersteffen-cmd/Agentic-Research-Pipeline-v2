@@ -35,6 +35,7 @@ from arp.domains.argus.projects import calibration
 from arp.domains.rd_lab import theme_graph
 from arp.domains.rd_lab.theme_builder import proposals as theme_proposals
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
+from arp.domains.stewardiq import vote_analysis as vote_analysis_job
 from arp.domains.stewardiq import vote_backtest as vote_backtest_job
 from arp.domains.stewardiq import vote_gaps as vote_gaps_job
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
@@ -68,7 +69,7 @@ from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_se
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
 from arp.schemas.thematic import ThemeDefinition
-from arp.stewardship import voting_backtest, voting_gaps
+from arp.stewardship import voting_analysis, voting_backtest, voting_gaps
 from arp.storage.reporting_store import ReportingStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.research import (
@@ -527,6 +528,21 @@ async def vote_backtest(params: dict) -> None:
 
 def vote_backtest_gave_up(params: dict, error: str) -> None:
     voting_backtest.fail(require_dsn(restore_settings(params.get("settings") or {})), params["backtest_id"], error)
+
+
+async def vote_analysis(params: dict) -> None:
+    """Kind `vote_analysis`: answer the questions of one ballot item; one attempt, a failure ends the document."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    try:
+        await vote_analysis_job.run_job(dsn, settings, build_llm_client(settings), params["item_id"])
+    except Exception as exc:
+        voting_analysis.fail(dsn, params["item_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_analysis_gave_up(params: dict, error: str) -> None:
+    voting_analysis.fail(require_dsn(restore_settings(params.get("settings") or {})), params["item_id"], error)
 
 
 async def vote_gap_fill(params: dict) -> None:
