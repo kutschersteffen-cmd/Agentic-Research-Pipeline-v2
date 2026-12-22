@@ -62,7 +62,7 @@
 .stp-rail .argus-add .help-text { grid-row: 5; grid-column: 1 / -1; max-width: none; color: var(--arp-ink3); font: 13px var(--font-sans); }
 .stp-rail .argus-add input[type="file"] { width: 100%; }
 .stp-rail .argus-held { grid-column: 1 / -1; grid-row: 3; min-width: 0; padding: 0 0 8px; border: 0; }
-.argus-held legend { float: left; margin: 0 16px 0 0; padding: 0; line-height: 36px; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.argus-held legend { float: left; margin: 0 16px 0 0; padding: 8px 0 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
 .argus-held-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
 .argus-held-bar input[type="search"] { flex: 1 1 200px; width: auto; max-width: 320px; margin: 0; }
 .argus-held-bar button { min-width: 136px; margin: 0 0 0 auto; } /* the count in it does not move the row */
@@ -92,7 +92,7 @@
 .stp-rail .argus-study-loader { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; grid-column: 1; }
 .stp-rail .argus-study-loader .field-label { flex: 1 1 140px; min-width: 0; margin: 0; }
 .stp-rail .argus-study-loader select { width: 100%; }
-.stp-rail .argus-study-loader .row-actions { margin: 0; }
+.stp-rail .argus-study-loader .row-actions { flex-wrap: nowrap; margin: 0; }
 
 /* The bar that settles the companies table, and the documents table under it: one row per company, its files below. */
 .stp-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; color: var(--arp-ink2); font-size: 13px; }
@@ -136,6 +136,8 @@
 }
 @container stp (min-width: 861px) {
   .stp-rail:has(.argus-study-loader) .argus-add .help-text { grid-column: 2 / -1; } /* under the upload it describes */
+  .stp-rail .argus-study-loader { position: relative; }
+  .stp-rail .argus-study-loader .row-actions > :not(button) { position: absolute; top: calc(100% + 8px); left: 0; } /* in the free cell below: loading a study moves nothing */
 }
 @container stp (max-width: 600px) {
   .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { overflow-wrap: anywhere; }

@@ -53,7 +53,7 @@ export function StartBar({ flow, busy, children, start, onSaved }: { flow: Flow;
           </label>
           <button type="submit" disabled={saving || !clean}>{taken ? "Replace" : "Save"}</button>
           <button type="button" className="secondary" onClick={() => setWhat(null)}>Cancel</button>
-          <span role="alert" className={error ? "error-text" : "muted"}>
+          <span role={error ? "alert" : undefined} className={error ? "error-text" : "muted"}>
             {error || (taken ? "A profile has this name." : what === "study" ? "Companies, documents, schema, settings and rules" : "Schema, settings and rules")}
           </span>
         </form>
