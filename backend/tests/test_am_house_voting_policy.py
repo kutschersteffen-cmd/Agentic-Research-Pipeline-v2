@@ -72,11 +72,11 @@ def test_the_policy_is_valid_and_every_kind_has_a_rule():
     (NOMINATION, {"compensation_committee_independence_pct": 49}, "US", "against"),
     (NOMINATION, {"audit_chair_financial_expert": False}, "US", "against"),
     ({}, {"key_committees_exist": False}, "US", "against"),
-    # mandates: five seats, an executive three with the own board; a CEO with doubled seats is for an analyst
+    # mandates: five seats, an executive three; the own seat of a CEO counts twice, so one external seat is the limit
     ({"weighted_mandates": 5}, {}, "US", "for"),
     ({"weighted_mandates": 6}, {}, "US", "against"),
-    ({"is_executive": True, "mandates": 4, "weighted_mandates": 5}, {}, "US", "against"),
-    ({"is_executive": True, "mandates": 3, "weighted_mandates": 4}, {}, "US", "refer"),
+    ({"is_executive": True, "mandates": 3, "weighted_mandates": 3}, {}, "US", "for"),
+    ({"is_executive": True, "mandates": 3, "weighted_mandates": 4}, {}, "US", "against"),
     ({"is_executive": True, "mandates": 2, "weighted_mandates": 3}, {}, "US", "for"),
     # attendance
     ({"attendance_pct": 75}, {}, "US", "for"),
