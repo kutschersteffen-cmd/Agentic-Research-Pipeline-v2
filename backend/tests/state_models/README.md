@@ -24,6 +24,7 @@ break: it is not a proof.
 | `test_policy_versions.py` | house policy versions: save (with or without rules), activate with a second person | PV1..PV5 |
 | `test_backtests.py` | backtests of policy versions: queued, running, done or failed, retries and late workers | BT1, BT2 |
 | `test_gap_searches.py` | searches for missing facts: queued, running, done or failed, one active search per meeting, results kept | GF1 |
+| `test_vote_reviews.py` | ratings of ballot items: rate, withdraw, use a correction once | VR1, VR2, VR3 |
 | `test_argus_projects.py` | an Argus project's `rev`: settings, review rules and schema change in any order | PJ1 |
 | `test_agent_turns.py` | a code or plan agent turn run as an `agent_turn` job, with a sweep | T1, T2 |
 | `test_workbench.py` | a project workbench dry run (two trial runs), the project changing meanwhile, adopt B | W1 |

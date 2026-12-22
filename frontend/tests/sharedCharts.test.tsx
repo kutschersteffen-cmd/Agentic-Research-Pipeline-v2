@@ -26,4 +26,20 @@ describe("shared charts", () => {
     expect(box()).toBe("Utilities: Fund One 100 t, Fund Two 40 kt");
     expect(box((row) => `just ${row.label}`)).toBe("just Utilities");
   });
+
+  it("gives each line the colour its legend entry shows", () => {
+    const { container } = render(<Chart type="line" {...TONS} colors={["#111111", "#222222", "#333333"]} />);
+    const lines = [...container.querySelectorAll("polyline")].map((l) => l.getAttribute("stroke"));
+    const legend = [...container.querySelectorAll<HTMLElement>(".pb-ch-legend i")].map((i) => i.style.background);
+    expect(lines).toEqual(["#222222", "#333333"]);
+    expect(legend).toEqual(["rgb(34, 34, 34)", "rgb(51, 51, 51)"]);
+  });
+
+  it.each(["bar", "line"] as const)("leaves room for long labels on the value axis of a %s chart", (type) => {
+    const { container } = render(<Chart type={type} name="Items" format={(v) => v.toLocaleString("en-US")} rows={[{ label: "2024", values: [1_260_167] }, { label: "2025", values: [54_611] }]} />);
+    const labels = [...container.querySelectorAll('text[text-anchor="end"]')];
+    expect(labels.map((t) => t.textContent)).toContain("630,083.5");
+    // a digit is at most 6 units wide at this font size
+    for (const t of labels) expect(Number(t.getAttribute("x")) - t.textContent!.length * 6).toBeGreaterThanOrEqual(0);
+  });
 });
