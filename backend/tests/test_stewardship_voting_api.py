@@ -505,12 +505,14 @@ def test_load_demo_reports_a_bad_fact_and_a_missing_field(db, tmp_path):
 # --- Guidelines with rules (voting-rules-engine slice 1) -----------------------------------------------------------
 
 
+VERSIONS, ACTIVATE = "/api/stewardship/policies/voting_guidelines/versions", "/api/stewardship/policies/voting_guidelines/activate"
+
+
 def activate_starter(db):
     from arp.stewardship import voting_rules
 
-    versions, activate_url = "/api/stewardship/policies/voting_guidelines/versions", "/api/stewardship/policies/voting_guidelines/activate"
-    assert _as("approver1").post(versions, json={"content": voting_rules.starter()}).json() == {"version": 1}
-    assert _as("approver2").post(activate_url, json={"version": 1}).status_code == 200
+    assert _as("approver1").post(VERSIONS, json={"content": voting_rules.starter()}).json() == {"version": 1}
+    assert _as("approver2").post(ACTIVATE, json={"version": 1}).status_code == 200
 
 
 def test_saving_rules_refuses_an_unknown_fact(db):  # AC-21
@@ -548,3 +550,57 @@ def test_rules_decide_the_meeting_and_the_csv_names_the_deciding_positions(db): 
     rows = _as("analyst1").get(f"{BASE}/export.csv?meeting_id=M1").text.splitlines()
     by_item = {line.split(",")[2]: line.split(",") for line in rows[1:]}
     assert by_item["3"][8] == "pay.quantum" and by_item["4"][8] == ""
+
+
+def starter_without(test_filter=None, **change):
+    from arp.stewardship import voting_rules
+
+    content = voting_rules.starter()
+    if test_filter:
+        content["tests"] = [t for t in content["tests"] if test_filter(t)]
+    return {**content, **change}
+
+
+def test_rules_check_endpoint_runs_the_tests(db):  # AC-25, AC-26, AC-26a
+    from arp.stewardship import voting_rules
+
+    body = _as("analyst1").post(f"{BASE}/rules/check", json={"content": voting_rules.starter()}).json()
+    assert body["errors"] == [] and body["untested"] == [] and body["tests"] and all(t["ok"] for t in body["tests"])
+    content = starter_without(lambda t: not (t["rule_id"] == "board.attendance" and t["expect"] == "missing"))
+    assert _as("analyst1").post(f"{BASE}/rules/check", json={"content": content}).json()["untested"] == [{"rule_id": "board.attendance", "needs": ["missing"]}]
+    bad = _as("analyst1").post(f"{BASE}/rules/check", json={"content": {**voting_rules.starter(), "rules": "x"}})
+    assert bad.status_code == 200 and bad.json()["errors"] and bad.json()["tests"] == []
+    assert _as("viewer1").post(f"{BASE}/rules/check", json={"content": {}}).status_code == 403
+
+
+def test_malformed_tests_are_errors_not_a_crash(db):
+    from arp.stewardship import voting_rules
+
+    good = voting_rules.starter()["tests"][0]
+    for broken in ({"facts": 5}, {"facts": ["a"]}, {"rule_id": ["a"]}, {"name": 3}, {"sector": 5}, {"market": ["EU"]}, {"roles": 5}, {"roles": [1]}):
+        content = {**voting_rules.starter(), "tests": [{**good, **broken}]}
+        body = _as("analyst1").post(f"{BASE}/rules/check", json={"content": content})
+        assert body.status_code == 200 and body.json()["errors"] and body.json()["tests"] == [], broken
+        assert _as("analyst1").post("/api/stewardship/policies/voting_guidelines/versions", json={"content": content, "note": ""}).status_code == 422, broken
+    for tests in (5, "x", {"a": 1}):
+        body = _as("analyst1").post(f"{BASE}/rules/check", json={"content": {**voting_rules.starter(), "tests": tests}}).json()
+        assert body["errors"] == ["tests must be a list of tests"]
+
+
+def test_starter_and_fact_catalogue_endpoints(db):
+    starter = _as("viewer1").get(f"{BASE}/rules/starter").json()
+    assert len(starter["positions"]) == 46 and starter["rules"] and starter["tests"]
+    facts = {f["key"]: f for f in _as("viewer1").get(f"{BASE}/rules/facts").json()}
+    assert facts["plan_new_shares"]["sources"] == ["DEF 14A"] and "prompt" not in facts["plan_new_shares"]
+
+
+def test_activation_needs_tested_rules(db):  # AC-27, AC-28
+    failing = starter_without()
+    next(t for t in failing["tests"] if t["rule_id"] == "board.attendance" and t["expect"] == "passed")["facts"] = {"attendance_pct": 10}
+    assert _as("approver1").post(VERSIONS, json={"content": failing}).json() == {"version": 1}
+    r = _as("approver2").post(ACTIVATE, json={"version": 1})
+    assert (r.status_code, r.json()["detail"]) == (422, "Rules are not tested: 0 tests missing, 1 failing")
+    assert _as("analyst1").get("/api/stewardship/policies/voting_guidelines").json()["active_version"] == 0
+    plain = _as("approver1").get("/api/stewardship/policies/voting_guidelines").json()["active"]
+    assert _as("approver1").post(VERSIONS, json={"content": plain}).json() == {"version": 2}
+    assert _as("approver2").post(ACTIVATE, json={"version": 2}).status_code == 200

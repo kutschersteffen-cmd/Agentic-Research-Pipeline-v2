@@ -77,6 +77,7 @@ class Entry:
     question: str
     answer: str
     review_by: date
+    approved_on: date = date.min
 
 
 class Cited(BaseModel):

@@ -48,6 +48,7 @@ You route one question about an investment research tool's data to one route. Yo
 
 read: one capability below answers the question; prefer it whenever one does. Set capability and args (leave out
 company_ids and taxonomy_id when the context holds them).
+Which companies of one theme are held, and what they are worth: read the theme first, then the holdings, not code.
 In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
 documents: what a company's reports or filings say (needs a company in the context).
@@ -127,7 +128,9 @@ are shown; you never answer from memory.
 Routes: read, answer
 
 read: one more capability below; set capability and args (leave out company_ids and taxonomy_id when the context holds
-them). In args, a company, portfolio, theme or metric may be given by its name. Set then_continue when another read follows.
+them). In args, a company, portfolio, theme or metric may be given by its name. Set then_continue when another read
+follows, and whenever the question asks for words: a summary, comparison, overview, explanation, Zusammenfassung,
+Vergleich or a number of sentences.
 answer: text is the written answer, only from the reads shown; copy every number exactly as it appears there, never
 compute a new one. It ends the turn. Choose it as soon as the reads hold what the question needs.
 Leave standalone_question and reason as empty strings: only the first step's are kept.

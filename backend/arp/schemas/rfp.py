@@ -88,6 +88,7 @@ class RfpQuestionOut(BaseModel):
     base_entry_id: int | None
     kept_share: int | None  # kept words as a whole percentage of kept, added and removed words
     segments: list[RfpSegment]  # the answer compared with the base entry's answer; empty without a base entry
+    unchanged: bool  # an unchanged copy of an approved answer that "approve all unchanged" would approve
 
 
 class RfpProjectSummary(BaseModel):
@@ -115,6 +116,17 @@ class RfpAssigneeIn(BaseModel):
 
 class RfpApproveIn(BaseModel):
     confirmed_flags: list[str] = Field(default_factory=list)
+
+
+class RfpApproveUnchangedIn(BaseModel):
+    question_ids: list[int]
+    confirm_figures: bool = False  # the approver has checked the figures of the answers that have `check figure`
+
+
+class RfpApproveUnchangedOut(BaseModel):
+    approved: int
+    skipped: int
+    project: RfpProjectOut
 
 
 class RfpAutofillIn(BaseModel):

@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from pydantic import BaseModel, Field
 
 from arp.platform.llm.base import LLMClient
+from arp.rfp.draft import Entry
 from arp.rfp.locations import Layout, paragraph_index
+from arp.rfp.match import Match, Matcher
 from arp.rfp.text import is_placeholder, normalise
 
 _SYSTEM = """You find the questions an investor asks in an RFP file, and where each answer goes.
@@ -49,20 +53,45 @@ def _located(layout: Layout, q: ReportedQuestion) -> bool:
     return q.answer_location != q.location and is_placeholder(answer)
 
 
-def prompt_lines(layout: Layout) -> str:
-    return "\n".join(f"[{loc}] {text}" if text.strip() else f"[{loc}] (empty)" for loc, text in layout.items)
+def prompt_lines(layout: Layout, skip: frozenset[str] | set[str] = frozenset()) -> str:
+    """One line per location; `skip`: locations that already are a question or an answer place."""
+    return "\n".join(f"[{loc}] {text}" if text.strip() else f"[{loc}] (empty)" for loc, text in layout.items if loc not in skip)
 
 
-async def detect_questions(layout: Layout, llm: LLMClient) -> tuple[list[Detected], int]:
-    """(the located questions in file order, how many reported questions could not be located)."""
+@dataclass(frozen=True)
+class Known:
+    """A question the code found by matching: its answer place is certain, and the library has a match for it."""
+
+    location: str
+    answer_location: str
+    question: str
+    match: Match
+
+
+def known_questions(layout: Layout, entries: list[Entry]) -> list[Known]:
+    """Every location whose text matches an active entry and whose answer place is certain, in file order. A place
+    another question already has is not certain."""
+    matcher, taken, found = Matcher(entries), set(), []
+    for location, text in layout.items:
+        match = matcher.match(text) if text.strip() else None
+        place = layout.certain_answer_place(location) if match else None
+        if place is not None and place not in taken:
+            taken.add(place)
+            found.append(Known(location, place, text, match))
+    return found
+
+
+async def detect_questions(layout: Layout, llm: LLMClient, taken: set[str] = frozenset()) -> tuple[list[Detected], int]:
+    """(the located questions in file order, how many reported questions could not be located). `taken`: locations
+    that already are a question or an answer place; none of them is sent to the model or accepted from it."""
     # shortcut: one call for the whole file; batch the lines if real RFPs outgrow the output limit
     out, _ = await llm.complete_structured(
-        system=_SYSTEM, prompt=prompt_lines(layout), output_model=DetectedQuestions, max_tokens=16384
+        system=_SYSTEM, prompt=prompt_lines(layout, taken), output_model=DetectedQuestions, max_tokens=16384
     )
     kept: dict[str, Detected] = {}
     not_located = 0
     for q in out.questions:
-        if q.location in kept:
+        if q.location in kept or q.location in taken or q.answer_location in taken:
             continue
         # a second question for an answer location already taken would overwrite the first answer on export
         if _located(layout, q) and all(d.answer_location != q.answer_location for d in kept.values()):

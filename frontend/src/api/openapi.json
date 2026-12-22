@@ -18121,6 +18121,70 @@
     "title": "Fact",
     "type": "object"
    },
+   "FactEntry": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "level": {
+      "enum": [
+       "company",
+       "director"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "period_field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period Field"
+     },
+     "sources": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "type": {
+      "enum": [
+       "number",
+       "bool",
+       "text"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "key",
+     "type",
+     "level",
+     "unit",
+     "period_field",
+     "sources"
+    ],
+    "title": "FactEntry",
+    "type": "object"
+   },
    "FactIn": {
     "properties": {
      "director_name": {
@@ -38551,6 +38615,49 @@
     "title": "RfpApproveIn",
     "type": "object"
    },
+   "RfpApproveUnchangedIn": {
+    "properties": {
+     "confirm_figures": {
+      "default": false,
+      "title": "Confirm Figures",
+      "type": "boolean"
+     },
+     "question_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Question Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "question_ids"
+    ],
+    "title": "RfpApproveUnchangedIn",
+    "type": "object"
+   },
+   "RfpApproveUnchangedOut": {
+    "properties": {
+     "approved": {
+      "title": "Approved",
+      "type": "integer"
+     },
+     "project": {
+      "$ref": "#/components/schemas/RfpProjectOut"
+     },
+     "skipped": {
+      "title": "Skipped",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "approved",
+     "skipped",
+     "project"
+    ],
+    "title": "RfpApproveUnchangedOut",
+    "type": "object"
+   },
    "RfpAssigneeIn": {
     "properties": {
      "user_id": {
@@ -39101,6 +39208,10 @@
      "status": {
       "title": "Status",
       "type": "string"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "boolean"
      }
     },
     "required": [
@@ -39117,7 +39228,8 @@
      "document_priority",
      "base_entry_id",
      "kept_share",
-     "segments"
+     "segments",
+     "unchanged"
     ],
     "title": "RfpQuestionOut",
     "type": "object"
@@ -39941,6 +40053,39 @@
     "title": "RuleSuggestions",
     "type": "object"
    },
+   "RuleTestResult": {
+    "properties": {
+     "expect": {
+      "title": "Expect",
+      "type": "string"
+     },
+     "got": {
+      "title": "Got",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     },
+     "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rule_id",
+     "name",
+     "expect",
+     "got",
+     "ok"
+    ],
+    "title": "RuleTestResult",
+    "type": "object"
+   },
    "RulesBody": {
     "additionalProperties": false,
     "properties": {
@@ -39956,6 +40101,81 @@
      "fields"
     ],
     "title": "RulesBody",
+    "type": "object"
+   },
+   "RulesCheck": {
+    "properties": {
+     "errors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "tests": {
+      "items": {
+       "$ref": "#/components/schemas/RuleTestResult"
+      },
+      "title": "Tests",
+      "type": "array"
+     },
+     "untested": {
+      "items": {
+       "$ref": "#/components/schemas/Untested"
+      },
+      "title": "Untested",
+      "type": "array"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "errors",
+     "warnings",
+     "tests",
+     "untested"
+    ],
+    "title": "RulesCheck",
+    "type": "object"
+   },
+   "RulesContent": {
+    "properties": {
+     "positions": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Positions",
+      "type": "array"
+     },
+     "rules": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "tests": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Tests",
+      "type": "array"
+     }
+    },
+    "required": [
+     "positions",
+     "rules",
+     "tests"
+    ],
+    "title": "RulesContent",
     "type": "object"
    },
    "RunCompanyProgress": {
@@ -50255,6 +50475,27 @@
      "reason"
     ],
     "title": "UnreadSource",
+    "type": "object"
+   },
+   "Untested": {
+    "properties": {
+     "needs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Needs",
+      "type": "array"
+     },
+     "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rule_id",
+     "needs"
+    ],
+    "title": "Untested",
     "type": "object"
    },
    "UpdateDraftRequest": {
@@ -74693,9 +74934,62 @@
     ]
    }
   },
+  "/api/rfp/projects/{project_id}/approve-unchanged": {
+   "post": {
+    "description": "Approves the shown questions that are unchanged copies of an approved answer; the others are skipped. One\ntransaction, each question locked and checked again, so an answer that arrived later is never approved unseen.",
+    "operationId": "approve_unchanged_api_rfp_projects__project_id__approve_unchanged_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RfpApproveUnchangedIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RfpApproveUnchangedOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Unchanged",
+    "tags": [
+     "rfp"
+    ]
+   }
+  },
   "/api/rfp/projects/{project_id}/autofill": {
    "post": {
-    "description": "Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet\n(its detection failed) finds them first.",
+    "description": "Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not\nall found (its detection failed) finds them first.",
     "operationId": "autofill_project_api_rfp_projects__project_id__autofill_post",
     "parameters": [
      {
@@ -81614,6 +81908,96 @@
      }
     },
     "summary": "Get Rule Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/rules/check": {
+   "post": {
+    "description": "Errors and warnings of the rules in a version's content, and its tests run: 200 even with errors (no tests then).",
+    "operationId": "post_rules_check_api_stewardship_voting_rules_check_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Rules Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/rules/facts": {
+   "get": {
+    "description": "The fact catalogue a rule may read, without the extraction prompts.",
+    "operationId": "get_rules_facts_api_stewardship_voting_rules_facts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FactEntry"
+         },
+         "title": "Response Get Rules Facts Api Stewardship Voting Rules Facts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Rules Facts",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/rules/starter": {
+   "get": {
+    "description": "The active positions with the bundled starter rules and their tests.",
+    "operationId": "get_rules_starter_api_stewardship_voting_rules_starter_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesContent"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Rules Starter",
     "tags": [
      "stewardship"
     ]

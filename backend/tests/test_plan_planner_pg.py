@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from arp.cli import plan as plan_cli
-from arp.orchestration.plan_planner import SYSTEM, PlanSteps, draft_plan, planner_context, step_schemas
+from arp.orchestration.plan_planner import SYSTEM, PlanRejected, PlanSteps, draft_plan, planner_context, step_schemas
 from arp.orchestration.plan_store import PlanStore
 from tests.plan_fixtures import planned, ref, step, universe
 
@@ -111,3 +111,12 @@ def test_planner_answer_without_steps_is_no_answer():
     """The LLM client asks again after an invalid answer and does not cache it, so a second try can succeed."""
     with pytest.raises(ValidationError):
         PlanSteps.model_validate({"steps": []})
+
+
+async def test_a_plan_that_stays_empty_is_rejected_with_a_plain_message(pg):
+    class Empty:
+        async def complete_structured(self, **_):
+            PlanSteps.model_validate({"steps": []})
+
+    with pytest.raises(PlanRejected, match="^plan has no steps$"):
+        await draft_plan("b", Empty(), PlanStore(pg))
