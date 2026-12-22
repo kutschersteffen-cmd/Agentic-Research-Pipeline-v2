@@ -392,13 +392,13 @@
   background: var(--arp-hover);
 }
 
-.ag-pd-main :is(table.plain-table, table.data-table) td a {
+.ag-pd-main :is(table.plain-table, table.data-table) :is(td, tbody th) a {
   color: var(--arp-run);
   text-decoration: none;
   font-weight: 500;
 }
 
-.ag-pd-main :is(table.plain-table, table.data-table) td a:hover {
+.ag-pd-main :is(table.plain-table, table.data-table) :is(td, tbody th) a:hover {
   text-decoration: underline;
 }
 

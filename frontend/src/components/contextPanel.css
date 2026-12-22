@@ -6,8 +6,8 @@
 
 .ctx-head { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; max-height: 60%; overflow-y: auto; gap: 12px; padding: 14px 12px 12px 16px; border-bottom: 1px solid var(--arp-line); }
 .ctx-head > div { flex: 1; min-width: 0; }
-.ctx-head h2 { margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
-.ctx-head p { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-head h2 { margin: 0; font-size: 15px; font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
+.ctx-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
 .ctx-head > .ctx-actions, .ctx-head > .ctx-chart { flex: 1 1 100%; min-width: 0; }
 .ctx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ctx-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
@@ -19,6 +19,13 @@
 .ctx-tabs button[aria-selected="true"] { border-bottom-color: var(--arp-ink); color: var(--arp-ink); }
 
 .ctx-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
+
+/* Content and the decision on it as one frame: the tabs on top, the content scrolling, the decision always in sight at the foot. */
+.ctx-plain { display: contents; }
+.ctx-unit { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 12px; border: 1px solid var(--arp-amber); border-radius: 8px; overflow: hidden; container: ctx-unit / inline-size; }
+.ctx-unit .ctx-tabs { padding: 0 12px; }
+.ctx-foot { flex: none; max-height: 50%; overflow-y: auto; border-top: 1px solid var(--arp-line); }
+.ctx-panel .ctx-foot [data-box="decision"] { padding: 12px; border: 0; border-radius: 0; }
 
 /* Below 1101 px the panel lies over the page, as wide as the person set it; on a phone as wide as the window. */
 @media (max-width: 1100px) {

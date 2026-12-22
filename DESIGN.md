@@ -419,7 +419,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
 - **Table:** no outer frame; a hairline under the header row and between rows.
 - **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), never tiles.
-- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of five kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding) and `node` (a node of a flow or graph diagram). Anything else with a frame, a fill or a shadow is a bug.
+- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of five kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding) and `node` (a node of a flow or graph diagram). Anything else with a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show shares one amber frame with them: tabs on top, the content scrolling, the decision pinned at the foot (`actionsAtFoot`).
 
 ### Inputs / Fields
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.

@@ -48,6 +48,14 @@ describe("Inspector page (research-workbench AC-45)", () => {
     expect(table.textContent).toContain("completed");
   });
 
+  it("the whole row of a run opens its inspector", async () => {
+    stub();
+    mount([null, null, null]);
+    window.location.hash = "";
+    fireEvent.click(await screen.findByText("completed"));
+    expect(window.location.hash).toBe("#/argus/inspector/R");
+  });
+
   it("has the h2s Inspector then Walkthrough, a stage row per company and one row per call in time order", async () => {
     stub();
     mount(["R", null, null]);
