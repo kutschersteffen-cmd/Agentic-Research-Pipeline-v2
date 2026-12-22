@@ -45,7 +45,7 @@ const KINDS: Record<"transitionIntel" | "dataHub", { lead: string; columns: Colu
       { id: "issues", label: "Data issues", Body: Issues },
       { id: "exports", label: "Exports", Body: Exports },
     ],
-    note: "The issuer view is the Data Library, listed under Data.",
+    note: "The issuer view is under Library & Search.",
   },
 };
 
