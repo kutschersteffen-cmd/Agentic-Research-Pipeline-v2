@@ -4,9 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
-import { CHECK_KEYS, PROJECT_IDS, projectApi, projectKeys, rulesChange, type CheckKey } from "../lib/argusProjects";
+import { CHECK_KEYS, MAX_ADDONS, PROJECT_IDS, projectApi, projectKeys, rulesChange, type CheckKey } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
-import type { DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
+import type { Addon, DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
 
 /** A number typed freely: it is taken once it parses, the text is put back when the box is left. An empty box is `null` where the key may be empty. */
 function NumCell({ label, value, nullable, min, max, step, disabled, onChange }: {
@@ -27,9 +27,9 @@ function NumCell({ label, value, nullable, min, max, step, disabled, onChange }:
 }
 
 /** One row per field of the project's schema: the checks, the auto-accept threshold and how many rules it has. */
-export function FieldsTable({ schema, disabled, onField }: { schema: DataPointSchema; disabled: boolean; onField: (id: string, next: (f: FieldDefinition) => FieldDefinition) => void }) {
+export function FieldsTable({ schema, disabled, region = "Checks per field", onField }: { schema: DataPointSchema; disabled: boolean; region?: string; onField: (id: string, next: (f: FieldDefinition) => FieldDefinition) => void }) {
   return (
-    <div className="wb-scroll" role="region" aria-label="Checks per field" tabIndex={0}>
+    <div className="wb-scroll" role="region" aria-label={region} tabIndex={0}>
       <table className="plain-table aprj-rules">
         <thead>
           <tr>
@@ -93,17 +93,44 @@ function ReviewSection({ fields, review, disabled, onChange }: { fields: FieldDe
   );
 }
 
-/** Without a schema of its own: pick a released version and copy it; the copy is the project's, with its own rules. */
-function CopySchema({ project, disabled }: { project: Project; disabled: boolean }) {
-  const queryClient = useQueryClient();
+/** The released schema versions a project may copy: not another project's own copy. */
+function useReleased() {
   const list = useQuery({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
   const released = useMemo(
-    // A released version, not another project's own copy.
     () => (list.data ?? []).filter((s) => s.release_flag && !PROJECT_IDS.some((id) => s.schema_id.startsWith(`${id}__`))).sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id) || b.version - a.version),
     [list.data],
   );
+  return { list, released };
+}
+
+function ReleasedSelect({ pick, onPick, disabled }: { pick: string; onPick: (v: string) => void; disabled: boolean }) {
+  const { list, released } = useReleased();
+  return (
+    <>
+      <label className="field-label">
+        Released schema version
+        <select value={pick} disabled={disabled || list.isPending} onChange={(e) => onPick(e.target.value)}>
+          <option value="">Choose a schema</option>
+          {released.map((s) => <option key={`${s.schema_id}@${s.version}`} value={`${s.schema_id}@${s.version}`}>{s.name} · version {s.version} · {s.field_count} fields</option>)}
+        </select>
+      </label>
+      {list.isError && <p className="error-text" role="alert">The schemas could not be loaded: {list.error.message}.</p>}
+      {list.isSuccess && released.length === 0 && <p className="muted">There is no released schema to copy yet.</p>}
+    </>
+  );
+}
+
+/** `schema_id@version` of the select, as a reference. */
+const refOf = (pick: string): SchemaRef | null => {
+  const at = pick.lastIndexOf("@");
+  return at < 0 ? null : { schema_id: pick.slice(0, at), version: Number(pick.slice(at + 1)) };
+};
+
+/** Without a schema of its own: pick a released version and copy it; the copy is the project's, with its own rules. */
+function CopySchema({ project, disabled }: { project: Project; disabled: boolean }) {
+  const queryClient = useQueryClient();
   const [pick, setPick] = useState("");
-  const chosen = released.find((s) => `${s.schema_id}@${s.version}` === pick);
+  const chosen = refOf(pick);
   const copy = useMutation({
     mutationFn: (from: SchemaRef) => projectApi.copySchema(project.project_id, from),
     onSuccess: (next) => {
@@ -116,19 +143,91 @@ function CopySchema({ project, disabled }: { project: Project; disabled: boolean
       <h2 id="aprj-copy" className="aprj-sub">Copy a schema</h2>
       <p className="muted">The project gets its own copy of a released schema. Its rules change only this project.</p>
       <div className="aprj-copy">
-        <label className="field-label">
-          Released schema version
-          <select value={pick} disabled={disabled || list.isPending} onChange={(e) => setPick(e.target.value)}>
-            <option value="">Choose a schema</option>
-            {released.map((s) => <option key={`${s.schema_id}@${s.version}`} value={`${s.schema_id}@${s.version}`}>{s.name} · version {s.version} · {s.field_count} fields</option>)}
-          </select>
-        </label>
-        <button type="button" className="primary-button" disabled={disabled || !chosen || copy.isPending} onClick={() => chosen && copy.mutate({ schema_id: chosen.schema_id, version: chosen.version })}>Copy schema</button>
+        <ReleasedSelect pick={pick} onPick={setPick} disabled={disabled} />
+        <button type="button" className="primary-button" disabled={disabled || !chosen || copy.isPending} onClick={() => chosen && copy.mutate(chosen)}>Copy schema</button>
       </div>
-      {list.isError && <p className="error-text" role="alert">The schemas could not be loaded: {list.error.message}.</p>}
-      {list.isSuccess && released.length === 0 && <p className="muted">There is no released schema to copy yet.</p>}
       {copy.isError && <p className="error-text" role="alert">{errorDetail(copy.error)}</p>}
       {disabled && <p className="muted">Only analysts can change a project.</p>}
+    </section>
+  );
+}
+
+/** One add-on's own schema: the same field table as the main schema, saved on its own. */
+function AddonRules({ project, addon, disabled }: { project: Project; addon: Addon; disabled: boolean }) {
+  const queryClient = useQueryClient();
+  const ref = addon.schema_ref;
+  const stored = useQuery({ queryKey: ["argus", "projects", project.project_id, "schema", ref.schema_id, ref.version], queryFn: () => api.getSchema(ref.schema_id, ref.version), staleTime: Infinity });
+  const [draft, setDraft] = useState<DataPointSchema | null>(null);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { if (stored.data) setDraft(stored.data); }, [stored.data]);
+  const change = stored.data && draft ? rulesChange(stored.data, draft) : {};
+  const dirty = Object.keys(change).length > 0;
+  const update = (next: Project) => {
+    queryClient.setQueryData(projectKeys.one(project.project_id), next);
+    void queryClient.invalidateQueries({ queryKey: projectKeys.all });
+  };
+  const save = useMutation({ mutationFn: () => projectApi.saveAddonRules(project.project_id, addon.addon_id, change), onSuccess: (next) => { update(next); setSaved(true); } });
+  const remove = useMutation({ mutationFn: () => projectApi.removeAddon(project.project_id, addon.addon_id), onSuccess: update });
+  return (
+    <section aria-labelledby={`aprj-addon-${addon.addon_id}`} className="aprj-addon">
+      <h3 id={`aprj-addon-${addon.addon_id}`} className="aprj-sub">{addon.label}</h3>
+      {stored.isError && <p className="error-text" role="alert">The add-on's schema could not be loaded: {stored.error.message}.</p>}
+      {!draft && !stored.isError && <p className="muted" role="status">Loading…</p>}
+      {draft && (
+        <>
+          <p>{draft.name} <span className="mono aprj-version">Rules version {ref.version}</span></p>
+          <FieldsTable schema={draft} disabled={disabled} region={`Checks per field, ${addon.label}`} onField={(id, next) => { setSaved(false); setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === id ? next(f) : f)) }); }} />
+        </>
+      )}
+      <div className="row-actions aprj-save">
+        <button type="button" className="primary-button" disabled={disabled || !dirty || save.isPending} onClick={() => save.mutate()}>Save {addon.label} rules</button>
+        <button type="button" className="btn-ghost" disabled={disabled || remove.isPending} onClick={() => remove.mutate()}>Remove {addon.label}</button>
+        {saved && !dirty && <span className="muted" role="status">Saved.</span>}
+        {(save.isError || remove.isError) && <span className="error-text" role="alert">{errorDetail((save.error ?? remove.error)!)}</span>}
+      </div>
+    </section>
+  );
+}
+
+/** `Add-on schemas`: up to three more copies of released schemas the project owns next to its main one. */
+function AddonsSection({ project, disabled }: { project: Project; disabled: boolean }) {
+  const queryClient = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const [pick, setPick] = useState("");
+  const [label, setLabel] = useState("");
+  const chosen = refOf(pick);
+  const full = project.addons.length >= MAX_ADDONS;
+  const add = useMutation({
+    mutationFn: (from: SchemaRef) => projectApi.addAddon(project.project_id, label.trim(), from),
+    onSuccess: (next) => {
+      queryClient.setQueryData(projectKeys.one(project.project_id), next);
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all });
+      setAdding(false); setPick(""); setLabel("");
+    },
+  });
+  return (
+    <section aria-labelledby="aprj-addons">
+      <h2 id="aprj-addons" className="aprj-sub">Add-on schemas</h2>
+      <p className="muted">A second schema for the same companies, with its own rules, for example the allocation fields of Green Bonds. At most {MAX_ADDONS}.</p>
+      {project.addons.map((a) => <AddonRules key={a.addon_id} project={project} addon={a} disabled={disabled} />)}
+      {project.addons.length === 0 && <p className="muted">No add-on schemas yet.</p>}
+      {adding ? (
+        <div className="aprj-copy">
+          <ReleasedSelect pick={pick} onPick={setPick} disabled={disabled} />
+          <label className="field-label">
+            Label
+            <input type="text" maxLength={60} value={label} disabled={disabled} onChange={(e) => setLabel(e.target.value)} />
+          </label>
+          <button type="button" className="primary-button" disabled={disabled || !chosen || !label.trim() || add.isPending} onClick={() => chosen && add.mutate(chosen)}>Confirm</button>
+          <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
+        </div>
+      ) : (
+        <div className="row-actions">
+          <button type="button" className="btn-ghost" disabled={disabled || full} onClick={() => setAdding(true)}>Add schema</button>
+          {full && <span className="muted">The project has {MAX_ADDONS} add-on schemas.</span>}
+        </div>
+      )}
+      {add.isError && <p className="error-text" role="alert">{errorDetail(add.error)}</p>}
     </section>
   );
 }
@@ -181,6 +280,7 @@ function OwnRules({ project, schemaRef: ref, disabled }: { project: Project; sch
         {disabled && <span className="muted">Only analysts can change a project.</span>}
         {save.isError && <span className="error-text" role="alert">{errorDetail(save.error)}</span>}
       </div>
+      <AddonsSection project={project} disabled={disabled} />
     </>
   );
 }
