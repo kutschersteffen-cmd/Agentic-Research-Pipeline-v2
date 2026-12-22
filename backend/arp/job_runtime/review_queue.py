@@ -87,7 +87,7 @@ ESTIMATE_OF_TIER = {"High": "pure_play", "Medium": "significant", "Low": "minor"
 
 
 def apply_review(match: dict, decision: dict | None) -> None:
-    """A reviewer's decision on a match: a rejection takes the match out (no exposure), a correction sets the tier the reviewer chose."""
+    """A reviewer's decision on a match: a rejection takes the match out (no exposure), a correction sets the tier the reviewer chose (and the verdict with it: None excludes, any other tier includes)."""
     if decision is None:
         return
     match["review_decision"] = decision["decision"]
@@ -98,6 +98,7 @@ def apply_review(match: dict, decision: dict | None) -> None:
         tier = (decision.get("edited_value") or {}).get("value")
         if tier in ESTIMATE_OF_TIER:
             match["exposure_estimate"] = ESTIMATE_OF_TIER[tier]
+            match["verdict"] = "exclude" if tier == "None" else "include"  # exposure, layers and the sync key on the verdict
 
 
 def decided_results(run_store: RunStore, run_id: str) -> list[dict]:

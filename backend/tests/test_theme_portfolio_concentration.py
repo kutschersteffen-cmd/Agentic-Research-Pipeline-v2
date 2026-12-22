@@ -52,6 +52,15 @@ def test_the_portfolio_brings_its_holdings_and_the_themes_exposures(tmp_path, ru
     held = client.get(f"/api/rd-lab/portfolio-concentration/{portfolio_id}").json()
     assert [(e["theme_id"], e["theme_name"], e["company_id"], e["exposure_pct"]) for e in held["exposures"]] == [("tax_h", "Hydrogen", company["company_id"], 40.0)]
 
+    # a newer trial run does not stand for the theme
+    trial = seed.seed_theme_run(run_store, "tax_h", [{"company_id": company["company_id"], "name": company["name"], "exposure_estimate": "pure_play", "revenue_exposure": 0.9}])
+    run_store.save_companies(trial["run_id"], [c for c in store.list_companies() if c.company_id == company["company_id"]])
+    manifest = run_store.load_manifest(trial["run_id"])
+    manifest.params["trial"] = True
+    run_store.save_manifest(manifest)
+    held = client.get(f"/api/rd-lab/portfolio-concentration/{portfolio_id}").json()
+    assert [e["exposure_pct"] for e in held["exposures"]] == [40.0]
+
 
 def test_it_needs_the_holdings_grant_and_a_known_portfolio(tmp_path, run_store):
     client, _ = _client(tmp_path, run_store, role_grants=())

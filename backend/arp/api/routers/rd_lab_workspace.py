@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, ValidationError
 from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
 from arp.api.deps import get_llm_client, get_portfolio_store, get_run_store, get_taxonomy_store, settings_dep
 from arp.config import Settings
+from arp.db.observations import applies_facts
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
@@ -276,7 +277,7 @@ def portfolio_theme_inputs(
     portfolio = portfolios.get_portfolio(portfolio_id)
     if portfolio is None:
         raise HTTPException(404, f"Unknown portfolio_id: {portfolio_id}")
-    dates = portfolios.all_snapshot_dates()
+    dates = portfolios.list_snapshot_dates(portfolio_id)
     held = portfolios.load_holdings_as_of(dates[-1], [portfolio_id]) if dates else []
     if not held:
         raise HTTPException(404, "No holdings for that portfolio.")
@@ -297,7 +298,7 @@ def portfolio_theme_inputs(
     names = {t.taxonomy_id: t.name for t in taxonomies.list_all()}
     newest: dict[str, RunManifest] = {}
     for run in run_store.list_runs("theme"):  # newest first: the first finished run of a taxonomy is its newest
-        if run.status in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED):
+        if run.status in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED) and applies_facts(run.params):  # a trial run does not stand for a theme
             newest.setdefault(str(run.params.get("taxonomy_id")), run)
     exposures = []
     for taxonomy_id, run in newest.items():
