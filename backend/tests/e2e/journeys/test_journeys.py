@@ -5,7 +5,10 @@ Each journey is one test per width; see harness.py for what is checked after eve
 the stored state from the API.
 """
 
+import json
 import re
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -179,12 +182,25 @@ def test_themelab(walk, tmp_path):
         page.get_by_role("button", name=re.compile("1 Define")).first.click()
         page.wait_for_timeout(1200)
 
+    def seed_run(taxonomy_id: str, names: list[str]) -> None:
+        """Theme Lab shows only stored runs, and the demo pack has none: store one per theme, as a finished run (no model call)."""
+        matches = [{"company_id": f"journey_{taxonomy_id}_{i}", "name": n, "exposure_estimate": "significant", "flagged_for_review": True}
+                   for i, n in enumerate(names)]
+        backend = Path(__file__).resolve().parents[3]
+        subprocess.run([sys.executable, "scripts/e2e_theme_lab_seed.py", "--taxonomy-id", taxonomy_id, "--spec", "-"],
+                       input=json.dumps(matches), text=True, check=True, cwd=backend)
+
     @w.step("open Theme Lab")
     def _():
         w.go("#/rdLab")
         select = page.get_by_label("Active theme")
         state["a"] = select.input_value()
-        return f"active {state['a']}; {' | '.join(select.locator('option').all_inner_texts())}"
+        values = select.locator("option").evaluate_all("os => os.map(o => o.value)")
+        state["b"] = next(v for v in values if v and v != state["a"])
+        seed_run(state["a"], ["Journey Alpha AG", "Journey Beta SA"])
+        seed_run(state["b"], ["Journey Gamma plc", "Journey Delta ASA"])
+        w.reload()
+        return f"active {state['a']}, other {state['b']}; {' | '.join(select.locator('option').all_inner_texts())}"
 
     @w.step("Builder step 3 shows issuers of theme A")
     def _():
@@ -195,8 +211,6 @@ def test_themelab(walk, tmp_path):
     @w.step("switch theme: the issuers follow")
     def _():
         select = page.get_by_label("Active theme")
-        values = select.locator("option").evaluate_all("os => os.map(o => o.value)")
-        state["b"] = next(v for v in values if v and v != state["a"])
         before = issuers()
         select.select_option(state["b"])
         page.wait_for_timeout(2500)
