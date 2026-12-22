@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { EngagementIssuePanel } from "../../../components/EngagementIssuePanel";
 import { DotStepper } from "../../../components/workbench/DotStepper";
-import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useRowPick, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import type { EngagementRecord, WorklistRow } from "../../../types";
 import { errorDetail } from "../proxybeacon/votes";
@@ -12,14 +12,20 @@ import { STAGES } from "../../../lib/stewardCockpit";
 import { closedIssues, closedMonth, engageNext, issueLine, lastContact, nextMeeting, openIssues, recentCalls, type IssueRef } from "../../../lib/engagements";
 
 /** `#/engagements`: the open issues, the calls logged on them, who to engage next and the closed objectives. */
-export function Objectives({ records }: { records: EngagementRecord[] }) {
+export function Objectives({ records, focus }: { records: EngagementRecord[]; focus?: URLSearchParams }) {
   const qc = useQueryClient();
-  const [picked, setPicked] = useState<{ companyId: string; issueId: string } | null>(null);
+  const [picked, setPicked] = useState<{ companyId: string; issueId: string } | null>(() => {
+    const companyId = focus?.get("company"), issueId = focus?.get("issue");
+    return companyId && issueId ? { companyId, issueId } : null;
+  });
   const pick = useRowPick();
+  const showPanel = useShowPanel();
+  const focusIssue = focus?.get("issue");
+  useEffect(() => { if (focusIssue) showPanel(); }, [focusIssue, showPanel]); // a link to an issue opens its panel, which starts closed
   const open = useMemo(() => openIssues(records), [records]); // stable: the panel selection below depends on it
-  const closed = closedIssues(records);
+  const closed = useMemo(() => closedIssues(records), [records]);
   const calls = recentCalls(records);
-  const sel = picked && open.find((r) => r.record.company_id === picked.companyId && r.issue.issue_id === picked.issueId);
+  const sel = picked && [...open, ...closed].find((r) => r.record.company_id === picked.companyId && r.issue.issue_id === picked.issueId);
   // The open issue's stage, log and the actions on it are in the context panel's Engagement tab (spec research-workbench, slice 7).
   const selection = useMemo<PanelSelection | null>(() => {
     if (!sel) return null;
@@ -101,7 +107,7 @@ export function Objectives({ records }: { records: EngagementRecord[] }) {
           {closed.map((r: IssueRef) => (
             <li key={`${r.record.company_id}/${r.issue.issue_id}`} className="eng-closed">
               <span>
-                <b>{r.record.name}: {r.issue.theme}</b>
+                <button type="button" className="eng-issue" aria-expanded={sel === r} aria-label={`${r.record.name}: ${r.issue.theme}`} onClick={() => pick(sel === r, () => setPicked({ companyId: r.record.company_id, issueId: r.issue.issue_id }), () => setPicked(null))}>{r.record.name}: {r.issue.theme}</button>
                 <span>{closedMonth(r)}</span>
               </span>
               <span>{r.issue.status}</span>
