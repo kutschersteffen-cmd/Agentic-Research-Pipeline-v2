@@ -19,11 +19,11 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.drawing.image import Image as XlImage
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from PIL import Image, UnidentifiedImageError
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from arp.core.csv_safe import csv_text
 from arp.core.errors import NotConfigured
-from arp.domains.stewardiq.vote_dashboards import MAX_WIDGETS, Name
+from arp.domains.stewardiq.vote_dashboards import MAX_WIDGETS, Name, clean
 
 MAX_ROWS = 1000
 MAX_BODY_BYTES = 25 * 1024 * 1024
@@ -35,25 +35,36 @@ MEDIA = {
 }
 # the light tokens of DESIGN.md (Schneeweiß): ink, ink 3 (table headers), hairline, header wash
 INK, INK2, INK3, LINE, WASH = "071426", "455B6E", "526577", "E6E8EB", "F6F6F8"
-_SLIDE_ROWS = 10
+_SLIDE_ROWS = 16  # 0.3 in a row under the title and above the footnote
+MAX_PICTURE_PIXELS = 16_000_000
+MAX_PICTURE_SIDE = 6000
+_SHEET_RESERVED = {"history"}  # Excel keeps this sheet name
+DOCX_TEXT_WIDTH = 6.6  # inches between the margins of an A4 page with 20 mm sides
 _SHEET_FORBIDDEN = re.compile(r"[\[\]:*?/\\]")
 _PPTX_MISSING = "PowerPoint export needs the reporting extra: pip install 'arp[reporting]'"
 Cell = str | int | float | None
+Text = Annotated[str, AfterValidator(clean)]
 
 
 class ExportWidget(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: Name
-    subtitle: Annotated[str, StringConstraints(max_length=500)] | None = None
-    columns: Annotated[list[Annotated[str, StringConstraints(max_length=100)]], Field(min_length=1, max_length=12)]
+    subtitle: Annotated[Text, StringConstraints(max_length=500)] | None = None
+    columns: Annotated[list[Annotated[Text, StringConstraints(max_length=100)]], Field(min_length=1, max_length=12)]
     rows: Annotated[list[list[Cell]], Field(max_length=MAX_ROWS)]
     png: str | None = None  # base64
+
+    @model_validator(mode="after")
+    def _rows_fit_columns(self) -> ExportWidget:
+        if any(len(row) != len(self.columns) for row in self.rows):
+            raise ValueError("Every row needs one value per column")
+        return self
 
 
 class ExportBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: Name
-    scope_text: Annotated[str, StringConstraints(max_length=500)] | None = None
+    scope_text: Annotated[Text, StringConstraints(max_length=500)] | None = None
     widgets: Annotated[list[ExportWidget], Field(min_length=1, max_length=MAX_WIDGETS)]
 
 
@@ -66,9 +77,12 @@ def _png(widget: ExportWidget) -> tuple[bytes, tuple[int, int]] | None:
         with Image.open(io.BytesIO(data)) as picture:
             if picture.format != "PNG":
                 raise ValueError("not a PNG")
-            return data, picture.size
-    except (binascii.Error, ValueError, UnidentifiedImageError) as exc:
+            width, height = picture.size
+    except (binascii.Error, ValueError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
         raise ValueError(f"Widget '{widget.title}': the chart picture is not a PNG") from exc
+    if max(width, height) > MAX_PICTURE_SIDE or width * height > MAX_PICTURE_PIXELS:
+        raise ValueError(f"Widget '{widget.title}': the chart picture is larger than {MAX_PICTURE_SIDE} pixels a side")
+    return data, (width, height)
 
 
 def _text(value: Cell) -> str:
@@ -78,17 +92,35 @@ def _text(value: Cell) -> str:
         return f"{value:,.2f}".rstrip("0").rstrip(".")
     if isinstance(value, int):
         return f"{value:,}"
-    return ILLEGAL_CHARACTERS_RE.sub("", value)
+    return clean(value)
+
+
+def _cell(value: Cell) -> Cell:
+    """A spreadsheet cell: text can start no formula."""
+    return csv_text(clean(value)) if isinstance(value, str) else value
 
 
 def _sheet_name(title: str, taken: set[str]) -> str:
-    base = _SHEET_FORBIDDEN.sub("_", title)[:31]
+    """At most 31 characters, none Excel forbids, no edge quote, not `History`, and unique whatever the case."""
+    base = _SHEET_FORBIDDEN.sub("_", title).strip("'")[:31] or "Widget"
+    if base.casefold() in _SHEET_RESERVED:
+        base = f"{base[:29]} 1"
+    used = {t.casefold() for t in taken}
     name, n = base, 1
-    while name in taken:
+    while name.casefold() in used:
         n += 1
         suffix = f" ({n})"
         name = base[: 31 - len(suffix)] + suffix
     return name
+
+
+def _column_widths(widget: ExportWidget, total: float, longest: int = 24) -> list[float]:
+    """Column widths that add up to `total` (inches), each in proportion to its longest text (header or cell, at most `longest` characters)."""
+    need = [
+        min(longest, max([len(h)] + [len(_text(r[j])) for r in widget.rows[:_SLIDE_ROWS * 4]])) + 2 for j, h in enumerate(widget.columns)
+    ]
+    scale = total / sum(need)
+    return [n * scale for n in need]
 
 
 def to_xlsx(body: ExportBody) -> bytes:
@@ -98,12 +130,12 @@ def to_xlsx(body: ExportBody) -> bytes:
     edge = Border(bottom=Side(style="thin", color=LINE))
     for widget in body.widgets:
         sheet = book.create_sheet(_sheet_name(widget.title, set(book.sheetnames)))
-        sheet.append(widget.columns)
+        sheet.append([_cell(c) for c in widget.columns])
         for cell in sheet[1]:
             cell.font, cell.fill, cell.border = Font(bold=True, color=INK3), PatternFill("solid", fgColor=WASH), edge
             cell.alignment = Alignment(horizontal="left" if cell.column == 1 else "right")
         for row in widget.rows:
-            sheet.append([csv_text(ILLEGAL_CHARACTERS_RE.sub("", v)) if isinstance(v, str) else v for v in row])
+            sheet.append([_cell(v) for v in row])
         for row in sheet.iter_rows(min_row=2):
             for cell in row:
                 cell.font, cell.border = Font(color=INK), edge
@@ -173,18 +205,20 @@ def to_pptx(body: ExportBody, *, title_slide: bool = True) -> bytes:
         left_table = Inches(0.6)
         if picture:
             data, (w, h) = picture
-            width = Inches(6.4)
-            slide.shapes.add_picture(io.BytesIO(data), Inches(0.6), Inches(1.5), width=width, height=min(round(width * h / w), Inches(5.4)))
-            left_table = Inches(7.3)
+            room = 4.8 if len(widget.columns) > 5 else 6.4  # a table of many columns needs the larger share of the slide
+            fit = min(Inches(room) / w, Inches(5.4) / h)  # both sides scale together: a tall chart is not squashed
+            slide.shapes.add_picture(io.BytesIO(data), Inches(0.6), Inches(1.5), width=round(w * fit), height=round(h * fit))
+            left_table = Inches(room + 0.9)
         shown = widget.rows[:_SLIDE_ROWS]
         cols = len(widget.columns)
         width = Inches(12.7) - left_table
         frame = slide.shapes.add_table(len(shown) + 1, cols, left_table, Inches(1.5), width, Inches(0.3) * (len(shown) + 1))
         table = frame.table
         table.horz_banding = False
-        first = round(width * 0.28) if cols > 1 else width  # the first column holds the group names
+        inches = _column_widths(widget, width / 914400)  # in proportion to what each column holds, so nothing wraps
+        fits = [max(4, int((w - 0.2) / 0.065)) for w in inches]  # characters of 9 pt that fit a column
         for j in range(cols):
-            table.columns[j].width = first if j == 0 else round((width - first) / (cols - 1))
+            table.columns[j].width = Inches(inches[j])
         for i, line in enumerate([widget.columns] + [[_text(v) for v in r] for r in shown]):
             table.rows[i].height = Inches(0.3)
             for j, text in enumerate(line):
@@ -192,7 +226,7 @@ def to_pptx(body: ExportBody, *, title_slide: bool = True) -> bytes:
                 _pptx_border(cell)
                 cell.fill.solid()
                 cell.fill.fore_color.rgb = rgb(WASH if i == 0 else "FFFFFF")
-                write(cell.text_frame.paragraphs[0], text if len(text) <= 24 else text[:23] + "…", Pt(9), INK3 if i == 0 else INK, bold=i == 0)
+                write(cell.text_frame.paragraphs[0], text if len(text) <= fits[j] else text[: fits[j] - 1] + "…", Pt(9), INK3 if i == 0 else INK, bold=i == 0)
         if len(widget.rows) > _SLIDE_ROWS:
             textbox(slide, Inches(0.6), Inches(6.9), Inches(12.1), Inches(0.4), [(f"Showing the first {_SLIDE_ROWS} of {len(widget.rows)} rows.", Pt(10), INK3, False)])
     out = io.BytesIO()
@@ -206,9 +240,11 @@ def _docx_table(doc, widget: ExportWidget) -> None:
     from docx.shared import Inches, Pt, RGBColor
 
     cols = len(widget.columns)
-    first = Inches(2.0 if cols > 2 else 3.0)  # the first column holds the group names
+    widths = [Inches(w) for w in _column_widths(widget, DOCX_TEXT_WIDTH)]  # in proportion to what each column holds
     table = doc.add_table(rows=1, cols=cols)
     table.autofit = False
+    for j, column in enumerate(table.columns):
+        column.width = widths[j]  # the grid, which LibreOffice reads, as well as each cell
     properties = table._tbl.tblPr
     borders = OxmlElement("w:tblBorders")
     for edge in ("top", "bottom", "insideH"):
@@ -220,7 +256,7 @@ def _docx_table(doc, widget: ExportWidget) -> None:
     for i, line in enumerate([widget.columns] + [[_text(v) for v in r] for r in widget.rows]):
         cells = table.rows[0].cells if i == 0 else table.add_row().cells
         for j, (text, cell) in enumerate(zip(line, cells, strict=True)):
-            cell.width = first if j == 0 else round((Inches(6.5) - first) / (cols - 1)) if cols > 1 else first
+            cell.width = widths[j]
             run = cell.paragraphs[0].add_run(text)
             run.font.size, run.font.bold = Pt(9), i == 0
             run.font.color.rgb = RGBColor.from_string(INK3 if i == 0 else INK)
@@ -233,9 +269,12 @@ def _docx_table(doc, widget: ExportWidget) -> None:
 
 def to_docx(body: ExportBody, *, title_heading: bool = True) -> bytes:
     from docx import Document
-    from docx.shared import Inches, Pt, RGBColor
+    from docx.shared import Inches, Mm, Pt, RGBColor
 
     doc = Document()
+    section = doc.sections[0]
+    section.page_width, section.page_height = Mm(210), Mm(297)  # A4, like the PDF
+    section.left_margin = section.right_margin = Mm(20)
     for name in ("Heading 1", "Heading 2"):
         style = doc.styles[name]
         style.font.color.rgb = RGBColor.from_string(INK)

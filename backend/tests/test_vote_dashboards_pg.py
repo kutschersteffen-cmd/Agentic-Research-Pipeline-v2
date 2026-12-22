@@ -150,3 +150,83 @@ def test_a_title_starting_with_equals_stays_text(client):
     body["widgets"][0]["rows"] = [["=HYPERLINK(1)", 1]]
     sheet = load_workbook(io.BytesIO(_export(client, "xlsx", body).content))["A"]
     assert sheet["A2"].value == "'=HYPERLINK(1)" and sheet["A2"].data_type == "s"
+
+
+# --- review of PR 871 -------------------------------------------------------------------------------------------------
+
+def _wide_widget(title: str = "Stacked share", png: str | None = None) -> dict:
+    """Year by category: nine columns and long names, as a second group gives."""
+    cats = ["DIRECTOR ELECTIONS", "SECTION 14A SAY-ON-PAY VOTES", "SHAREHOLDER RIGHTS AND DEFENSES", "COMPENSATION"]
+    return {
+        "title": title, "subtitle": "Stacked share · Items", "png": png,
+        "columns": ["Year", "Category", "Meetings", "Items", "Voted", "Against management", "Against %"],
+        "rows": [[str(2020 + i % 6), cats[i % 4], 100 + i, 5000 + i, 4900 + i, 300 + i, 6.12] for i in range(48)],
+    }
+
+
+def test_pptx_table_stays_on_the_slide_whatever_the_columns(client):  # review of PR 871
+    deck = Presentation(io.BytesIO(_export(client, "pptx", {"title": "T", "widgets": [_wide_widget(png=_png())]}).content))
+    slide = list(deck.slides)[0]
+    frame = next(s for s in slide.shapes if s.has_table)
+    table = frame.table
+    assert frame.left + sum(c.width for c in table.columns) <= deck.slide_width
+    assert frame.top + sum(r.height for r in table.rows) <= deck.slide_height
+    assert all(len(cell.text_frame.text) <= 30 for row in table.rows for cell in row.cells)  # cut to what the column holds
+    assert "Showing the first" in " ".join(s.text_frame.text for s in slide.shapes if s.has_text_frame)
+
+
+def test_pptx_does_not_squash_a_tall_chart(client):  # review of PR 871
+    out = io.BytesIO()
+    Image.new("RGB", (1520, 2000), "#4F7CAC").save(out, "PNG")
+    body = {"title": "T", "widgets": [_wide_widget(png=base64.b64encode(out.getvalue()).decode())]}
+    slide = list(Presentation(io.BytesIO(_export(client, "pptx", body).content)).slides)[0]
+    picture = next(s for s in slide.shapes if s.shape_type == 13)
+    assert abs(picture.width / picture.height - 1520 / 2000) < 0.01
+
+
+def test_docx_columns_get_widths_of_their_own_in_the_grid(client):  # review of PR 871
+    doc = Document(io.BytesIO(_export(client, "docx", {"title": "T", "widgets": [_wide_widget()]}).content))
+    widths = [c.width for c in doc.tables[0].columns]
+    assert len(set(widths)) > 1 and widths[1] > widths[2]  # category names get more room than counts
+
+
+def test_every_text_path_is_escaped_and_cleaned(client):  # review of PR 871
+    body = _body("A\x0bB")
+    body["title"], body["scope_text"] = "Votes\x0b2025", "All\x0cfunds"
+    body["widgets"][0]["columns"] = ["=1+1", "@x\x0b"]
+    body["widgets"][0]["subtitle"] = "sub\x0btitle"
+    for fmt in ("xlsx", "docx", "pptx"):
+        assert _export(client, fmt, body).status_code == 200, fmt
+    sheet = load_workbook(io.BytesIO(_export(client, "xlsx", body).content))["AB"]
+    assert [c.value for c in sheet[1]] == ["'=1+1", "'@x"] and sheet["A1"].data_type == "s"
+
+
+def test_a_title_with_a_control_character_is_saved_clean_and_an_empty_one_is_refused(client):  # review of PR 871
+    res = client.put(f"{URL}/d9", json={"title": "a\x0bb", "widgets": [{**WIDGET, "title": "w\x0b1"}]})
+    assert res.status_code == 200 and res.json()["title"] == "ab" and res.json()["widgets"][0]["title"] == "w1"
+    assert client.put(f"{URL}/d9", json={"title": "\x0b", "widgets": []}).status_code == 422
+
+
+def test_a_dashboard_document_has_a_size_cap(client):  # review of PR 871
+    widget = {**WIDGET, "filters": {"company": [f"C{i}" for i in range(51)]}}
+    assert client.put(f"{URL}/d8", json={"title": "T", "widgets": [widget]}).status_code == 422
+    assert client.put(f"{URL}/d8", json={"title": "T", "widgets": [{**WIDGET, "filters": {"q": "x" * 201}}]}).status_code == 422
+
+
+def test_crafted_bodies_are_refused_not_a_server_error(client):  # review of PR 871
+    longer = _body("A")
+    longer["widgets"][0]["rows"] = [["2025", 1, "extra"]]
+    for fmt in ("xlsx", "pptx", "docx"):
+        assert _export(client, fmt, longer).status_code == 422, fmt
+    for size in ((20000, 10000), (7000, 10)):  # a decompression bomb, and a picture beyond the side cap
+        out = io.BytesIO()
+        Image.new("1", size).save(out, "PNG")
+        body = _body("A")
+        body["widgets"][0]["png"] = base64.b64encode(out.getvalue()).decode()
+        for fmt in ("xlsx", "pptx", "docx"):
+            assert _export(client, fmt, body).status_code == 422, (size, fmt)
+
+
+def test_sheet_names_differ_whatever_the_case_and_avoid_the_reserved_one(client):  # review of PR 871
+    names = load_workbook(io.BytesIO(_export(client, "xlsx", _body("a" * 31, "A" * 31, "History", "'quoted'")).content)).sheetnames
+    assert len({n.casefold() for n in names}) == 4 and "History" not in names and not any(n.startswith("'") or n.endswith("'") for n in names)

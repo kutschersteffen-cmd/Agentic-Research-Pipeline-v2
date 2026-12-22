@@ -55349,54 +55349,67 @@
      "category": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Category",
       "type": "array"
      },
      "company": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Company",
       "type": "array"
      },
      "country": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Country",
       "type": "array"
      },
      "fund": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Fund",
       "type": "array"
      },
      "legal_entity": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Legal Entity",
       "type": "array"
      },
      "proponent": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Proponent",
       "type": "array"
      },
      "q": {
       "anyOf": [
        {
+        "maxLength": 200,
         "type": "string"
        },
        {
@@ -55408,24 +55421,30 @@
      "region": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Region",
       "type": "array"
      },
      "sector": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Sector",
       "type": "array"
      },
      "source": {
       "default": [],
       "items": {
+       "maxLength": 200,
        "type": "string"
       },
+      "maxItems": 50,
       "title": "Source",
       "type": "array"
      },
@@ -55434,6 +55453,7 @@
       "items": {
        "type": "integer"
       },
+      "maxItems": 50,
       "title": "Year",
       "type": "array"
      }
