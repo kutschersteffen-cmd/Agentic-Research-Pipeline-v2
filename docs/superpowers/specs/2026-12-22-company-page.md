@@ -36,23 +36,27 @@ regions or risk factors. No new report format. No new chart: the bars in "Where 
 4. **Figures** use `valueText` and `inBillions` of `ledgerFormat.ts`. A figure that has a fact opens the fact's source in the
    right panel, as the ledger does today. A missing figure is `—`.
 5. **Nothing is invented.** "Approved" in this spec means a fact status of `PUBLISHED` (`auto_accepted`, `approved`, `edited`), as
-   the ledger's segments already read it. The fields of the new preset are `high_risk`, which a run never accepts by itself, so a person
-   always approves the description and the number of employees. A value waiting for review is never shown on Overview as a value. The company description and the
+   the ledger's segments already read it. A run started from
+   this page sends every value it finds to review, whatever its confidence and also after the first audit: it passes all its field ids as
+   `always_review_fields` of the run's `project_review` (`arp/extraction/project_review.py`). So a person approves every value that such a run adds. A value waiting for review is never shown on Overview as a value. The company description and the
    number of employees come from a new extraction preset and appear only after approval.
 6. **Own votes first.** On a date with a meeting of source `vds` (our own votes), meetings of other sources on that date are left
    out. What is left stays one row per meeting, also two on one date; undated meetings come last. A meeting of another source
    carries the note `from the fund filing`.
-7. **AGM.** A meeting is an AGM when its type starts with `annual` or equals `agm`, in any case. `Last AGM` is the newest of these;
+7. **AGM and "last".** "Last" always means dated today or earlier. A later meeting appears only in the Stewardship list, marked
+   `upcoming`, and never in `Last AGM`, `Last shareholder meeting`, a closed ledger line or a prefilled reason. A meeting is an AGM when its type starts with `annual` or equals `agm`, in any case. `Last AGM` is the newest of these;
    the Stewardship tab's `Last shareholder meeting` is the newest of any type. A meeting without a type reads `Shareholder meeting`, an AGM `Annual general meeting`,
    another type as stored.
 
 ## Overview (slice 1)
 
 - **Key figures** (`.key-figures`, six, in this order): `Revenue`; `Revenue growth` (`cagr_pct` of the trends tab, note
-  `a year, <first>–<last>`, or `—` with `one year stored`); `Operating income` (note `<x>% margin`); `Capex`
+  `a year, <first>–<last>`, `—` with `one year stored`, or `—` with `no revenue stored`); `Operating income` (note `<x>% margin`, with the revenue of the same year, else the year only); `Capex`
   (note `<x>% of revenue`); the fifth is `Net cash` when the newest net debt is below zero (shown as a positive amount),
   `Net debt` when it is zero or more, and `R&D` when no net debt is stored; `Rating` (newest ratified, as today, else `—` with
-  `not rated yet`). Each amount is the newest stored year and names currency and year, e.g. `USD, FY2025`.
+  `not rated yet`). Each amount is the newest stored
+  year, written by `valueText` with its currency. `Revenue` and the fifth figure carry the note `FY<year>`; the year of the others is in the
+  Financials table. An amount from another year than the revenue adds its year to its note.
 - **Main column**, `h2`s in this order:
   - `What the company does`: the approved description and a line `Source: <document title>, p. <page>`. None:
     `No description stored yet.`
@@ -61,38 +65,39 @@ regions or risk factors. No new report format. No new chart: the bars in "Where 
     a bar of that share. Link `All breakdowns` opens the ledger block. None: `Not stored yet.`
   - `Financials`: one table, a column per stored year (at most five, oldest first), rows `Revenue`, `Growth`,
     `Operating income`, `Operating margin`, `Capex`, `Capex, share of revenue`, `R&D`, `Free cash flow`,
-    `Net debt (minus: net cash)`. A row without any value is left out. Growth and the shares are calculated from the row
-    above them, one decimal. No year: `No financials stored yet.`
+    `Net debt (minus: net cash)`. A row without any value is left out. Margin and shares use the revenue of
+    the same year. Growth needs the previous calendar year in the same unit, else `—`. All have one decimal. No year: `No financials stored yet.`
 - **Side column**, `h2`s in this order:
   - `At a glance`: `Industry`, `Sector`, `Country`, `Employees`, `Ticker`, `ISIN`, `Latest report`.
     `Industry` is the title of the GICS classification, else of the NACE one, else `—`: the classification rows of the
-    `activities` tab gain `title` (string or null; `nace_title` for NACE, the bundled GICS reference for GICS).
+    `activities` tab gain `title` (string or null; `nace_title` for NACE, for GICS the 2023 alias name where
+    the bundled files have one, else the reference name, so 255030 reads `Broadline Retail`).
   - `Stewardship`: `Last engagement`, `Last AGM`, `Our votes there`, link `Open`. Until slice 2 it shows the last meeting date only.
   - `Transition` (only when the transition tab of the ledger has rows): `Plan rating`, `Stored indicators`, link `Open`.
   - `Main risks` (only when `GET /api/companies/{ref}/risk-factors` has any): the five largest themes with their count, link `All <n>`.
   - `Held in` (only when a portfolio holds it): portfolio name and weight, largest first. The name comes from
     `GET /api/portfolio/portfolios`, else the holder id. A user who may not read holdings gets no holders, so neither this nor the ledger block is drawn.
-- The sections `Values`, `Ratings`, `Notes` and `Connections` leave Overview; ratings, notes and groups move into the Ledger.
+- The sections `Values`, `Ratings`, `Notes` and `Connections` leave Overview; ratings and groups move into the Ledger. `Notes` goes: it has no store and only ever showed a fixed text.
 - Below 900 px the side column follows the main column.
 
 ## Ledger blocks (slice 3)
 
 One `<details>` per topic, in this order. The closed line shows the title, the summary and a count. A block without data is not
-drawn; its title is named once at the end: `No data yet: <title>, <title>.`
+drawn; its title is named once at the end: `No data yet: <title>, <title>.` From slice 5 the titles `Segments and regions` and `Transition values` carry a link `extract` there, which opens
+the extraction panel with that gap ticked.
 
 | Block (`?open=`) | From today's tab | Closed line |
 |---|---|---|
 | `Company` (`company`) | identifiers of the head, classifications of `activities`, `parent`, groups | industry, country, ISIN |
 | `Financials` (`financials`) | `trends`, `finances` | newest revenue and operating margin; `<n> years` |
 | `Segments and regions` (`segments`) | `segments`, every axis | largest line with share; `<n> breakdowns` |
-| `Transition values` (`transition`) | `transition` | `<n> values`; link to the Transition tab |
 | `Risk factors` (`risks`) | all of `GET /api/companies/{ref}/risk-factors`, grouped by theme (the `profile` tab stops at 10) | three largest themes; `<n> risks` |
-| `Themes and drivers` (`themes`) | `activities` without classifications; its section `Drivers` keeps title and columns | `<n> themes` |
+| `Transition values` (`transition`) | `transition` | `<n> values`; link to the Transition tab |
+| `Themes and drivers` (`themes`) | `activities` without classifications; its sections `Drivers` and `Theme exposures` keep title and columns | `<n> themes` |
 | `Engagement and votes` (`stewardship`) | engagements of the war room, the meetings endpoint of slice 2 | date of the last AGM; `<n> meetings`; link to the Stewardship tab |
 | `Group and supply chain` (`relations`) | `relations` | `<n> relations` |
 | `Portfolios` (`portfolios`) | `holdings` | three largest weights; `<n> portfolios` |
 | `Ratings` (`ratings`) | ratings of Overview | newest rating |
-| `Notes` (`notes`) | notes of Overview | `<n> notes` |
 | `Documents and sources` (`documents`) | `sources`, stored files with upload as today | newest document; `<n> sources` |
 
 `?tab=` mapping: `profile`→`risks`, `activities`→`themes`, `trends` and `finances`→`financials`, `segments`→`segments`,
@@ -118,6 +123,8 @@ drawn; its title is named once at the end: `No data yet: <title>, <title>.`
   first and `Other items · <n>` after it (`All items · <n>` when nothing was voted against), columns Item, Resolution,
   Management, Our vote; a shareholder proposal is marked `shareholder proposal`. Link `Open in ProxyBeacon`.
 - One line `Programmes: <name> (<status>), …` for programmes whose status is not `none`.
+- Not on this page any more: the stage gap briefing, the house recommendations for open meetings, sector barriers and the timeline. They stay on
+  Issuer 360 (`#/issuerWarRoom/<uuid>`), linked as `Open in Issuer 360`.
 - The page uses the workbench type sizes, not `issuer360.css`. `Issuer360.tsx` keeps its own dossier.
 - **API**: `GET /api/stewardship/issuers/{company_uuid}/meetings` answers
   `{meetings: [{meeting_id, meeting_date, meeting_type, source, items: [{item_number, description, proponent, management_recommendation, vote, against_management, rationale}]}]}`,
@@ -130,16 +137,17 @@ drawn; its title is named once at the end: `No data yet: <title>, <title>.`
 ## Start engagement and Export fact sheet (slice 4)
 
 - `Start engagement` opens a form in the right panel: `Theme` (required), `Reason` (prefilled with
-  `<vote summary> at the shareholder meeting on <date>.` when the last meeting has votes against management, else empty), `Priority`
+  `<n> of <items> votes against management at the <AGM or shareholder meeting> on <date>.` when the last meeting has votes against management, else empty), `Priority`
   (`Low`, `Medium`, `High`; Medium chosen), buttons `Start engagement` and `Cancel`. After success the page shows the Stewardship
   tab with the new engagement open. An error stays in the panel and keeps what was typed.
 - `POST /api/engagement/companies/{ref}/issues` with `{theme, reason, severity}` (analyst or higher) answers 201 and `{engagement_id}`.
-  It uses the stewardship company already linked to the registry company (by `company_uuid`, else `isin_<ISIN>`); none: it creates one
-  linked by `company_uuid`. The engagement row gets `company_uuid` too, so the ledger and the fact sheet list it. A blank theme answers 422. The existing `/records/{company_id}/issues` stays.
+  It uses the stewardship company already linked to the registry company (by `company_uuid`, else `isin_<ISIN>`); none: it creates one with the id `isin_<ISIN>`, or the
+  registry UUID when the company has no ISIN, linked by `company_uuid`. The engagement row gets `company_uuid` too, so the ledger and the fact sheet list it. A blank theme answers 422. The existing `/records/{company_id}/issues` stays.
 - `Export fact sheet` opens a panel with the four formats `PowerPoint`, `Word`, `PDF`, `Excel` and a `Download` button; it calls
   `POST /api/reports/standard/company` as today and saves `<company name> fact sheet.<ext>`. It replaces the link `Export report`.
-  The company report gains the approved description and employees in its profile, and reads its segments as the ledger does,
-  so published extracted segments appear in it.
+  The company report then says what Overview says, in all four formats: it gains the six key figures, the description with its source, the full
+  Financials table, `At a glance`, `Stewardship`, `Transition`, `Main risks` and `Held in`, each under the rules of Overview and left out when it has nothing.
+  Its segments are read as the ledger reads them, its votes follow decision 6, and its sources stay at the end.
 
 ## Extract missing values (slice 5)
 
@@ -148,16 +156,18 @@ drawn; its title is named once at the end: `No data yet: <title>, <title>.`
   read from approved facts, newest period. Until this slice both are absent and Overview shows the empty texts.
 - **Gaps** that can be filled: `profile` (`Company profile`, `sch_company_profile`), `segments` (`Revenue by segment`,
   `sch_segment_revenue`), `transition` (`Transition values`, preset `transition_plan_indicators`). A gap exists while the company has no approved
-  fact of that schema and, for `segments`, the ledger's segments tab has no axis shown as `By segment`.
+  fact of that schema; `profile` exists until both fields are approved; `segments` only while also the ledger's segments tab has no axis shown as `By segment`.
 - **Regions stay.** Today one published extracted segment hides every provider axis. From this slice it replaces only the axes shown as
   `By segment`; regions and product lines stay. Their year can differ, so each axis in the answer gains `fy`, and the heading names it when they do.
-- `GET /api/companies/{ref}/gaps` answers `{document: {filename, title} | null, gaps: [{id, label, state, note, run_id}]}`, gaps in the order above, filled ones left out.
-  `document` is the newest stored annual report file (`ANNUAL_DOC_TYPES`). `state`: `running` while a run of that schema for this company is pending or running; else `review` when it has a fact of
+- `GET /api/companies/{ref}/gaps` answers `{document: {filename, title} | null, gaps: [{id, label, state, note, run_id, released}]}`, gaps in the order above, filled ones left out.
+  `document` is a stored file of type `annual_report` or `10-K` (the two the
+  extraction reads); the newest by publication date, files without one by upload time; a dated file and an undated one compare by these two dates. `released` says whether the preset's current version may run. `state`: `running` while a run of that schema for this company is pending or running; else `review` when it has a fact of
   that schema waiting for review; else `missing`, with `note` `Last extraction failed.` or `Not found in the last extraction.` when the newest run ended so.
 - `POST /api/companies/{ref}/gaps/extract` with `{gaps: [<id>, …]}` (analyst or higher) installs the preset where needed, starts one
   run per gap for this company, reading only `document`, and answers 202 and `{runs: {<id>: <run_id>}}`. It refuses the whole request, starting nothing: 422 for an unknown or empty list;
   409 `Upload an annual report first.` without a document; 409 `This extraction is already running.`; 409 `An approver must release the schema <name> first.` for an unreleased preset version;
   503 as today when no model is configured. The checks run in this order.
+  The panel shows a gap with `released` false unticked and disabled, with the text `An approver must release the schema <name> first.`
 - **Screen.** `Extract missing values` opens a panel listing every gap with a checkbox (missing ones ticked), the document and
   `Extract <n> values` (`Extract 1 value` for one). Without a document it shows an upload (`annual_report`, PDF, the existing `POST /api/documents/upload`) instead, and after the upload the list. No gap: `Nothing to extract. Every value we can extract is stored.`
   Where Overview shows an empty description or revenue block, a link `Extract from the annual report` opens the panel with only that gap ticked.
@@ -167,6 +177,7 @@ drawn; its title is named once at the end: `No data yet: <title>, <title>.`
 ## Differences from the prototype
 
 - The panel offers only what an extraction exists for: no regions, no missing financial years, no risk factors.
+- The form field is `Theme`, the word the engagement pages use, not `Topic`; the export has a `Download` button after the format.
 - The prototype shows an extraction's steps; the page shows the state and links to the run, whose page has the steps.
 
 ## Slices
@@ -183,7 +194,8 @@ drawn; its title is named once at the end: `No data yet: <title>, <title>.`
 
 `research-workbench`: AC-25 (tab names, key figures), AC-26 (the `Source` link; a figure itself opens the source now), AC-27 (section titles; the Transition part stays as AC-7 here) and
 AC-30 (targets `/data`). `company-data-model`: AC-108 to AC-112 (ten tabs in the browser; the API rows AC-96 to AC-105 stay). `fast-rfp-and-reports`: AC-80, only its
-company-page part (`Export report`). `theme-drivers` AC-35 stays: its address opens the block `Themes and drivers` with the section `Drivers`.
+company-page part (`Export report`). `theme-drivers` AC-35 stays: its address opens the block `Themes and drivers` with the section `Drivers`;
+`ontology-context` AC-51 and AC-52 stay the same way with the section `Theme exposures`.
 
 ## Acceptance
 
@@ -198,12 +210,12 @@ company-page part (`Export report`). `theme-drivers` AC-35 stays: its address op
 | AC-5 | 1 | as AC-3 without net debt, with R&D 6 in FY2025 | open Overview | the fifth label is `R&D` | holdout |
 | AC-6 | 1 | as AC-3, but only FY2025 stored and `cagr_pct` null | open Overview | growth reads `—` with `one year stored`; the Financials table has one year column, `FY2025` | holdout |
 | AC-7 | 1 | a company with 64 indicators in 4 pillars | open `/transition` | sections, rows and row click as `research-workbench` AC-27 (Transition) and AC-28 say (must not change) | holdout |
-| AC-8 | 1 | a company without any fact | open Overview | the page shows `No description stored yet.`, `Not stored yet.` and `No financials stored yet.`; no `h2` `Main risks`, `Held in` or `Transition`; no page error | holdout |
+| AC-8 | 1 | a company without any fact | open Overview | the page shows `No description stored yet.`, `Not stored yet.`, `No financials stored yet.` and growth `—` with `no revenue stored`; no `h2` `Main risks`, `Held in` or `Transition`; no page error | holdout |
 | AC-9 | 1 | segments with axis `segment` of 3 lines (59.5, 22.6, 18.0 %) | open Overview | `Where the revenue comes from` lists the 3 names, largest first, each with its share | holdout |
-| AC-10 | 1 | as AC-3 | click the revenue of FY2025 in the Financials table | the right panel opens with the fact's source | holdout |
+| AC-10 | 1 | as AC-3, `GET /api/facts/<id>/trail` of that fact intercepted too | click the revenue of FY2025 in the Financials table | the right panel opens and names the trail's source | holdout |
 | AC-11 | 1 | demo pack, Amazon, 1440 and 390 px, dark and light | open Overview and compare with prototype screen 01 | same sections in the same order; no sideways page scroll; the word `Strata` appears nowhere | evaluator |
 | AC-12 | 3 | fixture company with an ISIN and revenue facts for two years | open `/ledger` | only the block `Financials` is open; no `role="tab"` other than the four page tabs | holdout |
-| AC-13 | 3 | a company with only identifiers and one stored document | open `/ledger` | exactly the blocks `Company` and `Documents and sources` are drawn; the last line starts `No data yet: Financials, Segments and regions, Transition values` | holdout |
+| AC-13 | 3 | a company with only identifiers and one stored document | open `/ledger` | exactly the blocks `Company` and `Documents and sources` are drawn; the last line starts `No data yet: Financials, Segments and regions, Risk factors, Transition values` | holdout |
 | AC-14 | 3 | as AC-12 | click `Open all` | every block is open and the button reads `Close all` | holdout |
 | AC-15 | 3 | a company with risk factors `Data loss incident` (cyber security) and `Tax liabilities` (regulation) | type `data loss` into `Search the ledger` | `Data loss incident` is visible, `Tax liabilities` is not, and `Risk factors` is the only block drawn | holdout |
 | AC-16 | 3 | as AC-15 | type `zzz` | the page shows `Nothing found for “zzz”.` | holdout |
@@ -216,7 +228,7 @@ company-page part (`Export report`). `theme-drivers` AC-35 stays: its address op
 | AC-23 | 2 | company X; one item, one fund `FOR`, one fund `AGAINST` | `GET …/<X>/meetings` | one item with `vote` `split` and `against_management` true (management recommended `FOR`) | holdout |
 | AC-24 | 2 | a random uuid; `not-a-uuid` | `GET …/meetings` | 404; 422 | holdout |
 | AC-25 | 2 | engagement `e1` with activity `a1` | `GET …/history?kind=dialogue` | the item has `id` `a1` and `engagement_id` `e1` | holdout |
-| AC-26 | 2 | company with engagement `Scope 3`, activity on 27 Nov 2026 `Call with IR`; AC-20's meeting | open `/stewardship` | on top `Last engagement activity` with `27 Nov 2026` and `Call with IR`, and `Last shareholder meeting` with `20 May 2026` and `1 of 2 against management` | holdout |
+| AC-26 | 2 | company with engagement `Scope 3` started 1 Feb 2026, activity on 27 Nov 2026 `Call with IR`; AC-20's meeting | open `/stewardship` | on top `Last engagement activity` with `27 Nov 2026` and `Call with IR`, and `Last shareholder meeting` with `20 May 2026` and `1 of 2 against management` | holdout |
 | AC-27 | 2 | as AC-26 with a second, older meeting | click the older meeting's row | its items appear with their `Management` and `Our vote` cells | holdout |
 | AC-28 | 2 | a company without engagement and meeting | open `/stewardship` | `Last engagement activity` reads `None yet`; both lists read `None yet.` | holdout |
 | AC-29 | 2 | demo pack, BASF, 1440 and 390 px, dark and light | compare with prototype screen 09 | same order and wording; the war-room page `#/issuerWarRoom/<uuid>` looks as before | evaluator |
@@ -225,7 +237,7 @@ company-page part (`Export report`). `theme-drivers` AC-35 stays: its address op
 | AC-32 | 4 | stewardship company `acme` linked to X by `company_uuid` | as AC-30 | the engagement's `company_id` is `acme`; no second stewardship company for X | holdout |
 | AC-33 | 4 | theme `"  "`; a viewer | the same POST | 422; 403 | holdout |
 | AC-34 | 4 | Journey: fixture company, analyst, on Overview | click `Start engagement`, type theme `Board elections`, choose `High`, press `Start engagement` in the panel, reload | the address is `/stewardship`; `Last engagement activity` reads `Engagement started: Board elections`; after the reload it still does | holdout |
-| AC-35 | 4 | AC-20's meeting | click `Start engagement` | `Reason` holds `1 of 2 against management at the shareholder meeting on 20 May 2026.` | holdout |
+| AC-35 | 4 | AC-20's meeting | click `Start engagement` | `Reason` holds `1 of 2 votes against management at the AGM on 20 May 2026.` | holdout |
 | AC-36 | 4 | Journey: a company named `Test Co` | click `Export fact sheet`, choose `Excel`, press `Download` | a file `Test Co fact sheet.xlsx` is saved that opens as a workbook | holdout |
 | AC-37 | 4 | a company whose only segments are published `seg_revenue_external` facts | `POST /api/reports/standard/company` as xlsx | the workbook contains each segment's name | holdout |
 | AC-38 | 4 | a viewer | open the page | none of the three buttons is present | holdout |
@@ -244,6 +256,24 @@ company-page part (`Export report`). `theme-drivers` AC-35 stays: its address op
 | AC-51 | 5 | provider revenue by `geography` and a published `seg_revenue_external` | `GET …/ledger?tab=segments` | axes `segment` and `geography`, each with its `fy` | holdout |
 | AC-52 | 3 | 12 stored risk factors | open the block `Risk factors` | all 12 headings are in it; the closed line says `12 risks` | holdout |
 | AC-53 | 2 | two `vds` meetings on one date, types `Annual` and `Special` | `GET …/meetings` | 2 meetings | holdout |
-| AC-54 | 5 | a stored annual report; a run of `sch_company_profile` with a stand-in answer and a fact below review | `GET …/gaps` after the run completes | `profile` has `state` `review`; `cp_business_description` has no published fact | unit |
+| AC-54 | 5 | a released `cp_employees`, first audit passed, a run started by `POST …/gaps/extract`, stand-in answer with confidence 1.0 and a grounded quote | the run completes | the fact is `pending_review`; gap `profile` has `state` `review` | unit |
+| AC-55 | 2 | company with a `vds` meeting of type `Annual` on 2026-05-20 and one dated 30 days after today | open `/stewardship` | `Last shareholder meeting` shows `20 May 2026`; the later meeting is in the list, marked `upcoming` | holdout |
+| AC-56 | 2 | as AC-55 | open Overview | `Last AGM` reads `20 May 2026` | holdout |
+| AC-57 | 2 | a meeting with 5 items voted `FOR`, `FOR`, `ABSTAIN`, `WITHHOLD` and split, none against management | open `/stewardship` | the summary reads `2 for, 1 abstained, 1 withheld, 1 split` | holdout |
+| AC-58 | 1 | revenue stored for FY2022 and FY2024 only | open Overview | growth of FY2024 in the Financials table reads `—` | holdout |
+| AC-59 | 1 | risk factors in 6 themes with 6, 5, 4, 3, 2 and 1 entries | open Overview | `Main risks` lists the five largest, in that order, and the link `All 21` | holdout |
+| AC-60 | 1 | a portfolio named `Test Fund` holds the company at 2.5 % | open Overview as a user who may read holdings | `Held in` shows `Test Fund` and `2.50%` | holdout |
+| AC-61 | 1 | a GICS classification `255030` | open Overview | `Industry` reads `Broadline Retail` | holdout |
+| AC-62 | 3 | AC-12's company | open `#/companies/<ref>/data?tab=nonsense` | the address becomes `#/companies/<ref>/ledger` | holdout |
+| AC-63 | 4 | a company with revenue, operating income, net debt, a rating, risk factors, an own-vote AGM also stored as `npx_urth_demo`, and a holding | download the fact sheet as Excel | the workbook names `Operating margin`, `Net debt`, the rating, the risk themes and the portfolio, and counts the AGM once | holdout |
+| AC-64 | 4 | demo pack, Amazon | download the fact sheet as PDF, compare with prototype screen 21 | every section of screen 21 that has data is in the file, with the same figures as Overview | evaluator |
+| AC-65 | 4 | any engagement record | `POST /api/engagement/records/<id>/issues?name=X` with `{"theme":"T"}` | 200 with `record` and `issue_id` (must not change) | holdout |
+| AC-66 | 5 | approved `cp_business_description`, no approved `cp_employees` | `GET …/gaps` | gap `profile` is listed | holdout |
+| AC-67 | 5 | the newest run of `sch_segment_revenue` for the company failed; another company whose newest run completed without a value | `GET …/gaps` | `missing` with note `Last extraction failed.`; `missing` with note `Not found in the last extraction.` | holdout |
+| AC-68 | 5 | no gap left | click `Extract missing values` | `Nothing to extract. Every value we can extract is stored.` | holdout |
+| AC-69 | 5 | a company without a file | open the panel, upload a PDF | the panel shows the file's name and the button `Extract <n> values` | holdout |
+| AC-70 | 5 | `sch_company_profile` not released | open the panel | the gap `Company profile` is disabled and says `An approver must release the schema Company profile first.` | holdout |
+| AC-71 | 5 | stored annual report, preset released, no model configured | `POST …/gaps/extract` | 503; no run is created | unit |
+| AC-72 | 5 | a company without segments | on `/ledger` click `extract` after `Segments and regions` in the last line | the panel opens with only `Revenue by segment` ticked | holdout |
 
 Must not change: the Transition tab (AC-7), the war room page and answers beside the named new fields (AC-29, war-room spec rows), `GET …/ledger?tab=` for all ten tabs beside the named new fields and AC-51, `POST /api/engagement/records/{company_id}/issues`.
