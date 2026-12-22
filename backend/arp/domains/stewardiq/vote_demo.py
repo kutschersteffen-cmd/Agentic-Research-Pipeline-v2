@@ -26,6 +26,7 @@ from arp.db.models import IdScheme
 from arp.db.postgres_models import StwCompanyModel, VoteDocumentModel, VoteGovernanceFactModel, VoteMeetingModel
 from arp.db.session import transaction
 from arp.domains.stewardiq import vote_store
+from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 
 _SKIP = {"script", "style"}
 
@@ -59,10 +60,12 @@ def _stw_company(s, isin: str) -> str | None:
 
 
 def _meeting(s, isin: str, meeting_date: str) -> str:
+    """The filed meeting of that day; the same meeting among our own votes (`vds`) is a second row and takes no facts."""
     start = datetime.combine(date.fromisoformat(meeting_date), datetime.min.time(), UTC)
     found = s.scalars(
         select(VoteMeetingModel.meeting_id).where(
-            VoteMeetingModel.isin == isin, VoteMeetingModel.meeting_date >= start, VoteMeetingModel.meeting_date < start + timedelta(days=1)
+            VoteMeetingModel.isin == isin, VoteMeetingModel.meeting_date >= start, VoteMeetingModel.meeting_date < start + timedelta(days=1),
+            VoteMeetingModel.source != HOUSE_SOURCE,
         )
     ).all()
     if not found:

@@ -6,7 +6,7 @@ import asyncio
 import json
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
@@ -26,9 +26,10 @@ class PlanStepDraft(BaseModel):
 
 
 class PlanSteps(BaseModel):
-    """No length, pattern or uniqueness rules here: plan_spec checks them, so its error lines reach the retry."""
+    """No pattern or uniqueness rules here: plan_spec checks them, so its error lines reach the retry. Only an empty list
+    is refused here: the client then asks again, and its cache does not keep the answer for the next try."""
 
-    steps: list[PlanStepDraft]
+    steps: list[PlanStepDraft] = Field(min_length=1)
 
 
 class PlanRejected(ClientInputError):

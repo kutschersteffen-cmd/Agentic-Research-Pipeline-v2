@@ -415,7 +415,8 @@ export interface paths {
         put?: never;
         /**
          * Stream Agent Turn
-         * @description SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `delta`, and final `done` events.
+         * @description SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
+         *     read, while the model still writes), `delta`, and final `done` events.
          */
         post: operations["stream_agent_turn_api_agent_turns_stream_post"];
         delete?: never;
