@@ -36785,7 +36785,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FrameworkAssessment"];
+                    "application/json": components["schemas"]["FrameworkOverride"];
                 };
             };
             /** @description Validation Error */
@@ -36818,7 +36818,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FrameworkAssessment"];
+                    "application/json": components["schemas"]["FrameworkOverride"];
                 };
             };
             /** @description Validation Error */
