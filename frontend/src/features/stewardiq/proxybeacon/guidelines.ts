@@ -54,7 +54,7 @@ export function conditionText(c: Condition | null | undefined): string {
 }
 
 /** The leaves of a condition. */
-export function leaves(c: Condition | null | undefined): Leaf[] {
+function leaves(c: Condition | null | undefined): Leaf[] {
   if (!c) return [];
   return isGroup(c) ? (("all" in c ? c.all : c.any).flatMap(leaves)) : [c];
 }

@@ -35,6 +35,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.domains.argus.projects import calibration
+from arp.domains.stewardiq import vote_backtest as vote_backtest_job
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
@@ -65,6 +66,7 @@ from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_se
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
 from arp.schemas.thematic import ThemeDefinition
+from arp.stewardship import voting_backtest
 from arp.storage.reporting_store import ReportingStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.research import (
@@ -500,6 +502,22 @@ async def profile_test(params: dict) -> None:
 def profile_test_gave_up(params: dict, error: str) -> None:
     settings = restore_settings(params.get("settings") or {})
     ProfileTestStore(require_dsn(settings)).finish(params["name"], params["started_at"], error=PROFILE_TEST_INTERRUPTED)
+
+
+async def vote_backtest(params: dict) -> None:
+    """Kind `vote_backtest`: evaluate the stored request. An error ends the document as failed. The kind has two attempts: the engine
+    repeats a job only after a lost worker, and a job given up after the second attempt ends the document (`vote_backtest_gave_up`)."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    try:
+        await asyncio.to_thread(vote_backtest_job.run_job, dsn, params["backtest_id"])
+    except Exception as exc:
+        voting_backtest.fail(dsn, params["backtest_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_backtest_gave_up(params: dict, error: str) -> None:
+    voting_backtest.fail(require_dsn(restore_settings(params.get("settings") or {})), params["backtest_id"], error)
 
 
 async def project_calibration(params: dict) -> None:

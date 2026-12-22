@@ -217,22 +217,74 @@ describe("Rules view, editing", () => {
     expect(await screen.findByText("mandates is above -15.5", { selector: "td", exact: false })).toBeTruthy();
   });
 
-  it("renames a rule only when the field is left and the id is free", async () => {
+  it("takes a free id as it is typed and refuses one that another rule has", async () => {
     mount(WITH, ME, true);
     await open();
     await pickRule("board.attendance");
     const id = within(panel()).getByLabelText("Rule id") as HTMLInputElement;
     fireEvent.change(id, { target: { value: "board.overboarding" } });
-    fireEvent.blur(id);
     expect(await within(panel()).findByText("A rule with the id board.overboarding exists already.")).toBeTruthy();
-    expect(id.value).toBe("board.attendance");
     expect(screen.getAllByRole("button", { name: "board.overboarding" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "board.attendance" })).toBeTruthy();
     fireEvent.change(id, { target: { value: "  " } });
-    fireEvent.blur(id);
     expect(await within(panel()).findByText("A rule needs an id.")).toBeTruthy();
-    fireEvent.change(id, { target: { value: "board.attendance" } });
     fireEvent.blur(id);
     expect(id.value).toBe("board.attendance");
+    expect(within(panel()).queryByRole("alert")).toBeNull();
+  });
+
+  it("goes back to the id the rule had at the focus when the typing ends on another rule's id", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.attendance");
+    const id = within(panel()).getByLabelText("Rule id") as HTMLInputElement;
+    fireEvent.focus(id);
+    fireEvent.change(id, { target: { value: "board.overboardin" } });
+    expect(await screen.findByRole("button", { name: "board.overboardin" })).toBeTruthy();
+    fireEvent.change(id, { target: { value: "board.overboarding" } });
+    expect(await within(panel()).findByText("A rule with the id board.overboarding exists already.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "board.attendance" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "board.overboardin" })).toBeNull();
+    expect(id.value).toBe("board.overboarding");
+    fireEvent.blur(id);
+    expect(id.value).toBe("board.attendance");
+  });
+
+  it("keeps a typed id when Copy rule or Add test is tapped right after, without the field being left", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.attendance");
+    fireEvent.change(within(panel()).getByLabelText("Rule id"), { target: { value: "board.mine" } });
+    fireEvent.click(within(panel()).getByRole("button", { name: "Add test" }));
+    expect(within(panel()).getAllByLabelText("Test name")).toHaveLength(4);
+    fireEvent.click(within(panel()).getByRole("button", { name: "Copy rule" }));
+    expect(await screen.findByRole("button", { name: "board.mine.copy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "board.mine" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "board.attendance" })).toBeNull();
+  });
+
+  it("does not carry a message or unfinished test facts to the next rule, and an emptied number is not the old one", async () => {
+    const check = vi.spyOn(votesApi, "rulesCheck");
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.overboarding");
+    const value = within(within(panel()).getByLabelText("Fires when")).getAllByLabelText("Value")[0] as HTMLInputElement;
+    fireEvent.change(value, { target: { value: "" } });
+    expect(value.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Run tests" }));
+    await waitFor(() => expect(check).toHaveBeenCalled());
+    expect((check.mock.calls[0][0].rules![1].fires_if as { all: { value: unknown }[] }).all[0].value).toBeNull();
+    await pickRule("board.attendance");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Copy rule" }));
+    await screen.findByRole("button", { name: "board.attendance.copy" });
+    fireEvent.change(within(panel()).getByLabelText("Rule id"), { target: { value: "board.overboarding" } });
+    expect(await within(panel()).findByRole("alert")).toBeTruthy();
+    fireEvent.change(within(panel()).getAllByLabelText("Test facts (JSON)")[0], { target: { value: "{\"attendance_pct\":" } });
+    expect(within(panel()).getAllByLabelText("Test facts (JSON)")[0].getAttribute("aria-invalid")).toBe("true");
+    await pickRule("board.attendance");
+    expect(within(panel()).queryByRole("alert")).toBeNull();
+    expect((within(panel()).getByLabelText("Rule id") as HTMLInputElement).value).toBe("board.attendance");
+    expect(within(panel()).getAllByLabelText("Test facts (JSON)").every((f) => f.getAttribute("aria-invalid") === "false")).toBe(true);
   });
 
   it("writes market, sector and roles into a test, names new tests apart and offers no excepted outcome", async () => {

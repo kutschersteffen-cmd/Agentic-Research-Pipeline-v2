@@ -47,6 +47,7 @@ WORKBENCH_TEST, WORKBENCH = "tests/state_models/test_workbench.py", "arp/domains
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
 POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
+BACKTEST_TEST, BACKTESTS = "tests/state_models/test_backtests.py", "arp/stewardship/voting_backtest.py"
 TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
 CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
@@ -154,6 +155,12 @@ BUGS: list[dict] = [
     {"id": "PV1-1", "file": POLICIES, "find": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1", "replace": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 0", "test": POLICY_TEST},
     {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
     {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
+    {"id": "PV4-1", "file": POLICIES, "find": "voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)", "replace": "voting_backtest.gate_message(self.dsn, version)", "test": POLICY_TEST},
+    {"id": "PV5-1", "file": POLICIES, "find": "voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)", "replace": "voting_rules_tests.gate_message(content)", "test": POLICY_TEST},
+    {"id": "PV5-2", "file": BACKTESTS, "find": 'if doc["status"] == "done" and total.get("items", 0) >= 1 and not total.get("conflicts"):', "replace": 'if doc["status"] == "done" and not total.get("conflicts"):', "test": POLICY_TEST},
+    {"id": "PV5-3", "file": BACKTESTS, "find": 'if doc["status"] == "done" and total.get("items", 0) >= 1 and not total.get("conflicts"):', "replace": 'if doc["status"] == "done" and total.get("items", 0) >= 1:', "test": POLICY_TEST},
+    {"id": "BT1-1", "file": BACKTESTS, "find": 'return _move(dsn, backtest_id, ("running",), {"status": "done", "result": result})', "replace": 'return _move(dsn, backtest_id, ("running", "done"), {"status": "done", "result": result})', "test": BACKTEST_TEST},
+    {"id": "BT2-1", "file": BACKTESTS, "find": '_move(dsn, backtest_id, ("queued", "running"), {"status": "running"})', "replace": '_move(dsn, backtest_id, ("queued", "running", "failed"), {"status": "running"})', "test": BACKTEST_TEST},
     {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
     {"id": "T1-1", "file": TURN_STORE, "find": ', Turn.body["status"].astext == "running")\n', "replace": ")\n", "test": TURNS},
     {"id": "T2-1", "file": TURN_STORE, "find": '"AND t.created_at < now() - make_interval(mins => :age) "', "replace": '"AND t.created_at > now() - make_interval(mins => :age) "', "test": TURNS},
@@ -196,7 +203,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
