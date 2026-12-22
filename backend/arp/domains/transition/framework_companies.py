@@ -62,16 +62,19 @@ def _members(framework: dict, field_ids: list[str]) -> dict[str, dict]:
     return every
 
 
-def company_details(framework: dict, only: str | None = None, what_if: dict[str, float] | None = None) -> dict[str, dict]:
+def company_details(framework: dict, only: str | None = None, what_if: dict[str, float] | None = None,
+                    scorecard_fallback: bool = True) -> dict[str, dict]:
     """issuer_ref -> the engine's detail for every company of the framework (or just `only`, whose group scores are still
     those of the whole project), by company name. `framework` is a live version, or one with a draft's scoring on trial;
-    `what_if` replaces those components' group scores of every company assessed."""
+    `what_if` replaces those components' group scores of every company assessed. `scorecard_fallback` False: a component
+    without metrics has no score (what slice 4 makes of every framework; `arp db verdict-migrate` shows the difference)."""
     project_id, framework_id = framework["project_id"], framework["framework_id"]
     preset_fields = _preset_fields()
     every = _members(framework, [f for fields in preset_fields.values() for f in fields])
     raw = barrier_matrix(project_id)
     matrix = framework_matrix(raw, framework_id, framework["pillar_map"], ratified_criterion_codes(project_id))
-    scores, kinds = _group_scores(project_id, every, raw), _kinds(project_id)
+    scores = _group_scores(project_id, every, raw) if scorecard_fallback else {}
+    kinds = _kinds(project_id)
     own = component_scores(every, framework["scoring"])  # a component with metrics reads only those
     details = {
         ref: assess(framework, {**scores.get(ref, {}), **own[ref], **(what_if or {})}, matrix, inputs, _walk_talk(inputs, kinds),

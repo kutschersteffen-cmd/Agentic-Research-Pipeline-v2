@@ -87,7 +87,6 @@
 "tests/test_agent_golden.py": 0.6,
 "tests/test_agent_inbox_pg.py": 1.8,
 "tests/test_agent_miniapp_pg.py": 3.1,
-"tests/test_agent_register.py": 0.1,
 "tests/test_agent_skills.py": 0.0,
 "tests/test_agent_strata_reads.py": 3.0,
 "tests/test_agent_turns_pg.py": 14.8,

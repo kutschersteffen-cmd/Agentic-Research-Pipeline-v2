@@ -4,9 +4,9 @@ import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
 import { cellText } from "../lib/argusLedger";
-import { SETTING_ROWS, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunVariantBody } from "../lib/argusProjects";
+import { CHECK_KEYS, SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
-import type { ArgusProfileOverrides, DataPointSchema, Project } from "../types";
+import type { ArgusProfileOverrides, DataPointSchema, Project, Proposal } from "../types";
 import { FieldsTable } from "./ArgusProjectRules";
 import { SettingControl } from "./ArgusProjectSettings";
 
@@ -15,7 +15,7 @@ const MAX = 5;
 const NO_CHANGE: Partial<ArgusProfileOverrides> = {};
 
 /** The form and the dry run it started, kept for the tab: leaving the page and coming back must not lose a running comparison. */
-interface Saved { wid: string | null; chosen: string[]; change: Partial<ArgusProfileOverrides>; samplePct: string; always: string[]; draft: DataPointSchema | null }
+interface Saved { wid: string | null; chosen: string[]; change: Partial<ArgusProfileOverrides>; samplePct: string; always: string[]; draft: DataPointSchema | null; proposal?: string | null }
 const storeKey = (id: string) => `arp.workbench.${id}`;
 function readSaved(id: string): Saved | null {
   try {
@@ -101,14 +101,42 @@ function VariantFigures({ variants }: { variants: DryRun["variants"] }) {
   );
 }
 
-/** `#/argus/projects/<id>/workbench`: try a changed setup on 3 to 5 companies next to the current one, then adopt it. */
-export function ArgusProjectWorkbench({ project }: { project: Project }) {
+/** What a proposal would change, one line per changed key or review rule. */
+function changeLines(p: Proposal, nameOf: (fieldId: string) => string): string[] {
+  const change = p.change as ProposalChange;
+  const rules = Object.entries(change.rules?.fields ?? {}).flatMap(([fid, c]) =>
+    Object.entries(c.check_config ?? {}).map(([key, v]) => `${nameOf(fid)}: ${CHECK_KEYS.find((k) => k.key === key)?.label ?? key} ${v === null ? "empty" : String(v)}`));
+  const review = change.review;
+  return review ? [...rules, `Sample of automatically accepted values ${review.sample_pct} %`, `Always reviewed: ${review.always_review_fields.map(nameOf).join(", ") || "no field"}`] : rules;
+}
+
+/** The candidate of a dry run that starts from a proposal of the calibration analysis, in place of the candidate's own controls. */
+function ProposalCandidate({ proposal, nameOf, projectId }: { proposal: Proposal; nameOf: (fieldId: string) => string; projectId: string }) {
+  return (
+    <section aria-labelledby="aprj-wb-candidate">
+      <h2 id="aprj-wb-candidate" className="aprj-sub">Candidate</h2>
+      <p>From the analysis: <strong>{nameOf(proposal.field_id)}: {proposal.sentence}</strong></p>
+      <ul className="aprj-prop-change">
+        {proposal.evidence.map((line, n) => <li key={n} className="muted">{line}</li>)}
+        {changeLines(proposal, nameOf).map((line) => <li key={line}>{line}</li>)}
+      </ul>
+      <a className="aprj-prop-own" href={projectHref(projectId, "workbench")}>Use my own changes instead</a>
+    </section>
+  );
+}
+
+/** `#/argus/projects/<id>/workbench`: try a changed setup on 3 to 5 companies next to the current one, then adopt it. `?proposal=<id>` starts from a proposal of the calibration analysis. */
+export function ArgusProjectWorkbench({ project, search = "" }: { project: Project; search?: string }) {
   const queryClient = useQueryClient();
   const id = project.project_id;
   const canEdit = (useMe()?.role ?? "viewer") !== "viewer";
   const profiles = useQuery({ queryKey: ["argus", "profiles"], queryFn: () => api.listArgusProfiles(), staleTime: 60_000 });
   const profile = profiles.data?.find((p) => p.default) ?? profiles.data?.[0];
   const fields = useQuery({ ...projectResultsQuery(id), enabled: !!project.schema_ref }).data?.fields ?? [];
+  const proposalId = new URLSearchParams(search).get("proposal");
+  const calibration = useQuery({ ...latestCalibrationQuery(id), enabled: !!proposalId });
+  const proposal = calibration.data?.proposals.find((p) => p.proposal_id === proposalId) ?? null;
+  const nameOf = (fieldId: string) => fields.find((f) => f.field_id === fieldId)?.name ?? fieldId;
   const names = useQueries({ queries: project.universe.map((c) => ({ queryKey: ["company", c], queryFn: () => api.getCompany(c), staleTime: Infinity })) });
 
   const [saved] = useState(() => readSaved(id));
@@ -131,7 +159,7 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
   const rules = current ? rulesChange(stored, draft) : {};
   const rulesChanged = Object.keys(rules).length > 0;
   const [wid, setWid] = useState<string | null>(saved?.wid ?? null);
-  const [started, setStarted] = useState<string | null>(saved?.wid ? JSON.stringify(saved) : null);
+  const [started, setStarted] = useState<string | null>(saved?.wid ? JSON.stringify({ ...saved, proposal: saved.proposal ?? null }) : null);
   const [onlyDiffs, setOnlyDiffs] = useState(false);
   const [adopted, setAdopted] = useState(false);
 
@@ -151,9 +179,9 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
   };
 
   const start = useMutation({
-    mutationFn: () => projectApi.startDryRun(id, chosen, variant),
+    mutationFn: () => projectApi.startDryRun(id, chosen, (proposal ? { from_proposal: proposal.proposal_id } : variant) satisfies DryRunStart),
     onSuccess: (r) => {
-      const snapshot: Saved = { wid: r.workbench_id, chosen, change, samplePct, always, draft };
+      const snapshot: Saved = { wid: r.workbench_id, chosen, change, samplePct, always, draft, proposal: proposalId };
       writeSaved(id, snapshot);
       setStarted(JSON.stringify(snapshot));
       setWid(r.workbench_id);
@@ -181,7 +209,7 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
   });
 
   // Adopt takes the candidate the dry run was started with; a form changed since then is a different candidate.
-  const stale = started !== null && started !== JSON.stringify({ wid, chosen, change, samplePct, always, draft });
+  const stale = started !== null && started !== JSON.stringify({ wid, chosen, change, samplePct, always, draft, proposal: proposalId });
   const status = dry.data?.status ?? (wid ? "running" : null);
   const working = start.isPending || status === "running";
   const countOk = chosen.length >= MIN && chosen.length <= MAX;
@@ -204,66 +232,73 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
         <p className="muted" role="status">{countOk ? `${chosen.length} chosen.` : `Choose ${MIN} to ${MAX} companies.`}</p>
       </section>
 
-      <section aria-labelledby="aprj-wb-candidate">
-        <h2 id="aprj-wb-candidate" className="aprj-sub">Candidate</h2>
-        <p className="muted">Leave a setting empty to keep the project's value.</p>
-        {profile && (
-          <div className="wb-scroll" role="region" aria-label="Candidate settings" tabIndex={0}>
-            <table className="plain-table aprj-settings">
-              <thead>
-                <tr><th scope="col">Setting</th><th scope="col" className="aprj-dim aprj-current-col">Current</th><th scope="col">Candidate</th></tr>
-              </thead>
-              <tbody>
-                {SETTING_ROWS.map((row) => {
-                  const current = settingText(row, project.settings[row.key] ?? profile.settings[row.key]);
-                  return (
-                    <tr key={row.key}>
-                      <th scope="row">{row.label}</th>
-                      <td className="aprj-dim mono aprj-current-col">{current}</td>
-                      <td>
-                        <SettingControl row={row} value={change[row.key]} profile={profile.settings} disabled={!canEdit || working}
-                          label={`${row.label} for the candidate`} blank={`Current: ${current}`}
-                          onChange={(v) => setChange({ ...change, [row.key]: v })} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {draft && (
-        <section aria-labelledby="aprj-wb-rules">
-          <h2 id="aprj-wb-rules" className="aprj-sub">Field rules</h2>
-          <p className="muted">Change checks, thresholds or rules for the candidate only. The project keeps its own until you adopt.</p>
-          {rulesChanged && <p role="status">Candidate changes rules for {Object.keys(rules).length} {Object.keys(rules).length === 1 ? "field" : "fields"}: {Object.keys(rules).map((fid) => draft.fields.find((f) => f.field_id === fid)?.name ?? fid).join(", ")}.</p>}
-          <FieldsTable schema={draft} disabled={!canEdit || working}
-            onField={(fid, next) => setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === fid ? next(f) : f)) })} />
-          <RulesList schema={draft} waiting={[]} busy={false} disabled={!canEdit || working} onChange={(c) => setDraft(c.schema)} />
+      {proposalId && calibration.isError && <p className="error-text" role="alert">The proposal could not be loaded: {calibration.error.message}.</p>}
+      {proposalId && calibration.isSuccess && !proposal && <p className="error-text" role="alert">This proposal is not in the latest analysis. <a href={projectHref(id, "calibration")}>Open the analysis</a> or <a href={projectHref(id, "workbench")}>use your own changes</a>.</p>}
+      {proposalId && calibration.isPending && <p className="muted" role="status">Loading the proposal…</p>}
+      {proposalId ? (proposal && <ProposalCandidate proposal={proposal} nameOf={nameOf} projectId={id} />) : (
+        <>
+        <section aria-labelledby="aprj-wb-candidate">
+          <h2 id="aprj-wb-candidate" className="aprj-sub">Candidate</h2>
+          <p className="muted">Leave a setting empty to keep the project's value.</p>
+          {profile && (
+            <div className="wb-scroll" role="region" aria-label="Candidate settings" tabIndex={0}>
+              <table className="plain-table aprj-settings">
+                <thead>
+                  <tr><th scope="col">Setting</th><th scope="col" className="aprj-dim aprj-current-col">Current</th><th scope="col">Candidate</th></tr>
+                </thead>
+                <tbody>
+                  {SETTING_ROWS.map((row) => {
+                    const current = settingText(row, project.settings[row.key] ?? profile.settings[row.key]);
+                    return (
+                      <tr key={row.key}>
+                        <th scope="row">{row.label}</th>
+                        <td className="aprj-dim mono aprj-current-col">{current}</td>
+                        <td>
+                          <SettingControl row={row} value={change[row.key]} profile={profile.settings} disabled={!canEdit || working}
+                            label={`${row.label} for the candidate`} blank={`Current: ${current}`}
+                            onChange={(v) => setChange({ ...change, [row.key]: v })} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
+
+        {draft && (
+          <section aria-labelledby="aprj-wb-rules">
+            <h2 id="aprj-wb-rules" className="aprj-sub">Field rules</h2>
+            <p className="muted">Change checks, thresholds or rules for the candidate only. The project keeps its own until you adopt.</p>
+            {rulesChanged && <p role="status">Candidate changes rules for {Object.keys(rules).length} {Object.keys(rules).length === 1 ? "field" : "fields"}: {Object.keys(rules).map((fid) => draft.fields.find((f) => f.field_id === fid)?.name ?? fid).join(", ")}.</p>}
+            <FieldsTable schema={draft} disabled={!canEdit || working}
+              onField={(fid, next) => setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === fid ? next(f) : f)) })} />
+            <RulesList schema={draft} waiting={[]} busy={false} disabled={!canEdit || working} onChange={(c) => setDraft(c.schema)} />
+          </section>
+        )}
+
+        <section aria-labelledby="aprj-wb-review">
+          <h2 id="aprj-wb-review" className="aprj-sub">Review rules</h2>
+          <label className="field-label aprj-search">
+            Sample of automatically accepted values (percent)
+            <input type="number" min={0} max={100} step={1} value={samplePct} disabled={!canEdit || working} aria-invalid={pctBad || undefined}
+              placeholder={`Current: ${project.review.sample_pct}`} onChange={(e) => setSamplePct(e.target.value)} />
+          </label>
+          {pctBad && <p className="error-text" role="alert">The sample is a percent from 0 to 100.</p>}
+          <p className="muted aprj-gap">Fields that are always reviewed</p>
+          <div className="wb-chips" role="group" aria-label="Fields that are always reviewed">
+            {fields.map((f) => (
+              <button key={f.field_id} type="button" className="wb-chip-button" aria-pressed={always.includes(f.field_id)} disabled={!canEdit || working}
+                onClick={() => setAlways(always.includes(f.field_id) ? always.filter((x) => x !== f.field_id) : [...always, f.field_id])}>{f.name}</button>
+            ))}
+          </div>
+        </section>
+        </>
       )}
 
-      <section aria-labelledby="aprj-wb-review">
-        <h2 id="aprj-wb-review" className="aprj-sub">Review rules</h2>
-        <label className="field-label aprj-search">
-          Sample of automatically accepted values (percent)
-          <input type="number" min={0} max={100} step={1} value={samplePct} disabled={!canEdit || working} aria-invalid={pctBad || undefined}
-            placeholder={`Current: ${project.review.sample_pct}`} onChange={(e) => setSamplePct(e.target.value)} />
-        </label>
-        {pctBad && <p className="error-text" role="alert">The sample is a percent from 0 to 100.</p>}
-        <p className="muted aprj-gap">Fields that are always reviewed</p>
-        <div className="wb-chips" role="group" aria-label="Fields that are always reviewed">
-          {fields.map((f) => (
-            <button key={f.field_id} type="button" className="wb-chip-button" aria-pressed={always.includes(f.field_id)} disabled={!canEdit || working}
-              onClick={() => setAlways(always.includes(f.field_id) ? always.filter((x) => x !== f.field_id) : [...always, f.field_id])}>{f.name}</button>
-          ))}
-        </div>
-      </section>
-
       <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={!canEdit || !project.schema_ref || !countOk || pctBad || working} onClick={() => start.mutate()}>Run dry run</button>
+        <button type="button" className="primary-button" disabled={!canEdit || !project.schema_ref || !countOk || pctBad || working || (!!proposalId && !proposal)} onClick={() => start.mutate()}>Run dry run</button>
         {!canEdit && <span className="muted">Only analysts can run a dry run.</span>}
         {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
       </div>

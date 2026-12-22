@@ -384,26 +384,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/agent/turns/export-docx": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Export Turn Docx
-         * @description Export an AgentTurn as a cleanly formatted executive Word (.docx) brief.
-         */
-        post: operations["export_turn_docx_api_agent_turns_export_docx_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/agent/turns/export/{fmt}": {
         parameters: {
             query?: never;
@@ -453,26 +433,6 @@ export interface paths {
         };
         /** Get Agent Turn */
         get: operations["get_agent_turn_api_agent_turns__turn_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/agents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Agents
-         * @description Sorted by id; `model` is the setting's value now, so a changed `ARP_LLM_MODEL` shows after a restart.
-         */
-        get: operations["list_agents_api_agents_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12746,25 +12706,6 @@ export interface components {
             rationale: string;
             /** Stance */
             stance: string;
-        };
-        /** AgentOut */
-        AgentOut: {
-            /** Capabilities */
-            capabilities: string[];
-            /** Human Gate */
-            human_gate: ("accept" | "approve" | "storyline_review") | null;
-            /** Id */
-            id: string;
-            /** Model */
-            model: string;
-            /** Name */
-            name: string;
-            /** Output Models */
-            output_models: string[];
-            /** Routes */
-            routes: string[];
-            /** Summary */
-            summary: string;
         };
         /** AgentTurn */
         AgentTurn: {
@@ -32944,39 +32885,6 @@ export interface operations {
             };
         };
     };
-    export_turn_docx_api_agent_turns_export_docx_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TurnExportRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     export_turn_api_agent_turns_export__fmt__post: {
         parameters: {
             query?: never;
@@ -33072,26 +32980,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_agents_api_agents_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AgentOut"][];
                 };
             };
         };

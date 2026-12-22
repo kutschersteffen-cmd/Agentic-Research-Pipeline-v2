@@ -26,10 +26,6 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/agents": {
-    "flat": true,
-    "max_sql": 0
-  },
   "GET /api/argus/flows": {
     "flat": true,
     "max_sql": 1

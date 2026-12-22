@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { copyTurnToClipboard, downloadTurnDocx, downloadTurnFile, printTurnBrief, tableColumns } from "../lib/turnExport";
+import { copyTurnToClipboard, downloadTurnFile, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn } from "../types";
 
@@ -298,7 +298,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   return null;
 }
 
-const FILE_BUTTONS: { fmt: "docx" | TurnFileFormat; label: string }[] = [
+const FILE_BUTTONS: { fmt: TurnFileFormat; label: string }[] = [
   { fmt: "docx", label: "Word (.docx)" },
   { fmt: "pptx", label: "PowerPoint (.pptx)" },
   { fmt: "xlsx", label: "Excel (.xlsx)" },
@@ -307,7 +307,7 @@ const FILE_BUTTONS: { fmt: "docx" | TurnFileFormat; label: string }[] = [
 
 function ShareBar({ turn }: { turn: AgentTurn }) {
   const [copied, setCopied] = useState(false);
-  const [exporting, setExporting] = useState<"docx" | TurnFileFormat | null>(null);
+  const [exporting, setExporting] = useState<TurnFileFormat | null>(null);
   const [exportErr, setExportErr] = useState<string | null>(null);
 
   const hasContent = (typeof turn.narrative === "string" && turn.narrative.trim().length > 0)
@@ -322,11 +322,11 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function onFile(fmt: "docx" | TurnFileFormat) {
+  async function onFile(fmt: TurnFileFormat) {
     setExportErr(null);
     setExporting(fmt);
     try {
-      await (fmt === "docx" ? downloadTurnDocx(turn) : downloadTurnFile(turn, fmt));
+      await downloadTurnFile(turn, fmt);
     } catch (e) {
       setExportErr((e as Error).message);
     } finally {
@@ -362,9 +362,6 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
             {exporting === fmt ? "Exporting…" : label}
           </button>
         ))}
-        <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => printTurnBrief(turn)} title={blocked ? "Rewrite blocked disclosure wording before printing" : undefined}>
-          Print / PDF
-        </button>
         <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">
           Deck ↗
         </a>

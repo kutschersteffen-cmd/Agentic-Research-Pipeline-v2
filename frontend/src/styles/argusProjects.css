@@ -425,3 +425,35 @@
 .aprj-variants th[scope="row"] {
   min-width: 90px;
 }
+
+/* Calibration: the proposal with its evidence under it, the one action at the end. */
+.ag-pd-main .aprj table.aprj-proposals th[scope="row"] {
+  white-space: normal;
+}
+
+.aprj-prop-field {
+  color: var(--arp-ink2);
+}
+
+.aprj-prop-evidence {
+  display: block;
+  color: var(--arp-ink2);
+  font-size: 12px;
+}
+
+.aprj-proposals td:last-child {
+  text-align: right;
+}
+
+.ag-pd-main .aprj-proposals td button {
+  margin: 0;
+}
+
+.aprj-prop-change {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+
+.aprj-prop-own {
+  font-size: 13px;
+}

@@ -328,14 +328,6 @@ def test_only_the_three_newest_earlier_runs_of_the_schema_are_facts(env):  # AC-
     assert env.client.get(URL).json()["looked_at"][5] == {"label": "Earlier runs with the same schema", "count": 3}
 
 
-def test_the_agent_is_in_the_register(env):  # AC-41
-    agents = env.client.get("/api/agents").json()
-    assert [a["id"] for a in agents] == ["ask_arp", "explore", "plan_drafter", "present", "quant_loop", "research_desk", "run_review", "turn_router"]
-    row = next(a for a in agents if a["id"] == "run_review")
-    assert (row["name"], row["routes"], row["output_models"], row["capabilities"], row["human_gate"]) == (
-        "Run review", ["POST /api/runs/{run_id}/review-suggestions"], ["RunReviewDrafts"], [], "accept")
-
-
 def test_the_prompt_is_bounded_and_a_left_out_fact_cannot_be_cited(env):  # AC-40
     facts = [Fact(id=f"field:f{n}:not_reported", text="x" * 300) for n in range(400)]
     kept = _bounded(facts)
