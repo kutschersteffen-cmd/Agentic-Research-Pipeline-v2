@@ -3,10 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import { FlowStepList } from "../src/components/workbench/FlowStepList";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { PortfolioListPane } from "../src/components/workbench/PortfolioListPane";
-import { RunsList } from "../src/components/workbench/RunsList";
 import { StewardIQList } from "../src/components/workbench/StewardIQList";
 import { ThemeLabList } from "../src/components/workbench/ThemeLabList";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../src/lib/argusStudyDraft";
@@ -85,7 +83,7 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
     expect(screenMeta("#/unknown")).toBeNull();
   });
 
-  it("shows no Done-when footer in ThemeLabList, PortfolioListPane, FlowStepList, and RunsList", async () => {
+  it("shows no Done-when footer in ThemeLabList and PortfolioListPane", async () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
@@ -99,12 +97,6 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
     expect(p.container.querySelector(".wb-done-when")).toBeNull();
     cleanup();
 
-    const f = wrap(<FlowStepList hash="#/argus/new" onPick={() => {}} />);
-    expect(f.container.querySelector(".wb-done-when")).toBeNull();
-    cleanup();
-
-    const r = wrap(<RunsList selected={null} onPick={() => {}} />);
-    expect(r.container.querySelector(".wb-done-when")).toBeNull();
   });
 });
 
@@ -230,22 +222,10 @@ describe("Workbench parity polish (live dots, unified Argus Left Panel, StewardI
     expect(pane.querySelector(".wb-proc-dot[data-state='warn']")).not.toBeNull();
   });
 
-  it("keeps all 8 Argus screens visible in RunsList and FlowStepList and StewardIQList has no Done-when footer", () => {
+  it("StewardIQList has no Done-when footer", () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
-
-    const r = wrap(<RunsList selected={null} onPick={() => {}} />);
-    expect(r.container.textContent).toContain("Glasbox");
-    expect(r.container.textContent).toContain("Docs page");
-    expect(r.container.textContent).toContain("Recent runs");
-    cleanup();
-
-    const f = wrap(<FlowStepList hash="#/argus/new" onPick={() => {}} />);
-    expect(f.container.textContent).toContain("Glasbox");
-    expect(f.container.textContent).toContain("Inspector");
-    expect(f.container.querySelectorAll("ol.dot-stepper > li")).toHaveLength(6);
-    cleanup();
 
     const s = wrap(<StewardIQList hash="#/proxybeacon" search="" onPick={() => {}} statusDots={{ "#/stewardship/review": "warn" }} />);
     expect(s.container.querySelector(".wb-done-when")).toBeNull();

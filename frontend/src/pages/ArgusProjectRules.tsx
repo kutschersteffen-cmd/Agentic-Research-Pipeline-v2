@@ -27,7 +27,7 @@ function NumCell({ label, value, nullable, min, max, step, disabled, onChange }:
 }
 
 /** One row per field of the project's schema: the checks, the auto-accept threshold and how many rules it has. */
-function FieldsTable({ schema, disabled, region = "Checks per field", onField }: { schema: DataPointSchema; disabled: boolean; region?: string; onField: (id: string, next: (f: FieldDefinition) => FieldDefinition) => void }) {
+export function FieldsTable({ schema, disabled, region = "Checks per field", onField }: { schema: DataPointSchema; disabled: boolean; region?: string; onField: (id: string, next: (f: FieldDefinition) => FieldDefinition) => void }) {
   return (
     <div className="wb-scroll" role="region" aria-label={region} tabIndex={0}>
       <table className="plain-table aprj-rules">
