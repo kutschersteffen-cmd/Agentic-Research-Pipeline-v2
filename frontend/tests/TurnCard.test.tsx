@@ -257,6 +257,13 @@ describe("a turn that read more than once (spec one-ask-loop)", () => {
     expect(screen.getByText("Both read.")).toBeTruthy();
   });
 
+  it("puts the written answer first and names each read", () => {
+    const { container } = render(<TurnCard turn={two()} />);
+    const text = container.textContent ?? "";
+    expect(text.indexOf("Both read.")).toBeLessThan(text.indexOf("query_facts"));
+    expect(text.indexOf("query_facts")).toBeLessThan(text.indexOf("query_stewardship"));
+  });
+
   it("shows one table for a turn with no earlier reads", () => {
     const { container } = render(<TurnCard turn={two({ earlier_reads: [] })} />);
     expect(container.querySelectorAll("table")).toHaveLength(1);
