@@ -9,7 +9,7 @@ import copy
 import pytest
 
 from arp.domains.transition.argus_values import argus_companies
-from arp.domains.transition.framework_metrics import component_scores
+from arp.domains.transition.framework_metrics import component_results
 from arp.domains.transition.frameworks import default_scoring
 from tests.test_ratings_api_pg import ANALYST, APPROVER, YES_NO, api, facts  # noqa: F401
 
@@ -42,7 +42,7 @@ def indicator(api, project: str, iid: str, data_type: str = "boolean") -> None:
     assert call(api, APPROVER, "post", f"{base}/{iid}/ratify").status_code == 200
 
 
-def fixture_f(api, *, n1: bool = False) -> dict:
+def fixture_f(api, *, n1: bool = False, refs: tuple[str, str, str] = (X, Y, Z)) -> dict:
     """A framework (live, default scoring) with ratified boolean indicators i1, i2 (and number n1) in its own project,
     and companies X (i1 true, i2 false), Y (true, true), Z (i1 true, i2 not set)."""
     made = call(api, ANALYST, "post", FW, {"name": "F1 verdict", "theme": {"source": "blank"}, "sectors": ["Steel"],
@@ -52,11 +52,12 @@ def fixture_f(api, *, n1: bool = False) -> dict:
         indicator(api, project, iid)
     if n1:
         indicator(api, project, "n1", "number")
-    values = {X: {"i1": True, "i2": False}, Y: {"i1": True, "i2": True}, Z: {"i1": True}}
+    x, y, z = refs
+    values = {x: {"i1": True, "i2": False}, y: {"i1": True, "i2": True}, z: {"i1": True}}
     for ref, indicators in values.items():
         body = {"company": ref, "sector": "Steel", "region": "European Union", "indicators": indicators}
         if n1:
-            body["indicators"]["n1"] = {X: 1, Y: 2, Z: 3}[ref]
+            body["indicators"]["n1"] = {x: 1, y: 2, z: 3}[ref]
         assert call(api, ANALYST, "put", f"/api/transition-projects/{project}/companies/{ref}/inputs", body).status_code == 200
     made["base"] = base
     return made
@@ -192,7 +193,8 @@ def test_a_save_drops_the_inputs_of_a_component(api, live_fw):  # AC-36
     assert all("inputs" not in c for c in again["scoring"]["components"])
 
 
-def test_component_scores_skip_components_without_metrics():
+def test_component_results_skip_components_without_metrics():
     companies = {"a": {"indicators": {"i1": True}}, "b": {"indicators": {"i1": False}}}
-    assert component_scores(companies, scoring(metric("i1"))) == {"a": {"ambition": 100.0}, "b": {"ambition": 0.0}}
-    assert component_scores(companies, default_scoring()) == {"a": {}, "b": {}}
+    assert component_results(companies, scoring(metric("i1"))) == {
+        "a": {"ambition": (100.0, {"i1": 1.0})}, "b": {"ambition": (0.0, {"i1": 0.0})}}
+    assert component_results(companies, default_scoring()) == {"a": {}, "b": {}}

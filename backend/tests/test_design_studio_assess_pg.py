@@ -264,14 +264,16 @@ def test_an_assessment_is_stored_listed_exported_and_handed_off(client):
     assert run.status_code == 201
     body = run.json()
     assert re.fullmatch(r"fwa_[0-9a-f]{12}", body["assessment_id"])
-    assert body["companies"] == get(client, fw, "/companies").json()["companies"]  # AC-221
+    extra = {"computed_grade", "override_status", "overrides", "asks"}  # a saved run adds the override state to each company
+    live = get(client, fw, "/companies").json()["companies"]
+    assert [{k: v for k, v in c.items() if k not in extra} for c in body["companies"]] == live  # AC-221
     listed = get(client, fw, "/assessments").json()["assessments"]
     assert (listed[0]["assessment_id"], listed[0]["company_count"]) == (body["assessment_id"], 2)  # AC-221b
     assert get(client, fw, "/assessments/fwa_000000000000").status_code == 404  # AC-221c
     text = get(client, fw, f"/assessments/{body['assessment_id']}/export.csv").text
     lines = text.splitlines()
     assert lines[0] == ("issuer_ref,company,sector,region,credibility,feasibility,blocked_share_pct,regulation,technology,demand,"
-                        "economics,final_score,capped,grade,stewardiq_grade,conclusion,provisional")
+                        "economics,final_score,capped,grade,stewardiq_grade,conclusion,provisional,override_status")
     assert lines[1] == (f'{ALPHA},F2 Alpha,Steel,European Union,70.0,39.9,100.0,blocks,partly,partly,blocks,55.0,true,B,B,'
                         '"High risk, weak plan meets hard barriers",true')  # AC-222
     assert next(csv.reader(io.StringIO(lines[2])))[:3] == [BETA, "F2 Beta", "Steel"]
