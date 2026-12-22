@@ -339,6 +339,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Sidebar** rows Geist 14px; group titles Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`.
 - **Label** (mono 500, 13px): counts, run IDs, step labels, chips, table meta. 13px is the floor for text people must read; the sidebar's 11px group titles and 12px run line are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
+- Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
 
 ### Named Rules
 **The Serif Means Source Rule.** The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.
@@ -355,7 +356,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 **Sizes.** 1280px and up: the full sidebar. 641–1279px: a 64px icon-only sidebar with tooltips and 6px count dots. 640px and less: no sidebar column; a 52px phone bar opens the sidebar as a drawer. `document.documentElement.scrollWidth` never exceeds the viewport width.
 
-**Spacing** runs on a 4px base (4, 8, 12, 16, 24, 32, 48), plus two half steps for dense parts: 2px (`--s-0_5`) and 6px (`--s-1_5`). New padding, margin and gap values read from these tokens or the spec's numbers rather than ad-hoc pixels. Groups are tight (8–12px inside), sections generous (24–48px between).
+**Spacing** runs on a 4px base (4, 8, 12, 16, 24, 32, 48), plus two half steps for dense parts: 2px (`--s-0_5`) and 6px (`--s-1_5`). New padding, margin and gap values read from these tokens or the spec's numbers rather than ad-hoc pixels. Groups are tight (8–12px inside), sections generous (24–48px between). Object pages such as a company are denser: 16px between sections, 6px above and below a table row.
 
 ## Elevation & Depth
 

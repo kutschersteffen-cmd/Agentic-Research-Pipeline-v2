@@ -291,27 +291,18 @@ export function ArgusLedger({ companyId }: { companyId: string | null }) {
 
   return (
     <div className="page hub argus-ledger">
-      <header className="wk-head">
-        <div className="wk-head-crumb">
-          Company ledger {ledger && <><span>/</span> <span>{ledger.name}</span></>}
+      <header className="page-bar">
+        <h1>{ledger?.name ?? "Company ledger"}</h1>
+        <div className="page-bar-end">
           <CompanySwitch />
-          <a className="button-link" href={ledger?.isin ? `#/companies/${encodeURIComponent(`ISIN:${ledger.isin}`)}` : "#/companies"}>
+          <a className="button-link secondary" href={ledger?.isin ? `#/companies/${encodeURIComponent(`ISIN:${ledger.isin}`)}` : "#/companies"}>
             {ledger?.isin ? "All company data" : "All companies"}
           </a>
-        </div>
-        <div className="argus-ledger-title">
-          <div>
-            <h1>{ledger?.name ?? "Company ledger"}</h1>
-            {ledger && <p className="mono argus-ledger-meta">{metaLine(ledger)}</p>}
-          </div>
-          {ledger && (
-            <div className="argus-ledger-actions">
-              <button type="button" className="secondary" onClick={() => download(ledger)}>Download CSV</button>
-              {canEdit && <button type="button" onClick={startExtraction}>New extraction for {ledger.name}</button>}
-            </div>
-          )}
+          {ledger && <button type="button" className="secondary" onClick={() => download(ledger)}>Download CSV</button>}
+          {ledger && canEdit && <button type="button" onClick={startExtraction}>New extraction for {ledger.name}</button>}
         </div>
       </header>
+      {ledger && <p className="mono argus-ledger-meta">{metaLine(ledger)}</p>}
       {!companyId && (
         <>
           <p className="help-text">One year of extracted values across companies. Pick a company above for its history.</p>

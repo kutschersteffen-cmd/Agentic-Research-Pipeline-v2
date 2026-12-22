@@ -163,7 +163,7 @@
 @media (max-width: 760px) {
   .flow-check-cols { grid-template-columns: minmax(0, 1fr); }
   .flow-check-table { height: auto; }
-  .flow-start { bottom: 36px; } /* above the phone's bottom bar */
+  .flow-start { bottom: 36px; margin-top: 40px; } /* above the phone's bottom bar */
 }
 @media (max-width: 1100px) {
   .argus-profile { grid-template-columns: minmax(0, 1fr); }

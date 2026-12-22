@@ -1,7 +1,6 @@
 /* Rating verdict and approve screens (spec rating-builder-2, slice 4). No card frames: sections are told apart by a hairline and a heading. */
 .rv2 { gap: 24px; }
 .rv2-top { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.rv2-top h1 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 20px; }
 .rv2-tile { display: grid; justify-items: center; gap: 6px; color: var(--arp-ink2); }
 .rv2-tile .rb-letter { min-width: 5rem; padding: 14px 12px; font-size: 28px; }
 .rv2-what { padding-left: 24px; border-left: 1px solid var(--arp-line); }

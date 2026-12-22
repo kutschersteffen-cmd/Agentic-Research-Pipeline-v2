@@ -8,6 +8,7 @@ import { settingsFlow } from "../workbench/flowSteps";
 import { LeftPane } from "../workbench/WorkbenchShell";
 import { ArgusMeridianLeftPane } from "./ArgusMeridianLeftPane";
 import "../../styles/argusMeridian.css";
+import "../../styles/argusType.css";
 
 interface Props {
   hash: string;

@@ -34,9 +34,9 @@ function Approve({ id, v, loaded }: { id: string; v: number; loaded: LoadedVersi
 
   return (
     <>
-      <div className="rv2-top">
+      <div className="page-bar">
         <h1>{rating.name} <span className="rb-pill">v{v}</span> <span className="rb-pill" data-state={version.status}>{version.status === "ratified" ? "Ratified" : "Draft"}</span></h1>
-        {canApprove && version.status === "draft" && <button type="button" disabled={busy} onClick={() => void act(() => api.ratifyRating(id, v))}>Ratify v{v}</button>}
+        {canApprove && version.status === "draft" && <div className="page-bar-end"><button type="button" disabled={busy} onClick={() => void act(() => api.ratifyRating(id, v))}>Ratify v{v}</button></div>}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
 

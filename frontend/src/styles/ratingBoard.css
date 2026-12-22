@@ -1,7 +1,7 @@
 /* Ratings list and Boards builder (spec rating-builder-2, slice 3). App tokens only, so Marine (dark) and Schneeweiß (light) both work. */
 .rb-page { min-width: 0; }
 .rb-head h1 { display: flex; align-items: center; gap: var(--s-3); }
-.rb-title { font: inherit; background: transparent; border-color: transparent; padding: 0 var(--s-1); width: 22rem; flex: 0 1 22rem; max-width: 100%; min-width: 0; }
+.rb-title { font: inherit; background: transparent; border-color: transparent; height: 30px; min-height: 0; margin: 0; padding: 0 var(--s-1); line-height: normal; width: 22rem; flex: 0 1 22rem; max-width: 100%; min-width: 0; }
 .rb-title:hover:not(:disabled), .rb-title:focus { border-color: var(--field-border); }
 .rb-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
 .rb-actions button, .rb-newrating button { margin-top: 0; }

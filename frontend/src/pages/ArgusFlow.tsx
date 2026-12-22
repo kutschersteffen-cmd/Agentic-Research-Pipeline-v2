@@ -190,7 +190,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   if (missing)
     return (
       <div className="page">
-        <h1>Argus View</h1>
+        <header className="page-bar"><h1>Argus View</h1></header>
         <p>This extraction does not exist.</p>
         <a href="#/argus">Back to Argus View</a>
       </div>
