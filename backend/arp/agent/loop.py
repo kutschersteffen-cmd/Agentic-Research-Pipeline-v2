@@ -71,8 +71,8 @@ def _plain(result: Any) -> Any:
 
 
 def shown(result: Any) -> str:
-    """What the model sees of a read: no `provenance`, every top-level list cut to its first items, the JSON cut to a
-    size with a final `(cut)` line, then the provenance warnings."""
+    """What the model sees of a read: no `provenance`, every top-level list cut to its first items (a line in front
+    says so), the JSON cut to a size with a final `(cut)` line, then the provenance warnings."""
     body = result
     if isinstance(result, dict):
         body = {k: (v[:SHOWN_ITEMS] if isinstance(v, list) else v) for k, v in result.items() if k != "provenance"}
@@ -80,6 +80,9 @@ def shown(result: Any) -> str:
     raw = text.encode()
     if len(raw) > SHOWN_BYTES:
         text = raw[:SHOWN_BYTES].decode(errors="ignore") + "\n(cut)"
+    if isinstance(result, dict):
+        text = "".join(f"Only the first {SHOWN_ITEMS} of {len(v)} {k} are shown.\n" for k, v in result.items()
+                       if isinstance(v, list) and len(v) > SHOWN_ITEMS) + text
     provenance = result.get("provenance") if isinstance(result, dict) else None
     warnings = provenance.get("warnings") if isinstance(provenance, dict) else None
     return text + (f"\nWarnings: {json.dumps(warnings, default=str, ensure_ascii=False)}" if warnings else "")
@@ -89,6 +92,8 @@ def _step_prompt(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> st
     parts = [ask.base_prompt, "Reads so far, oldest first:"]
     parts += [f"Read {i}: {r['capability']} {json.dumps(r['args'], default=str, ensure_ascii=False)}\n{shown(r['result'])}"
               for i, r in enumerate(reads, 1)] or ["(none)"]
+    if reads and reads[-1]["capability"] == "query_themes":  # else the model reads all holdings first and runs out of steps
+        parts.append("To read holdings of these companies, pass their ids in filters.company_id at once.")
     if error:
         parts.append(f"The last read failed: {error}\nCorrect the call, or answer from the reads above.")
     return "\n".join(parts)

@@ -105,16 +105,22 @@ def _b(field_id: str, name: str, domain: str, unit: str | None, policy: Aggregat
                      aggregation_policy=policy, source_kind="builtin", source_field_id=source, **kw)
 
 
+def _scope(n: int) -> list[str]:
+    """What people and models call the scope's emissions besides its name (compared without case and punctuation)."""
+    return [f"Scope {n}", f"GHG Scope {n}", f"Scope {n} GHG emissions", f"GHG emissions Scope {n}"]
+
+
 BUILTIN_METRICS: tuple[MetricDef, ...] = (
-    _b("market_value_eur", "Market value", "portfolio", "EUR", P.SUM, description="holdings.market_value_eur"),
+    _b("market_value_eur", "Market value", "portfolio", "EUR", P.SUM, description="holdings.market_value_eur",
+       synonyms=["holding value", "holding market value", "position value"]),
     _b("portfolio_weight_pct", "Portfolio weight", "portfolio", "%", P.SUM,
        description="A holding's market value as a share of the picked portfolios' total", synonyms=["weight", "weight_pct"]),
     _b("holding_count", "Holding count", "portfolio", None, P.COUNT),
     _b("waci", "Weighted average carbon intensity", "climate", "tCO2e / EUR M revenue", P.MV_WEIGHTED_AVG,
        "climate_carbon_intensity"),
-    _b("scope1_emissions", "Scope 1 emissions", "climate", "tCO2e", P.SUM, "climate_scope1_tco2e"),
-    _b("scope2_emissions", "Scope 2 emissions", "climate", "tCO2e", P.SUM, "climate_scope2_tco2e"),
-    _b("scope3_emissions", "Scope 3 emissions", "climate", "tCO2e", P.SUM, "climate_scope3_tco2e"),
+    _b("scope1_emissions", "Scope 1 emissions", "climate", "tCO2e", P.SUM, "climate_scope1_tco2e", synonyms=_scope(1)),
+    _b("scope2_emissions", "Scope 2 emissions", "climate", "tCO2e", P.SUM, "climate_scope2_tco2e", synonyms=_scope(2)),
+    _b("scope3_emissions", "Scope 3 emissions", "climate", "tCO2e", P.SUM, "climate_scope3_tco2e", synonyms=_scope(3)),
     _b("financed_emissions_pcaf", "Financed emissions (PCAF)", "climate", "tCO2e", P.EVIC_WEIGHTED,
        description="PCAF attribution over climate_scope1_tco2e and climate_evic_eur_m"),
     _b("carbon_intensity", "Carbon intensity", "climate", "tCO2e / EUR M revenue", P.MV_WEIGHTED_AVG,
