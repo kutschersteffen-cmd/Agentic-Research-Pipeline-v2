@@ -56,6 +56,17 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     expect(screen.getByRole("row", { name: /rB/ }).getAttribute("aria-selected")).toBe("true");
   });
 
+  it("lists a draft with a company and leads back to it; an empty one stays out", async () => {
+    const draft = (id: string, names: string[], run_id: string | null = null) => ({ flow_id: id, run_id, created_at: "2026-12-14T10:00:00Z", companies: names.map((name) => ({ company_id: name, name })) });
+    stub(runs, { "GET /api/argus/flows": { flows: [draft("d1", ["RWE AG", "SAP SE"]), draft("empty", []), draft("done", ["BASF SE"], "rA")] } });
+    mount(<ArgusView search="" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Drafts (1)" }));
+    expect(screen.getAllByRole("row")).toHaveLength(2); // head + the draft
+    expect(screen.getByRole("link", { name: /Continue RWE AG/ }).getAttribute("href")).toBe("#/argus/d1/1");
+    fireEvent.click(screen.getByRole("row", { name: /RWE AG/ }));
+    expect(window.location.hash).toBe("#/argus/d1/1");
+  });
+
   it("a click on a row picks the run through the address", async () => {
     stub(runs);
     mount(<ArgusView search="" />);

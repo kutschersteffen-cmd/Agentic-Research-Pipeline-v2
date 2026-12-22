@@ -414,11 +414,9 @@ def _prepare_extraction(w):
         w.close_panel()
         return page.url.split("#")[1]
 
-    @w.step("add one company with its ISIN")
+    @w.step("add one company with its ISIN from a file")
     def _():
-        page.locator("#argus-one-name").fill("RWE AG")
-        page.locator("#argus-one-isin").fill("DE0007037129")
-        page.get_by_role("button", name="Add", exact=True).click()
+        page.locator('.stp-rail input[type="file"]').set_input_files({"name": "rwe.csv", "mimeType": "text/csv", "buffer": b"name,isin\nRWE AG,DE0007037129\n"})
         table = page.get_by_role("table", name="Companies")
         table.get_by_text("RWE").first.wait_for(timeout=15_000)
         page.wait_for_timeout(2000)
