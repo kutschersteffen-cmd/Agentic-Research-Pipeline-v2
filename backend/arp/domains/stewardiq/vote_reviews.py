@@ -48,6 +48,7 @@ def new_rating(s: Session, item_id: str, given: dict, actor: str) -> dict:
     if not confirmed:
         given = {**given, "reason": (given["reason"] or "").strip()}
         _check_correction(s, rec, given)
+        given |= _named_fact(s, rec, given)
     return {
         **given, "item_id": item_id, "meeting_id": rec.meeting_id, "confirmed": confirmed, "status": None if confirmed else "new",
         "policy_version": rec.policy_version, "policy_direction": rec.policy_direction, "by": actor, "at": datetime.now(UTC).isoformat(),
@@ -64,13 +65,24 @@ def _check_correction(s: Session, rec: VoteRecommendationModel, given: dict) -> 
         raise VoteRefused(422, f"Write a reason of at least {MIN_REASON} characters")
 
 
+def _named_fact(s: Session, rec: VoteRecommendationModel, given: dict) -> dict:
+    """The key and the director of the corrected fact: as the wrong fact has them; the item's director for a missing one."""
+    if given["cause"] == "fact_wrong":
+        fact = s.get_one(VoteGovernanceFactModel, given["fact_id"])
+        return {"fact_key": fact.fact_key, "director_name": fact.director_name}
+    if given["cause"] == "fact_missing":
+        about_director = voting.CATALOGUE[given["fact_key"]]["level"] == "director"
+        return {"director_name": given["director_name"] or rec.director_name if about_director else None}
+    return {}
+
+
 def _known_subject(s: Session, rec: VoteRecommendationModel, cause: str, subject: str | None) -> bool:
     """Whether the fact belongs to the meeting, the fact key exists or the rule was checked on the item."""
     if not subject:
         return False
     if cause == "fact_wrong":
         fact = s.get(VoteGovernanceFactModel, subject)
-        return fact is not None and fact.meeting_id == rec.meeting_id
+        return fact is not None and fact.meeting_id == rec.meeting_id and fact.fact_key in voting.CATALOGUE
     if cause == "fact_missing":
         return subject in voting.CATALOGUE
     return any(subject in (t.get("rule_id"), t["issue_id"]) for t in rec.trace)

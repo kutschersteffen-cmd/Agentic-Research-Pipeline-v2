@@ -8,10 +8,10 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from arp.db.postgres_models import VoteGovernanceFactModel, VoteItemModel, VoteMeetingModel
+from arp.db.postgres_models import StwCompanyModel, VoteGovernanceFactModel, VoteItemModel, VoteMeetingModel
 from arp.domains.stewardiq.vote_reviews import MAX_MEETINGS
 from arp.domains.stewardiq.vote_store import _facts, item_text, meeting_context
 from arp.stewardship import voting, voting_rules
@@ -39,13 +39,14 @@ class Case:
 def researched_cases(s: Session) -> list[Case]:
     """The items of the newest researched meetings."""
     researched = select(VoteGovernanceFactModel.meeting_id).distinct()
-    meetings = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.meeting_id.in_(researched))
+    company = func.coalesce(StwCompanyModel.name, VoteMeetingModel.issuer_name)
+    meetings = s.execute(select(VoteMeetingModel, company).outerjoin(StwCompanyModel, StwCompanyModel.company_id == VoteMeetingModel.company_id).where(VoteMeetingModel.meeting_id.in_(researched))
                          .order_by(VoteMeetingModel.meeting_date.desc().nulls_last(), VoteMeetingModel.meeting_id).limit(MAX_MEETINGS)).all()  # fmt: skip
     cases = []
-    for meeting in meetings:
+    for meeting, name in meetings:
         facts, context = _facts(s, meeting.meeting_id), meeting_context(s, meeting)
         for item in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting.meeting_id).order_by(VoteItemModel.item_id)):
-            cases.append(Case(item.item_id, meeting.meeting_id, item.description, meeting.issuer_name, item_text(item), facts, context))
+            cases.append(Case(item.item_id, meeting.meeting_id, item.description, name, item_text(item), facts, context))
     return cases
 
 

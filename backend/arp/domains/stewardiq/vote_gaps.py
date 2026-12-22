@@ -92,11 +92,17 @@ def _inputs(key: str, director: str | None) -> list[tuple[str, str | None]]:
     return [(k, director if voting.CATALOGUE[k]["level"] == "director" else None) for k in INPUTS.get(key, ())]
 
 
-def wanted(dsn: str, meeting_id: str) -> list[tuple[str, str | None]]:
+def can_ask(key: str) -> bool:
+    """Whether a filing the search reads can state the fact, or what it is worked out from."""
+    return any(form in FORMS for k in (key, *INPUTS.get(key, ())) for form in _forms(k))
+
+
+def wanted(dsn: str, meeting_id: str, again: tuple[str, str | None] | None = None) -> list[tuple[str, str | None]]:
     """(fact key, director) of every missing or undisclosed fact of the meeting under the active guidelines that a filing can
-    hold, and of the inputs of the computed ones that are not stored yet; the order of the items."""
+    hold, and of the inputs of the computed ones that are not stored yet; the order of the items. `again` is a fact a person
+    asks for: it comes first, with its inputs, whether or not a rule misses it."""
     content, _ = _active(dsn)
-    asked: dict[tuple[str, str | None], None] = {}
+    asked: dict[tuple[str, str | None], None] = dict.fromkeys([again, *_inputs(*again)] if again else [])
     with transaction(dsn) as s:
         meeting = vote_store._meeting(s, meeting_id)
         facts, context = vote_store._facts(s, meeting_id), vote_store.meeting_context(s, meeting)
@@ -238,11 +244,12 @@ def _got(dsn: str, meeting_id: str) -> set[tuple[str, str]]:
         return {(f["fact_key"], (f["director_name"] or "").casefold()) for f in vote_store._facts(s, meeting_id) if f["grounded"]}
 
 
-async def run_job(dsn: str, settings: Settings, source: EdgarDocumentSource, meeting_id: str, actor: str, role: str) -> None:
+async def run_job(dsn: str, settings: Settings, source: EdgarDocumentSource, meeting_id: str, actor: str, role: str,
+                  again: tuple[str, str | None] | None = None) -> None:  # fmt: skip
     """The search of `meeting_id`: its log ends `done` (also when nothing was found) or `failed` with the reason."""
     voting_gaps.start(dsn, meeting_id)
     target = await asyncio.to_thread(vote_lab._target, dsn, meeting_id)
-    asked = await asyncio.to_thread(wanted, dsn, meeting_id)
+    asked = await asyncio.to_thread(wanted, dsn, meeting_id, again)
     if not asked:
         voting_gaps.finish(dsn, meeting_id)
         return

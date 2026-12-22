@@ -1,6 +1,6 @@
-"""Ratings of the proxy team (spec proxy-desk V1-V3), on Postgres: rating an item, withdrawing the rating and using a
-correction once, in any order. V1: no step changes a stored recommendation. V2: a correction leaves `new` only by being
-used, and is never used twice. V3: no rating is lost."""
+"""Ratings of the proxy team (spec proxy-desk VR1-VR3), on Postgres: rating an item, withdrawing the rating and using a
+correction once, in any order. VR1: no step changes a stored recommendation. VR2: a correction leaves `new` only by being
+used, and is never used twice. VR3: no rating is lost."""
 
 from __future__ import annotations
 
@@ -87,23 +87,23 @@ class ReviewMachine(RuleBasedStateMachine):
         try:
             vote_reviews.use(self.dsn, item, "sent_to_argus", action)
         except (NotFound, VoteRefused):
-            assert not self.usable[item], "V2: a correction that was not used is refused"
+            assert not self.usable[item], "VR2: a correction that was not used is refused"
         except Refused:
-            assert self.usable[item], "V2: a used correction was used again"
+            assert self.usable[item], "VR2: a used correction was used again"
         else:
-            assert self.usable[item], "V2: a used correction was used again"
+            assert self.usable[item], "VR2: a used correction was used again"
             self.usable[item] = False
         assert not used or not self.usable[item]
 
     @invariant()
     def rules_hold(self):
         with self.engine.connect() as conn:
-            assert conn.scalars(text(RECOMMENDATIONS)).all() == self.stored, "V1: a recommendation changed"
+            assert conn.scalars(text(RECOMMENDATIONS)).all() == self.stored, "VR1: a recommendation changed"
         for item in ITEMS:
             doc = vote_reviews.ratings(self.dsn).get(item) or {"current": None, "history": []}
             kept = [*doc["history"], *([doc["current"]] if doc["current"] else [])]
-            assert [r["reason"] for r in kept] == self.given[item], "V3: a rating was lost"
-            assert ((doc["current"] or {}).get("status") == "new") == self.usable[item], "V2: wrong status"
+            assert [r["reason"] for r in kept] == self.given[item], "VR3: a rating was lost"
+            assert ((doc["current"] or {}).get("status") == "new") == self.usable[item], "VR2: wrong status"
 
 
 def test_vote_reviews(pg):

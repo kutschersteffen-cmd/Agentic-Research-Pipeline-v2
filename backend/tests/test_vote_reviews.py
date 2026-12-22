@@ -31,7 +31,6 @@ from tests.test_stewardship_voting_api import (  # noqa: F401
 )
 from tests.test_stewardship_voting_api import db as voting_db  # noqa: F401
 from tests.test_vote_facts import identifiers_cleared, with_cik  # noqa: F401
-from tests.test_vote_gaps import Filings, filing, model
 
 pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
 REASON = "The filing says something else."
@@ -212,20 +211,37 @@ def test_a_refused_search_leaves_the_correction_new(db, evaluated):  # AC-14
     assert one(db, f"SELECT grounded FROM vote_governance_facts WHERE fact_id = '{fact}'") is True
 
 
-def test_a_wrong_fact_is_read_again_once(db, with_cik, monkeypatch):  # AC-15
+@pytest.mark.parametrize(("key", "director"), [("attendance_pct", "Carl Dahl"), ("independent", "Carl Dahl"), ("board_independence_pct", None)])
+def test_a_wrong_fact_is_read_again_once(db, with_cik, monkeypatch, key, director):  # AC-15; no rule misses the last two
     seed_facts()
     activate_starter(db)
     evaluate()
-    model(monkeypatch)
-    monkeypatch.setattr("arp.runtime.job_handlers.get_edgar_source", lambda *a, **k: Filings([filing()]), raising=False)
-    fact = one(db, "SELECT fact_id FROM vote_governance_facts WHERE fact_key = 'attendance_pct' AND director_name = 'Carl Dahl'")
+    queued = []
+    monkeypatch.setattr("arp.api.routers.stewardship_voting.enqueue", lambda _dsn, _kind, params: queued.append(params))
+    fact = one(db, f"SELECT fact_id FROM vote_governance_facts WHERE fact_key = '{key}' AND coalesce(director_name, 'None') = '{director}'")
     rate(2, "for", cause="fact_wrong", fact_id=fact, reason=REASON)
     r = _as("analyst1").post(f"{BASE}/corrections/M1-2/send")
     assert (r.status_code, r.json()["status"]) == (202, "sent_to_argus")
     assert one(db, f"SELECT grounded FROM vote_governance_facts WHERE fact_id = '{fact}'") is False
-    assert ("attendance_pct", "Carl Dahl") in vote_gaps.wanted(get_settings().postgres_dsn, "M1")
+    assert tuple(queued[0]["again"]) == (key, director)
+    asked = vote_gaps.wanted(get_settings().postgres_dsn, "M1", tuple(queued[0]["again"]))
+    assert asked[0] == (key, director) and len(asked) == len(set(asked))
     again = _as("analyst1").post(f"{BASE}/corrections/M1-2/send")
     assert (again.status_code, again.json()["detail"]) == (409, "Already used")
+
+
+def test_a_missing_fact_is_asked_for_only_where_a_filing_can_state_it(db, with_cik, monkeypatch):
+    seed_facts()
+    activate_starter(db)
+    evaluate()
+    queued = []
+    monkeypatch.setattr("arp.api.routers.stewardship_voting.enqueue", lambda _dsn, _kind, params: queued.append(params))
+    rate(2, "for", cause="fact_missing", fact_key="ungc_fail", reason=REASON)
+    r = _as("analyst1").post(f"{BASE}/corrections/M1-2/send")
+    assert (r.status_code, r.json()["detail"], corrections()[0]["status"]) == (422, "No filing states this fact", "new")
+    rate(2, "for", cause="fact_missing", fact_key="audit_fees", director_name="Carl Dahl", reason=REASON)
+    assert _as("analyst1").post(f"{BASE}/corrections/M1-2/send").status_code == 202
+    assert tuple(queued[0]["again"]) == ("audit_fees", None)
 
 
 # --- The original filing -----------------------------------------------------------------------------------------
@@ -244,6 +260,15 @@ def test_the_filing_is_safe_and_split_into_pages():  # AC-17
     assert not any(bad in marked for bad in ("<script", "x.test", "onload", "<!-- c"))
     assert marked.count('<mark id="quote">') == 1 and "<b><mark>96</mark></b>" in marked and "&amp; more</mark>." in marked
     assert vote_original.with_quote(html, "not in it") == vote_original.with_quote(html, None) == html
+
+
+def test_what_a_filing_could_still_load_is_neutral():
+    page = """<html><head><style>p{background:u\\rl(http://x.test/a)} q{background:image-set('http://x.test/b' 1x)}</style></head>
+      <body><img lowsrc="http://x.test/c"><p style="background:URL (http://x.test/d)">Company\u2019s board</p></body></html>"""
+    html, _ = vote_original.page_html(page.encode())
+    assert "Company\u2019s board" in html  # UTF-8 without a declaration
+    assert "lowsrc" not in html and not re.search(r"(url|image-set)\s*\(", html, re.I)
+    assert re.search(r"<head>\s*<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'", html)
 
 
 def test_original_route(db, evaluated):  # AC-17, AC-18

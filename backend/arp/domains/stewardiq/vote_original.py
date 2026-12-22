@@ -21,7 +21,10 @@ _DROPPED = ("script", "noscript", "iframe", "frame", "frameset", "object", "embe
             "textarea", "link", "meta", "base", "svg", "math", "audio", "video", "source", "template")  # fmt: skip
 _BREAK_BEFORE = re.compile(r"break-before\s*:\s*(always|page)", re.I)
 _BREAK_AFTER = re.compile(r"break-after\s*:\s*(always|page)", re.I)
-_EXTERNAL_CSS = re.compile(r"url\s*\([^)]*\)|@import[^;]*;?|expression\s*\(", re.I)
+_LOADING_CSS = re.compile(r"\b(url|src|image|(-webkit-)?image-set|expression)\s*\([^)]*\)?|@import[^;]*;?", re.I)
+_LOADING_ATTRIBUTES = ("srcset", "lowsrc", "dynsrc", "background", "poster", "data", "manifest", "action", "formaction", "ping")
+# What still slips through the cleaning loads nothing: the page carries its own policy, wherever it is shown.
+_POLICY = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:\">"
 _TAG = re.compile(r"(<[^>]*>)")
 _PAGE = '<a data-page=""></a>'
 
@@ -63,21 +66,36 @@ def quote_of(s: Session, fact_id: str) -> str | None:
 @lru_cache(maxsize=4)  # picking the next fact shows the same filing again
 def page_html(raw: bytes) -> tuple[str, int]:
     """The filing without anything that runs or loads something, and its number of pages."""
-    root = lxml.html.document_fromstring(raw)
+    root = lxml.html.document_fromstring(raw, parser=lxml.html.HTMLParser(encoding=_encoding(raw)))
     lxml.etree.strip_elements(root, *_DROPPED, with_tail=False)
     lxml.etree.strip_tags(root, lxml.etree.Comment, lxml.etree.ProcessingInstruction)
     for element in list(root.iter()):
         _clean(element)
         _mark_break(element)
-    return _numbered(lxml.html.tostring(root, encoding="unicode", doctype="<!DOCTYPE html>"))
+    html, pages = _numbered(lxml.html.tostring(root, encoding="unicode", doctype="<!DOCTYPE html>"))
+    return re.sub(r"(<html\b[^>]*>(?:\s*<head\b[^>]*>)?)", lambda m: m[1] + _POLICY, html, count=1), pages
+
+
+def _encoding(raw: bytes) -> str | None:
+    """UTF-8 when the bytes are; else what the page declares (None)."""
+    try:
+        raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return "utf-8"
+
+
+def _quiet_css(css: str) -> str:
+    """CSS that loads nothing; escapes go first, since they can spell `url`."""
+    return _LOADING_CSS.sub("none", css.replace("\\", ""))
 
 
 def _clean(element) -> None:
     if element.tag == "style":
-        element.text = _EXTERNAL_CSS.sub("", element.text or "")
+        element.text = _quiet_css(element.text or "")
     for name, value in list(element.attrib.items()):
         if name == "style":
-            element.set(name, _EXTERNAL_CSS.sub("", value))
+            element.set(name, _quiet_css(value))
         elif _runs_or_loads(name, value):
             del element.attrib[name]
 
@@ -87,7 +105,7 @@ def _runs_or_loads(name: str, value: str) -> bool:
         return not value.startswith("#")
     if name == "src":
         return not value.startswith("data:image/")
-    return name.startswith("on") or name in ("srcset", "background", "action", "formaction", "ping")
+    return name.startswith("on") or name in _LOADING_ATTRIBUTES
 
 
 def _mark_break(element) -> None:

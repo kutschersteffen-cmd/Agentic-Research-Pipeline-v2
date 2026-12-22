@@ -44,7 +44,7 @@ New module `arp/domains/stewardiq/vote_reviews.py`, router `arp/api/routers/stew
   recommendation (`policy_direction`): equal and no `cause` = confirmed; otherwise a correction, which needs a `cause`
   (422 `Say what was wrong`) and a reason of at least 10 characters after trimming (422 `Write a reason of at least 10 characters`). `cause`: `fact_wrong` (needs `fact_id`), `fact_missing`
   (needs `fact_key`), `rule_misfit` (needs `rule_id`), `rule_missing`, `judgement`. A needed
-  id that is absent, or a fact of another meeting → 422 `Name the fact or rule that was wrong`; an unknown item or fact → 404. The document keeps the policy
+  id that is absent, or a fact of another meeting → 422 `Name the fact or rule that was wrong`; a `fact_id` that does not exist gives the same 422; an unknown item → 404. The document keeps the policy
   version and direction seen, `by`, `at`, `status` (`new`) and `history` (earlier ratings of the item, oldest first).
   An item without a recommendation → 409 `Evaluate the meeting first`. Rating an item again is a new rating with
   `status` `new`; the earlier one goes to `history` with its status.
@@ -64,15 +64,15 @@ New module `arp/domains/stewardiq/vote_reviews.py`, router `arp/api/routers/stew
   - Any other correction: null, because the effect is not known before a person decides it.
 - `POST /corrections/{item_id}/send` (cause `fact_wrong` or `fact_missing`) starts the existing search for missing facts
   of the meeting (`POST /meetings/{id}/gaps`, same refusals) and sets `status` to `sent_to_argus`. For `fact_wrong` it first
-  sets `grounded` to false on that fact, so no rule uses it any more and the search asks for it again; when Argus reads
+  sets `grounded` to false on that fact, so no rule uses it any more. The search reads the corrected fact in any case, also when no rule misses it; a fact no filing can state → 422 `No filing states this fact`; when Argus reads
   the same quote again, the fact stays unused and an analyst decides. The search ends with an evaluation of the
   meeting, as today. Another cause → 422 `Only a fact can go back to Argus`. A refusal of the search changes nothing.
 - A correction keeps the policy version and direction it was made on. When the item's recommendation has changed
   since, `GET /corrections` also returns `now`, the present direction.
-- State rules (`tests/state_models/test_vote_reviews.py`): **V1** rating, deleting and drafting never change a stored
+- State rules (`tests/state_models/test_vote_reviews.py`): **VR1** rating, deleting and drafting never change a stored
   recommendation (only the search started by `send` evaluates the meeting);
-  **V2** `status` leaves `new` only through `send` or, in slice 3, `draft`, and a used correction is never used again
-  (409 `Already used`); **V3** no rating is lost: ratings set = current ratings + history.
+  **VR2** `status` leaves `new` only through `send` or, in slice 3, `draft`, and a used correction is never used again
+  (409 `Already used`); **VR3** no rating is lost: ratings set = current ratings + history.
 - `GET /documents/{document_id}/original?fact_id=…` → the stored HTML of an SEC filing, found in the blob store by the
   document's `sha256` or by the content key its `source_url` gives, never fetched from the internet. `arp voting load-demo`
   puts the bytes of its documents into the blob store, also for documents it stored earlier. Scripts, forms, frames, event attributes and external
@@ -192,9 +192,9 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-18a | a meeting with research and a `vds` meeting of the same ISIN and day whose item texts differ only in case and spaces | compare against `own` | each item has the `vds` vote; with a second `vds` meeting that day it has none | unit |
 | AC-18b | F-facts | a rating with cause `fact_wrong` and no `fact_id` | 422 `Name the fact or rule that was wrong` | holdout |
 | AC-18c | demo pack, Nucor's proxy statement | `GET …/original` | 200, `X-Page-Count` above 60 | holdout |
-| AC-19 | rating workflow | any sequence of rate, delete, send, draft | V1: rate, delete and draft change no stored recommendation | unit |
-| AC-20 | rating workflow | any such sequence | V2: a used correction is never used again | unit |
-| AC-21 | rating workflow | any such sequence | V3: no rating is lost | unit |
+| AC-19 | rating workflow | any sequence of rate, delete, send, draft | VR1: rate, delete and draft change no stored recommendation | unit |
+| AC-20 | rating workflow | any such sequence | VR2: a used correction is never used again | unit |
+| AC-21 | rating workflow | any such sequence | VR3: no rating is lost | unit |
 | AC-30 | F-rules, Evaluated | analyst1 opens `#/proxybeacon`, opens `M1`, picks an item, chooses "Correct", picks "Against", "Judgement", writes a reason, saves, opens Corrections, reloads | the item shows "Corrected" in the agenda; Corrections lists it with the reason in its details, also after the reload | holdout |
 | AC-30a | `M1` open, active version 0 | "Report" a missing fact, give a reason, save, open Corrections, open it, "Send to Argus" | the text `The active guidelines have no rules`; after a reload the status is still "New" | holdout |
 | AC-31 | `M1` open | tick "Hide the recommendation until I have rated" | no direction is shown in the agenda or the middle column for unrated items; after a rating it appears for that item | evaluator |

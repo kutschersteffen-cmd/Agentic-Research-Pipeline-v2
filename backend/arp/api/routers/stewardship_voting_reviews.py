@@ -13,10 +13,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import settings_dep
 from arp.api.inline_file import inline_headers
-from arp.api.routers.stewardship_voting import POLICY, _run, post_gaps
+from arp.api.routers.stewardship_voting import POLICY, _run, start_gap_search
 from arp.config import Settings
 from arp.db.session import require_dsn
-from arp.domains.stewardiq import vote_effects, vote_original, vote_reviews
+from arp.domains.stewardiq import vote_effects, vote_gaps, vote_original, vote_reviews
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
@@ -167,17 +167,19 @@ def post_send(item_id: str, settings: Settings = Depends(settings_dep), principa
         correction = vote_reviews.correction(dsn, item_id)
         if correction["cause"] not in vote_reviews.FACT_CAUSES:
             raise VoteRefused(422, "Only a fact can go back to Argus")
+        if not vote_gaps.can_ask(correction["fact_key"]):
+            raise VoteRefused(422, "No filing states this fact")
         return vote_reviews.use(dsn, item_id, "sent_to_argus", lambda: _search_again(correction, settings, principal))
 
     return _run(settings, send)
 
 
 def _search_again(correction: dict, settings: Settings, principal: Principal) -> None:
-    """Start the search; a fact that was wrong is not used any more, so that the search asks for it."""
+    """Start the search, which reads the corrected fact in any case; a fact that was wrong is not used any more."""
     wrong = correction["fact_id"] if correction["cause"] == "fact_wrong" else None
     used_before = _run(settings, vote_reviews.set_grounded, wrong, False) if wrong else None
     try:
-        post_gaps(correction["meeting_id"], settings, principal)
+        start_gap_search(correction["meeting_id"], settings, principal, (correction["fact_key"], correction["director_name"]))
     except Exception:
         if wrong:
             _run(settings, vote_reviews.set_grounded, wrong, used_before)
