@@ -115,8 +115,9 @@ def tagged_segments(company: CompanyRef, store: XbrlStore) -> Tagged | None:
     year = max(r.fiscal_year for r in rows)
     latest = [r for r in rows if r.fiscal_year == year]
     first = latest[0]
-    total = next((f.value for f in store.read_facts(cik) if first.concept in (f.concept, f.tag_id) and f.fiscal_year == year
-                  and f.fiscal_period == "FY" and f.unit == first.unit), None)
+    # the same concept over the same period as the segments: `fiscal_year` of a filing also labels its earlier years
+    total = next((f.value for f in store.read_facts(cik) if first.concept in (f.concept, f.tag_id) and f.unit == first.unit
+                  and (f.period_start, f.period_end) == (first.period_start, first.period_end)), None)
     return Tagged(first.period_end, first.unit, [(r.segment, r.value) for r in latest], first.reconciling or 0.0, first.accession, cik, total)
 
 
@@ -252,8 +253,8 @@ async def extract_segments(
     passages = {c.chunk_id: c for c in chunks}
     fuzzy = settings.grounding_fuzzy_threshold
     report_period = document.period_plan.current if document and document.period_plan else None
-    if tagged and chunks and report_period and report_period[:4] != tagged.period_end[:4]:
-        tagged = None  # XBRL data and report are of different years: the report is read, so every row is of one period
+    if tagged and chunks and report_period and report_period[:4] > tagged.period_end[:4]:
+        tagged = None  # the XBRL data are older than the newest report: the report is read, so every row is of one period
     period_end = tagged.period_end if tagged else report_period
 
     def provenance(usage: LLMUsage) -> dict[str, ProvenanceInfo]:

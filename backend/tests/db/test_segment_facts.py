@@ -111,3 +111,20 @@ def test_without_published_group_revenue_there_are_no_activity_codes(pg):
         _run(s, "r1")
         record(s, [_obs(cid, "seg_revenue_external", "segment:A", 880), _obs(cid, "seg_nace_share_pct", "segment:A nace:35.11", 100)])
     assert activity_codes([cid]) == {}
+
+
+def test_a_value_a_person_edited_stays_when_a_later_run_reads_the_original_again(pg):  # review: edited values
+    with transaction(pg) as s:
+        cid = ensure_universe_company(s, "acme")
+        _run(s, "r1")
+        _run(s, "r2")
+        record(s, [_obs(cid, "seg_revenue_external", "segment:Grid", 60), _obs(cid, "seg_revenue_external", "segment:Generation", 50)])
+        s.execute(update(m.CompanyFact).where(m.CompanyFact.field_id == "seg_revenue_external", m.CompanyFact.basis == "segment:Generation")
+                  .values(value=55, canonical_value=55, status=m.FactStatus.EDITED))
+    with transaction(pg) as s:  # the later run reads the original 50 again, and a new segment
+        record(s, [_obs(cid, "seg_revenue_external", "segment:Power Grid", 60, run_id="r2"),
+                   _obs(cid, "seg_revenue_external", "segment:Generation", 50, run_id="r2")])
+        s.add(m.RunResult(run_id="r2", result_key="acme", company_id=cid, result={"fields": [
+            {"field_id": "seg_revenue_external", "period_end": "2025-12-31", "basis": b, "value": v}
+            for b, v in (("segment:Power Grid", 60), ("segment:Generation", 50))]}))
+    assert sorted((f.basis, f.value) for f in segment_facts([cid])) == [("segment:Generation", 55), ("segment:Power Grid", 60)]

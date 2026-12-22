@@ -73,7 +73,7 @@ def _settings(tmp_path) -> Settings:
                     xbrl_dir=tmp_path / "xbrl", hybrid_retrieval_enabled=False)
 
 
-def _tagged_store(tmp_path, reconciling=-10.0, match=True, *, year=2025, amounts=(60.0, 50.0), total=None) -> None:
+def _tagged_store(tmp_path, reconciling=-10.0, match=True, *, year=2025, amounts=(60.0, 50.0), total=None, earlier=()) -> None:
     store = XbrlStore(tmp_path / "xbrl")
     store.set_meta("0000000001", source_sha="x", tags=None, company_id="c", company_name="Fixture Power plc", fact_count=0)
     store.write_segments("0000000001", [
@@ -81,10 +81,11 @@ def _tagged_store(tmp_path, reconciling=-10.0, match=True, *, year=2025, amounts
                    segment=name, value=value, unit="EUR", period_start=f"{year}-01-01", period_end=f"{year}-12-31", accession="0001",
                    sum_matches_total=match, reconciling=reconciling)
         for name, value in zip(("Grid", "Generation"), amounts, strict=True)])
-    if total is not None:  # the group's reported revenue, as the store keeps it
+    if total is not None:  # the group's reported revenue, as the store keeps it; a filing's `fy` also labels its earlier years
         store.write_facts("0000000001", [FactRow(
-            company_id="c", cik="0000000001", taxonomy="us-gaap", concept="Revenues", unit="EUR", value=total, period_start=f"{year}-01-01",
-            period_end=f"{year}-12-31", fiscal_year=year, fiscal_period="FY", form="10-K", filed=None, accession="0001", source_sha="x")])
+            company_id="c", cik="0000000001", taxonomy="us-gaap", concept="Revenues", unit="EUR", value=value, period_start=f"{y}-01-01",
+            period_end=f"{y}-12-31", fiscal_year=year, fiscal_period="FY", form="10-K", filed=None, accession="0001", source_sha="x")
+            for y, value in [*earlier, (year, total)]])
 
 
 async def _rows(tmp_path, fake_llm, script, *, store=False, copy=False, **store_args):
@@ -167,7 +168,8 @@ async def test_a_group_figure_the_store_does_not_have_is_marked_calculated_and_n
 
 
 async def test_the_reported_group_revenue_is_published_as_reported(tmp_path, fake_llm):  # review blocker 4
-    rows, _ = await _rows(tmp_path, fake_llm, {"ClassifyDraft": [GRID_ONLY]}, store=True, reconciling=0.0, amounts=(6060.0, 5000.0), total=11000.0)
+    rows, _ = await _rows(tmp_path, fake_llm, {"ClassifyDraft": [GRID_ONLY]}, store=True, reconciling=0.0, amounts=(6060.0, 5000.0), total=11000.0,
+                            earlier=[(2023, 9000.0), (2024, 10000.0)])
     (group,) = of(rows, "seg_revenue_group")
     assert (group.value, group.qualifiers) == (11000, [])
     assert [c.outcome for c in group.checks if c.check_id == "segments.sum"] == ["pass"]  # 11,060 against 11,000 is within 1 %
@@ -221,3 +223,9 @@ async def test_ac88_approving_one_segment_leaves_the_other_open(tmp_path, fake_l
            PRINCIPAL, settings=settings, content_store=None)
     decided = item_states(run_store, run_id)
     assert keys["segment:Grid"] in decided and keys["segment:Generation"] not in decided
+
+
+async def test_xbrl_data_newer_than_the_report_are_used(tmp_path, fake_llm):
+    rows, llm = await _rows(tmp_path, fake_llm, {"ClassifyDraft": [GRID_ONLY]}, store=True, year=2026)
+    assert llm.calls == ["ClassifyDraft"] and {r.method for r in of(rows, "seg_revenue_external")} == {"tagged"}
+    assert {r.period_end for r in of(rows, "seg_revenue_external")} == {"2026-12-31"}

@@ -89,18 +89,22 @@ def _segment_facts(s: Session, company_ids: Sequence[UUID]) -> list[OriginFact]:
         if f.origin_id == EXTERNAL and (key not in newest or f.valid_from > newest[key].valid_from):
             newest[key] = f
     # A value a later run read again stores no new fact, so the run's own result says which items it saw.
-    copies, seen = _origins(s, ids), {}
+    copies, seen, items = _origins(s, ids), {}, {}
     for key, f in newest.items():
         run = runs.get(f.observation_id)
         for result in s.scalars(select(m.RunResult.result).where(m.RunResult.run_id == run, m.RunResult.company_id == f.company_id)) if run else ():
             seen.setdefault(key, set()).update(
                 (copies.get(r["field_id"], r["field_id"]), r.get("period_end"), r.get("basis") or "", _hashable(r.get("value")))
                 for r in result.get("fields", []))
+            items.setdefault(key, set()).update(
+                (copies.get(r["field_id"], r["field_id"]), r.get("period_end"), r.get("basis") or "") for r in result.get("fields", []))
     out = []
     for f in facts:
         key = (f.company_id, f.period_end)
-        # A fact of an older run stays only where the newest run read the same value again (it stored nothing then).
-        again = (f.origin_id, f.period_end.isoformat() if f.period_end else None, f.basis, _hashable(f.value)) in seen.get(key, ())
+        # A fact of an older run stays only where the newest run read the same value again (it stored nothing then); a person's
+        # edit stays where it read the item at all.
+        item = (f.origin_id, f.period_end.isoformat() if f.period_end else None, f.basis)
+        again = (*item, _hashable(f.value)) in seen.get(key, ()) or (f.status == m.FactStatus.EDITED and item in items.get(key, ()))
         if key in newest and (runs.get(f.observation_id) == runs.get(newest[key].observation_id) or again):
             out.append(replace(f, unit=units.get(f.observation_id)))
     return out
