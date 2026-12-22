@@ -1092,7 +1092,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save Review Rules */
+        /**
+         * Save Review Rules
+         * @description Replaces the project's review rules: the sample of auto-accepted values and the always-reviewed fields.
+         */
         put: operations["save_review_rules_api_argus_projects__project_id__review_rules_put"];
         post?: never;
         delete?: never;
@@ -1129,7 +1132,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save Rules */
+        /**
+         * Save Rules
+         * @description The next released version of the project's own schema with these rule changes.
+         */
         put: operations["save_rules_api_argus_projects__project_id__schema_rules_put"];
         post?: never;
         delete?: never;
