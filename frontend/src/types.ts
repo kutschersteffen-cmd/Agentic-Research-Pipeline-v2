@@ -65,21 +65,11 @@ export type FlowAssist = Served<S["AssistOut"]>;
 export type ItemAssist = Served<S["ItemAssistOut"]>;
 export type ItemPassages = Served<S["ItemPassagesOut"]>;
 export type RunWalkthrough = Served<S["RunWalkthroughOut"]>;
-/** One line of the live log on step 4; the server types the events loosely. */
-export interface RunLogEvent { at: string; company: string; text: string }
 export type RepeatRow = Served<S["RepeatRow"]>;
-export type FlowProgress = Served<S["FlowProgress"]>;
-export type RunReview = Served<S["RunReview"]>;
 export type RunReviewSuggestions = Served<S["RunReviewSuggestions"]>;
 export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
-export type Ledger = Served<S["Ledger"]>;
-export type LedgerCompany = Served<S["LedgerCompany"]>;
-/** The value one ledger cell shows with the cited pages of the run that wins it. */
-export type LedgerSource = Omit<Served<S["LedgerSource"]>, "evidence"> & { evidence: EvidenceSpan[] };
-export type LedgerGrid = Served<S["LedgerGrid"]>;
 /** One entry of `GET /api/ratings/by-company/{issuer_ref}`: the latest ratified version of a rating that covers the company. */
 export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
-export type CompanyProgress = Served<S["CompanyProgress"]>;
 export type Dossier = Served<S["DossierView"]>;
 export type DossierItem = Served<S["DossierItem"]>;
 export type DossierStepState = Dossier["steps"][number]["state"];
@@ -1737,7 +1727,6 @@ export type StewardPolicyId = "monitoring_rules" | "coverage_rules" | "escalatio
 export type Worklist = Served<S["Worklist"]>;
 export type WorklistRow = Served<S["WorklistRow"]>;
 export type WorklistScope = Served<S["WorklistScope"]>;
-export type SelectionList = Served<S["SelectionList"]>;
 export type WorkProgramme = Served<S["Programme"]>;
 export type ProgrammeDetail = Served<S["ProgrammeDetail"]>;
 export type PortfolioGroup = Served<S["PortfolioGroup"]>;

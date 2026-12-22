@@ -254,10 +254,11 @@ def test_an_alt_text_with_the_name_gives_no_anonymous_pptx_ac69(monkeypatch):
         return out.getvalue()
 
     monkeypatch.setattr(one_page_pptx, "render", leaking)
-    monkeypatch.setattr(files, "_open", lambda *a, **k: _opened(inputs_x(), page()))
+    anonymous_page = page(case_content() | {"header": {**case_content()["header"], "company": "Steel company"}})  # the title names nobody
+    monkeypatch.setattr(files, "_open", lambda *a, **k: _opened(inputs_x(), anonymous_page))
     with pytest.raises(files.FileRefused) as refused:
         files.case_file(None, "alpha", "iss_1", "pptx", anonymous=True, draft=False, today=DAY)
-    assert refused.value.status == 409
+    assert refused.value.status == 409 and "still names the company" in refused.value.detail
 
 
 def test_one_register_company_under_two_ids_is_one_letter_and_the_cover_counts_right(monkeypatch):

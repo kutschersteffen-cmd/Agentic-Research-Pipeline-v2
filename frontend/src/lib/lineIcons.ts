@@ -45,7 +45,7 @@ export const LINE_ICONS = {
     base: [["circle", { cx: "12", cy: "12", r: "8.25" }]],
     accent: [["path", { d: "M12 3.75V12h8.25" }]],
   },
-  "Notes & reports": {
+  "Agent ARP": {
     base: [["path", { d: "M14.25 3H6.75a1.5 1.5 0 0 0-1.5 1.5v15a1.5 1.5 0 0 0 1.5 1.5h10.5a1.5 1.5 0 0 0 1.5-1.5v-12zM14.25 3v4.5h4.5" }]],
     accent: [["path", { d: "M8.75 12.5h6.5M8.75 16h4" }]],
   },

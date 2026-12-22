@@ -258,3 +258,18 @@ def test_a_peer_tsr_of_zero_gives_no_gap_and_an_unknown_scope_is_never_undisclos
     known_market = vr.MeetingContext(market="US", meeting_date=DAY, not_found=found)
     outcome = lambda c: {t["rule_id"]: t["outcome"] for t in vr.evaluate_item(content, ITEM, [], c).evaluation.trace if t["rule_id"]}  # noqa: E731
     assert outcome(unknown_market) == {"r": "missing"} and outcome(known_market) == {"r": "undisclosed"}
+
+
+def test_missing_facts_lists_what_the_rules_of_an_item_lack_even_after_a_search():
+    ask = vr.missing_facts(STARTER, vr.Item(SAY_ON_PAY), [], FIN)
+    assert ("targets_disclosed", None) in ask and ("undisclosed_discretion", None) in ask
+    searched = vr.MeetingContext(
+        market="US",
+        sector="Financials",
+        meeting_date=DAY,
+        not_found=frozenset({("targets_disclosed", None), ("undisclosed_discretion", None)}),
+    )
+    assert ("targets_disclosed", None) in vr.missing_facts(STARTER, vr.Item(SAY_ON_PAY), [], searched)
+    chair = vr.missing_facts(STARTER, vr.Item("Elect Director Anna Berg", ["DIRECTOR ELECTIONS"], "issuer"), [], FIN)
+    assert ("roles", "Anna Berg") in chair and not any(k in ("market", "sector") for k, _ in chair)
+    assert vr.missing_facts({"positions": []}, vr.Item(SAY_ON_PAY), [], FIN) == []

@@ -152,7 +152,7 @@ class CaseStudies:
     def state(inp: Inputs, doc: dict) -> dict:
         out = {
             "company_id": inp.record.company_id, "issue_id": inp.issue.issue_id, "version": doc["version"],
-            "linked": inp.linked,
+            "linked": inp.linked, "authors": document.authors(doc), "overridden": sorted(doc["texts"]),
         }  # fmt: skip
         for anonymous in (False, True):
             slot, version = document.slot_of(anonymous), build(inp, doc, anonymous)

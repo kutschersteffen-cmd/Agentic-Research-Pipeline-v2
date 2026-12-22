@@ -196,7 +196,7 @@ def test_sources_loads_fields_and_no_valuations(pg, tmp_path):  # AC-35, AC-36, 
     _import(tmp_path)
     with transaction(pg) as s:
         sources = {d.slug: (d.name, d.kind.value, d.licence.value) for d in s.scalars(select(m.DataSource))}
-        assert sources["strata_jrc"] == ("EU JRC R&D Scoreboard (via STRATA)", "file", "internal_only")
+        assert sources["strata_jrc"] == ("EU JRC R&D Scoreboard", "file", "internal_only")
         load = s.scalar(select(m.SourceLoad).join(m.DataSource).where(m.DataSource.slug == "strata_sec_xbrl"))
         assert (load.as_of, load.request["xbrl_concepts"]) == (date(2026, 12, 5), {"US0000000001": "us-gaap:Revenues"})
         jrc_load = s.scalar(select(m.SourceLoad).join(m.DataSource).where(m.DataSource.slug == "strata_jrc"))

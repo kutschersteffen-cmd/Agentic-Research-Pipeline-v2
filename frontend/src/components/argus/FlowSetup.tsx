@@ -104,13 +104,6 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
             </select>
           </Row>
 
-          <h3>Output</h3>
-          <Row id="fs-review" label="Review the whole run at the end">
-            <select id="fs-review" value={now.run_review ? "yes" : "no"} disabled={busy} onChange={(e) => change({ run_review: e.target.value === "yes" })}>
-              <option value="yes">Yes</option>
-              <option value="no">No</option>
-            </select>
-          </Row>
           <p className="muted"><a href={`#/argus/settings?flow=${encodeURIComponent(id)}`}>Edit the profiles and their models</a></p>
         </>
       )}

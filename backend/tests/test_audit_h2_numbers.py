@@ -7,10 +7,7 @@ import io
 from datetime import date
 
 import pytest
-from fastapi.testclient import TestClient
 
-from arp.api.deps import settings_dep
-from arp.api.main import app
 from arp.config import Settings
 from arp.db.company_list import Point, metrics_of
 from arp.extraction import run_outputs
@@ -23,20 +20,9 @@ from arp.normalise.value import typed_value
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 from arp.schemas.review import ReasonCode, results_field_key
-from tests.test_argus_ledger import _field, _run  # the ledger tests' helpers
 
 TEXT = "Acme Corp annual report 2024. Total revenues were $1,234.5 million in fiscal 2024."
 DOC = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="AR 2024", full_text=TEXT)
-
-
-@pytest.fixture
-def ledger_env(tmp_path, pg):
-    settings = Settings(anthropic_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
-    app.dependency_overrides[settings_dep] = lambda: settings
-    from arp.db.runs import RunStore
-
-    yield TestClient(app), RunStore(pg, tmp_path / "runs")
-    app.dependency_overrides.pop(settings_dep, None)
 
 
 def _cite(quote: str) -> list[Citation]:
@@ -130,21 +116,6 @@ def test_export_of_an_approved_value_is_unchanged(monkeypatch):  # AC-12
         "12.0", "thousand tCO2e", "12000.0", "tCO2e", "2024-12-31")
 
 
-def test_ledger_keeps_the_latest_period_of_a_year_in_one_run(ledger_env):  # AC-13
-    client, store = ledger_env
-    half = _field(480.0, 2024) | {"period_end": "2024-06-30"}
-    _run(store, "r", "2026-11-01T00:00:00+00:00", [_field(1000.0, 2024), half])
-    [row] = client.get("/api/argus/ledger/rwe").json()["rows"]
-    assert row["values"] == {"2024": 1000.0}
-
-
-def test_ledger_skips_list_items(ledger_env):  # AC-14
-    client, store = ledger_env
-    _run(store, "r", "2026-11-01T00:00:00+00:00", [_field(50.0, 2024), _field(5.0, 2024) | {"basis": "region:UK"}])
-    [row] = client.get("/api/argus/ledger/rwe").json()["rows"]
-    assert row["values"] == {"2024": 50.0}
-
-
 def _pt(metric: str, year: int, value: float, unit: str = "USD million") -> Point:
     return Point(f"prov:strata_x:{metric}", date(year, 12, 31), "", value, unit)
 
@@ -187,7 +158,7 @@ async def test_retry_of_a_company_in_a_cost_stopped_run_keeps_its_failure(pg, tm
     monkeypatch.setattr(resume, "_run_clients", lambda s, m, rs, a, b: (s, None, None))
     monkeypatch.setattr(job_kinds, "_run_store", lambda s: store)
     errors = [r for r in store.read_errors(run_id) if r["key"] == "c2"]
-    await job_kinds._run_job({"mode": "resume", "settings": {}, "review_after": False, "_run_id": run_id, "_attempt": 1,
+    await job_kinds._run_job({"mode": "resume", "settings": {}, "_run_id": run_id, "_attempt": 1,
                               "company_ids": ["c2"], "restore_errors": errors})
     assert [r["key"] for r in store.read_errors(run_id)] == ["c2"]
     from arp.api.routers import extraction

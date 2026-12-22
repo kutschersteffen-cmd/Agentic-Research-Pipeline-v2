@@ -233,10 +233,23 @@ def test_sources_tab(ledger_fixture, pg):  # AC-104
         s.add_all([m.RunCompany(run_id=r, company_id=alpha, ordinal=0, ref={"company_id": "AAA-uni"}) for r in ("r1", "r2")])
     content = _tab(ledger_fixture, ALPHA, "sources")
     assert [(d["doc_id"], d["doc_type"]) for d in content["documents"]] == [("doc_a", "10-K")]
-    assert content["provider_loads"] == [{"source_label": "STRATA SEC XBRL", "as_of": "2026-12-05"}]
-    assert content["argus_ledger"] == "AAA-uni" and [r["run_id"] for r in content["runs"]] == ["r2", "r1"]
+    assert content["provider_loads"] == [{"source_label": "SEC XBRL filings", "as_of": "2026-12-05"}]
+    assert [r["run_id"] for r in content["runs"]] == ["r2", "r1"]
     assert [t["run_id"] for t in _tab(ledger_fixture, ALPHA, "activities")["themes"]] == ["r2"]
-    assert _tab(ledger_fixture, DELTA, "sources")["argus_ledger"] is None
+
+
+def test_no_source_label_says_strata(ledger_fixture, pg):
+    """Also in a database whose sources were named before the word was dropped from the app."""
+    with transaction(pg) as s:
+        s.execute(text("UPDATE data_sources SET name = 'STRATA SEC XBRL' WHERE slug = 'strata_sec_xbrl'"))
+        s.execute(text("UPDATE company_relations SET source = 'strata'"))
+    assert _tab(ledger_fixture, ALPHA, "sources")["provider_loads"] == [{"source_label": "SEC XBRL filings", "as_of": "2026-12-05"}]
+    assert {c["source"] for c in _tab(ledger_fixture, ALPHA, "activities")["classifications"]} == {"MSCI World company list"}
+    assert [r["source"] for r in _tab(ledger_fixture, ALPHA, "relations")["out"]] == ["Company filings"]
+    facts = _get(ledger_fixture, f"/api/companies/{ALPHA}/facts").json()
+    assert facts and all(f["source_label"].startswith("SEC XBRL filings · ") for f in facts)
+    trail = _get(ledger_fixture, f"/api/facts/{facts[0]['fact_id']}/trail").json()
+    assert {v["load"]["source_name"] for v in trail["versions"]} == {"SEC XBRL filings"}
 
 
 def test_parent_shows_in_the_head(ledger_fixture, pg):

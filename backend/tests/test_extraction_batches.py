@@ -75,7 +75,6 @@ def env(pg, tmp_path, monkeypatch):
 
     monkeypatch.setattr(extraction, "create_extraction_run", create)
     monkeypatch.setattr(pipeline, "execute_extraction_run", e.execute)  # what a job runs (arp.orchestration.resume)
-    monkeypatch.setattr("arp.runtime.job_kinds.review_after_run", lambda *_a: None)
     return e
 
 
@@ -127,7 +126,7 @@ def test_cancel_stops_the_running_sub_run_and_cancels_the_pending_ones(env):
         env.gate = asyncio.Event()
         started = await env.start(5, 2)
         await env.running()
-        cancelled = await extraction.cancel_extraction_batch(started["batch_id"], run_store=env.store)
+        cancelled = extraction.cancel_extraction_batch(started["batch_id"], run_store=env.store)
         env.gate.set()
         await env.drain()
         return started["run_ids"], cancelled
@@ -156,7 +155,7 @@ def test_a_pending_sub_run_cancelled_on_its_own_ends_cancelled(env):
 
 def test_cancel_of_an_unknown_batch_is_404(env):
     with pytest.raises(extraction.HTTPException) as err:
-        asyncio.run(extraction.cancel_extraction_batch("bat_nope", run_store=env.store))
+        extraction.cancel_extraction_batch("bat_nope", run_store=env.store)
     assert err.value.status_code == 404
 
 

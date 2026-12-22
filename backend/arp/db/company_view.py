@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from arp.db import models as m
 from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import not_merged_away
+from arp.db.strata_dataset import shown_source
 
 
 class IdentifierOut(BaseModel):
@@ -336,7 +337,9 @@ def facts(
     for fact, fkind, obs, source, fetched_at in rows:
         doc_id = page = None
         if obs.source_kind == m.SourceKind.PROVIDER and source is not None:
-            label = f"{source.name} · {fetched_at.date().isoformat()}" if fetched_at else source.name
+            label = shown_source(source.slug, source.name)
+            if fetched_at:
+                label = f"{label} · {fetched_at.date().isoformat()}"
         elif obs.id in cites:
             c, title = cites[obs.id]
             doc_id, page = c.doc_id, c.page
@@ -380,10 +383,10 @@ def trail(session: Session, fact_id: int) -> FactTrail:
         load = None
         if obs.load_id is not None:
             row = session.execute(
-                select(m.DataSource.name, m.SourceLoad.fetched_at, m.SourceLoad.payload_uri)
+                select(m.DataSource.slug, m.DataSource.name, m.SourceLoad.fetched_at, m.SourceLoad.payload_uri)
                 .join(m.SourceLoad, m.SourceLoad.source_id == m.DataSource.source_id)
                 .where(m.SourceLoad.load_id == obs.load_id)).one()
-            load = LoadOut(source_name=row[0], fetched_at=row[1], payload_uri=row[2])
+            load = LoadOut(source_name=shown_source(row[0], row[1]), fetched_at=row[2], payload_uri=row[3])
         decisions = [
             DecisionOut(decision=d.decision, reviewer=d.reviewer, decided_at=d.decided_at, comment=d.comment)
             for d in session.scalars(

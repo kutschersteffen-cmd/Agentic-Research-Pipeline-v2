@@ -71,8 +71,8 @@ export function ThemeLabSchemaPanel({
       <section className="tl-pd-sec" style={{ paddingBottom: 16 }}>
         <div className="tl-pd-sec-head">
           <div>
-            <h3>2A. Embedding, Reranker &amp; Role-NLI Parameters</h3>
-            <p className="tl-pd-sec-sub">Editable Funnel retrieval &amp; verification settings (calibrated defaults pre-filled).</p>
+            <h3>Search settings</h3>
+            <p className="tl-pd-sec-sub">How ARP finds and checks passages in a filing. The defaults are calibrated; you normally leave them as they are.</p>
           </div>
           <div style={{ display: "flex", gap: 10, fontSize: 12 }}>
             <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -161,7 +161,7 @@ export function ThemeLabSchemaPanel({
         <div className="tl-pd-sec-head">
           <div>
             <h3>
-              2B. Standard Activity Metrics ({stats.enabledStdCount}/16 × {stats.approvedActs} Approved Activities)
+              Standard Activity Metrics ({stats.enabledStdCount}/16 × {stats.approvedActs} Approved Activities)
             </h3>
             <p className="tl-pd-sec-sub">Derived per approved ThemeGraph activity. Edit inline or click any row to inspect.</p>
           </div>
@@ -275,7 +275,7 @@ export function ThemeLabSchemaPanel({
       <section className="tl-pd-sec" style={{ paddingBottom: 16 }}>
         <div className="tl-pd-sec-head">
           <div>
-            <h3>2C. Custom Theme KPIs</h3>
+            <h3>Custom Theme KPIs</h3>
             <p className="tl-pd-sec-sub">Extra theme-specific datapoints beyond the 16 standard activity fields.</p>
           </div>
           <button
@@ -395,7 +395,7 @@ export function ThemeLabSchemaPanel({
       <section className="tl-pd-sec" style={{ borderBottom: "none", paddingBottom: 0 }}>
         <div className="tl-pd-sec-head">
           <div>
-            <h3>2D. Add-on Presets (SchemaRegistry)</h3>
+            <h3>Add-on Presets (SchemaRegistry)</h3>
             <p className="tl-pd-sec-sub">Optional released preset schemas to attach alongside the theme schema.</p>
           </div>
           <span className="tl-pd-pill">{stats.presetFieldCount} preset fields</span>

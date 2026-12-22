@@ -26,7 +26,6 @@ from arp.api.routers import (
     argus_profiles,
     argus_project_workbench,
     argus_projects,
-    argus_review,
     argus_schedules,
     ask,
     audit_package,
@@ -79,7 +78,7 @@ from arp.api.routers import (
     semantic,
     standard_reports,
     stewardship,
-    stewardship_intake,
+    stewardship_case_studies,
     stewardship_worklist,
     taxonomies,
     taxonomy_researcher,
@@ -212,7 +211,6 @@ app.include_router(design_studio_assess.router, dependencies=[Depends(authorize)
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
-app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
@@ -232,8 +230,8 @@ app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(stewardship.router, dependencies=[Depends(authorize)])
-app.include_router(stewardship_intake.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])
 app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])

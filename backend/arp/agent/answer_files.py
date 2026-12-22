@@ -22,6 +22,7 @@ from arp.agent.answer_export import (
     xml_safe,
 )
 from arp.core.errors import NotConfigured
+from arp.db.strata_dataset import shown_ids
 
 _SHEET_MAX = 31
 _SHEET_FORBIDDEN = re.compile(r"[\[\]:*?/\\]")
@@ -46,7 +47,7 @@ def _set_cell(ws, row: int, col: int, value: Any) -> None:
     if value is not None and not isinstance(value, (str, int, float, bool)):
         value = format_value("", value)
     if isinstance(value, str):
-        value = ILLEGAL_CHARACTERS_RE.sub("", value)
+        value = shown_ids(ILLEGAL_CHARACTERS_RE.sub("", value))
     cell = ws.cell(row=row, column=col, value=value)
     if isinstance(value, str) and value.startswith("="):
         cell.data_type = "s"

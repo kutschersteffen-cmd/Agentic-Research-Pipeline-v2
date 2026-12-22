@@ -96,7 +96,7 @@ export type Selection = { kind: "plan" | "ask" | "exploration" | "refine" | "pre
 export const sameThread = (a: Selection, b: Selection): boolean =>
   a === null || b === null ? a === null && b === null : a.kind === b.kind && a.id === b.id;
 
-/** The composer's modes as the Notes & reports segment names them (spec research-workbench, slice 8). */
+/** The composer's modes as the Agent ARP segment names them (spec research-workbench, slice 8). */
 export const MODE_LABEL: Record<Mode, string> = { Ask: "Ask", Plan: "Research", Explore: "Explore", Present: "Presentation" };
 
 /** `?mode=` of `#/agent`: the composer's four modes, and the RFP answers page. */
@@ -121,18 +121,18 @@ export function addressMode(selected: Selection, search: string, canAsk: boolean
 export const composerModes = (canAsk: boolean): { modes: Mode[]; initial: Mode } =>
   canAsk ? { modes: ["Ask", "Plan", "Explore", "Present"], initial: "Ask" } : { modes: ["Plan", "Explore"], initial: "Plan" };
 
-/** The composer's label, submit button (and its text while sending) and help line per mode. */
+/** The composer's label, submit button (and its text while sending) and help line per mode. A phone shows one line of the help, so what matters comes first. */
 export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; sending: string; help: string; placeholder: string }> = {
-  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "Enter asks ARP; Shift+Enter adds a line.",
-    placeholder: "What is our portfolio exposure to Germany?" },
+  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "Answers from stored data, with the source. Enter asks, Shift+Enter adds a line.",
+    placeholder: "Ask about portfolio exposure, stored data or a company’s transition plan" },
   Plan: { label: "Research brief", submit: "Draft plan", sending: "Drafting…",
-    help: "Enter drafts a plan; Shift+Enter adds a line. Name a saved universe in the brief.",
-    placeholder: 'Grid-storage companies in the saved universe "eu listed": extract green capex, score, report' },
-  Explore: { label: "Question", submit: "Explore", sending: "Exploring…", help: "Enter runs an exploration; Shift+Enter adds a line.",
-    placeholder: "Which holdings lack a reviewed transition plan, by sector weight?" },
+    help: "Nothing runs until you approve the steps. Enter drafts, Shift+Enter adds a line.",
+    placeholder: "Describe what to find out, for which companies or saved universe, and from which documents" },
+  Explore: { label: "Question", submit: "Explore", sending: "Exploring…", help: "Runs code; unreviewed until you accept it. Enter explores, Shift+Enter adds a line.",
+    placeholder: "Ask a question that needs a calculation across your stored data" },
   Present: { label: "Deck brief", submit: "Draft storyline", sending: "Starting…",
-    help: "Enter drafts a storyline for a deck; Shift+Enter adds a line. Nothing is built until you approve it.",
-    placeholder: "Q3 climate update for the investment committee" },
+    help: "Slides wait for your approval. Enter drafts, Shift+Enter adds a line.",
+    placeholder: "Describe the topic, the audience and the decision the slides should support" },
 };
 
 /** What the composer sends on Enter: an ask (a follow-up when an ask thread is selected), a plan brief or an

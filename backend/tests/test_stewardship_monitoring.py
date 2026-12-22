@@ -8,11 +8,11 @@ from fastapi import HTTPException
 
 from arp.api.routers.stewardship_monitoring import (
     OpenFromTriggerRequest,
-    monitoring_triggers,
     open_engagement_from_trigger,
 )
 from arp.stewardship.config_store import PolicyStore, StreamStore
 from arp.stewardship.monitoring import evaluate, load_graph, preview
+from arp.stewardship.sample import load_sample
 from arp.stewardship.universe import SAMPLE_PATH
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 from tests.conftest import PRINCIPAL
@@ -105,7 +105,8 @@ def test_open_engagement_from_a_trigger_uses_the_rule_and_only_once(tmp_path, pg
     [issue] = engagements.get("SYN10").issues
     assert (issue.theme, issue.severity.value, issue.source.value) == ("climate_transition", "high", "monitoring_rule")
     assert opened["issue_id"] == issue.issue_id
-    attached = next(t for t in monitoring_triggers(streams, engagements)["triggers"] if t["rule"] == "clti_laggard")
+    raised = evaluate(PolicyStore(pg).active("monitoring_rules"), load_sample(), engagements.list_all())
+    attached = next(t for t in raised if t["rule"] == "clti_laggard")
     assert attached["engagement_id"] == issue.issue_id
     with pytest.raises(HTTPException) as again:
         open_engagement_from_trigger(body, streams, engagements, PRINCIPAL)

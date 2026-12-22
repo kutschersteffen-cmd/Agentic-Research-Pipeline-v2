@@ -10,7 +10,7 @@ import { ArgusProject } from "../src/pages/ArgusProject";
 import type { ArgusProfileOverrides, DataPointSchema, FieldDefinition, Project } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
+const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
 
 const field = (id: string, name: string, over: Partial<FieldDefinition> = {}): FieldDefinition => ({
   field_id: id, name, description: "", data_type: "number", unit: "t", extraction_instructions: "", required: false, source_doc_types: [], seed_keywords: [], status: "released", version: 1,

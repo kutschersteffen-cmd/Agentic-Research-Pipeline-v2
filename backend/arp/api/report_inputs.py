@@ -189,11 +189,12 @@ def company_report(dsn: str, ref: str, today: date) -> ReportContent:
         return company.build(inputs, today)
 
 
-def project_report_content(project_id: str, addon: str | None, run_store, flows, today: date) -> ReportContent:
+def project_report_content(project_id: str, addon: str | None, sector: str | None, run_store, flows, today: date) -> ReportContent:
     try:
-        name, data = project_results(project_id, run_store, flows, addon)
+        name, data = project_results(project_id, run_store, flows, addon, sector)
     except ProjectError as exc:
-        raise HTTPException(404, "Unknown add-on." if addon and "Add-on" in str(exc) else "Unknown project.") from exc
+        text = str(exc)
+        raise HTTPException(404, "Unknown add-on." if addon and "Add-on" in text else "Unknown sector." if sector and "sector" in text else "Unknown project.") from exc
     inputs = ProjectInputs(
         project=name, year=data.year, fields=[(f.field_id, f.name) for f in data.fields],
         rows=[(r.name, {k: ResultCellIn(c.value, c.unit, c.status) for k, c in r.values.items()}) for r in data.rows])

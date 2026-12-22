@@ -37,7 +37,7 @@ function Field({ name, label, value, onChange }: { name: string; label: string; 
   const projects = useQuery({ queryKey: ["reports", "projects"], enabled: name === "project", queryFn: projectApi.list });
   if (name === "company") return <CompanyField label={label} value={value} onChange={onChange} />;
   if (name === "year") return <label className="field-label">{label}<input type="number" min={1990} max={2100} value={value} onChange={(e) => onChange(e.target.value)} /></label>;
-  if (name === "addon") return null; // set by the Results page's link, never typed
+  if (name === "addon" || name === "sector") return null; // set by the Results page's link, never typed
   const options: [string, string][] = name === "fund" ? (funds.data ?? []).map((f) => [f.fund_id, f.name]) : (projects.data ?? []).map((p) => [p.project_id, p.name]);
   return (
     <label className="field-label">{label}
@@ -94,11 +94,11 @@ export function StandardReports() {
   const initial = (id: string): Scope => {
     const fixed: Scope = id === "stewardship" || id === "voting-season" ? { year } : {};
     if (query.get("report") !== id) return fixed;
-    return { ...fixed, ...Object.fromEntries(["company", "project", "addon"].filter((k) => query.get(k)).map((k) => [k, query.get(k)!])) };
+    return { ...fixed, ...Object.fromEntries(["company", "project", "addon", "sector"].filter((k) => query.get(k)).map((k) => [k, query.get(k)!])) };
   };
   return (
     <div className="page scr-page scr-flat stdrep-page">
-      <header className="page-bar"><h1>Standard reports</h1><p className="muted"><a href="#/agent">Notes &amp; reports</a></p></header>
+      <header className="page-bar"><h1>Standard reports</h1><p className="muted"><a href="#/agent">Agent ARP</a></p></header>
       <p className="muted">Four fixed reports, built from the data when you press a format. The figures come from the data, not from a model.</p>
       {reports.isError && <p className="error-text" role="alert">The reports could not be loaded: {reports.error.message}</p>}
       <div className="stdrep-grid">

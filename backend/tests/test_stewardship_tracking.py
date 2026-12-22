@@ -5,11 +5,12 @@ from datetime import date
 import pytest
 from fastapi import HTTPException
 
-from arp.api.routers.stewardship_outreach import CloseRequest, close_engagement, get_case_study
+from arp.api.routers.stewardship_outreach import get_case_study
 from arp.schemas.engagement import (
     Commitment,
     CommitmentStatus,
     CorrespondenceEntry,
+    CorrespondenceType,
     EngagementIssue,
     EngagementRecord,
     EscalationStage,
@@ -56,25 +57,19 @@ def test_a_closed_engagement_gets_a_case_study_from_its_records_with_style_flags
         issue.issue_id,
         CorrespondenceEntry(type="letter", summary="x", interaction_type=InteractionType.ADVOCACY_PRESSURE),
     )
-    close_engagement(
-        CloseRequest(
-            company_id="ACME",
-            issue_id=issue.issue_id,
-            status="resolved",
-            outcome="Thanks to our engagement the board set interim targets.",
+    engagements.add_correspondence(  # how the closing route used to log the outcome
+        "ACME",
+        issue.issue_id,
+        CorrespondenceEntry(
+            type=CorrespondenceType.OTHER,
+            summary="Outcome (resolved): Thanks to our engagement the board set interim targets.",
+            logged_by=PRINCIPAL.name,
         ),
-        engagements,
-        PRINCIPAL,
     )
-    assert engagements.get("ACME").issues[0].status == IssueStatus.RESOLVED
+    engagements.set_issue_status("ACME", issue.issue_id, IssueStatus.RESOLVED)
     study = get_case_study("ACME", issue.issue_id, streams, engagements)
     assert "written escalation to board (decided by Lead)" in study["text"]
     assert "1 letter (advocacy pressure)" in study["text"]
     assert "Kept: Publish interim targets" in study["text"]
     assert study["text"].endswith("Outcome. Resolved: Thanks to our engagement the board set interim targets.")
     assert [f["phrase"] for f in study["style_flags"]] == ["thanks to our engagement"]
-    with pytest.raises(HTTPException) as twice:
-        close_engagement(
-            CloseRequest(company_id="ACME", issue_id=issue.issue_id, status="closed", outcome="x"), engagements, PRINCIPAL
-        )
-    assert twice.value.status_code == 422

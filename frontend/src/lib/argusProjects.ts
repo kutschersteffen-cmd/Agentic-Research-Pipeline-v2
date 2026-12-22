@@ -109,7 +109,6 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "verifier_model", label: "Verifier model", kind: "text" },
   { key: "adjudicator_model", label: "Adjudicator model", kind: "text" },
   { key: "send_below_score", label: "Send to review below score", kind: "number", min: 0, max: 1, step: 0.05 },
-  { key: "run_review", label: "Review the run when it ends", kind: "flag" },
 ];
 
 /** A setting as one cell shows it: a choice by its label, a flag as Yes or No, nothing as "App setting". */

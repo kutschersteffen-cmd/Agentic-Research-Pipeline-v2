@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setupTarget, askFirstLine, continueLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityStatus, matchedText, notInRun, readingText, searchStatusText } from "../src/lib/argusFlow.ts";
+import { setupTarget, askFirstLine, continueLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityStatus, matchedText, readingText, searchStatusText } from "../src/lib/argusFlow.ts";
 import { argusRows } from "../src/lib/argusStart.ts";
 import type { ArgusFlow, FlowRow, RunManifest } from "../src/types.ts";
 
@@ -69,46 +69,6 @@ test("the picker lists only each schema's newest version", async () => {
   assert.deepEqual(newestVersions([s("a", 1), s("b", 1, "B"), s("a", 3), s("a", 2)]).map((x) => [x.schema_id, x.version]), [["a", 3], ["b", 1]]);
 });
 
-import { onlyNeedsYou, progressHeader, resultRows } from "../src/lib/argusFlow.ts";
-import type { ExtractedField, ExtractionRecord, ReviewItem } from "../src/types.ts";
-
-test("progress header", () => {
-  const p = { started_at: "2026-11-10T14:02:00", done: 3, total: 10, minutes_left: 8, cost_usd: 1.2, status: "running" };
-  assert.equal(progressHeader(p), "Started 14:02 · 3 of 10 done · about 8 minutes left · $1.20 so far"); // AC-39
-  assert.equal(progressHeader({ ...p, done: 0, minutes_left: null }), "Started 14:02 · 0 of 10 done · estimating time left · $1.20 so far");
-  assert.equal(progressHeader({ ...p, minutes_left: 1 }), "Started 14:02 · 3 of 10 done · about 1 minute left · $1.20 so far");
-  assert.equal(progressHeader({ ...p, status: "cancelled" }), "Started 14:02 · 3 of 10 done · $1.20 so far"); // over: no time left to estimate
-});
-
-const field = (id: string, f: Partial<ExtractedField> = {}): ExtractedField =>
-  ({ field_id: id, field_name: id.toUpperCase(), value: 1, citations: [], confidence: 0.9, grounded: true, conflicting_sources: false,
-     value_state: "found", period_end: "2025-12-31", ...f });
-const record = (cid: string, fields: ExtractedField[]): ExtractionRecord =>
-  ({ company_id: cid, issuer_key: `k${cid}`, name: cid.toUpperCase(), schema_id: "s", run_id: "r", fields, overall_confidence: 0.9, needs_review: false } as ExtractionRecord);
-const item = (key: string): ReviewItem =>
-  ({ item_key: key, kind: "value", run_id: "r", run_type: "extraction", payload: {}, state: "pending", escalated: false, high_risk: false, decision: null });
-
-test("results: one row per value, what needs you first, and the filter", () => {
-  const results = [
-    record("a", [field("f1"), field("f2"), field("f3", { value: null, value_state: "not_found" })]),
-    record("b", [field("f1"), field("f2"), field("f3"), field("f4")]),
-  ];
-  const rows = resultRows(results, [item("ka:f3:2025-12-31"), item("kb:f2:2025-12-31")]);
-  assert.equal(rows.length, 7); // AC-40
-  assert.deepEqual(rows.slice(0, 2).map((r) => r.key), ["ka:f3:2025-12-31", "kb:f2:2025-12-31"]);
-  assert.ok(rows[0].notFound && !rows[1].notFound); // AC-42
-  assert.equal(onlyNeedsYou(rows).length, 2); // AC-41
-  assert.equal(rows[2].company, "A");
-});
-
-test("results: a company a pre-step stopped for review gets its own row", () => {
-  const stop = { ...item("d"), kind: "other" as const, payload: { company_id: "d", name: "Dco", failed_step_label: "Parse & index", error: "no document text could be parsed" } };
-  const rows = resultRows([record("a", [field("f1")])], [stop]);
-  assert.equal(rows.length, 2);
-  assert.deepEqual([rows[0].key, rows[0].company, rows[0].field, rows[0].value, rows[0].companyLevel], ["d", "Dco", "Parse & index", "no document text could be parsed", true]);
-  assert.equal(onlyNeedsYou(rows).length, 1);
-});
-
 test("saving edited fields bumps only the changed released fields", async () => {
   const { bumpChangedFields } = await import("../src/lib/argusFlow.ts");
   const f = (id: string, extra: object = {}) => ({ field_id: id, name: id, description: "d", data_type: "number", extraction_instructions: "", required: false,
@@ -144,22 +104,6 @@ test("a hand-over clicked twice while the first is in flight starts one flow", a
   await assert.rejects(failing(), /boom/);  // a failure frees the guard
 });
 
-test("results: a conflict row shows the accepted and the new value", () => {
-  const conflict = { ...item("ka:f1:2025-12-31"), kind: "conflict" as const, payload: { kind: "conflict", accepted: { value: 12, fact_id: 7 } } };
-  const rows = resultRows([record("a", [field("f1", { value: 14 })])], [conflict]);
-  assert.equal(rows.length, 1);
-  assert.deepEqual([rows[0].accepted, rows[0].value], ["12", "14"]); // AC-55: Accepted: 12 / New: 14
-  assert.equal(onlyNeedsYou(rows).length, 1);
-});
-
-test("a conflict's accepted value reads like the new one, with its unit, and never as [object Object]", async () => {
-  const { acceptedLabel } = await import("../src/lib/argusFlow.ts");
-  assert.equal(acceptedLabel(12000000, "EUR"), "12000000 EUR");
-  assert.equal(acceptedLabel(12, null), "12");
-  assert.equal(acceptedLabel({ low: 1, high: 2 }, null), '{"low":1,"high":2}');
-  assert.equal(acceptedLabel(null, "EUR"), "—");
-});
-
 test("a finished search that found nothing says so and what to do next", () => {
   // seen live: "Search completed." above an empty list, with Continue disabled and no reason
   assert.equal(searchStatusText("completed", 0), "The search found no documents. Add an ISIN, LEI or CIK in step 1, try the other source, or upload the report.");
@@ -177,17 +121,6 @@ test("a draft says it runs on one company and what turns it into the full run", 
   assert.equal(draftHint(true, 5, true), null);
 });
 
-test("companies of the flow that are not in its run are listed, with the earlier run a Skip kept", () => {
-  // seen live: after "Skip, keep earlier results" the company's values were simply gone from Results
-  const companies = [{ company_id: "msft", name: "Microsoft" }, { company_id: "aapl", name: "Apple" }, { company_id: "sap", name: "SAP" }];
-  const repeatRows = [{ company_id: "msft", kind: "same", added: 0, run_id: "extraction_r1", date: "2026-10-01", approved: 1, waiting: 3 }];
-  assert.deepEqual(notInRun(companies, new Set(["aapl"]), { msft: "skip" }, repeatRows as never), [
-    { name: "Microsoft", earlier: { run_id: "extraction_r1", date: "2026-10-01" } },
-    { name: "SAP", earlier: null },
-  ]);
-  assert.deepEqual(notInRun(companies, new Set(["aapl", "msft", "sap"]), {}, []), []);
-});
-
 test("step 1 says how the identity run ended and offers it again while companies are unmatched", () => {
   // seen live: "Identity run started." stayed forever after the run had failed, and the button was gone
   assert.equal(identityStatus(null, null, 2), null);
@@ -198,18 +131,6 @@ test("step 1 says how the identity run ended and offers it again while companies
   assert.deepEqual(identityStatus("r", "failed", 1), {
     text: "The identity run ended (failed): 1 company still has no identifier. Add an ISIN, LEI or CIK for it, or try again.", again: true });
   assert.deepEqual(identityStatus("r", "completed", 0), { text: "Identities resolved.", again: false });
-});
-
-test("step 5 groups its rows per company, companies with something open first, counting what a person has decided", async () => {
-  const { groupByCompany } = await import("../src/lib/argusFlow.ts");
-  const row = (key: string, companyId: string, open: boolean, runId = "r1") =>
-    ({ key, companyId, company: companyId.toUpperCase(), field: key, period: null, value: "1", citation: null, notFound: false, item: open ? ({} as never) : null, runId });
-  const groups = groupByCompany([row("a1", "a", false), row("b1", "b", true), row("a2", "a", false), row("b2", "b", false), row("a3", "a", false, "r0")], (r) => r.key === "a2");
-  assert.deepEqual(groups.map((g) => [g.key, g.rows.map((r) => r.key), g.open, g.approved]), [
-    ["r1/b", ["b1", "b2"], 1, 1],
-    ["r1/a", ["a1", "a2"], 0, 1],
-    ["r0/a", ["a3"], 0, 1],
-  ]);
 });
 
 test("matched and reading cells, and the Research Desk box line", () => {

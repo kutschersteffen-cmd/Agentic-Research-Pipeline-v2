@@ -5781,21 +5781,6 @@
     "title": "Body_import_library_api_rfp_library_import_post",
     "type": "object"
    },
-   "Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post": {
-    "properties": {
-     "file": {
-      "contentMediaType": "application/octet-stream",
-      "format": "binary",
-      "title": "File",
-      "type": "string"
-     }
-    },
-    "required": [
-     "file"
-    ],
-    "title": "Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post",
-    "type": "object"
-   },
    "Body_post_upload_api_desk_chats__chat_id__uploads_post": {
     "properties": {
      "file": {
@@ -5809,21 +5794,6 @@
      "file"
     ],
     "title": "Body_post_upload_api_desk_chats__chat_id__uploads_post",
-    "type": "object"
-   },
-   "Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post": {
-    "properties": {
-     "file": {
-      "contentMediaType": "application/octet-stream",
-      "format": "binary",
-      "title": "File",
-      "type": "string"
-     }
-    },
-    "required": [
-     "file"
-    ],
-    "title": "Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post",
     "type": "object"
    },
    "Body_raw_upload_api_universe_raw_upload_post": {
@@ -9108,24 +9078,6 @@
     "title": "ClassificationRow",
     "type": "object"
    },
-   "CleanItem": {
-    "properties": {
-     "context_etag": {
-      "title": "Context Etag",
-      "type": "string"
-     },
-     "item_key": {
-      "title": "Item Key",
-      "type": "string"
-     }
-    },
-    "required": [
-     "item_key",
-     "context_etag"
-    ],
-    "title": "CleanItem",
-    "type": "object"
-   },
    "ClearAlertsRequest": {
     "properties": {
      "reason": {
@@ -9393,38 +9345,6 @@
      "mandates"
     ],
     "title": "ClientMandateList",
-    "type": "object"
-   },
-   "CloseRequest": {
-    "properties": {
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "issue_id": {
-      "title": "Issue Id",
-      "type": "string"
-     },
-     "outcome": {
-      "title": "Outcome",
-      "type": "string"
-     },
-     "status": {
-      "enum": [
-       "resolved",
-       "closed"
-      ],
-      "title": "Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company_id",
-     "issue_id",
-     "status",
-     "outcome"
-    ],
-    "title": "CloseRequest",
     "type": "object"
    },
    "CodeIn": {
@@ -10897,68 +10817,6 @@
      "codes"
     ],
     "title": "CompanyNodeExposure",
-    "type": "object"
-   },
-   "CompanyProgress": {
-    "properties": {
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "document_problem": {
-      "default": false,
-      "title": "Document Problem",
-      "type": "boolean"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "needs_you": {
-      "default": 0,
-      "title": "Needs You",
-      "type": "integer"
-     },
-     "percent": {
-      "title": "Percent",
-      "type": "integer"
-     },
-     "reason": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Reason"
-     },
-     "retryable": {
-      "default": false,
-      "title": "Retryable",
-      "type": "boolean"
-     },
-     "stages": {
-      "additionalProperties": {
-       "type": "string"
-      },
-      "default": {},
-      "title": "Stages",
-      "type": "object"
-     },
-     "status": {
-      "title": "Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company_id",
-     "name",
-     "status",
-     "percent"
-    ],
-    "title": "CompanyProgress",
     "type": "object"
    },
    "CompanyRef": {
@@ -20194,90 +20052,6 @@
     "title": "FlowPatch",
     "type": "object"
    },
-   "FlowProgress": {
-    "properties": {
-     "companies": {
-      "items": {
-       "$ref": "#/components/schemas/CompanyProgress"
-      },
-      "title": "Companies",
-      "type": "array"
-     },
-     "cost_usd": {
-      "title": "Cost Usd",
-      "type": "number"
-     },
-     "done": {
-      "title": "Done",
-      "type": "integer"
-     },
-     "finished": {
-      "title": "Finished",
-      "type": "integer"
-     },
-     "minutes_left": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Minutes Left"
-     },
-     "run_id": {
-      "title": "Run Id",
-      "type": "string"
-     },
-     "started_at": {
-      "title": "Started At",
-      "type": "string"
-     },
-     "status": {
-      "title": "Status",
-      "type": "string"
-     },
-     "stop_reason": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Stop Reason"
-     },
-     "stopping": {
-      "title": "Stopping",
-      "type": "boolean"
-     },
-     "tokens": {
-      "default": 0,
-      "title": "Tokens",
-      "type": "integer"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "run_id",
-     "started_at",
-     "done",
-     "finished",
-     "total",
-     "minutes_left",
-     "cost_usd",
-     "status",
-     "stopping",
-     "companies"
-    ],
-    "title": "FlowProgress",
-    "type": "object"
-   },
    "FlowRow": {
     "properties": {
      "central_id": {
@@ -23391,6 +23165,193 @@
     "title": "FunnelRecord",
     "type": "object"
    },
+   "GapDocument": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "required": [
+     "form",
+     "document_id",
+     "title",
+     "filed_at"
+    ],
+    "title": "GapDocument",
+    "type": "object"
+   },
+   "GapResult": {
+    "properties": {
+     "director": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director"
+     },
+     "documents": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "found",
+       "not_found",
+       "error"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_key",
+     "director",
+     "status",
+     "documents"
+    ],
+    "title": "GapResult",
+    "type": "object"
+   },
+   "Gaps": {
+    "properties": {
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/GapDocument"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "queued_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Queued At"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/GapResult"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "enum": [
+         "queued",
+         "running",
+         "done",
+         "failed"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "status",
+     "started_by",
+     "queued_at",
+     "finished_at",
+     "error",
+     "results",
+     "documents"
+    ],
+    "title": "Gaps",
+    "type": "object"
+   },
    "GicsMatch": {
     "description": "One GICS entry an activity was classified against. Unlike NACE/\nNAICS/SIC, there is no public official ISIC->GICS correspondence table,\nso this is LLM-classified against a fixed reference list -- the\nrationale is kept so the judgment is reviewable, the same discipline as\nthe core-ISIC classifier.",
     "properties": {
@@ -23992,120 +23953,6 @@
      "activity_id"
     ],
     "title": "GraphNode",
-    "type": "object"
-   },
-   "GridCell": {
-    "properties": {
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "field_id": {
-      "title": "Field Id",
-      "type": "string"
-     },
-     "item_key": {
-      "title": "Item Key",
-      "type": "string"
-     },
-     "run_id": {
-      "title": "Run Id",
-      "type": "string"
-     },
-     "status": {
-      "enum": [
-       "approved",
-       "needs_you",
-       "calculated",
-       "not_disclosed",
-       "unreviewed"
-      ],
-      "title": "Status",
-      "type": "string"
-     },
-     "unit": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Unit"
-     },
-     "value": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value"
-     },
-     "year": {
-      "title": "Year",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "company_id",
-     "field_id",
-     "year",
-     "value",
-     "unit",
-     "status",
-     "run_id",
-     "item_key"
-    ],
-    "title": "GridCell",
-    "type": "object"
-   },
-   "GridCompany": {
-    "properties": {
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company_id",
-     "name"
-    ],
-    "title": "GridCompany",
-    "type": "object"
-   },
-   "GridField": {
-    "properties": {
-     "field_id": {
-      "title": "Field Id",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "field_id",
-     "name"
-    ],
-    "title": "GridField",
     "type": "object"
    },
    "GroupRequest": {
@@ -25130,34 +24977,6 @@
     "title": "InstantiateRequest",
     "type": "object"
    },
-   "IntakeReport": {
-    "properties": {
-     "created": {
-      "default": 0,
-      "title": "Created",
-      "type": "integer"
-     },
-     "rejected": {
-      "items": {
-       "$ref": "#/components/schemas/Rejection"
-      },
-      "title": "Rejected",
-      "type": "array"
-     },
-     "unchanged": {
-      "default": 0,
-      "title": "Unchanged",
-      "type": "integer"
-     },
-     "updated": {
-      "default": 0,
-      "title": "Updated",
-      "type": "integer"
-     }
-    },
-    "title": "IntakeReport",
-    "type": "object"
-   },
    "InteractionType": {
     "description": "E6: every call, letter and meeting is tagged, so pressure-type engagement\ncan be reported and gated.",
     "enum": [
@@ -26156,192 +25975,6 @@
     "title": "LayoutInstructions",
     "type": "object"
    },
-   "Ledger": {
-    "properties": {
-     "cik": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Cik"
-     },
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "country": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Country"
-     },
-     "isin": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Isin"
-     },
-     "lei": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Lei"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "rows": {
-      "items": {
-       "$ref": "#/components/schemas/LedgerRow"
-      },
-      "title": "Rows",
-      "type": "array"
-     },
-     "runs": {
-      "items": {
-       "$ref": "#/components/schemas/LedgerRun"
-      },
-      "title": "Runs",
-      "type": "array"
-     },
-     "sector": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Sector"
-     },
-     "ticker": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ticker"
-     }
-    },
-    "required": [
-     "company_id",
-     "name",
-     "rows",
-     "runs"
-    ],
-    "title": "Ledger",
-    "type": "object"
-   },
-   "LedgerCompany": {
-    "properties": {
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "ticker": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ticker"
-     }
-    },
-    "required": [
-     "company_id",
-     "name"
-    ],
-    "title": "LedgerCompany",
-    "type": "object"
-   },
-   "LedgerGrid": {
-    "properties": {
-     "cells": {
-      "items": {
-       "$ref": "#/components/schemas/GridCell"
-      },
-      "title": "Cells",
-      "type": "array"
-     },
-     "companies": {
-      "items": {
-       "$ref": "#/components/schemas/GridCompany"
-      },
-      "title": "Companies",
-      "type": "array"
-     },
-     "companies_total": {
-      "title": "Companies Total",
-      "type": "integer"
-     },
-     "fields": {
-      "items": {
-       "$ref": "#/components/schemas/GridField"
-      },
-      "title": "Fields",
-      "type": "array"
-     },
-     "year": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Year"
-     },
-     "years": {
-      "items": {
-       "type": "integer"
-      },
-      "title": "Years",
-      "type": "array"
-     }
-    },
-    "required": [
-     "year",
-     "years",
-     "companies",
-     "companies_total",
-     "fields",
-     "cells"
-    ],
-    "title": "LedgerGrid",
-    "type": "object"
-   },
    "LedgerHead": {
     "properties": {
      "capex": {
@@ -26547,194 +26180,6 @@
      "content"
     ],
     "title": "LedgerOut",
-    "type": "object"
-   },
-   "LedgerRow": {
-    "properties": {
-     "change": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Change"
-     },
-     "field": {
-      "title": "Field",
-      "type": "string"
-     },
-     "field_id": {
-      "title": "Field Id",
-      "type": "string"
-     },
-     "last_run": {
-      "title": "Last Run",
-      "type": "string"
-     },
-     "values": {
-      "additionalProperties": {
-       "anyOf": [
-        {
-         "type": "integer"
-        },
-        {
-         "type": "number"
-        },
-        {
-         "type": "string"
-        },
-        {
-         "type": "boolean"
-        },
-        {
-         "type": "null"
-        }
-       ]
-      },
-      "title": "Values",
-      "type": "object"
-     }
-    },
-    "required": [
-     "field",
-     "field_id",
-     "values",
-     "change",
-     "last_run"
-    ],
-    "title": "LedgerRow",
-    "type": "object"
-   },
-   "LedgerRun": {
-    "properties": {
-     "date": {
-      "title": "Date",
-      "type": "string"
-     },
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "run_id": {
-      "title": "Run Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "run_id",
-     "label",
-     "date"
-    ],
-    "title": "LedgerRun",
-    "type": "object"
-   },
-   "LedgerSource": {
-    "description": "The value one ledger cell shows and where it was read: the cell in the row's unit, the value as reported, its citations.",
-    "properties": {
-     "evidence": {
-      "items": {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      "title": "Evidence",
-      "type": "array"
-     },
-     "field_id": {
-      "title": "Field Id",
-      "type": "string"
-     },
-     "period_end": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Period End"
-     },
-     "reported_unit": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Reported Unit"
-     },
-     "reported_value": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Reported Value"
-     },
-     "run_id": {
-      "title": "Run Id",
-      "type": "string"
-     },
-     "unit": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Unit"
-     },
-     "value": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "string"
-       },
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value"
-     }
-    },
-    "required": [
-     "run_id",
-     "field_id",
-     "period_end",
-     "value",
-     "unit",
-     "reported_value",
-     "reported_unit",
-     "evidence"
-    ],
-    "title": "LedgerSource",
     "type": "object"
    },
    "LeftOut": {
@@ -27093,52 +26538,6 @@
      "summary"
     ],
     "title": "LogOutreachSentRequest",
-    "type": "object"
-   },
-   "LookAtItem": {
-    "properties": {
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "field": {
-      "title": "Field",
-      "type": "string"
-     },
-     "item_key": {
-      "title": "Item Key",
-      "type": "string"
-     },
-     "value": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value"
-     },
-     "why": {
-      "title": "Why",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company",
-     "field",
-     "value",
-     "why",
-     "item_key"
-    ],
-    "title": "LookAtItem",
     "type": "object"
    },
    "LookedAt": {
@@ -29271,44 +28670,6 @@
     "title": "NotableVote",
     "type": "object"
    },
-   "Note": {
-    "properties": {
-     "at": {
-      "title": "At",
-      "type": "string"
-     },
-     "by": {
-      "title": "By",
-      "type": "string"
-     },
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "note_id": {
-      "title": "Note Id",
-      "type": "string"
-     },
-     "scope": {
-      "title": "Scope",
-      "type": "string"
-     },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     }
-    },
-    "required": [
-     "note_id",
-     "company_id",
-     "text",
-     "by",
-     "at",
-     "scope"
-    ],
-    "title": "Note",
-    "type": "object"
-   },
    "NoteCitation": {
     "properties": {
      "page": {
@@ -29389,29 +28750,6 @@
     "title": "NoteCitationRef",
     "type": "object"
    },
-   "NoteCreate": {
-    "properties": {
-     "company_id": {
-      "title": "Company Id",
-      "type": "string"
-     },
-     "scope": {
-      "default": "house",
-      "title": "Scope",
-      "type": "string"
-     },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company_id",
-     "text"
-    ],
-    "title": "NoteCreate",
-    "type": "object"
-   },
    "NoteItem": {
     "properties": {
      "channel": {
@@ -29486,22 +28824,6 @@
      "citations"
     ],
     "title": "NoteItemSummary",
-    "type": "object"
-   },
-   "NoteList": {
-    "properties": {
-     "notes": {
-      "items": {
-       "$ref": "#/components/schemas/Note"
-      },
-      "title": "Notes",
-      "type": "array"
-     }
-    },
-    "required": [
-     "notes"
-    ],
-    "title": "NoteList",
     "type": "object"
    },
    "NoteReject": {
@@ -32621,73 +31943,6 @@
     "title": "PriorRun",
     "type": "object"
    },
-   "PriorityPreview": {
-    "properties": {
-     "companies": {
-      "title": "Companies",
-      "type": "integer"
-     },
-     "entering_top": {
-      "items": {
-       "$ref": "#/components/schemas/RankMove"
-      },
-      "title": "Entering Top",
-      "type": "array"
-     },
-     "leaving_top": {
-      "items": {
-       "$ref": "#/components/schemas/RankMove"
-      },
-      "title": "Leaving Top",
-      "type": "array"
-     },
-     "score_change": {
-      "items": {
-       "$ref": "#/components/schemas/ScoreChange"
-      },
-      "title": "Score Change",
-      "type": "array"
-     },
-     "top_active": {
-      "items": {
-       "$ref": "#/components/schemas/TopRow"
-      },
-      "title": "Top Active",
-      "type": "array"
-     },
-     "top_candidate": {
-      "items": {
-       "$ref": "#/components/schemas/TopRow"
-      },
-      "title": "Top Candidate",
-      "type": "array"
-     }
-    },
-    "required": [
-     "companies",
-     "top_active",
-     "top_candidate",
-     "entering_top",
-     "leaving_top",
-     "score_change"
-    ],
-    "title": "PriorityPreview",
-    "type": "object"
-   },
-   "PriorityPreviewRequest": {
-    "properties": {
-     "content": {
-      "additionalProperties": true,
-      "title": "Content",
-      "type": "object"
-     }
-    },
-    "required": [
-     "content"
-    ],
-    "title": "PriorityPreviewRequest",
-    "type": "object"
-   },
    "Profile": {
     "properties": {
      "default": {
@@ -32914,17 +32169,6 @@
       ],
       "title": "Reranker"
      },
-     "run_review": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Run Review"
-     },
      "search": {
       "anyOf": [
        {
@@ -33077,10 +32321,6 @@
       ],
       "title": "Reranker"
      },
-     "run_review": {
-      "title": "Run Review",
-      "type": "boolean"
-     },
      "search": {
       "anyOf": [
        {
@@ -33123,8 +32363,7 @@
      "send_below_score",
      "model",
      "ocr",
-     "cost_limit_usd",
-     "run_review"
+     "cost_limit_usd"
     ],
     "title": "ProfileSettings",
     "type": "object"
@@ -34056,17 +33295,6 @@
        }
       ],
       "title": "Reranker"
-     },
-     "run_review": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Run Review"
      },
      "search": {
       "anyOf": [
@@ -36045,34 +35273,6 @@
     "title": "RadarTheme",
     "type": "object"
    },
-   "RankMove": {
-    "properties": {
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "issuer_id": {
-      "title": "Issuer Id",
-      "type": "string"
-     },
-     "rank_active": {
-      "title": "Rank Active",
-      "type": "integer"
-     },
-     "rank_candidate": {
-      "title": "Rank Candidate",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "issuer_id",
-     "company",
-     "rank_active",
-     "rank_candidate"
-    ],
-    "title": "RankMove",
-    "type": "object"
-   },
    "RankRule": {
     "properties": {
      "better": {
@@ -37640,34 +36840,6 @@
      "reason"
     ],
     "title": "RejectRequest",
-    "type": "object"
-   },
-   "Rejection": {
-    "properties": {
-     "field": {
-      "title": "Field",
-      "type": "string"
-     },
-     "reason": {
-      "title": "Reason",
-      "type": "string"
-     },
-     "row": {
-      "title": "Row",
-      "type": "integer"
-     },
-     "sheet": {
-      "title": "Sheet",
-      "type": "string"
-     }
-    },
-    "required": [
-     "sheet",
-     "row",
-     "field",
-     "reason"
-    ],
-    "title": "Rejection",
     "type": "object"
    },
    "RelationEdge": {
@@ -41231,28 +40403,6 @@
     "title": "RunList",
     "type": "object"
    },
-   "RunLog": {
-    "properties": {
-     "events": {
-      "items": {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      "title": "Events",
-      "type": "array"
-     },
-     "next": {
-      "title": "Next",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "events",
-     "next"
-    ],
-    "title": "RunLog",
-    "type": "object"
-   },
    "RunParams": {
     "description": "What a run's manifest records about its profile (`run_params`); only a flow's start sets it.",
     "properties": {
@@ -41271,10 +40421,6 @@
        }
       ]
      },
-     "run_review": {
-      "title": "Run Review",
-      "type": "boolean"
-     },
      "settings": {
       "additionalProperties": true,
       "title": "Settings",
@@ -41288,8 +40434,7 @@
     "required": [
      "settings",
      "settings_profile",
-     "cost_limit_usd",
-     "run_review"
+     "cost_limit_usd"
     ],
     "title": "RunParams",
     "type": "object"
@@ -41408,103 +40553,6 @@
      "ref_id"
     ],
     "title": "RunRef",
-    "type": "object"
-   },
-   "RunReview": {
-    "properties": {
-     "clean": {
-      "default": 0,
-      "title": "Clean",
-      "type": "integer"
-     },
-     "clean_items": {
-      "default": [],
-      "items": {
-       "$ref": "#/components/schemas/CleanItem"
-      },
-      "title": "Clean Items",
-      "type": "array"
-     },
-     "error": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Error"
-     },
-     "look_at": {
-      "default": 0,
-      "title": "Look At",
-      "type": "integer"
-     },
-     "look_at_items": {
-      "default": [],
-      "items": {
-       "$ref": "#/components/schemas/LookAtItem"
-      },
-      "title": "Look At Items",
-      "type": "array"
-     },
-     "not_reported": {
-      "default": 0,
-      "title": "Not Reported",
-      "type": "integer"
-     },
-     "run_id": {
-      "title": "Run Id",
-      "type": "string"
-     },
-     "settled": {
-      "default": 0,
-      "title": "Settled",
-      "type": "integer"
-     },
-     "started_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Started At"
-     },
-     "status": {
-      "default": "none",
-      "enum": [
-       "none",
-       "running",
-       "done",
-       "failed"
-      ],
-      "title": "Status",
-      "type": "string"
-     },
-     "summary": {
-      "default": "",
-      "title": "Summary",
-      "type": "string"
-     },
-     "template": {
-      "default": "",
-      "title": "Template",
-      "type": "string"
-     },
-     "values": {
-      "default": 0,
-      "title": "Values",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "run_id"
-    ],
-    "title": "RunReview",
     "type": "object"
    },
    "RunReviewSuggestions": {
@@ -42529,6 +41577,17 @@
       ],
       "title": "Project"
      },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
      "year": {
       "anyOf": [
        {
@@ -42567,39 +41626,6 @@
      "required"
     ],
     "title": "ScopeField",
-    "type": "object"
-   },
-   "ScoreChange": {
-    "properties": {
-     "active": {
-      "title": "Active",
-      "type": "number"
-     },
-     "candidate": {
-      "title": "Candidate",
-      "type": "number"
-     },
-     "change": {
-      "title": "Change",
-      "type": "number"
-     },
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "issuer_id": {
-      "title": "Issuer Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "issuer_id",
-     "company",
-     "active",
-     "candidate",
-     "change"
-    ],
-    "title": "ScoreChange",
     "type": "object"
    },
    "ScorePart": {
@@ -43739,6 +42765,17 @@
       ],
       "title": "Share Pct"
      },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
      "value": {
       "title": "Value",
       "type": "number"
@@ -43803,844 +42840,6 @@
      "axes"
     ],
     "title": "SegmentsContent",
-    "type": "object"
-   },
-   "SelAction": {
-    "properties": {
-     "action": {
-      "enum": [
-       "INCLUDE",
-       "CONTINUE",
-       "TERMINATE",
-       "DECLINE_MONITOR"
-      ],
-      "title": "Action",
-      "type": "string"
-     },
-     "exit_reason_code": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Exit Reason Code"
-     },
-     "non_selection_rationale": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Non Selection Rationale"
-     },
-     "programme_id": {
-      "title": "Programme Id",
-      "type": "string"
-     },
-     "promoted_expectation_ids": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Promoted Expectation Ids",
-      "type": "array"
-     }
-    },
-    "required": [
-     "programme_id",
-     "action"
-    ],
-    "title": "SelAction",
-    "type": "object"
-   },
-   "SelAssessment": {
-    "properties": {
-     "assessed_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Assessed At"
-     },
-     "assessed_by": {
-      "title": "Assessed By",
-      "type": "string"
-     },
-     "assessment_id": {
-      "title": "Assessment Id",
-      "type": "string"
-     },
-     "assessment_summary": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Assessment Summary"
-     },
-     "expectation_id": {
-      "title": "Expectation Id",
-      "type": "string"
-     },
-     "observed_value": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Observed Value"
-     },
-     "source_kind": {
-      "title": "Source Kind",
-      "type": "string"
-     },
-     "status": {
-      "title": "Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "assessment_id",
-     "expectation_id",
-     "status",
-     "source_kind",
-     "observed_value",
-     "assessment_summary",
-     "assessed_by",
-     "assessed_at"
-    ],
-    "title": "SelAssessment",
-    "type": "object"
-   },
-   "SelAssessmentRequest": {
-    "properties": {
-     "assessment_summary": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Assessment Summary"
-     },
-     "expectation_id": {
-      "title": "Expectation Id",
-      "type": "string"
-     },
-     "observed_value": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Observed Value"
-     },
-     "status": {
-      "enum": [
-       "Met",
-       "Partial",
-       "Gap",
-       "Broken",
-       "No Data"
-      ],
-      "title": "Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "expectation_id",
-     "status"
-    ],
-    "title": "SelAssessmentRequest",
-    "type": "object"
-   },
-   "SelCandidate": {
-    "properties": {
-     "active_programmes": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Active Programmes",
-      "type": "array"
-     },
-     "company_uuid": {
-      "title": "Company Uuid",
-      "type": "string"
-     },
-     "country": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Country"
-     },
-     "exposure_eur": {
-      "title": "Exposure Eur",
-      "type": "number"
-     },
-     "name": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Name"
-     },
-     "open_review": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/SelReviewSummary"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "sector": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Sector"
-     }
-    },
-    "required": [
-     "company_uuid",
-     "name",
-     "sector",
-     "country",
-     "exposure_eur",
-     "active_programmes",
-     "open_review"
-    ],
-    "title": "SelCandidate",
-    "type": "object"
-   },
-   "SelCandidatesResponse": {
-    "properties": {
-     "candidates": {
-      "items": {
-       "$ref": "#/components/schemas/SelCandidate"
-      },
-      "title": "Candidates",
-      "type": "array"
-     },
-     "count": {
-      "title": "Count",
-      "type": "integer"
-     },
-     "queue": {
-      "title": "Queue",
-      "type": "string"
-     }
-    },
-    "required": [
-     "queue",
-     "count",
-     "candidates"
-    ],
-    "title": "SelCandidatesResponse",
-    "type": "object"
-   },
-   "SelDossier": {
-    "properties": {
-     "company": {
-      "$ref": "#/components/schemas/SelCandidate"
-     },
-     "history": {
-      "items": {
-       "$ref": "#/components/schemas/SelEvent"
-      },
-      "title": "History",
-      "type": "array"
-     },
-     "open_review": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/SelReview"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "programmes": {
-      "items": {
-       "$ref": "#/components/schemas/SelDossierProgramme"
-      },
-      "title": "Programmes",
-      "type": "array"
-     }
-    },
-    "required": [
-     "company",
-     "programmes",
-     "history",
-     "open_review"
-    ],
-    "title": "SelDossier",
-    "type": "object"
-   },
-   "SelDossierExpectation": {
-    "properties": {
-     "ambition_level": {
-      "title": "Ambition Level",
-      "type": "string"
-     },
-     "assessed_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Assessed At"
-     },
-     "assessed_by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Assessed By"
-     },
-     "assessment_summary": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Assessment Summary"
-     },
-     "display_order": {
-      "title": "Display Order",
-      "type": "integer"
-     },
-     "expectation_id": {
-      "title": "Expectation Id",
-      "type": "string"
-     },
-     "expectation_rule": {
-      "title": "Expectation Rule",
-      "type": "string"
-     },
-     "observed_value": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Observed Value"
-     },
-     "programme_id": {
-      "title": "Programme Id",
-      "type": "string"
-     },
-     "status": {
-      "title": "Status",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     }
-    },
-    "required": [
-     "expectation_id",
-     "programme_id",
-     "title",
-     "expectation_rule",
-     "ambition_level",
-     "display_order",
-     "status",
-     "observed_value",
-     "assessment_summary",
-     "assessed_by",
-     "assessed_at"
-    ],
-    "title": "SelDossierExpectation",
-    "type": "object"
-   },
-   "SelDossierProgramme": {
-    "properties": {
-     "active": {
-      "title": "Active",
-      "type": "boolean"
-     },
-     "expectations": {
-      "items": {
-       "$ref": "#/components/schemas/SelDossierExpectation"
-      },
-      "title": "Expectations",
-      "type": "array"
-     },
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "programme_id": {
-      "title": "Programme Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "programme_id",
-     "label",
-     "active",
-     "expectations"
-    ],
-    "title": "SelDossierProgramme",
-    "type": "object"
-   },
-   "SelEvent": {
-    "properties": {
-     "action": {
-      "title": "Action",
-      "type": "string"
-     },
-     "actor_id": {
-      "title": "Actor Id",
-      "type": "string"
-     },
-     "effective_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Effective At"
-     },
-     "exit_reason_code": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Exit Reason Code"
-     },
-     "lifecycle_event_id": {
-      "title": "Lifecycle Event Id",
-      "type": "string"
-     },
-     "programme_id": {
-      "title": "Programme Id",
-      "type": "string"
-     },
-     "review_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Review Id"
-     },
-     "validator_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Validator Id"
-     }
-    },
-    "required": [
-     "lifecycle_event_id",
-     "programme_id",
-     "action",
-     "exit_reason_code",
-     "actor_id",
-     "validator_id",
-     "review_id",
-     "effective_at"
-    ],
-    "title": "SelEvent",
-    "type": "object"
-   },
-   "SelExpectation": {
-    "properties": {
-     "ambition_level": {
-      "title": "Ambition Level",
-      "type": "string"
-     },
-     "display_order": {
-      "title": "Display Order",
-      "type": "integer"
-     },
-     "expectation_id": {
-      "title": "Expectation Id",
-      "type": "string"
-     },
-     "expectation_rule": {
-      "title": "Expectation Rule",
-      "type": "string"
-     },
-     "programme_id": {
-      "title": "Programme Id",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     }
-    },
-    "required": [
-     "expectation_id",
-     "programme_id",
-     "title",
-     "expectation_rule",
-     "ambition_level",
-     "display_order"
-    ],
-    "title": "SelExpectation",
-    "type": "object"
-   },
-   "SelNewExpectationRequest": {
-    "properties": {
-     "ambition_level": {
-      "default": "Operational",
-      "enum": [
-       "Transparency",
-       "Operational",
-       "Strategic"
-      ],
-      "title": "Ambition Level",
-      "type": "string"
-     },
-     "expectation_rule": {
-      "title": "Expectation Rule",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     }
-    },
-    "required": [
-     "title",
-     "expectation_rule"
-    ],
-    "title": "SelNewExpectationRequest",
-    "type": "object"
-   },
-   "SelProgramme": {
-    "properties": {
-     "description": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Description"
-     },
-     "expectations": {
-      "items": {
-       "$ref": "#/components/schemas/SelExpectation"
-      },
-      "title": "Expectations",
-      "type": "array"
-     },
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "programme_id": {
-      "title": "Programme Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "programme_id",
-     "label",
-     "description",
-     "expectations"
-    ],
-    "title": "SelProgramme",
-    "type": "object"
-   },
-   "SelProgrammesResponse": {
-    "properties": {
-     "programmes": {
-      "items": {
-       "$ref": "#/components/schemas/SelProgramme"
-      },
-      "title": "Programmes",
-      "type": "array"
-     }
-    },
-    "required": [
-     "programmes"
-    ],
-    "title": "SelProgrammesResponse",
-    "type": "object"
-   },
-   "SelRatifyResponse": {
-    "properties": {
-     "events": {
-      "items": {
-       "$ref": "#/components/schemas/SelEvent"
-      },
-      "title": "Events",
-      "type": "array"
-     },
-     "ratified_by": {
-      "title": "Ratified By",
-      "type": "string"
-     },
-     "review_id": {
-      "title": "Review Id",
-      "type": "string"
-     },
-     "review_status": {
-      "title": "Review Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "review_id",
-     "review_status",
-     "ratified_by",
-     "events"
-    ],
-    "title": "SelRatifyResponse",
-    "type": "object"
-   },
-   "SelReview": {
-    "properties": {
-     "actions": {
-      "items": {
-       "$ref": "#/components/schemas/SelAction"
-      },
-      "title": "Actions",
-      "type": "array"
-     },
-     "analyst_id": {
-      "title": "Analyst Id",
-      "type": "string"
-     },
-     "coalition_role": {
-      "title": "Coalition Role",
-      "type": "string"
-     },
-     "company_uuid": {
-      "title": "Company Uuid",
-      "type": "string"
-     },
-     "created_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Created At"
-     },
-     "exposure_eur_snapshot": {
-      "title": "Exposure Eur Snapshot",
-      "type": "number"
-     },
-     "four_eyes_required": {
-      "title": "Four Eyes Required",
-      "type": "boolean"
-     },
-     "interaction_class": {
-      "title": "Interaction Class",
-      "type": "string"
-     },
-     "rationale_memo": {
-      "title": "Rationale Memo",
-      "type": "string"
-     },
-     "review_id": {
-      "title": "Review Id",
-      "type": "string"
-     },
-     "review_status": {
-      "title": "Review Status",
-      "type": "string"
-     },
-     "review_type": {
-      "title": "Review Type",
-      "type": "string"
-     }
-    },
-    "required": [
-     "review_id",
-     "company_uuid",
-     "review_type",
-     "review_status",
-     "analyst_id",
-     "four_eyes_required",
-     "interaction_class",
-     "coalition_role",
-     "rationale_memo",
-     "exposure_eur_snapshot",
-     "actions",
-     "created_at"
-    ],
-    "title": "SelReview",
-    "type": "object"
-   },
-   "SelReviewSummary": {
-    "properties": {
-     "action_count": {
-      "title": "Action Count",
-      "type": "integer"
-     },
-     "analyst_id": {
-      "title": "Analyst Id",
-      "type": "string"
-     },
-     "four_eyes_required": {
-      "title": "Four Eyes Required",
-      "type": "boolean"
-     },
-     "review_id": {
-      "title": "Review Id",
-      "type": "string"
-     },
-     "review_status": {
-      "title": "Review Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "review_id",
-     "review_status",
-     "analyst_id",
-     "four_eyes_required",
-     "action_count"
-    ],
-    "title": "SelReviewSummary",
-    "type": "object"
-   },
-   "SelStageRequest": {
-    "properties": {
-     "actions": {
-      "items": {
-       "$ref": "#/components/schemas/SelAction"
-      },
-      "title": "Actions",
-      "type": "array"
-     },
-     "coalition_role": {
-      "default": "N/A (Individual)",
-      "enum": [
-       "N/A (Individual)",
-       "Lead Engager",
-       "Co-Lead",
-       "Active Participant",
-       "Passive Signatory"
-      ],
-      "title": "Coalition Role",
-      "type": "string"
-     },
-     "interaction_class": {
-      "default": "Engagement",
-      "enum": [
-       "Engagement",
-       "Dialogue"
-      ],
-      "title": "Interaction Class",
-      "type": "string"
-     },
-     "rationale_memo": {
-      "default": "",
-      "title": "Rationale Memo",
-      "type": "string"
-     },
-     "review_type": {
-      "default": "initial_inclusion",
-      "enum": [
-       "initial_inclusion",
-       "periodic_continuation",
-       "ad_hoc_trigger",
-       "termination_review"
-      ],
-      "title": "Review Type",
-      "type": "string"
-     }
-    },
-    "required": [
-     "actions"
-    ],
-    "title": "SelStageRequest",
-    "type": "object"
-   },
-   "SelWithdrawResponse": {
-    "properties": {
-     "company_uuid": {
-      "title": "Company Uuid",
-      "type": "string"
-     },
-     "withdrawn": {
-      "title": "Withdrawn",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "company_uuid",
-     "withdrawn"
-    ],
-    "title": "SelWithdrawResponse",
     "type": "object"
    },
    "SelectedElsewhere": {
@@ -44724,185 +42923,6 @@
      "weights_version"
     ],
     "title": "Selection",
-    "type": "object"
-   },
-   "SelectionChange": {
-    "properties": {
-     "add": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Add",
-      "type": "array"
-     },
-     "cycle": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Cycle"
-     },
-     "remove": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Remove",
-      "type": "array"
-     },
-     "scope": {
-      "default": "house",
-      "title": "Scope",
-      "type": "string"
-     }
-    },
-    "title": "SelectionChange",
-    "type": "object"
-   },
-   "SelectionConfirm": {
-    "properties": {
-     "cycle": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Cycle"
-     },
-     "scope": {
-      "default": "house",
-      "title": "Scope",
-      "type": "string"
-     }
-    },
-    "title": "SelectionConfirm",
-    "type": "object"
-   },
-   "SelectionConfirmed": {
-    "description": "The selection confirm: how many rows were confirmed, and the stored names of proposed rows dropped because their\ncompany is no longer in the scope (sorted).",
-    "properties": {
-     "confirmed": {
-      "title": "Confirmed",
-      "type": "integer"
-     },
-     "dropped": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Dropped",
-      "type": "array"
-     }
-    },
-    "required": [
-     "confirmed",
-     "dropped"
-    ],
-    "title": "SelectionConfirmed",
-    "type": "object"
-   },
-   "SelectionList": {
-    "properties": {
-     "current": {
-      "title": "Current",
-      "type": "boolean"
-     },
-     "cycle": {
-      "title": "Cycle",
-      "type": "string"
-     },
-     "rows": {
-      "items": {
-       "$ref": "#/components/schemas/SelectionRow"
-      },
-      "title": "Rows",
-      "type": "array"
-     }
-    },
-    "required": [
-     "cycle",
-     "current",
-     "rows"
-    ],
-    "title": "SelectionList",
-    "type": "object"
-   },
-   "SelectionRow": {
-    "properties": {
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "confirmed_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Confirmed At"
-     },
-     "confirmed_by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Confirmed By"
-     },
-     "in_scope": {
-      "title": "In Scope",
-      "type": "boolean"
-     },
-     "issuer_id": {
-      "title": "Issuer Id",
-      "type": "string"
-     },
-     "proposed_at": {
-      "title": "Proposed At",
-      "type": "string"
-     },
-     "proposed_by": {
-      "title": "Proposed By",
-      "type": "string"
-     },
-     "status": {
-      "enum": [
-       "proposed",
-       "confirmed"
-      ],
-      "title": "Status",
-      "type": "string"
-     },
-     "weights_version": {
-      "title": "Weights Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "status",
-     "proposed_by",
-     "proposed_at",
-     "confirmed_by",
-     "confirmed_at",
-     "weights_version",
-     "issuer_id",
-     "company",
-     "in_scope"
-    ],
-    "title": "SelectionRow",
     "type": "object"
    },
    "SentRequest": {
@@ -45781,17 +43801,6 @@
    },
    "SourcesContent": {
     "properties": {
-     "argus_ledger": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Argus Ledger"
-     },
      "documents": {
       "items": {
        "$ref": "#/components/schemas/DocumentLine"
@@ -45817,8 +43826,7 @@
     "required": [
      "documents",
      "runs",
-     "provider_loads",
-     "argus_ledger"
+     "provider_loads"
     ],
     "title": "SourcesContent",
     "type": "object"
@@ -49355,34 +47363,6 @@
     "title": "ToolCall",
     "type": "object"
    },
-   "TopRow": {
-    "properties": {
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "issuer_id": {
-      "title": "Issuer Id",
-      "type": "string"
-     },
-     "rank": {
-      "title": "Rank",
-      "type": "integer"
-     },
-     "score": {
-      "title": "Score",
-      "type": "number"
-     }
-    },
-    "required": [
-     "issuer_id",
-     "company",
-     "score",
-     "rank"
-    ],
-    "title": "TopRow",
-    "type": "object"
-   },
    "TraceEntry": {
     "properties": {
      "basis": {
@@ -52777,137 +50757,6 @@
     "title": "ViewIn",
     "type": "object"
    },
-   "Vote": {
-    "properties": {
-     "against_management": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Against Management"
-     },
-     "demo": {
-      "title": "Demo",
-      "type": "boolean"
-     },
-     "description": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Description"
-     },
-     "item_number": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Item Number"
-     },
-     "management_recommendation": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Management Recommendation"
-     },
-     "meeting_date": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Meeting Date"
-     },
-     "meeting_type": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Meeting Type"
-     },
-     "proponent": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Proponent"
-     },
-     "rationale": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Rationale"
-     },
-     "source": {
-      "title": "Source",
-      "type": "string"
-     },
-     "vote": {
-      "title": "Vote",
-      "type": "string"
-     },
-     "vote_label": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Vote Label"
-     }
-    },
-    "required": [
-     "meeting_date",
-     "meeting_type",
-     "item_number",
-     "description",
-     "proponent",
-     "management_recommendation",
-     "vote",
-     "vote_label",
-     "against_management",
-     "rationale",
-     "source",
-     "demo"
-    ],
-    "title": "Vote",
-    "type": "object"
-   },
    "VoteLine": {
     "properties": {
      "against_management": {
@@ -53051,27 +50900,6 @@
      "items"
     ],
     "title": "VoteLines",
-    "type": "object"
-   },
-   "VoteList": {
-    "properties": {
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     },
-     "votes": {
-      "items": {
-       "$ref": "#/components/schemas/Vote"
-      },
-      "title": "Votes",
-      "type": "array"
-     }
-    },
-    "required": [
-     "votes",
-     "total"
-    ],
-    "title": "VoteList",
     "type": "object"
    },
    "VoteMeetingLine": {
@@ -53488,24 +51316,6 @@
      }
     },
     "title": "VoteSummary",
-    "type": "object"
-   },
-   "VotesBody": {
-    "additionalProperties": false,
-    "properties": {
-     "votes": {
-      "items": {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      "title": "Votes",
-      "type": "array"
-     }
-    },
-    "required": [
-     "votes"
-    ],
-    "title": "VotesBody",
     "type": "object"
    },
    "WaitingCounts": {
@@ -55173,22 +52983,6 @@
      "companies"
     ],
     "title": "WorklistScope",
-    "type": "object"
-   },
-   "WorklistScopes": {
-    "properties": {
-     "scopes": {
-      "items": {
-       "$ref": "#/components/schemas/WorklistScope"
-      },
-      "title": "Scopes",
-      "type": "array"
-     }
-    },
-    "required": [
-     "scopes"
-    ],
-    "title": "WorklistScopes",
     "type": "object"
    },
    "YesNoRule": {
@@ -57246,58 +55040,6 @@
     ]
    }
   },
-  "/api/argus/flows/{flow_id}/companies/{company_id}/retry": {
-   "post": {
-    "description": "Re-runs one failed company inside the flow's run, on the files kept for it now (a file replaced in step 2 is used).\nIts job is queued last: the kept files are in the run's folder first.",
-    "operationId": "retry_company_api_argus_flows__flow_id__companies__company_id__retry_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "flow_id",
-      "required": true,
-      "schema": {
-       "title": "Flow Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "path",
-      "name": "company_id",
-      "required": true,
-      "schema": {
-       "title": "Company Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/FlowProgress"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Retry Company",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
   "/api/argus/flows/{flow_id}/discard": {
    "post": {
     "description": "Delete a draft with whatever it holds. Its documents stay on the companies.",
@@ -57499,102 +55241,6 @@
     ]
    }
   },
-  "/api/argus/flows/{flow_id}/log": {
-   "get": {
-    "description": "Step 4's live log: the run's events after the first `after`, in file order, and the count to ask from next.",
-    "operationId": "flow_log_api_argus_flows__flow_id__log_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "flow_id",
-      "required": true,
-      "schema": {
-       "title": "Flow Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "after",
-      "required": false,
-      "schema": {
-       "default": 0,
-       "title": "After",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RunLog"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Flow Log",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
-  "/api/argus/flows/{flow_id}/progress": {
-   "get": {
-    "description": "Step 4: the flow's run as a whole and per company.",
-    "operationId": "flow_progress_api_argus_flows__flow_id__progress_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "flow_id",
-      "required": true,
-      "schema": {
-       "title": "Flow Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/FlowProgress"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Flow Progress",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
   "/api/argus/flows/{flow_id}/start": {
    "post": {
     "description": "Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files.",
@@ -57633,319 +55279,6 @@
      }
     },
     "summary": "Start Flow",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
-  "/api/argus/ledger": {
-   "get": {
-    "operationId": "search_ledger_companies_api_argus_ledger_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "q",
-      "required": false,
-      "schema": {
-       "default": "",
-       "title": "Q",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "$ref": "#/components/schemas/LedgerCompany"
-         },
-         "title": "Response Search Ledger Companies Api Argus Ledger Get",
-         "type": "array"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Search Ledger Companies",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
-  "/api/argus/ledger-grid": {
-   "get": {
-    "description": "One year of extracted values for many companies, each cell with the status of the value that wins it (newest decision or run).",
-    "operationId": "get_ledger_grid_api_argus_ledger_grid_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "year",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "integer"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Year"
-      }
-     },
-     {
-      "in": "query",
-      "name": "fields",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Fields"
-      }
-     },
-     {
-      "in": "query",
-      "name": "companies",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Companies"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/LedgerGrid"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Ledger Grid",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
-  "/api/argus/ledger-grid.csv": {
-   "get": {
-    "description": "The same cells as CSV, for every company (the JSON caps at 200).",
-    "operationId": "get_ledger_grid_csv_api_argus_ledger_grid_csv_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "year",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "integer"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Year"
-      }
-     },
-     {
-      "in": "query",
-      "name": "fields",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Fields"
-      }
-     },
-     {
-      "in": "query",
-      "name": "companies",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Companies"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Ledger Grid Csv",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
-  "/api/argus/ledger/{company_id}": {
-   "get": {
-    "description": "One company's approved values by year across all extraction runs (a value counts once a person approved or\ncorrected it, or when it never needed review); the newer run wins a year.",
-    "operationId": "get_ledger_api_argus_ledger__company_id__get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "company_id",
-      "required": true,
-      "schema": {
-       "title": "Company Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Ledger"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Ledger",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
-  "/api/argus/ledger/{company_id}/source": {
-   "get": {
-    "description": "The value one ledger cell shows with the page it was read from: the run that wins that year and its citations.",
-    "operationId": "get_ledger_source_api_argus_ledger__company_id__source_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "company_id",
-      "required": true,
-      "schema": {
-       "title": "Company Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "field_id",
-      "required": true,
-      "schema": {
-       "title": "Field Id",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "year",
-      "required": true,
-      "schema": {
-       "title": "Year",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/LedgerSource"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Ledger Source",
     "tags": [
      "argus"
     ]
@@ -59573,89 +56906,6 @@
      }
     },
     "summary": "Item Search",
-    "tags": [
-     "argus"
-    ]
-   }
-  },
-  "/api/argus/runs/{run_id}/review": {
-   "get": {
-    "operationId": "get_run_review_api_argus_runs__run_id__review_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RunReview"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Run Review",
-    "tags": [
-     "argus"
-    ]
-   },
-   "post": {
-    "description": "Starts the review in the background; read it with GET until its `status` is `done`.",
-    "operationId": "post_run_review_api_argus_runs__run_id__review_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "run_id",
-      "required": true,
-      "schema": {
-       "title": "Run Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "202": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/RunReview"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Run Review",
     "tags": [
      "argus"
     ]
@@ -61759,7 +59009,7 @@
   },
   "/api/company-list": {
    "get": {
-    "description": "Companies by revenue (STRATA provider facts), largest first, with the figures the Company Ledger list shows.",
+    "description": "Companies by revenue (provider facts), largest first, with the figures the Company Ledger list shows.",
     "operationId": "get_company_list_api_company_list_get",
     "parameters": [
      {
@@ -78806,49 +76056,6 @@
     ]
    }
   },
-  "/api/stewardship/close": {
-   "post": {
-    "operationId": "close_engagement_api_stewardship_close_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/CloseRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Close Engagement Api Stewardship Close Post",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Close Engagement",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
   "/api/stewardship/drafts": {
    "get": {
     "operationId": "list_drafts_api_stewardship_drafts_get",
@@ -79080,220 +76287,6 @@
     ]
    }
   },
-  "/api/stewardship/intake/engagements": {
-   "post": {
-    "operationId": "post_engagements_api_stewardship_intake_engagements_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "additionalProperties": {
-         "items": {
-          "additionalProperties": true,
-          "type": "object"
-         },
-         "type": "array"
-        },
-        "title": "Batch",
-        "type": "object"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/IntakeReport"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/IntakeReport"
-        }
-       }
-      },
-      "description": "Rows rejected; nothing written"
-     }
-    },
-    "summary": "Post Engagements",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/intake/engagements.xlsx": {
-   "post": {
-    "operationId": "post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post",
-    "requestBody": {
-     "content": {
-      "multipart/form-data": {
-       "schema": {
-        "$ref": "#/components/schemas/Body_post_engagements_xlsx_api_stewardship_intake_engagements_xlsx_post"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/IntakeReport"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/IntakeReport"
-        }
-       }
-      },
-      "description": "Rows rejected; nothing written"
-     }
-    },
-    "summary": "Post Engagements Xlsx",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/intake/template": {
-   "get": {
-    "operationId": "get_template_api_stewardship_intake_template_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "kind",
-      "required": true,
-      "schema": {
-       "enum": [
-        "engagements",
-        "votes"
-       ],
-       "title": "Kind",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Template",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/intake/votes": {
-   "post": {
-    "operationId": "post_votes_api_stewardship_intake_votes_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/VotesBody"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/IntakeReport"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/IntakeReport"
-        }
-       }
-      },
-      "description": "Rows rejected; nothing written"
-     }
-    },
-    "summary": "Post Votes",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/intake/votes.xlsx": {
-   "post": {
-    "operationId": "post_votes_xlsx_api_stewardship_intake_votes_xlsx_post",
-    "requestBody": {
-     "content": {
-      "multipart/form-data": {
-       "schema": {
-        "$ref": "#/components/schemas/Body_post_votes_xlsx_api_stewardship_intake_votes_xlsx_post"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/IntakeReport"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/IntakeReport"
-        }
-       }
-      },
-      "description": "Rows rejected; nothing written"
-     }
-    },
-    "summary": "Post Votes Xlsx",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
   "/api/stewardship/issuers": {
    "get": {
     "operationId": "list_issuers_api_stewardship_issuers_get",
@@ -79470,372 +76463,6 @@
      }
     },
     "summary": "Get War Room",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/lifecycle/candidates": {
-   "get": {
-    "operationId": "get_candidates_api_stewardship_lifecycle_candidates_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "queue",
-      "required": false,
-      "schema": {
-       "default": "all",
-       "title": "Queue",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "search",
-      "required": false,
-      "schema": {
-       "default": "",
-       "title": "Search",
-       "type": "string"
-      }
-     },
-     {
-      "in": "query",
-      "name": "limit",
-      "required": false,
-      "schema": {
-       "default": 200,
-       "maximum": 1000,
-       "minimum": 1,
-       "title": "Limit",
-       "type": "integer"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelCandidatesResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Candidates",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/lifecycle/programmes": {
-   "get": {
-    "operationId": "get_programmes_api_stewardship_lifecycle_programmes_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelProgrammesResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Get Programmes",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/lifecycle/programmes/{programme_id}/expectations": {
-   "post": {
-    "operationId": "post_expectation_api_stewardship_lifecycle_programmes__programme_id__expectations_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "programme_id",
-      "required": true,
-      "schema": {
-       "title": "Programme Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SelNewExpectationRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelExpectation"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Expectation",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/lifecycle/{company_uuid}/assessments": {
-   "post": {
-    "operationId": "post_assessment_api_stewardship_lifecycle__company_uuid__assessments_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "company_uuid",
-      "required": true,
-      "schema": {
-       "title": "Company Uuid",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SelAssessmentRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelAssessment"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Assessment",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/lifecycle/{company_uuid}/dossier": {
-   "get": {
-    "operationId": "get_dossier_api_stewardship_lifecycle__company_uuid__dossier_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "company_uuid",
-      "required": true,
-      "schema": {
-       "title": "Company Uuid",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelDossier"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Dossier",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/lifecycle/{company_uuid}/ratify": {
-   "post": {
-    "operationId": "post_ratify_api_stewardship_lifecycle__company_uuid__ratify_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "company_uuid",
-      "required": true,
-      "schema": {
-       "title": "Company Uuid",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelRatifyResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Ratify",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/lifecycle/{company_uuid}/stage": {
-   "delete": {
-    "operationId": "delete_stage_api_stewardship_lifecycle__company_uuid__stage_delete",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "company_uuid",
-      "required": true,
-      "schema": {
-       "title": "Company Uuid",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelWithdrawResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Delete Stage",
-    "tags": [
-     "stewardship"
-    ]
-   },
-   "put": {
-    "operationId": "put_stage_api_stewardship_lifecycle__company_uuid__stage_put",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "company_uuid",
-      "required": true,
-      "schema": {
-       "title": "Company Uuid",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SelStageRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelReview"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Put Stage",
     "tags": [
      "stewardship"
     ]
@@ -80121,89 +76748,6 @@
      }
     },
     "summary": "Open Engagement From Trigger",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/notes": {
-   "get": {
-    "description": "The company's notes, newest first. No route edits or deletes a note.",
-    "operationId": "get_notes_api_stewardship_notes_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "company_id",
-      "required": true,
-      "schema": {
-       "title": "Company Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/NoteList"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Notes",
-    "tags": [
-     "stewardship"
-    ]
-   },
-   "post": {
-    "description": "Adds a note on a company of the house universe; `scope` only records where it was written.",
-    "operationId": "post_note_api_stewardship_notes_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/NoteCreate"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Note"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Note",
     "tags": [
      "stewardship"
     ]
@@ -81101,214 +77645,6 @@
     ]
    }
   },
-  "/api/stewardship/selection": {
-   "get": {
-    "description": "The engagement selection of a scope and cycle (default: the current one), folded from its log.",
-    "operationId": "get_selection_api_stewardship_selection_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "cycle",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Cycle"
-      }
-     },
-     {
-      "in": "query",
-      "name": "scope",
-      "required": false,
-      "schema": {
-       "default": "house",
-       "title": "Scope",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelectionList"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Selection",
-    "tags": [
-     "stewardship"
-    ]
-   },
-   "post": {
-    "description": "Adds companies of the scope as proposed and removes proposed ones; confirmed rows stay.",
-    "operationId": "post_selection_api_stewardship_selection_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SelectionChange"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelectionList"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Selection",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/selection/confirm": {
-   "post": {
-    "description": "Every proposed row of the scope and cycle whose company is still in the scope becomes confirmed, recorded as the\nsigned-in user; proposed rows whose company left the scope are removed and named in `dropped`.",
-    "operationId": "post_selection_confirm_api_stewardship_selection_confirm_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SelectionConfirm"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SelectionConfirmed"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Selection Confirm",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/studio/monitoring/triggers": {
-   "get": {
-    "description": "Triggers raised by the active monitoring rules on company data, matched to open engagements.",
-    "operationId": "monitoring_triggers_api_stewardship_studio_monitoring_triggers_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "title": "Response Monitoring Triggers Api Stewardship Studio Monitoring Triggers Get",
-         "type": "object"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Monitoring Triggers",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/studio/priority/preview": {
-   "post": {
-    "description": "What candidate weights would change against the active version, on the house scope.",
-    "operationId": "post_priority_preview_api_stewardship_studio_priority_preview_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/PriorityPreviewRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/PriorityPreview"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Post Priority Preview",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
   "/api/stewardship/style/check": {
    "post": {
     "description": "E8: blocklisted phrases in a text, with where they are. Flags only.",
@@ -81639,49 +77975,6 @@
      }
     },
     "summary": "Put Universe",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/votes": {
-   "get": {
-    "description": "The company's vote-ledger decisions, newest meeting first (at most 500, with the total).",
-    "operationId": "get_votes_api_stewardship_votes_get",
-    "parameters": [
-     {
-      "in": "query",
-      "name": "company_id",
-      "required": true,
-      "schema": {
-       "title": "Company Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/VoteList"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "summary": "Get Votes",
     "tags": [
      "stewardship"
     ]
@@ -82546,6 +78839,92 @@
      }
     },
     "summary": "Post Freeze",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/gaps": {
+   "get": {
+    "description": "The log of the searches for the meeting's missing facts.",
+    "operationId": "get_gaps_api_stewardship_voting_meetings__meeting_id__gaps_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Gaps"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Gaps",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "description": "Start a search for the missing facts of the meeting in its other filings (job `vote_gap_fill`).",
+    "operationId": "post_gaps_api_stewardship_voting_meetings__meeting_id__gaps_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Post Gaps Api Stewardship Voting Meetings  Meeting Id  Gaps Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Gaps",
     "tags": [
      "stewardship"
     ]
@@ -84394,28 +80773,6 @@
      }
     },
     "summary": "Get Worklist",
-    "tags": [
-     "stewardship"
-    ]
-   }
-  },
-  "/api/stewardship/worklist/scopes": {
-   "get": {
-    "description": "The house, every fund with company holdings at the latest snapshot, and every group of funds or companies.",
-    "operationId": "get_worklist_scopes_api_stewardship_worklist_scopes_get",
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/WorklistScopes"
-        }
-       }
-      },
-      "description": "Successful Response"
-     }
-    },
-    "summary": "Get Worklist Scopes",
     "tags": [
      "stewardship"
     ]

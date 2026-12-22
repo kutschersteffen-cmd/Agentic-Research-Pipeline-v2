@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 from sqlalchemy import update
 
-from arp.api.routers.stewardship_monitoring import monitoring_triggers
 from arp.db.postgres_models import VoteMeetingModel
 from arp.db.session import transaction
 from arp.stewardship import house, sample, vote_ledger_feed
-from arp.stewardship.config_store import StreamStore
+from arp.stewardship.config_store import PolicyStore
+from arp.stewardship.monitoring import evaluate
 from arp.stewardship.npx_load import load_npx
 from arp.stewardship.universe import SAMPLE_PATH, HouseBuild
 from arp.stewardship.vote_ledger_feed import ledger_rows
@@ -41,8 +41,13 @@ def _load(tmp_path, pg, dates=None, lines=None):
     load_npx(d, pg)
 
 
+def _raised(pg) -> list[dict]:
+    """What the active monitoring rules raise on the house universe (the engine behind the triggers list)."""
+    return evaluate(PolicyStore(pg).active("monitoring_rules"), sample.load_sample(), PostgresEngagementStore(pg).list_all())
+
+
 def _vote_triggers(tmp_path, pg):
-    out = monitoring_triggers(StreamStore(tmp_path / "s"), PostgresEngagementStore(pg))["triggers"]
+    out = _raised(pg)
     return [t for t in out if t["issuer_id"] == SOCGEN and t["type"] == "vote_outcome"]
 
 
@@ -122,7 +127,7 @@ def test_ac38_house_issuer_holding_the_isin_gets_the_trigger(tmp_path, pg, monke
     d.mkdir()
     (d / "f.csv").write_text(FIXTURE.read_text().replace("FR0000130809", isin).replace("/2024,", "/2026,"))
     load_npx(d, pg)
-    out = monitoring_triggers(StreamStore(tmp_path / "s"), PostgresEngagementStore(pg))["triggers"]
+    out = _raised(pg)
     assert [t["rule"] for t in out if t["issuer_id"] == "isin_DE0005190003" and t["type"] == "vote_outcome"] == ["vote_against_management"]
 
 
@@ -148,7 +153,7 @@ def test_one_real_against_vote_clears_demo(tmp_path, pg):  # AC-2
 
 
 def _all_rule_triggers(tmp_path, pg):
-    out = monitoring_triggers(StreamStore(tmp_path / "s"), PostgresEngagementStore(pg))["triggers"]
+    out = _raised(pg)
     return [t for t in out if "rule" in t and "engagement_id" in t]
 
 

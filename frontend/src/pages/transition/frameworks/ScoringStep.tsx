@@ -7,6 +7,7 @@ import {
   type Scoring, type ScoringRule,
 } from "../../../lib/frameworks";
 import { WhatIfPane } from "../../../components/DsWhatIfPane";
+import { shownFieldId } from "../../company/companyQuery";
 import type { StepProps } from "./ThemeStep";
 import { ComponentMetrics, useMetricFields } from "./scoring/ComponentMetrics";
 import { RatingScaleEditor } from "./scoring/RatingScaleEditor";
@@ -131,7 +132,7 @@ function Components({ scoring, change, locked, projectId }: { scoring: Scoring; 
                 <tr>
                   <td><input aria-label={`Name of ${c.name}`} value={c.name} disabled={locked} onChange={(e) => edit(i, { name: e.target.value })} /></td>
                   <td><input type="number" aria-label={`${c.name} weight`} value={c.weight} disabled={locked} onChange={(e) => edit(i, { weight: Number(e.target.value) })} /></td>
-                  <td>{(c.metrics ?? []).length ? (c.metrics ?? []).map((m) => m.field_id).join(", ") : <span className="muted">No metrics</span>}</td>
+                  <td>{(c.metrics ?? []).length ? (c.metrics ?? []).map((m) => shownFieldId(m.field_id)).join(", ") : <span className="muted">No metrics</span>}</td>
                   {!locked && (
                     <td>
                       <div className="fw-row-actions">

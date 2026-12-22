@@ -210,6 +210,9 @@ export function EngagementIssuePanel({
         <h2>
           {record.name} &middot; {issue.theme}
         </h2>
+        <a className="link-button" href={`#/engagements/case-studies/${encodeURIComponent(record.company_id)}/${encodeURIComponent(issue.issue_id)}`}>
+          Case study
+        </a>
         <button className="link-button" onClick={onClose}>
           Close
         </button>

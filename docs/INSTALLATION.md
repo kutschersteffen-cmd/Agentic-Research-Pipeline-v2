@@ -311,6 +311,8 @@ row, and prints per table how many rows it created, updated or left unchanged, p
 files no longer contain). It stops without storing anything when a meeting id is in the files of two years or a ballot
 line names a meeting no meetings file holds. Revision `0040_vote_meeting_country` adds `vote_meetings.country`.
 
+The worker can load new files by itself: set `ARP_VDS_DATA_DIR` (the folder with the files), `ARP_VDS_CUSTOMER_ID` and `ARP_VDS_AUTO_LOAD=true`. Once a day `arp worker run` loads each year from 2023 up to the current year (the years `ingest_vds.py` loads without `--years`) whose files were already there, unchanged, at an earlier pass at least 10 minutes ago, so a file that is still being copied waits. Nothing is ever deleted. A year that fails (files that contradict each other), or whose files would change items that are already stored (a corrected export that inserts a proposal shifts the item numbers), is not loaded and not tried again for the same files; load it by hand after `ingest_vds.py --dry-run`. `arp db vds-autoload-status` prints what happened per year. It is off by default: run `ingest_vds.py --dry-run` first and turn it on after you have seen what the first load changes.
+
 Re-run `arp db init-postgres` after every upgrade. It applies the pending Alembic
 revisions (the same as `arp db upgrade`) and links holdings, securities and
 published facts to companies registered since (idempotent), and stores the

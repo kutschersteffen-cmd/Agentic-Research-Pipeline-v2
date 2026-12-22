@@ -175,7 +175,7 @@
 .wb-page .page-body .link-button:hover { text-decoration: underline; }
 @media (max-width: 560px) { .wb-page .page-body .data-table.stack-on-phone tr { padding: 12px 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
 .wb-spark { display: block; color: var(--arp-run); }
-/* Notes & reports: the sections of a report (or the slides of a house deck) as lines, one button each; the plan of a running thread. */
+/* Agent ARP: the sections of a report (or the slides of a house deck) as lines, one button each; the plan of a running thread. */
 .slide-items { margin: 12px 0; padding: 0; list-style: none; border-top: 1px solid var(--arp-line); }
 .slide-items li { border-bottom: 1px solid var(--arp-line); }
 .scr-page .slide-items li > button { display: grid; grid-template-columns: 2ch minmax(0, 1fr) auto; gap: 12px; align-items: baseline; justify-content: stretch; width: 100%; height: auto; min-height: 0; margin: 0; padding: 8px 4px; border: 0; border-radius: 0; background: none; color: var(--arp-ink); font-weight: 400; text-align: left; cursor: pointer; }
@@ -278,9 +278,6 @@
 .run-log .ctx-trace { padding: 0; }
 .ctx-panel [data-box="decision"] { margin: 0; padding: 12px; border: 1px solid var(--arp-amber); border-radius: 8px; box-shadow: none; background: transparent; }
 
-/* Notes & reports builder pages (Presentation, RFP answers): a normal page, not the chat's scroller. */
-.notes-page .agent-modes { margin: var(--s-4) 0; }
-.notes-page .agent-composer { margin-bottom: var(--s-6); padding: var(--s-3); border: 1px solid var(--panel-border); }
 .plan-by-hand { margin: var(--s-4) 0; }
 .plan-by-hand > summary { cursor: pointer; font-weight: 500; padding: var(--s-2) 0; }
 

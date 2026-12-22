@@ -9,22 +9,22 @@ const nodeProps = { role: "approver" as const, approving: false, error: null, on
 describe("Theme Lab inspector panes (spec workbench-shell 3.1)", () => {
   it("Summary: scope, limits and the pre-filter steps", () => {
     const step = { id: "s1", label: "Region", removed: 3, remaining: 7, statusTag: "READY" };
-    const props = { activeTheme: null, selectedUniverseName: "", cascadeSteps: [step as never, { ...step, id: "s2", removed: 0, statusTag: undefined } as never], inScopeCount: 7, totalUniverseCount: 10, regionsExcludedCount: 1, sectorsExcludedCount: 2, mcapMin: "", mcapMax: "", graphReady: false };
+    const props = { activeTheme: null, selectedUniverseName: "", cascadeSteps: [step as never, { ...step, id: "s2", removed: 0, statusTag: undefined } as never], inScopeCount: 7, totalUniverseCount: 10, regionsExcludedCount: 1, sectorsExcludedCount: 2, mcapMin: "", mcapMax: "" };
     render(<SummaryPane {...props} />);
     expect(screen.getByText("New Draft", { exact: false })).toBeTruthy();
     expect(screen.getByText("None picked")).toBeTruthy(); // no sample index when none is picked
     expect(screen.getByText("No limit")).toBeTruthy();
-    expect(screen.getByText("Pending Step 2")).toBeTruthy();
+    expect(screen.queryByText("Granular Activity vs. Graph")).toBeNull(); // the rule never ran, so its row is gone
     expect(screen.getByText("7 / 10")).toBeTruthy();
     cleanup();
-    render(<SummaryPane {...props} mcapMin="100" mcapMax="900" graphReady />);
-    expect(screen.getByText("$100M – $900M")).toBeTruthy();
-    expect(screen.getAllByText("READY").length).toBeGreaterThan(1);
+    render(<SummaryPane {...props} mcapMin="100" mcapMax="900" />);
+    expect(screen.getByText("USD 0.1 – 0.9 bn")).toBeTruthy();
+    expect(screen.getByText("READY")).toBeTruthy();
   });
 
   it("Node: a picked node with and without cited BoM lines, and the hint with none", () => {
     render(<NodePane {...nodeProps} selectedNode={null} />);
-    expect(screen.getByText(/Click any activity node/)).toBeTruthy();
+    expect(screen.getByText(/Click an activity in the Theme Graph/)).toBeTruthy();
     cleanup();
     render(<NodePane {...nodeProps} selectedNode={{ id: "n1", label: "Stack", status: "Approved", bom_lines: [{ component: "Platinum", share_pct: 12, source_ref: "IEA" }, { component: "Iridium" }] } as never} />);
     expect(screen.getByText("Platinum")).toBeTruthy();

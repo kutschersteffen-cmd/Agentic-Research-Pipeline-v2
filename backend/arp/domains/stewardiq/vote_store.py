@@ -209,8 +209,12 @@ def meeting_detail(s: Session, meeting_id: str) -> dict:
 
 
 def _facts(s: Session, meeting_id: str) -> list[dict]:
+    """The facts of a meeting, oldest first, each with the `document_form` of the document it was read from (None: none)."""
     q = select(VoteGovernanceFactModel).where(VoteGovernanceFactModel.meeting_id == meeting_id)
-    return [_row(f) for f in s.scalars(q.order_by(VoteGovernanceFactModel.created_at, VoteGovernanceFactModel.fact_id))]
+    facts = [_row(f) for f in s.scalars(q.order_by(VoteGovernanceFactModel.created_at, VoteGovernanceFactModel.fact_id))]
+    ids = {f["document_id"] for f in facts if f["document_id"]}
+    forms = dict(s.execute(select(VoteDocumentModel.document_id, VoteDocumentModel.form).where(VoteDocumentModel.document_id.in_(ids))).all()) if ids else {}
+    return [{**f, "document_form": forms.get(f["document_id"])} for f in facts]
 
 
 # --- Documents and facts -----------------------------------------------------------------------------------------
@@ -309,7 +313,7 @@ def meeting_context(s: Session, meeting: VoteMeetingModel) -> voting_rules.Meeti
         market=country.upper() or None, sector=sector, meeting_date=day, escalating=_escalating(s, meeting.company_id, meeting.company_uuid),
         contested=_contested(s, meeting.meeting_id), peer_pay=vote_context.peer_pay(s, meeting, sector),
         nominees=vote_context.nominees(s, meeting.meeting_id), missed_commitments=missed, months_without_progress=months,
-        esg=vote_context.esg(meeting.company_uuid, day),
+        esg=vote_context.esg(meeting.company_uuid, day), not_found=vote_context.not_found(s, meeting.meeting_id),
     )  # fmt: skip
 
 

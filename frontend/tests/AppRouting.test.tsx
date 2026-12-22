@@ -199,7 +199,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
 
     fireEvent.keyDown(window, { key: "j", ctrlKey: true });
-    await waitFor(() => expect(document.title).toBe("Agent · ARP"));
+    await waitFor(() => expect(document.title).toBe("Agent ARP · ARP"));
   });
 
   it("mounts default Root with HashRouter cleanly", async () => {

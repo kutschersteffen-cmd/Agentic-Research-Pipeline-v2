@@ -45,9 +45,9 @@ function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ct
   return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey, runId) : null} />;
 }
 
-/** The pane for any list of cited passages: the review item's, a ledger value's.
+/** The pane for a list of cited passages: the review item's.
  * Supports switching between the marked quote passage and full-document PDF page navigation with zoom and Open PDF in a new window. */
-export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: string | null }) {
+function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: string | null }) {
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(ZOOM.start);
   const [viewMode, setViewMode] = useState<"passage" | "pdf">("passage");

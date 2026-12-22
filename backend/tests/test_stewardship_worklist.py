@@ -16,10 +16,11 @@ from arp.api.main import app
 from arp.config import Settings, get_settings
 from arp.db.log_rows import LogRows
 from arp.db.session import require_dsn
-from arp.schemas.engagement import Commitment, CommitmentStatus, EngagementIssue, EngagementRecord
+from arp.schemas.engagement import Commitment, CommitmentStatus, EngagementIssue, EngagementRecord, IssueStatus
 from arp.stewardship import worklist
-from arp.stewardship.config_store import PolicyStore, StreamStore
+from arp.stewardship.config_store import PolicyStore, StreamStore, validate_weights
 from arp.stewardship.intake import intake_votes
+from arp.stewardship.monitoring import evaluate
 from arp.stewardship.trigger_store import TriggerStore, trigger_id
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
@@ -119,8 +120,7 @@ def test_overdue_commitment_counts_until_the_issue_closes(client):
         issue = _issue(client, company)
         eng.add_commitment(company, issue, Commitment(text="Publish targets", target_date=past, recorded_by="tester"))
         if company == "SYN11":
-            r = client.post("/api/stewardship/close", json={"company_id": company, "issue_id": issue, "status": "closed", "outcome": "done"})
-            assert r.status_code == 200, r.text
+            eng.set_issue_status(company, issue, IssueStatus.CLOSED)
     rows = _rows(client)
     assert rows["SYN05"]["overdue_commitments"] == 1 and _part(rows["SYN05"], "overdue_commitments")["points"] == 7.5
     assert rows["SYN05"]["commitment_flags"] == [{"kind": "overdue", "message": f'Commitment overdue: "Publish targets" was due {past}.'}]
@@ -187,7 +187,7 @@ def test_weights_must_add_up_to_100(client):
 )
 def test_weights_validation(content, detail):
     with pytest.raises(ValueError, match=detail):
-        worklist.validate_weights(content)
+        validate_weights(content)
 
 
 def test_saved_weights_apply_after_four_eyes_activation(root):
@@ -216,8 +216,7 @@ def test_a_version_saved_before_broken_commitments_reads_it_as_weight_0(client, 
     store.activate(worklist.POLICY, v1, "user_b")
     active = client.get("/api/stewardship/policies/priority_weights").json()["active"]
     assert [c["id"] for c in active["components"]] == BUNDLED and active["components"][-1] == {"id": "broken_commitments", "weight": 0}
-    r = client.post("/api/stewardship/studio/priority/preview", json={"content": active})
-    assert r.status_code == 200, r.text
+    validate_weights(active)  # the saved version still passes the check the Weights section runs
     assert client.get(f"/api/stewardship/policies/priority_weights/versions/{v1}").json()["components"] == active["components"]
 
 
@@ -225,72 +224,6 @@ def _sample() -> dict:
     from arp.stewardship.sample import load_sample
 
     return load_sample()
-
-
-def test_preview_of_the_active_content_changes_nothing(client):
-    # AC-14, AC-59
-    body = client.post("/api/stewardship/studio/priority/preview", json={"content": _v0_with()}).json()
-    assert body["companies"] == 12 and body["entering_top"] == [] and body["leaving_top"] == []
-    assert [c["change"] for c in body["score_change"]] == [0] * 12
-    assert len(body["top_active"]) == 12 and body["top_active"] == body["top_candidate"]
-
-
-def test_preview_lists_rank_moves(client):
-    rows = [{"issuer_id": f"C{i:02d}", "company": f"C{i:02d}", "normalised": {"holdings_weight": i / 29, "aum_held": 1 - i / 29}} for i in range(30)]
-    out = worklist.preview(_v0_with(open_triggers=0, holdings_weight=0, aum_held=75, transition_grade=0, next_meeting=0), _v0_with(), rows)
-    assert [m["issuer_id"] for m in out["entering_top"]] == ["C00", "C01", "C02", "C03", "C04"]
-    assert out["entering_top"][0] == {"issuer_id": "C00", "company": "C00", "rank_active": 30, "rank_candidate": 1}
-    assert {m["issuer_id"] for m in out["leaving_top"]} == {"C25", "C26", "C27", "C28", "C29"}
-    assert out["top_candidate"][0]["score"] == 75.0 and out["score_change"][0]["issuer_id"] in ("C00", "C29")
-    r = client.post("/api/stewardship/studio/priority/preview", json={"content": _v0_with(open_triggers=25)})
-    assert (r.status_code, r.json()["detail"]) == (422, "Weights must add up to 100 (now 95)")
-
-
-def test_selection_propose_confirm_and_rules(client):
-    # AC-15, AC-16, AC-38, AC-17, AC-60, AC-18, AC-20
-    q = _quarter(datetime.now(UTC).date())
-    before = _rows(client)
-    r = client.post("/api/stewardship/selection", json={"cycle": q, "add": ["SYN02", "SYN09"]})
-    assert r.status_code == 200, r.text
-    rows = _rows(client)
-    assert {i for i, row in rows.items() if row["selection"]} == {"SYN02", "SYN09"}
-    assert rows["SYN02"]["selection"]["status"] == "proposed" and rows["SYN02"]["selection"]["proposed_by"] == "Test"
-    assert all((rows[i]["score"], rows[i]["parts"]) == (before[i]["score"], before[i]["parts"]) for i in rows)
-    # stewardship-decisions-round-2 AC-17 supersedes AC-16's body: `dropped` lists rows whose company left the scope
-    assert client.post("/api/stewardship/selection/confirm", json={"cycle": q}).json() == {"confirmed": 2, "dropped": []}
-    sel = client.get("/api/stewardship/selection", params={"cycle": q}).json()
-    assert [(s["issuer_id"], s["status"], s["confirmed_by"], s["in_scope"]) for s in sel["rows"]] == [
-        ("SYN02", "confirmed", "Test", True), ("SYN09", "confirmed", "Test", True)
-    ]  # fmt: skip
-    r = client.post("/api/stewardship/selection", json={"cycle": q, "remove": ["SYN02"]})
-    assert (r.status_code, r.json()["detail"]) == (422, "confirmed selections cannot be removed")
-    assert client.get("/api/stewardship/selection").json()["rows"][0]["status"] == "confirmed"
-    first = date.fromisoformat(f"{q[:4]}-{(int(q[-1]) - 1) * 3 + 1:02d}-01")
-    prev = _quarter(first - timedelta(days=1))
-    r = client.post("/api/stewardship/selection", json={"cycle": prev, "add": ["SYN04"]})
-    assert (r.status_code, r.json()["detail"]) == (422, f"only {q} can be changed")
-
-
-def test_selection_add_remove_unknown_and_bad_cycle(client):
-    assert client.post("/api/stewardship/selection", json={"add": ["SYN04"]}).status_code == 200
-    assert client.post("/api/stewardship/selection", json={"remove": ["SYN04"]}).json()["rows"] == []
-    r = client.post("/api/stewardship/selection", json={"add": ["SYN04", "NOPE"]})
-    assert (r.status_code, r.json()["detail"]) == (422, "unknown company: NOPE")
-    assert client.get("/api/stewardship/selection").json()["rows"] == []  # nothing written
-    assert client.get("/api/stewardship/selection", params={"cycle": "../../x"}).status_code == 422
-
-
-def test_viewer_cannot_select(tmp_path):
-    # AC-19
-    users = tmp_path / "users.json"
-    users.write_text(json.dumps({"users": [{"token": "tv", "user_id": "u", "name": "V", "role": "viewer"}]}))
-    app.dependency_overrides.clear()  # an autouse fixture signs everyone in
-    app.dependency_overrides[settings_dep] = lambda: Settings(users_file=users, auth_mode="local")
-    try:
-        r = TestClient(app).post("/api/stewardship/selection", json={"add": ["SYN01"]}, headers={"Authorization": "Bearer tv"})
-    finally:
-        app.dependency_overrides.clear()
-    assert r.status_code == 403
 
 
 def test_next_meeting_rolls_forward_by_whole_years():
@@ -357,7 +290,7 @@ def test_2500_companies_build_in_under_a_second(tmp_path):
 def test_existing_responses_unchanged(client):
     # AC-144, AC-145 (replace AC-51, AC-52; spec stewardship-three-tiers): recorded from main under Fixture W
     got = {
-        "monitoring_triggers": client.get("/api/stewardship/studio/monitoring/triggers").json(),
+        "monitoring_triggers": {"triggers": evaluate(PolicyStore(get_settings().postgres_dsn).active("monitoring_rules"), _sample(), PostgresEngagementStore(get_settings().postgres_dsn).list_all())},
         "universe": {k: v for k, v in client.get("/api/stewardship/universe").json().items() if k != "set_at"},
     }
     assert got == json.loads(SNAPSHOT.read_text())
@@ -493,11 +426,6 @@ def test_selection_removes_a_company_that_left_the_universe(pg):
         log.change(q, today, {}, [], ["NOPE"], "T", 0)
 
 
-def test_selection_remove_of_an_unknown_id_is_a_422(client):
-    r = client.post("/api/stewardship/selection", json={"remove": ["NOPE"]})
-    assert (r.status_code, r.json()["detail"]) == (422, "unknown company: NOPE")
-
-
 def test_selection_later_added_never_overwrites_a_confirmed_row(pg):
     # finding 2
     log, q = worklist.SelectionLog(pg), worklist.cycle_of(datetime.now(UTC).date())
@@ -508,57 +436,24 @@ def test_selection_later_added_never_overwrites_a_confirmed_row(pg):
     assert (row["status"], row["proposed_by"], row["confirmed_by"]) == ("confirmed", "a", "b")
 
 
-def test_preview_validates_before_building_rows_and_reads_ids_once(client, monkeypatch):
-    # finding 5
-    def boom(*a, **k):
-        raise AssertionError("rows built for invalid weights")
-
-    with monkeypatch.context() as m:
-        m.setattr(worklist, "house_rows", boom)
-        r = client.post("/api/stewardship/studio/priority/preview", json={"content": _v0_with(open_triggers=25)})
-    assert (r.status_code, r.json()["detail"]) == (422, "Weights must add up to 100 (now 95)")
-    calls = []
-    real = worklist.component_ids
-    monkeypatch.setattr(worklist, "component_ids", lambda: calls.append(1) or real())
-    rows = [{"issuer_id": f"C{i}", "company": f"C{i}", "normalised": {}} for i in range(5)]
-    worklist.preview(_v0_with(), _v0_with(), rows)
-    assert len(calls) == 1
-    worklist.build(get_settings().stewardship_streams_dir, _sample(), [], dsn=get_settings().postgres_dsn)
-    assert len(calls) == 2
-
-
 # stewardship-decisions-round-2, area 3: Confirm drops proposed companies no longer held
 
 
-def test_confirm_drops_companies_that_left_the_universe(client, monkeypatch):  # AC-15, AC-16
-    from arp.api.routers import stewardship_worklist as route
-
-    q = _quarter(datetime.now(UTC).date())
-    assert client.post("/api/stewardship/selection", json={"cycle": q, "add": ["SYN01", "SYN02"]}).status_code == 200
-    stored = {r["issuer_id"]: r["company"] for r in client.get("/api/stewardship/selection", params={"cycle": q}).json()["rows"]}
-    universe = route.house_universe()
-    monkeypatch.setattr(route, "house_universe", lambda: {**universe, "issuers": [i for i in universe["issuers"] if i["issuer_id"] != "SYN02"]})
-    r = client.post("/api/stewardship/selection/confirm", json={"cycle": q})
-    assert (r.status_code, r.json()) == (200, {"confirmed": 1, "dropped": [stored["SYN02"]]})
-    rows = client.get("/api/stewardship/selection", params={"cycle": q}).json()["rows"]
-    assert [(s["issuer_id"], s["status"]) for s in rows] == [("SYN01", "confirmed")]
 
 
-def test_confirm_with_every_company_still_held_drops_none(client):  # AC-17
-    q = _quarter(datetime.now(UTC).date())
-    assert client.post("/api/stewardship/selection", json={"cycle": q, "add": ["SYN01"]}).status_code == 200
-    r = client.post("/api/stewardship/selection/confirm", json={"cycle": q})
-    assert (r.status_code, r.json()) == (200, {"confirmed": 1, "dropped": []})
+def test_build_reads_the_component_ids_once(root, monkeypatch):
+    calls = []
+    real = worklist.component_ids
+    monkeypatch.setattr(worklist, "component_ids", lambda: calls.append(1) or real())
+    worklist.build(root, _sample(), [], dsn=get_settings().postgres_dsn)
+    assert len(calls) == 1
 
 
-def test_confirm_with_an_empty_house_universe_changes_nothing(client, monkeypatch):  # #568 security review B1
-    from arp.api.routers import stewardship_worklist as route
-
-    q = _quarter(datetime.now(UTC).date())
-    assert client.post("/api/stewardship/selection", json={"cycle": q, "add": ["SYN01", "SYN02"]}).status_code == 200
-    universe = route.house_universe()
-    monkeypatch.setattr(route, "house_universe", lambda: {**universe, "issuers": []})
-    r = client.post("/api/stewardship/selection/confirm", json={"cycle": q})
-    assert (r.status_code, r.json()["detail"]) == (409, "No holdings are loaded for this scope, so nothing was confirmed.")
-    rows = client.get("/api/stewardship/selection", params={"cycle": q}).json()["rows"]
-    assert [(s["issuer_id"], s["status"]) for s in rows] == [("SYN01", "proposed"), ("SYN02", "proposed")]
+def test_confirm_drops_proposed_rows_outside_the_scope(pg):  # AC-15, AC-16, AC-17
+    log, today = worklist.SelectionLog(pg), datetime.now(UTC).date()
+    q = worklist.cycle_of(today)
+    log.change(q, today, {"SYN01": "One", "SYN02": "Two"}, ["SYN01", "SYN02"], [], "T", 0)
+    assert log.confirm(q, today, "T", 0, in_scope={"SYN01", "SYN02"}) == (2, [])  # every company still held: none dropped
+    log.change(q, today, {"SYN03": "Three", "SYN04": "Four"}, ["SYN03", "SYN04"], [], "T", 0)
+    assert log.confirm(q, today, "T", 0, in_scope={"SYN03"}) == (1, ["Four"])  # SYN04 left the scope: removed and named
+    assert [(r["issuer_id"], r["status"]) for r in log.rows(q)] == [("SYN01", "confirmed"), ("SYN02", "confirmed"), ("SYN03", "confirmed")]

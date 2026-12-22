@@ -19,6 +19,7 @@ from arp.core.csv_safe import csv_row
 from arp.db.companies import universe_keys
 from arp.db.fields import SchemaRegistry
 from arp.db.models import Company
+from arp.db.origin_facts import activity_codes
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects.model import Project
@@ -103,10 +104,12 @@ def _in_sector(schema: DataPointSchema, sector: str, universe: list[tuple[str, s
     if not fields:
         raise Invalid(f"Unknown sector {sector}.")
     with transaction() as session:
-        isic = dict(session.execute(select(Company.id, Company.isic_code).where(Company.id.in_([uuid.UUID(i) for i, _, _ in universe]))).all())
+        ids = [uuid.UUID(i) for i, _, _ in universe]
+        isic = dict(session.execute(select(Company.id, Company.isic_code).where(Company.id.in_(ids))).all())
+        activities = activity_codes(ids, min_pct=get_settings().sector_activity_min_pct, session=session)
 
     def applies(rid: str, name: str) -> bool:
-        company = CompanyRef(company_id=rid, name=name, isic_code=isic.get(uuid.UUID(rid)))
+        company = CompanyRef(company_id=rid, name=name, isic_code=isic.get(uuid.UUID(rid)), activity_codes=activities.get(uuid.UUID(rid), []))
         return any(not_applicable_reason(f, company, schema.default_applicability) is None for f in fields)
     return fields, [u for u in universe if applies(u[0], u[1])]
 

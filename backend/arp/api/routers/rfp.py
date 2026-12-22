@@ -244,7 +244,7 @@ def get_project(project_id: int) -> RfpProjectOut:
 
 
 @router.post("/projects/{project_id}/autofill", response_model=RfpProjectOut)
-async def autofill_project(
+def autofill_project(
     project_id: int,
     body: RfpAutofillIn | None = None,
     settings=Depends(settings_dep),

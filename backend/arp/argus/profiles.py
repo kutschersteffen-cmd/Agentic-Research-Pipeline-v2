@@ -31,7 +31,6 @@ class ProfileSettings(BaseModel):
     model: str | None
     ocr: Literal["auto", "always", "off"]
     cost_limit_usd: float = Field(gt=0)
-    run_review: bool
     # Keys below: None means "the app's setting", so a profile stored without them stays valid (spec argus-profile-keys).
     parser: Parser | None = None
     search: Search | None = None
@@ -57,7 +56,6 @@ class ProfileOverrides(BaseModel):
     model: str | None = None
     ocr: Literal["auto", "always", "off"] | None = None
     cost_limit_usd: float | None = Field(default=None, gt=0)
-    run_review: bool | None = None
     parser: Parser | None = None
     search: Search | None = None
     reranker: Reranker | None = None
@@ -83,11 +81,10 @@ class RunParams(BaseModel):
     settings: dict
     settings_profile: str
     cost_limit_usd: float = Field(gt=0)
-    run_review: bool
     project: ProjectParams | None = None
 
     def manifest_params(self) -> dict:
-        """The manifest's `params`: the four keys, then the project's keys flattened, each left out when null."""
+        """The manifest's `params`: the three keys, then the project's keys flattened, each left out when null."""
         out = self.model_dump(exclude={"project"})
         if self.project:
             out |= self.project.model_dump(exclude_none=True)
@@ -142,7 +139,7 @@ def standard_settings() -> ProfileSettings:
     n = MODES["normal"]
     return ProfileSettings(
         mode="normal", passages_per_field=n.evidence_max_chunks, batch_size=n.extraction_group_size,
-        send_below_score=n.confidence_review_threshold, model=None, ocr="auto", cost_limit_usd=25, run_review=True)
+        send_below_score=n.confidence_review_threshold, model=None, ocr="auto", cost_limit_usd=25)
 
 
 def templates() -> TemplateList:
@@ -275,4 +272,4 @@ def _key_overrides(s: ProfileSettings) -> dict:
 def run_params(s: ProfileSettings, label: str) -> dict:
     """What the run's manifest records: the settings applied, the profile's name, and the two rules the run checks."""
     return {"settings": {"mode": s.mode, **step_overrides(s).model_dump(exclude_none=True)},
-            "settings_profile": label, "cost_limit_usd": s.cost_limit_usd, "run_review": s.run_review}
+            "settings_profile": label, "cost_limit_usd": s.cost_limit_usd}

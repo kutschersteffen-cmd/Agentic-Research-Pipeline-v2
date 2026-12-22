@@ -233,3 +233,13 @@ def test_a_collection_holds_one_to_fifty_case_studies_each_once_ac81_82(client, 
     assert collect(client, [(f"iss_{n}", False) for n in range(51)]).status_code == 422
     assert collect(client, []).status_code == 422
     assert collect(client, [("iss_nobody", False)]).status_code == 404
+
+
+def test_a_viewer_downloads_a_collection_under_the_real_role_check_but_changes_nothing_ac81(client, pg):
+    from arp.api.auth import authorize
+
+    issue = released(client, pg, company_id="alpha")
+    as_(client, VIEWER)
+    app.dependency_overrides.pop(authorize, None)  # the real check: a POST needs an analyst, but for the collection
+    assert collect(client, [(issue, False)]).status_code == 200
+    assert client.put(path(issue), json={"version": 0, "texts": {"reason": "x"}}).status_code == 403

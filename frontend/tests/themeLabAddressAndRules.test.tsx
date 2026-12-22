@@ -108,28 +108,41 @@ async function save() {
 }
 
 describe("the address", () => {
+  it("keeps the graph and the schema apart: Theme Graph always opens the graph, and Back from the schema returns to it", async () => {
+    renderLab("/rdLab?theme=tax_a&screen=builder&step=1");
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Theme Graph" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
+    expect(address()).toContain("view=schema");
+    fireEvent.click(screen.getByRole("button", { name: "history back" }));
+    expect(await screen.findByRole("button", { name: "Next: Schema" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_b" } });
+    expect(await screen.findByRole("button", { name: "Next: Schema" })).toBeTruthy();
+    expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=2");
+  });
+
   it("holds the theme, screen and step, and Back goes to the step before", async () => {
     renderLab();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[1]);
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[1]);
     await waitFor(() => expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=1"));
-    fireEvent.click(await screen.findByRole("button", { name: /Next: ThemeGraph/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Next: Theme Graph/ }));
     await waitFor(() => expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=2"));
     fireEvent.click(screen.getAllByRole("button", { name: /Issuer Scope/ })[0]);
     await waitFor(() => expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=3"));
-    expect(screen.getByRole("heading", { name: /3\. Issuer Scope/, level: 1 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^Issuer Scope/, level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "history back" }));
     await waitFor(() => expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=2"));
   });
 
   it("opens the screen and step it names, for the theme it names", async () => {
     renderLab("/rdLab?theme=tax_b&screen=research&step=2");
-    expect(await screen.findByRole("heading", { name: "2. Design & Method", level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Design & Method", level: 1 })).toBeTruthy();
     await waitFor(() => expect((screen.getByLabelText("Active theme") as HTMLSelectElement).value).toBe("tax_b"));
   });
 
   it("still opens an older address that names the screen in the path", async () => {
     renderLab("/rdLab/research/2");
-    expect(await screen.findByRole("heading", { name: "2. Design & Method", level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Design & Method", level: 1 })).toBeTruthy();
   });
 });
 
@@ -174,7 +187,7 @@ describe("Save Draft and a theme's stored values", () => {
     await screen.findByRole("option", { name: "Theme B (v1)" });
     fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_b" } });
     await waitFor(() => expect(address()).toContain("theme=tax_b"));
-    await waitFor(() => expect((screen.getByLabelText("Market cap min ($M)") as HTMLInputElement).value).toBe(""));
+    await waitFor(() => expect((screen.getByLabelText("Market cap from (USD bn)") as HTMLInputElement).value).toBe(""));
     const { params, body } = await save();
     expect(params.path.taxonomy_id).toBe("tax_b");
     expect(body.regions_excluded).toEqual([]);
@@ -186,7 +199,7 @@ describe("Save Draft and a theme's stored values", () => {
 describe("a theme without a graph", () => {
   it("says so in Step 2 and asks for no 404", async () => {
     renderLab("/rdLab?theme=tax_a&screen=builder&step=2");
-    expect(await screen.findByText("No graph yet. Synthesize one from Step 1.")).toBeTruthy();
+    expect(await screen.findByText("No graph yet.", { exact: false })).toBeTruthy();
   });
 
   it("reads an empty answer as no graph for the pages that tell the two apart", async () => {
@@ -315,7 +328,7 @@ describe("buttons that must not claim what did not happen", () => {
     renderLab("/rdLab?theme=tax_a&screen=builder&step=2");
     fireEvent.click(await screen.findByRole("tab", { name: /Schema/ }));
     expect(await screen.findByText("Schema: Released")).toBeTruthy();
-    expect(screen.getByText(/Release Schema marks this workspace only/)).toBeTruthy();
+    expect(screen.getByText(/This list is your working copy/)).toBeTruthy();
   });
 
   it("a region toast promises no cost", async () => {

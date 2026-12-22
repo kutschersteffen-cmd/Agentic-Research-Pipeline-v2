@@ -66,7 +66,6 @@ const RESEARCH_PRESETS: Array<{ id: string; label: string; questionIds: string[]
 
 export interface ResearchStepsPaneProps {
   step: 1 | 2 | 3 | 4 | 5;
-  onChangeStep: (step: 1 | 2 | 3 | 4 | 5) => void;
   activeThemeName: string;
   readOnly: boolean;
   exposure: ThemeExposure;
@@ -82,7 +81,6 @@ export interface ResearchStepsPaneProps {
 /** Full 5-step Research Workbench embedded inside the 3-pane Proposal D shell. */
 export function ResearchStepsPane({
   step,
-  onChangeStep,
   activeThemeName,
   readOnly,
   exposure,
@@ -138,7 +136,7 @@ export function ResearchStepsPane({
   }
 
   function exportMemo() {
-    const md = `# Research Memo — ${activeThemeName}\n\n## Selected Questions (${selectedIds.join(", ")})\nPeriod: ${periodPair} | BtB ≥ ${btbGate}x | CapEx Spread ≥ ${capexSpreadGate}% | MW Scale: ${mwScale} MW\n\n## Thesis & Findings\n${memoText.trim() || "(Draft summary)"}\n\n## Explicit Caveats & Gaps\n${caveatsText.trim()}\n`;
+    const md = `# Research Memo — ${activeThemeName}\n\n## Selected Questions\n${questions.filter((q) => selectedIds.includes(q.id)).map((q) => `- ${q.id}: ${q.title}`).join("\n")}\n\nPeriod: ${periodPair} | BtB ≥ ${btbGate}x | CapEx Spread ≥ ${capexSpreadGate}% | MW Scale: ${mwScale} MW\n\n## Thesis & Findings\n${memoText.trim() || "(Draft summary)"}\n\n## Explicit Caveats & Gaps\n${caveatsText.trim()}\n`;
     setExportedMd(md);
     onNotify("Generated Markdown research memo preview.");
   }
@@ -152,7 +150,7 @@ export function ResearchStepsPane({
         <section aria-label="Select research questions">
           <div className="tl-pd-sec-head">
             <div>
-              <h3>1. Select Research Questions ({selectedIds.length} selected / {questions.length})</h3>
+              <h3>Select Research Questions ({selectedIds.length} selected / {questions.length})</h3>
               <p className="tl-pd-sec-sub">Pick from 16 structured research questions or apply a preset pack.</p>
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -213,9 +211,6 @@ export function ResearchStepsPane({
             <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={addCustomQuestion}>
               + Add Question
             </button>
-            <button type="button" className="tl-pd-btn pri" onClick={() => onChangeStep(2)}>
-              Next: Design &amp; Method →
-            </button>
           </div>
         </section>
       )}
@@ -224,7 +219,7 @@ export function ResearchStepsPane({
         <section aria-label="Design and method">
           <div className="tl-pd-sec-head">
             <div>
-              <h3>2. Design &amp; Method ($0 Deterministic Replay)</h3>
+              <h3>Design &amp; Method</h3>
               <p className="tl-pd-sec-sub">Configure deterministic gates, horizon pairs, and MW deployment scale.</p>
             </div>
             <button type="button" className="tl-pd-btn" disabled={readOnly} onClick={resetFormula}>
@@ -294,11 +289,6 @@ export function ResearchStepsPane({
               />
             </label>
           </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-            <button type="button" className="tl-pd-btn pri" onClick={() => onChangeStep(3)}>
-              Next: Execute Research →
-            </button>
-          </div>
         </section>
       )}
 
@@ -306,19 +296,14 @@ export function ResearchStepsPane({
         <section aria-label="Execute research plan">
           <div className="tl-pd-sec-head">
             <div>
-              <h3>3. Execute Research Plan</h3>
+              <h3>Execute Research Plan</h3>
               <p className="tl-pd-sec-sub">
                 {selectedIds.length} selected questions · {periodPair} · BtB ≥ {btbGate}x · {mwScale} MW
               </p>
             </div>
           </div>
           <div className="tl-pd-card muted">
-            Nothing runs here. Step 4 reads the theme&apos;s stored run for {exposureRows.length} tracked issuers; start a run from Builder step 3 to get one.
-          </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <button type="button" className="tl-pd-btn pri" onClick={() => onChangeStep(4)}>
-              Next: Findings &amp; Evidence →
-            </button>
+            Nothing runs here. Findings &amp; Evidence reads the theme&apos;s stored run for {exposureRows.length} tracked issuers; start a run under Issuer Scope &amp; Filings to get one.
           </div>
         </section>
       )}
@@ -327,7 +312,7 @@ export function ResearchStepsPane({
         <section aria-label="Findings and evidence">
           <div className="tl-pd-sec-head">
             <div>
-              <h3>4. Findings &amp; Evidence</h3>
+              <h3>Findings &amp; Evidence</h3>
               <p className="tl-pd-sec-sub">Deterministic gates, Momentum Pair, and BoM MW Scaler ({mwScale} MW).</p>
             </div>
           </div>
@@ -381,11 +366,6 @@ export function ResearchStepsPane({
               ))}
             </tbody>
           </table>
-          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <button type="button" className="tl-pd-btn pri" onClick={() => onChangeStep(5)}>
-              Next: Memo &amp; Hypothesis →
-            </button>
-          </div>
         </section>
       )}
 
@@ -393,7 +373,7 @@ export function ResearchStepsPane({
         <section aria-label="Research memo and hypothesis">
           <div className="tl-pd-sec-head">
             <div>
-              <h3>5. IC Memo &amp; Hypothesis</h3>
+              <h3>IC Memo &amp; Hypothesis</h3>
               <p className="tl-pd-sec-sub">Pin thesis, findings, and explicit data gaps to {activeThemeName}.</p>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
@@ -449,7 +429,7 @@ const MODE_LABEL = { risk: "Risk", delta: "Delta", full: "Full" } as const;
 /** Glasbox: the status of the theme's run and, when the run stored stage events, how many companies finished each stage. */
 export function ThemeLabGlasboxPane({ run, startedMode }: ThemeLabGlasboxPaneProps) {
   if (run.status === "none") {
-    return <div className="tl-pd-card muted">No run for this theme yet. Run one from Step 3.</div>;
+    return <div className="tl-pd-card muted">No run for this theme yet. Start one under Issuer Scope &amp; Filings.</div>;
   }
   if (run.status === "loading") return <div className="tl-pd-card muted">Loading the run…</div>;
   if (run.status === "error" && !run.runId) return <p role="alert">Could not load the run: {run.error}</p>;

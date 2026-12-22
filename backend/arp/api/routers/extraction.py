@@ -245,11 +245,11 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
 
 def _enqueue_run(run_store: RunStore, run_id: str, settings: Settings) -> None:
     """The run's job; if it cannot be queued the run is finished failed."""
-    enqueue_new_run(run_store, run_id, settings, review_after=True)
+    enqueue_new_run(run_store, run_id, settings)
 
 
 @router.post("/runs")
-async def start_extraction_run(
+def start_extraction_run(
     req: RunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
@@ -322,7 +322,7 @@ async def start_extraction_batch(
 
 
 @router.post("/batches/{batch_id}/cancel")
-async def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
+def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
     """Cancels the running sub-run (as `/runs/{id}/cancel`) and every pending one."""
     if not batch_runs(run_store, batch_id):
         raise HTTPException(404, "Batch not found")

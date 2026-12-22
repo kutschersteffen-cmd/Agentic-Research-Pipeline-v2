@@ -162,6 +162,16 @@ class Settings(BaseSettings):
         description="ISS customer id of the Vote Disclosure Service export, ARP_VDS_CUSTOMER_ID. `scripts/ingest_vds.py` "
         "writes it on every fund and meeting row and shows it in the voting exports.",
     )
+    vds_data_dir: Path | None = Field(
+        default=None,
+        description="Folder with the ISS VDS files (`meetings_<year>.json`, `ballots_<year>.jsonl`, `funds.json`), ARP_VDS_DATA_DIR. "
+        "With `vds_auto_load` on, the worker checks it once a day and loads the files that are new or changed.",
+    )
+    vds_auto_load: bool = Field(
+        default=False,
+        description="ARP_VDS_AUTO_LOAD: the worker loads new VDS files by itself. Turn it on only after "
+        "`scripts/ingest_vds.py --dry-run` showed what the first load changes.",
+    )
     esg_api_base_url: str | None = Field(  # corporate ESG provider; ARP_ESG_API_URL (or ARP_ESG_API_BASE_URL)
         default=None,
         validation_alias=AliasChoices("ARP_ESG_API_URL", "ARP_ESG_API_BASE_URL"),
@@ -510,6 +520,8 @@ class Settings(BaseSettings):
     theme_revenue_share_enabled: bool = Field(default=False, description="Theme runs read XBRL segment revenue as reported/modelled shares.")
     revenue_share_modelled_low_factor: float = Field(default=0.3)
     revenue_share_modelled_high_factor: float = Field(default=0.5)
+    sector_activity_min_pct: float = Field(
+        default=10, description="A NACE class counts as an activity of a company (`CompanyRef.activity_codes`) from this share of its published group revenue.")
 
     # Company exposure tiers (arp/research/company_exposure.py), checked per request, not at app start.
     theme_tier_pure_play: float = Field(default=0.70)

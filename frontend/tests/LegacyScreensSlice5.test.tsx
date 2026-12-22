@@ -35,7 +35,7 @@ function Screen({ initial, show = () => undefined }: { initial: Selection; show?
   return (
     <PanelShowContext.Provider value={show}>
       <PanelHost>
-        <SlotListPane name="Notes & reports" onPick={() => undefined} />
+        <SlotListPane name="Agent ARP" onPick={() => undefined} />
         <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />
       </PanelHost>
     </PanelShowContext.Provider>
@@ -112,6 +112,6 @@ describe("Agent stage in the panel", () => {
     const tab = await screen.findByRole("tab", { name: "Mini-app" });
     await waitFor(() => expect(document.activeElement).toBe(tab));
     expect(tab.getAttribute("aria-selected")).toBe("true");
-    expect(within(screen.getByRole("complementary", { name: "Notes & reports" })).getByRole("link", { name: "New thread" })).toBeTruthy();
+    expect(within(screen.getByRole("complementary", { name: "Agent ARP" })).getByRole("link", { name: "New thread" })).toBeTruthy();
   });
 });

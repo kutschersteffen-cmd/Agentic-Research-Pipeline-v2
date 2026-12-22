@@ -3,6 +3,7 @@ save and on `try`, and the values a company is scored on. The maths is `ratings_
 
 from __future__ import annotations
 
+from arp.db.strata_dataset import shown_ids
 from arp.domains.transition.argus_values import argus_companies
 from arp.domains.transition.overlays import indicators
 from arp.domains.transition.ratings import field_types
@@ -33,12 +34,12 @@ def check_metrics(scoring: dict, project_id: str | None) -> None:
     for metric in metrics:
         field_id = metric["field_id"]
         if field_id not in types:
-            raise Invalid(f"Unknown field: {field_id}.")
+            raise Invalid(f"Unknown field: {shown_ids(field_id)}.")
         if field_id in seen:
-            raise Invalid(f"field {field_id} is used more than once")
+            raise Invalid(f"field {shown_ids(field_id)} is used more than once")
         seen.add(field_id)
         if metric["rule"]["type"] == "rank" and types[field_id] not in NUMBER_TYPES:
-            raise Invalid(f"field {field_id}: rank needs a number field")
+            raise Invalid(f"field {shown_ids(field_id)}: rank needs a number field")
 
 
 def enum_field_ids(scoring: dict) -> frozenset[str]:

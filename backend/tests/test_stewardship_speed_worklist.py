@@ -45,23 +45,19 @@ def test_the_house_build_carries_the_fund_holdings():
     assert build.funds == worklist.fund_holdings(_store()) and build.funds
 
 
-def test_a_renamed_fund_shows_in_the_worklist_and_the_scopes(client):
+def test_a_renamed_fund_shows_in_the_worklist(client):
     # AC-15, AC-16
     client.get("/api/stewardship/worklist")
-    client.get("/api/stewardship/worklist/scopes")
     _sql("UPDATE portfolios SET name = 'Renamed Fund' WHERE portfolio_id = 'P1'")
     rows = client.get("/api/stewardship/worklist").json()["rows"]
     assert "Renamed Fund" in {h["name"] for r in rows for h in r["held_in"]}
-    scopes = client.get("/api/stewardship/worklist/scopes").json()["scopes"]
-    assert next(s for s in scopes if s["key"] == "portfolio:P1")["label"] == "Renamed Fund"
 
 
-@pytest.mark.parametrize("url", ["/api/stewardship/worklist", "/api/stewardship/worklist/scopes"])
-def test_one_request_checks_the_inputs_once(client, monkeypatch, url):
+def test_one_request_checks_the_inputs_once(client, monkeypatch):
     calls = []
     real = universe.input_version
     monkeypatch.setattr(universe, "input_version", lambda settings: calls.append(1) or real(settings))
-    assert client.get(url).status_code == 200
+    assert client.get("/api/stewardship/worklist").status_code == 200
     assert len(calls) == 1
 
 

@@ -9,7 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from arp.config import get_settings
-from arp.db.models import Company
+from arp.db.models import AppDocument, Company
 from arp.db.postgres_models import (
     StwCommitmentModel,
     StwCompanyModel,
@@ -20,7 +20,7 @@ from arp.db.postgres_models import (
     VoteMeetingModel,
 )
 from arp.domains.data_hub.public import PublishStore, facts_as_of
-from arp.stewardship import voting
+from arp.stewardship import voting, voting_gaps
 
 OPEN_ENGAGEMENT = ("open", "stalled")
 
@@ -120,3 +120,9 @@ def peer_pay(s: Session, meeting: VoteMeetingModel, sector: str | None) -> dict[
     for (period, _), value in latest.items():
         result[period].append(value)
     return {p: tuple(v) for p, v in result.items()}
+
+
+def not_found(s: Session, meeting_id: str) -> frozenset[tuple[str, str | None]]:
+    """What a search for missing facts of the meeting read every source for and did not find."""
+    row = s.get(AppDocument, (voting_gaps.NAMESPACE, meeting_id))
+    return voting_gaps.not_found_in(row.payload if row else None)
