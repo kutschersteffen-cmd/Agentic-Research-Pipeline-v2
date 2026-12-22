@@ -4,9 +4,8 @@ Status: Draft 2026-12-22, spec-critic rounds 1 and 2 worked in, waiting for the 
 Slug: `sector-schemas`
 Risk: slices 1 to 5 `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `L`, five slices, one PR each, in the order 1 → 2 → 3 → 4 → 5. Each PR says `Spec: sector-schemas` and lists its
-rows in a line `Rows: AC-…`.
-Depends: nothing open. Slice 4 delivers a constant that `voting-rules-engine` slice 4 reads (`published_field_ids`); the
-later of the two PRs wires it.
+rows in a line `Rows: AC-…`. Depends: nothing open. Slice 4 delivers a constant that `voting-rules-engine` slice 4
+reads (`published_field_ids`); the later of the two PRs wires it.
 
 ## Summary
 
@@ -24,8 +23,8 @@ field is accepted without review only after people have confirmed it often enoug
 - Typed rules (`arp/schemas/rules.py`) compute only `ratio_pct` and `sum`. `CheckConfig` has `part_of`, `sum_of`,
   `sum_target`, `ratio_of`, `le_of`. `check_sum_identity` is skipped when one part is missing.
 - Derived fields (`arp/extraction/derived.py`) are yes/no only.
-- `ApplicabilityRules.sector_codes` (ISIC Rev. 4 prefixes) are compared with one code per company, `CompanyRef.isic_code`;
-  a company without a code gets every field.
+- `ApplicabilityRules.sector_codes` (ISIC Rev. 4 prefixes) are compared with one code per company,
+  `CompanyRef.isic_code`; a company without a code gets every field.
 - Sector figures exist only as nine percentages in `sch_transition_delivery_kpis`. The TNFD catalogue
   (`arp/domains/transition/data/reference_catalog.json`) has 30 indicators, 22 of them yes/no.
 - Segment revenue comes only from XBRL (`arp/xbrl_pipeline/segments.py`, SEC and ESEF) with its own sum check. Other
@@ -60,8 +59,8 @@ field is accepted without review only after people have confirmed it often enoug
 ## Slice 1: units and formulas
 
 **Units.** `units_v1.csv` gets the dimensions below (canonical unit first). A spelling is matched as today; rows that
-exist keep their factor. Because matching ignores case, `_CASE_GUARDED` also gets `ml`, `mt co2`, `mtco2` and `mt co2e`: another
-case than the table's (`ML`, `Mt CO2`, `Mt CO2e`) is `ambiguous`.
+exist keep their factor. Because matching ignores case, `_CASE_GUARDED` also gets `ml`, `mt co2`, `mtco2` and `mt
+co2e`: another case than the table's (`ML`, `Mt CO2`, `Mt CO2e`) is `ambiguous`.
 
 Before a lookup `₂`, `²` and `³` become `2`, `2` and `3`. Scale words are never part of a table
 spelling: `million m3` is the scale word `million` and the unit `m3`.
@@ -84,12 +83,11 @@ spelling: `million m3` is the scale word `million` and the unit `m3`.
 divided. In the denominator only, words after a known unit are ignored (`kg CO2/t of cementitious material` is
 emissions per mass). If a side is unknown or has another dimension than the target, the result is `dimension_mismatch`
 or `unknown_unit`, as today. `typed_value` and `unit_from_raw` read the same units. A currency on either side with
-another currency in the target is `needs_fx` without a value; `typed_value` then gives no canonical value and the reason
-`check_failed`, and looks up no rate.
-A unit that already is in the table (`boe/d`) is looked up first.
+another currency in the target is `needs_fx` without a value; `typed_value` then gives no canonical value and the
+reason `check_failed`, and looks up no rate. A unit that already is in the table (`boe/d`) is looked up first.
 
-**Counts.** For a field with the unit `1`, a missing or unknown unit counts as factor 1 ("42 tailings facilities"); scale
-words still apply. A unit of another known dimension is `dimension_mismatch`.
+**Counts.** For a field with the unit `1`, a missing or unknown unit counts as factor 1 ("42 tailings facilities");
+scale words still apply. A unit of another known dimension is `dimension_mismatch`.
 
 **Formulas.** One module `arp/checks/formulas.py`, one function per formula, used by typed rules and by computed fields:
 
@@ -109,8 +107,8 @@ words still apply. A unit of another known dimension is `dimension_mismatch`.
   whose `period_end` year is one less.
 - `sum`, `difference`, `roll_forward` need the same canonical unit on all inputs. `actual_reduction_pct` and
   `path_gap_pct` need it on base and current. `quotient` checks no units: its schema fixes them.
-- Division by zero, a year difference below 1, a reduction outside 0 to 100, a base or path of 0 or less, a row year after the
-  target year in `path_gap_pct`: no result.
+- Division by zero, a year difference below 1, a reduction outside 0 to 100, a base or path of 0 or less, a row year
+  after the target year in `path_gap_pct`: no result.
 
 **Typed rule `computed`** takes the formulas above except `all_found`, plus three new keys: `factor` (only with
 `quotient`), `tolerance_pct` (relative to the expected value; the allowed difference is the larger of `tolerance`
@@ -119,11 +117,11 @@ with `skip_missing` the rule is `not_applicable`, and only an input row with exa
 the checked row's `period_end` counts. Every rule in the field lists of this spec sets it, because many
 companies report the result without both inputs.
 
-**Computed fields.** `FieldDefinition.computed_from: {formula, inputs, factor} | null`. Such a field is never sent to the
-model. After the checks and routes of the other fields, rows are made per period:
+**Computed fields.** `FieldDefinition.computed_from: {formula, inputs, factor} | null`. Such a field is never sent to
+the model. After the checks and routes of the other fields, rows are made per period:
 
-- **Plan inputs** are `base value`, `reduction %`, `base year` and `target year` of the three target formulas: of each, the
-  row with the row's period, else the latest one, counts. **Yearly inputs** are all others.
+- **Plan inputs** are `base value`, `reduction %`, `base year` and `target year` of the three target formulas: of
+  each, the row with the row's period, else the latest one, counts. **Yearly inputs** are all others.
 - One row is made for each `period_end` on which every yearly input has a found, numeric value with exactly that
   `period_end`. A formula without yearly inputs (`annual_reduction_pct`) gives one row with the period of the latest
   reduction input. If all yearly inputs have a single row without a period, one row without a period is made. A period
@@ -141,7 +139,8 @@ model. After the checks and routes of the other fields, rows are made per period
   used (edited or rejected), approving the row is refused with 409 `An input was changed. Run again.`, and publishing
   leaves the row out, also when it was accepted before.
 - A computed field cannot have typed rules or a `derived_rule`, and no other field's computed inputs, rules,
-  `derived_rule` or check references may name it. Its inputs must exist and be numeric (any type for `all_found`). Violations are refused when the schema is saved, with `<field id>: <problem>`.
+  `derived_rule` or check references may name it. Its inputs must exist and be numeric (any type for `all_found`).
+  Violations are refused when the schema is saved, with `<field id>: <problem>`.
 
 **`all_found`** is for boolean fields only and gives one row per company: `true` when every input has a found, grounded
 row in any period; `false` when no input failed or was held back, and at least one is `not_found`; else `not_found`. A
@@ -153,11 +152,11 @@ the check fails if the parts found exceed the total by more than `sum_tolerance`
 
 **Origin of a copied field.** A project copy renames every field (`esg__a1__seg_revenue_external`), and its facts are
 published under the new id. `FieldDefinition.source_field_id` keeps the id the field had in the schema first copied,
-bundled or not; a copy of a copy keeps it. Readers of published facts in this spec match a fact when its field id, or the
-`source_field_id` of its field, is the id they look for; of several current facts for one company, period and basis the
-one with the newest `valid_from` counts. Helper: `origin_facts(field_ids, company_ids)` in `arp/db/origin_facts.py`, re-exported by
-`data_hub.public`; `db/company_ledger.py` imports the `arp/db` module. Copies made
-before this change have no origin and are found only after a new copy.
+bundled or not; a copy of a copy keeps it. Readers of published facts in this spec match a fact when its field id, or
+the `source_field_id` of its field, is the id they look for; of several current facts for one company, period and
+basis the one with the newest `valid_from` counts. Helper: `origin_facts(field_ids, company_ids)` in
+`arp/db/origin_facts.py`, re-exported by `data_hub.public`; `db/company_ledger.py` imports the `arp/db` module. Copies
+made before this change have no origin and are found only after a new copy.
 
 New keys (`computed_from`, `source_field_id`, `sum_partial`, `factor`, `tolerance_pct`, `skip_missing`, and those of the
 later slices) are left out of the stored definition while unset, so existing definitions keep their content hash.
@@ -172,10 +171,10 @@ builder from the named reporting standard and reviewed in the PR.
 
 - For every field: report each financial year stated, achieved figures only, group level as consolidated in the report;
   a figure for a part of the group is not a value for the group.
-- `DataPointSchema.default_applicability: ApplicabilityRules | null`, checked in `plan_fields` before a field's own rules,
-  and `ApplicabilityRules.unknown_sector: "include" | "exclude"`, default `include`. This schema's default has all sector
-  codes below and `exclude`: a company without a code gets `not_applicable` with the note `no sector code`. A project copy
-  keeps the default, and it counts as schema content when the registry compares versions.
+- `DataPointSchema.default_applicability: ApplicabilityRules | null`, checked in `plan_fields` before a field's own
+  rules, and `ApplicabilityRules.unknown_sector: "include" | "exclude"`, default `include`. This schema's default has
+  all sector codes below and `exclude`: a company without a code gets `not_applicable` with the note `no sector code`.
+  A project copy keeps the default, and it counts as schema content when the registry compares versions.
 - **A field's sector** comes from `sector_kpis.json`, looked up by the field's id or `source_field_id`.
   `tp_h_scope1_emissions` has no sector.
 - `CompanyRef.activity_codes: list[str]` (ISIC Rev. 4, default empty). A field applies when the company's `isic_code` or
@@ -208,27 +207,30 @@ Activities: `thermal_coal_mining`, `coal_power`, `oil_gas_production`, `unconven
 `tobacco`, `controversial_weapons`, `conventional_weapons`, `palm_oil`, `gambling`. Only an activity the report states
 an amount or a share for gets a row; a stated share is multiplied by group revenue.
 
-- **Source order.** Latest financial year of the XBRL store with `sum_matches_total` true (rows with metric `revenue` and
-  axis kind `segment`): segment, group and reconciling amounts come from there, `method` `tagged`, no model call for
-  them. When `reconciling` is not 0, the external rows get the qualifier `may_include_internal`. Otherwise one model call reads the
-  segment note of the annual report (`arp/extraction/segment_extraction.py`, built like `plan_extraction.py`).
+- **Source order.** Latest financial year of the XBRL store with `sum_matches_total` true (rows with metric `revenue`
+  and axis kind `segment`): segment, group and reconciling amounts come from there, `method` `tagged`, no model call
+  for them. When `reconciling` is not 0, the external rows get the qualifier `may_include_internal`. Otherwise one
+  model call reads the segment note of the annual report (`arp/extraction/segment_extraction.py`, built like
+  `plan_extraction.py`).
 - **Review.** Every row read by a model has the reason `unverified_list_item` and goes to review; a person confirms
   segments. `tagged` rows are accepted when their checks pass. The fields of this schema are left out of readiness.
 - **NACE classes** always come from one model call that sees the segment names and their descriptions. The model may
-  only use four-digit classes known in Rev. 2, after `normalise_nace` (`35.11`); others are dropped. When the report does not split a segment between
-  classes, the shares are the model's estimate and the row has the qualifier `estimated`.
-- **Checks** (layer 3, warning): `segments.sum` on the external, other and group rows, `segments.nace_shares` on the share
-  rows of one segment, `segments.activity` on the low and high row of one activity:
+  only use four-digit classes known in Rev. 2, after `normalise_nace` (`35.11`); others are dropped. When the report
+  does not split a segment between classes, the shares are the model's estimate and the row has the qualifier
+  `estimated`.
+- **Checks** (layer 3, warning): `segments.sum` on the external, other and group rows, `segments.nace_shares` on the
+  share rows of one segment, `segments.activity` on the low and high row of one activity:
   `segments.sum`: |external over all segments + other − group| ÷ group ≤ 1 %. When `seg_revenue_other` was not found it
   counts as 0;
   `segments.nace_shares`: shares per segment add up to 100 ± 0.5;
   `segments.activity`: low ≤ high ≤ group revenue. Rows in different currencies: not applicable.
 - **One run per year.** For these fields all facts of one company and period come from one run, that of the newest
   published `seg_revenue_external`; facts of other runs are ignored, so an old segment name is never counted twice.
-- **Sector codes.** `activity_codes(company_ids) -> {company id: [ISIC codes]}`, next to `origin_facts`: from the current
-  published facts of the latest financial year, revenue per NACE class = Σ external × share ÷ 100; classes with at least
-  10 % of published group revenue (setting `sector_activity_min_pct`, default 10), converted with `nace2_to_isic4`,
-  sorted, own-project copies included (`origin_facts`). Published = `auto_accepted`, `approved` or `edited`. Project runs fill `CompanyRef.activity_codes` from it.
+- **Sector codes.** `activity_codes(company_ids) -> {company id: [ISIC codes]}`, next to `origin_facts`: from the
+  current published facts of the latest financial year, revenue per NACE class = Σ external × share ÷ 100; classes
+  with at least 10 % of published group revenue (setting `sector_activity_min_pct`, default 10), converted with
+  `nace2_to_isic4`, sorted, own-project copies included (`origin_facts`). Published = `auto_accepted`, `approved` or
+  `edited`. Project runs fill `CompanyRef.activity_codes` from it.
 - **Company page.** The "Segments" tab reads published `seg_revenue_external` when there is any, else today's data.
 
 ## Slice 4: transition figures, nature figures, voting facts
@@ -241,33 +243,35 @@ indicators and the TNFD catalogue stay as they are.
 - Base and current emissions are only filled for an absolute target, in the target's own scope boundary. If the report
   restates the base year, the restated value counts.
 - Offsets and removals are separate fields and never enter a rate or a gap.
-- **Voting facts.** `VOTE_FACT_FIELD_IDS` in `arp/presets/transition_numbers.py`, read through `origin_facts` by the vote
-  fact catalogue of `voting-rules-engine`: `net_zero_target` → `tn_netzero_target`,
-  `interim_target` → `tn_interim_target`, `scope1_2_disclosed` → `tn_scope12_disclosed`, `scope3_disclosed` →
-  `tn_scope3_disclosed`, `framework_aligned` → `tn_framework_aligned`, `tnfd_aligned` → `na_tnfd_aligned`.
+- **Voting facts.** `VOTE_FACT_FIELD_IDS` in `arp/presets/transition_numbers.py`, read through `origin_facts` by the
+  vote fact catalogue of `voting-rules-engine`: `net_zero_target` → `tn_netzero_target`, `interim_target` →
+  `tn_interim_target`, `scope1_2_disclosed` → `tn_scope12_disclosed`, `scope3_disclosed` → `tn_scope3_disclosed`,
+  `framework_aligned` → `tn_framework_aligned`, `tnfd_aligned` → `na_tnfd_aligned`.
 
 ## Slice 5: readiness per field
 
 A project shows for each field whether its values may be accepted without a person.
 
 - `GET /api/argus/projects/{id}/readiness?addon=` (signed in): `{"min_decided": 20, "min_right_pct": 95, "fields":
-  [{"field_id", "name", "sector", "decided", "right", "right_pct", "status"}]}` in schema order. Computed
-  fields, fields with a `derived_rule` and the fields of `sch_segment_revenue` are left out and are never
-  `field_not_ready`. Read from the final decisions on values (`found` or `zero`) of the project's runs, with `addon` those whose
-  `project_addon` is that id, else those without one. Dry runs and trials do not count. `right` = approved; edited and rejected values are wrong. `right_pct` one
-  decimal, null when nothing is decided. `status`: `needs_checks` below 20 decided values, else `ready` at 95 % or
-  more, else `below_target`. `sector` is null outside `sch_sector_kpis`. No schema yet → 409 `Copy a schema first.`
-- `ReviewRules.require_ready: bool = false`, part of `PUT …/review-rules`. When true, every `found` or `zero` value of a field that
-  was not `ready` when the run started goes to review with the reason `field_not_ready`. It never takes a value out of
-  review. The list of not-ready fields is fixed at the start and stored with the run. Order of reasons:
+  [{"field_id", "name", "sector", "decided", "right", "right_pct", "status"}]}` in schema order. Computed fields,
+  fields with a `derived_rule` and the fields of `sch_segment_revenue` are left out and are never `field_not_ready`.
+  Read from the final decisions on values (`found` or `zero`) of the project's runs, with `addon` those whose
+  `project_addon` is that id, else those without one. Dry runs and trials do not count. `right` = approved; edited and
+  rejected values are wrong. `right_pct` one decimal, null when nothing is decided. `status`: `needs_checks` below 20
+  decided values, else `ready` at 95 % or more, else `below_target`. `sector` is null outside `sch_sector_kpis`. No
+  schema yet → 409 `Copy a schema first.`
+- `ReviewRules.require_ready: bool = false`, part of `PUT …/review-rules`. When true, every `found` or `zero` value of
+  a field that was not `ready` when the run started goes to review with the reason `field_not_ready`. It never takes a
+  value out of review. The list of not-ready fields is fixed at the start and stored with the run. Order of reasons:
   `field_not_ready`, always review, sample. Computed rows follow their inputs.
 - Calibration proposals and workbench variants keep `require_ready` as it is stored; the workbench does not change it.
 - The project's rules page shows a "Readiness" panel: per sector (or "All fields") the number of ready fields of all
   fields, the field list with decided, right share and status, and the switch "Review every value until a field is
   ready". Loading, empty (`No decided values yet`) and error states exist.
-- **Calibration before the wide run** (work in the thread, not code): at least 5 companies per sector from the owner's
-  universe with FY 2024 to 2026 reports, a real model, `require_ready` on. A sector goes into the wide run when at
-  least 80 % of its extracted fields are `ready`. The result goes to the owner as a table per sector.
+- **Calibration before the wide run** (work in the thread, not code): at least 7 companies per sector (three years
+  give about 20 values per field) from the owner's universe with FY 2024 to 2026 reports, a real model,
+  `require_ready` on. A sector goes into the wide run when at least 80 % of its extracted fields are `ready`. The
+  result goes to the owner as a table per sector.
 
 ## Non-goals
 
@@ -280,19 +284,18 @@ A project shows for each field whether its values may be accepted without a pers
 ## Test setup
 
 Unit rows use the stand-in model and Postgres test database of the existing tests. Holdout rows seed `companies`,
-`fields`, `field_observations`, `company_facts` (status `approved`) and run results through `ARP_POSTGRES_DSN`, each with
-its own company ids, or save a schema through `POST /api/extraction/schemas`. No row needs a real model.
-"Found X = v" means: a grounded row for field X with that canonical value, period 2025-12-31 unless said otherwise.
+`fields`, `field_observations`, `company_facts` (status `approved`) and run results through `ARP_POSTGRES_DSN`, each
+with its own company ids, or save a schema through `POST /api/extraction/schemas`. No row needs a real model. "Found X
+= v" means: a grounded row for field X with that canonical value, period 2025-12-31 unless said otherwise.
 
 ## Field list
 
-Shortened input names in a sector table stand for the full id with the sector's prefix. "Sum of the …" is `sum_of` on the
-total (tolerance 2 %), "partial" sets `sum_partial`, "part of" is `part_of`, "not above" is `le_of`, "rule" is a typed `computed`
-rule, a range is `min_value` and `max_value`. Every number without a range has `non_negative`, except `tn_near_actual_rate_pct`
-and `tn_near_path_gap_pct`. Year fields are numbers without a unit. Count fields have the unit `1`. Currency fields have no
-fixed unit; checks compare them only in the same currency. All new fields are `required: false`,
-`high_risk: true`; reused fields stay as they are. Areas are
-stored in m2.
+Shortened input names in a sector table stand for the full id with the sector's prefix. "Sum of the …" is `sum_of` on
+the total (tolerance 2 %), "partial" sets `sum_partial`, "part of" is `part_of`, "not above" is `le_of`, "rule" is a
+typed `computed` rule, a range is `min_value` and `max_value`. Every number without a range has `non_negative`, except
+`tn_near_actual_rate_pct` and `tn_near_path_gap_pct`. Year fields are numbers without a unit. Count fields have the
+unit `1`. Currency fields have no fixed unit; checks compare them only in the same currency. All new fields are
+`required: false`, `high_risk: true`; reused fields stay as they are. Areas are stored in m2.
 
 `sch_sector_kpis` has 151 fields: `tp_h_scope1_emissions` first, then the 150 below in this order. Its
 `default_applicability` has all codes below.
