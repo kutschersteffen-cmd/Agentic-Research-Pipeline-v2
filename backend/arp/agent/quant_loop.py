@@ -1,6 +1,6 @@
-"""The bounded multi-turn analytical loop of `QuantCodeAnalyst` (spec hardened-execution-sandbox, Phase 3.2):
-generate code, run it, read a compact summary of what it returned, refine; at most `max_turns` turns (2..5 here,
-`max_turns=1` stays the single-turn path in `explorations.py`), 25 tool calls per turn, 50 per exploration and
+"""The code steps of an agent turn (spec hardened-execution-sandbox, Phase 3.2; the loop that drives them is in
+`loop.py`): the model's action, the prompts, one `run_code` turn in the sandbox, the compact summary the model reads
+of what it returned, and the stored exploration. At most 25 tool calls per turn, 50 per exploration and
 `exploration_max_cost_usd` of model cost. Every successful turn's full output is stored as an immutable
 `agent_artifacts` row; the model only ever sees its summary (<= 16 KB)."""
 from __future__ import annotations
@@ -69,8 +69,16 @@ full output; the output is stored as an artifact under the `artifact_id` in that
 
 - `run_code`: `code` is Python that reads ARP's data only through the `am_sdk` module and assigns its output to
   `RESULT`. It has no network, files or secrets.
-- Prefer a table: a list of flat objects, one per row. Each turn may make at most 25 tool calls, the whole
-  exploration 50; each output is at most 2 MB.
+- The code runs in Pyodide with numpy, pandas, scipy, statsmodels and pydantic available. At most 500 lines; a run
+  stops after 60 seconds. Do not import socket, subprocess, ssl, http, urllib, requests, httpx, ctypes, cffi,
+  multiprocessing, js or pyodide.ffi.
+- `RESULT` may be a list of flat objects (one per row), a pandas DataFrame (it becomes a list of records), or a plain
+  value; numpy values become numbers, dates ISO strings and NaN or Inf null. Prefer a table. Each output is at most
+  2 MB. Each turn may make at most 25 tool calls, the whole exploration 50.
+- A function returns None when ARP has nothing for the arguments; handle None. The functions compute nothing with a
+  model: pass canonical company UUIDs or typed ids (`ISIN:...`) to the analytical functions, and call
+  `resolve_entities` first to turn a name into one. A refused call raises with the rule it broke.
+- Never invent figures: every number in `RESULT` comes from an `am_sdk` result or a computation on one.
 - If a run failed, read its error and fix the code. When an artifact answers the question, `finish` with its
   `final_artifact_id` and a short `narrative`; every number in the narrative must appear in that artifact.
 
@@ -89,12 +97,13 @@ def _cleared_summary(summary: dict) -> dict:
     return cleared
 
 
-def build_prompt(question: str, turns: list[dict], max_turns: int) -> str:
+def build_prompt(question: str, turns: list[dict], max_turns: int, *, single: bool = False) -> str:
     """The prompt of the next turn: the `am_sdk` module, the question and each earlier turn's code and summary,
     with tool-result clearing applied to turns older than the most recent `RECENT_FULL_TURNS`."""
     am_sdk = openapi_sdk.artifacts().get("am_sdk")
     parts = [f"The `am_sdk` module:\n```python\n{am_sdk}\n```"] if am_sdk else []
-    parts.append(f"Question: {question}\nTurns left, this one included: {max_turns - len(turns)}.")
+    note = " The first run that works is the answer: do not `finish`. This run may make at most 50 tool calls." if single else ""
+    parts.append(f"Question: {question}\nTurns left, this one included: {max_turns - len(turns)}.{note}")
     cutoff = max(0, len(turns) - RECENT_FULL_TURNS)
     for pos, t in enumerate(turns):
         summary = t["summary"] if pos >= cutoff else _cleared_summary(t["summary"])
@@ -242,28 +251,29 @@ def _provenance(tool_calls: list[dict]) -> dict:
 
 # --- the loop ------------------------------------------------------------------------------------------------------
 
-def _turn(index: int, code: str, status: str, cost: float, *, error: str | None = None,
+def new_turn(index: int, code: str, status: str, cost: float, *, error: str | None = None,
           tool_calls: list | None = None, summary: dict | None = None) -> dict:
     return {"turn_index": index, "tier": "python", "code": code, "status": status, "artifact_id": None,
             "summary": summary or failure_summary(status, error), "error": error, "tool_calls": tool_calls or [],
             "cost_usd": cost, "warnings": []}
 
 
-async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID, index: int, code: str,
-                   cost: float, used: int, *,
+async def run_turn(settings: Settings, principal: Principal, eid: uuid.UUID | None, index: int, code: str,
+                   cost: float, used: int, *, turn_limit: int = TURN_CALL_LIMIT,
                    allowed_capabilities: list[str] | None = None) -> tuple[dict, dict | None, Any, tuple | None]:
     """Runs one `run_code` turn: (turn, artifact or None, raw output, stop or None). `stop` is (status, error, breach)
     when the exploration ends here: an unlisted operation, or the exploration's 50th call refused."""
-    limit = min(TURN_CALL_LIMIT, SESSION_CALL_LIMIT - used)
-    with telemetry.span("quant_loop.turn", exploration_id=str(eid), turn_index=index, user_id=principal.user_id):
+    limit = min(turn_limit, SESSION_CALL_LIMIT - used)
+    with telemetry.span("quant_loop.turn", exploration_id=str(eid) if eid else "", turn_index=index, user_id=principal.user_id):
         run = await sandbox.execute(code, principal, settings, exploration_id=eid, call_limit=limit,
                                     max_result_bytes=ARTIFACT_BYTES, allowed_capabilities=allowed_capabilities)
-    turn = _turn(index, code, run["status"], cost, error=run["error"], tool_calls=run["tool_calls"])
+    turn = new_turn(index, code, run["status"], cost, error=run["error"], tool_calls=run["tool_calls"])
     turn["warnings"] = list(run.get("warnings") or [])
     if run.get("breach"):
         return turn, None, None, ("failed", run["error"], run["breach"])
     if run["status"] != "done":
-        session = (run["error"] or "").startswith("capability call limit") and used + limit >= SESSION_CALL_LIMIT
+        session = ((run["error"] or "").startswith("capability call limit") and used + limit >= SESSION_CALL_LIMIT
+                   and turn_limit < SESSION_CALL_LIMIT)
         stop = ("stopped", f"session call limit reached ({SESSION_CALL_LIMIT})", "session_call_limit")
         return turn, None, None, stop if session else None
     kind, payload, row_count = to_payload(run["result"])
@@ -287,7 +297,7 @@ def _final_result(output: Any, artifact: dict | None) -> Any:
     return {"artifact_id": artifact["artifact_id"], "summary": artifact["summary_json"]}
 
 
-def _finish(action: QuantTurnAction, turns: list[dict], artifacts: dict, outputs: dict) -> dict:
+def end_finished(action: QuantTurnAction, turns: list[dict], artifacts: dict, outputs: dict) -> dict:
     """The exploration's end state after `finish`: the named artifact if it is one of this exploration's, else the
     last successful turn's."""
     final = action.final_artifact_id if action.final_artifact_id in artifacts else next(
@@ -303,7 +313,7 @@ def _finish(action: QuantTurnAction, turns: list[dict], artifacts: dict, outputs
             "narrative_unverified": unverified_numbers(narrative, artifacts[final]["payload_json"]) if narrative else []}
 
 
-def _stopped(stop: tuple, turns: list[dict], artifacts: dict, outputs: dict) -> dict:
+def end_stopped(stop: tuple, turns: list[dict], artifacts: dict, outputs: dict) -> dict:
     status, error, breach = stop
     last = turns[-1] if turns else None
     artifact_id = last["artifact_id"] if last else None
@@ -367,52 +377,6 @@ async def _maybe_rewrite_disclosure(
     return updated, cost
 
 
-async def run_loop(settings: Settings, question: str, principal: Principal, eid: uuid.UUID, max_turns: int,
-                   llm: LLMClient | None = None, *, skill: Any | None = None) -> dict:
-    """Runs up to `max_turns` turns and returns the exploration's end state with its turns, artifacts, model and cost."""
-    allowed = skill.limited_capabilities if skill is not None else None
-    turns: list[dict] = []
-    artifacts: dict[str, dict] = {}
-    outputs: dict[str, Any] = {}
-    total, model, cap = 0.0, None, settings.exploration_max_cost_usd
-    end = None
-    for index in range(max_turns):
-        try:
-            action, model, cost = await next_action(settings, build_prompt(question, turns, max_turns), llm, skill=skill)
-        except Exception as exc:  # noqa: BLE001 - RuntimeError, but also a ValidationError or gateway error after the clients' retries
-            if not turns:
-                raise  # nothing ran yet: the route answers 502 as on the single-turn path
-            end = _stopped(("failed", f"model call for turn {index + 1} failed: {exc}", None), turns, artifacts, outputs)
-            end["result"] = None
-            break
-        total += cost
-        if action.action == "finish":
-            end = _finish(action, turns, artifacts, outputs)
-            end, rewrite_cost = await _maybe_rewrite_disclosure(settings, end, artifacts, total, cap, llm)
-            total += rewrite_cost
-            break
-        code = action.code or ""
-        stop = None
-        if total > cap:
-            stop = ("stopped", f"cost limit reached (${cap:.2f})", None)
-        elif (used := sandbox.exploration_call_count(eid)) >= SESSION_CALL_LIMIT:
-            stop = ("stopped", f"session call limit reached ({SESSION_CALL_LIMIT})", "session_call_limit")
-        if stop:
-            turns.append(_turn(index, code, "stopped", cost, error=stop[1]))
-        else:
-            turn, artifact, output, stop = await run_turn(
-                settings, principal, eid, index, code, cost, used, allowed_capabilities=allowed)
-            turns.append(turn)
-            if artifact:
-                artifacts[artifact["artifact_id"]], outputs[artifact["artifact_id"]] = artifact, output
-        if stop:
-            end = _stopped(stop, turns, artifacts, outputs)
-            break
-    if end is None:
-        end = _stopped(("stopped", f"turn limit reached ({max_turns})", None), turns, artifacts, outputs)
-    return {**end, "turns": turns, "artifacts": list(artifacts.values()), "model": model, "cost_usd": total}
-
-
 def store(es: ExplorationStore, eid: uuid.UUID, question: str, out: dict, source_ask_id: str | None) -> dict:
     """Stores the exploration, then its artifacts, then points it at its final artifact, in one transaction. `code`,
     `result` and `tool_calls` come from the final turn, so every single-turn reader keeps working."""
@@ -431,11 +395,3 @@ def store(es: ExplorationStore, eid: uuid.UUID, question: str, out: dict, source
         s.flush()
         row.final_artifact_id = out["final_artifact_id"]
     return es.get(str(eid))
-
-
-async def explore(es: ExplorationStore, settings: Settings, question: str, principal: Principal, *, max_turns: int,
-                  llm: LLMClient | None = None, source_ask_id: str | None = None, skill: Any | None = None) -> dict:
-    """A multi-turn exploration (`max_turns` 2..5), stored whatever its outcome."""
-    eid = uuid.uuid4()
-    out = await run_loop(settings, question, principal, eid, max_turns, llm, skill=skill)
-    return store(es, eid, question, out, source_ask_id)

@@ -34,7 +34,8 @@ def _alive(pid: int) -> bool:
 def test_a_python_exploration_runs_on_the_node_backend_and_down_leaves_no_worker():
     assert shutil.which("deno") is None
     question = "node backend smoke"
-    (Path(STANDINS) / "explore.json").write_text(json.dumps({question: [{"code": 'RESULT = "ok"'}]}))
+    (Path(STANDINS) / "model").mkdir(exist_ok=True)
+    (Path(STANDINS) / "model" / "QuantTurnAction.json").write_text(json.dumps([{"action": "run_code", "code": 'RESULT = "ok"'}]))
     res = httpx.post("http://127.0.0.1:8000/api/agent/explorations", json={"question": question, "tier": "python"},
                      timeout=240)
     assert res.status_code == 200, res.text
