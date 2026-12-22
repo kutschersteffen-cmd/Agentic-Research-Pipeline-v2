@@ -4,9 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
-import { CHECK_KEYS, PROJECT_IDS, projectApi, projectKeys, rulesChange, type CheckKey, type Project, type ReviewRules, type SchemaRef } from "../lib/argusProjects";
+import { CHECK_KEYS, PROJECT_IDS, projectApi, projectKeys, rulesChange, type CheckKey } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
-import type { DataPointSchema, FieldDefinition } from "../types";
+import type { DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
 
 /** A number typed freely: it is taken once it parses, the text is put back when the box is left. An empty box is `null` where the key may be empty. */
 function NumCell({ label, value, nullable, min, max, step, disabled, onChange }: {

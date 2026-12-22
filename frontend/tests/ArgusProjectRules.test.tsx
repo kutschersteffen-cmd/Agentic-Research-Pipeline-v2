@@ -5,9 +5,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import { rulesChange, type Project } from "../src/lib/argusProjects";
+import { rulesChange } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
-import type { ArgusProfileOverrides, DataPointSchema, FieldDefinition } from "../src/types";
+import type { ArgusProfileOverrides, DataPointSchema, FieldDefinition, Project } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;

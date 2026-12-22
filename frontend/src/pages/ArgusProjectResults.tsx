@@ -2,7 +2,10 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { cellText } from "../lib/argusLedger";
-import { projectResultsQuery, type Project, type ResultCell } from "../lib/argusProjects";
+import { projectResultsQuery } from "../lib/argusProjects";
+import type { Project, ProjectResults } from "../types";
+
+type ResultCell = ProjectResults["rows"][number]["values"][string];
 
 type Picked = { company: string; field: string; cell: ResultCell };
 
