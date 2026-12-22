@@ -178,6 +178,14 @@ def test_a_write_route_after_only_a_failed_read_fails_with_its_message(client, l
     assert ask(client)["error"] == "nope is not a read capability"
 
 
+def test_an_access_refusal_is_not_retried(client, llm, reads):  # AC-25
+    reads.outcomes["query_facts"] = failed("aggregate_holdings needs the holdings grant")
+    llm.steps = [read(more=True), read()]
+    turn = ask(client)
+    assert (turn["status"], turn["error"]) == ("failed", "aggregate_holdings needs the holdings grant")
+    assert len(llm.calls) == 1 and reads.seen == ["query_facts"]
+
+
 def test_a_skill_that_refuses_the_first_read_fails_the_turn(client, llm, reads):  # AC-19
     llm.steps = [read("query_voice_ledger")]
     turn = ask(client, skill="theme-deep-dive")

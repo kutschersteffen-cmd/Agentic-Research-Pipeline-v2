@@ -16,6 +16,7 @@ from arp.company_graph import Edge, edges_at
 from arp.config import Settings
 from arp.core.errors import ClientInputError
 from arp.db.companies import company_for_ref
+from arp.job_runtime.review_queue import decided_results
 from arp.schemas.common import CompanyRef
 from arp.schemas.issuer import issuer_key
 
@@ -155,7 +156,7 @@ def load_run_layers(settings: Settings, session: Session, run_store, run_id: str
         raise LookupError(f"unknown theme run '{run_id}'")
     params = layer_params(settings)
     edges, names = edges_at(session, as_of)
-    run = run_company_l1(run_store.load_companies(run_id) or [], run_store.read_results(run_id), session)
+    run = run_company_l1(run_store.load_companies(run_id) or [], decided_results(run_store, run_id), session)
     return params, compute_layers(run, edges, names, params)
 
 

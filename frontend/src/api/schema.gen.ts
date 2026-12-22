@@ -2280,6 +2280,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Assessment Override */
+        post: operations["propose_assessment_override_api_design_studio_frameworks__framework_id__assessments__assessment_id__overrides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/overrides/{override_id}/ratify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ratify Assessment Override */
+        post: operations["ratify_assessment_override_api_design_studio_frameworks__framework_id__assessments__assessment_id__overrides__override_id__ratify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/design-studio/frameworks/{framework_id}/assessments/{assessment_id}/programme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand Off Programme */
+        post: operations["hand_off_programme_api_design_studio_frameworks__framework_id__assessments__assessment_id__programme_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/frameworks/{framework_id}/barriers": {
         parameters: {
             query?: never;
@@ -4207,7 +4258,8 @@ export interface paths {
          * Get Extraction Results
          * @description One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation
          *     (a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and
-         *     `company_id` (repeatable) narrow the rows, and `total` counts the rows that match.
+         *     `company_id` (repeatable) narrow the rows, and `total` counts the rows that match. A slim field carries the reviewed value
+         *     and its `review_status`, as an export gives them.
          */
         get: operations["get_extraction_results_api_extraction_runs__run_id__results_get"];
         put?: never;
@@ -5895,6 +5947,23 @@ export interface paths {
         put?: never;
         /** Portfolio Concentration Endpoint */
         post: operations["portfolio_concentration_endpoint_api_rd_lab_portfolio_concentration_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rd-lab/portfolio-concentration/{portfolio_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portfolio Theme Inputs */
+        get: operations["portfolio_theme_inputs_api_rd_lab_portfolio_concentration__portfolio_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15993,6 +16062,11 @@ export interface components {
             company_role?: components["schemas"]["CompanyRole"] | null;
             /** Confidence */
             confidence: number;
+            /**
+             * Decided At
+             * @description Set by the results route: when the reviewer last approved, edited or rejected this match.
+             */
+            decided_at?: string | null;
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
@@ -16016,6 +16090,11 @@ export interface components {
             rd_exposure?: components["schemas"]["RDExposureResult"] | null;
             /** @description Revenue/capex-based exposure resolved via the catalogue -> extraction -> qualitative-debate cascade (arp/research/revenue_exposure/). None when no revenue catalogue/mapping was supplied for this run. */
             revenue_exposure?: components["schemas"]["RevenueExposureResult"] | null;
+            /**
+             * Review Decision
+             * @description Set by the results route: the latest reviewer decision on this match (approve, edit or reject).
+             */
+            review_decision?: string | null;
             /** Ticker */
             ticker?: string | null;
             verdict: components["schemas"]["MatchVerdict"];
@@ -17522,7 +17601,7 @@ export interface components {
          * DocType
          * @enum {string}
          */
-        DocType: "10-K" | "DEF-14A" | "sustainability_report" | "earnings_transcript" | "investor_presentation" | "product_page" | "research_paper" | "transition_plan" | "other";
+        DocType: "10-K" | "annual_report" | "DEF-14A" | "sustainability_report" | "earnings_transcript" | "investor_presentation" | "product_page" | "research_paper" | "transition_plan" | "other";
         /** Document */
         Document: {
             /** Document Id */
@@ -19790,7 +19869,7 @@ export interface components {
             /** Assessment Id */
             assessment_id: string;
             /** Companies */
-            companies: components["schemas"]["FrameworkCompanyRow"][];
+            companies: components["schemas"]["FrameworkRunCompany"][];
             /** Created At */
             created_at: string;
             /** Created By */
@@ -20119,6 +20198,43 @@ export interface components {
             /** Frameworks */
             frameworks: components["schemas"]["FrameworkSummary"][];
         };
+        /** FrameworkOverride */
+        FrameworkOverride: {
+            /** Evidence Url */
+            evidence_url: string | null;
+            /** Grade */
+            grade: string;
+            /** Issuer Ref */
+            issuer_ref: string;
+            /** Override Id */
+            override_id: string;
+            /** Proposed At */
+            proposed_at: string;
+            /** Proposed By */
+            proposed_by: string;
+            /** Ratified At */
+            ratified_at: string | null;
+            /** Ratified By */
+            ratified_by: string | null;
+            /** Rationale */
+            rationale: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "ratified" | "superseded";
+        };
+        /** FrameworkOverrideRequest */
+        FrameworkOverrideRequest: {
+            /** Evidence Url */
+            evidence_url?: string | null;
+            /** Grade */
+            grade: string;
+            /** Issuer Ref */
+            issuer_ref: string;
+            /** Rationale */
+            rationale: string;
+        };
         /** FrameworkPillarRatings */
         FrameworkPillarRatings: {
             /** Any Pillar */
@@ -20146,6 +20262,34 @@ export interface components {
             /** Technology */
             technology?: string[];
         };
+        /** FrameworkProgrammeRequest */
+        FrameworkProgrammeRequest: {
+            /** Issuer Refs */
+            issuer_refs: string[];
+            /** Programme Id */
+            programme_id?: string | null;
+            /** Programme Name */
+            programme_name?: string | null;
+        };
+        /** FrameworkProgrammeResult */
+        FrameworkProgrammeResult: {
+            /** Asks */
+            asks: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+            /** Handoff Id */
+            handoff_id: string;
+            /** Issuer Ids */
+            issuer_ids: string[];
+            /** Members */
+            members: {
+                [key: string]: unknown;
+            }[];
+            /** Programme Id */
+            programme_id: string;
+        };
         /** FrameworkRuleTrace */
         FrameworkRuleTrace: {
             /** Fired */
@@ -20158,6 +20302,53 @@ export interface components {
             score_before: number | null;
             /** Text */
             text: string;
+        };
+        /**
+         * FrameworkRunCompany
+         * @description A company of a saved run: the grade is the newest ratified override's, `computed_grade` the one the run made.
+         */
+        FrameworkRunCompany: {
+            /** Asks */
+            asks: {
+                [key: string]: unknown;
+            }[];
+            /** Blocked Share Pct */
+            blocked_share_pct: number | null;
+            /** Capped */
+            capped: boolean;
+            /** Company */
+            company: string;
+            /** Computed Grade */
+            computed_grade: string | null;
+            /** Conclusion */
+            conclusion: string;
+            /** Credibility */
+            credibility: number | null;
+            /** Credibility Tier */
+            credibility_tier: ("Advanced" | "Intermediate" | "Basic") | null;
+            /** Feasibility */
+            feasibility: number | null;
+            /** Feasibility Tier */
+            feasibility_tier: ("High" | "Moderate" | "Low") | null;
+            /** Final Score */
+            final_score: number | null;
+            /** Grade */
+            grade: string | null;
+            /** Issuer Ref */
+            issuer_ref: string;
+            /** Override Status */
+            override_status: ("proposed" | "ratified" | "superseded") | null;
+            /** Overrides */
+            overrides: components["schemas"]["FrameworkOverride"][];
+            pillars: components["schemas"]["FrameworkPillarRatings"];
+            /** Provisional */
+            provisional: boolean;
+            /** Region */
+            region: string | null;
+            /** Sector */
+            sector: string | null;
+            /** Stewardiq Grade */
+            stewardiq_grade: string | null;
         };
         /** FrameworkScoring */
         FrameworkScoring: {
@@ -23405,6 +23596,20 @@ export interface components {
             unengaged_top_companies: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * PortfolioThemeInputs
+         * @description A portfolio's held companies (weights of its newest snapshot) and what the newest finished theme runs say about them.
+         */
+        PortfolioThemeInputs: {
+            /** As Of */
+            as_of: string;
+            /** Exposures */
+            exposures: components["schemas"]["ThemeCompanyExposure"][];
+            /** Holdings */
+            holdings: components["schemas"]["PortfolioHolding"][];
+            /** Portfolio Name */
+            portfolio_name: string;
         };
         /** PreFilterCascadeRequest */
         PreFilterCascadeRequest: {
@@ -36626,6 +36831,111 @@ export interface operations {
             };
         };
     };
+    propose_assessment_override_api_design_studio_frameworks__framework_id__assessments__assessment_id__overrides_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrameworkOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkOverride"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ratify_assessment_override_api_design_studio_frameworks__framework_id__assessments__assessment_id__overrides__override_id__ratify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+                assessment_id: string;
+                override_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkOverride"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hand_off_programme_api_design_studio_frameworks__framework_id__assessments__assessment_id__programme_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework_id: string;
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrameworkProgrammeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrameworkProgrammeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     framework_barriers_api_design_studio_frameworks__framework_id__barriers_get: {
         parameters: {
             query?: never;
@@ -43499,6 +43809,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortfolioConcentrationResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_theme_inputs_api_rd_lab_portfolio_concentration__portfolio_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioThemeInputs"];
                 };
             };
             /** @description Validation Error */

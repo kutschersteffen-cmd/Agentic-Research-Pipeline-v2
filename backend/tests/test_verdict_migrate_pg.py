@@ -26,6 +26,11 @@ from tests.test_ratings_api_pg import YES_NO, api, facts  # noqa: F401
 TABLES = (ScorecardModel, AssessmentSnapshotModel, AssessmentIssuerScoreModel, AssessmentHandoffModel)
 
 
+COMPOUND = {"reads": "barrier", "field": "any_pillar", "comparator": "eq", "value": "blocks", "action": "cap", "amount": 55, "logic": "AND",
+            "conditions": [{"reads": "barrier", "field": "any_pillar", "comparator": "eq", "value": "blocks"},
+                           {"reads": "feasibility", "field": "feasibility", "comparator": "lt", "value": 50}]}
+
+
 def counts(pg) -> list[int]:
     with transaction(pg) as s:
         return [s.scalar(select(func.count()).select_from(t)) for t in TABLES] + [s.scalar(text("SELECT count(*) FROM app_documents"))]
@@ -148,11 +153,11 @@ def test_an_open_version_and_an_unscored_setting_are_listed_and_skipped(api, liv
     ratified_scorecard(api, live_fw["project_id"], group("ambition", "i1", "i2"))
     draft = call(api, ANALYST, "post", f"{FW}/{live_fw['framework_id']}/versions").json()
     assert call(api, ANALYST, "put", f"{FW}/{live_fw['framework_id']}/versions/{draft['version']}",
-                {"scoring": {**draft["scoring"], "architecture": "flat"}}).status_code == 200
+                {"scoring": {**draft["scoring"], "rules": [COMPOUND]}}).status_code == 200
     assert migrate(tmp_path, "--apply", "--author", "analyst1").exit_code == 0
     listed = rows(tmp_path / "not_carried.csv")
     assert {"kind": "framework", "id": live_fw["framework_id"], "item": "v2", "reason": "open version"} in listed
-    assert any(r["reason"] == "setting not scored" and r["item"] == "v2 architecture flat" for r in listed)
+    assert any(r["reason"] == "setting not scored" and r["item"] == "v2 compound rule conditions" for r in listed)
     assert call(api, ANALYST, "get", f"{FW}/{live_fw['framework_id']}").json()["version"] == 2
 
 

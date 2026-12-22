@@ -11,7 +11,8 @@ import type { ArgusDraft } from "../src/types.ts";
 
 test("AC-85: a stored type shows the dropdown's label; one without a label shows as stored", () => {
   assert.equal(docTypeLabel("20-F"), "20-F");
-  assert.equal(docTypeLabel("10-K"), "Annual report");
+  assert.equal(docTypeLabel("10-K"), "Annual report (SEC 10-K)");
+  assert.equal(docTypeLabel("annual_report"), "Annual report");
   assert.equal(docTypeLabel("sustainability_report"), "Sustainability report");
 });
 

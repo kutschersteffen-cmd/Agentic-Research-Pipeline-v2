@@ -9,10 +9,10 @@ from arp.domains.transition.analysis import _coverage, _kinds, _preset_fields, _
 from arp.domains.transition.argus_values import project_companies
 from arp.domains.transition.audit import lever_rows
 from arp.domains.transition.framework_engine import assess, criterion_pillar, framework_matrix
-from arp.domains.transition.framework_metrics import component_scores, enum_field_ids, with_metric_values
+from arp.domains.transition.framework_metrics import component_results, enum_field_ids, indicator_asks, with_metric_values
 from arp.domains.transition.frameworks import CLIMATE_ID, PILLARS
 from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
-from arp.domains.transition.overlays import barrier_matrix, propose_criterion, ratified_criterion_codes
+from arp.domains.transition.overlays import barrier_matrix, indicators, propose_criterion, ratified_criterion_codes
 from arp.domains.transition.scorecard.engine import evaluate_scorecard
 from arp.domains.transition.scorecards import latest_ratified
 from arp.domains.transition.store import Conflict, Invalid
@@ -75,12 +75,20 @@ def company_details(framework: dict, only: str | None = None, what_if: dict[str,
     matrix = framework_matrix(raw, framework_id, framework["pillar_map"], ratified_criterion_codes(project_id))
     scores = _group_scores(project_id, every, raw) if scorecard_fallback else {}
     kinds = _kinds(project_id)
-    own = component_scores(every, framework["scoring"])  # a component with metrics reads only those
+    own = component_results(every, framework["scoring"])  # a component with metrics reads only those
+    questions = {i["id"]: i.get("question") for i in indicators(project_id)}
     details = {
-        ref: assess(framework, {**scores.get(ref, {}), **own[ref], **(what_if or {})}, matrix, inputs, _walk_talk(inputs, kinds),
-                    _coverage(inputs.get("indicators") or {}, inputs.get("coverage_pct"), preset_fields)["pct"], ref)
+        ref: {**assess(framework, {**scores.get(ref, {}), **{cid: r[0] for cid, r in own[ref].items()}, **(what_if or {})}, matrix, inputs, _walk_talk(inputs, kinds),
+                    _coverage(inputs.get("indicators") or {}, inputs.get("coverage_pct"), preset_fields)["pct"], ref),
+              "asks": [*indicator_asks(framework["scoring"], own[ref], questions), *_lever_asks(inputs, raw)]}
         for ref, inputs in every.items() if only in (None, ref)}
     return dict(sorted(details.items(), key=lambda item: item[1]["company"].casefold()))
+
+
+def _lever_asks(inputs: dict, raw_matrix: dict) -> list[dict]:
+    """The levers the audit finds depend on a technology barrier or are unfunded and delayed."""
+    return [{"kind": "lever", "lever": lever.get("name"), "verdict": lever["verdict"]}
+            for lever in lever_rows(inputs, raw_matrix)[0] if lever["verdict"] in ("tech_barrier_dependent", "unfunded_delayed")]
 
 
 def company_refs(framework: dict) -> list[str]:

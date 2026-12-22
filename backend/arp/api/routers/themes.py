@@ -19,7 +19,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.job_runtime.review_queue import latest_decisions
+from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, apply_review, latest_decisions
 from arp.llm.factory import batch_settings
 from arp.research.activity_generator import build_theme
 from arp.research.company_exposure import load_run_exposure
@@ -263,22 +263,6 @@ class ThemeResults(BaseModel):
     results: list[CompanyMatch]
 
 
-ESTIMATE_OF_TIER = {"High": "pure_play", "Medium": "significant", "Low": "minor", "None": "none"}
-
-
-def _apply_review(match: dict, decision: dict | None) -> None:
-    """A reviewer's decision on a match: a rejection reads as no exposure, a correction as the tier the reviewer set."""
-    if decision is None:
-        return
-    match["review_decision"] = decision["decision"]
-    if decision["decision"] == "reject":
-        match["exposure_estimate"] = "none"
-    elif decision["decision"] == "edit":
-        tier = (decision.get("edited_value") or {}).get("value")
-        if tier in ESTIMATE_OF_TIER:
-            match["exposure_estimate"] = ESTIMATE_OF_TIER[tier]
-
-
 @router.get("/runs/{run_id}/results", responses={200: {"model": ThemeResults}})  # documented, not validated: stored rows may be older
 def get_theme_results(
     run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(get_run_store)
@@ -290,7 +274,7 @@ def get_theme_results(
         if (rev := m.get("revenue_exposure")) is not None and "opex" not in rev:
             rev["opex"] = MetricExposure().model_dump(mode="json")
         upgrade_stored_exposure(m)
-        _apply_review(m, decisions.get(f"{m.get('company_id')}:{m.get('activity_id')}"))
+        apply_review(m, decisions.get(f"{m.get('company_id')}:{m.get('activity_id')}"))
     return {"total": len(matches), "results": matches[offset : offset + limit]}
 
 
