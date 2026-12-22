@@ -1,0 +1,217 @@
+// What an answer of Agent ARP shows besides its text: the figure, the steps and the sources, read from the stored turn.
+import { cleanQuestion, plainRows } from "../../lib/turnExport";
+import { resultTable } from "../../lib/agent";
+import { factCitation } from "../../lib/transitionWorkbench";
+import type { DryRunStep } from "../../lib/plans";
+import type { AgentTurn, EarlierRead, Exploration } from "../../types";
+
+type Row = Record<string, unknown>;
+const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
+const rowsOf = (v: unknown): Row[] => (Array.isArray(v) ? v.filter(isRow) : []);
+const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
+const words = (key: string): string => key.replace(/^query_/, "").replace(/_/g, " ");
+const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+export { cleanQuestion };
+
+/** `2026-11-02` reads `2 November 2026`; anything else as it is. */
+export function longDate(iso: string): string {
+  const d = /^\d{4}-\d{2}-\d{2}/.test(iso) ? new Date(`${iso.slice(0, 10)}T00:00:00Z`) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : iso;
+}
+
+/** The typed reads of a turn, oldest first. */
+export const readsOf = (t: Pick<AgentTurn, "route" | "capability" | "result" | "earlier_reads">): EarlierRead[] =>
+  [...(t.earlier_reads ?? []), ...(t.route === "read" && t.result != null ? [{ capability: t.capability ?? "read", result: t.result }] : [])];
+
+// ---- The figure
+
+/** One series of named values: what the bars and the two-column table draw. */
+export type Figure = { title: string; unit: string; columns: [string, string]; rows: { name: string; value: number }[] };
+
+/** At most 2 decimals, thousands separated. */
+export const figureNumber = (n: number): string => n.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
+export const figureValue = (n: number, unit: string): string => (unit === "%" ? `${figureNumber(n)} %` : figureNumber(n));
+
+/** Bars compare lengths from zero, so a series with a negative value is shown as a table only. */
+export const hasChart = (f: Figure): boolean => f.rows.every((r) => r.value >= 0) && f.rows.some((r) => r.value > 0);
+
+function holdingsFigure(found: Row): Figure | null {
+  const groups = rowsOf(found.groups);
+  if (groups.length < 2) return null;
+  const rows = groups.flatMap((g) => (typeof g.value === "number" ? [{ name: text(g.label) ?? String(g.key), value: g.value }] : []));
+  if (rows.length < 2) return null;
+  const metric = text(found.metric_name) ?? sentence(words(String(found.metric_id ?? "value")));
+  const unit = text(found.unit) ?? "";
+  const portfolios = Array.isArray(found.portfolio_names) ? found.portfolio_names.map(String) : [];
+  return { title: [`${metric}${portfolios.length === 1 ? `, ${portfolios[0]}` : ""}`, unit].filter(Boolean).join(", "), unit,
+    columns: ["Name", metric], rows };
+}
+
+/** Facts of one field and one unit, over years, over companies, or both. */
+function factsFigure(found: Row): Figure | null {
+  const facts = rowsOf(found.rows).filter((r) => typeof r.value === "number");
+  const first = facts[0];
+  if (!first || new Set(facts.map((r) => r.field_id)).size > 1) return null;
+  const oneUnit = new Set(facts.map((r) => r.unit)).size === 1;
+  if (!oneUnit && !(facts.every((r) => typeof r.canonical_value === "number") && new Set(facts.map((r) => r.canonical_unit)).size === 1)) return null;
+  const unit = text(oneUnit ? first.unit : first.canonical_unit) ?? "";
+  const year = (r: Row) => (text(r.period_end) ?? "").slice(0, 4);
+  const company = (r: Row) => text(r.company_name) ?? "Company";
+  const companies = new Set(facts.map(company)).size;
+  const years = new Set(facts.map(year)).size;
+  const name = (r: Row) => (companies === 1 ? year(r) : years === 1 ? company(r) : `${company(r)} ${year(r)}`);
+  const rows = new Map<string, number>(); // one bar per name
+  for (const r of facts) if (name(r) && !rows.has(name(r))) rows.set(name(r), (oneUnit ? r.value : r.canonical_value) as number);
+  if (rows.size < 2) return null;
+  const list = [...rows].map(([n, value]) => ({ name: n, value }));
+  if (companies === 1) list.sort((a, b) => a.name.localeCompare(b.name));
+  const field = sentence(words(String(first.field_id)));
+  return { title: [companies === 1 ? `${company(first)}: ${field}` : field, unit].filter(Boolean).join(", "), unit,
+    columns: [companies === 1 ? "Year" : "Company", field], rows: list };
+}
+
+/** The result of a calculation: a list with one text column and one number column. */
+function listFigure(result: unknown): Figure | null {
+  const table = resultTable(result);
+  if (!table || table.rows.length < 2) return null;
+  const all = (i: number, type: string) => table.rows.every((r) => typeof r[i] === type);
+  const numbers = table.columns.flatMap((_, i) => (all(i, "number") ? [i] : []));
+  const names = table.columns.flatMap((_, i) => (all(i, "string") ? [i] : []));
+  if (numbers.length !== 1 || names.length !== 1) return null;
+  const unit = /pct|percent|share|weight/i.test(table.columns[numbers[0]]) ? "%" : "";
+  const value = sentence(words(table.columns[numbers[0]]).replace(/ ?\b(pct|percent)\b/i, ""));
+  return { title: [value, unit].filter(Boolean).join(", "), unit, columns: [sentence(words(table.columns[names[0]])), value],
+    rows: table.rows.map((r) => ({ name: String(r[names[0]]), value: Number(r[numbers[0]]) })) };
+}
+
+/** The figure of one read, or of a calculation's result when `capability` is null; null when it is no single series. */
+export function figureOf(capability: string | null, result: unknown): Figure | null {
+  if (capability === null) return listFigure(result);
+  const found = isRow(result) ? result : {};
+  return Array.isArray(found.groups) ? holdingsFigure(found) : capability === "query_facts" ? factsFigure(found) : null;
+}
+
+// ---- Sources
+
+/** One source of an answer: a cited page of a document (`page`, `quote`), or stored data (`rows`). */
+export type Source = { key: string; title: string; detail: string; quote?: string; page?: number; rawUrl?: string; rows?: Row[] };
+
+const DATA_SOURCE: Record<string, string> = {
+  query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",
+  query_voice_ledger: "Engagement results", query_themes: "Themes", query_theme_graph: "Theme graph", query_operations: "Runs and reviews",
+  query_transition_plan: "Transition plan assessments", aggregate_holdings: "Holdings", query_facts: "Company data", driver_impact: "Theme drivers",
+  search_sections: "Reports and filings",
+};
+export const dataSourceName = (capability: string): string => DATA_SOURCE[capability] ?? sentence(words(capability));
+
+const dataRows = (found: Row): Row[] => {
+  const key = Object.keys(found).find((k) => rowsOf(found[k]).length > 0);
+  return key ? plainRows(rowsOf(found[key])) : [];
+};
+
+function citedPages(found: Row): Source[] {
+  return rowsOf(found.rows).flatMap((r) => rowsOf(r.citations)).flatMap((c) => {
+    if (typeof c.page !== "number") return [];
+    const title = text(c.title) ?? "Document";
+    const quote = text(c.quote) ?? undefined;
+    const citation = factCitation(c as unknown as Parameters<typeof factCitation>[0]);
+    return [{ key: `${String(c.doc_id)}:${c.page}`, title: `${title}, page ${c.page}`, detail: sentence(words(text(c.doc_type) ?? "document")), quote, page: c.page, rawUrl: citation?.url ?? undefined }];
+  });
+}
+
+function dataSource(read: EarlierRead): Source {
+  const found = isRow(read.result) ? read.result : {};
+  const provenance = isRow(found.provenance) ? found.provenance : {};
+  const portfolios = Array.isArray(found.portfolio_names) ? found.portfolio_names.map(String) : [];
+  const title = portfolios.length > 0 ? portfolios.join(", ") : dataSourceName(read.capability);
+  const asOf = text(provenance.as_of);
+  const rows = dataRows(found);
+  const detail = [read.capability === "aggregate_holdings" ? "Holdings" : "Stored data", asOf ? `of ${longDate(asOf)}` : ""].filter(Boolean).join(" ");
+  return { key: `${read.capability}:${title}`, title, detail, rows };
+}
+
+/** The sources of an answer in the order it read them: the cited pages of a read, else the stored data it read. */
+export function sourcesOf(reads: EarlierRead[], exploration?: Pick<Exploration, "tool_calls"> | null): Source[] {
+  const read = reads.flatMap((r) => {
+    const pages = citedPages(isRow(r.result) ? r.result : {});
+    return pages.length > 0 ? pages : [dataSource(r)];
+  });
+  const called = (exploration?.tool_calls ?? []).map((c) => ({ key: `call:${c.capability_id}`, title: dataSourceName(c.capability_id), detail: "Stored data" }));
+  return [...new Map([...read, ...called].map((s) => [s.key, s])).values()];
+}
+
+// ---- Steps
+
+export type StepMark = "ok" | "wait" | "run" | "idle" | "flag";
+export type Step = { mark: StepMark; text: string; detail?: string; seconds?: number | null };
+
+const STEP_TEXT: Record<string, string> = {
+  aggregate_holdings: "Read the holdings", query_facts: "Read the company values", query_votes: "Read the votes", query_stewardship: "Read the engagements",
+  query_stewardship_policy: "Read the stewardship policy", query_stewardship_brief: "Read the stewardship record", query_voice_ledger: "Read the engagement results",
+  query_themes: "Read the themes", query_theme_graph: "Read the theme graph", query_operations: "Read the runs and reviews",
+  query_transition_plan: "Read the transition plan assessment", search_sections: "Searched the reports", resolve_entities: "Found the companies",
+  describe_ontology: "Looked up what ARP stores", search_metrics: "Looked up the metric", ontology_context: "Looked up what ARP stores", driver_impact: "Read the theme drivers",
+};
+const stepText = (capability: string): string => STEP_TEXT[capability] ?? `Read ${words(capability)}`;
+
+/** What a read covered, for the line under its step: the companies or portfolios it names, else its date. */
+function readDetail(result: unknown): string | undefined {
+  const found = isRow(result) ? result : {};
+  const names = Array.isArray(found.portfolio_names) ? found.portfolio_names.map(String) : [...new Set(rowsOf(found.rows).flatMap((r) => text(r.company_name) ?? []))];
+  const asOf = text(isRow(found.provenance) ? found.provenance.as_of : null);
+  const shown = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
+  return [shown, asOf && longDate(asOf)].filter(Boolean).join(", ") || undefined;
+}
+
+/** The steps of a stored turn: what it read, whether its figures were checked, and what the person still has to decide. */
+export function stepsOf(t: AgentTurn, exploration?: Exploration | null): Step[] {
+  const reads = readsOf(t);
+  const timed = (t.steps ?? []).filter((s) => s.kind === "read");
+  const read: Step[] = reads.map((r, i) => ({ mark: "ok", text: stepText(r.capability), detail: readDetail(r.result), seconds: timed[i]?.seconds }));
+  if (t.status === "running") return [...read, { mark: "run", text: t.route === "plan" ? "Draft the plan" : "Write and run the calculation" }];
+  if (t.status === "failed") {
+    return [...read, ...(exploration ? explorationSteps(exploration) : []),
+      t.error === "stopped" ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "The question is kept" }];
+  }
+  if (t.route === "plan") return [{ mark: "ok", text: "Drafted a research plan" }, { mark: "wait", text: "Your approval", detail: "Nothing has run yet" }];
+  if (t.route === "documents") return [{ mark: "ok", text: "Handed the question to the Research Desk" }];
+  if (t.route === "code") return exploration ? explorationSteps(exploration) : [{ mark: "ok", text: "Wrote and ran the calculation" }];
+  return [...read, ...figureCheck(t.narrative, t.narrative_unverified ?? [])];
+}
+
+function figureCheck(narrative: string | null | undefined, unverified: number[]): Step[] {
+  if (!narrative?.trim()) return [];
+  return unverified.length === 0 ? [{ mark: "ok", text: "Checked the figures against the data" }]
+    : [{ mark: "flag", text: "Some figures were not found in the data", detail: unverified.join(", ") }];
+}
+
+/** The steps of a calculation: the data its code read, the run, and the person's decision on the result. */
+export function explorationSteps(e: Exploration): Step[] {
+  const calls = [...new Map(e.tool_calls.map((c) => [c.capability_id, c])).values()].map((c): Step => ({ mark: "ok", text: stepText(c.capability_id) }));
+  if (e.status === "stopped") return [...calls, { mark: "ok", text: "Wrote and ran the calculation" }, { mark: "flag", text: "You discarded the result" }];
+  if (e.status !== "done") return [...calls, { mark: "flag", text: e.status === "timeout" ? "The calculation took too long" : "The calculation failed" }];
+  return [...calls, { mark: "ok", text: "Wrote and ran the calculation" },
+    e.accepted_at ? { mark: "ok", text: `Accepted by ${e.accepted_by}` } : { mark: "wait", text: "Your review" }];
+}
+
+// ---- Plan steps in plain words
+
+const PLAN_STEP: Record<string, string> = {
+  universe_build: "Choose the companies", identity_resolution: "Match the company names", document_discovery: "Find the documents",
+  extraction: "Extract the values", xbrl_facts: "Read the filed figures", report_render: "Write the report",
+};
+export const planStepText = (kind: string): string => PLAN_STEP[kind] ?? sentence(words(kind));
+
+const DETAIL_MAX = 200;
+
+/** A step's settings as one line: its texts and lists of texts. Ids of earlier steps and nested settings say nothing to a reader. */
+export function planStepDetail(step: Pick<DryRunStep, "params">): string {
+  const parts = Object.entries(step.params).flatMap(([k, v]) => {
+    if (/(^|_)(id|ids|ref|path)$/.test(k)) return [];
+    const list = (Array.isArray(v) ? v : [v]).filter((x) => ["string", "number"].includes(typeof x) && x !== "");
+    return list.length > 0 ? [`${sentence(words(k))}: ${list.join(", ")}`] : [];
+  });
+  const line = parts.join(". ");
+  return line.length > DETAIL_MAX ? `${line.slice(0, DETAIL_MAX - 1).trimEnd()}…` : line;
+}
