@@ -7029,7 +7029,8 @@ export interface paths {
         /**
          * Autofill Project
          * @description Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not
-         *     all found (its detection failed) finds them first.
+         *     all found (its detection failed, or parts of the file were not read) finds them first; `only_not_checked` reads only
+         *     those parts and drafts only the questions that adds.
          */
         post: operations["autofill_project_api_rfp_projects__project_id__autofill_post"];
         delete?: never;
@@ -25936,6 +25937,11 @@ export interface components {
              * @default false
              */
             include_live_stewardship: boolean;
+            /**
+             * Only Not Checked
+             * @default false
+             */
+            only_not_checked: boolean;
         };
         /** RfpDocumentEdit */
         RfpDocumentEdit: {
@@ -26030,6 +26036,8 @@ export interface components {
         };
         /** RfpProjectOut */
         RfpProjectOut: {
+            /** Answered Count */
+            answered_count: number;
             /** Approved Count */
             approved_count: number;
             /** Due Date */
@@ -26040,8 +26048,12 @@ export interface components {
             id: number;
             /** Investor */
             investor: string;
+            /** Not Checked */
+            not_checked: components["schemas"]["RfpRange"][];
             /** Not Located */
             not_located: number;
+            /** Open Count */
+            open_count: number;
             /** Question Count */
             question_count: number;
             /** Questions */
@@ -26100,6 +26112,13 @@ export interface components {
             status: string;
             /** Unchanged */
             unchanged: boolean;
+        };
+        /** RfpRange */
+        RfpRange: {
+            /** First */
+            first: string;
+            /** Last */
+            last: string;
         };
         /** RfpSegment */
         RfpSegment: {
