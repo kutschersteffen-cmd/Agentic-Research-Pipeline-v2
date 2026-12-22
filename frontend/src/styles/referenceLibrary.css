@@ -1,5 +1,5 @@
 /* Design Studio Reference Library — aligned with Meridian × Argus Flow & --arp-* tokens */
-.rl-page { display: flex; flex-direction: column; gap: 14px; }
+.rl-page { display: flex; flex-direction: column; gap: 10px; }
 
 .rl-tabs {
   display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
@@ -15,97 +15,43 @@
   color: var(--arp-ink); font-weight: 600; border-bottom-color: var(--arp-run);
 }
 
-.rl-toolbar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+.rl-help { margin: 0; }
+.rl-toolbar { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.rl-toolbar :is(input, select) {
+  flex: 0 1 190px; min-width: 0; height: 30px; padding: 0 9px; border: 1px solid var(--arp-ghostEdge); border-radius: 2px;
+  background: var(--arp-ground); color: var(--arp-ink); font-size: 13px;
 }
-.rl-toolbar input, .rl-toolbar select {
-  height: 30px; padding: 0 9px; border: 1px solid var(--arp-ghostEdge); border-radius: 2px;
-  background: var(--arp-ground); color: var(--arp-ink); font-size: 12.5px;
-}
-.rl-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.rl-chip {
-  height: 26px; padding: 0 9px; border: 1px solid var(--arp-line); border-radius: 2px;
-  background: transparent; color: var(--arp-ink2); font-size: 12px; cursor: pointer;
-}
-.rl-chip:hover { background: var(--arp-hover); color: var(--arp-ink); }
-.rl-chip[aria-pressed="true"] {
-  background: var(--arp-sel); border-color: var(--arp-run); color: var(--arp-ink); font-weight: 600;
-}
+.rl-count { flex: none; margin-left: auto; font-size: 13px; }
 
-.rl-split { border-top: 1px solid var(--arp-line); }
-.rl-list { min-width: 0; overflow-x: auto; padding: 12px 18px 24px 0; }
-.rl-inspector { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.rl-inspector-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding-bottom: 8px; border-bottom: 1px solid var(--arp-line);
+/* The list scrolls inside its own frame, under a head that stays. */
+.rl-list { min-width: 0; max-height: max(320px, calc(100dvh - 380px)); overflow: auto; scrollbar-gutter: stable; border-top: 1px solid var(--arp-line); }
+.rl-table { width: 100%; min-width: 560px; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
+.rl-table :is(th, td) {
+  padding: 8px 10px; border-bottom: 1px solid var(--arp-line); text-align: left; vertical-align: top; overflow-wrap: break-word;
 }
-.rl-inspector-title {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--arp-ink);
-}
-.rl-sq { width: 7px; height: 7px; border-radius: 2px; background: var(--arp-run); display: inline-block; }
-
-.rl-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.rl-table th, .rl-table td {
-  padding: 8px 10px 8px 0; border-bottom: 1px solid var(--arp-line); text-align: left; vertical-align: top;
-}
-.rl-table th {
-  font-family: var(--font-mono, monospace); font-size: 10.5px; text-transform: uppercase;
-  letter-spacing: 0.06em; color: var(--arp-ink3); font-weight: 500;
-}
+.rl-table th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); color: var(--arp-ink3); font-size: 12px; font-weight: 500; }
 .rl-table tbody tr { cursor: pointer; }
 .rl-table tbody tr:hover { background: var(--arp-hover); }
 .rl-table tbody tr[data-selected="true"] { background: var(--arp-sel); }
-
-.rl-dl {
-  display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px 12px;
-  margin: 0; padding-top: 10px; border-top: 1px solid var(--arp-line);
-}
-.rl-dl dt {
-  font-family: var(--font-mono, monospace); font-size: 10px; text-transform: uppercase;
-  letter-spacing: 0.05em; color: var(--arp-ink3); padding-top: 2px;
-}
-.rl-dl dd {
-  margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; color: var(--arp-ink2);
-}
-
-.rl-badge {
-  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 2px;
-  border: 1px solid var(--arp-line); font-family: var(--font-mono, monospace);
-  font-size: 10.5px; color: var(--arp-ink2); white-space: nowrap;
-}
-.rl-badge.run { border-color: var(--arp-run); color: var(--arp-run); }
-
-.rl-draft-box {
-  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--arp-line);
-  display: flex; flex-direction: column; gap: 8px;
-}
-.rl-draft-fields { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.rl-draft-fields li {
-  padding: 6px 8px; border: 1px solid var(--arp-line); border-radius: 2px; background: var(--arp-ground);
-  font-size: 11.5px;
-}
-
-.rl-modal-bg {
-  position: fixed; inset: 0; z-index: 70; background: rgba(7, 20, 38, 0.52);
-  display: flex; align-items: center; justify-content: center; padding: 20px;
-}
-.rl-modal {
-  width: min(820px, 96vw); max-height: 88vh; background: var(--arp-ground);
-  border: 1px solid var(--arp-ghostEdge); border-radius: 4px; display: flex; flex-direction: column; overflow: hidden;
-}
-.rl-modal-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px 18px; border-bottom: 1px solid var(--arp-line);
-}
-.rl-modal-body { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-
-@media (max-width: 1024px) {
-  .rl-list { padding-right: 0; }
-}
-
-/* The name in a row is a button, so a row can be picked with the keyboard; the row's own click does the picking. */
+.rl-sub { margin-top: 2px; font-size: 12px; line-height: 1.4; }
+.rl-none { padding: 12px 10px; }
+/* The first cell is a button, so a row can be picked with the keyboard; the row's own click does the picking. */
 .rl-table td button.link-button {
-  display: block; width: 100%; min-height: 24px; margin: 0; padding: 0; border: 0; background: none;
-  font: inherit; color: inherit; text-align: left; white-space: normal;
+  display: block; width: 100%; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left; white-space: normal; text-decoration: none;
+}
+
+.rl-inspector { min-width: 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.5; }
+.rl-inspector p { margin: 0; }
+.rl-inspector h3 { margin: 4px 0 -4px; font-size: 13px; font-weight: 600; }
+.rl-inspector :is(ol, ul) { margin: 0; padding-left: 18px; color: var(--arp-ink2); }
+.rl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rl-actions button { flex: none; height: 28px; min-height: 28px; padding: 0 10px; font-size: 13px; }
+.rl-dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.rl-dl dt { color: var(--arp-ink3); font-size: 12px; }
+.rl-dl dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; color: var(--arp-ink2); }
+
+@media (max-width: 640px) {
+  .rl-toolbar { flex-wrap: wrap; }
+  .rl-toolbar :is(input, select) { flex: 1 1 100%; }
 }
