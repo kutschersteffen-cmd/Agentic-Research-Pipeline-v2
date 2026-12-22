@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 _TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
 _SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik10}.json"
 _ARCHIVES_BASE = "https://www.sec.gov/Archives/edgar/data/{cik_int}/{accession_nodash}/{primary_doc}"
-_ARCHIVES_PREFIX = "https://www.sec.gov/Archives/"
+ARCHIVES_PREFIX = "https://www.sec.gov/Archives/"
 
 _FORM_TO_DOCTYPE = {
     "10-K": DocType.ANNUAL_REPORT_10K,
@@ -125,7 +125,7 @@ class EdgarDocumentSource(DocumentSource):
         wanted = {dt.value for dt in _FORM_TO_DOCTYPE.values() if not doc_types or dt in doc_types}
         parsed_by_key = {}
         for ref in sorted(self._content_store.list_all_documents(), key=lambda r: r.last_seen_at or ""):
-            if ref.company_id == company.company_id and ref.doc_type in wanted and (ref.source_url or "").startswith(_ARCHIVES_PREFIX):
+            if ref.company_id == company.company_id and ref.doc_type in wanted and (ref.source_url or "").startswith(ARCHIVES_PREFIX):
                 if filed_by and (ref.published_at or "")[:10] > filed_by:
                     continue
                 parsed = self._content_store.lookup(ref.content_key, _edgar_parser_version())

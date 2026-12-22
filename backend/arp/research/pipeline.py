@@ -4,16 +4,18 @@ import json
 import logging
 import math
 from collections.abc import Awaitable, Callable
+from datetime import date, timedelta
 from pathlib import Path
 
 from pydantic import BaseModel
 
 from arp.config import Settings
-from arp.db.company_universe import with_registry_ids
+from arp.db.company_universe import ANNUAL_DOC_MAX_AGE_DAYS, with_registry_ids
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
+from arp.ingestion.edgar import ARCHIVES_PREFIX
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
 from arp.job_runtime.job_manager import JobManager
@@ -32,7 +34,7 @@ from arp.research.revenue_exposure.catalogue import by_company as catalogue_by_c
 from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.risk_assessment import assess_risk
-from arp.schemas.common import CompanyRef
+from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
 from arp.schemas.review import sector_item_key
@@ -133,6 +135,15 @@ def theme_review_items(company: CompanyRef, r: CompanyMatchesResult) -> list[tup
     return rows
 
 
+def _without_stale_filings(documents: list[SourceDocument]) -> list[SourceDocument]:
+    """Drops an SEC annual report too old to say what the company does today. A company that left the SEC still has its
+    last one there (Advantest: 2015); without it the company counts as not read, not as "none"."""
+    oldest = (date.today() - timedelta(days=ANNUAL_DOC_MAX_AGE_DAYS)).isoformat()
+    return [d for d in documents if not (
+        d.doc_type == DocType.ANNUAL_REPORT_10K and (d.source_url or "").startswith(ARCHIVES_PREFIX)
+        and d.published_at and d.published_at[:10] < oldest)]
+
+
 async def _match_company(
     company: CompanyRef,
     theme: ThemeDefinition,
@@ -159,7 +170,7 @@ async def _match_company(
     if screen is not None and theme.kind != "risk" and not any(
             (company.company_id, a.activity_id) in deep for a in theme.activities):  # no debate left to run
         return _from_screen(screen, budget)
-    documents = await registry.fetch_all(company)
+    documents = _without_stale_filings(await registry.fetch_all(company))
     documents_by_id = {d.doc_id: d for d in documents}
     usages: list[LLMUsage] = []
     matches: list[CompanyMatch] = []
