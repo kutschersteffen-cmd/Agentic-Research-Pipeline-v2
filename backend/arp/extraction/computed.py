@@ -105,8 +105,9 @@ def _numeric_rows(spec: FieldDefinition, rows: list[ExtractedField]) -> list[Ext
 def _all_found_row(spec: FieldDefinition, rows: list[ExtractedField]) -> ExtractedField:
     per_input = [[r for r in rows if r.field_id == fid] for fid in spec.computed_from.inputs]
     found = [next((r for r in rs if _usable(r, numeric=False)), None) for rs in per_input]
+    period = max((r.period_end for r in rows if r.period_end), default=None)  # the report year: a yes/no fact needs a period to be published
     if all(found):
-        return _result_row(spec, True, None, found)
+        return _result_row(spec, True, period, found)
     undecided = any(
         not rs or any(r.not_found_reason in ("extraction_failed", "held") or r.route == RouteKind.HOLD
                       or r.value_state in (ValueState.NOT_APPLICABLE, *_FOUND) for r in rs)  # found but not grounded: not "absent"
@@ -114,7 +115,7 @@ def _all_found_row(spec: FieldDefinition, rows: list[ExtractedField]) -> Extract
     )
     if undecided:
         return _not_found(spec)
-    return _result_row(spec, False, None, [r for r in found if r])
+    return _result_row(spec, False, period, [r for r in found if r])
 
 
 def computed_rows(spec: FieldDefinition, rows: list[ExtractedField]) -> list[ExtractedField]:

@@ -159,3 +159,14 @@ async def test_a_computed_row_follows_its_inputs_and_the_reason_is_not_field_not
     assert review_run._route(rows["k__f2"]) == ("review", ("field_not_ready",))
     route, reasons = review_run._route(rows["k__c"])
     assert route == "review" and "field_not_ready" not in reasons and "input_not_accepted" in reasons
+
+
+def test_a_schema_picked_in_a_flow_is_judged_by_its_own_fields(env):
+    from arp.domains.argus.projects import readiness
+    from arp.schemas.datapoints import DataPointSchema
+    env.project("c1")
+    _store_run(env, _decided("f1", 20))
+    other = DataPointSchema(schema_id="other", name="other", fields=[workbench._field("f1"), workbench._field("x1")])
+    project = store.get_project(PROJECT)
+    assert readiness.not_ready_fields(project, env.store) == ["f2"]
+    assert readiness.not_ready_fields(project, env.store, schema=other) == ["x1"]  # f1 is ready by its decisions, x1 has none

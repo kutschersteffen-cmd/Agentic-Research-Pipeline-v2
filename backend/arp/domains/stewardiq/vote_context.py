@@ -19,7 +19,7 @@ from arp.db.postgres_models import (
     VoteItemModel,
     VoteMeetingModel,
 )
-from arp.domains.data_hub.public import PublishStore, facts_as_of
+from arp.domains.data_hub.public import PublishStore, copies_of, facts_as_of
 from arp.stewardship import voting, voting_gaps
 
 OPEN_ENGAGEMENT = ("open", "stalled")
@@ -69,10 +69,13 @@ def esg(company_uuid: object | None, day: date | None) -> dict[str, bool]:
     if not mapped or company_uuid is None or day is None or not dsn:
         return {}
     store, found = PublishStore(dsn), {}
+    copies = copies_of([i for ids in mapped.values() for i in ids])  # a project's schema copy publishes under its own ids
     for key, field_ids in mapped.items():
         for field_id in field_ids:
+            ids = [field_id, *(copy for copy, origin in copies.items() if origin == field_id)]
             values = sorted(
-                facts_as_of(store, day.isoformat(), issuer_key=str(company_uuid), field_id=field_id), key=lambda f: f.period_end
+                (f for i in ids for f in facts_as_of(store, day.isoformat(), issuer_key=str(company_uuid), field_id=i)),
+                key=lambda f: f.period_end,
             )
             if values and isinstance(values[-1].value, bool):
                 found[key] = values[-1].value
