@@ -23,7 +23,7 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
     const extraction = (runs.data ?? []).filter((r) => ARGUS_RUN_TYPES.includes(r.run_type));
     return (
       <section className="scr">
-        <ScreenHead screen="Argus View" crumbs="Inspector" />
+        <ScreenHead title="Inspector" />
         {runs.isError && <p className="error-text" role="alert">Runs could not be loaded: {runs.error.message}.</p>}
         {runs.isSuccess && extraction.length === 0 && <p className="scr-empty">No extraction runs yet <a href="#/argus/new">Start extraction</a></p>}
         {extraction.length > 0 && <p className="muted">Pick a run to see what each step read, asked and answered.</p>}
@@ -90,7 +90,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
 
   return (
     <section className="scr">
-      <ScreenHead screen="Inspector" crumbs={<span className="mono scr-run">{runId}</span>}>
+      <ScreenHead title="Inspector" what={<span className="mono scr-run">{runId}</span>}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Run</a>
         <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
       </ScreenHead>

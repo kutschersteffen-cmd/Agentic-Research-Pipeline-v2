@@ -836,7 +836,7 @@ export const api = {
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
   decideFlowFiles: (flowId: string, body: { keys?: string[]; state?: "kept" | "removed"; all_that_pass?: boolean; all?: boolean }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/files`, { method: "POST", body: JSON.stringify(body) }),
-  addFlowCompanies: (flowId: string, body: { universe_path?: string; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
+  addFlowCompanies: (flowId: string, body: { universe_path?: string; company_ids?: string[]; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies`, { method: "POST", body: JSON.stringify(body) }),
 
   // Universe from an in-hand company list (e.g. filtered thematic-run matches)

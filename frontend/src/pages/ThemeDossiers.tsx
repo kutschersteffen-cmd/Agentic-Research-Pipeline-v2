@@ -193,7 +193,8 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
   const radarTheme = (radar.data?.themes ?? []).find((t) => t.candidate && t.candidate.run_id === dossier.run_id && t.candidate.theme_id === dossier.theme_id) ?? signalOf(dossier.name, radar.data?.themes ?? []);
   return (
     <div className="page scr-page rdl-dossier tl-page">
-      <header className="page-bar"><a href="#/themes">All theme dossiers</a><h1>{dossier.name}</h1></header>
+      <header className="page-bar"><h1>{dossier.name}</h1></header>
+      <p className="page-what"><a href="#/themes">All theme dossiers</a></p>
       <p className="muted meta">
         {dossier.origin === "candidate" ? "Promoted from Emerging Themes" : "Started from a topic"} · <span className="mono">{dossier.dossier_id}</span>
       </p>

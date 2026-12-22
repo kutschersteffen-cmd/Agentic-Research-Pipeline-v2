@@ -147,11 +147,11 @@ describe("a schema field in the panel (AC-67)", () => {
     expect(within(panel()).getByRole("tab", { name: "Field" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("is a Design Studio page without frames: the crumb says so and no `.card` is left", async () => {
+  it("is a Design Studio page without frames: the head holds its title only and no `.card` is left", async () => {
     mount("/definitions/extraction/sch_a");
     await screen.findByRole("button", { name: /Capex/ });
     expect(document.querySelector(".defs-page.scr-flat")).not.toBeNull();
     expect(main().querySelector(".card")).toBeNull();
-    expect(within(main().querySelector("nav[aria-label=Breadcrumb]")!).getByRole("link").textContent).toBe("Design Studio");
+    expect(main().querySelector(".page-bar")!.textContent).toBe("Definitions");
   });
 });

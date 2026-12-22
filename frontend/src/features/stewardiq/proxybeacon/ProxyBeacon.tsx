@@ -30,7 +30,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
   if (tab === "analytics") {
     return (
       <section className="page scr scr-page pb-page st-meridian pb-argus">
-        <ArgusScreenHead screen="ProxyDesk" crumbs="Voting Analytics">
+        <ArgusScreenHead title="Voting Analytics">
           <SignedInAs compact />
           <a className="st-ghost" href="#/whatif">What-If Simulator</a>
         </ArgusScreenHead>
@@ -41,7 +41,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
 
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
-      <ArgusScreenHead screen="ProxyDesk" crumbs={activeTab.label}>
+      <ArgusScreenHead title={activeTab.label}>
         <SignedInAs compact />
         <a className="st-ghost" href="#/whatif">What-If Simulator</a>
       </ArgusScreenHead>

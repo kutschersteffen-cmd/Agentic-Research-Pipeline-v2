@@ -26,10 +26,10 @@ describe("StewardWorkflow head", () => {
     });
   }
 
-  it("shows the tab's title with crumbs, the covered-companies buttons in the head and the count under it", async () => {
+  it("shows the tab's title, the covered-companies buttons in the head and the count under it", async () => {
     setup("sample");
     const { container } = render(<StewardWorkflow initialTab="drafting" />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("StewardIQ / Drafting");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Drafting");
     expect(container.querySelector("section.st-meridian")).toBeTruthy();
     expect(container.querySelector("header.scr-head")).toBeTruthy();
     const pressed = await screen.findByRole("button", { name: "Synthetic sample" });

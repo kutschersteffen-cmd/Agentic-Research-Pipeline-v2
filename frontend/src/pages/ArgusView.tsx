@@ -31,7 +31,7 @@ export function ArgusView({ search }: { search: string }) {
 
   return (
     <section className="scr">
-      <ScreenHead screen="Argus View" crumbs="Overview">
+      <ScreenHead title="Overview">
         <a className="button-link" href="#/argus/new">Start extraction</a>
         <a className="btn-ghost" href="#/backgroundAgents">Background Agents</a>
       </ScreenHead>

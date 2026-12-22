@@ -83,7 +83,7 @@ export function MatchRun({ runId }: { runId: string }) {
 
   return (
     <div className="page scr-page tl-page">
-      <RdLabHead title="Match companies" purpose={`Run ${runId}: from the universe to the companies that are kept.`} workspace={["Theme Lab", "#/rdLab"]} actions={<SetupButton />} />
+      <RdLabHead title="Match companies" purpose={`Run ${runId}: from the universe to the companies that are kept.`} actions={<SetupButton />} />
       {manifest.data && <p className="muted" role="status">{manifest.data.status}{running(manifest.data) ? `: ${manifest.data.completed_count} of ${manifest.data.company_count} read` : ""}</p>}
       <div className="toolbar">
         {running(manifest.data) && <button type="button" className="danger-outline" onClick={() => void onCancel()}>Cancel run</button>}
@@ -167,7 +167,7 @@ export function MatchReview({ runId }: { runId: string }) {
 
   return (
     <div className="page scr-page tl-page">
-      <RdLabHead title="Match review" purpose={`Run ${runId}: every assessed company. Keep or drop each one.`} workspace={["Theme Lab", "#/rdLab"]} />
+      <RdLabHead title="Match review" purpose={`Run ${runId}: every assessed company. Keep or drop each one.`} />
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {errorDetail(results.error)}</p>}
       <div className="toolbar">
         <div role="tablist" aria-label="Step 4 view" className="tg-seg">

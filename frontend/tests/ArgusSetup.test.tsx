@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
+import { renderWithQuery } from "./withQuery";
+import { typedApi } from "../src/api/typedClient";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { PanelHost } from "./PanelHost";
 import { companiesConfirmed, companyOfFile, docTypeOfFile, setupTarget } from "../src/lib/argusFlow";
@@ -17,6 +19,10 @@ const flow = (o: Record<string, unknown> = {}) => ({
   flow_id: "F", step: 1, companies: [{ company_id: "c1", name: "Acme" }, { company_id: "c2", name: "Beta" }], files: [], rows: [], repeat: {}, repeat_rows: [], schema_choice: null, run_id: null, starting: false,
   updated_at: "2026-12-06T10:00:00Z", settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: NO }, ...o,
 });
+
+/** The companies held in the portfolios, as step 1 lists them. */
+const heldCompanies = (data: { id: string; name: string; sector: string | null; country: string | null }[]) =>
+  vi.spyOn(typedApi, "GET").mockResolvedValue({ data, response: new Response() } as never);
 
 /** Everything Start needs: a schema and a kept document. */
 const READY = { schema_choice: { kind: "schema", schema_id: "s1", version: 1 }, files: [{ company_id: "c1", state: "kept", content_key: "k" }] };
@@ -95,13 +101,14 @@ describe("ArgusFlow source page", () => {
 });
 
 describe("New extraction setup", () => {
-  const mount = (param: string) => render(<PanelHost><ArgusFlow flowId="F" param={param} /></PanelHost>);
+  const mount = (param: string) => renderWithQuery(<PanelHost><ArgusFlow flowId="F" param={param} /></PanelHost>);
 
   it("AC-54: step 1 names the companies and has the Documents under them", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
     mount("1");
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain("Acme, Beta");
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Companies");
+    expect(document.querySelector(".page-what")!.textContent).toBe("Acme, Beta"); // whose extraction it is, under the head
     expect(screen.getByRole("heading", { name: "Documents", level: 2 })).toBeTruthy();
     expect(screen.getByRole("table", { name: "Companies" })).toBeTruthy();
   });
@@ -189,7 +196,7 @@ describe("New extraction setup", () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
     const show = vi.fn();
-    render(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
+    renderWithQuery(<PanelHost show={show}><ArgusFlow flowId="F" param="1" /></PanelHost>);
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("tabpanel", { name: "Setup" })).toBeNull();
     expect(show).not.toHaveBeenCalled();
@@ -238,6 +245,7 @@ describe("New extraction setup", () => {
   it("5.3: the rows keep Edit and Remove, the rail keeps Ask ARP's fixes, Resolve identities and the ways to add companies", async () => {
     const row = (id: string, name: string, problem: string | null) => ({ company_id: id, name, problem, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null });
     const f = flow({ rows: [row("c1", "Acme", null), row("c2", "Beta", "No identifier")] });
+    heldCompanies([{ id: "id-g", name: "Gamma", sector: null, country: null }]);
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 1, message: "Beta: no identifier.", actions: [{ kind: "edit_company", company_id: "c2", label: "Edit Beta" }] } as never);
     vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(f as never);
@@ -260,11 +268,35 @@ describe("New extraction setup", () => {
     fireEvent.click(within(rail).getByRole("button", { name: "Resolve identities" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { identity_run_id: "I1" }));
     expect(identity).toHaveBeenCalled();
-    fireEvent.change(within(rail).getByLabelText("Name"), { target: { value: "Gamma" } });
-    fireEvent.click(within(rail).getByRole("button", { name: "Add" }));
-    await waitFor(() => expect(add).toHaveBeenCalledWith("F", { company: expect.objectContaining({ name: "Gamma" }) }));
+    fireEvent.click(await within(rail).findByRole("checkbox", { name: /Gamma/ }));
+    fireEvent.click(within(rail).getByRole("button", { name: "Add 1 company" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith("F", { company_ids: ["id-g"] }));
     fireEvent.change(within(rail).getByLabelText("Upload a list"), { target: { files: [new File(["name\nZed"], "z.csv")] } });
     await waitFor(() => expect(upload).toHaveBeenCalled());
+  });
+
+  it("the companies come from the portfolios: found by name, sector or country, those already in are closed, and all shown are ticked at once", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ companies: [{ company_id: "c1", name: "Acme", entity_id: "id-a" }] }) as never);
+    const add = vi.spyOn(api, "addFlowCompanies").mockRejectedValueOnce(new Error("down")).mockResolvedValue(flow() as never);
+    heldCompanies([
+      { id: "id-a", name: "Acme", sector: "Steel", country: "US" }, { id: "id-r", name: "RWE AG", sector: "Utilities", country: "DE" },
+      { id: "id-e", name: "E.ON SE", sector: "Utilities", country: "DE" }, { id: "id-s", name: "SAP SE", sector: "Software", country: "DE" }]);
+    mount("1");
+    const box = within(await screen.findByRole("group", { name: "Companies in your portfolios" }));
+    const acme = (await box.findByRole("checkbox", { name: /Acme/ })) as HTMLInputElement;
+    expect([acme.checked, acme.disabled]).toEqual([true, true]);
+    expect((box.getByRole("button", { name: "Add 0 companies" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(box.getByRole("searchbox"), { target: { value: "de util" } });
+    expect(box.getAllByRole("listitem").map((r) => r.textContent)).toEqual(["RWE AGUtilities · DE", "E.ON SEUtilities · DE"]);
+    fireEvent.click(box.getByRole("checkbox", { name: "Select all 2" }));
+    fireEvent.click(box.getByRole("button", { name: "Add 2 companies" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith("F", { company_ids: ["id-r", "id-e"] }));
+    await waitFor(() => expect((box.getByRole("button", { name: "Add 2 companies" }) as HTMLButtonElement).disabled).toBe(false)); // it failed: the ticks stay
+    fireEvent.click(box.getByRole("button", { name: "Add 2 companies" }));
+    await box.findByRole("button", { name: "Add 0 companies" });
+    fireEvent.change(box.getByRole("searchbox"), { target: { value: "nobody" } });
+    expect(box.getByRole("status").textContent).toBe("No company matches.");
   });
 
   it("the companies are confirmed first: then the documents open and the list is closed; Change companies opens it again", async () => {

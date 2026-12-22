@@ -66,8 +66,6 @@ export function ArgusSettings({ flowId = null }: { flowId?: string | null }) {
   return (
     <div className="page hub argus-settings-page scr-page scr-flat">
       <ScreenHead
-        workspace={["Argus View", "#/argus"]}
-        crumbs={[["Extraction settings"]]}
         title="Extraction settings"
         lead="Named sets of settings for an extraction. The Extraction Profile page offers them in a select; the default one is chosen at first."
       />

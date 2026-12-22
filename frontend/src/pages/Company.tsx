@@ -121,7 +121,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   if (error === "notfound") {
     return (
       <div className="page scr-page scr-flat">
-        <DataHubHead title="Company not found" crumbs={[["Companies", "#/companies"], ["Company not found"]]} />
+        <DataHubHead title="Company not found" />
         <p className="muted">
           No company matches <span className="mono">{companyRef}</span>. <a href="#/companies">Search for a company</a>
         </p>
@@ -135,7 +135,6 @@ function CompanyView({ companyRef }: { companyRef: string }) {
     <div className="page scr-page scr-flat company-page">
       <DataHubHead
         title={company?.name ?? companyRef}
-        crumbs={[["Companies", "#/companies"], [company?.name ?? companyRef, `#/companies/${encodeURIComponent(companyRef)}`], ["Facts"]]}
       />
       {error && <p className="error-text" role="alert">{error}</p>}
       {company && (

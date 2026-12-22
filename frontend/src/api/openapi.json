@@ -973,6 +973,16 @@
        }
       ]
      },
+     "company_ids": {
+      "description": "Companies picked from `GET /api/argus/held-companies`.",
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 10000,
+      "title": "Company Ids",
+      "type": "array"
+     },
      "universe_path": {
       "anyOf": [
        {
@@ -2911,6 +2921,7 @@
      "started_from": {
       "default": "Typed",
       "enum": [
+       "Portfolios",
        "Saved universe",
        "Upload",
        "Research Desk",
@@ -3243,6 +3254,7 @@
      "started_from": {
       "default": "Typed",
       "enum": [
+       "Portfolios",
        "Saved universe",
        "Upload",
        "Research Desk",
@@ -24123,6 +24135,49 @@
      "skipped"
     ],
     "title": "HandoffResponse",
+    "type": "object"
+   },
+   "HeldCompany": {
+    "properties": {
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "sector",
+     "country"
+    ],
+    "title": "HeldCompany",
     "type": "object"
    },
    "HeldIn": {
@@ -55312,6 +55367,32 @@
      }
     },
     "summary": "Start Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/held-companies": {
+   "get": {
+    "description": "The companies step 1 offers: those in at least one portfolio.",
+    "operationId": "list_held_companies_api_argus_held_companies_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/HeldCompany"
+         },
+         "title": "Response List Held Companies Api Argus Held Companies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Held Companies",
     "tags": [
      "argus"
     ]

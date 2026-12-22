@@ -50,19 +50,27 @@
 .stp-rail .argus-ask .row-actions { max-height: 104px; margin: 0 -3px; padding: 3px; overflow-y: auto; } /* the third row shows its top: there is more */
 .stp-rail .argus-ask .row-actions button.secondary { margin: 0; padding: 7px 12px; border: 1px solid var(--arp-amber); border-radius: 6px; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; }
 .stp-rail .argus-ask .row-actions button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
-/* The sources share the band's columns: a saved study, a list, a saved universe; then one company on a row of its own. */
+/* The companies held in a portfolio span the band; the other sources share its columns below: a saved study, a list, a saved universe. */
 .stp-rail .argus-add { display: contents; }
 .stp-rail .argus-add > * { margin: 0; }
-.stp-rail > .argus-study-loader, .stp-rail .argus-add > .field-label { grid-row: 2; }
-.stp-rail .argus-add .help-text { grid-row: 3; grid-column: 1 / -1; max-width: none; color: var(--arp-ink3); font: 13px var(--font-sans); }
+.stp-rail > .argus-study-loader, .stp-rail .argus-add > .field-label { grid-row: 3; }
+.stp-rail .argus-add .help-text { grid-row: 4; grid-column: 1 / -1; max-width: none; color: var(--arp-ink3); font: 13px var(--font-sans); }
 .stp-rail .argus-add input[type="file"] { width: 100%; }
-.stp-rail .argus-one { grid-column: 1 / -1; padding: 8px 0 12px; }
-.stp-rail .argus-one fieldset { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin: 0; padding: 0; border: 0; }
-.stp-rail .argus-one legend { margin-bottom: 8px; padding: 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
-.stp-rail .argus-one .field-label { flex: 1 1 74px; min-width: 0; margin: 0; }
-.stp-rail .argus-one .field-label:first-of-type { flex-grow: 2; }
-.stp-rail .argus-one input { width: 100%; }
-.stp-rail .argus-one button { margin: 0; }
+.stp-rail .argus-held { grid-column: 1 / -1; grid-row: 2; min-width: 0; padding: 0 0 8px; border: 0; }
+.argus-held legend { margin-bottom: 8px; padding: 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.argus-held-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.argus-held-bar input[type="search"] { flex: 1 1 200px; width: auto; max-width: 320px; margin: 0; }
+.argus-held-bar button { min-width: 136px; margin: 0 0 0 auto; } /* the count in it does not move the row */
+.argus-held label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.argus-held input[type="checkbox"] { flex: none; margin: 0; }
+/* Eight rows, then it scrolls; rows out of view are not drawn, the list can hold thousands. */
+.argus-held-list { height: 242px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--arp-line); border-radius: var(--r-sm); list-style: none; }
+.argus-held-list li { padding: 0 12px; border-bottom: 1px solid var(--arp-line); content-visibility: auto; contain-intrinsic-size: auto 30px; }
+.argus-held-list label { min-height: 29px; color: var(--arp-ink); cursor: pointer; }
+.argus-held-list label:has(:disabled) { color: var(--arp-ink3); cursor: default; }
+.argus-held-list label .muted { margin-left: auto; font-size: 12px; text-align: right; }
+.argus-held-list > .muted { padding: 8px 12px; border: 0; font-size: 13px; }
+@media (pointer: coarse) { .argus-held-list label { min-height: 44px; } }
 .stp-rail .argus-flow-actions { justify-content: flex-start; margin: 0; }
 .stp-rail .argus-flow-actions:empty { display: none; }
 
@@ -115,8 +123,8 @@
 @container stp (max-width: 860px) {
   .stp-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stp-rail > .argus-study-loader { grid-column: 1 / -1; }
-  .stp-rail .argus-add > .field-label { grid-row: 3; }
-  .stp-rail .argus-add .help-text { grid-row: 4; }
+  .stp-rail .argus-add > .field-label { grid-row: 4; }
+  .stp-rail .argus-add .help-text { grid-row: 5; }
   @media (min-width: 721px) {
     .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { margin: 0; white-space: normal; }
   }
@@ -130,9 +138,7 @@
 @container stp (max-width: 460px) {
   .stp-main { order: -1; } /* a phone shows the companies first: the fields alone fill its screen */
   .stp-rail { grid-template-columns: minmax(0, 1fr); }
-  .stp-rail .argus-add > :is(.field-label, .help-text) { grid-row: auto; }
-  .stp-rail .argus-one .field-label { flex-basis: 40%; }
-  .stp-rail .argus-one .field-label:first-of-type { flex-basis: 100%; }
+  .stp-rail .argus-add > :is(.argus-held, .field-label, .help-text) { grid-row: auto; }
 }
 
 /* The Profile step: the schema (what to extract, then its fields) with the settings of the run beside it, behind a 1 px line. */

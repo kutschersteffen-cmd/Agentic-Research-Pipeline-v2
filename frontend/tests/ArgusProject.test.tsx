@@ -74,7 +74,7 @@ describe("the list pane", () => {
     render(
       <QueryClientProvider client={createQueryClient()}>
         <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
-          <ArgusMeridianLeftPane hash="#/argus" runs={[]} drafts={[]} flowId={null} inboxCount={0} selectValue="" onSelectContext={() => {}} onPick={() => {}} />
+          <ArgusMeridianLeftPane hash="#/argus" flowId={null} inboxCount={0} extraction="" onPick={() => {}} />
         </WorkbenchShell>
       </QueryClientProvider>,
     );
@@ -112,7 +112,7 @@ describe("a new project", () => {
     stub(world({ projects: [...SUMMARIES, { ...SUMMARIES[0], project_id: "water-risk", name: "Water risk", open_review: 0 }] }));
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <ArgusMeridianLeftPane hash="#/argus/projects/water-risk/runs" runs={[]} drafts={[]} flowId={null} inboxCount={0} selectValue="" onSelectContext={() => {}} onPick={() => {}} />
+        <ArgusMeridianLeftPane hash="#/argus/projects/water-risk/runs" flowId={null} inboxCount={0} extraction="" onPick={() => {}} />
       </QueryClientProvider>,
     );
     expect((await screen.findByRole("link", { name: "Water risk" })).getAttribute("aria-current")).toBe("page");

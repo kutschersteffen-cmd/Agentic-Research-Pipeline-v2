@@ -57,7 +57,6 @@
 .wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 12px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .wb-list:has(.wb-list-body) { padding: 0; overflow: hidden; }
 .wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 12px 20px; overflow-y: auto; }
-.wb-list h2 { margin: 0 0 12px; padding: 0 8px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-list h3 { margin: 16px 0 4px; padding: 0 8px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-list ul { margin: 0; padding: 0; list-style: none; }
 .wb-list-row { display: flex; align-items: center; gap: 2px; }
@@ -214,8 +213,7 @@
   .app-shell-linear { align-content: start; } /* the empty rail row takes no share of the free height */
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list-wrap { display: none; }
-  .app-shell-list .app-main:not(:has(> .ag-pd, > .tl-pd)) > .wb-back { margin-inline: 0; }
-  .app-shell-list .wb-back { display: inline-block; margin: 10px var(--pad-x) 0; font-size: 13px; color: var(--arp-ink2); }
+  .app-shell-list .app-main > .wb-back { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0 calc(-1 * var(--pad-x)); padding: 0 var(--pad-x); background: var(--arp-ground); font-size: 13px; color: var(--arp-ink2); } /* the page bar sticks right below it (pageBar.css) */
 }
 @media (prefers-reduced-motion: reduce) { .wb-rail * { transition: none; animation: none; } }
 .wb-list h2 a { color: inherit; text-decoration: none; }

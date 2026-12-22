@@ -680,6 +680,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/held-companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Held Companies
+         * @description The companies step 1 offers: those in at least one portfolio.
+         */
+        get: operations["list_held_companies_api_argus_held_companies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/model-roles": {
         parameters: {
             query?: never;
@@ -12022,6 +12042,11 @@ export interface components {
         /** AddCompanies */
         AddCompanies: {
             company?: components["schemas"]["CompanyInput"] | null;
+            /**
+             * Company Ids
+             * @description Companies picked from `GET /api/argus/held-companies`.
+             */
+            company_ids?: string[];
             /** Universe Path */
             universe_path?: string | null;
         };
@@ -12763,7 +12788,7 @@ export interface components {
              * @default Typed
              * @enum {string}
              */
-            started_from: "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
+            started_from: "Portfolios" | "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
             /**
              * Starting
              * @default false
@@ -12882,7 +12907,7 @@ export interface components {
              * @default Typed
              * @enum {string}
              */
-            started_from: "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
+            started_from: "Portfolios" | "Saved universe" | "Upload" | "Research Desk" | "Benchmark" | "Typed";
             /**
              * Starting
              * @default false
@@ -19956,6 +19981,20 @@ export interface components {
             programme_name: string;
             /** Skipped */
             skipped: string[];
+        };
+        /** HeldCompany */
+        HeldCompany: {
+            /** Country */
+            country: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string | null;
         };
         /** HeldIn */
         HeldIn: {
@@ -31687,6 +31726,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_held_companies_api_argus_held_companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldCompany"][];
                 };
             };
         };

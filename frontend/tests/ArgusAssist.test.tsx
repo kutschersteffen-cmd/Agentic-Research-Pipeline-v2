@@ -1,7 +1,8 @@
 // Argus target state, slice 2 (spec argus-target-state): step 1 matched column and Ask ARP, step 2 reading column and boxes.
 // Since research-workbench slice 5 the documents sit under the companies on step 1; the fixtures' `step: 2` only says how far the flow got.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithQuery as render } from "./withQuery";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

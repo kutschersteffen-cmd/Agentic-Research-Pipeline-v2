@@ -6,6 +6,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 from anyio import from_thread
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
@@ -48,6 +49,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.identity_pipeline import enriched_universe
 from arp.discovery.pipeline import create_discovery_run
+from arp.domains.argus.companies import HeldCompany, held_companies, register_refs
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.model_roles import ModelRole, model_roles
 from arp.ingestion.edgar import EdgarDocumentSource
@@ -120,6 +122,7 @@ class CompanyInput(BaseModel):
 class AddCompanies(BaseModel):
     universe_path: str | None = None
     company: CompanyInput | None = None
+    company_ids: list[UUID] = Field(default_factory=list, max_length=MAX_COMPANIES, description="Companies picked from `GET /api/argus/held-companies`.")
 
 
 class FindDocuments(BaseModel):
@@ -893,11 +896,38 @@ async def upload_companies(
     return _add(flow_id, rows, await ticker_ciks(rows, edgar), store, settings, view, "Upload")
 
 
+@router.get("/held-companies", dependencies=[Depends(current_user)])
+def list_held_companies(settings: Settings = Depends(settings_dep)) -> list[HeldCompany]:
+    """The companies step 1 offers: those in at least one portfolio."""
+    with transaction(require_dsn(settings)) as session:
+        return held_companies(session)
+
+
+def _add_held(flow_id: str, ids: list[UUID], store: FlowStore, settings: Settings, view: Viewer) -> ArgusFlowView:
+    """Adds companies the user picked from the portfolios. They are in the register already, so none needs matching."""
+    _unstarted(store.get(flow_id))
+    with transaction(require_dsn(settings)) as session:
+        if not {c.id for c in held_companies(session)}.issuperset(ids):
+            raise HTTPException(400, "Pick companies that are in a portfolio.")
+        companies = register_refs(session, ids)
+
+    def apply(f: ArgusFlow) -> None:
+        _unstarted(f)
+        if not f.companies:
+            f.started_from = "Portfolios"
+        add_companies(f, companies)
+        f.companies_confirmed = False
+
+    return view(store.update(flow_id, apply))
+
+
 @router.post("/flows/{flow_id}/companies", dependencies=[Depends(require_role("analyst"))])
 def add_flow_companies(
     flow_id: str, req: AddCompanies, store: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
     edgar: EdgarDocumentSource = Depends(get_edgar_source), view: Viewer = Depends(),
 ) -> ArgusFlowView:
+    if req.company_ids:
+        return _add_held(flow_id, req.company_ids, store, settings, view)
     rows: list[dict] = []
     if req.company:
         rows.append(req.company.model_dump(exclude_none=True))

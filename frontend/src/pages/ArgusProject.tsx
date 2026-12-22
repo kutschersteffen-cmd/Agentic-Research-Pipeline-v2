@@ -19,12 +19,11 @@ import { ArgusProjectSettings } from "./ArgusProjectSettings";
 import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
 import { RunHistory } from "./RunHistory";
 
-/** The head of a project's pages: its name and the page, then the links between its pages. */
+/** The head of a project's pages: its name, then the links between its pages. */
 function ProjectHead({ project, tab }: { project: Pick<Project, "project_id" | "name">; tab: string }) {
-  const label = PROJECT_TABS.find(([t]) => t === tab)?.[1] ?? "Overview";
   return (
     <>
-      <ScreenHead screen={project.name} crumbs={label} />
+      <ScreenHead title={project.name} />
       <nav className="aprj-tabs" aria-label={`${project.name} pages`}>
         {PROJECT_TABS.map(([t, text]) => (
           <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined}>{text}</a>
@@ -152,7 +151,7 @@ function NewProject() {
   });
   return (
     <section className="scr aprj" aria-label="New project">
-      <ScreenHead screen="Projects" crumbs="New project" />
+      <ScreenHead title="New project" />
       <form className="aprj-new" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !create.isPending) create.mutate(); }}>
         <label className="field-label">
           Name
@@ -179,10 +178,10 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
   if (!id) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
   if (isNew) return <NewProject />;
   if (project.error?.message.startsWith("404")) {
-    return <section className="scr"><ScreenHead screen="Argus View" crumbs="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;
+    return <section className="scr"><ScreenHead title="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;
   }
   if (project.isError) {
-    return <section className="scr"><ScreenHead screen="Argus View" crumbs="Projects" /><p className="error-text" role="alert">The project could not be loaded: {project.error.message}.</p></section>;
+    return <section className="scr"><ScreenHead title="Projects" /><p className="error-text" role="alert">The project could not be loaded: {project.error.message}.</p></section>;
   }
   const p = project.data;
   if (!p) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;

@@ -102,7 +102,7 @@ export function WhatIfBody() {
 export function WhatIf() {
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
-      <ArgusScreenHead screen="ProxyDesk" crumbs="What-If Simulator">
+      <ArgusScreenHead title="What-If Simulator">
         <SignedInAs compact />
         <a className="st-ghost" href="#/proxybeacon/policy">Policy and backtest</a>
       </ArgusScreenHead>

@@ -24,18 +24,18 @@ const flow = (schema_choice: unknown) => ({
 });
 
 describe("Argus flow head (F1, app-layout-linear slice 5)", () => {
-  // The page title is no longer the chosen schema's name: the head reads `<companies or New extraction> / <the page>` (Steffen 2026-12-22).
+  // The page title is no longer the chosen schema's name: the head reads the page's name only (Steffen 2026-12-22).
   it("names the page whether or not a schema is chosen", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ kind: "schema", schema_id: "sch_capex", version: 1 }) as never);
     vi.spyOn(api, "getSchema").mockResolvedValue({ name: "Transition capex facts" } as never);
     render(<ArgusFlow flowId="f1" param="1" />);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Companies / New extraction");
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Companies");
   });
 
   it("keeps the same head while no schema is chosen", async () => {
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(null) as never);
     render(<ArgusFlow flowId="f1" param="1" />);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Companies / New extraction");
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Companies");
   });
 });
 

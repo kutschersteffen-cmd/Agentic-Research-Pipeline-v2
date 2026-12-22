@@ -195,7 +195,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   if (missing)
     return (
       <div className="page">
-        <header className="page-bar"><h1>Argus View</h1></header>
+        <header className="page-bar"><h1>New extraction</h1></header>
         <p>This extraction does not exist.</p>
         <a href="#/argus">Back to Argus View</a>
       </div>
@@ -222,7 +222,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
 
   return (
     <div className="page argus-flow">
-      <ScreenHead screen={SETUP_PAGES[step === "check" ? 2 : step === 3 ? 1 : 0]} crumbs={<span title={flow.flow_id}>{n > 0 ? companiesSummary(flow.companies.map((c) => c.name)) : "New extraction"}</span>}>
+      <ScreenHead title={SETUP_PAGES[step === "check" ? 2 : step === 3 ? 1 : 0]} what={<span title={flow.flow_id}>{n > 0 ? companiesSummary(flow.companies.map((c) => c.name)) : "New extraction"}</span>}>
         {step === 1 && (
           <button type="button" disabled={busy || n === 0 || !confirmed || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to extraction profile</button>
         )}
@@ -281,9 +281,10 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
             )}
             {!confirmed && <CompanyPicker
               busy={busy}
+              added={new Set(flow.companies.flatMap((c) => c.entity_id ?? []))}
               onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
               onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
-              onAddOne={(company) => act(() => api.addFlowCompanies(flow.flow_id, { company }))}
+              onAddHeld={(company_ids) => act(() => api.addFlowCompanies(flow.flow_id, { company_ids }))}
             />}
             {!confirmed && <AskArpCard
               flowId={flow.flow_id}

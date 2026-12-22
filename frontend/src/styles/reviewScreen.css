@@ -2,10 +2,8 @@
    Colours come from the --arp-* palette and the paper tokens only. */
 .rv { margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 0; color: var(--arp-ink); }
 .rv { --bar-x: 0px; --bar-y: 0px; }
-.rv-head { justify-content: space-between; }
-.rv-head h1 span { color: var(--arp-ink3); font-family: var(--font-mono); font-size: 14px; font-weight: 400; }
-.rv-head h1 b { color: var(--arp-navy); font-weight: 400; }
-.rv-need { margin: 0; white-space: nowrap; color: var(--arp-amber); font: 13px var(--font-mono); }
+.rv-what { display: flex; gap: 16px; margin: 0; }
+.rv-need { color: var(--arp-amber); font: 13px var(--font-mono); }
 
 .rv-body { min-width: 0; }
 .rv-main { display: grid; gap: 16px; min-width: 0; padding: 16px 24px 24px; }
@@ -41,7 +39,6 @@
 .rv-field dd { margin: 0; color: var(--arp-ink2); }
 
 /* The panel head's controls and the tabs the chosen item fills (spec context-panel, slice 2). */
-.rv-head-controls { display: grid; gap: 12px; min-width: 0; padding-top: 12px; }
 .rv-checks { display: grid; gap: 16px; padding: 16px; }
 .rv-checks h3 { margin: 0 0 6px; color: var(--arp-ink3); font: 400 13px var(--font-display); }
 .rv-checks ul { margin: 0; padding: 0; list-style: none; font-size: 14px; }

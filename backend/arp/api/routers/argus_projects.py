@@ -7,19 +7,16 @@ import uuid
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
 from starlette.responses import Response
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_flow_store, get_run_store, settings_dep
-from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, safe_key
+from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice
 from arp.argus.profiles import ProfileStore
-from arp.config import Settings, get_settings
-from arp.db.companies import universe_keys
-from arp.db.models import Company
-from arp.db.origin_facts import activity_codes
+from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
+from arp.domains.argus.companies import register_refs
 from arp.domains.argus.projects import addons, calibration, rules, store
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.model import Name, NewProject, Project, ProjectPatch, ReviewRules
@@ -139,17 +136,8 @@ async def remove_addon(project_id: str, addon_id: str, principal: Principal = De
 
 
 def _company_refs(project: Project) -> list[CompanyRef]:
-    keys = [uuid.UUID(i) for i in project.universe]
     with transaction() as session:
-        by_id = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(keys)))}
-        filed = universe_keys(session, [k for k in keys if k in by_id])
-        activities = activity_codes(list(by_id), min_pct=get_settings().sector_activity_min_pct, session=session)
-        return [
-            CompanyRef(
-                company_id=safe_key(filed[k]), entity_id=k, name=by_id[k].name, country=by_id[k].country,
-                sector=by_id[k].sector, isic_code=by_id[k].isic_code, activity_codes=activities.get(k, []),
-                fiscal_year_end=by_id[k].fiscal_year_end, regimes=list(by_id[k].regimes or []))
-            for k in keys if k in by_id]
+        return register_refs(session, [uuid.UUID(i) for i in project.universe])
 
 
 def _make_flow(project: Project, flows: FlowStore, settings: Settings, principal: Principal, addon_id: str | None) -> ArgusFlow:

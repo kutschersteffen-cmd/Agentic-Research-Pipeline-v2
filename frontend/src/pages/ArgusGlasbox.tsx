@@ -332,7 +332,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
   return (
     <section className="scr gb-page" data-testid="argus-glasbox">
-      <ScreenHead screen="Progress" crumbs={currentRunId ? <span className="mono scr-run">{currentRunId}</span> : "No run yet"} />
+      <ScreenHead title="Progress" />
 
       <div className="gb-toolbar">
         <div className="gb-run-pick">

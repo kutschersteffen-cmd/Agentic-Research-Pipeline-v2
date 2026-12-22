@@ -8,7 +8,6 @@ import { ScreenHead } from "../src/components/ScreenHead";
 import { TransitionBarrierAssessment } from "../src/pages/TransitionBarrierAssessment";
 
 const renderMatrixPage = () => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><TransitionBarrierAssessment /></MemoryRouter></QueryClientProvider>);
-const crumbText = () => screen.getByRole("navigation", { name: "Breadcrumb" }).textContent;
 
 afterEach(() => {
   cleanup();
@@ -16,14 +15,13 @@ afterEach(() => {
 });
 
 describe("ScreenHead", () => {
-  it("links every crumb with an href, keeps a crumb without one as text, and marks the last as the page", () => {
-    render(<ScreenHead crumbs={[["Group"], ["Page"]]} title="Page" />);
-    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(nav.querySelectorAll("a")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Design Studio" }).getAttribute("href")).toBe("#/transitionIntel");
-    expect(screen.getByText("Group").tagName).toBe("SPAN");
-    expect(screen.getByText("Group").getAttribute("aria-current")).toBeNull();
-    expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("Page");
+  it("holds the title and its control, nothing else; the id and the lead come under the bar", () => {
+    const { container } = render(<ScreenHead title="Page" id="PWR" lead="What it is for" aside={<button>Go</button>} />);
+    const bar = container.querySelector(".page-bar")!;
+    expect([...bar.children].map((e) => e.textContent)).toEqual(["Page", "Go"]);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(bar.nextElementSibling?.textContent).toBe("PWR");
+    expect(screen.getByText("What it is for").closest(".page-bar")).toBeNull();
   });
 });
 
@@ -44,7 +42,6 @@ describe("Barriers keeps its head while loading and on error", () => {
     renderMatrixPage();
     await screen.findByRole("alert");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Barriers");
-    expect(crumbText()).toContain("Barriers");
   });
 
   it("cell page: loading", () => {

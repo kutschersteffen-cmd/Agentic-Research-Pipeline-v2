@@ -229,12 +229,13 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
 
   return (
     <section className="rv" aria-label="Review">
-      <header className="rv-head page-bar">
-        {!project && <h1>{all ? "Needs you" : "Review"} {runId && <span>/ <b>{runId}</b>{run && ` · ${runLabel(run)}`}</span>}</h1>}
-        <p className={shown.length > 0 ? "rv-need" : "muted"}>{shown.length} need you</p>
-      </header>
+      {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
       <div className="rv-body">
         <div className="rv-main">
+          <p className="page-what rv-what">
+            <span className={shown.length > 0 ? "rv-need" : undefined}>{shown.length} need you</span>
+            {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
+          </p>
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>

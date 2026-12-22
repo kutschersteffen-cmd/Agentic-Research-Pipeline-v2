@@ -369,7 +369,6 @@ export function ReferenceLibrary() {
     <div className="page ti-page scr-page ds-page rl-page">
       <ScreenHead
         reportTitle
-        crumbs={[["Reference Library"]]}
         title="Reference Library & Crosswalk"
         lead="Curated sustainable-finance standards (7 frameworks, 127 enriched indicators), on-demand overview guides, and all 242 official European Commission EU Taxonomy Activity × Objective definitions wired to Schema Workbench."
         aside={

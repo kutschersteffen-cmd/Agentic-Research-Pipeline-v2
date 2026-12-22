@@ -69,9 +69,9 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
     <div className="page wb-page">
       <header className="page-bar">
         <h1>{head.name}</h1>
-        <p className="muted mono">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
         <p className="page-bar-end"><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
       </header>
+      <p className="page-what">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
       <KeyFigures figures={[
         { label: "Revenue", value: money(head.revenue), title: stored(head.revenue), onSource },
         { label: "Capex", value: money(head.capex), title: stored(head.capex), onSource },

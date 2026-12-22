@@ -2,11 +2,6 @@
    Colours only through the --arp-* tokens. Scope: .scr-page. */
 .scr-page { max-width: none; padding-top: 0; color: var(--arp-ink); }
 
-.scr-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; height: 48px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--arp-ink2); }
-.scr-crumbs li + li::before { content: "/"; margin: 0 8px; color: var(--arp-ink3); }
-.scr-crumbs a { color: var(--arp-ink2); text-decoration: none; }
-.scr-crumbs a:hover { color: var(--arp-ink); }
-.scr-crumbs [aria-current="page"] { color: var(--arp-ink); }
 .scr-id { margin: 8px 0 0; font-family: var(--font-mono); font-size: 13px; color: var(--arp-ink3); }
 .scr-page .scr-lead { margin: 8px 0 0; max-width: 72ch; font-size: 14px; line-height: 1.5; color: var(--arp-ink2); }
 .scr-aside { flex: none; padding-top: 4px; display: flex; align-items: center; gap: 10px; }
@@ -61,9 +56,6 @@
   .scr-page .stat-tile:nth-child(n+3) { border-top: 1px solid var(--arp-line); }
   .scr-page .table-wrap { max-width: 100%; }
 }
-
-/* Inner Theme Lab screens: the small workspace drawing left of the title (spec rd-lab-linear) */
-.scr-icon .scr-drawing { display: block; width: 100%; height: 100%; }
 
 /* Design Studio screens (spec design-studio-linear): sections are a title, their content and hairlines, not boxes.
    Only elements marked `data-box` keep a frame (spec flat-panes: decision, agent, chat, paper, node), and none takes a shadow.

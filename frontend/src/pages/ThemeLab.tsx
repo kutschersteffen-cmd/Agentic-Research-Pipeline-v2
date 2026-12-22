@@ -623,14 +623,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
               ? "Review & Overrides"
               : "Portfolios & Export";
 
-  const screenSubtitle =
-    screen === "builder"
-      ? "Theme Builder"
-      : screen === "research"
-        ? "Research"
-        : screen === "overview"
-          ? ""
-          : "Operations";
   const intro = stepIntro(screen, builderStep, researchStep, step2Tab, activeTheme?.status === "ratified");
 
   const cmdkActions = [
@@ -702,7 +694,6 @@ export function ThemeLab({ canAsk }: { canAsk: boolean }) {
         <div className="tl-pd-screen-head page-bar">
           <div className="tl-pd-head-l">
             <h1>{screenTitle}</h1>
-            <span className="muted">{screenSubtitle}</span>
           </div>
           <div className="page-bar-end">
             {screen === "builder" && builderStep > 1 && (

@@ -162,7 +162,7 @@ export function DeskChat({ chatId }: { chatId: string }) {
   return (
     <div className="page desk-page scr-page">
       <header className="scr-head page-bar">
-        <h1 className="scr-crumb">Research Desk</h1>
+        <h1>Research Desk</h1>
       </header>
       <DeskChatNav current={chatId} />
       <div className="desk-scroll-area">

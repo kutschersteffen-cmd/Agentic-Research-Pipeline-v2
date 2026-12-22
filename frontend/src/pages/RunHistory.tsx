@@ -33,7 +33,7 @@ export function RunHistory({ search, project }: { search: string; project?: Proj
   return (
     <section className="scr">
       {!project && (
-        <ScreenHead screen="Argus View" crumbs="Run history">
+        <ScreenHead title="Run history">
           <a className="button-link secondary" href="#/backgroundAgents">Background Agents</a>
         </ScreenHead>
       )}

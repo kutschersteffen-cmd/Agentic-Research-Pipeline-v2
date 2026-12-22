@@ -77,7 +77,7 @@ export function StewardReviewQueue() {
   useContextSelection(selection);
   return (
     <section className="page scr scr-page rq st-meridian">
-      <ArgusScreenHead screen="StewardIQ" crumbs="Review Queue">
+      <ArgusScreenHead title="Review Queue">
         <SignedInAs compact />
       </ArgusScreenHead>
       {q.isError && <p className="error-text" role="alert">{errorDetail(q.error)}</p>}
