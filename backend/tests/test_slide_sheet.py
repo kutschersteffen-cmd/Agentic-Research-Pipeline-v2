@@ -1,12 +1,15 @@
-"""Review sheet: fixture slides 0–8 and the golden shape snapshot (spec 2026-11-15-slide-components)."""
+"""Review sheet: fixture slides 0–8, `arp report sheet` and the golden shape snapshot (spec 2026-11-15-slide-components)."""
 
 import json
 import os
 import re
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from arp.reporting.browser import _page
 from arp.reporting.design_checks import design_checks
@@ -24,6 +27,15 @@ RESERVED = ["ea4c14", "85601a", "d4a650", "13804f", "c8323f", "4fd69c", "ff6b7a"
 DESIGN_RULES = {"underfill", "small_text", "low_contrast", "emphasis_count"}
 
 
+@pytest.fixture(scope="module")
+def sheet_dir(tmp_path_factory) -> Path:
+    out = tmp_path_factory.mktemp("sheet")
+    env = {k: v for k, v in os.environ.items() if k != "ARP_POSTGRES_DSN"}  # the sheet needs no database
+    result = subprocess.run([sys.executable, "-m", "arp", "report", "sheet", "--out", str(out)], env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    return out
+
+
 def test_sheet_deck_shape():
     deck, datasets, notes = sheet_deck()
     assert [s.visual.type for s in deck.slides] == ["cover", "section", "kpi_row", "chart", "points", "comparison_table",
@@ -37,6 +49,15 @@ def test_sheet_deck_shape():
 def test_sheet_is_lint_clean():
     deck, datasets, notes = sheet_deck()
     assert lint_deck(deck, ReportRequest(title=deck.title, qualitative_notes=notes, datasets=datasets)) == []
+
+
+def test_ac18_cli(sheet_dir):
+    assert sorted(p.name for p in sheet_dir.iterdir()) == sorted([f"{n}.png" for n in NAMES] + ["sheet.png"])
+    for n in NAMES:
+        with Image.open(sheet_dir / f"{n}.png") as im:
+            assert im.size == (1920, 1080), n
+    with Image.open(sheet_dir / "sheet.png") as im:
+        assert im.size == (1920, 540 * 5)  # two columns at half size
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])

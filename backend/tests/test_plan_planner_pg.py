@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import pytest
+from typer.testing import CliRunner
 
-from arp.orchestration.plan_planner import SYSTEM, PlanRejected, draft_plan, planner_context, step_schemas
+from arp.cli import plan as plan_cli
+from arp.orchestration.plan_planner import SYSTEM, draft_plan, planner_context, step_schemas
 from arp.orchestration.plan_store import PlanStore
 from tests.plan_fixtures import planned, ref, step, universe
 
@@ -21,9 +23,27 @@ async def test_retry_once_then_store_draft(pg, fake_llm):  # AC-11
     assert "step x: unknown kind no_such_kind" in llm.prompts[1]
 
 
-async def test_rejected_twice(pg, fake_llm):  # AC-12
-    with pytest.raises(PlanRejected, match="step x: unknown ref nope.run_id"):
-        await draft_plan("x", fake_llm({"PlanSteps": [BAD, BAD2]}), PlanStore(pg))
+def test_cli_rejected_twice(pg, fake_llm, monkeypatch):  # AC-12
+    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [BAD, BAD2]}))
+    monkeypatch.setattr(plan_cli, "_context", lambda: "")
+    result = CliRunner().invoke(plan_cli.plan_app, ["draft", "x"])
+    assert result.exit_code == 1
+    assert "step x: unknown ref nope.run_id" in result.stdout
+
+
+def test_cli_draft_prints_plan(pg, fake_llm, monkeypatch, tmp_path):
+    from arp.config import get_settings
+
+    (tmp_path / "runs" / "_universes").mkdir(parents=True)  # a plan's source must be a saved universe
+    (tmp_path / "runs" / "_universes" / "u.csv").write_text("company_id,name\n")
+    monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    get_settings.cache_clear()
+    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [GOOD]}))
+    monkeypatch.setattr(plan_cli, "_context", lambda: "")
+    result = CliRunner().invoke(plan_cli.plan_app, ["draft", "grid storage"])
+    assert result.exit_code == 0, result.stdout
+    assert result.stdout.startswith("plan_")
+    assert "1 universe_build" in result.stdout
 
 
 def test_context_lists_only_ratified():

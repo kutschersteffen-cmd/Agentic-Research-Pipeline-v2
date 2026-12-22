@@ -204,6 +204,20 @@ def test_worker_refuses_a_source_outside_without_reading_it(store, runs_dir, run
     assert "not valid JSON" not in plan["error"]
 
 
+def test_cli_draft_refuses_a_source_outside(store, runs_dir, tmp_path, fake_llm, monkeypatch):  # AC-35
+    from typer.testing import CliRunner
+
+    from arp.cli import plan as plan_cli
+
+    source = _outside(tmp_path)
+    monkeypatch.setattr(plan_cli, "_llm", lambda: fake_llm({"PlanSteps": [_script(source), _script(source)]}))
+    monkeypatch.setattr(plan_cli, "_context", lambda: "CTX")
+    result = CliRunner().invoke(plan_cli.plan_app, ["draft", "b"])
+    assert result.exit_code != 0
+    assert "is not a saved universe" in result.stdout
+    assert store.list() == []
+
+
 def test_edit_refuses_a_source_outside(client, store, runs_dir, tmp_path):  # AC-59
     _save(runs_dir, "u.csv", [])
     plan_id = store.create("b", plan(universe()))

@@ -217,6 +217,21 @@ def test_a_stream_with_rows_is_not_imported_again(pg, tmp_path):
     assert store.import_files()["governance"] == 0
 
 
+def test_cli_import_files_prints_one_line_per_kind_then_already_imported(pg, tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from arp.cli import app
+    from arp.config import get_settings
+
+    _write_old_files(tmp_path / "files")
+    monkeypatch.setenv("ARP_PORTFOLIOS_DIR", str(tmp_path / "files"))
+    get_settings.cache_clear()
+    first = CliRunner().invoke(app, ["portfolio", "import-files"])
+    assert first.exit_code == 0 and first.output.splitlines()[:3] == ["  groups: 1 imported", "  alert_rules: 1 imported", "  holders: 1 imported"]
+    second = CliRunner().invoke(app, ["portfolio", "import-files"])
+    assert second.exit_code == 0 and second.output.strip() == "Already imported."
+
+
 def test_ac61_an_observation_file_imports_in_line_order_and_stays(pg, tmp_path):
     files = PortfolioStore(tmp_path / "files")
     files.append_observation(_obs("c61", "f61", "2026-01-10", value=1.0))

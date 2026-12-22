@@ -6,9 +6,36 @@ from pathlib import Path
 import typer
 
 from arp.orchestration import plan_spec
+from arp.orchestration.plan_planner import PlanRejected, draft_plan
 from arp.orchestration.plan_store import PlanStore
 
-plan_app = typer.Typer(help="Research Orchestrator: run a plan, the plan worker, the demo plans and the plan golden set.")
+plan_app = typer.Typer(help="Research Orchestrator: draft, check and run plans, the plan worker, the demo plans and the plan golden set.")
+
+
+@plan_app.command("check")
+def check(path: Path) -> None:
+    """Check a plan file (JSON steps)."""
+    try:
+        plan_spec.dry_run(path.read_text())
+    except ValueError as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(1) from exc
+    typer.echo("ok")
+
+
+@plan_app.command("dry-run")
+def dry_run_cmd(target: str) -> None:
+    """List the steps a plan file or a stored plan (its id) will take, without starting any run."""
+    path = Path(target)
+    if not path.exists():
+        _print_steps(_plan_or_exit(_store(), target)["dry_run"])
+        return
+    try:
+        calls = plan_spec.dry_run(path.read_text())
+    except ValueError as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(1) from exc
+    _print_steps(calls)
 
 
 def _store() -> PlanStore:
@@ -25,10 +52,36 @@ def _llm():
     return build_llm_client(get_settings())
 
 
+def _context() -> str:
+    from arp.orchestration.plan_planner import current_planner_context
+
+    return current_planner_context()
+
+
+def _check_sources(steps: list[dict]) -> list[str]:
+    from arp.config import get_settings
+    from arp.universe import universe_source_errors
+
+    return universe_source_errors(get_settings().runs_dir, steps)
+
+
 def _print_steps(calls: list[dict]) -> None:
     for c in calls:
         dep = f"  (depends on {c['depends_on']})" if c["depends_on"] else ""
         typer.echo(f"{c['seq']} {c['kind']} {c['params']}{dep}")
+
+
+@plan_app.command("draft")
+def draft(brief: str) -> None:
+    """Have the planner write a plan for a research brief; stores it as a draft."""
+    store = _store()
+    try:
+        plan_id = asyncio.run(draft_plan(brief, _llm(), store, _context(), check=_check_sources))
+    except PlanRejected as exc:
+        typer.echo(str(exc))
+        raise typer.Exit(1) from exc
+    typer.echo(plan_id)
+    _print_steps(store.get(plan_id)["dry_run"])
 
 
 def _plan_or_exit(store: PlanStore, plan_id: str) -> dict:
