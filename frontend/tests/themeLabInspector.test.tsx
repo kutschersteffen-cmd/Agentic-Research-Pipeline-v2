@@ -14,6 +14,7 @@ describe("Theme Lab inspector panes (spec workbench-shell 3.1)", () => {
     expect(screen.getByText("New Draft", { exact: false })).toBeTruthy();
     expect(screen.getByText("None picked")).toBeTruthy(); // no sample index when none is picked
     expect(screen.getByText("No limit")).toBeTruthy();
+    expect(screen.queryByText("Granular Activity vs. Graph")).toBeNull(); // the rule never ran, so its row is gone
     expect(screen.getByText("7 / 10")).toBeTruthy();
     cleanup();
     render(<SummaryPane {...props} mcapMin="100" mcapMax="900" />);
