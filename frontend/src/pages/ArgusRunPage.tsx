@@ -7,7 +7,7 @@ import { SourcePanel } from "../components/SourcePanel";
 import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
-import { valueLabel } from "../lib/fieldValue";
+import { fxSource, valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
@@ -39,7 +39,7 @@ function storedLines(f: ExtractedField): [string, string][] {
     ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state], ["Why not found", f.not_found_reason],
     ["As written", f.raw_value_text], ["Unit", f.unit], ["Normalised", f.canonical_value != null ? `${f.canonical_value} ${f.canonical_unit ?? ""}`.trim() : null],
     ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.basis],
-    ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", f.fx_rate_ref ?? f.fx_rate],
+    ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", fxSource(f)],
     ["Confidence", f.confidence.toFixed(2)], ["Extractor", f.extractor_confidence?.toFixed(2)], ["Verifier", f.verifier_confidence?.toFixed(2)],
     ["Grounded in the source", f.grounded ? "yes" : "no"], ["Sources disagree", f.conflicting_sources ? "yes" : null],
     ["Route", f.route], ["Review reasons", f.review_reasons?.join("; ")],

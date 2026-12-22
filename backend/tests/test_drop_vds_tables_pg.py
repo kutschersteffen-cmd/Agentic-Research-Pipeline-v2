@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from alembic import command
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, pool, text
 from typer.testing import CliRunner
 
@@ -15,6 +16,7 @@ from tests.postgres_helpers import fresh_database
 from tests.test_vds_load_pg import _fixture
 
 BEFORE, AFTER = "0043_vote_funds", "0044_drop_vds_tables"
+HEAD = ScriptDirectory.from_config(alembic_config("postgresql+psycopg://unused")).get_current_head()  # where `arp db upgrade` ends
 TABLES = {"vds_funds", "vds_meetings", "vds_meeting_funds", "vds_ballot_items"}
 NAMESPACES = ("stewardiq_voting_dashboards", "stewardiq_voting_fund_groups")
 
@@ -69,7 +71,7 @@ def test_after_the_files_are_loaded_the_tables_and_namespaces_go(pg, monkeypatch
             load_vds(s, tmp_path, years=[2024, 2025], customer_id=1)
         result = _upgrade_cli(dsn, monkeypatch)
         assert result.exit_code == 0, result.output
-        assert current_revision(dsn) == AFTER and _tables(dsn) == set()
+        assert current_revision(dsn) == HEAD and _tables(dsn) == set()
         engine = create_engine(dsn, poolclass=pool.NullPool)
         with engine.connect() as conn:
             assert conn.execute(text("SELECT namespace FROM app_documents")).scalars().all() == ["other"]
