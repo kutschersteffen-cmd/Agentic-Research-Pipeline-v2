@@ -1,8 +1,7 @@
 import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Chart, type ChartType, type Measure } from "./charts";
-import type { StatsRow } from "./votingStats";
+import { Chart, type ChartProps } from "./charts";
 
 /** The light values of the tokens the charts read (DESIGN.md, Schneeweiß), so an export looks the same whatever theme the screen has. */
 const LIGHT = "--arp-ink:#071426;--arp-ink2:#455B6E;--arp-ink3:#526577;--arp-line:#E6E8EB;--font-mono:ui-monospace,Menlo,Consolas,monospace";
@@ -30,13 +29,13 @@ function load(src: string): Promise<HTMLImageElement> {
 }
 
 /** A chart as a base64 PNG on a white ground with the light colours, for the export; null when the browser cannot draw it. */
-export async function chartPng(type: ChartType, rows: StatsRow[], measure: Measure): Promise<string | null> {
+export async function chartPng(chart: ChartProps): Promise<string | null> {
   const host = document.createElement("div");
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${WIDTH}px;background:#fff;`;
   document.body.append(host);
   const root = createRoot(host);
   try {
-    flushSync(() => root.render(createElement(Chart, { type, rows, measure })));
+    flushSync(() => root.render(createElement(Chart, chart)));
     const width = Math.max(WIDTH, ...Array.from(host.querySelectorAll("svg"), (s) => Math.ceil(Number(s.getAttribute("viewBox")?.split(" ")[2]) || 0)));
     host.style.width = `${width}px`;
     const height = Math.ceil(host.scrollHeight);

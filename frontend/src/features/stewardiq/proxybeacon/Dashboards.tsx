@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { CHARTS, Chart, MEASURES, type Measure } from "./charts";
+import { CHARTS, Chart, MEASURES, type Measure } from "./voteCharts";
 import { dashboardKeys, dashboardsApi, downloadExport, widgetRows, type Dashboard, type ExportFormat, type Widget, type WidgetFilters } from "./dashboards";
 import { StatsTable } from "./StatsTable";
 import { GROUP_LABELS, votingStatsApi, votingStatsKeys, type Group } from "./votingStats";

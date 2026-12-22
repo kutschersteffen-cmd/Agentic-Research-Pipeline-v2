@@ -45,6 +45,14 @@ def _origins(s: Session, field_ids: set[str]) -> dict[str, str]:
     return {field_id: origin for field_id, origin in rows}
 
 
+def copies_of(field_ids: Sequence[str]) -> dict[str, str]:
+    """Copy id -> the id it copies, for the fields that are copies (a project's schema copy) of one of `field_ids`."""
+    if not field_ids:
+        return {}
+    with transaction() as s:
+        return _origins(s, set(field_ids))
+
+
 def _read(s: Session, field_ids: set[str], company_ids: Sequence[UUID]) -> list[OriginFact]:
     copies = _origins(s, field_ids)
     facts = s.scalars(select(m.CompanyFact).where(
