@@ -17,7 +17,7 @@ from arp.normalise.period import (
     reported_precision,
     resolve_period,
 )
-from arp.normalise.units import convert, is_known, is_ratio, lookup_scale, lookup_unit, ratio_scale, split_unit
+from arp.normalise.units import convert, is_known, is_ratio, lookup_scale, lookup_unit, numerator_scale, split_unit
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue, ValueState
 from arp.schemas.review import ReasonCode
 
@@ -104,8 +104,8 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     src = lookup_unit(base) if base else None
     if src and src.ambiguous:
         raise _CheckFailed(f"ambiguous unit {base!r}")
-    if base and is_ratio(base) and (inner := ratio_scale(base)) != 1.0:
-        scale, amount = inner, value  # the per-unit's own scale words are applied by `convert`; the raw text states them again
+    if base and is_ratio(base) and (inner := numerator_scale(base)) != 1.0:
+        scale, amount = inner, value  # the numerator's scale words are applied by `convert`; the raw text states them again
     else:
         amount = value * scale
     if field.unit is None:  # no conversion: only a known factor-1 unit is renamed to its canonical code ("€" -> "EUR")

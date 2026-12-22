@@ -112,6 +112,11 @@ def test_review_a_scale_word_in_a_per_unit_is_applied_once(raw, unit_text, want)
     assert _typed("USD/MW", raw, unit_text=unit_text, value=1.2).canonical_value == pytest.approx(want)
 
 
+def test_review_a_scale_word_only_in_the_denominator_keeps_the_one_of_the_raw_text():
+    assert _typed("tCO2e/USD", "1.2 thousand", unit_text="tCO2e/million USD", value=1.2).canonical_value == pytest.approx(0.0012)
+    assert _typed("tCO2e/USD", "1.2 thousand tCO2e per million USD", value=1.2).canonical_value == pytest.approx(0.0012)
+
+
 def test_review_a_scale_word_before_a_per_unit_without_a_currency():
     assert _typed("tCO2e/GWh", "1.5 thousand tCO2e/GWh", value=1.5).canonical_value == pytest.approx(1500)
 
