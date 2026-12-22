@@ -31371,6 +31371,41 @@
     "title": "PortfolioStewardshipCoverage",
     "type": "object"
    },
+   "PortfolioThemeInputs": {
+    "description": "A portfolio's held companies (weights of its newest snapshot) and what the newest finished theme runs say about them.",
+    "properties": {
+     "as_of": {
+      "title": "As Of",
+      "type": "string"
+     },
+     "exposures": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompanyExposure"
+      },
+      "title": "Exposures",
+      "type": "array"
+     },
+     "holdings": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioHolding"
+      },
+      "title": "Holdings",
+      "type": "array"
+     },
+     "portfolio_name": {
+      "title": "Portfolio Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "portfolio_name",
+     "as_of",
+     "holdings",
+     "exposures"
+    ],
+    "title": "PortfolioThemeInputs",
+    "type": "object"
+   },
    "PreFilterCascadeRequest": {
     "properties": {
      "companies": {
@@ -72811,6 +72846,48 @@
      }
     },
     "summary": "Portfolio Concentration Endpoint",
+    "tags": [
+     "rd-lab"
+    ]
+   }
+  },
+  "/api/rd-lab/portfolio-concentration/{portfolio_id}": {
+   "get": {
+    "operationId": "portfolio_theme_inputs_api_rd_lab_portfolio_concentration__portfolio_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PortfolioThemeInputs"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Portfolio Theme Inputs",
     "tags": [
      "rd-lab"
     ]
