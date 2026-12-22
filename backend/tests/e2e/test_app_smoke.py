@@ -126,7 +126,7 @@ def test_list_pane_on_argus(page):
     assert pane.get_by_role("link", name="New project").get_attribute("href") == "#/argus/projects/new"
     assert next(href for name, href in got.items() if name.startswith("Open reviews")) == "#/argus/review"  # its count may follow the name
     # the extraction's pages are in its own group, each page named once
-    study = pane.get_by_role("group", name="Extraction")
+    study = pane.get_by_role("group", name="Extraction", exact=True)
     assert study.locator("li").evaluate_all("els => els.map(e => e.innerText.split('\\n')[0].trim())") == [
         "Overview", "Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]
     assert "Walkthrough" not in got
