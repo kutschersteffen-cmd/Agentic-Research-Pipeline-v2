@@ -134,7 +134,7 @@ export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
             : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
-export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
+export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings", "projects"]);
 
 /** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
 export function currentHref(hash: string, hrefs: string[]): string | null {
