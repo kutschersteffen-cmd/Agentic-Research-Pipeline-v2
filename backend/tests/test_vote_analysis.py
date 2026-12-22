@@ -173,6 +173,14 @@ def test_words_every_question_shares_do_not_decide_the_excerpt():
     assert "peer group is named" in excerpt
 
 
+def test_the_excerpt_keeps_a_three_letter_word_such_as_say_on_pay():
+    lorem = "lorem ipsum dolor " * 25
+    filler = [f"Filler piece {n} about {lorem}." for n in range(40)]
+    vote = f"Approximately 86% of the votes cast supported our say-on-pay proposal last year {lorem}."
+    question = "How was the say-on-pay score?"  # only the three-letter words point at the piece
+    assert "say-on-pay proposal" in vote_analysis._excerpt(" ".join([*filler, vote]), question, 600)
+
+
 def test_a_document_without_a_word_of_the_question_starts_the_excerpt():
     assert vote_analysis._excerpt("Alpha beta gamma. " * 500, "Zzzz qqqq?", 200).startswith("Alpha beta gamma.")
     assert vote_analysis._excerpt("", "Anything at all?", 200) == ""
@@ -192,6 +200,24 @@ def test_a_blank_or_one_letter_quote_is_no_evidence(db, quote):
     seed_facts()
     doc = {"document_id": "D1", "title": "T", "text": "A plan, a table - and more."}
     assert vote_analysis.checked(Answer(value="yes", document_id="D1", quote=quote), [doc])["status"] == "not_found"
+
+
+def test_a_quote_of_one_word_is_no_evidence():
+    doc = {"document_id": "D1", "title": "T", "text": "The pay of the chief executive rose."}
+    assert vote_analysis.checked(Answer(value="yes", document_id="D1", quote="pay"), [doc])["status"] == "not_found"
+    assert vote_analysis.checked(Answer(value="yes", document_id="D1", quote="pay of the chief"), [doc])["status"] == "answered"
+
+
+def test_a_contested_election_has_its_own_questions(db):
+    seed_facts()
+    with pytest.raises(vote_analysis.VoteRefused) as refused:
+        vote_analysis._load(dsn(db), "M1-1")
+    assert refused.value.message == "No analysis questions for director_election"
+    with db.begin() as conn:
+        conn.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, item_number, description, categories, proponent) VALUES ('M1-8', 't', 'M1', '8', 'Elect Director Nina Voss', '{\"DIRECTOR ELECTIONS\"}', 'shareholder')"))
+    asked = vote_analysis._load(dsn(db), "M1-1")[0]
+    assert [q["id"] for q in asked] == [q["id"] for q in voting_analysis.questions("director_election", True)]
+    assert asked and all(q["id"].startswith("contest_") for q in asked)
 
 
 def test_a_quote_may_differ_in_apostrophes_and_hyphens():
