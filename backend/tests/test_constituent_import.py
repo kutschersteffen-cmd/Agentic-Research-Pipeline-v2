@@ -317,3 +317,16 @@ def test_a_reimport_keeps_the_labels_set_in_the_app(tmp_path, pg):
     import_constituent_files(store, [path], 200.0)
     assert store.get_portfolio("portfolio_ie00testfund").tags == [
         "source:constituents", "sizing:assumed-notional-eur-200", "fund_isin:IE00TESTFUND", "entity:Fund House", "style:passive"]
+
+
+def test_a_reimport_keeps_a_name_set_in_the_app_and_renews_its_own(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
+
+    def name_after_import(title: str) -> str:
+        import_holdings_files(store, [_xlsx(tmp_path, ROWS, title=title, name="DAX.xlsx")])
+        return store.get_portfolio("portfolio_dax").name
+
+    assert name_after_import("2026-10-02") == "DAX (public ETF holdings, 2026-10-02)"
+    assert name_after_import("2026-11-02") == "DAX (public ETF holdings, 2026-11-02)"
+    store.save_portfolio(store.get_portfolio("portfolio_dax").model_copy(update={"name": "German Equity"}))
+    assert name_after_import("2026-12-02") == "German Equity"
