@@ -339,3 +339,44 @@ def test_saving_validates_the_rules_too():  # AC-21 (unit part)
     with pytest.raises(ValueError, match="ceo_tweets"):
         validate_voting_guidelines(bad)
     validate_voting_guidelines(STARTER)
+
+
+# --- Direction rules and rule scope (review of slice 1) ----------------------------------------------------------
+
+BIG = {"fact": "payout_ratio_pct", "op": ">", "value": 100}
+
+
+def test_a_missing_constraint_refers():  # AC-12
+    content = small([{"rule_id": "c1", "level": "constraint", "fires_if": BIG}, {"rule_id": "r2", "fires_if": None, "result": "for"}])
+    result = run("Other", content=content)
+    assert (result.evaluation.direction, decision(result)) == ("refer", "missing: payout_ratio_pct")
+    assert run("Other", [fact("payout_ratio_pct", 5)], content=content).evaluation.direction == "for"
+
+
+def test_a_missing_exception_matters_only_when_its_target_fired():  # AC-13
+    content = small([{"rule_id": "r1", "fires_if": BIG}, {"rule_id": "e1", "level": "exception", "result": None, "overrides": ["r1"], "fires_if": {"fact": "tsr_gap_pct", "op": "<", "value": 0}},
+                     {"rule_id": "r2", "fires_if": None, "result": "for"}])  # fmt: skip
+    assert run("Other", [fact("payout_ratio_pct", 5)], content=content).evaluation.direction == "for"
+    fired = run("Other", [fact("payout_ratio_pct", 500)], content=content)
+    assert (fired.evaluation.direction, decision(fired)) == ("refer", "missing: tsr_gap_pct")
+
+
+def test_a_rule_outside_its_dates_or_sector_does_not_apply():
+    content = small([{"rule_id": "old", "valid_to": "2025-01-01", "fires_if": None}, {"rule_id": "later", "valid_from": "2025-06-01", "fires_if": None},
+                     {"rule_id": "current", "valid_from": "2025-05-14", "valid_to": "2025-05-14", "fires_if": None},
+                     {"rule_id": "energy", "sectors": ["energy"], "fires_if": None}])  # fmt: skip
+    got = entries(run("Other", content=content))
+    assert {k: v["outcome"] for k, v in got.items() if k in ("old", "later", "current", "energy")} == {"current": "fired"}  # the others have no entry
+    energy = vr.MeetingContext(market="US", sector="Energy", meeting_date=DAY)
+    assert entries(run("Other", content=content, context=energy))["energy"]["outcome"] == "fired"
+
+
+def test_is_not_true_holds_for_a_fact_that_is_not_stated():
+    content = small([{"rule_id": "r1", "fires_if": {"fact": "controlled_company", "op": "is_not_true"}}])
+    assert entries(run("Other", content=content))["r1"]["outcome"] == "fired"
+    assert entries(run("Other", [fact("controlled_company", True)], content=content))["r1"]["outcome"] == "passed"
+
+
+def test_fees_of_different_periods_are_not_compared():
+    facts = [fact("audit_fees", 10, period="FY2025"), fact("non_audit_fees", 12, period="FY2026")]
+    assert entries(run("Ratify KPMG LLP as Auditors", facts, proponent="issuer"))["audit.non_audit_fees"]["outcome"] == "missing"
