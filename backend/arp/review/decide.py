@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 import math
-import re
+from datetime import date
 from hashlib import sha256
 from typing import TYPE_CHECKING
 
@@ -49,8 +49,15 @@ CORRECTED_KEYS = {
     "sector_code": {"isic_code"},
     "security": {"value"},
 }
-_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _REQUIRED_KEY = {"value": "value", "restatement_candidate": "value", "sector_code": "isic_code", "security": "value"}
+
+
+def _is_date(v) -> bool:
+    """A real calendar date as YYYY-MM-DD (not 2025-02-30, nor the basic or week forms `fromisoformat` also reads)."""
+    try:
+        return len(str(v)) == 10 and bool(date.fromisoformat(str(v)))
+    except ValueError:
+        return False
 
 
 ENTERED_FACT = "you entered a fact this result uses"
@@ -135,8 +142,8 @@ def _check_kind(kind: str, req: ItemDecisionRequest, principal: Principal) -> No
         raise DecisionError(422, f"corrected_value needs {_REQUIRED_KEY[kind]!r}")
     if kind in ("value", "restatement_candidate") and req.correction_citation is None:
         raise DecisionError(422, "a correction needs a citation")
-    if "period_end" in keys and req.corrected_value["period_end"] is not None and not _ISO_DATE.fullmatch(str(req.corrected_value["period_end"])):
-        raise DecisionError(422, "period_end must be an ISO date (YYYY-MM-DD)")  # the published_facts column refuses anything else
+    if "period_end" in keys and req.corrected_value["period_end"] is not None and not _is_date(req.corrected_value["period_end"]):
+        raise DecisionError(422, "period_end must be a real ISO date (YYYY-MM-DD)")  # the published_facts column refuses anything else
     if kind == "identity" and not any(req.corrected_value.get(k) for k in ("resolved_website", "resolved_cik", "resolved_lei")):
         raise DecisionError(422, "an identity correction needs resolved_website, resolved_cik or resolved_lei")
     if kind == "identity" and req.corrected_value.get("resolved_lei") is not None and not lei_is_valid(
