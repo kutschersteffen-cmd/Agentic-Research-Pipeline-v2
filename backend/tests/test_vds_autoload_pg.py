@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -19,10 +20,13 @@ def _settings(dsn: str, directory: Path | None, *, auto_load: bool = True, custo
     return Settings(anthropic_api_key="unused", postgres_dsn=dsn, vds_data_dir=directory, vds_customer_id=customer, vds_auto_load=auto_load)
 
 
+T0 = datetime(2026, 12, 22, 6, 0, tzinfo=UTC)
+
+
 def _load_stable(cfg: Settings):
-    """Two passes: the first only sees the files, the second loads them."""
-    first = load_new_vds_files(cfg)
-    return first, load_new_vds_files(cfg)
+    """Two passes an hour apart: the first only sees the files, the second loads them."""
+    first = load_new_vds_files(cfg, T0)
+    return first, load_new_vds_files(cfg, T0 + timedelta(hours=1))
 
 
 def test_nothing_is_loaded_while_the_switch_is_off(pg, tmp_path):
@@ -43,20 +47,20 @@ def test_files_load_only_when_they_are_the_same_on_two_passes_and_never_twice(pg
     _fixture(tmp_path)
     cfg = _settings(pg, tmp_path)
     first, second = _load_stable(cfg)
-    assert _counts(pg) == (3, 6, 6) and first["years"]["2025"].keys() == {"seen"}
+    assert _counts(pg) == (3, 6, 6) and "done" not in first["years"]["2025"]
     assert second["years"]["2025"]["summary"]["meetings"] == {"created": 2, "updated": 0, "unchanged": 0}
-    assert load_new_vds_files(cfg) is None  # the same files are not read again
+    assert load_new_vds_files(cfg, T0 + timedelta(hours=2)) is None  # the same files are not read again
     assert _counts(pg) == (3, 6, 6)
 
 
 def test_a_file_that_is_still_being_copied_is_not_loaded(pg, tmp_path):
     _fixture(tmp_path)
     cfg = _settings(pg, tmp_path)
-    load_new_vds_files(cfg)
+    load_new_vds_files(cfg, T0)
     path = tmp_path / "ballots_2025.jsonl"
     lines = path.read_text(encoding="utf-8").splitlines()
     path.write_text(lines[0], encoding="utf-8")  # cut after the first line
-    state = load_new_vds_files(cfg)  # the 2025 files changed since the last pass: they are only seen again
+    state = load_new_vds_files(cfg, T0 + timedelta(hours=1))  # the 2025 files changed since the last pass: they are only seen again
     assert "done" not in state["years"]["2025"] and state["years"]["2024"]["done"]
     assert _counts(pg) == (1, 1, 1)  # only the 2024 meeting, whose files stayed the same
 
@@ -69,7 +73,7 @@ def test_files_that_contradict_each_other_store_nothing_and_are_not_retried(pg, 
     assert "summary" not in failed["years"]["2025"] and failed["years"]["2025"]["error"]
     assert failed["years"]["2024"]["summary"]["meetings"]["created"] == 1  # the other year still loaded
     assert _counts(pg)[0] == 1
-    assert load_new_vds_files(cfg) is None
+    assert load_new_vds_files(cfg, T0 + timedelta(hours=2)) is None
 
 
 def test_a_reload_that_shifts_stored_items_is_refused(pg, tmp_path):
@@ -104,3 +108,30 @@ def test_the_status_command_prints_the_state(pg, monkeypatch, tmp_path):
         assert '"done"' in CliRunner().invoke(cli, ["db", "vds-autoload-status"]).output
     finally:
         get_settings.cache_clear()
+
+
+def test_two_quick_passes_do_not_count_as_a_file_that_held_still(pg, tmp_path):  # two worker restarts in a row
+    _fixture(tmp_path)
+    cfg = _settings(pg, tmp_path)
+    load_new_vds_files(cfg, T0)
+    state = load_new_vds_files(cfg, T0 + timedelta(minutes=5))
+    assert state is None and _counts(pg) == (0, 0, 0)
+    assert load_new_vds_files(cfg, T0 + timedelta(minutes=11))["years"]["2025"]["done"]
+
+
+def test_a_malformed_year_is_recorded_and_the_other_years_still_load(pg, tmp_path):
+    _fixture(tmp_path)
+    (tmp_path / "meetings_2024.json").write_text(json.dumps({"data": [{"companyname": "No id"}]}), encoding="utf-8")  # no meetingid
+    state = _load_stable(_settings(pg, tmp_path))[1]
+    assert "KeyError" in state["years"]["2024"]["error"] and state["years"]["2025"]["summary"]["items"]["created"] == 5
+    assert _counts(pg)[1] == 5
+
+
+def test_the_files_of_a_new_year_load_without_a_code_change(pg, tmp_path, monkeypatch):
+    from arp.domains.stewardiq.vds_load import default_years
+
+    assert default_years()[0] == 2023 and default_years()[-1] == datetime.now(UTC).year
+    _fixture(tmp_path)
+    (tmp_path / "meetings_2027.json").write_text(json.dumps({"data": []}), encoding="utf-8")
+    monkeypatch.setattr("arp.worker.vds_autoload.default_years", lambda: (2023, 2024, 2025, 2026, 2027))
+    assert set(_load_stable(_settings(pg, tmp_path))[1]["years"]) == {"2024", "2025", "2027"}
