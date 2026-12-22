@@ -309,7 +309,8 @@ describe("the list panes (AC-39)", () => {
     expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", undefined, undefined, undefined]);
     const after = flowSteps("F1", "check", "rA");
     expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
-    expect(after[3].href).toBe("#/argus/run/rA");
+    expect(after.slice(3).map((s) => s.href)).toEqual(["#/argus/glasbox/rA", "#/argus/review/rA", "#/argus/run/rA"]); // three steps, three pages
+    expect(flowSteps("F1", undefined, "rA", "Results").map((s) => s.state)).toEqual(["done", "done", "done", "done", "done", "now"]);
     expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
   });
 
