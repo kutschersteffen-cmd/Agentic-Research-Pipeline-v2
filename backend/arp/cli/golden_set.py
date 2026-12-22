@@ -358,10 +358,13 @@ def _percent(share: float | None) -> str:
 def _echo_tagged(report: TaggedReport) -> None:
     for f in report.fields:
         if f.outcome != "right":
-            read = "nothing" if f.actual is None else f"{f.actual} {f.actual_unit or '(no unit)'}, page {f.page or 'unknown'}"
+            if f.outcome == "missed":
+                read = "nothing for this period" + (f" (but {f.other_periods})" if f.other_periods else "")
+            else:
+                read = f"{f.actual} {f.actual_unit or '(no unit)'}, page {f.page or 'unknown'}"
             typer.echo(f"{f.outcome.upper()} {f.company_id} {f.field_id} {f.period_end}: tagged {f.expected} {f.expected_unit}, read {read}")
     for c in report.companies:
-        typer.echo(f"{c.company_id}: " + (f"skipped, {c.skipped}" if c.skipped else f"{c.cost_usd:.4f} USD"))
+        typer.echo(f"{c.company_id}: " + (f"skipped, {c.skipped}" if c.skipped else c.error or f"{c.cost_usd:.4f} USD"))
     typer.echo(f"right {report.right}, wrong {report.wrong}, missed {report.missed}")
     typer.echo(
         f"precision {_percent(report.precision)}, coverage {_percent(report.coverage)}, "
@@ -398,6 +401,7 @@ def golden_set_tagged(
     if out:
         out.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     failures = [f"worse than the baseline: {f.company_id} {f.field_id}" for f in (worse_than(before, report) if before else [])]
+    failures += [f"{c.company_id} could not be read" for c in report.companies if c.error]
     if not report.fields:
         failures.append("nothing was scored")
     elif (report.precision or 0.0) < min_precision:

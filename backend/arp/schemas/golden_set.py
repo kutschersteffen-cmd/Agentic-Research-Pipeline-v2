@@ -123,11 +123,13 @@ class TaggedField(BaseModel):
     actual: str | float | bool | None = Field(default=None, description="The read value after its scale word; None when missed.")
     actual_unit: str | None = None
     page: int | None = None
+    other_periods: str | None = Field(default=None, description="A missed value: what was read for other or unclear periods.")
 
 
 class TaggedCompany(BaseModel):
     company_id: str
-    cost_usd: float = 0.0
+    cost_usd: float = Field(default=0.0, description="Of the model calls made now; answers from the model cache cost nothing.")
+    error: str | None = Field(default=None, description="Why reading this company failed; none of its fields are scored.")
     skipped: Literal["no documents", "no tagged facts"] | None = None
 
 

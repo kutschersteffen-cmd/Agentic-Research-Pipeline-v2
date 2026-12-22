@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -25,9 +27,14 @@ from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldDefinit
 from arp.schemas.golden_set import TaggedCompany, TaggedField, TaggedReport
 from arp.storage.identifier_map import IdentifierMapStore
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_SCHEMA = Path(__file__).parent / "data" / "key_financials.json"
 _TOLERANCE = 0.005  # relative
 _DOLLARS = {"USD", "CAD", "AUD"}  # a printed "$" can be any of these
+_DOLLAR = re.compile(r"([A-Za-z.]*)(\s*)(?:\$|\bdollars?\b)", re.IGNORECASE)
+_DOLLAR_COUNTRY = {"us": "USD", "usd": "USD", "c": "CAD", "ca": "CAD", "cad": "CAD", "canadian": "CAD",
+                   "a": "AUD", "au": "AUD", "aud": "AUD", "australian": "AUD"}
 # A cash flow statement prints capital expenditure as an outflow, its tag is a positive payment.
 _UNSIGNED_TAGS = {
     "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
@@ -60,6 +67,7 @@ async def run_tagged(
     reading = settings.model_copy(update={"xbrl_facts_enabled": False})
     outcomes: list[TaggedCompany] = []
     scored: list[TaggedField] = []
+    models: tuple[set[str], set[str]] = (set(), set())  # the extractor and the verifier models that answered
     for company in companies:
         kept, *_ = await _load_company_documents(company, registry, await source.fetch(company), None, identifier_map)
         to_read = [d for d in kept if not _is_esef(d)]
@@ -70,13 +78,22 @@ async def run_tagged(
         if not facts:
             outcomes.append(TaggedCompany(company_id=company.company_id, skipped="no tagged facts"))
             continue
-        result = await _extract_company(
-            company, schema, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=reading,
-            documents=to_read, identifier_map=identifier_map,
-        )
+        try:
+            result = await _extract_company(
+                company, schema, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=reading,
+                documents=to_read, identifier_map=identifier_map,
+            )
+        except Exception as exc:  # noqa: BLE001 - one company's failure must not lose the others, which are paid for
+            logger.exception("Reading %s failed", company.company_id)
+            outcomes.append(TaggedCompany(company_id=company.company_id, error=f"{type(exc).__name__}: {exc}"[:300]))
+            continue
+        for row in result.record.fields:
+            models[0].add(row.provenance.extractor_model if row.provenance else None)
+            models[1].add(row.provenance.verifier_model if row.provenance else None)
         outcomes.append(TaggedCompany(company_id=company.company_id, cost_usd=result.cost_usd))
         scored += [score(company.company_id, field, fact, result.record.fields) for field, fact in facts]
-    return _report(schema, settings, outcomes, scored)
+    extractor, verifier = (", ".join(sorted(m for m in names if m)) for names in models)
+    return _report(schema, extractor or settings.llm_model, verifier or settings.llm_verifier_model, outcomes, scored)
 
 
 def _is_esef(document: SourceDocument) -> bool:
@@ -103,14 +120,16 @@ def score(company_id: str, field: FieldDefinition, fact: XbrlFact, rows: list[Ex
         "company_id": company_id, "field_id": field.field_id, "period_end": fact.period_end,
         "expected": fact.value, "expected_unit": fact.unit,
     }
-    row = next((r for r in rows if r.field_id == field.field_id and r.value is not None and r.period_end
-                and days_apart(r.period_end, fact.period_end) <= MAX_END_DRIFT_DAYS), None)
+    read = [r for r in rows if r.field_id == field.field_id and r.value is not None]
+    row = next((r for r in read if r.period_end and days_apart(r.period_end, fact.period_end) <= MAX_END_DRIFT_DAYS), None)
     if row is None:
-        return TaggedField(**base, outcome="missed")
+        elsewhere = "; ".join(f"{r.value} for {r.period_end or r.period_text or 'no period'}" for r in read)
+        return TaggedField(**base, outcome="missed", other_periods=elsewhere or None)
     is_number = isinstance(row.value, (int, float)) and not isinstance(row.value, bool)
     amount = printed_amount(row.value, row.unit, row.raw_value_text) if is_number else None
     actual, unit = amount or (row.value, row.unit)
-    right = bool(amount) and _same_currency(unit, fact.unit) and _same_number(actual, fact.value, field)
+    currencies = _currencies(row.unit) or _currencies(row.raw_value_text)  # "in millions" beside "$ 1,000": only the raw text has it
+    right = bool(amount) and fact.unit in currencies and _same_number(actual, fact.value, field)
     return TaggedField(
         **base, outcome="right" if right else "wrong", actual=actual, actual_unit=unit,
         page=next((c.page for c in row.citations if c.page), None),
@@ -123,18 +142,25 @@ def _same_number(actual: float, expected: float, field: FieldDefinition) -> bool
     return abs(actual - expected) <= _TOLERANCE * abs(expected)
 
 
-def _same_currency(printed: str | None, tagged: str) -> bool:
-    info = lookup_unit(printed) if printed else None
-    if info is None:
-        return False
-    return tagged in _DOLLARS if info.ambiguous and info.canonical in _DOLLARS else info.canonical == tagged
+def _currencies(text: str | None) -> set[str]:
+    """The currencies a printed text can mean: "US$ million" -> USD, "$ 1,000" -> any of `_DOLLARS`, "in millions" -> none."""
+    if dollar := _DOLLAR.search(text or ""):
+        country, gap = dollar[1].replace(".", "").lower(), dollar[2]
+        if country in _DOLLAR_COUNTRY:
+            return {_DOLLAR_COUNTRY[country]}
+        return _DOLLARS if gap or not country else set()  # glued to the sign it is another country's: "HK$"
+    words = (("EUR" if w.lower() in ("euro", "euros") else w) for w in re.findall(r"[^\W\d_]+|[€£¥]", text or ""))
+    units = [u for u in map(lookup_unit, words) if u and u.dimension == "currency"]
+    return {units[0].canonical} if units else set()
 
 
-def _report(schema: DataPointSchema, settings: Settings, companies: list[TaggedCompany], fields: list[TaggedField]) -> TaggedReport:
+def _report(
+    schema: DataPointSchema, extractor_model: str, verifier_model: str, companies: list[TaggedCompany], fields: list[TaggedField],
+) -> TaggedReport:
     count = Counter(f.outcome for f in fields)
     read = count["right"] + count["wrong"]
     return TaggedReport(
-        schema_id=schema.schema_id, extractor_model=settings.llm_model, verifier_model=settings.llm_verifier_model,
+        schema_id=schema.schema_id, extractor_model=extractor_model, verifier_model=verifier_model,
         right=count["right"], wrong=count["wrong"], missed=count["missed"],
         precision=count["right"] / read if read else None,
         coverage=read / len(fields) if fields else None,

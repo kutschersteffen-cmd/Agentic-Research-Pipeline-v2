@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 from typer.testing import CliRunner
@@ -36,29 +37,39 @@ TAGGED = {
 AC_1 = {name: value for name, (_, value) in TAGGED.items()} | {"Total assets": 4000.0, "Total equity attributable to the parent": None}
 
 
-class Reader:
-    """Answers every field with its scripted value ((value, unit) or value in USD; None: not disclosed), whatever the order."""
+class Read(NamedTuple):
+    value: float
+    unit: str | None = "USD"
+    raw: str | None = None
+    period: str = "fiscal 2025"
 
-    def __init__(self, answers: dict) -> None:
-        self.answers = answers
+
+class Reader:
+    """Answers every field with its scripted value (a plain number is in USD; None: not disclosed), whatever the order."""
+
+    def __init__(self, answers: dict, model: str = "gemini-3.8-flash") -> None:
+        self.answers, self.model = answers, model
         self.prompts: list[str] = []
         self.fields: list[str] = []
 
     async def complete_structured(self, *, prompt, output_model, **_):
         self.prompts.append(prompt)
-        usage = LLMUsage(input_tokens=1000, output_tokens=100, provider="fake", model="gemini-3.8-flash")
+        usage = LLMUsage(input_tokens=1000, output_tokens=100, provider="fake", model=self.model)
         if output_model.__name__ == "VerifierOutput":
             return VerifierOutput(agrees=True, confidence=0.9, notes="ok"), usage
+        if "Broken Corp" in prompt:
+            raise RuntimeError("the model did not answer")
         name = re.search(r"^Field: (.+)$", prompt, re.M)[1]
         self.fields.append(name)
         answer = self.answers.get(name)
-        value, unit = answer if isinstance(answer, tuple) else (answer, "USD")
-        if value is None:
+        read = answer if isinstance(answer, Read) else Read(answer)
+        if answer is None:
             return ExtractionDraft(values=[], confidence=0.9), usage
         doc_id = re.search(r"doc_id=([^ |\]]+)", prompt)[1]
         quote = Citation(doc_id=doc_id, doc_type=DocType.ANNUAL_REPORT_10K, quote=f"{name} {_line_value(name)}")
         return ExtractionDraft(confidence=0.9, values=[
-            PeriodValue(value=value, raw_value_text=f"{value:g}", unit_text=unit, period_text="fiscal 2025", citations=[quote])]), usage
+            PeriodValue(value=read.value, raw_value_text=read.raw or f"{read.value:g}", unit_text=read.unit, period_text=read.period,
+                        citations=[quote])]), usage
 
 
 def _line_value(name: str) -> str:
@@ -103,10 +114,10 @@ def tagged(tmp_path, monkeypatch):
                 folder.mkdir(parents=True)
                 (prepare or _report_pdf)(folder)
         (tmp_path / "companies.json").write_text(json.dumps(
-            [{"company_id": c, "name": name, "cik": cik, "fiscal_year_end": "12-31"} for c, cik in companies.items()]))
+            [{"company_id": c, "name": "Broken Corp" if c == "broken" else name, "cik": cik, "fiscal_year_end": "12-31"} for c, cik in companies.items()]))
         reader = Reader(answers)
         monkeypatch.setattr(cli, "build_llm_client", lambda settings: reader)
-        monkeypatch.setattr(cli, "build_verifier_llm_client", lambda settings: reader)
+        monkeypatch.setattr(cli, "build_verifier_llm_client", lambda settings: Reader(answers, "gemini-4-argon"))
         result = CliRunner().invoke(cli.golden_set_app, [
             "tagged", "--companies", str(tmp_path / "companies.json"), "--documents-dir", str(tmp_path / "docs"), *args])
         assert result.exception is None or isinstance(result.exception, SystemExit), result.exception
@@ -156,7 +167,7 @@ def test_five_right_one_wrong_one_missed(tagged, tmp_path):  # AC-1, AC-7, AC-11
 def test_the_upper_bound_with_54_right_and_none_wrong_is_6_6_percent():  # AC-2
     schema = DataPointSchema.model_validate_json(DEFAULT_SCHEMA.read_text())
     right = TaggedField(company_id="c", field_id="f", period_end="2025-12-31", outcome="right", expected=1, expected_unit="USD")
-    assert cli._percent(_report(schema, Settings(), [], [right] * 54).error_upper_bound) == "6.6 %"
+    assert cli._percent(_report(schema, "m1", "m2", [], [right] * 54).error_upper_bound) == "6.6 %"
 
 
 @pytest.mark.parametrize("name,answer,outcome", [
@@ -164,9 +175,16 @@ def test_the_upper_bound_with_54_right_and_none_wrong_is_6_6_percent():  # AC-2
     ("Revenue", 1006.0, "wrong"),
     ("Capital expenditure", -250.0, "right"),  # AC-4
     ("Operating income", -200.0, "wrong"),  # only capital expenditure ignores the sign
-    ("Revenue", (1.0, "$ thousand"), "right"),  # AC-11b: the scale word is applied, a bare "$" is the tagged currency
-    ("Revenue", (1000.0, "EUR"), "wrong"),
-    ("Revenue", (1000.0, None), "wrong"),  # no currency was read
+    ("Revenue", Read(1.0, "$ thousand"), "right"),  # AC-11b: the scale word is applied, a bare "$" is the tagged currency
+    ("Revenue", Read(1.0, "in thousands", "$ 1"), "right"),  # the unit text is a table header, the "$" stands in the cell
+    ("Revenue", Read(1.0, "thousands", "$1"), "right"),
+    ("Revenue", Read(1.0, "US$ thousand"), "right"),
+    ("Revenue", Read(1.0, "U.S. dollars in thousands"), "right"),
+    ("Revenue", Read(1.0, "thousands of dollars"), "right"),
+    ("Revenue", Read(1000.0, "HK$"), "wrong"),
+    ("Revenue", Read(1000.0, "C$"), "wrong"),
+    ("Revenue", Read(1000.0, "euros"), "wrong"),
+    ("Revenue", Read(1000.0, None), "wrong"),  # no currency was read
 ])
 def test_one_value_is_scored(tagged, tmp_path, name, answer, outcome):
     out = tmp_path / "report.json"
@@ -177,7 +195,7 @@ def test_one_value_is_scored(tagged, tmp_path, name, answer, outcome):
 def test_a_billion_of_dollars_is_the_tagged_billion(tagged, tmp_path, monkeypatch):  # AC-11b
     facts = _companyfacts({"Revenue": ("Revenues", 1_000_000_000.0)})
     monkeypatch.setattr("arp.retrieval.registry_factory._xbrl_source", lambda settings: Sec({"1": facts}))
-    result, _ = tagged({"Revenue": (1.0, "$ billion")})
+    result, _ = tagged({"Revenue": Read(1.0, "$ billion")})
     assert "right 1, wrong 0, missed 0" in result.output
 
 
@@ -223,3 +241,18 @@ def test_fewer_right_than_the_baseline_exits_1_and_names_the_field(tagged, tmp_p
 def test_the_limits(tagged, args, exit_code):  # AC-11c
     result, _ = tagged(AC_1, *args)
     assert result.exit_code == exit_code, result.output
+
+
+def test_a_company_that_fails_does_not_lose_the_others(tagged, tmp_path, monkeypatch):
+    monkeypatch.setattr("arp.retrieval.registry_factory._xbrl_source", lambda settings: Sec({"1": _companyfacts(), "2": _companyfacts()}))
+    out = tmp_path / "report.json"
+    result, _ = tagged(AC_1, "--out", str(out), companies={"broken": "2", "acme": "1"})
+    assert result.exit_code == 1 and "FAIL: broken could not be read" in result.output
+    assert "right 5, wrong 1, missed 1" in result.output
+    assert "the model did not answer" in json.loads(out.read_text())["companies"][0]["error"]
+
+
+def test_a_value_read_for_an_unclear_period_is_missed_and_named(tagged):
+    result, _ = tagged(AC_1 | {"Revenue": Read(1000.0, period="the period under review")})
+    assert "right 4, wrong 1, missed 2" in result.output
+    assert "read nothing for this period (but 1000.0 for the period under review)" in result.output
