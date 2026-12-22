@@ -34,8 +34,10 @@ export type FigureRow = {
 export type Figure = {
   /** The name of the drawing for screen readers. */
   title: string;
-  /** In the order they are drawn, the largest first unless the labels have an order of their own. */
+  /** In the order they are drawn, the largest first unless `ordered`. */
   rows: FigureRow[];
+  /** The labels have an order of their own (grades, months), so parts of a whole are not sorted by size. */
+  ordered?: boolean;
   /** `color` is the index of a palette colour. */
   series: { name: string; color: number }[];
   format: (value: number) => string;
@@ -108,15 +110,16 @@ export function withOther(rows: FigureRow[]): FigureRow[] {
   return [...rows.slice(0, MOST_PARTS - 1), { key: "other", label: `Other (${rest.length})`, values: rows[0].values.map((_, j) => sum(rest.map((r) => r.values[j]))) }];
 }
 
-/** The series of a figure that is split by a second grouping, from the parts of each row: the largest parts first, at most six
- * series, the rest together as `Other`. */
-export function splitSeries(rows: Record<string, number>[]): { names: string[]; values: number[][] } {
+/** The series of a figure that is split by a second grouping, from the parts of each row: at most six, the rest together as
+ * `Other`. The largest come first, by their values, or by `sizes` when the values do not add up; those have no `Other`. */
+export function splitSeries(rows: Record<string, number | null>[], sizes?: Record<string, number>[]): { names: string[]; values: (number | null)[][] } {
   const totals = new Map<string, number>();
-  for (const parts of rows) for (const [name, value] of Object.entries(parts)) totals.set(name, (totals.get(name) ?? 0) + value);
+  for (const parts of sizes ?? rows) for (const [name, value] of Object.entries(parts)) totals.set(name, (totals.get(name) ?? 0) + (value ?? 0));
   const all = [...totals].sort((a, b) => b[1] - a[1]).map(([name]) => name);
   const own = all.length > MOST_PARTS ? all.slice(0, MOST_PARTS - 1) : all;
   const rest = all.slice(own.length);
-  const amount = (parts: Record<string, number>, names: string[]) => sum(names.map((name) => parts[name] ?? 0));
+  if (sizes) return { names: own, values: rows.map((parts) => own.map((name) => parts[name] ?? null)) };
+  const amount = (parts: Record<string, number | null>, names: string[]) => sum(names.map((name) => parts[name] ?? 0));
   return {
     names: rest.length ? [...own, `Other (${rest.length})`] : own,
     values: rows.map((parts) => [...own.map((name) => parts[name] ?? 0), ...(rest.length ? [amount(parts, rest)] : [])]),

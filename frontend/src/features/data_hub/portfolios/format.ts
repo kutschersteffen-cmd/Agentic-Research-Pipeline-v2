@@ -11,3 +11,7 @@ export const formatTonnes = orDash((tonnes) => `${WHOLE.format(tonnes)} t`);
 export const formatScore = orDash((score) => TWO.format(score));
 export const formatIntensity = orDash((tonnesPerEurM) => ONE.format(tonnesPerEurM));
 export const formatCount = orDash((count) => WHOLE.format(count));
+/** A share of 1 as `31.3%`. */
+export const formatShare = orDash((share) => `${ONE.format(share * 100)}%`);
+/** A share that is often below 1 %: `0.73%`. */
+export const formatSmallShare = orDash((share) => `${TWO.format(share * 100)}%`);

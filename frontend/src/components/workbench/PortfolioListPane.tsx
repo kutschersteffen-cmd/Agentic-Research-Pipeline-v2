@@ -17,7 +17,7 @@ export function PortfolioListPane({ hash, onPick }: { hash: string; onPick: () =
   const inList = LIST_PAGES.includes(hash);
   const pages = [
     { label: "Portfolios", href: "#/portfolios", note: portfolios ? `${portfolios.length} portfolios` : "\u00a0", current: inList },
-    { label: "Portfolio Analytics", href: portfolio ? `#/portfolios/${encodeURIComponent(portfolio)}` : "#/portfolios", note: "holdings · ESG · emissions", current: !inList && hash !== ALERTS },
+    { label: "Portfolio Analytics", href: portfolio ? `#/portfolios/${encodeURIComponent(portfolio)}/overview` : "#/portfolios", note: "holdings · ESG · emissions", current: !inList && hash !== ALERTS },
     { label: "Alerts & Rules", href: ALERTS, note: "thresholds", current: hash === ALERTS },
   ];
   return (

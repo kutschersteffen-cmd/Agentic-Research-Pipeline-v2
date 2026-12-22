@@ -21,22 +21,24 @@ export type WidgetProps = {
   /** Its edit panel is open. */
   editing?: boolean;
   onEdit: () => void;
-  /** Left out where nothing can be exported yet. */
-  onExport?: () => void;
+  onExport: () => void;
+  /** The handle a WidgetGrid moves it by. */
+  grip?: ReactNode;
   note?: string;
 };
 
-export function Widget({ title, subtitle, show, onShow, chart, figure, table, values, editing = false, onEdit, onExport, note }: WidgetProps) {
+export function Widget({ title, subtitle, show, onShow, chart, figure, table, values, editing = false, onEdit, onExport, grip, note }: WidgetProps) {
   const heading = useId();
   return (
     <section className={editing ? "wg wg-editing" : "wg"} aria-labelledby={heading}>
       <header className="wg-head">
+        {grip}
         <div>
           <h2 id={heading}>{title}</h2>
           {subtitle && subtitle !== title && <p>{subtitle}</p>}
         </div>
         <ShowSwitch show={show} onShow={onShow} />
-        {onExport && <button type="button" className="wg-button" onClick={onExport}>Export</button>}
+        <button type="button" className="wg-button" onClick={onExport}>Export</button>
         <button type="button" className="wg-button" aria-pressed={editing} onClick={onEdit}>Edit</button>
       </header>
       {show === "table" ? table : <WidgetChart type={chart} figure={figure} values={values} />}

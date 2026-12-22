@@ -1,5 +1,6 @@
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
+import type { S } from "../../../types";
 
 // The reads of the Portfolios workspace. Every key starts with "portfolios": a new holdings file makes all of them stale.
 export const allPortfolioReads = { queryKey: ["portfolios"] as const };
@@ -7,12 +8,23 @@ export const allPortfolioReads = { queryKey: ["portfolios"] as const };
 export const portfoliosQuery = { queryKey: ["portfolios", "list"] as const, queryFn: () => api.listPortfolios() };
 /** The figures of each portfolio, the largest volume first; 403 without holdings access. */
 export const summaryQuery = { queryKey: ["portfolios", "summary"] as const, queryFn: () => typedApi.GET("/api/portfolio/summary").then((r) => unwrap(r)) };
+/** Every held company of one portfolio, or of `all` together, with its facts. */
+export const positionsQuery = (portfolioId: string) => ({
+  queryKey: ["portfolios", "positions", portfolioId] as const,
+  queryFn: () => typedApi.GET("/api/portfolio/positions", { params: { query: { portfolio_id: portfolioId } } }).then((r) => unwrap(r)),
+});
 export const holdersQuery = { queryKey: ["portfolios", "holders"] as const, queryFn: () => api.listHolders().then((r) => r.holders) };
 export const monthlyRunQuery = (month: string) => ({
   queryKey: ["portfolios", "monthly-run", month] as const,
   queryFn: () => api.monthlyRunStatus(month),
   enabled: month !== "",
 });
+
+/** Changes the name or the labels of a portfolio; what is left out stays. */
+export async function patchPortfolio(portfolioId: string, change: Partial<S["PortfolioPatch"]>) {
+  const body = change as S["PortfolioPatch"]; // the generated type wants every field
+  unwrap(await typedApi.PATCH("/api/portfolio/portfolios/{portfolio_id}", { params: { path: { portfolio_id: portfolioId } }, body }));
+}
 
 export const NO_HOLDINGS_ACCESS = "Portfolio figures need holdings access. Ask an admin for the holdings_reader grant.";
 export const lacksHoldingsAccess = (error: Error | null) => error?.message.startsWith("403") ?? false;

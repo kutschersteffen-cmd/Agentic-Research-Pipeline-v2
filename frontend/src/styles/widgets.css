@@ -43,3 +43,27 @@
 .wg-field { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
 .wg-edit .wg-field :is(select, input) { height: 32px; margin: 0; padding: 0 10px; font-size: 14px; }
 .wg-done { justify-self: start; height: 36px; margin: 0; padding: 0 14px; border-radius: var(--r-lg); background: var(--arp-btn); color: var(--arp-onBtn); }
+
+/* The grid: six columns, one below 760 px. The line that shows where a dragged widget lands stands in the middle of the gap. */
+.wg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 32px; container: widgets / inline-size; }
+.wg-cell { position: relative; min-width: 0; grid-column: span 3; }
+.wg-w2 { grid-column: span 2; }
+.wg-w6 { grid-column: 1 / -1; }
+.wg-grid .wg-head .wg-grip { flex: none; width: 28px; height: 30px; margin: 0 -4px 0 -6px; padding: 0; border: 0; background: none; color: var(--arp-ink3); font-size: 17px; line-height: 1; cursor: grab; touch-action: none; }
+.wg-grid .wg-head .wg-grip:hover { background: var(--arp-hover); color: var(--arp-ink); }
+.wg-dragged { opacity: 0.4; }
+:is(.wg-before, .wg-after)::before { content: ""; position: absolute; z-index: 2; top: 0; bottom: 0; left: -18px; width: 4px; border-radius: 2px; background: var(--arp-navy); }
+.wg-after::before { left: auto; right: -18px; }
+.wg-w6:is(.wg-before, .wg-after)::before { top: -18px; bottom: auto; left: 0; right: 0; width: auto; height: 4px; }
+.wg-w6.wg-after::before { top: auto; bottom: -18px; }
+.wg-chip { position: fixed; top: 0; left: 0; z-index: 90; padding: 8px 14px; border-radius: var(--r-lg); background: var(--arp-ink); color: var(--arp-ground); font: 500 14px/1.3 var(--font-sans); pointer-events: none; }
+.wg-dragging, .wg-dragging * { cursor: grabbing !important; user-select: none; }
+.wg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@container widgets (max-width: 760px) {
+  .wg-cell { grid-column: 1 / -1; }
+  :is(.wg-before, .wg-after)::before { top: -18px; bottom: auto; left: 0; right: 0; width: auto; height: 4px; }
+  .wg-after::before { top: auto; bottom: -18px; }
+  .wg-grid .wg-head .wg-grip { width: 40px; height: 40px; margin: -5px -4px 0 -12px; }
+}
+/* On a phone the buttons of a widget stand together below its title. */
+@media (max-width: 480px) { .wg-head > div { flex-basis: calc(100% - 60px); } }

@@ -1,6 +1,14 @@
 /** The table side of a widget: one row per thing, its name first, figures right-aligned. A row with an `href` opens it. */
 export type Column<Row> = { label: string; text: (row: Row) => string; figure?: boolean };
+/** A column that also goes into a file, where a number stands alone and the head names its unit. */
+export type FileColumn<Row> = Column<Row> & { fileLabel: string; value: (row: Row) => string | number | null };
 type Named = { key: string; label: string };
+
+/** The same table for a file. */
+export const inFile = <Row extends Named>(name: string, rows: Row[], columns: FileColumn<Row>[]) => ({
+  columns: [name, ...columns.map((c) => c.fileLabel)],
+  rows: rows.map((row) => [row.label, ...columns.map((c) => c.value(row))]),
+});
 
 export function FigureTable<Row extends Named>({ name, rows, columns, hrefOf }: {
   /** What a row is; the head of the first column. */

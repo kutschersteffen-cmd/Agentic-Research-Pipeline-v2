@@ -150,13 +150,12 @@ def test_portfolios(walk):
         w.go("#/portfolios/portfolio_msci_world")
         return w.text()[:120]
 
-    @w.step("click a holding row")
+    @w.step("show the top holdings as a table")
     def _():
-        row = page.locator("main#main table tbody tr").first
-        name = row.inner_text().split("\n")[0]
-        row.click()
-        page.wait_for_timeout(2000)
-        return f'"{name}" -> {page.url.split("#")[1]}'
+        widget = page.get_by_role("region", name="Top holdings")
+        widget.get_by_role("button", name="Table").click()
+        name = widget.locator("tbody tr").first.inner_text().split("\n")[0]
+        return f'"{name}"'
 
     w.finish()
 

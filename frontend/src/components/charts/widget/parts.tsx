@@ -53,7 +53,7 @@ function Squares({ shares, radius }: { shares: Share[]; radius: number }) {
 export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle" }) {
   const { series, format, title, share } = figure;
   const many = series.length > 1;
-  const rows = withOther([...figure.rows].sort((a, b) => sum(b.values) - sum(a.values)));
+  const rows = withOther(figure.ordered ? figure.rows : [...figure.rows].sort((a, b) => sum(b.values) - sum(a.values)));
   const totals = series.map((_, j) => sum(rows.map((r) => r.values[j])));
   const radius = many ? 74 : 92;
   const top = many ? 24 : 0;

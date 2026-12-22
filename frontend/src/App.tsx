@@ -52,7 +52,7 @@ import {
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
-import { PortfolioPage, PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
+import { PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
   AuthorityTaxonomyRun,
   DesignStrategy,
@@ -70,7 +70,7 @@ import {
   ThemeLab,
   ThemeNew,
 } from "./features/rd_lab";
-import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, LoadHoldingsPage, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, LoadHoldingsPage, PortfolioListPage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -463,7 +463,7 @@ function App() {
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && !route.params[0] && <PortfolioListPage />}
         {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
-        {active === "portfolios" && route.params[0] && route.params[0] !== "load" && <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} />}
+        {active === "portfolios" && route.params[0] && route.params[0] !== "load" && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} />}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}

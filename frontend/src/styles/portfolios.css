@@ -4,8 +4,17 @@
 .page.pf-page a.button-link { display: inline-flex; align-items: center; margin: 0; }
 
 .pf-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 12px 0 16px; }
-.pf-filters .pf-field { flex: 1 1 108px; max-width: 160px; }
-.page.pf-page .pf-filters > a.button-link { margin-left: auto; }
+.pf-filters .pf-field { flex: 1 1 88px; max-width: 160px; }
+@media (max-width: 720px) { .pf-filters .pf-field { flex-basis: 108px; } }
+
+.pf-loading { height: 120px; margin: 14px 0; border-radius: 6px; background: var(--arp-band); }
+.pf-loading:last-of-type { width: 60%; height: 40px; }
+
+/* The key figures and the filters stay on one line when the right panel takes its share, so that nothing below them moves. */
+.wb-page.pf-page .key-figures { gap: 4px 6px; }
+.wb-page.pf-page .key-figures div { flex: 1 1 auto; column-gap: 0; max-width: 170px; }
+.wb-page.pf-page .key-figures dt { letter-spacing: normal; }
+.wb-page.pf-page .key-figures dd { font-size: 17px; }
 
 /* Long names wrap, so that the figures of a row fit beside them. */
 .wb-page .pf-figures { font-size: 13px; }
@@ -23,3 +32,13 @@
 .pf-load section { margin-top: 20px; }
 .pf-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px 12px; margin-bottom: 12px; }
 .pf-templates { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+
+/* Portfolio Analytics */
+.pf-filters .pf-wide { flex: 1 1 240px; max-width: 280px; }
+.page.pf-page .pf-end { margin-left: auto; }
+.pf-details { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; color: var(--arp-ink2); font-size: 13px; }
+.pf-palettes { display: grid; gap: 6px; }
+.pf-palettes .wg-button { display: flex; align-items: center; gap: 10px; height: 34px; }
+.pf-palettes span { display: flex; }
+.pf-palettes i { width: 14px; height: 14px; }
+.pf-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
