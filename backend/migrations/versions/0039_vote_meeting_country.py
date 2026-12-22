@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0039_vote_meeting_country"
@@ -21,15 +20,9 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-def _has_column() -> bool:
-    return "country" in {c["name"] for c in sa.inspect(op.get_bind()).get_columns("vote_meetings")}
-
-
 def upgrade() -> None:
-    if not _has_column():
-        op.add_column("vote_meetings", sa.Column("country", sa.Text(), nullable=True))
+    op.execute("ALTER TABLE vote_meetings ADD COLUMN IF NOT EXISTS country text")
 
 
 def downgrade() -> None:
-    if _has_column():
-        op.drop_column("vote_meetings", "country")
+    op.execute("ALTER TABLE vote_meetings DROP COLUMN IF EXISTS country")
