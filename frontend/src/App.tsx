@@ -139,6 +139,8 @@ function buildPath(tab: TabId, ...params: string[]) {
   return "/" + [tab, ...params].map(encodeURIComponent).join("/");
 }
 
+const noPanel = () => undefined;
+
 function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();

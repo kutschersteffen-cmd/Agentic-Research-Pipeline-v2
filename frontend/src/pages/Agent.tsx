@@ -1,10 +1,11 @@
-import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { AgentBoard } from "../components/AgentBoard";
 import { AskCard } from "../components/AskCards";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { MiniAppFrame } from "../components/MiniAppFrame";
+import { PanelHost, PanelPortal } from "../components/PanelHost";
 import { EMPTY_DRAFT, PresentOptions, PresentStage, PresentStream, usePresent, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine } from "../components/RefineThread";
 import { ScreenHead } from "../components/ScreenHead";
@@ -31,24 +32,6 @@ import "../features/agent/agentPage.css";
 
 const POLL_MS = 3000;
 const MAX_LENGTH: Record<Mode, number | undefined> = { Ask: 1000, Plan: undefined, Present: 4000 };
-
-/** The side panel is drawn by the app shell, outside this page's tree. The page hands it each pane it just rendered; the host draws it again
- * on every hand-over. */
-type Slot = { node: ReactNode; version: number; subs: Set<() => void> };
-const newSlot = (): Slot => ({ node: null, version: 0, subs: new Set() });
-function SlotHost({ slot }: { slot: Slot }) {
-  useSyncExternalStore((cb) => { slot.subs.add(cb); return () => void slot.subs.delete(cb); }, () => slot.version);
-  return <div className="ag-pane">{slot.node}</div>;
-}
-function useSlot(node: ReactNode): Slot {
-  const [slot] = useState(newSlot);
-  useLayoutEffect(() => { // before paint, so the panel is never a render behind the conversation
-    slot.node = node;
-    slot.version++;
-    slot.subs.forEach((cb) => cb());
-  });
-  return slot;
-}
 
 const EXAMPLES: { text: string; result: string; mode: Mode }[] = [
   { text: "What are the ten largest holdings in our DAX portfolio?", result: "Chart", mode: "Ask" },
@@ -341,16 +324,12 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
         )}
       </>
     ) : <NoSteps />;
-  const stepsSlot = useSlot(steps);
-  const sourcesSlot = useSlot(
-    <SourceList sources={sources} picked={picked?.i ?? 0} onPick={(i) => setPicked({ turn: pickedTurn?.turn_id ?? "", i })}
-      onOpen={(s) => { setOpened(s); if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); }} />);
   const ownStage = refineId !== null || presentId !== null;
   const selection = useMemo<PanelSelection>(() => {
     if (document && pageSel) return pageSel;
-    const pane = (id: string, label: string, slot: Slot) => ({ id, label, content: <ErrorBoundary resetKey={address}><SlotHost slot={slot} /></ErrorBoundary> });
-    return { title: "Steps and sources", tabs: {}, panes: ownStage || document ? [pane("steps", "Document", stepsSlot)] : [pane("steps", "Steps", stepsSlot), pane("sources", "Sources", sourcesSlot)] };
-  }, [document, pageSel, ownStage, address, stepsSlot, sourcesSlot]);
+    const pane = (id: string, label: string) => ({ id, label, content: <PanelHost id={`agent-${id}`} className="ag-pane" /> });
+    return { title: "Steps and sources", tabs: {}, panes: ownStage || document ? [pane("steps", "Document")] : [pane("steps", "Steps"), pane("sources", "Sources")] };
+  }, [document, pageSel, ownStage]);
   useContextSelection(selection);
 
   const boxError = refine.doc ? refine.error : presentId !== null ? present.error : null;
@@ -377,6 +356,11 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
           onStop={asking ? () => void chat.stop() : undefined}
           options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
       </div>
+      <PanelPortal id="agent-steps"><ErrorBoundary resetKey={address}>{steps}</ErrorBoundary></PanelPortal>
+      <PanelPortal id="agent-sources">
+        <SourceList sources={sources} picked={picked?.i ?? 0} onPick={(i) => setPicked({ turn: pickedTurn?.turn_id ?? "", i })}
+          onOpen={(s) => { setOpened(s); if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); }} />
+      </PanelPortal>
     </div>
   );
 }

@@ -424,7 +424,7 @@ export function PresentOptions(props: { draft: PresentDraft; onChange: (d: Prese
   const attached = (run_refs?.length ?? 0) + (datasets?.length ?? 0) + (images?.length ?? 0);
   return (
     <details ref={box} className="present-options">
-      <summary>Slide options{attached > 0 && ` (${attached})`}</summary>
+      <summary>Options{attached > 0 && ` (${attached})`}</summary>
       <PresentControls {...props} />
     </details>
   );

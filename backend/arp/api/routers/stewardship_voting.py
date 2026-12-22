@@ -643,6 +643,11 @@ async def post_lab(
 @router.post("/meetings/{meeting_id}/gaps", status_code=202)
 def post_gaps(meeting_id: str, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
     """Start a search for the missing facts of the meeting in its other filings (job `vote_gap_fill`)."""
+    return start_gap_search(meeting_id, settings, principal)
+
+
+def start_gap_search(meeting_id: str, settings: Settings, principal: Principal, again: tuple[str, str | None] | None = None) -> dict:
+    """Queue the search; `again` is a (fact key, director) it reads even when no rule misses it."""
     dsn = require_dsn(settings)
     try:
         vote_gaps.check_request(dsn, meeting_id)
@@ -654,7 +659,7 @@ def post_gaps(meeting_id: str, settings: Settings = Depends(settings_dep), princ
     except voting_gaps.AlreadyRunning:
         raise HTTPException(409, "A search is already running") from None
     try:
-        enqueue(dsn, "vote_gap_fill", {"meeting_id": meeting_id, "actor": principal.user_id, "role": principal.role, "settings": settings_patch(settings)})
+        enqueue(dsn, "vote_gap_fill", {"meeting_id": meeting_id, "actor": principal.user_id, "role": principal.role, "again": again, "settings": settings_patch(settings)})
     except Exception:  # no job: nothing would ever end the search
         voting_gaps.fail(dsn, meeting_id, "The search could not be started")
         raise
