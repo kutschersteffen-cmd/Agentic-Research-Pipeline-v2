@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     from arp.core.auth import Principal
 
 
+RESERVED_IDS = ("all", "alerts", "load")  # words of the addresses `#/portfolios/<word>`, so no portfolio may have them
+
+
 class IntakeError(ClientInputError):
     def __init__(self, status: int, message: str, errors: list[RowError] | None = None) -> None:
         super().__init__(message)
@@ -70,6 +73,8 @@ def ingest(
         safe_id(holder_id, label="holder_id")
     except UnsafeIdentifierError as e:
         raise IntakeError(422, str(e)) from None
+    if holder_id in RESERVED_IDS:
+        raise IntakeError(422, f"'{holder_id}' is an address of the Portfolios page; use another id.")
     if not iso_date(as_of):
         raise IntakeError(422, "as_of must be YYYY-MM-DD")
     if validated.errors:

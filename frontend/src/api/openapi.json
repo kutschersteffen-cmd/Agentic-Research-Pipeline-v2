@@ -17142,6 +17142,57 @@
     "title": "EmergingThemesScheduleConfig",
     "type": "object"
    },
+   "EmissionsHistory": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/EmissionsPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "name",
+     "points"
+    ],
+    "title": "EmissionsHistory",
+    "type": "object"
+   },
+   "EmissionsPoint": {
+    "properties": {
+     "as_of": {
+      "title": "As Of",
+      "type": "string"
+     },
+     "financed_emissions_tco2e": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed Emissions Tco2E"
+     }
+    },
+    "required": [
+     "as_of",
+     "financed_emissions_tco2e"
+    ],
+    "title": "EmissionsPoint",
+    "type": "object"
+   },
    "Engaged": {
     "properties": {
      "last": {
@@ -18030,6 +18081,140 @@
      "doc_id"
     ],
     "title": "EvidenceRef",
+    "type": "object"
+   },
+   "ExclusionRule": {
+    "additionalProperties": false,
+    "properties": {
+     "criterion": {
+      "anyOf": [
+       {
+        "enum": [
+         "sector",
+         "region",
+         "country",
+         "transition_grade",
+         "company"
+        ],
+        "type": "string"
+       },
+       {
+        "enum": [
+         "esg_below",
+         "controversy_from",
+         "intensity_above",
+         "coal_above",
+         "oil_gas_above",
+         "tobacco_above",
+         "weapons_above"
+        ],
+        "type": "string"
+       },
+       {
+        "enum": [
+         "norms_violation",
+         "controversial_weapons"
+        ],
+        "type": "string"
+       }
+      ],
+      "title": "Criterion"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       }
+      ],
+      "default": true,
+      "title": "Value"
+     }
+    },
+    "required": [
+     "criterion"
+    ],
+    "title": "ExclusionRule",
+    "type": "object"
+   },
+   "ExclusionRuleSet": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "redistribute": {
+      "default": "all",
+      "enum": [
+       "all",
+       "sector"
+      ],
+      "title": "Redistribute",
+      "type": "string"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/ExclusionRule"
+      },
+      "maxItems": 100,
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "rules",
+     "id"
+    ],
+    "title": "ExclusionRuleSet",
+    "type": "object"
+   },
+   "ExclusionRuleSetIn": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "redistribute": {
+      "default": "all",
+      "enum": [
+       "all",
+       "sector"
+      ],
+      "title": "Redistribute",
+      "type": "string"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/ExclusionRule"
+      },
+      "maxItems": 100,
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "rules"
+    ],
+    "title": "ExclusionRuleSetIn",
     "type": "object"
    },
    "Exploration": {
@@ -25095,6 +25280,65 @@
     "title": "HoldingsUniverseRequest",
     "type": "object"
    },
+   "HoldingsView": {
+    "additionalProperties": false,
+    "properties": {
+     "columns": {
+      "items": {
+       "maxLength": 64,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Columns",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "columns",
+     "id"
+    ],
+    "title": "HoldingsView",
+    "type": "object"
+   },
+   "HoldingsViewIn": {
+    "additionalProperties": false,
+    "properties": {
+     "columns": {
+      "items": {
+       "maxLength": 64,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 50,
+      "title": "Columns",
+      "type": "array"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "columns"
+    ],
+    "title": "HoldingsViewIn",
+    "type": "object"
+   },
    "Identifier": {
     "properties": {
      "scheme": {
@@ -31267,6 +31511,61 @@
     "title": "PortfolioConcentrationResult",
     "type": "object"
    },
+   "PortfolioDashboard": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioWidget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "widgets",
+     "id"
+    ],
+    "title": "PortfolioDashboard",
+    "type": "object"
+   },
+   "PortfolioDashboardIn": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioWidget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "widgets"
+    ],
+    "title": "PortfolioDashboardIn",
+    "type": "object"
+   },
    "PortfolioFootprint": {
     "properties": {
      "by_region": {
@@ -31465,6 +31764,341 @@
     "title": "PortfolioHoldingLink",
     "type": "object"
    },
+   "PortfolioPatch": {
+    "additionalProperties": false,
+    "description": "Only the fields that are sent change; a null or blank legal entity and a null style remove the tag.",
+    "properties": {
+     "legal_entity": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Legal Entity"
+     },
+     "name": {
+      "default": "",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "style": {
+      "anyOf": [
+       {
+        "enum": [
+         "active",
+         "passive"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Style"
+     }
+    },
+    "title": "PortfolioPatch",
+    "type": "object"
+   },
+   "PortfolioPosition": {
+    "description": "One held company, or one security without a company. A missing fact is null, never 0.",
+    "properties": {
+     "coal": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coal"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "controversial_weapons": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Controversial Weapons"
+     },
+     "controversy": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Controversy"
+     },
+     "country": {
+      "title": "Country",
+      "type": "string"
+     },
+     "esg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Esg"
+     },
+     "esg_e": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Esg E"
+     },
+     "esg_g": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Esg G"
+     },
+     "esg_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Esg S"
+     },
+     "financed_12": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed 12"
+     },
+     "financed_3": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed 3"
+     },
+     "green": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Green"
+     },
+     "intensity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Intensity"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "market_value_eur": {
+      "title": "Market Value Eur",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "norms_violation": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Norms Violation"
+     },
+     "oil_gas": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oil Gas"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "tobacco": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tobacco"
+     },
+     "transition_grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transition Grade"
+     },
+     "weapons": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weapons"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "sector",
+     "country",
+     "region",
+     "market_value_eur"
+    ],
+    "title": "PortfolioPosition",
+    "type": "object"
+   },
+   "PortfolioPositions": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "legal_entity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Legal Entity"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     },
+     "positions": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioPosition"
+      },
+      "title": "Positions",
+      "type": "array"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "style": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Style"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "name",
+     "legal_entity",
+     "style",
+     "as_of",
+     "simulated",
+     "positions"
+    ],
+    "title": "PortfolioPositions",
+    "type": "object"
+   },
    "PortfolioPriceLens": {
     "properties": {
      "as_of": {
@@ -31592,6 +32226,151 @@
     "title": "PortfolioStewardshipCoverage",
     "type": "object"
    },
+   "PortfolioSummary": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "by_region": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "By Region",
+      "type": "object"
+     },
+     "by_sector": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "By Sector",
+      "type": "object"
+     },
+     "coverage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coverage"
+     },
+     "esg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Esg"
+     },
+     "financed_emissions_tco2e": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed Emissions Tco2E"
+     },
+     "financed_per_eur_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed Per Eur M"
+     },
+     "holdings": {
+      "title": "Holdings",
+      "type": "integer"
+     },
+     "legal_entity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Legal Entity"
+     },
+     "market_value_eur": {
+      "title": "Market Value Eur",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "style": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Style"
+     },
+     "waci": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waci"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "name",
+     "legal_entity",
+     "style",
+     "as_of",
+     "market_value_eur",
+     "holdings",
+     "esg",
+     "waci",
+     "financed_emissions_tco2e",
+     "financed_per_eur_m",
+     "coverage",
+     "by_sector",
+     "by_region",
+     "simulated"
+    ],
+    "title": "PortfolioSummary",
+    "type": "object"
+   },
    "PortfolioThemeInputs": {
     "description": "A portfolio's held companies (weights of its newest snapshot) and what the newest finished theme runs say about them.",
     "properties": {
@@ -31625,6 +32404,115 @@
      "exposures"
     ],
     "title": "PortfolioThemeInputs",
+    "type": "object"
+   },
+   "PortfolioWidget": {
+    "additionalProperties": false,
+    "properties": {
+     "chart": {
+      "enum": [
+       "bar",
+       "line",
+       "ranking",
+       "lollipop",
+       "stacked",
+       "donut",
+       "treemap",
+       "waffle",
+       "diverging",
+       "scatter",
+       "heatmap",
+       "small"
+      ],
+      "title": "Chart",
+      "type": "string"
+     },
+     "group": {
+      "enum": [
+       "sector",
+       "region",
+       "country",
+       "company",
+       "transition_grade",
+       "esg_criterion",
+       "esg_score"
+      ],
+      "title": "Group",
+      "type": "string"
+     },
+     "id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+     },
+     "measure": {
+      "enum": [
+       "weight",
+       "market_value",
+       "financed_emissions",
+       "per_eur_m",
+       "esg",
+       "waci",
+       "holdings"
+      ],
+      "title": "Measure",
+      "type": "string"
+     },
+     "show": {
+      "enum": [
+       "chart",
+       "table"
+      ],
+      "title": "Show",
+      "type": "string"
+     },
+     "split_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "sector",
+         "region",
+         "country",
+         "company",
+         "transition_grade",
+         "esg_criterion",
+         "esg_score"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Split By"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "width": {
+      "enum": [
+       2,
+       3,
+       6
+      ],
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "group",
+     "measure",
+     "show",
+     "chart",
+     "width"
+    ],
+    "title": "PortfolioWidget",
     "type": "object"
    },
    "PreFilterCascadeRequest": {
@@ -70097,6 +70985,53 @@
     ]
    }
   },
+  "/api/portfolio/emissions-history": {
+   "get": {
+    "description": "Financed emissions (Scope 1 + 2) per month: one series, or one per portfolio for `all`.",
+    "operationId": "emissions_history_api_portfolio_emissions_history_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EmissionsHistory"
+         },
+         "title": "Response Emissions History Api Portfolio Emissions History Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Emissions History",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
   "/api/portfolio/esg/template": {
    "get": {
     "operationId": "esg_template_api_portfolio_esg_template_get",
@@ -70180,6 +71115,52 @@
      }
     },
     "summary": "Upload Esg",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
+  "/api/portfolio/export/{fmt}": {
+   "post": {
+    "description": "Widgets as a file; the body and its limits are those of the voting dashboards.",
+    "operationId": "export_api_portfolio_export__fmt__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "xlsx",
+        "pptx",
+        "pdf"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export",
     "tags": [
      "portfolio"
     ]
@@ -70882,6 +71863,101 @@
     ]
    }
   },
+  "/api/portfolio/portfolios/{portfolio_id}": {
+   "patch": {
+    "operationId": "patch_portfolio_api_portfolio_portfolios__portfolio_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PortfolioPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Portfolio"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Patch Portfolio",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
+  "/api/portfolio/positions": {
+   "get": {
+    "description": "One row per held company with its facts, for one portfolio or for `all`.",
+    "operationId": "positions_api_portfolio_positions_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "portfolio_id",
+      "required": true,
+      "schema": {
+       "title": "Portfolio Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PortfolioPositions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Positions",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
   "/api/portfolio/qa-audit": {
    "get": {
     "operationId": "qa_audit_log_api_portfolio_qa_audit_get",
@@ -70932,6 +72008,31 @@
     ]
    }
   },
+  "/api/portfolio/summary": {
+   "get": {
+    "operationId": "summary_api_portfolio_summary_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PortfolioSummary"
+         },
+         "title": "Response Summary Api Portfolio Summary Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Summary",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
   "/api/portfolio/universe": {
    "post": {
     "description": "The companies held in the selected portfolios, saved as a universe file,\nso Transition Plan, Extraction or Discovery can run on them without an\nupload. Holdings that don't resolve to a company are counted, not guessed.",
@@ -70971,6 +72072,204 @@
      }
     },
     "summary": "Holdings Universe",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
+  "/api/portfolio/workspace/{kind}": {
+   "get": {
+    "operationId": "list_documents_api_portfolio_workspace__kind__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "enum": [
+        "dashboards",
+        "rule-sets",
+        "holdings-views"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "anyOf": [
+           {
+            "$ref": "#/components/schemas/PortfolioDashboard"
+           },
+           {
+            "$ref": "#/components/schemas/ExclusionRuleSet"
+           },
+           {
+            "$ref": "#/components/schemas/HoldingsView"
+           }
+          ]
+         },
+         "title": "Response List Documents Api Portfolio Workspace  Kind  Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Documents",
+    "tags": [
+     "portfolio"
+    ]
+   }
+  },
+  "/api/portfolio/workspace/{kind}/{document_id}": {
+   "delete": {
+    "operationId": "delete_document_api_portfolio_workspace__kind___document_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "enum": [
+        "dashboards",
+        "rule-sets",
+        "holdings-views"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "document_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Document Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Document",
+    "tags": [
+     "portfolio"
+    ]
+   },
+   "put": {
+    "operationId": "put_document_api_portfolio_workspace__kind___document_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "kind",
+      "required": true,
+      "schema": {
+       "enum": [
+        "dashboards",
+        "rule-sets",
+        "holdings-views"
+       ],
+       "title": "Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "document_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{1,64}$",
+       "title": "Document Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/PortfolioDashboardIn"
+         },
+         {
+          "$ref": "#/components/schemas/ExclusionRuleSetIn"
+         },
+         {
+          "$ref": "#/components/schemas/HoldingsViewIn"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/PortfolioDashboard"
+          },
+          {
+           "$ref": "#/components/schemas/ExclusionRuleSet"
+          },
+          {
+           "$ref": "#/components/schemas/HoldingsView"
+          }
+         ],
+         "title": "Response Put Document Api Portfolio Workspace  Kind   Document Id  Put"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Document",
     "tags": [
      "portfolio"
     ]
@@ -82207,7 +83506,7 @@
   },
   "/api/stewardship/voting/votes/dashboards/export/{fmt}": {
    "post": {
-    "description": "A dashboard, or one widget (a body of one widget), as a file; 413 above 25 MB, 422 above 30 widgets or 1,000 rows.",
+    "description": "A dashboard, or one widget (a body of one widget), as a file.",
     "operationId": "export_dashboard_api_stewardship_voting_votes_dashboards_export__fmt__post",
     "parameters": [
      {

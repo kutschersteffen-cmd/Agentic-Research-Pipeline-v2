@@ -61,7 +61,7 @@ snapshots; a portfolio without holdings gives `as_of` null and `positions` `[]`.
 
 | Field | Meaning |
 |---|---|
-| `key`, `company_id`, `name`, `sector`, `country`, `region` | `company_id` is the registry UUID or null; `key` is it, else `universe:<universe key>` (a security that has only the universe company), `cash` or `security:<security_id>` |
+| `key`, `company_id`, `name`, `sector`, `country`, `region` | `company_id` is the registry UUID or null; `key` is it, else `universe:<universe key>` (a security that has only the universe company and is not cash-like), `cash` or `security:<security_id>` |
 | `market_value_eur` | Sum over the company's securities |
 | `esg`, `esg_e`, `esg_s`, `esg_g` (0 to 10), `controversy` (0 to 5), `norms_violation`, `controversial_weapons`, `transition_grade` (`A` to `F`) | Fields `esg_score`, `esg_e_score`, `esg_s_score`, `esg_g_score`, `controversy_level`, `norms_violation`, `controversial_weapons`, `transition_grade` |
 | `coal`, `oil_gas`, `tobacco`, `weapons`, `green` | Revenue shares 0 to 1: `coal_revenue_pct`, `oil_revenue_pct` + `gas_revenue_pct` (at most 1; null when both are missing), `tobacco_revenue_pct`, `weapons_revenue_pct`, `green_revenue_pct` |
@@ -69,14 +69,14 @@ snapshots; a portfolio without holdings gives `as_of` null and `positions` `[]`.
 | `financed_12`, `financed_3` | tCO2e per EUR m held: (scope 1 + scope 2) / EVIC and scope 3 / EVIC |
 
 - Company, sector and country come from the same joins as `portfolio_monitor/monitor.py::_ROLLUP_SQL`, with its sector
-  names; no sector is `Unclassified`, no country `Not linked`; `country` is the English name, an ISO-2
+  names; no sector, or the sector `Unknown`, is `Unclassified`, no country `Not linked`; `country` is the English name, an ISO-2
   code is translated. A security with only a universe company gets name, sector, country and facts from it. Observations are resolved with
   `datapoint_mapping.resolve_observations` as of the snapshot date, for `all` as of the `as_of` it returns. A missing fact is null, never 0. When a company has
   several universe keys, `intensity`, `financed_12` and `financed_3` are the market-value-weighted means over the keys that have
   them (as `_combine`); every other fact is that of the key with the largest market value that has it.
-- Holdings with neither company: a security that `_is_cash` accepts or whose asset class is `fund`, `future`, `option` or
-  `derivative` goes into one position `Cash, funds and derivatives` (`key` `cash`, sector `Cash and other`); every other
-  security (asset class `other` included: an upload stores unknown securities that way) is its own position, `Unclassified`.
+- Holdings without a registry company: a security that `is_cash` accepts or whose asset class is `fund`, `future`, `option` or
+  `derivative` goes into one position `Cash, funds and derivatives` (`key` `cash`, sector `Cash and other`, no facts), also when it
+  has a universe company of its own, as in ETF imports (`US DOLLAR`); every other security with neither company (asset class `other` included: an upload stores unknown securities that way) is its own position, `Unclassified`.
 - `region` comes from the country (name or ISO-2 code) in a new table `arp/core/regions.py`: `Europe ex UK`, `United Kingdom`,
   `North America` (United States, Canada), `Asia-Pacific dev.` (Japan, Australia, Hong Kong, Singapore, New Zealand,
   Israel), `Emerging markets` (every other country), `Not linked` (no country). `Europe ex UK` is Germany, France,
