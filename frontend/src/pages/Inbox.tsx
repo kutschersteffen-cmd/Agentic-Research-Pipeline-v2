@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
@@ -17,6 +18,12 @@ import type { ItemContext, ItemDecisionBody } from "../types";
 import "../styles/inbox.css";
 
 const CHIPS: ("All" | InboxKind)[] = ["All", "Classification", "Document", "Rating", "Action", "Fields", "Runs", "Stewardship"];
+
+/** The chip `?kind=<Kind>` names; an unknown kind is All. */
+const chipFromSearch = (search: string): "All" | InboxKind => {
+  const kind = new URLSearchParams(search).get("kind");
+  return CHIPS.find((c) => c === kind) ?? "All";
+};
 
 /** The row `?item=<run>/<key>` or `?rating=<id>/<version>` names, as its key. */
 function keyFromSearch(search: string): string | null {
@@ -145,7 +152,15 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
 export function Inbox({ search }: { search: string }) {
   const { rows: all, loaded, failed } = useInboxRows();
   const phone = useNarrow("(max-width: 759px)");
-  const [chip, setChip] = useState<"All" | InboxKind>("All");
+  const chip = chipFromSearch(search);
+  const navigate = useNavigate();
+  // The chip lives in the address (`?kind=`; All removes it); replace, so Back skips the chips.
+  const pressChip = (k: "All" | InboxKind) => {
+    const q = new URLSearchParams(search);
+    if (k === "All") q.delete("kind");
+    else q.set("kind", k);
+    navigate({ search: q.toString() }, { replace: true });
+  };
   const [picked, setPicked] = useState<string | null>(() => keyFromSearch(search));
   const [done, setDone] = useState<Set<string>>(new Set());
   const table = useRef<HTMLTableElement>(null);
@@ -243,7 +258,7 @@ export function Inbox({ search }: { search: string }) {
         <h1>Inbox</h1>
         <div className="inbox-chips">
           {CHIPS.map((k) => (
-            <button key={k} type="button" aria-pressed={chip === k} onClick={() => setChip(k)}>{k} <span aria-hidden="true">{count(k)}</span></button>
+            <button key={k} type="button" aria-pressed={chip === k} onClick={() => pressChip(k)}>{k} <span aria-hidden="true">{count(k)}</span></button>
           ))}
         </div>
       </header>

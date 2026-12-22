@@ -37,14 +37,15 @@
 .home h2 { display: flex; align-items: baseline; gap: 10px; margin: 40px 0 12px; color: var(--arp-ink); font: 500 19px/1.2 var(--font-display); }
 .home h2 span { color: var(--arp-amber); font-family: var(--font-mono); font-size: 15px; }
 .home-none { margin: 0; color: var(--arp-ink3); }
-.hubs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 1180px) { .hubs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .hubs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.hubs a { display: grid; align-content: start; gap: 8px; padding: 14px; border: 0; border-radius: 6px; background: var(--arp-band); color: inherit; text-decoration: none; transition: background 140ms ease; }
-.hubs a:hover { background: var(--arp-hover); }
-.hubs a:hover .hubs-name { color: var(--arp-ink); text-decoration: underline; }
-.hubs-fig { display: block; height: 96px; }
-.hubs-fig .ws-drawing { width: 100%; height: 100%; }
-.hubs-name { color: var(--arp-ink); font: 500 16px/1.25 var(--font-display); }
-.hubs-running { color: var(--arp-run); font: 12px var(--font-mono); }
-.hubs-purpose { color: var(--arp-ink2); font-size: 13.5px; line-height: 1.45; }
+.home-decisions td a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.home-decisions td a:hover { color: var(--arp-ink); text-decoration: underline; }
+.home-decisions td a svg { flex: none; }
+.ws-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1180px) { .ws-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .ws-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ws-link { display: grid; align-content: start; gap: 8px; padding: 14px; border-radius: 6px; background: var(--arp-band); color: inherit; text-decoration: none; transition: background 140ms; }
+.ws-link:hover { background: var(--arp-hover); }
+.ws-link:hover .ws-link-name { color: var(--arp-ink); text-decoration: underline; }
+.ws-link-name { color: var(--arp-ink); font: 500 16px/1.25 var(--font-display); }
+.ws-link-running { color: var(--arp-run); font: 12px var(--font-mono); }
+.ws-link-purpose { color: var(--arp-ink2); font-size: 13.5px; line-height: 1.45; }
