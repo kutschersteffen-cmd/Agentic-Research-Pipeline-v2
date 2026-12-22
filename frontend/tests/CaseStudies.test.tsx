@@ -1,0 +1,187 @@
+// Engagement case studies, slice 3 (spec engagement-case-studies): the list, one case study and the rules for the buttons.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { WithPanel } from "./panelHarness";
+import { setMe } from "../src/lib/auth";
+import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
+import { collectionBlock, releaseBlock, type CaseStudyRow, type CaseStudyState, type Content } from "../src/features/stewardiq/case_studies/caseStudies";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const urlOf = (r: RequestInfo | URL) => String(r instanceof Request ? r.url : r);
+
+const row = (issue_id: string, company: string, named: boolean, anonymous = false, problems = 0): CaseStudyRow => ({
+  company_id: company.toLowerCase(), issue_id, company, theme: "climate_transition", period: "2025-02-03 to 2026-05-04", problems, released: { named, anonymous },
+});
+const CONTENT: Content = {
+  header: { company: "Alpha Steel AG", sector: "Steel", theme: "climate transition", pillars: [], period: "2025-02-03 to 2026-05-04", status: "Closed" },
+  reason: "No target for scope 1 emissions.", goal: "Set a 2030 target by 2026-06-30.", result: "Target of 30 % published.", next_step: "The engagement is closed.",
+  timeline: [{ date: "2025-02-03", text: "Opened" }, { date: "2026-05-04", text: "Closed" }], timeline_more: null,
+  figure: { field_id: "scope1", basis: "", from: { year: 2024, value: 100, unit: "t", source: "Report 2024" }, to: { year: 2026, value: 80, unit: "t", source: "Report 2026" }, change: "-20.0 %" },
+};
+const state = (over: Partial<CaseStudyState> = {}, content: Partial<Content> = {}): CaseStudyState => ({
+  company_id: "alpha", issue_id: "iss_1", version: 0, linked: true, authors: [], overridden: [],
+  named: { content: { ...CONTENT, ...content }, content_sha256: "abc", problems: [], released: null },
+  anonymous: { content: { ...CONTENT, header: { ...CONTENT.header, company: "Steel company" } }, content_sha256: "def", problems: [], released: null },
+  ...over,
+});
+const released = (s: CaseStudyState, record_changed = false): CaseStudyState => ({
+  ...s, named: { ...s.named, released: { content: s.named.content, content_sha256: "abc", by: "boss", at: "2026-12-22T10:00:00+00:00", record_changed } },
+});
+
+describe("the rules of the buttons", () => {
+  const rows = [row("i1", "Alpha", true), row("i2", "Beta", false), row("i3", "Gamma", true, true)];
+  it("Download collection is off, with the reason, until every ticked case study has the chosen version released (AC-87)", () => {
+    expect(collectionBlock(rows, new Set(), false)).toBe("Tick at least one case study.");
+    expect(collectionBlock(rows, new Set(["i1", "i3"]), false)).toBeNull();
+    expect(collectionBlock(rows, new Set(["i1", "i2"]), false)).toBe("No named version released: Beta.");
+    expect(collectionBlock(rows, new Set(["i1", "i3"]), true)).toBe("No anonymous version released: Alpha.");
+  });
+  it("names at most three companies and counts the rest", () => {
+    const many = ["A", "B", "C", "D", "E"].map((c) => row(c, c, false));
+    expect(collectionBlock(many, new Set(["A", "B", "C", "D", "E"]), false)).toBe("No named version released: A, B, C and 2 more.");
+  });
+  it("Release is for an approver who wrote nothing in it and has nothing to fix (AC-88)", () => {
+    const approver = { user_id: "p1", name: "Pia", role: "approver" as const };
+    expect(releaseBlock(approver, [], [])).toBeNull();
+    expect(releaseBlock(approver, ["p1"], [])).toMatch(/You wrote part of this case study/);
+    expect(releaseBlock(approver, ["a1"], [])).toBeNull();
+    expect(releaseBlock(approver, [], [{ code: "gap", part: "goal", value: "" }])).toBe("Fix the problems before you release it.");
+    expect(releaseBlock({ ...approver, role: "analyst" }, [], [])).toBe("Only an approver can release a case study.");
+    expect(releaseBlock(null, [], [])).toBe("Only an approver can release a case study.");
+  });
+});
+
+function stub(o: { role: "viewer" | "analyst" | "approver"; user?: string; one?: CaseStudyState; rows?: CaseStudyRow[] }) {
+  const calls: { url: string; method: string; body: string | null }[] = [];
+  let current = o.one ?? state();
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = input instanceof Request ? input : null;
+    const url = urlOf(input);
+    const method = (req?.method ?? init?.method ?? "GET").toUpperCase();
+    const body = req ? await req.clone().text() : ((init?.body as string) ?? null);
+    calls.push({ url, method, body });
+    if (url.includes("/api/me")) return json({ user_id: o.user ?? "u1", name: "Ana", role: o.role });
+    if (url.includes("/api/engagement/records")) return json({ records: [] });
+    if (url.endsWith("/programmes")) return json({ programmes: [] });
+    if (url.includes("/case-studies/collection")) return new Response("PK", { status: 200, headers: { "Content-Disposition": 'attachment; filename="case-studies.pptx"' } });
+    if (url.endsWith("/api/stewardship/case-studies")) return json(o.rows ?? []);
+    if (url.includes("/release") && method === "POST") { current = released(current); return json(current); }
+    if (url.includes("/case-studies/alpha/iss_1") && method === "PUT") {
+      const sent = JSON.parse(body!) as { texts?: Record<string, string | null> };
+      current = { ...current, version: current.version + 1, authors: ["u1"], overridden: Object.keys(sent.texts ?? {}), named: { ...current.named, content: { ...current.named.content, ...Object.fromEntries(Object.entries(sent.texts ?? {}).map(([k, v]) => [k, v ?? CONTENT[k as "reason"]])) } } };
+      return json(current);
+    }
+    if (url.includes("/case-studies/alpha/iss_1")) return json(current);
+    return json({});
+  }));
+  return calls;
+}
+
+function show(sub: string, rest: string[] = []) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}><WithPanel><Engagements sub={sub} rest={rest} /></WithPanel></QueryClientProvider>);
+}
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); setMe(null); });
+
+describe("the list", () => {
+  it("is the third tab; ticking released ones turns Download collection on and posts the ticked issues (AC-85, AC-87)", async () => {
+    const calls = stub({ role: "viewer", rows: [row("i1", "Alpha", true), row("i2", "Beta", false)] });
+    show("case-studies");
+    expect(await screen.findByRole("link", { name: /Case studies/ })).toBeTruthy();
+    const button = await screen.findByRole("button", { name: "Download collection" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Tick at least one case study.")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Tick Beta/));
+    expect(screen.getByText("No named version released: Beta.")).toBeTruthy();
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText(/Tick Beta/));
+    fireEvent.click(screen.getByLabelText(/Tick Alpha/));
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    fireEvent.click(button);
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/case-studies/collection"))).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.url.endsWith("/case-studies/collection"))!.body!)).toEqual({ items: [{ issue_id: "i1", anonymous: false }], format: "pptx" });
+  });
+
+  it("filters by theme and by released only", async () => {
+    stub({ role: "viewer", rows: [row("i1", "Alpha", true), { ...row("i2", "Beta", false), theme: "coal_exit" }] });
+    show("case-studies");
+    await screen.findByText("Beta");
+    fireEvent.click(screen.getByLabelText("Released only"));
+    expect(screen.queryByText("Beta")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Released only"));
+    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "coal_exit" } });
+    expect(screen.queryByText("Alpha")).toBeNull();
+    expect(screen.getByText("Beta")).toBeTruthy();
+  });
+});
+
+describe("one case study", () => {
+  it("lays the parts out as the file does, with the figure below the columns", async () => {
+    stub({ role: "viewer" });
+    show("case-studies", ["alpha", "iss_1"]);
+    expect(await screen.findByRole("heading", { name: "Alpha Steel AG" })).toBeTruthy();
+    const parts = [...document.querySelectorAll("[data-part]")].map((e) => e.getAttribute("data-part"));
+    expect(parts).toEqual(["theme", "reason", "goal", "next_step", "timeline", "result", "figure"]);
+    expect(screen.getByText("-20.0 %")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
+  });
+
+  it("an analyst writes the reason in place; it goes back to the record (AC-84)", async () => {
+    const calls = stub({ role: "analyst", one: state({}, { reason: "" }) });
+    show("case-studies", ["alpha", "iss_1"]);
+    expect(await screen.findByText(/Reason is missing from the record/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /fill it in on the engagement/ }).getAttribute("href")).toBe("#/engagements");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Reason" }));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Emissions had no target." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Emissions had no target.")).toBeTruthy();
+    expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body!)).toEqual({ version: 0, texts: { reason: "Emissions had no target." } });
+    fireEvent.click(await screen.findByRole("button", { name: "Back to the record" }));
+    await waitFor(() => expect(JSON.parse(calls.filter((c) => c.method === "PUT")[1].body!)).toEqual({ version: 1, texts: { reason: null } }));
+  });
+
+  it("an approver who wrote a text is not offered Release and is told why (AC-88)", async () => {
+    stub({ role: "approver", user: "p1", one: state({ authors: ["p1"], overridden: ["reason"] }) });
+    show("case-studies", ["alpha", "iss_1"]);
+    expect(await screen.findByText(/You wrote part of this case study/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+  });
+
+  it("another approver releases it and the PowerPoint is offered (AC-84)", async () => {
+    const calls = stub({ role: "approver", user: "p2", one: state({ authors: ["a1"], overridden: ["reason"] }) });
+    show("case-studies", ["alpha", "iss_1"]);
+    const buttons = await screen.findByRole("button", { name: "Release" });
+    expect((screen.getByRole("button", { name: "PowerPoint" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(buttons);
+    await waitFor(() => expect(calls.some((c) => c.url.includes("/release"))).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.url.includes("/release"))!.body!)).toEqual({ content_sha256: "abc", anonymous: false, identity_checked: false });
+    await waitFor(() => expect((screen.getByRole("button", { name: "PowerPoint" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByText(/Released 2026-12-22 by boss/)).toBeTruthy();
+  });
+
+  it("an anonymous release needs the identity check and the anonymous text is not edited", async () => {
+    stub({ role: "approver", user: "p2", one: state({ authors: ["a1"] }) });
+    show("case-studies", ["alpha", "iss_1"]);
+    await screen.findByRole("heading", { name: "Alpha Steel AG" });
+    fireEvent.click(screen.getByRole("button", { name: "Anonymous" }));
+    expect(await screen.findByRole("heading", { name: "Steel company" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
+    expect((screen.getByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText(/I checked that nothing in the text points to the company/));
+    expect((screen.getByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("says when the record has changed since the release, and lists the problems", async () => {
+    const s = released(state({}, {}), true);
+    s.named.problems = [{ code: "number", part: "result", value: "45" }];
+    stub({ role: "viewer", one: s });
+    show("case-studies", ["alpha", "iss_1"]);
+    expect(await screen.findByText("The record has changed since the release.")).toBeTruthy();
+    const problems = within(screen.getByRole("heading", { name: "Problems" }).closest("section")!);
+    expect(problems.getByText("Result has a number that is not in the record: 45")).toBeTruthy();
+  });
+});

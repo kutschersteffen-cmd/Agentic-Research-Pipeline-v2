@@ -460,7 +460,7 @@ function App() {
         )}
         {active === "reports" && <StandardReports />}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
-        {active === "engagements" && <Engagements sub={route.params[0]} />}
+        {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "library" && <DataLibrary />}
