@@ -36,7 +36,9 @@ export function Issuer360({ params }: { params: string[] }) {
     if (!cuuid && ready && rows.length > 0) window.location.replace(`#/issuer360/${encodeURIComponent(rows[0].uuid)}`);
   }, [cuuid, ready, rows]);
 
-  const open = rows.find((r) => r.uuid === cuuid)?.name;
+  // The vote store groups meetings under the registry name, which can differ from the dossier row's (NUCOR CORPORATION vs Nucor Corporation).
+  const registry = useQuery({ queryKey: ["company", cuuid], queryFn: () => api.getCompany(cuuid), enabled: Boolean(cuuid), staleTime: Infinity, retry: false });
+  const open = registry.data?.name ?? rows.find((r) => r.uuid === cuuid)?.name;
   const analyticsHref = `#/proxybeacon/analytics?view=company${open ? `&company=${encodeURIComponent(open)}` : ""}`;
   const tiles: [string, string | number, boolean][] = [
     ["issuers", rows.length, false],

@@ -45,6 +45,7 @@ function stub(o: { issuers?: unknown[]; open?: unknown[]; all?: unknown[]; meeti
     if (u.includes("/brief")) return new Response("# Gap briefing\n", { status: 200, headers: { "Content-Type": "text/markdown" } });
     if (u.includes("/history")) return json(HISTORY);
     if (u.includes("/warroom")) return json(ROOM);
+    if (u.endsWith(`/api/companies/${U}`)) return json({ name: "Test Corporation" });
     return json({ issuers: o.issuers ?? [] });
   });
   vi.stubGlobal("fetch", fetch);
@@ -78,6 +79,13 @@ describe("Issuer 360", () => {
     show([U]);
     expect(await screen.findByRole("heading", { level: 2, name: "Test Corp" })).toBeTruthy();
     expect(screen.getByText("Companies (0)")).toBeTruthy();
+  });
+
+  it("links ProxyDesk's company view by the registry name, not the dossier row's", async () => {
+    stub({ issuers: [issuer(U, "TEST CORP", 1)] });
+    show([U]);
+    const link = await screen.findByRole("link", { name: "ProxyDesk Company Analysis" });
+    await vi.waitFor(() => expect(link.getAttribute("href")).toBe("#/proxybeacon/analytics?view=company&company=Test%20Corporation"));
   });
 
   it("opens the first company by name and counts the distinct companies (AC-78)", async () => {

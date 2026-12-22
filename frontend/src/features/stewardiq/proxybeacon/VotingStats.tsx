@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { downloadFile } from "../../../api/client";
@@ -59,6 +59,10 @@ function StatsTable({ title, rows, onPick }: { title: string; rows: StatsRow[]; 
 
 function VoteLinesTable({ f, page, onPage }: { f: Filters; page: number; onPage: (p: number) => void }) {
   const lines = useQuery({ queryKey: votingStatsKeys.lines(f, page), queryFn: () => votingStatsApi.lines(f, page) });
+  const lastPage = lines.data ? Math.max(0, Math.ceil(lines.data.total / PAGE) - 1) : 0;
+  useEffect(() => {
+    if (lines.data && page > lastPage) onPage(lastPage); // a link or reload with a page beyond the end
+  }, [lines.data, page, lastPage, onPage]);
   if (lines.isError) return <p className="error-text" role="alert">{(lines.error as Error).message}</p>;
   if (!lines.data) return <p className="muted" role="status">Loading…</p>;
   const { total, items } = lines.data;
@@ -72,13 +76,13 @@ function VoteLinesTable({ f, page, onPage }: { f: Filters; page: number; onPage:
           <tbody>
             {items.map((l) => (
               <tr key={l.item_id}>
-                <td>{l.meeting_date ? dateText(l.meeting_date) : "–"}</td>
+                <td className="pb-nowrap">{l.meeting_date ? dateText(l.meeting_date) : "–"}</td>
                 <td>{l.company}</td>
-                <td>{l.description || "–"}</td>
+                <td className="pb-wrap">{l.description || "–"}</td>
                 <td>{l.categories.join(", ") || "–"}</td>
                 <td>{l.vote ?? "–"}</td>
                 <td>{l.against_management ? "Yes" : "No"}</td>
-                <td>{l.rationale ?? ""}</td>
+                <td className="pb-wrap">{l.rationale ?? ""}</td>
               </tr>
             ))}
             {items.length === 0 && <tr><td colSpan={7} className="muted">No votes match.</td></tr>}
@@ -137,9 +141,19 @@ export function VotingStats() {
   const [search, setSearch] = useState(scope.q ?? "");
   const [against, setAgainst] = useState(scope.againstOnly); // ticks at once; the address follows a render later
   useEffect(() => setAgainst(scope.againstOnly), [scope.againstOnly]);
+  const pushed = useRef(scope.q ?? ""); // what this box last wrote to the address; anything else in `q` came from a link
+  useEffect(() => {
+    if ((scope.q ?? "") !== pushed.current) {
+      pushed.current = scope.q ?? "";
+      setSearch(pushed.current);
+    }
+  }, [scope.q]);
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (search !== (scope.q ?? "")) set({ q: search });
+      if (search !== (scope.q ?? "")) {
+        pushed.current = search;
+        set({ q: search });
+      }
     }, 300);
     return () => clearTimeout(timer);
   });
@@ -164,6 +178,7 @@ export function VotingStats() {
   const bench = useStats(group, filters, { sort: "against_pct" }, view === "benchmark");
   const sectors = useStats("sector", {}, {}, view === "benchmark" && group === "company");
 
+  const failed = [byYear, byCategory, bench, sectors].find((q) => q.isError);
   if (years.isError) return <p className="error-text" role="alert">{(years.error as Error).message}</p>;
   if (!years.data) return <p className="muted" role="status">Loading…</p>;
   if (years.data.totals.items === 0) return <p className="muted">No voting data is loaded.</p>;
@@ -203,6 +218,7 @@ export function VotingStats() {
         <button type="button" className="secondary" onClick={() => save("xlsx")}>Download Excel</button>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
+      {failed && <p className="error-text" role="alert">{(failed.error as Error).message}</p>}
 
       {view === "company" && (
         <CompanyPicker scope={scope} picked={picked} seed={company && known.data && !known.data.rows.length ? company : ""} onPick={(name) => set({ company: name })} />
