@@ -14470,7 +14470,7 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Issuer Count */
             issuer_count: number;
             /** Label */
@@ -20941,7 +20941,7 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Fixed Income Eur */
             fixed_income_eur: number;
             /** Is Hotspot */
@@ -20960,6 +20960,11 @@ export interface components {
             region: string;
             /** Sector */
             sector: string;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Waci Tco2E Per Eur M */
             waci_tco2e_per_eur_m: number | null;
             /** Walk Talk Gap */
@@ -21075,13 +21080,18 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Fixed Income Eur */
             fixed_income_eur: number;
             /** Hotspot Count */
             hotspot_count: number;
             /** Issuer Count */
             issuer_count: number;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Waci Coverage Pct */
             waci_coverage_pct: number;
             /** Waci Tco2E Per Eur M */
