@@ -197,7 +197,7 @@ def test_themelab(walk, tmp_path):
 
     @w.step("open Theme Lab")
     def _():
-        w.go("#/rdLab")
+        w.go("#/rdLab?screen=builder&step=1")  # Themes & Radar has no theme picker
         select = page.get_by_label("Active theme")
         state["a"] = select.input_value()
         values = select.locator("option").evaluate_all("os => os.map(o => o.value)")

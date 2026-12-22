@@ -26,7 +26,6 @@ export function SummaryPane({
   sectorsExcludedCount,
   mcapMin,
   mcapMax,
-  graphReady,
 }: {
   activeTheme: Taxonomy | null;
   selectedUniverseName: string;
@@ -37,7 +36,6 @@ export function SummaryPane({
   sectorsExcludedCount: number;
   mcapMin: string;
   mcapMax: string;
-  graphReady: boolean;
 }) {
   return (
   <div>
@@ -69,17 +67,9 @@ export function SummaryPane({
         {mcapMin || mcapMax ? `$${mcapMin || "0"}M – $${mcapMax || "∞"}M` : "No limit"}
       </span>
     </div>
-    <div className="tl-pd-kv">
-      <span>Granular Activity vs. Graph</span>
-      <span className="val">
-        <span className={`tl-pd-pill ${graphReady ? "ok" : "warn"}`}>
-          {graphReady ? "READY" : "Pending Step 2"}
-        </span>
-      </span>
-    </div>
 
     <div className="tl-pd-field-label" style={{ marginTop: 14, marginBottom: 6 }}>
-      ACTIVE PRE-FILTERS (REDUCED UNIVERSE)
+      COMPANIES LEFT AFTER EACH FILTER
     </div>
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       {cascadeSteps.map((st) => (

@@ -113,7 +113,11 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
 
   return (
     <section aria-label="Workspace governance">
-      <h3>Governance & MNPI controls</h3>
+      <h3>Approval and export</h3>
+      <p className="muted">
+        A theme counts only after a second person has ratified it. Submit it for review here; an approver then ratifies it. MNPI is non-public,
+        price-sensitive information: rows marked MNPI are left out of a public export.
+      </p>
       <p className="muted" role="status">
         {STATE_LABEL[state] ?? state} · v{taxVersion}
         {ws.submitted_by ? ` · submitted by ${ws.submitted_by}` : ""}
