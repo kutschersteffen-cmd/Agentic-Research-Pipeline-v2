@@ -208,3 +208,17 @@ def test_arabic_and_control_characters_are_no_miss(fmt, text):
 
 def test_a_wrong_arabic_name_in_the_pdf_is_still_a_miss():
     assert _check("pdf", _names("شركة الاتحاد للطيران"), _names("شركة الاتحاد للنفط"))
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "pdf"])
+@pytest.mark.parametrize("text", ["Line one\rline two", "Alpha\x85Beta\x7fGamma", "Alpha\ufffeBeta"])
+def test_a_carriage_return_and_the_last_control_characters_are_no_miss(fmt, text):
+    content = _names(text)
+    assert _check(fmt, content, content) == []
+
+
+@pytest.mark.parametrize("fmt", ["pptx", "pdf"])
+def test_a_chart_label_with_a_non_character_does_not_stop_the_render(fmt):
+    content = _content([[3.0], [7.0]], chart=True)
+    labelled = replace(content, sections=(replace(content.sections[0], chart=replace(content.sections[0].chart, categories=("Row\ufffeA", "Row B"))),))
+    assert _check(fmt, labelled, labelled) == []

@@ -93,12 +93,13 @@ def _fit(columns: tuple[str, ...], rows: list[tuple[str, ...]]) -> tuple[list[tu
 
 
 _BIDI_OVERRIDES = re.compile("[\u202a-\u202e\u2066-\u2069]")
+_NOT_XML = re.compile("[\x7f-\x9f\ud800-\udfff\ufffe\uffff]")  # one of these in a chart label aborts the whole process
 
 
 def _text(text: str) -> str:
     """Text as the files can hold it: a control character is written as "_x0007_" by PowerPoint and dropped by the PDF, and a
     bidi override turns the text after it round in the PDF (and can make a name read as another)."""
-    return _BIDI_OVERRIDES.sub("", clean(text))
+    return _NOT_XML.sub("", _BIDI_OVERRIDES.sub("", clean(text))).replace("\r", " ")
 
 
 def _clean(spec: SlideSpec) -> SlideSpec:
