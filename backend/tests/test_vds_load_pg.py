@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
@@ -84,7 +85,7 @@ def test_load_creates_rows_and_is_idempotent(pg, tmp_path):  # AC-1, AC-2
     before = _counts(pg)
     again = _load(pg, tmp_path)
     assert again == {"meetings": {"created": 0, "updated": 0, "unchanged": 3}, "items": {"created": 0, "updated": 0, "unchanged": 6},
-                     "decisions": {"created": 0, "updated": 0, "unchanged": 6}, "stale_items": 0}  # fmt: skip
+                     "decisions": {"created": 0, "updated": 0, "unchanged": 6}, "stale_items": 0, "stale_decisions": 0}  # fmt: skip
     assert _counts(pg) == before == (3, 6, 6)
 
 
@@ -184,3 +185,30 @@ def test_unlisted_country_is_stored_as_written_and_cusip_is_read(pg, tmp_path):
 )
 def test_classify(text, rec, expected):
     assert classify(text, rec, "") == expected
+
+
+def test_reload_keeps_an_analyst_set_record_date(pg, tmp_path):
+    _fixture(tmp_path)
+    _load(pg, tmp_path)
+    with transaction(pg) as s:
+        s.execute(update(VoteMeetingModel).where(VoteMeetingModel.external_id == "1:1").values(record_date=date(2025, 4, 20)))
+    assert _load(pg, tmp_path)["meetings"]["updated"] == 0
+    with transaction(pg) as s:
+        assert s.scalars(select(VoteMeetingModel.record_date).where(VoteMeetingModel.external_id == "1:1")).one() == date(2025, 4, 20)
+
+
+def test_an_emptied_house_vote_is_reported_as_a_stale_decision(pg, tmp_path):
+    _fixture(tmp_path)
+    _load(pg, tmp_path)
+    _fixture(tmp_path, auditor_vote="")
+    out = _load(pg, tmp_path)
+    assert out["stale_decisions"] == 1 and out["stale_items"] == 0
+    assert _counts(pg) == (3, 6, 6)
+
+
+def test_item_positions_do_not_depend_on_the_order_of_years(pg, tmp_path):
+    _fixture(tmp_path)
+    with transaction(pg) as s:
+        load_vds(s, tmp_path, years=[2025, 2024], customer_id=1)
+    assert _counts(pg) == (3, 6, 6)
+    assert _load(pg, tmp_path)["items"] == {"created": 0, "updated": 0, "unchanged": 6}

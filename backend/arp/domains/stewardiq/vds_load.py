@@ -245,23 +245,25 @@ def _upsert(session: Session, model, key: str, rows: dict[str, dict[str, Any]], 
 def load_vds(session: Session, data_dir: Path, *, years: Iterable[int] = DEFAULT_YEARS, customer_id: int) -> dict[str, Any]:
     """Load the files of `years` found in `data_dir`. Raises ValueError, and the caller rolls back, when the files
     contradict each other (see `_read_meetings`, `_read_ballots`)."""
-    years = list(years)
+    years = sorted(set(years))  # item positions follow the file order, so the years are read oldest first
     meetings = _read_meetings(data_dir, years, customer_id, session)
     items, decisions = _read_ballots(data_dir, years, customer_id, meetings)
     meeting_counts, meeting_ids = _upsert(
-        session, VoteMeetingModel, "meeting_id", {m["external_id"]: m for m in meetings.values()}, "mtg", keep_if_none=("company_uuid",)
+        session, VoteMeetingModel, "meeting_id", {m["external_id"]: m for m in meetings.values()}, "mtg", keep_if_none=("company_uuid", "record_date")
     )
     by_meeting = {mid: meeting_ids[m["external_id"]] for mid, m in meetings.items()}
     item_rows = {ext: {**v, "meeting_id": by_meeting[v["meeting"]]} for ext, v in items.items()}
     item_counts, item_ids = _upsert(session, VoteItemModel, "item_id", item_rows, "vitem")
     decision_rows = {ext: {**v, "item_id": item_ids[ext]} for ext, v in decisions.items()}
     decision_counts, _ = _upsert(session, VoteDecisionModel, "decision_id", decision_rows, "vote")
-    stale = session.scalars(
-        select(VoteItemModel.external_id).where(VoteItemModel.source == SOURCE, VoteItemModel.meeting_id.in_(list(by_meeting.values())))
-    ).all()
+    # Nothing is deleted: what the files no longer hold is only reported. Compared in Python, not with a large IN list.
+    meetings_loaded, items_loaded = set(by_meeting.values()), set(item_ids.values())
+    stored_items = session.execute(select(VoteItemModel.external_id, VoteItemModel.meeting_id).where(VoteItemModel.source == SOURCE))
+    stored_decisions = session.execute(select(VoteDecisionModel.external_id, VoteDecisionModel.item_id).where(VoteDecisionModel.source == SOURCE))
     return {
         "meetings": meeting_counts,
         "items": item_counts,
         "decisions": decision_counts,
-        "stale_items": sum(1 for ext in stale if ext not in items),
+        "stale_items": sum(1 for ext, owner in stored_items if owner in meetings_loaded and ext not in items),
+        "stale_decisions": sum(1 for ext, owner in stored_decisions if owner in items_loaded and ext not in decisions),
     }

@@ -3,8 +3,8 @@
 Spec: docs/superpowers/specs/2026-12-22-one-voting-store.md. One nullable text column, no data is changed. Idempotent: a
 column that exists is left alone. Imports nothing from `arp`. The downgrade drops the column; its values are lost.
 
-Revision ID: 0039_vote_meeting_country
-Revises: 0038_argus_projects
+Revision ID: 0040_vote_meeting_country
+Revises: 0039_argus_project_addons
 Create Date: 2026-12-22
 """
 
@@ -14,8 +14,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0039_vote_meeting_country"
-down_revision: str | Sequence[str] | None = "0038_argus_projects"
+revision: str = "0040_vote_meeting_country"
+down_revision: str | Sequence[str] | None = "0039_argus_project_addons"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -12,6 +12,7 @@ from arp.domains.data_hub.semantic.metric_source import PostgresMetricSource
 from arp.domains.data_hub.semantic.operations import DataHubOperationsSource
 from arp.domains.data_hub.semantic.resolver import PostgresEntityResolver, legacy_keys, stw_company_uuid
 from arp.holdings import security_master
+from arp.portfolio.climate.factors import ClimateFactors, climate_factors
 from arp.publish.facts import PublishStore
 from arp.publish.reader import facts_as_of
 from arp.storage.identifier_map import IdentifierMapStore
@@ -23,6 +24,7 @@ DOMAIN_NAME = "data_hub"
 
 __all__ = [
     "DOMAIN_NAME",
+    "ClimateFactors",
     "CodeView",
     "DuplicateCode",
     "DataHubOperationsSource",
@@ -37,6 +39,7 @@ __all__ = [
     "PostgresMetricSource",
     "PublishStore",
     "build_portfolio_store",
+    "climate_factors",
     "facts_as_of",
     "import_backbone",
     "legacy_keys",
