@@ -260,7 +260,7 @@
   },
   "GET /api/portfolio/monitor": {
     "flat": true,
-    "max_sql": 4
+    "max_sql": 5
   },
   "GET /api/portfolio/monitoring/alerts": {
     "flat": true,

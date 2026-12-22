@@ -143,6 +143,20 @@ describe("PortfolioMonitor page", () => {
     expect(within(issuerRows()[0]).getAllByRole("cell")[8].textContent).toBe("–");
   });
 
+  it("shows dashes for unmeasured KPIs and says Simulated where the figures are simulated", async () => {  // R5
+    const base = monitor([issuer("Alpha", 200, { financed_emissions_ktco2e: 0.826, simulated: true })]);
+    api.GET.mockImplementation(() => Promise.resolve({
+      data: { ...base, kpis: { ...base.kpis, financed_emissions_ktco2e: null, waci_tco2e_per_eur_m: null, simulated: true } },
+    }));
+    renderPage();
+    await screen.findByRole("link", { name: "Alpha" });
+    const kpis = document.querySelector(".pm-kpis")!.textContent!;
+    expect(kpis).not.toContain("ktCO2e");
+    expect(kpis).not.toContain("tCO2e/EUR m");
+    expect(kpis).toContain("Simulated");
+    expect(within(issuerRows()[0]).getAllByRole("cell")[4].textContent).toBe("826 t · Simulated");
+  });
+
   it("says no registry-linked holdings on an empty stack and shows errors without the status", async () => {
     api.GET.mockResolvedValue({ data: monitor([]) });
     renderPage();
