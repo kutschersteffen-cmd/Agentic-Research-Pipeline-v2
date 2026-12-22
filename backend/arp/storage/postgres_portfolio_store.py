@@ -31,6 +31,10 @@ class PostgresPortfolioStore(PortfolioRecords):
         self._Session = Session
         self._sectors = sectors  # the security master's sector codes, applied when companies are read
 
+    @property
+    def dsn(self) -> str:
+        return self._dsn
+
     def _session(self):
         return self._Session(self._engine)
 
