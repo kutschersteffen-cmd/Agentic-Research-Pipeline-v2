@@ -17,9 +17,9 @@ const DRAFTY = new Set(["draft", "failed", "cancelled", "pending", "running"]);
 const SHOWN = 200;
 
 /** Where an output (or a consumer of it) is opened. */
-function href(kind: string, _id: string): string | null {
-  if (kind === "run") return "#/argus/runs";
-  if (kind === "taxonomy") return "#/taxonomy";
+function href(kind: string, id: string): string | null {
+  if (kind === "run") return `#/argus/runs?run=${encodeURIComponent(id)}`;
+  if (kind === "taxonomy") return `#/taxonomy/theme/${encodeURIComponent(id)}`;
   if (kind === "report") return "#/reporting";
   return null;
 }

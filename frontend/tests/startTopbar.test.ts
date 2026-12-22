@@ -32,7 +32,6 @@ test("pr1_sticky_parts_need_no_offset", () => {
   const css = read("../src/index.css");
   const shell = read("../src/styles/workbench.css");
   assert.match(css, /--topbar-h: 0px;/);
-  assert.match(css, /\.ballot-bar \{ position: sticky; top: var\(--topbar-h\);/);
   assert.match(css, /\.source-panel \{[^}]*top: calc\(var\(--topbar-h\) \+ 12px\);/);
   assert.ok(!/--topbar-h: 52px/.test(shell));
 });

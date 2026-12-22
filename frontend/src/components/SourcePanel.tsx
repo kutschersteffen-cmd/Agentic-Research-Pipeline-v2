@@ -9,7 +9,7 @@ import { FileFrame, FileImg, FileLink } from "./FileLink";
 const isPdfUrl = (src: string) => !!src && safeDecode(src.split("#")[0]).toLowerCase().endsWith(".pdf/raw");
 
 /** A page of a document's stored text, with the cited span when there is one. */
-export interface SourceText {
+interface SourceText {
   run_id: string;
   item_key: string;
   doc_id: string;

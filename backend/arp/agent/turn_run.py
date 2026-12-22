@@ -40,4 +40,5 @@ def job_params(route: str, turn_id: str, question: str, principal: Principal, se
     from arp.job_runtime.jobs import settings_patch
 
     return {"route": route, "turn_id": turn_id, "question": question, "principal": principal.model_dump(mode="json"),
-            "settings": settings_patch(settings), "max_turns": max_turns, "skill": skill.id if skill else None}
+            "settings": settings_patch(settings), "max_turns": max_turns, "skill": skill.id if skill else None,
+            "skill_advisory": bool(skill and skill.advisory)}

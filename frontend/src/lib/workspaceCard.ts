@@ -67,7 +67,7 @@ export function flowTrack(states: StepState[]): { reached: number; runInto: bool
 export const failedProcesses = (w: Workspace, runs: RunManifest[] | null, flow: StewardshipFlow | null, activity: Activity | null): string[] =>
   w.processes.filter((p) => p.steps.some((s) => stepState(s, runs, flow, activity) === "failed")).map((p) => p.title);
 
-export type CardStatus = { word: string; tone: StepState | "unknown"; detail: string };
+type CardStatus = { word: string; tone: StepState | "unknown"; detail: string };
 export type CardView = { dots: (StepState | "unknown")[]; now: string; status: CardStatus; label: string; awaits: boolean };
 
 /** A card's status line: the most urgent state as a word, and the process it concerns. The detail

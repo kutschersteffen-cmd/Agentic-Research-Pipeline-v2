@@ -80,7 +80,6 @@
 .pb-positions tr[aria-selected="true"] td { font-weight: 500; }
 .pb-positions tr[aria-selected="true"] td { background: var(--arp-sel); }
 .pb-page .pb-positions button.pb-item { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }
-.pb-posline { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
 .pb-position p { margin: 2px 0; overflow-wrap: anywhere; }
 .pb-checked { color: var(--arp-ink2); font-size: 12px; border: 1px solid var(--arp-ghostEdge); padding: 0 6px; }
 .pb-paramform { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
@@ -92,7 +91,8 @@
 .pb-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .pb-table th { text-align: left; font-weight: 400; color: var(--arp-ink3); }
 .pb-table td, .pb-table th { padding: 4px 8px 4px 0; vertical-align: top; overflow-wrap: anywhere; }
-.pb-table-wrap, .pb-shadow .table-wrap, .pb-whatif .table-wrap { max-height: 360px; overflow: auto; }
+.pb-shadow .table-wrap,
+.pb-whatif .table-wrap { max-height: 360px; overflow: auto; }
 .pb-class { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .pb-table button { white-space: nowrap; height: auto; min-height: 32px; }
 .pb-classform { display: flex; flex-direction: column; gap: 8px; max-width: 420px; padding: 6px 0 10px; }
@@ -202,7 +202,6 @@
 .vs-muted { color: var(--arp-ink3); font-size: 11.5px; }
 .vs-empty { color: var(--arp-ink3); font-size: 12px; margin: 12px 0; }
 .vs-hbars { display: flex; flex-direction: column; gap: 6px; }
-.vs-hbar-row { display: grid; grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) 108px; align-items: center; gap: 8px; font-size: 12px; }
 .vs-hbar-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--arp-ink); }
 .vs-hbar-track { height: 6px; background: var(--arp-line); border-radius: var(--vs-r); overflow: hidden; }
 .vs-hbar-fill { height: 100%; border-radius: var(--vs-r); }

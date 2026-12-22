@@ -33,7 +33,7 @@ export function kindPills(items: ReviewItem[]): { kind: ReviewItemKind | null; l
 }
 
 export type KpiId = "needs" | "running" | "month" | "last";
-export type KpiRow = { key: string; title: string; note: string; href: string };
+type KpiRow = { key: string; title: string; note: string; href: string };
 export type Kpi = { id: KpiId; label: string; value: string; total: number; rows: KpiRow[]; all: string };
 
 const runRow = (r: RunManifest): KpiRow => ({ key: r.run_id, title: runTypeLabel(r.run_type), note: `${r.status.replace(/_/g, " ")} · ${dayMonth(r.created_at)}`, href: `#/argus/runs?run=${encodeURIComponent(r.run_id)}` });

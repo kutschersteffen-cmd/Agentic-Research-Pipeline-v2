@@ -3,8 +3,8 @@
 
 export const MIN_ZOOM = 50;
 export const MAX_ZOOM = 200;
-export const STEP_WIDTH = 180; // a step card at 100%, px
-export const STEP_GAP = 18; // between two cards at 100%, px
+const STEP_WIDTH = 180; // a step card at 100%, px
+const STEP_GAP = 18; // between two cards at 100%, px
 export const ZOOM_KEY = "arp.flowZoom";
 
 export const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));

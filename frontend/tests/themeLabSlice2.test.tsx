@@ -204,6 +204,25 @@ describe("AC-1 & AC-21: useThemeSetup server persistence and optimistic-lock 409
     expect(localStorage.getItem("arp.themeSetup.tax_copied")).toContain("EU Taxonomy");
   });
 
+  it("says a ratified workspace must be forked, instead of calling the refusal a stale version", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const method = (input instanceof Request ? input.method : init?.method ?? "GET").toUpperCase();
+        const url = new URL(urlOf(input), "http://localhost");
+        if (url.pathname === "/api/rd-lab/workspaces/tax_h2" && method === "GET") return json({ taxonomy_id: "tax_h2", version: 2, depth: 3 });
+        if (url.pathname === "/api/rd-lab/workspaces/tax_h2" && method === "PUT") {
+          return json({ detail: "Workspace tax_h2 v1 is ratified; fork a new draft before editing." }, 409);
+        }
+        return json({ detail: "not found" }, 404);
+      }),
+    );
+    render(<Harness id="tax_h2" />);
+    expect(await screen.findByText("Synced · workspace v2")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Theme graph"));
+    expect((await screen.findByRole("alert")).textContent).toContain("ratified; fork a new draft before editing.");
+  });
+
   it("handles local draft mode cleanly without network calls", () => {
     render(<Harness id={null} />);
     expect(screen.getByText("Local draft until saved to workspace.")).toBeTruthy();

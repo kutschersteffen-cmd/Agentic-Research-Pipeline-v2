@@ -19,6 +19,12 @@ from arp.agent.narrative_check import unverified_numbers
     ("It fell -5.5 points.", {"d": -5.5}, []),
     ("21 von 65 Abstimmungen (43,75 %) gegen das Management.", {"a": 21, "b": 65, "against_management_pct": 43.75}, []),  # a German decimal
     ("Es waren 43,75 % und 1,5 Punkte.", {"a": 43.75}, [1.5]),
+    ("Am 14.05.2026 stimmten wir ab.", {"d": "2026-05-14"}, []),  # S2-08: a German date is not 14.05 and 2026
+    ("Es waren 1.234 Punkte.", {"points": 1234}, []),  # a German thousands point
+    ("Es waren 1.234 Punkte.", {"points": 99}, [1.234]),
+    ("Es waren -1.234 Punkte.", {"points": -1234}, []),
+    ("SAP holds about 11.8% of it.", {"weight_pct": 11.765}, []),  # stated at one decimal
+    ("SAP holds about 11.9% of it.", {"weight_pct": 11.765}, [11.9]),
 ])
 def test_unverified_numbers(narrative, payload, expected):  # B2-C05
     assert unverified_numbers(narrative, payload) == expected
