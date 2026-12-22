@@ -18568,6 +18568,18 @@ export interface components {
              */
             sources: components["schemas"]["Source"][];
         };
+        /** EnumRule */
+        EnumRule: {
+            /** Map */
+            map: {
+                [key: string]: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "enum";
+        };
         /** EscalateRequest */
         EscalateRequest: {
             /**
@@ -22041,6 +22053,24 @@ export interface components {
             source_notes: string;
             theme: components["schemas"]["ThemeDefinition"];
         };
+        /** Metric */
+        Metric: {
+            /** Field Id */
+            field_id: string;
+            /**
+             * Missing Policy
+             * @default reweight
+             * @enum {string}
+             */
+            missing_policy: "score_0" | "reweight" | "exclude";
+            /** Rule */
+            rule: components["schemas"]["YesNoRule"] | components["schemas"]["ScaleRule"] | components["schemas"]["EnumRule"] | components["schemas"]["RankRule"];
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+        };
         /** MetricDef */
         MetricDef: {
             aggregation_policy: components["schemas"]["AggregationPolicy"];
@@ -25162,6 +25192,19 @@ export interface components {
             /** Rank Candidate */
             rank_candidate: number;
         };
+        /** RankRule */
+        RankRule: {
+            /**
+             * Better
+             * @enum {string}
+             */
+            better: "higher" | "lower";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rank";
+        };
         /** RatifyRequest */
         RatifyRequest: {
             /** Version */
@@ -27320,6 +27363,28 @@ export interface components {
             markdown: string;
             toggles?: components["schemas"]["LayerBToggles"];
         };
+        /** ScaleBand */
+        ScaleBand: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: ">=" | ">" | "=" | "<=" | "<";
+            /** Score */
+            score: number;
+            /** Value */
+            value: number;
+        };
+        /** ScaleRule */
+        ScaleRule: {
+            /** Bands */
+            bands: components["schemas"]["ScaleBand"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "scale";
+        };
         /** ScenarioGroupOut */
         ScenarioGroupOut: {
             /** Citation */
@@ -27485,12 +27550,16 @@ export interface components {
             /** Weight */
             weight: number;
         };
-        /** ScoringComponent */
+        /**
+         * ScoringComponent
+         * @description One component of the credibility score: its points are the weighted score of its `metrics` (the rating
+         *     engine's metric, spec one-verdict-engine). A component with no metric reads the scorecard group with its id.
+         */
         ScoringComponent: {
             /** Id */
             id: string;
-            /** Inputs */
-            inputs?: string[];
+            /** Metrics */
+            metrics?: components["schemas"]["Metric"][];
             /** Name */
             name: string;
             /** Weight */
@@ -31869,6 +31938,14 @@ export interface components {
         WorklistScopes: {
             /** Scopes */
             scopes: components["schemas"]["WorklistScope"][];
+        };
+        /** YesNoRule */
+        YesNoRule: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "yes_no";
         };
         /** RunRequest */
         arp__api__routers__benchmarks__RunRequest: {

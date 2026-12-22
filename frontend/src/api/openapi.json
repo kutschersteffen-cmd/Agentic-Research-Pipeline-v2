@@ -17253,6 +17253,29 @@
     "title": "EntryIn",
     "type": "object"
    },
+   "EnumRule": {
+    "properties": {
+     "map": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "minProperties": 1,
+      "title": "Map",
+      "type": "object"
+     },
+     "type": {
+      "const": "enum",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "map"
+    ],
+    "title": "EnumRule",
+    "type": "object"
+   },
    "EscalateRequest": {
     "properties": {
      "reason": {
@@ -27788,6 +27811,62 @@
     "title": "MergeResponse",
     "type": "object"
    },
+   "Metric": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "missing_policy": {
+      "default": "reweight",
+      "enum": [
+       "score_0",
+       "reweight",
+       "exclude"
+      ],
+      "title": "Missing Policy",
+      "type": "string"
+     },
+     "rule": {
+      "discriminator": {
+       "mapping": {
+        "enum": "#/components/schemas/EnumRule",
+        "rank": "#/components/schemas/RankRule",
+        "scale": "#/components/schemas/ScaleRule",
+        "yes_no": "#/components/schemas/YesNoRule"
+       },
+       "propertyName": "type"
+      },
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/YesNoRule"
+       },
+       {
+        "$ref": "#/components/schemas/ScaleRule"
+       },
+       {
+        "$ref": "#/components/schemas/EnumRule"
+       },
+       {
+        "$ref": "#/components/schemas/RankRule"
+       }
+      ],
+      "title": "Rule"
+     },
+     "weight": {
+      "default": 1,
+      "minimum": 0.0,
+      "title": "Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "field_id",
+     "rule"
+    ],
+    "title": "Metric",
+    "type": "object"
+   },
    "MetricDef": {
     "properties": {
      "aggregation_policy": {
@@ -36423,6 +36502,29 @@
     "title": "RankMove",
     "type": "object"
    },
+   "RankRule": {
+    "properties": {
+     "better": {
+      "enum": [
+       "higher",
+       "lower"
+      ],
+      "title": "Better",
+      "type": "string"
+     },
+     "type": {
+      "const": "rank",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "better"
+    ],
+    "title": "RankRule",
+    "type": "object"
+   },
    "RatifyRequest": {
     "properties": {
      "version": {
@@ -42278,6 +42380,59 @@
     "title": "SaveRunRequest",
     "type": "object"
    },
+   "ScaleBand": {
+    "properties": {
+     "op": {
+      "enum": [
+       ">=",
+       ">",
+       "=",
+       "<=",
+       "<"
+      ],
+      "title": "Op",
+      "type": "string"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "op",
+     "value",
+     "score"
+    ],
+    "title": "ScaleBand",
+    "type": "object"
+   },
+   "ScaleRule": {
+    "properties": {
+     "bands": {
+      "items": {
+       "$ref": "#/components/schemas/ScaleBand"
+      },
+      "minItems": 1,
+      "title": "Bands",
+      "type": "array"
+     },
+     "type": {
+      "const": "scale",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "bands"
+    ],
+    "title": "ScaleRule",
+    "type": "object"
+   },
    "ScenarioGroupOut": {
     "properties": {
      "citation": {
@@ -42747,16 +42902,17 @@
     "type": "object"
    },
    "ScoringComponent": {
+    "description": "One component of the credibility score: its points are the weighted score of its `metrics` (the rating\nengine's metric, spec one-verdict-engine). A component with no metric reads the scorecard group with its id.",
     "properties": {
      "id": {
       "title": "Id",
       "type": "string"
      },
-     "inputs": {
+     "metrics": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/Metric"
       },
-      "title": "Inputs",
+      "title": "Metrics",
       "type": "array"
      },
      "name": {
@@ -55105,6 +55261,20 @@
      "scopes"
     ],
     "title": "WorklistScopes",
+    "type": "object"
+   },
+   "YesNoRule": {
+    "properties": {
+     "type": {
+      "const": "yes_no",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "title": "YesNoRule",
     "type": "object"
    },
    "arp__api__routers__benchmarks__RunRequest": {

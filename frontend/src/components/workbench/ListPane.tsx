@@ -1,14 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { ARGUS_SCREENS, currentHref, sidebarGroupsFor } from "../../lib/sidebar";
+import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
-import { checkHref, flowHref, flowStepOf } from "../../lib/argusFlow";
 import { screenMeta, type ScreenDotState } from "../../lib/workbenchGuidance";
-
-const EXTRACTION_STEPS = [
-  { label: "Universe & Filings", step: 1 },
-  { label: "Profile", step: 3 },
-  { label: "Launch & Check", step: "check" as const },
-] as const;
 
 /** Renders a workspace's Left Panel screen groups with `.wb-proc-step` dots, mono subtitles, and optional nested child under one screen. */
 export function WorkspaceScreenLinks({
@@ -75,8 +68,7 @@ export function WorkspaceScreenLinks({
   );
 }
 
-/** The list pane of an area (spec research-workbench, slice 1): the area's name, then its screens in groups.
- * For Argus Extraction, the linked vertical step tree appears directly beneath "Extraction" and can be collapsed. */
+/** The list pane of an area (spec research-workbench, slice 1): the area's name, then its screens in groups. */
 export function ListPane({
   workspace,
   hash,
@@ -89,31 +81,6 @@ export function ListPane({
   statusDots?: Record<string, ScreenDotState>;
 }) {
   const w = WORKSPACES.find((x) => x.id === workspace)!;
-  const groups = sidebarGroupsFor(w);
-  const here = currentHref(hash, groups.flatMap((g) => g.links.map(([href]) => href)));
-
-  const parts = hash.replace(/^#\/?/, "").split("/");
-  const isArgusExtraction = workspace === "argus" && here === "#/argus/new";
-  const flowId = isArgusExtraction && parts[1] && !ARGUS_SCREENS.has(parts[1]) ? decodeURIComponent(parts[1]) : null;
-  const activeStepIdx = flowStepOf(parts[2]);
-
-  const extractionTree = isArgusExtraction ? (
-    <ol className="wb-step-tree" aria-label="Extraction steps">
-      {EXTRACTION_STEPS.map((st, idx) => {
-        const done = flowId !== null && idx < activeStepIdx;
-        const current = idx === activeStepIdx;
-        const stepUrl = flowId
-          ? st.step === "check" ? checkHref(flowId) : flowHref(flowId, st.step)
-          : undefined;
-        return (
-          <li key={st.label} data-state={done ? "done" : current ? "now" : "wait"} aria-current={current ? "step" : undefined}>
-            <span className="wb-step-dot" aria-hidden="true">{done ? "✓" : ""}</span>
-            {stepUrl ? <a href={stepUrl}>{st.label}</a> : <span>{st.label}</span>}
-          </li>
-        );
-      })}
-    </ol>
-  ) : undefined;
 
   return (
     <aside className="wb-list" aria-label={w.name} onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
@@ -123,9 +90,6 @@ export function ListPane({
           workspace={workspace}
           hash={hash}
           statusDots={statusDots}
-          underHref="#/argus/new"
-          underToggleLabel={{ collapse: "Collapse extraction steps", expand: "Expand extraction steps" }}
-          underContent={extractionTree}
         />
       </div>
     </aside>

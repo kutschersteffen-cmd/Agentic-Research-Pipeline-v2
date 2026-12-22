@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
 
 const SCORING = {
-  components: [{ id: "ambition", name: "Ambition", weight: 60, inputs: [] }, { id: "levers", name: "Levers", weight: 40, inputs: [] }],
+  components: [{ id: "ambition", name: "Ambition", weight: 60, metrics: [] }, { id: "levers", name: "Levers", weight: 40, metrics: [] }],
   rules: [{ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks", action: "cap", amount: 55 }],
   grades: [{ grade: "A", min: 80 }, { grade: "B", min: 50 }],
 };

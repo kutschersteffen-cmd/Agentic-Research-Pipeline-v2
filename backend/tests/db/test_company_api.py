@@ -54,6 +54,15 @@ def test_alias_lookup_is_normalised(client, cid):
     assert [h["id"] for h in client.get("/api/companies?q=7ltw").json()] == [str(cid)]
 
 
+def test_search_puts_the_best_match_first(client, pg):
+    with transaction(pg) as s:
+        for name in ("Norwegian Cruise Line Holdings", "Ziel RWE Services", "RWE AG", "Rwexa Ltd"):
+            resolve(s, [(m.IdScheme.UNIVERSE, name.lower().replace(" ", "_"))], name=name, allow_create=True)
+    names = [h["name"] for h in client.get("/api/companies?q=rwe").json()]
+    assert names == ["RWE AG", "Rwexa Ltd", "Ziel RWE Services", "Norwegian Cruise Line Holdings"]
+    assert [h["name"] for h in client.get("/api/companies?q=RWE AG").json()] == ["RWE AG"]
+
+
 def test_unknown_company_404(client, cid):
     assert client.get("/api/companies/LEI:NOPE").status_code == 404
     assert client.get("/api/companies/00000000-0000-0000-0000-000000000000/facts").status_code == 404
