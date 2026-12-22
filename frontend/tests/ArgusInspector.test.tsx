@@ -40,6 +40,14 @@ function mount(ids: [string | null, string | null, string | null]) {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Inspector page (research-workbench AC-45)", () => {
+  it("without a run lists the extraction runs with their schema, each linking to its inspector", async () => {
+    stub();
+    mount([null, null, null]);
+    const table = within(await screen.findByRole("region", { name: "Runs" })).getByRole("table");
+    expect(within(table).getByRole("link", { name: "S" }).getAttribute("href")).toBe("#/argus/inspector/R");
+    expect(table.textContent).toContain("completed");
+  });
+
   it("has the h2s Inspector then Walkthrough, a stage row per company and one row per call in time order", async () => {
     stub();
     mount(["R", null, null]);
