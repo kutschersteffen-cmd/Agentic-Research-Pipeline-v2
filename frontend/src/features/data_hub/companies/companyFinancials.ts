@@ -56,8 +56,9 @@ export function financialLines(f: Financials): FinancialLine[] {
     capex: { label: "Capex, share of revenue", cells: f.years.map((_, i) => percentCell(shareOf(f.series.capex?.[i], f.series.revenue?.[i]))) },
   };
   const currency = commonCurrency(f);
+  const comparable = (f.series.revenue ?? []).filter((r) => amount(r) != null).length > 1; // then Growth stays, also when no two years follow each other
   const lines = AMOUNTS.flatMap(([key, label]) => [{ label, cells: amountCells(f.series[key] ?? [], currency) }, ...(derived[key] ? [derived[key]] : [])]);
-  return lines.filter((l) => l.cells.some((c) => c !== EMPTY));
+  return lines.filter((l) => l.cells.some((c) => c !== EMPTY) || (comparable && l === derived.revenue));
 }
 
 /** The newest value of a figure: its row and the place of its year. */

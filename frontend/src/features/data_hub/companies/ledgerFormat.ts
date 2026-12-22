@@ -104,11 +104,15 @@ export const AXIS_LABEL: Record<string, string> = {
   segment: "By segment", operating_segment: "By segment", geography: "By region", product_company: "By product line", product_standard: "Products and services",
 };
 
-/** A segment's name as a filing tags it, made readable: `UNITED STATES` as `United States`, `North America Segment` without its last word. */
-export function segmentName(name: string): string {
+const REGION_CODES = new Set(["EMEA", "APAC", "LATAM", "ASEAN"]);
+
+/** A segment's name as a filing tags it, made readable: the region `UNITED STATES` as `United States`, `North America Segment` without
+ * its last word. Capitals stay in every other breakdown, where they are often an abbreviation. */
+export function segmentName(name: string, axis: string): string {
   if (name === "Non-US") return "Rest of the world";
   const words = name.replace(/ Segment$/, "");
-  return words.length > 3 && words === words.toUpperCase() ? words.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()) : words;
+  const shouted = axis === "geography" && words.length > 3 && words === words.toUpperCase() && !REGION_CODES.has(words);
+  return shouted ? words.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()) : words;
 }
 
 const RELATION_OUT: Record<string, string> = { supplier_of: "Supplies", parent_of: "Parent of", ppa_supplier_of: "PPA supplier of" };

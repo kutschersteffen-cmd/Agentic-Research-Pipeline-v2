@@ -27,6 +27,10 @@ function Section({ title, link, children }: { title: string; link?: [text: strin
   );
 }
 
+/** What a call that may still run, or that failed, says in place of its value: neither reads as "there is none". */
+const answered = (query: { isPending: boolean; isError: boolean }, value: ReactNode): ReactNode =>
+  query.isPending ? "…" : query.isError ? <span className="error-text">could not be loaded</span> : value;
+
 const Facts = ({ rows, counts }: { rows: [label: string, value: ReactNode][]; counts?: boolean }) => (
   <dl className={counts ? "ov-facts ov-counts" : "ov-facts"}>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
 );
@@ -45,7 +49,7 @@ function RevenueSources({ content, ledgerHref }: { content: Partial<S["SegmentsC
               <ul>
                 {axis.items.slice(0, LINES_PER_AXIS).map((i) => (
                   <li key={i.name} style={{ "--share": `${Math.min(100, Math.max(0, i.share_pct ?? 0))}%` } as CSSProperties}>
-                    <span>{segmentName(i.name)}</span>
+                    <span>{segmentName(i.name, axis.axis)}</span>
                     <span className="mono" title={storedText(i.value, i.unit ?? SEGMENT_UNIT)}>
                       {[valueText(i.value, i.unit ?? SEGMENT_UNIT, billions), i.share_pct != null && pctText(i.share_pct)].filter(Boolean).join(" · ")}
                     </span>
@@ -87,16 +91,19 @@ function industryOf(content: Partial<S["ActivitiesContent"]> | undefined): strin
 }
 
 function MainRisks({ company, ledgerHref }: { company: string; ledgerHref: string }) {
-  const risks = useRiskFactors(company).data?.risks ?? [];
+  const query = useRiskFactors(company);
+  const risks = query.data?.risks ?? [];
+  if (query.isError) return <Section title="Main risks"><p className="error-text">The risk factors could not be loaded.</p></Section>;
   if (!risks.length) return null;
   const counts = new Map<string, number>();
-  for (const { theme } of risks) counts.set(theme, (counts.get(theme) ?? 0) + 1);
+  for (const { theme } of risks) if (theme !== "other") counts.set(theme, (counts.get(theme) ?? 0) + 1);
   const largest = [...counts].sort((a, b) => b[1] - a[1]).slice(0, THEMES_SHOWN);
   return <Section title="Main risks" link={[`All ${risks.length}`, `${ledgerHref}?tab=profile`]}><Facts counts rows={largest.map(([theme, n]) => [themeText(theme), n])} /></Section>;
 }
 
-/** `cyber_security` as `Cyber security`. */
-const themeText = (theme: string) => theme.charAt(0).toUpperCase() + theme.slice(1).replace(/_/g, " ");
+const THEME_NAME: Record<string, string> = { cyber: "Cyber security", geopolitical: "Geopolitics" };
+/** `supply_chain` as `Supply chain`. */
+const themeText = (theme: string) => THEME_NAME[theme] ?? theme.charAt(0).toUpperCase() + theme.slice(1).replace(/_/g, " ");
 
 function HeldIn({ company }: { company: string }) {
   const holdings = useLedgerTab(company, "holdings").data?.content as Partial<S["HoldingsContent"]> | undefined;
@@ -134,7 +141,7 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
     <div className="ov-page">
       <KeyFigures figures={[
         ...keyFigures(financials).map(({ text, factId, ...f }) => ({ ...f, value: text, onOpen: factId == null ? undefined : (el: HTMLElement) => openFact(factId, el) })),
-        { label: "Rating", value: rating?.letter ?? "", note: rating ? rating.name : "not rated yet" },
+        { label: "Rating", value: ratings.isPending ? "…" : rating?.letter ?? "", note: ratings.isPending ? undefined : ratings.isError ? "could not be loaded" : rating?.name ?? "not rated yet" },
       ]} />
       {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
       <div className="ov-columns">
@@ -148,17 +155,17 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
         <div>
           <Section title="At a glance">
             <Facts rows={[
-              ["Industry", industryOf(activities.data?.content as Partial<S["ActivitiesContent"]> | undefined)], ["Sector", head.sector], ["Country", head.country],
+              ["Industry", answered(activities, industryOf(activities.data?.content as Partial<S["ActivitiesContent"]> | undefined))], ["Sector", head.sector], ["Country", head.country],
               ["Employees", null], ["Ticker", head.ticker], ["ISIN", head.identifiers.find((i) => i.scheme === "ISIN")?.value],
               ["Latest report", head.latest_filing && <button type="button" className="link-button" onClick={onFiling}>{filingText(head.latest_filing)}</button>],
             ]} />
           </Section>
           <Section title="Stewardship" link={["Open", `${page}/stewardship`]}>
-            <Facts rows={[["Last meeting", lastMeeting?.meeting_date ? dayText(lastMeeting.meeting_date) : "none yet"]]} />
+            <Facts rows={[["Last meeting", answered(stewardship, lastMeeting?.meeting_date ? dayText(lastMeeting.meeting_date) : "none yet")]]} />
           </Section>
           {indicators > 0 && (
             <Section title="Transition" link={["Open", `${page}/transition`]}>
-              <Facts rows={[["Plan rating", planRating?.letter], ["Stored indicators", indicators]]} />
+              <Facts rows={[["Plan rating", answered(ratings, planRating?.letter)], ["Stored indicators", indicators]]} />
             </Section>
           )}
           <MainRisks company={head.id} ledgerHref={ledgerHref} />

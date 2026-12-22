@@ -37,11 +37,15 @@ const WARROOM = {
 
 let calls: string[] = [];
 let projects: unknown[] = [{ project_id: "climate_transition" }];
+let failing: RegExp | null = null; // these addresses answer 500
+let waiting: RegExp | null = null; // these never answer
 let detailStatus = 200;
 let providerless = false; // the demo pack: no Trends, only Argus values on the Transition tab
 let plan: unknown = null; // the company's older plan-alignment answer; null is a 404
 beforeEach(() => {
   calls = [];
+  failing = null;
+  waiting = null;
   projects = [{ project_id: "climate_transition" }];
   detailStatus = 200;
   providerless = false;
@@ -52,6 +56,8 @@ beforeEach(() => {
     const url = new URL(urlOf(input), "http://localhost");
     calls.push(url.pathname + url.search);
     const p = url.pathname;
+    if (failing?.test(p + url.search)) return json({ detail: "broken" }, 500);
+    if (waiting?.test(p + url.search)) return new Promise(() => undefined);
     if (p.endsWith("/ledger")) {
       const tab = url.searchParams.get("tab") ?? "profile";
       const content: Record<string, unknown> = {
@@ -76,7 +82,7 @@ beforeEach(() => {
       return json({ head: HEAD, tab, content: content[tab] ?? {} });
     }
     if (p === "/api/ratings/by-company/isin_DE0007037129") return json([{ rating_id: "rt1", name: "Transition rating", version: 2, letter: "BB", score: 55, provisional: false }]);
-    if (p === "/api/companies/c-rwe/risk-factors") return json({ filing: null, risks: ["market", "cyber_security", "cyber_security"].map((theme, i) => ({ risk_id: `r${i}`, heading: `Risk ${i}`, theme, category: null, mitigations: [] })) });
+    if (p === "/api/companies/c-rwe/risk-factors") return json({ filing: null, risks: ["market", "cyber_security", "cyber_security", "other", "geopolitical"].map((theme, i) => ({ risk_id: `r${i}`, heading: `Risk ${i}`, theme, category: null, mitigations: [] })) });
     if (p === "/api/portfolio/portfolios") return json([{ portfolio_id: "pf_1", name: "Test Fund" }]);
     if (p === "/api/portfolio/groups") return json([{ group_id: "g2", name: "Utilities watch", kind: "companies", members: ["c-rwe"] }]);
     if (p === "/api/documents/c-rwe") return json({ documents: [] });
@@ -176,12 +182,30 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
     renderPage("overview");
     await screen.findByText("Test Fund");
     const facts = (await screen.findByRole("heading", { level: 2, name: "Main risks" })).closest("section")!;
-    expect([...facts.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Cyber security", "Market"]);
-    expect(within(facts).getByRole("link", { name: "All 3" })).toBeTruthy();
+    expect([...facts.querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Cyber security", "Market", "Geopolitics"]); // "Other" names no risk
+    expect(within(facts).getByRole("link", { name: "All 5" })).toBeTruthy();
     expect(screen.getByText("Electric Utilities")).toBeTruthy();
     expect(screen.getByText("1.50%")).toBeTruthy();
     expect(screen.getByText("30 Apr 2026")).toBeTruthy(); // not the one in 2099
   });
+
+  it("a call that runs or failed is not read as nothing stored", async () => {
+    const OPTIONAL = /ratings|risk-factors|tab=(stewardship|activities)/;
+    waiting = OPTIONAL;
+    renderPage("overview");
+    await screen.findByText("At a glance");
+    const main = () => document.getElementById("main")!.textContent!;
+    expect(figures()[5]).toEqual(["Rating", "…"]);
+    expect(main()).toContain("Last meeting…");
+    expect(main()).not.toMatch(/not rated yet|none yet/);
+    cleanup();
+    [waiting, failing] = [null, OPTIONAL];
+    renderPage("overview");
+    await waitFor(() => expect(figures()[5]).toEqual(["Rating", "—", "could not be loaded"]), { timeout: 5000 });
+    expect(await screen.findByText("The risk factors could not be loaded.", undefined, { timeout: 5000 })).toBeTruthy();
+    expect(main()).toContain("Last meetingcould not be loaded");
+    expect(main()).not.toMatch(/not rated yet|none yet/);
+  }, 15_000);
 
   it("the latest report opens the filing in the panel", async () => {
     const show = vi.fn();

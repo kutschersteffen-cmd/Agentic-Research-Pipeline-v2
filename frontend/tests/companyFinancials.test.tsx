@@ -33,8 +33,9 @@ describe("keyFigures", () => {
 describe("financialLines", () => {
   it("shows growth only over one calendar year in one unit", () => {
     expect(line(of([2022, 2024, 2025], null, { revenue: [100, 120, 132] }), "Growth")).toEqual(["—", "—", "10.0%"]);
+    expect(line(of([2022, 2024], null, { revenue: [100, 120] }), "Growth")).toEqual(["—", "—"]); // AC-58: the row stays
     const mixed = financialsOf({ years: [2024, 2025], cagr_pct: null, series: { revenue: [row(100), row(110, "EUR million")] } }, undefined);
-    expect(financialLines(mixed).map((l) => l.label)).toEqual(["Revenue"]);
+    expect(financialLines(mixed).map((l) => [l.label, l.cells[1].text])).toEqual([["Revenue", "110 EUR m"], ["Growth", "—"]]);
     expect([commonCurrency(mixed), financialLines(mixed)[0].cells.map((c) => c.text)]).toEqual(["", ["100 USD m", "110 EUR m"]]);
   });
 
@@ -44,5 +45,6 @@ describe("financialLines", () => {
 });
 
 it("segmentName makes a filing's names readable", () => {
-  expect(["UNITED STATES", "Non-US", "North America Segment", "AWS", "Online Stores"].map(segmentName)).toEqual(["United States", "Rest of the world", "North America", "AWS", "Online Stores"]);
+  expect(["UNITED STATES", "Non-US", "North America Segment", "AWS", "Online Stores"].map((n) => segmentName(n, "geography"))).toEqual(["United States", "Rest of the world", "North America", "AWS", "Online Stores"]);
+  expect([segmentName("EMEA", "geography"), segmentName("JAPAN", "geography"), segmentName("CMBU", "operating_segment")]).toEqual(["EMEA", "Japan", "CMBU"]);
 });

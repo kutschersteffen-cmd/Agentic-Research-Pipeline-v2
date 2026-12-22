@@ -154,12 +154,12 @@ describe("the pieces later slices use", () => {
       ["Describe", null, "hub-mark hub-mark-done"], ["Activities", "step", "hub-mark hub-mark-now"], ["Check", null, "hub-mark hub-mark-wait"]]);
   });
 
-  it("KeyFigures shows a dash and no Source link for a figure without a value", () => {
-    const onSource = vi.fn();
-    render(<KeyFigures figures={[{ label: "Revenue", value: "1.2 bn", onSource }, { label: "Capex", value: "", onSource }]} />);
-    expect(screen.getAllByRole("link", { name: "Source" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("link", { name: "Source" }));
-    expect(onSource).toHaveBeenCalledTimes(1);
+  it("KeyFigures shows a dash and no button for a figure without a value", () => {
+    const onOpen = vi.fn();
+    render(<KeyFigures figures={[{ label: "Revenue", value: "1.2 bn", onOpen }, { label: "Capex", value: "", onOpen }]} />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "1.2 bn" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(document.querySelector(".key-figures")!.textContent).toContain("Capex—");
   });
 
