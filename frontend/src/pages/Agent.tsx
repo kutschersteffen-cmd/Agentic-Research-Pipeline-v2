@@ -458,6 +458,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       <ul>
         <li><a href="#/agent?mode=presentation" aria-current={builderPage ? "page" : undefined}>Presentations</a></li>
         <li><a href="#/agent?mode=rfp" aria-current={rfpPage ? "page" : undefined}>RFP answers</a></li>
+        <li><a href="#/reports">Standard reports</a></li>
       </ul>
     </>,
   );

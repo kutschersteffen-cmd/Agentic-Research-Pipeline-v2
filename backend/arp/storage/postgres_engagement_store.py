@@ -253,6 +253,18 @@ class PostgresEngagementStore:
                 for e in rows
             ]
 
+    def closed_at(self) -> dict[str, datetime]:
+        """Issue id -> when its last `issue_status_changed` event moved it to `resolved` or `closed`. An issue closed
+        without such an event (older data) has no entry."""
+        with self._session() as session:
+            rows = session.execute(
+                select(StwEventModel.detail, StwEventModel.at)
+                .where(StwEventModel.event_type == "issue_status_changed")
+                .order_by(StwEventModel.event_id)
+            ).all()
+        done = {IssueStatus.RESOLVED.value, IssueStatus.CLOSED.value}
+        return {d["issue_id"]: at for d, at in rows if d.get("status") in done and at is not None}  # later rows overwrite
+
     def _get_or_raise(self, company_id: str) -> EngagementRecord:
         record = self.get(company_id)
         if record is None:

@@ -73,6 +73,7 @@ describe("Notes & reports (AC-62)", () => {
     expect(within(list).getByRole("heading", { level: 2, name: "Notes & reports" })).toBeTruthy();
     expect(within(list).getByRole("link", { name: "Presentations" }).getAttribute("href")).toBe("#/agent?mode=presentation");
     expect(within(list).getByRole("link", { name: "RFP answers" }).getAttribute("href")).toBe("#/agent?mode=rfp");
+    expect(within(list).getByRole("link", { name: "Standard reports" }).getAttribute("href")).toBe("#/reports"); // the way to the Standard reports page
   });
 
   it("selects the mode named by ?mode=", async () => {
