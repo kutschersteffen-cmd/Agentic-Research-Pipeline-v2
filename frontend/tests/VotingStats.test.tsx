@@ -179,4 +179,24 @@ describe("StewardIQList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Collapse ProxyDesk views" }));
     expect(screen.getByRole("button", { name: "Expand ProxyDesk views" })).toBeTruthy();
   });
+
+  it("shows tables first and draws a chart of the same rows on request", async () => {
+    mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    const [byYear] = await screen.findAllByLabelText("Show as");
+    fireEvent.change(byYear, { target: { value: "donut" } });
+    expect((await screen.findAllByRole("img"))[0].getAttribute("aria-label")).toContain("Donut");
+    expect(screen.getAllByText("DIRECTOR ELECTIONS").length).toBeGreaterThan(0); // the category table is still there
+  });
+
+  it("asks the stats route for a second grouping when a heat map needs one", async () => {
+    const { stats } = mockApi();
+    renderAt("/proxybeacon/analytics");
+    await screen.findByLabelText("Figures");
+    const showAs = await screen.findAllByLabelText("Show as");
+    fireEvent.change(showAs[1], { target: { value: "heatmap" } }); // the category block
+    await waitFor(() => expect(stats).toHaveBeenCalledWith("category", expect.anything(), expect.objectContaining({ then_by: "year" })));
+  });
 });

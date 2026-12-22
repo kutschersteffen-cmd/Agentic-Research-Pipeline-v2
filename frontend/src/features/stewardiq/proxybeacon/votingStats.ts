@@ -5,6 +5,7 @@ import type { S } from "../../../types";
 export type Stats = S["Stats"];
 export type StatsRow = S["StatsRow"];
 export type Group = "year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent";
+export type StatsExtra = { sort?: "items" | "against_pct"; limit?: number; name?: string; then_by?: Group; then_limit?: number };
 
 /** What the screen filters by; every value is one text, as it is in the address. */
 export type Filters = {
@@ -41,7 +42,7 @@ export const votingStatsKeys = {
 };
 
 export const votingStatsApi = {
-  stats: (group: Group, f: Filters, extra: { sort?: "items" | "against_pct"; limit?: number; name?: string } = {}) =>
+  stats: (group: Group, f: Filters, extra: StatsExtra = {}) =>
     typedApi
       .GET("/api/stewardship/voting/votes/stats", { params: { query: { group_by: group, ...query(f), ...extra } } })
       .then((r) => unwrap(r)),

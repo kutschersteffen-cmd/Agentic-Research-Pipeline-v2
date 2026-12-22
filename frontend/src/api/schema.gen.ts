@@ -29096,6 +29096,8 @@ export interface components {
             items: number;
             /** Key */
             key: string;
+            /** Key2 */
+            key2?: string | null;
             /** Meetings */
             meetings: number;
             /** Voted */
@@ -51156,6 +51158,8 @@ export interface operations {
                 group_by: "year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent";
                 sort?: "items" | "against_pct";
                 limit?: number;
+                then_by?: ("year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent") | null;
+                then_limit?: number;
                 name?: string | null;
                 year?: number[];
                 company?: string[];

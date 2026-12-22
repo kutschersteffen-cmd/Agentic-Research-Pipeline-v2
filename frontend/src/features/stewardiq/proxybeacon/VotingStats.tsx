@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { downloadFile } from "../../../api/client";
 import { dateText } from "./votes";
-import { PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsRow } from "./votingStats";
+import { CHARTS, Chart, MEASURES, type ChartType, type Measure } from "./charts";
+import { PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsExtra, type StatsRow } from "./votingStats";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
@@ -17,9 +18,12 @@ const BENCHMARK_GROUPS: { id: Group; label: string }[] = [
   { id: "company", label: "Company" },
 ];
 const REGIONS = ["Europe (ex-UK)", "United Kingdom", "North America", "Asia-Pacific (Dev.)", "Emerging Markets", "Unknown"];
+const GROUP_LABELS: Record<Group, string> = {
+  year: "Year", category: "Category", country: "Country", region: "Region", sector: "Sector", company: "Company", source: "Source", proponent: "Proponent",
+};
 const n = (v: number) => v.toLocaleString("en-US");
 
-function useStats(group: Group, f: Filters, extra: { sort?: "items" | "against_pct"; limit?: number; name?: string } = {}, enabled = true) {
+function useStats(group: Group, f: Filters, extra: StatsExtra = {}, enabled = true) {
   return useQuery({ queryKey: votingStatsKeys.stats(group, f, extra), queryFn: () => votingStatsApi.stats(group, f, extra), enabled });
 }
 
@@ -53,6 +57,49 @@ function StatsTable({ title, rows, onPick }: { title: string; rows: StatsRow[]; 
           {rows.length === 0 && <tr><td colSpan={6} className="muted">Nothing to show.</td></tr>}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** A stats table that can also be drawn as a chart (`Show as`); the table is the default. */
+function StatsBlock({ title, group, filters, rows, sort, limit, onPick }: {
+  title: string; group: Group; filters: Filters; rows: StatsRow[]; sort?: "items" | "against_pct"; limit?: number; onPick?: (key: string) => void;
+}) {
+  const [show, setShow] = useState<"table" | ChartType>("table");
+  const [measure, setMeasure] = useState<Measure>("items");
+  const [split, setSplit] = useState<Group | "">("");
+  const chart = CHARTS.find((c) => c.id === show);
+  const needsSplit = chart !== undefined && "needsSplit" in chart;
+  const chosen = split === group ? "" : split;
+  const splitBy: Group | undefined = chart && "split" in chart ? chosen || (needsSplit ? (group === "year" ? "category" : "year") : undefined) : undefined;
+  const crossed = useStats(group, filters, { sort, limit: Math.min(limit ?? 12, 12), then_by: splitBy, then_limit: 6 }, splitBy !== undefined);
+  const drawn = splitBy ? (crossed.data?.rows ?? []) : rows;
+  return (
+    <div>
+      <div className="pb-bar2">
+        <label className="pb-field">Show as
+          <select value={show} onChange={(e) => setShow(e.target.value as "table" | ChartType)}>
+            <option value="table">Table</option>
+            {CHARTS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </label>
+        {chart && (
+          <label className="pb-field">Measure
+            <select value={measure} onChange={(e) => setMeasure(e.target.value as Measure)}>
+              {MEASURES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </label>
+        )}
+        {chart && "split" in chart && (
+          <label className="pb-field">Split by
+            <select value={chosen || (needsSplit ? splitBy : "")} onChange={(e) => setSplit(e.target.value as Group | "")}>
+              {!needsSplit && <option value="">None</option>}
+              {(Object.keys(GROUP_LABELS) as Group[]).filter((g) => g !== group).map((g) => <option key={g} value={g}>{GROUP_LABELS[g]}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      {chart ? <Chart type={chart.id} rows={drawn} measure={measure} /> : <StatsTable title={title} rows={rows} onPick={onPick} />}
     </div>
   );
 }
@@ -239,17 +286,17 @@ export function VotingStats() {
 
       {view === "benchmark" && bench.data && (
         <>
-          <StatsTable title={BENCHMARK_GROUPS.find((g) => g.id === group)!.label} rows={bench.data.rows} />
+          <StatsBlock title={BENCHMARK_GROUPS.find((g) => g.id === group)!.label} group={group} filters={filters} rows={bench.data.rows} sort="against_pct" />
           <p className="muted">Only groups with at least 5 voted items are ranked, highest against % first.</p>
         </>
       )}
       {view === "categories" && byCategory.data && (
-        <StatsTable title="Category" rows={byCategory.data.rows} onPick={(key) => set({ category: key })} />
+        <StatsBlock title="Category" group="category" filters={{ ...filters, category: undefined }} rows={byCategory.data.rows} limit={100} onPick={(key) => set({ category: key })} />
       )}
       {(view === "overview" || view === "company") && !needsCompany && (
         <>
-          {byYear.data && <StatsTable title="Year" rows={byYear.data.rows} />}
-          {byCategory.data && <StatsTable title="Category" rows={byCategory.data.rows} />}
+          {byYear.data && <StatsBlock title="Year" group="year" filters={filters} rows={byYear.data.rows} />}
+          {byCategory.data && <StatsBlock title="Category" group="category" filters={{ ...filters, category: undefined }} rows={byCategory.data.rows} limit={100} />}
         </>
       )}
       {view === "categories" && get("category") && (
