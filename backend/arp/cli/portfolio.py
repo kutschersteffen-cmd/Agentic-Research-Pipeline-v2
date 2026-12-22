@@ -52,18 +52,6 @@ def portfolio_import_constituents(
     typer.echo(json.dumps(summary, indent=2, ensure_ascii=False))
 
 
-@portfolio_app.command("import-files")
-def portfolio_import_files() -> None:
-    """Imports the old portfolio files (groups, alert rules, holders, event logs, holdings revisions) from
-    ARP_PORTFOLIOS_DIR into Postgres where no record exists yet. Runs once per database; the files stay."""
-    counts = _portfolio_store().import_files()
-    if counts is None:
-        typer.echo("Already imported.")
-        return
-    for kind, n in counts.items():
-        typer.echo(f"  {kind}: {n} imported")
-
-
 @portfolio_app.command("classify-news")
 def portfolio_classify_news() -> None:
     """Runs the LLM risk classifier over ingested, not-yet-classified news

@@ -454,7 +454,7 @@ arp identity resolve | review-queue | review
 arp discover run | schedule
 arp xbrl fetch | screen | tags | select | files | verify | taxonomy update
 arp voting run | ballots | review | cast
-arp portfolio seed-demo | import-constituents | import-files | monthly-run | classify-news | chart
+arp portfolio seed-demo | import-constituents | monthly-run | classify-news | chart
 arp climate waci | financed-emissions | coverage
 arp emerging-themes run | candidates | show | promote | reject | disconfirm | schedule
 arp transition-plan indicators
