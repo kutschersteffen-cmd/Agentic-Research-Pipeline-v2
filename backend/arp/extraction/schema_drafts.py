@@ -1,4 +1,5 @@
-"""Stored drafts of a schema made from a document and the run that makes them (spec schema-from-document).
+"""Stored drafts of a schema made from a document (spec schema-from-document) or from a description (spec
+schema-workbench-a) and the run that makes them.
 
 A draft is one `app_documents` record (namespace `schema_drafts`); its status moves `running` -> `done` or `failed`, and
 `done` -> `saved`, never back. The `schema_draft` run mirrors it: completed when the draft is done, failed otherwise."""
@@ -16,11 +17,13 @@ from arp.config import Settings
 from arp.core.errors import ClientInputError
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
+from arp.extraction.schema_builder import draft_schema
 from arp.extraction.schema_from_document import draft_fields
 from arp.ingestion.local_files import parse_file_to_text_with_pages
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, has_active_job
+from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, cancel_queued, has_active_job
 from arp.llm.factory import build_llm_client
+from arp.platform.llm.base import LLMClient
 from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import new_id
@@ -29,6 +32,7 @@ from arp.schemas.datapoints import DataPointSchema
 NAMESPACE = "schema_drafts"
 LIFETIME = timedelta(days=30)
 INTERRUPTED = "Drafting was interrupted. Start it again."
+STOPPED = "Stopped."
 NO_TEXT = "No text could be read from this file."
 NEEDS_PARSING = "Reading DOCX needs the parsing extra: pip install 'arp[parsing]'."
 # status -> the statuses it may move to
@@ -42,6 +46,12 @@ class DraftStateError(ClientInputError):
 def schema_id_of(name: str) -> str:
     """`sch_` and the name lower-cased, every run of other characters one `_`, trimmed of `_` (as `newSchemaId`)."""
     return "sch_" + re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def field_prefix(schema_id: str) -> str:
+    """What the ids of fields built from a schema's name start with: its id without `sch_`, `f_` in front unless that is a letter."""
+    name = schema_id.removeprefix("sch_")
+    return name if name[:1].isalpha() else f"f_{name}"
 
 
 def _young(record: dict, now: datetime | None) -> bool:
@@ -68,8 +78,15 @@ class DraftStore:
         """Every draft younger than 30 days, newest first."""
         return sorted((r for _, r in self.repo.list_items() if _young(r, None)), key=lambda r: r["created_at"], reverse=True)
 
-    def update(self, draft_id: str, **changes) -> None:
-        self.repo.update(draft_id, lambda r: {**(r or {}), **changes})
+    def progress(self, draft_id: str, done: int, total: int) -> None:
+        """Counts the parts read. Raises DraftStateError when the draft is not running any more, so its other parts are not read."""
+
+        def apply(record: dict | None) -> dict:
+            if record is None or record["status"] != "running":
+                raise DraftStateError("The draft is not running any more.")
+            return {**record, "progress": {"windows_done": done, "windows_total": total}}
+
+        self.repo.update(draft_id, apply)
 
     def move(self, draft_id: str, to: str, **changes) -> dict:
         """The one place a draft's status changes. Raises DraftStateError when `to` cannot follow its current status."""
@@ -119,36 +136,59 @@ def _parse(data: bytes, suffix: str) -> tuple[str, list[int]]:
     return text, page_offsets
 
 
-async def run_draft(settings: Settings, run_store: RunStore, draft_id: str) -> None:
-    """The background part of a draft: model, parse, windows, fields. Never raises; the outcome is on the draft and
-    its run."""
-    store, jobs = DraftStore(settings.postgres_dsn), JobManager(run_store)
-    record = store.repo.get(draft_id)
-    total = 0
+async def _from_document(settings: Settings, store: DraftStore, record: dict, llm: LLMClient) -> tuple[DataPointSchema, dict]:
+    """The fields of the draft's document and the report about them."""
+    draft_id, document, total = record["draft_id"], record["document"], 0
 
     def windows_cut(n: int) -> None:
         nonlocal total
         total = n
-        store.update(draft_id, progress={"windows_done": 0, "windows_total": n})
+        store.progress(draft_id, 0, n)
 
+    text, page_offsets = await asyncio.to_thread(lambda: _parse(read_document(settings, document), document["suffix"]))
+    if not text.strip():
+        raise ClientInputError(NO_TEXT)
+    fields, report = await draft_fields(
+        text, page_offsets, "pdf" if document["suffix"] == ".pdf" else "text", kind=record["kind"], focus=record["focus"],
+        document_id=document["document_id"], title=document["title"], llm=llm,
+        on_windows=windows_cut, on_window_done=lambda k: store.progress(draft_id, k, total),
+    )
+    return DataPointSchema(schema_id=record["schema_id"], name=record["name"], description=f"Drafted from {document['title']}.", fields=fields), report
+
+
+async def _from_description(record: dict, llm: LLMClient) -> DataPointSchema:
+    schema, _usage = await draft_schema(record["text"], llm)
+    return schema.model_copy(update={"schema_id": record["schema_id"], "name": record["name"]})
+
+
+async def run_draft(settings: Settings, run_store: RunStore, draft_id: str) -> None:
+    """The background part of a draft: read the document or the description and write the fields. Never raises; the
+    outcome is on the draft and its run. A draft stopped meanwhile stays as it is, whatever the model answers."""
+    store, jobs = DraftStore(settings.postgres_dsn), JobManager(run_store)
+    record = store.repo.get(draft_id)
+    if record["status"] != "running":
+        return
     try:
-        llm = build_llm_client(settings)
-        document = record["document"]
-        text, page_offsets = await asyncio.to_thread(lambda: _parse(read_document(settings, document), document["suffix"]))
-        if not text.strip():
-            raise ClientInputError(NO_TEXT)
-        fields, report = await draft_fields(
-            text, page_offsets, "pdf" if document["suffix"] == ".pdf" else "text", kind=record["kind"], focus=record["focus"],
-            document_id=document["document_id"], title=document["title"], llm=llm,
-            on_windows=windows_cut,
-            on_window_done=lambda k: store.update(draft_id, progress={"windows_done": k, "windows_total": total}),
-        )
-        schema = DataPointSchema(schema_id=record["schema_id"], name=record["name"], description=f"Drafted from {document['title']}.", fields=fields)
-        store.move(draft_id, "done", report=report, schema=schema.model_dump(mode="json"))
-        jobs.finish_run(record["run_id"])
-    except Exception as exc:  # noqa: BLE001 -- every failure is shown on the draft, whatever raised it
-        store.move(draft_id, "failed", message=str(exc))
-        jobs.finish_run(record["run_id"], error=str(exc))
+        try:
+            llm = build_llm_client(settings)
+            schema, report = (
+                await _from_document(settings, store, record, llm) if record["document"] else (await _from_description(record, llm), None))
+            store.move(draft_id, "done", report=report, schema=schema.model_dump(mode="json"))
+            jobs.finish_run(record["run_id"])
+        except DraftStateError:
+            raise
+        except Exception as exc:  # noqa: BLE001 -- every failure is shown on the draft, whatever raised it
+            store.move(draft_id, "failed", message=str(exc))
+            jobs.finish_run(record["run_id"], error=str(exc))
+    except DraftStateError:  # stopped or swept while it was read: that outcome stands
+        return
+
+
+def stop(settings: Settings, run_store: RunStore, draft_id: str) -> None:
+    """A person stops a running draft: it fails with `Stopped.` and its run is cancelled. Raises DraftStateError for any other draft."""
+    record = DraftStore(settings.postgres_dsn).move(draft_id, "failed", message=STOPPED)
+    cancel_queued(run_store.dsn, record["run_id"])
+    JobManager(run_store).mark_cancelled(record["run_id"])
 
 
 def fail_if_running(settings: Settings, run_store: RunStore, draft_id: str, message: str = INTERRUPTED) -> bool:

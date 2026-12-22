@@ -2525,6 +2525,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/reference-library/schema-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reference Library Schema Draft
+         * @description A schema with one field per picked indicator. It is not registered: the page saves it as v1.
+         */
+        post: operations["reference_library_schema_draft_api_design_studio_reference_library_schema_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/screen-rules": {
         parameters: {
             query?: never;
@@ -4253,6 +4273,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schema-drafts/{draft_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Draft
+         * @description Stops a draft that is still being written, whoever started it; answers the draft, now failed with `Stopped.`
+         */
+        post: operations["cancel_draft_api_extraction_schema_drafts__draft_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schema-drafts/{draft_id}/document": {
         parameters: {
             query?: never;
@@ -4345,6 +4385,26 @@ export interface paths {
          * @description Stores the file and starts drafting a schema from it; the draft is read at /schema-drafts/{draft_id}.
          */
         post: operations["draft_from_document_api_extraction_schemas_draft_from_document_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/draft-from-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft From Text
+         * @description Starts drafting a schema from a description; the draft is read at /schema-drafts/{draft_id}.
+         */
+        post: operations["draft_from_text_api_extraction_schemas_draft_from_text_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16547,6 +16607,18 @@ export interface components {
             /** Skeleton */
             skeleton: string;
         };
+        /** DescriptionDraft */
+        DescriptionDraft: {
+            /** Framework Id */
+            framework_id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Text
+             * @description What the person wants to know from the reports; at most 4,000 characters.
+             */
+            text: string;
+        };
         /** DeskChatCreated */
         DeskChatCreated: {
             /**
@@ -17117,7 +17189,8 @@ export interface components {
         };
         /** Draft */
         Draft: {
-            document: components["schemas"]["DraftDocument"];
+            /** @description None for a draft from a description. */
+            document: components["schemas"]["DraftDocument"] | null;
             /** Draft Id */
             draft_id: string;
             /** Focus */
@@ -17142,6 +17215,11 @@ export interface components {
              * @enum {string}
              */
             status: "running" | "done" | "failed" | "saved";
+            /**
+             * Text
+             * @description The description it was drafted from.
+             */
+            text?: string | null;
         };
         /** DraftBody */
         DraftBody: {
@@ -20435,6 +20513,13 @@ export interface components {
             rules?: {
                 [key: string]: unknown;
             }[] | null;
+        };
+        /** IndicatorSchemaDraft */
+        IndicatorSchemaDraft: {
+            /** Indicator Keys */
+            indicator_keys: string[];
+            /** Name */
+            name: string;
         };
         /** IndirectExposure */
         IndirectExposure: {
@@ -35920,6 +36005,39 @@ export interface operations {
             };
         };
     };
+    reference_library_schema_draft_api_design_studio_reference_library_schema_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndicatorSchemaDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_screen_rules_api_design_studio_screen_rules_get: {
         parameters: {
             query?: never;
@@ -39260,6 +39378,37 @@ export interface operations {
             };
         };
     };
+    cancel_draft_api_extraction_schema_drafts__draft_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_draft_document_api_extraction_schema_drafts__draft_id__document_get: {
         parameters: {
             query?: never;
@@ -39426,6 +39575,39 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_draft_from_document_api_extraction_schemas_draft_from_document_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_from_text_api_extraction_schemas_draft_from_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DescriptionDraft"];
             };
         };
         responses: {
