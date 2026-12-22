@@ -85,5 +85,29 @@ def test_a_value_a_later_run_read_again_is_kept(pg):  # the same field: the unch
         record(s, [_obs(cid, "seg_revenue_external", "segment:Power Grid", 60, run_id="r2"),
                    _obs(cid, "seg_revenue_external", "segment:Generation", 50, run_id="r2")])  # the second stores nothing
         s.add(m.RunResult(run_id="r2", result_key="acme", company_id=cid, result={"fields": [
-            {"field_id": "seg_revenue_external", "period_end": "2025-12-31", "basis": b} for b in ("segment:Power Grid", "segment:Generation")]}))
+            {"field_id": "seg_revenue_external", "period_end": "2025-12-31", "basis": b, "value": v}
+            for b, v in (("segment:Power Grid", 60), ("segment:Generation", 50))]}))
     assert sorted((f.basis, f.value) for f in segment_facts([cid])) == [("segment:Generation", 50), ("segment:Power Grid", 60)]
+
+
+def test_a_value_the_newest_run_read_differently_is_not_mixed_with_the_older_one(pg):  # one run per year
+    with transaction(pg) as s:
+        cid = ensure_universe_company(s, "acme")
+        _run(s, "r1")
+        _run(s, "r2")
+        record(s, [_obs(cid, "seg_revenue_external", "segment:Grid", 60), _obs(cid, "seg_revenue_external", "segment:Generation", 50)])
+    with transaction(pg) as s:  # the later run: Power Grid is published, Generation 20 waits for review
+        record(s, [_obs(cid, "seg_revenue_external", "segment:Power Grid", 60, run_id="r2"),
+                   _obs(cid, "seg_revenue_external", "segment:Generation", 20, run_id="r2", route=m.Route.REVIEW)])
+        s.add(m.RunResult(run_id="r2", result_key="acme", company_id=cid, result={"fields": [
+            {"field_id": "seg_revenue_external", "period_end": "2025-12-31", "basis": b, "value": v}
+            for b, v in (("segment:Power Grid", 60), ("segment:Generation", 20))]}))
+    assert sorted((f.basis, f.value) for f in segment_facts([cid])) == [("segment:Power Grid", 60)]
+
+
+def test_without_published_group_revenue_there_are_no_activity_codes(pg):
+    with transaction(pg) as s:
+        cid = ensure_universe_company(s, "acme")
+        _run(s, "r1")
+        record(s, [_obs(cid, "seg_revenue_external", "segment:A", 880), _obs(cid, "seg_nace_share_pct", "segment:A nace:35.11", 100)])
+    assert activity_codes([cid]) == {}

@@ -19,10 +19,11 @@ from tests.test_argus_projects_api import PROJECTS, _company, _copy, client, run
 FY25 = date(2025, 12, 31)
 
 
-def _obs(cid, field_id, basis, value, *, run_id="r1"):
+def _obs(cid, field_id, basis, value, *, run_id="r1", unit=None, scale=1.0):
     return ObservationIn(
         company_id=cid, field_id=field_id, field_version=1, source_kind=m.SourceKind.EXTRACTION, period_end=FY25, basis=basis, value=value,
-        canonical_value=float(value), value_state=m.ValueState.FOUND, route=m.Route.AUTO_ACCEPT, run_id=run_id)
+        unit=unit, canonical_value=float(value) * scale, canonical_unit=unit and unit.split()[0], value_state=m.ValueState.FOUND,
+        route=m.Route.AUTO_ACCEPT, run_id=run_id)
 
 
 def _facts(cid, group, a, b, *, prefix="", run_id="r1"):
@@ -71,3 +72,32 @@ def test_ac101_a_renamed_segment_of_a_later_project_run_replaces_the_old_one(cli
                   .values(definition=m.FieldDefinition.definition.concat({"source_field_id": "seg_revenue_external"})))
     items = client.get(f"/api/companies/{cid}/ledger", params={"tab": "segments"}).json()["content"]["axes"][0]["items"]
     assert [(i["name"], i["value"]) for i in items] == [("Power A", 60), ("B", 50)]
+
+
+def _segments_tab(client, cid):
+    return client.get(f"/api/companies/{cid}/ledger", params={"tab": "segments"}).json()["content"]
+
+
+def test_a_segment_carries_the_unit_it_was_printed_in(client, settings):  # review blocker 1
+    cid = _company("Scaled")
+    with transaction() as s:
+        s.add(m.Run(run_id="r1", run_type="extraction", status=m.RunStatus.PENDING))
+        s.flush()
+        record(s, [
+            _obs(uuid.UUID(cid), "seg_revenue_group", "", 11, unit="EUR billion", scale=1e9),
+            _obs(uuid.UUID(cid), "seg_revenue_external", "segment:A", 6000, unit="EUR million", scale=1e6),
+            _obs(uuid.UUID(cid), "seg_revenue_external", "segment:B", 5000, unit="EUR million", scale=1e6)])
+    items = _segments_tab(client, cid)["axes"][0]["items"]
+    assert items == [{"name": "A", "value": 6000, "share_pct": 54.5, "unit": "EUR million"},
+                     {"name": "B", "value": 5000, "share_pct": 45.5, "unit": "EUR million"}]
+
+
+def test_ac86_the_published_facts_of_an_add_on_copy_show_the_same_items(client, settings):  # AC-86
+    cid = _company("Addon")
+    _facts(uuid.UUID(cid), 100, 60, 50, prefix="esg__a1__")
+    with transaction() as s:
+        for field_id in ("seg_revenue_group", "seg_revenue_external", "seg_nace_share_pct"):
+            s.execute(update(m.FieldDefinition).where(m.FieldDefinition.field_id == f"esg__a1__{field_id}")
+                      .values(definition=m.FieldDefinition.definition.concat({"source_field_id": field_id})))
+    items = _segments_tab(client, cid)["axes"][0]["items"]
+    assert [(i["name"], i["value"]) for i in items] == [("A", 60), ("B", 50)]

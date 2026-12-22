@@ -8,6 +8,7 @@ from arp.schemas.datapoints import FieldDefinition
 SCHEMA_ID = "sch_segment_revenue"
 EXTERNAL, INTERNAL, OTHER, GROUP = "seg_revenue_external", "seg_revenue_internal", "seg_revenue_other", "seg_revenue_group"
 NACE_SHARE, ACT_LOW, ACT_HIGH = "seg_nace_share_pct", "act_revenue_low", "act_revenue_high"
+CALCULATED = "calculated"  # qualifier of a group revenue that is the sum of the segments, not a reported figure
 SEGMENT_FIELDS = (EXTERNAL, INTERNAL, OTHER, GROUP, NACE_SHARE, ACT_LOW, ACT_HIGH)
 ACTIVITIES = (
     "thermal_coal_mining", "coal_power", "oil_gas_production", "unconventional_oil_gas", "nuclear_power", "tobacco",

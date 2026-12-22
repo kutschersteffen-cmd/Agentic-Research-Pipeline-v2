@@ -208,9 +208,13 @@ def _published_segments(ctx: Ctx) -> SegmentsContent | None:
     if not external:
         return None
     end = max(f.period_end for f in external)
-    total = next((f.value for f in facts if f.origin_id == GROUP and f.period_end == end and isinstance(f.value, int | float)), None)
-    items = [SegmentItem(name=f.basis.removeprefix("segment:"), value=f.value, share_pct=None if total is None else pct(f.value, total))
-             for f in sorted((f for f in external if f.period_end == end), key=lambda f: (-f.value, f.basis))]
+
+    def amount(f) -> float:  # canonical, so segments in millions and a group in billions still compare
+        return float(f.value if f.canonical_value is None else f.canonical_value)
+
+    total = next((amount(f) for f in facts if f.origin_id == GROUP and f.period_end == end and isinstance(f.value, int | float)), None)
+    items = [SegmentItem(name=f.basis.removeprefix("segment:"), value=f.value, share_pct=None if total is None else pct(amount(f), total), unit=f.unit)
+             for f in sorted((f for f in external if f.period_end == end), key=lambda f: (-amount(f), f.basis))]
     return SegmentsContent(fy=end.year, axes=[SegmentAxis(axis="segment", items=items)])
 
 

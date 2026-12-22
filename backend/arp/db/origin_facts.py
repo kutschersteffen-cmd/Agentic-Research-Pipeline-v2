@@ -6,7 +6,7 @@ old one. A fact matches an id when its field id is that id or its field's `sourc
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
@@ -35,6 +35,7 @@ class OriginFact:
     status: m.FactStatus
     valid_from: datetime
     observation_id: int
+    unit: str | None = None  # the unit as printed, where the observation is read (`segment_facts`)
 
 
 def _origins(s: Session, field_ids: set[str]) -> dict[str, str]:
@@ -72,11 +73,16 @@ def origin_facts(field_ids: Sequence[str], company_ids: Sequence[UUID], *, sessi
         return _read(s, ids, company_ids)
 
 
+def _hashable(value: object) -> object:
+    return value if isinstance(value, str | int | float | bool | type(None)) else repr(value)
+
+
 def _segment_facts(s: Session, company_ids: Sequence[UUID]) -> list[OriginFact]:
     ids = set(SEGMENT_FIELDS)
     facts = _read(s, ids, company_ids)
-    runs = {oid: run for oid, run in s.execute(select(m.FieldObservation.id, m.FieldObservation.run_id).where(
-        m.FieldObservation.id.in_({f.observation_id for f in facts})))}
+    seen_in = list(s.execute(select(m.FieldObservation.id, m.FieldObservation.run_id, m.FieldObservation.unit).where(
+        m.FieldObservation.id.in_({f.observation_id for f in facts}))))
+    runs, units = {oid: run for oid, run, _ in seen_in}, {oid: unit for oid, _, unit in seen_in}
     newest: dict[tuple, OriginFact] = {}  # (company, period) -> its newest published external revenue
     for f in facts:
         key = (f.company_id, f.period_end)
@@ -88,13 +94,15 @@ def _segment_facts(s: Session, company_ids: Sequence[UUID]) -> list[OriginFact]:
         run = runs.get(f.observation_id)
         for result in s.scalars(select(m.RunResult.result).where(m.RunResult.run_id == run, m.RunResult.company_id == f.company_id)) if run else ():
             seen.setdefault(key, set()).update(
-                (copies.get(r["field_id"], r["field_id"]), r.get("period_end"), r.get("basis") or "") for r in result.get("fields", []))
+                (copies.get(r["field_id"], r["field_id"]), r.get("period_end"), r.get("basis") or "", _hashable(r.get("value")))
+                for r in result.get("fields", []))
     out = []
     for f in facts:
         key = (f.company_id, f.period_end)
-        if key in newest and (runs.get(f.observation_id) == runs.get(newest[key].observation_id)
-                              or (f.origin_id, f.period_end.isoformat() if f.period_end else None, f.basis) in seen.get(key, ())):
-            out.append(f)
+        # A fact of an older run stays only where the newest run read the same value again (it stored nothing then).
+        again = (f.origin_id, f.period_end.isoformat() if f.period_end else None, f.basis, _hashable(f.value)) in seen.get(key, ())
+        if key in newest and (runs.get(f.observation_id) == runs.get(newest[key].observation_id) or again):
+            out.append(replace(f, unit=units.get(f.observation_id)))
     return out
 
 
@@ -124,7 +132,8 @@ def _codes(facts: list[OriginFact], min_pct: float) -> list[str]:
         return []
     amount = {f.basis.removeprefix("segment:"): float(f.canonical_value) for f in external if f.period_end == end}
     group = next((float(f.canonical_value) for f in facts if f.origin_id == GROUP and f.period_end == end and f.canonical_value is not None), None)
-    group = group if group else sum(amount.values())
+    if not group:
+        return []  # no published group revenue to measure the classes against
     revenue: dict[str, float] = {}
     for f in facts:
         segment, nace = f.basis.removeprefix("segment:").partition(" nace:")[::2]

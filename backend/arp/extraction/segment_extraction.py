@@ -21,7 +21,7 @@ from arp.normalise.value import typed_value
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import Citation, CompanyRef, DocType, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDefinition
-from arp.schemas.segment_fields import ACT_HIGH, ACT_LOW, ACTIVITIES, EXTERNAL, GROUP, INTERNAL, NACE_SHARE, OTHER
+from arp.schemas.segment_fields import ACT_HIGH, ACT_LOW, ACTIVITIES, CALCULATED, EXTERNAL, GROUP, INTERNAL, NACE_SHARE, OTHER
 from arp.storage.xbrl_store import XbrlStore
 
 REPORTS = (DocType.ANNUAL_REPORT, DocType.ANNUAL_REPORT_10K)
@@ -99,6 +99,7 @@ class Tagged:
     reconciling: float
     accession: str | None
     cik: str
+    total: float | None = None  # the group's reported revenue, when the store has it
 
 
 def tagged_segments(company: CompanyRef, store: XbrlStore) -> Tagged | None:
@@ -113,8 +114,10 @@ def tagged_segments(company: CompanyRef, store: XbrlStore) -> Tagged | None:
         return None
     year = max(r.fiscal_year for r in rows)
     latest = [r for r in rows if r.fiscal_year == year]
-    return Tagged(latest[0].period_end, latest[0].unit, [(r.segment, r.value) for r in latest], latest[0].reconciling or 0.0,
-                  latest[0].accession, cik)
+    first = latest[0]
+    total = next((f.value for f in store.read_facts(cik) if first.concept in (f.concept, f.tag_id) and f.fiscal_year == year
+                  and f.fiscal_period == "FY" and f.unit == first.unit), None)
+    return Tagged(first.period_end, first.unit, [(r.segment, r.value) for r in latest], first.reconciling or 0.0, first.accession, cik, total)
 
 
 def _tagged_row(field: FieldDefinition, value: float, tagged: Tagged, label: str, basis: str, provenance: ProvenanceInfo,
@@ -137,8 +140,12 @@ def tagged_rows(defs: dict[str, FieldDefinition], tagged: Tagged, schema_version
     out = [_tagged_row(defs[EXTERNAL], v, tagged, name, segment_basis(name), prov(EXTERNAL), qualifiers) for name, v in tagged.segments]
     if tagged.reconciling:
         out.append(_tagged_row(defs[OTHER], tagged.reconciling, tagged, "Consolidation and other", "", prov(OTHER), []))
-    group = sum(v for _, v in tagged.segments) + tagged.reconciling
-    return [*out, _tagged_row(defs[GROUP], group, tagged, "Group revenue", "", prov(GROUP), [])]
+    # The reported total when the store has it; else the segments plus the reconciling amount, which no check can contradict.
+    if tagged.total is not None:
+        group, how = tagged.total, []
+    else:
+        group, how = sum(v for _, v in tagged.segments) + tagged.reconciling, [CALCULATED]
+    return [*out, _tagged_row(defs[GROUP], group, tagged, "Group revenue", "", prov(GROUP), how)]
 
 
 def report_of(kept: list[SourceDocument]) -> SourceDocument | None:
@@ -207,16 +214,28 @@ def classification_rows(
     return out
 
 
+def _percent(c: Cited) -> float | None:
+    """The number of a share the model gave as a number or as text such as "5 %"; none for anything else."""
+    text = str(c.value).replace("%", "").replace(",", ".").strip() if c.value is not None else ""
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
 def _activity_amounts(a: ActivityDraft, group: ExtractedField | None) -> tuple[Cited | None, Cited | None]:
     """A stated amount as it is; a stated share multiplied by group revenue (in the group row's unit)."""
     low, high = a.low or a.high, a.high or a.low
     if low is not None and low.value is not None:
         return low, high
     low_s, high_s = a.share_low_pct or a.share_high_pct, a.share_high_pct or a.share_low_pct
-    if low_s is None or low_s.value is None or high_s is None or high_s.value is None or group is None or not isinstance(group.value, int | float):
+    if low_s is None or high_s is None or group is None or not isinstance(group.value, int | float):
         return None, None
-    return tuple(Cited(value=round(group.value * float(s.value) / 100, 6), unit=group.unit, quote=s.quote, page=s.page)  # type: ignore[return-value]
-                 for s in (low_s, high_s))
+    shares = [(s, _percent(s)) for s in (low_s, high_s)]
+    if any(p is None for _, p in shares):
+        return None, None
+    return tuple(Cited(value=round(group.value * p / 100, 6), unit=group.unit, quote=s.quote, page=s.page)  # type: ignore[return-value]
+                 for s, p in shares)
 
 
 
@@ -232,7 +251,10 @@ async def extract_segments(
     chunks = await asyncio.to_thread(plan_evidence, list(defs.values()), document, settings) if document else []
     passages = {c.chunk_id: c for c in chunks}
     fuzzy = settings.grounding_fuzzy_threshold
-    period_end = tagged.period_end if tagged else (document.period_plan.current if document and document.period_plan else None)
+    report_period = document.period_plan.current if document and document.period_plan else None
+    if tagged and chunks and report_period and report_period[:4] != tagged.period_end[:4]:
+        tagged = None  # XBRL data and report are of different years: the report is read, so every row is of one period
+    period_end = tagged.period_end if tagged else report_period
 
     def provenance(usage: LLMUsage) -> dict[str, ProvenanceInfo]:
         return {fid: ProvenanceInfo(provider=usage.provider, extractor_model=usage.model, extractor_prompt_version=usage.prompt_version,

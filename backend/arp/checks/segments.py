@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from arp.checks.plausibility import numeric_of
 from arp.schemas.datapoints import CheckOutcome, CheckResult, ExtractedField, FieldDefinition, Severity
-from arp.schemas.segment_fields import ACT_HIGH, ACT_LOW, EXTERNAL, GROUP, NACE_SHARE, OTHER, canonical_id
+from arp.schemas.segment_fields import ACT_HIGH, ACT_LOW, CALCULATED, EXTERNAL, GROUP, NACE_SHARE, OTHER, canonical_id
 
 SUM_TOLERANCE = 0.01  # share of group revenue
 SHARE_TOLERANCE = 0.5  # percentage points around 100
@@ -32,7 +32,7 @@ def _check_sum(field: ExtractedField, ctx) -> list[CheckResult]:
         return _result(cid, CheckOutcome.NOT_APPLICABLE)
     group, external, other = groups[0], _rows(ctx, EXTERNAL, field.period_end), _rows(ctx, OTHER, field.period_end)
     rows = [*external, *other[:1], group]
-    if len({r.canonical_unit for r in rows}) > 1 or not numeric_of(group):
+    if len({r.canonical_unit for r in rows}) > 1 or not numeric_of(group) or CALCULATED in group.qualifiers:  # a calculated total agrees by construction
         return _result(cid, CheckOutcome.NOT_APPLICABLE)
     total = sum(numeric_of(r) for r in external) + (numeric_of(other[0]) if other else 0.0)
     gap = abs(total - numeric_of(group)) / abs(numeric_of(group))

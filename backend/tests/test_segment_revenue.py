@@ -4,17 +4,26 @@ from __future__ import annotations
 
 import pytest
 
+from arp.api.main import app  # noqa: F401 - the routes register their review kinds
 from arp.config import Settings
-from arp.extraction.pipeline import _extract_company
+from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
+from arp.domains.argus.projects.schema_copy import build_copy
+from arp.extraction.pipeline import _extract_company, create_extraction_run, execute_extraction_run
 from arp.extraction.plan_extraction import Cited
 from arp.extraction.segment_extraction import ActivityDraft, AmountsDraft, ClassifyDraft, SegmentLine, ShareDraft
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.job_runtime.review_queue import item_states
 from arp.presets.segment_revenue import build_segment_revenue_schema
-from arp.schemas.common import CompanyRef, DocType, SourceDocument
+from arp.review.context import build_context
+from arp.review.decide import decide
+from arp.schemas.common import CompanyRef, DocType, PeriodPlan, SourceDocument
 from arp.schemas.datapoints import FieldQuality, FieldStatus
-from arp.storage.xbrl_models import SegmentRow
+from arp.schemas.review import ItemDecisionRequest
+from arp.storage.xbrl_models import FactRow, SegmentRow
 from arp.storage.xbrl_store import XbrlStore
+from tests.conftest import PRINCIPAL
 
 pytestmark = pytest.mark.usefixtures("pg")
 
@@ -26,7 +35,8 @@ TEXT = (
     "Revenue from thermal coal was between 5 % and 8 % of group revenue.\n"
     "The Generation segment makes 70 % of its revenue from nuclear and gas plants.\n"
 )
-DOC = SourceDocument(doc_id="R1", company_id="c", doc_type=DocType.ANNUAL_REPORT, title="Fixture Power Annual Report 2025", full_text=TEXT, page_breaks=[0])
+DOC = SourceDocument(doc_id="R1", company_id="c", doc_type=DocType.ANNUAL_REPORT, title="Fixture Power Annual Report 2025", full_text=TEXT, page_breaks=[0],
+                     period_plan=PeriodPlan(current="2025-12-31"))
 COMPANY = CompanyRef(company_id="c", name="Fixture Power plc", isic_code="3510", fiscal_year_end="12-31")
 
 
@@ -63,23 +73,27 @@ def _settings(tmp_path) -> Settings:
                     xbrl_dir=tmp_path / "xbrl", hybrid_retrieval_enabled=False)
 
 
-def _tagged_store(tmp_path, reconciling=-10.0, match=True) -> None:
+def _tagged_store(tmp_path, reconciling=-10.0, match=True, *, year=2025, amounts=(60.0, 50.0), total=None) -> None:
     store = XbrlStore(tmp_path / "xbrl")
     store.set_meta("0000000001", source_sha="x", tags=None, company_id="c", company_name="Fixture Power plc", fact_count=0)
     store.write_segments("0000000001", [
-        SegmentRow(company_id="c", market="sec", fiscal_year=2025, metric="revenue", concept="Revenues", axis="Segments", member=name,
-                   segment=name, value=value, unit="EUR", period_start="2025-01-01", period_end="2025-12-31", accession="0001",
+        SegmentRow(company_id="c", market="sec", fiscal_year=year, metric="revenue", concept="Revenues", axis="Segments", member=name,
+                   segment=name, value=value, unit="EUR", period_start=f"{year}-01-01", period_end=f"{year}-12-31", accession="0001",
                    sum_matches_total=match, reconciling=reconciling)
-        for name, value in (("Grid", 60.0), ("Generation", 50.0))])
+        for name, value in zip(("Grid", "Generation"), amounts, strict=True)])
+    if total is not None:  # the group's reported revenue, as the store keeps it
+        store.write_facts("0000000001", [FactRow(
+            company_id="c", cik="0000000001", taxonomy="us-gaap", concept="Revenues", unit="EUR", value=total, period_start=f"{year}-01-01",
+            period_end=f"{year}-12-31", fiscal_year=year, fiscal_period="FY", form="10-K", filed=None, accession="0001", source_sha="x")])
 
 
-async def _rows(tmp_path, fake_llm, script, *, store=False):
-    schema = build_segment_revenue_schema()
+async def _rows(tmp_path, fake_llm, script, *, store=False, copy=False, **store_args):
+    schema = build_copy("esg", "ESG", build_segment_revenue_schema()) if copy else build_segment_revenue_schema()
     fields = [f.model_copy(update={"status": FieldStatus.RELEASED}) for f in schema.fields]
     qualities = {(f.field_id, f.version): FieldQuality(field_id=f.field_id, version=f.version, first_audit_passed=True) for f in fields}
     schema = schema.model_copy(update={"fields": fields, "release_flag": True})
     if store:
-        _tagged_store(tmp_path)
+        _tagged_store(tmp_path, **store_args)
     llm = fake_llm(script)
     result = await _extract_company(COMPANY, schema, registry=DocumentSourceRegistry([_Docs()]), llm=llm, settings=_settings(tmp_path),
                                     qualities=qualities)
@@ -143,3 +157,67 @@ async def test_ac52_a_stated_share_of_revenue_becomes_an_amount(tmp_path, fake_l
     rows, _ = await _rows(tmp_path, fake_llm, {"AmountsDraft": [amounts(1000, "group revenue was EUR 100 million")], "ClassifyDraft": [classes(activities=[coal])]})
     (low,), (high,) = of(rows, "act_revenue_low"), of(rows, "act_revenue_high")
     assert (low.basis, low.value, high.basis, high.value) == ("activity:thermal_coal_mining", 50, "activity:thermal_coal_mining", 80)
+
+
+async def test_a_group_figure_the_store_does_not_have_is_marked_calculated_and_not_checked(tmp_path, fake_llm):  # review blocker 4
+    rows, _ = await _rows(tmp_path, fake_llm, {"ClassifyDraft": [GRID_ONLY]}, store=True)
+    (group,) = of(rows, "seg_revenue_group")
+    assert group.qualifiers == ["calculated"]
+    assert [c.outcome for c in group.checks if c.check_id == "segments.sum"] == ["not_applicable"]
+
+
+async def test_the_reported_group_revenue_is_published_as_reported(tmp_path, fake_llm):  # review blocker 4
+    rows, _ = await _rows(tmp_path, fake_llm, {"ClassifyDraft": [GRID_ONLY]}, store=True, reconciling=0.0, amounts=(6060.0, 5000.0), total=11000.0)
+    (group,) = of(rows, "seg_revenue_group")
+    assert (group.value, group.qualifiers) == (11000, [])
+    assert [c.outcome for c in group.checks if c.check_id == "segments.sum"] == ["pass"]  # 11,060 against 11,000 is within 1 %
+
+
+async def test_a_share_written_as_text_does_not_fail_the_company(tmp_path, fake_llm):  # review blocker 2
+    coal = ActivityDraft(activity="thermal_coal_mining", share_low_pct=_c("5 %", "between 5 % and 8 % of group revenue", "%"),
+                         share_high_pct=_c("n/a", "between 5 % and 8 % of group revenue", "%"))
+    rows, _ = await _rows(tmp_path, fake_llm, {"AmountsDraft": [amounts()], "ClassifyDraft": [classes(activities=[coal])]})
+    assert of(rows, "act_revenue_low") == [] and len(of(rows, "seg_revenue_external")) == 2  # the activity is dropped, nothing else
+    ok = ActivityDraft(activity="thermal_coal_mining", share_low_pct=_c("5 %", "between 5 % and 8 % of group revenue", "%"),
+                       share_high_pct=_c("8,0 %", "between 5 % and 8 % of group revenue", "%"))
+    rows, _ = await _rows(tmp_path, fake_llm, {"AmountsDraft": [amounts()], "ClassifyDraft": [classes(activities=[ok])]})
+    assert [r.value for r in of(rows, "act_revenue_low") + of(rows, "act_revenue_high")] == [5, 8]
+
+
+async def test_xbrl_of_an_older_year_does_not_date_the_rows_of_the_newest_report(tmp_path, fake_llm):  # review blocker 3
+    coal = ActivityDraft(activity="thermal_coal_mining", share_low_pct=_c(5, "between 5 % and 8 % of group revenue", "%"),
+                         share_high_pct=_c(8, "between 5 % and 8 % of group revenue", "%"))
+    rows, llm = await _rows(tmp_path, fake_llm, {"AmountsDraft": [amounts()], "ClassifyDraft": [classes(GRID_ONLY.shares[0], activities=[coal])]},
+                            store=True, year=2022)
+    assert llm.calls == ["AmountsDraft", "ClassifyDraft"]  # the report is read, not the XBRL data of 2022
+    assert {r.period_end for r in rows} == {"2025-12-31"} and all(r.method != "tagged" for r in rows)
+    assert [r.value for r in of(rows, "act_revenue_low")] == [5]
+
+
+async def test_ac87_a_project_copy_of_the_schema_gives_the_same_rows_under_its_own_field_ids(tmp_path, fake_llm):  # AC-87
+    rows, _ = await _rows(tmp_path, fake_llm, {"AmountsDraft": [amounts()], "ClassifyDraft": [GRID_ONLY]}, copy=True)
+    four = [*of(rows, "esg__seg_revenue_external"), *of(rows, "esg__seg_revenue_other"), *of(rows, "esg__seg_revenue_group")]
+    assert [(r.basis, r.value) for r in four] == [("segment:Grid", 60), ("segment:Generation", 50), ("", -10), ("", 100)]
+    assert all([c.outcome for c in r.checks if c.check_id == "segments.sum"] == ["pass"] for r in four)
+    assert [r.basis for r in of(rows, "esg__seg_nace_share_pct")] == ["segment:Grid nace:35.13"]
+
+
+async def test_ac88_approving_one_segment_leaves_the_other_open(tmp_path, fake_llm):  # AC-88
+    settings = _settings(tmp_path)
+    run_store = RunStore(settings.postgres_dsn, settings.runs_dir)
+    schema = build_segment_revenue_schema()
+    registry = SchemaRegistry()
+    saved = registry.save(schema)
+    registry.release(saved.schema_id, saved.version)
+    for f in saved.fields:
+        registry.record_first_audit(f.field_id, f.version, "auditor")
+    run_id = create_extraction_run(schema, [COMPANY], settings, run_store)
+    await execute_extraction_run(run_id, schema, [COMPANY], llm=fake_llm({"AmountsDraft": [amounts()], "ClassifyDraft": [GRID_ONLY]}),
+                                 registry=DocumentSourceRegistry([_Docs()]), settings=settings, run_store=run_store)
+    keys = {q["field"]["basis"]: q["item_key"] for q in run_store.read_review_queue(run_id) if q["field_id"] == "seg_revenue_external"}
+    assert set(keys) == {"segment:Grid", "segment:Generation"}
+    etag = build_context(run_store, run_id, keys["segment:Grid"], PRINCIPAL, settings=settings, content_store=None)["etag"]
+    decide(run_store, run_id, keys["segment:Grid"], ItemDecisionRequest(decision="approve", reason_code="confirmed", context_etag=etag),
+           PRINCIPAL, settings=settings, content_store=None)
+    decided = item_states(run_store, run_id)
+    assert keys["segment:Grid"] in decided and keys["segment:Generation"] not in decided

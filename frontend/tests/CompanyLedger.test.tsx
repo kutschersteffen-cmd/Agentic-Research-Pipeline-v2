@@ -328,6 +328,14 @@ describe("company ledger", () => {
     expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
   });
 
+  it("the segments tab shows a published segment in the unit it was printed in, not as USD million", async () => {
+    content = { ...CONTENT, segments: { fy: 2025, axes: [{ axis: "segment", items: [
+      { name: "Grid", value: 6060000000, share_pct: 55, unit: "USD" }, { name: "Generation", value: 5000, share_pct: 45, unit: "EUR million" }] }] } };
+    renderAt("/companies/c-lin?tab=segments");
+    expect(await screen.findByText("6,060,000,000 USD")).toBeTruthy();
+    expect(screen.getByText("5,000 EUR m")).toBeTruthy();
+  });
+
   it("relations: outgoing and incoming rows, evidence and not-verified mark; transition: pending_review mark", async () => {
     renderAt("/companies/c-lin?tab=relations");
     expect(await screen.findByText("We supply Air.")).toBeTruthy();

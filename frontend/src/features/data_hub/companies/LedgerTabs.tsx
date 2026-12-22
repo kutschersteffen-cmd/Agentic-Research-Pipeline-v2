@@ -184,7 +184,7 @@ function Segments({ c }: { c: S["SegmentsContent"] }) {
             {a.items.map((i) => (
               <tr key={i.name}>
                 <td>{i.name}</td>
-                <td className="mono">{valueText(i.value, "USD million")}</td>
+                <td className="mono">{valueText(i.value, i.unit ?? "USD million")}</td>
                 <td className="mono">{i.share_pct != null ? pctText(i.share_pct) : "—"}</td>
               </tr>
             ))}
