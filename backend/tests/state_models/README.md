@@ -23,6 +23,7 @@ break: it is not a proof.
 | `test_argus_projects.py` | an Argus project's `rev`: settings, review rules and schema change in any order | PJ1 |
 | `test_agent_turns.py` | a code or plan agent turn run as an `agent_turn` job, with a sweep | T1, T2 |
 | `test_workbench.py` | a project workbench dry run (two trial runs), the project changing meanwhile, adopt B | W1 |
+| `test_calibration.py` | a project's calibration analyses: start, worker runs or loses the job, time passes, sweep | K1, K2 |
 
 ## Run
 

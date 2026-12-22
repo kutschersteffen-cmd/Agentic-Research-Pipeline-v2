@@ -434,12 +434,13 @@ def test_ac6_new_tables_have_exactly_the_spec_columns(head_db):
         assert _columns(head_db, table) == NEW_TABLE_COLUMNS[table], table
 
 
-# Columns later revisions add to these tables (0022_vote_shadow_season), after the ones this spec adds.
+# Columns later revisions add to these tables (0022_vote_shadow_season, 0040), after the ones this spec adds.
 LATER_COLUMNS = {
     "vote_meetings": [
         ("record_date", "date", "YES", None, "NEVER"),
         ("cutoff_at", "timestamp with time zone", "YES", None, "NEVER"),
         ("market_tz", "text", "YES", None, "NEVER"),
+        ("country", "text", "YES", None, "NEVER"),  # 0040_vote_meeting_country
     ],
 }
 
