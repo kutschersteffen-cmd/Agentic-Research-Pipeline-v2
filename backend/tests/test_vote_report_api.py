@@ -121,3 +121,13 @@ def test_csv_cells_that_look_like_formulas_are_quoted_and_no_management_view_is_
     assert rows["4"][3] == "'=HYPERLINK(1)"
     assert "M1-1" not in {e["item_id"] for e in get("significant-votes.json").json()}
     assert [m["open_recommendations"] for m in get("meetings").json()] == [7]
+
+
+def test_preview_runs_a_version_with_rules(db, evaluated):  # voting-rules-engine slice 1: preview compares rules by rule_id
+    from arp.stewardship import voting_rules
+
+    resp = _as("analyst1").post(f"{BASE}/preview", json={"content": voting_rules.starter()})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert len(body["changed"]) + body["unchanged"] == 7
+    assert all("engine.decision" not in c["issue_ids"] for c in body["changed"])
