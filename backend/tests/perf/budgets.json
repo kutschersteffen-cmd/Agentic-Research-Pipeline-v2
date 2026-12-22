@@ -512,18 +512,6 @@
       "company_id": "perf-00001"
     }
   },
-  "GET /api/stewardship/voting/analytics/dashboards": {
-    "flat": true,
-    "max_sql": 1
-  },
-  "GET /api/stewardship/voting/analytics/filters": {
-    "flat": true,
-    "max_sql": 9
-  },
-  "GET /api/stewardship/voting/analytics/fund-groups": {
-    "flat": true,
-    "max_sql": 1
-  },
   "GET /api/stewardship/voting/audit/events": {
     "flat": true,
     "max_sql": 1

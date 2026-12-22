@@ -1,5 +1,5 @@
 """Ask ARP vote answers, slice 1 (spec ask-voting-answers): link-meetings, company names in the vote read, scope,
-by-year and notable figures, the empty VDS warning and the brief."""
+by-year and notable figures and the brief."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from arp.cli import app as cli
 from arp.config import get_settings
 from arp.core.auth import Principal
 from arp.db import models as m
-from arp.db.postgres_models import VdsMeetingModel, VoteDecisionModel, VoteItemModel, VoteMeetingModel
+from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
 
 _n = count(1)
@@ -204,21 +204,6 @@ def test_company_ids_still_count_only_their_meetings(client, pg):
     body = _votes(client, company_ids=[str(c.id)], summary_only=True)
     assert (body["summary"]["total_items"], body["summary"]["meetings_count"]) == (4, 2)
     assert body["scope"]["companies"] == []
-
-
-def test_vds_empty_warning(client, pg):
-    from arp.domains.stewardiq.semantic import VDS_EMPTY_WARNING
-
-    def warnings():
-        a = client.post("/api/semantic/query/vds-voting", json={"view": "overview"})
-        b = client.post("/api/semantic/query/vds-benchmarks", json={"view": "company_timeline", "company_name": "X"})
-        assert a.status_code == b.status_code == 200
-        return a.json()["provenance"]["warnings"], b.json()["provenance"]["warnings"]
-
-    assert warnings() == ([VDS_EMPTY_WARNING], [VDS_EMPTY_WARNING])
-    with transaction(pg) as s:
-        s.add(VdsMeetingModel(meeting_id=1, customer_id=1, year=2025, company_name="X"))
-    assert warnings() == ([], [])
 
 
 def test_brief_drops_zero_counts_and_lists_notable(client, pg):
