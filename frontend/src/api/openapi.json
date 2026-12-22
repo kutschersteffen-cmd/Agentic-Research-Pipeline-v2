@@ -8021,6 +8021,12 @@
       "title": "Sum Of",
       "type": "array"
      },
+     "sum_partial": {
+      "default": false,
+      "description": "With `sum_of`: a missing part does not skip the check; it fails when the parts found exceed the total.",
+      "title": "Sum Partial",
+      "type": "boolean"
+     },
      "sum_target": {
       "anyOf": [
        {
@@ -11050,12 +11056,74 @@
     "title": "ComparisonRow",
     "type": "object"
    },
-   "ComputedRule": {
+   "ComputedFrom": {
+    "description": "A field made from other fields of the same schema by a formula, never sent to the model.",
     "properties": {
+     "factor": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Factor"
+     },
      "formula": {
       "enum": [
        "ratio_pct",
-       "sum"
+       "sum",
+       "difference",
+       "quotient",
+       "annual_reduction_pct",
+       "actual_reduction_pct",
+       "path_gap_pct",
+       "all_found"
+      ],
+      "title": "Formula",
+      "type": "string"
+     },
+     "inputs": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Inputs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "formula",
+     "inputs"
+    ],
+    "title": "ComputedFrom",
+    "type": "object"
+   },
+   "ComputedRule": {
+    "properties": {
+     "factor": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "quotient only: multiplies the result.",
+      "title": "Factor"
+     },
+     "formula": {
+      "enum": [
+       "ratio_pct",
+       "sum",
+       "difference",
+       "quotient",
+       "roll_forward",
+       "annual_reduction_pct",
+       "actual_reduction_pct",
+       "path_gap_pct"
       ],
       "title": "Formula",
       "type": "string"
@@ -11076,10 +11144,28 @@
       "title": "Rule Id",
       "type": "string"
      },
+     "skip_missing": {
+      "default": false,
+      "description": "A missing input makes the rule not applicable instead of failing it.",
+      "title": "Skip Missing",
+      "type": "boolean"
+     },
      "tolerance": {
       "default": 0,
       "title": "Tolerance",
       "type": "number"
+     },
+     "tolerance_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Relative to the expected value; the larger of tolerance and this counts.",
+      "title": "Tolerance Pct"
      },
      "when": {
       "anyOf": [
@@ -18665,6 +18751,17 @@
      "check_config": {
       "$ref": "#/components/schemas/CheckConfig"
      },
+     "computed_from": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ComputedFrom"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Made from other fields of the schema by a formula, with no model call."
+     },
      "data_type": {
       "$ref": "#/components/schemas/FieldDataType"
      },
@@ -18830,6 +18927,18 @@
       },
       "title": "Source Doc Types",
       "type": "array"
+     },
+     "source_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The id this field had in the schema first copied (bundled or not); empty outside a project copy.",
+      "title": "Source Field Id"
      },
      "source_refs": {
       "description": "Where the field comes from in a source document (at most 5); empty for most fields.",

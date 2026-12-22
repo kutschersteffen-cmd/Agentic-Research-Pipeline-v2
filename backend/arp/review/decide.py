@@ -12,17 +12,25 @@ from typing import TYPE_CHECKING
 from arp.checks.numeric import NUMERIC_TYPES, candidates, parse_number
 from arp.config import Settings
 from arp.core.auth import ROLE_RANK
+from arp.core.computed_inputs import INPUT_CHANGED, changed_inputs
 from arp.db.runs import RunStore
 from arp.discovery.review import apply_decision
 from arp.grounding import ground_citations
 from arp.job_runtime.history import PriorValue, RunHistory
-from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, same_value
+from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, effective_decisions, same_value
 from arp.review.context import _state, _text, build_context, write_snapshot
 from arp.review.items import get_item
 from arp.review.quality import record_confirmed_correction
 from arp.schemas.common import Citation, SourceDocument
 from arp.schemas.issuer import lei_is_valid, normalise_lei
-from arp.schemas.review import BulkAcceptRequest, BulkItem, DecisionReason, ItemDecisionRequest, ReviewDecision
+from arp.schemas.review import (
+    BulkAcceptRequest,
+    BulkItem,
+    DecisionReason,
+    ItemDecisionRequest,
+    ReviewDecision,
+    input_item_key,
+)
 from arp.storage.document_store import DocumentContentStore
 from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
 from arp.transition_barrier.ratings import current_cell
@@ -283,6 +291,9 @@ def _decide_locked(
     if kind == "other" and item.run_type != "extraction":
         raise DecisionError(400, "decide this item through its run's review endpoint")
     _check_kind(kind, req, principal)
+    used = (item.payload.get("field") or {}).get("computed_used") if kind == "value" and req.decision == "approve" else None
+    if used and changed_inputs(input_item_key(item.payload.get("issuer_key") or ""), used, effective_decisions(run_store, run_id)):
+        raise DecisionError(409, INPUT_CHANGED)
     if kind == "conflict" and req.reason_code is None:  # the bare body (owner decision 2026-11-11)
         default = DecisionReason.CONFIRMED if req.decision == "approve" else DecisionReason.WRONG_VALUE
         req = req.model_copy(update={"reason_code": default})

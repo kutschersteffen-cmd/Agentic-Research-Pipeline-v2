@@ -14,6 +14,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry, UnreleasedFieldError
 from arp.db.runs import RunStore
 from arp.extraction.aggregator import no_evidence_field
+from arp.extraction.computed import add_computed_rows
 from arp.extraction.corrections import apply_corrections
 from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
@@ -218,14 +219,15 @@ def _plan_company_fields(
     to_extract, fields = plan_fields(schema, company)
     for f in fields:  # an all-held company's entries below replace these
         _record_skipped(traces, f.field_id, "not_applicable")
-    to_extract = [f for f in to_extract if not f.derived_rule]  # derived fields never reach the LLM graph
+    to_extract = [f for f in to_extract if not f.derived_rule and not f.computed_from]  # derived and computed fields never reach the LLM graph
     if all_held:  # nothing left to extract from: every field is a held no-evidence row
-        fields = [no_evidence_field(f)[0].model_copy(update={"not_found_reason": None if f.derived_rule else "held"})
+        fields = [no_evidence_field(f)[0].model_copy(update={"not_found_reason": None if f.derived_rule or f.computed_from else "held"})
                   for f in schema.fields]
         to_extract = []
         for f in schema.fields:  # no facts are fetched for an all-held company, so none is tagged
             _record_skipped(
-                traces, f.field_id, "derived" if f.derived_rule else "documents_held", None if f.derived_rule else "held"
+                traces, f.field_id, "derived" if f.derived_rule or f.computed_from else "documents_held",
+                None if f.derived_rule or f.computed_from else "held",
             )
     return to_extract, fields
 
@@ -594,26 +596,31 @@ async def _extract_company(
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.
     published = await asyncio.to_thread(_published_values, settings, key)
-    fields = await check_record(
-        schema,
-        fields,
-        CheckContext(
-            company=company,
-            issuer_key=key,
-            schema=schema,
-            documents_by_id=documents_by_id,
-            record_fields=fields,
-            history=history,
-            references=build_references(
-                fields, facts=facts, history=history, published=published,
-                company_id=company.company_id, issuer_key=key, specs={f.field_id: f for f in schema.fields},
-                table_values=_ghg_table_values(kept) if any(f.field_id in _GHG_TABLE_KEYS for f in schema.fields) else None,
-            ),
+    check_ctx = CheckContext(
+        company=company,
+        issuer_key=key,
+        schema=schema,
+        documents_by_id=documents_by_id,
+        record_fields=fields,
+        history=history,
+        references=build_references(
+            fields, facts=facts, history=history, published=published,
+            company_id=company.company_id, issuer_key=key, specs={f.field_id: f for f in schema.fields},
+            table_values=_ghg_table_values(kept) if any(f.field_id in _GHG_TABLE_KEYS for f in schema.fields) else None,
         ),
     )
+    fields = await check_record(schema, fields, check_ctx)
 
     fields = _route_and_derive(schema, fields, qualities=qualities, all_held=all_held, trial=trial, traces=traces)
     fields = apply_project_review_rows(fields, project_review, run_id=run_id, company_id=company.company_id)
+    # Computed rows come last: from the routed rows, then through the project's always-review and sample rules.
+    before = {f.field_id for f in fields}
+    fields = await add_computed_rows(
+        schema, fields, check_ctx, trial=trial, project_review=project_review, run_id=run_id, company_id=company.company_id,
+    )
+    for f in fields:
+        if f.field_id not in before:
+            _record_skipped(traces, f.field_id, "derived")
     await run_trace.company_stage_done("combine", combine_started)
 
     confidences = [f.confidence for f in fields if f.value is not None]

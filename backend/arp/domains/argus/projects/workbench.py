@@ -28,6 +28,7 @@ from arp.domains.argus.projects.model import Project, ProjectPatch, ProjectSetti
 from arp.domains.argus.projects.rules import RulesBody, apply_rules, carry_first_audits, changed_fields, check_review_fields
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.extraction.check_report import compare_reference
+from arp.extraction.computed import reroute_computed
 from arp.extraction.pipeline import _route_and_derive
 from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.reference_cases import reference_cases
@@ -269,14 +270,19 @@ def _routed(schema: DataPointSchema, record: dict, qualities: dict, review: dict
     id in the review sample, so both variants sample the same values."""
     released = schema.model_copy(update={"fields": [f.model_copy(update={"status": FieldStatus.RELEASED}) for f in schema.fields]})
     derived = {f.field_id for f in schema.fields if f.derived_rule}
-    rows = []
+    computed = {f.field_id for f in schema.fields if f.computed_from}
+    rows, computed_rows = [], []
     for raw in record.get("fields", []):
         row = ExtractedField.model_validate(raw)
-        if row.field_id not in derived or NOT_APPLICABLE in row.route_reasons:
+        if row.field_id in computed and NOT_APPLICABLE not in row.route_reasons and row.route != "hold":
+            computed_rows.append(row)  # routed again below, from the routed inputs
+        elif row.field_id not in derived or NOT_APPLICABLE in row.route_reasons:
             rows.append(row)
     all_held = bool(record.get("held_documents")) and not record.get("documents")
     rows = _route_and_derive(released, rows, qualities=qualities, all_held=all_held, trial=False, traces=None)
     rows = apply_project_review_rows(rows, review, run_id=seed, company_id=record["company_id"])
+    if computed_rows:
+        rows = reroute_computed(released, [*rows, *computed_rows], project_review=review, run_id=seed, company_id=record["company_id"])
     latest: dict[str, ExtractedField] = {}
     for r in rows:
         if r.field_id not in latest or (r.period_end or "") > (latest[r.field_id].period_end or ""):
