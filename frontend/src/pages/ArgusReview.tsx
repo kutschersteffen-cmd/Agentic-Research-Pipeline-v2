@@ -90,6 +90,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const own = useQuery({ queryKey: [...queryKeys.reviewItems, "argus", runId], queryFn: () => api.listReviewItems(runId!).then((r) => r.items), enabled: !!runId });
   const list = runId ? own : shared;
   const created = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, r.created_at])), [runs]);
+  const runNames = useMemo(() => new Map((runs ?? []).map((r) => [r.run_id, runLabel(r)])), [runs]);
   const allSorted = useMemo(() => {
     const raw = [...(list.data ?? [])];
     const sorted = all ? raw.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : raw.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
@@ -276,7 +277,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                 {rows.map((r, i) => (
                   <tr key={r.key} className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
                     onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                    <td>{r.company}{!runId && !all && <small>{r.item.run_id.slice(0, 8)}</small>}</td>
+                    <td>{r.company}{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
                     <td className="rv-dim">{r.field}</td>
                     <td className="rv-dim">{r.period}</td>
                     <td className="rv-num">{r.value}</td>

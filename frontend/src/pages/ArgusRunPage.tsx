@@ -9,7 +9,7 @@ import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/c
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
-import { STAGES, STAGE_LABEL, companyStatus, isActive, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
+import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import type { ExtractedField, ExtractionRecord } from "../types";
@@ -19,6 +19,8 @@ type Filter = "review" | "missing" | "running";
 const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "Not found"], ["running", "Running"]];
 /** Companies a page shows: a run page asks for these rows only, never the whole run. */
 const PAGE_SIZE = 50;
+/** What a reviewer's decision on a value is called next to it. */
+const REVIEW_MARK: Record<string, string> = { approve: "approved", correct: "corrected", edit: "corrected", reject: "rejected" };
 const SUMMARY_MS = 20_000;
 
 /** Where a company without a stored result stands: the stage it is in (with its field count), failed, or queued. */
@@ -182,6 +184,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
         {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} onClick={() => void stop()}>Stop run</button>}
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
+      {manifest && runEndLine(manifest) && <p className="muted" role="status">{runEndLine(manifest)}</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
       {results.isPending && <p className="muted" role="status">Loading…</p>}
       {results.isSuccess && (
@@ -208,7 +211,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                         <td key={id}>
                           {f ? (
                             <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${f.field_name}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
-                              {hasValue(f) ? valueLabel(f) : "—"}
+                              {hasValue(f) ? valueLabel(f) : "—"}{f.review_status && <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small>}
                             </button>
                           ) : "—"}
                         </td>

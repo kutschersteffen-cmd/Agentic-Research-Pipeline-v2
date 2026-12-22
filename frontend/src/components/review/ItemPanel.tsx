@@ -42,7 +42,7 @@ export function itemTabs(item: ReviewItem, ctx: ItemContext | undefined, loadFai
 function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
   const flowId = useFlowOfRun(runId);
   if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
-  return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey) : null} />;
+  return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey, runId) : null} />;
 }
 
 /** The pane for any list of cited passages: the review item's, a ledger value's.

@@ -1,0 +1,261 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { downloadFile } from "../../../api/client";
+import { dateText } from "./votes";
+import { PAGE, votingStatsApi, votingStatsKeys, type Filters, type Group, type Stats, type StatsRow } from "./votingStats";
+
+const VIEWS = [
+  { id: "overview", label: "Overview" },
+  { id: "company", label: "Company" },
+  { id: "benchmark", label: "Benchmark" },
+  { id: "categories", label: "Categories" },
+] as const;
+const BENCHMARK_GROUPS: { id: Group; label: string }[] = [
+  { id: "region", label: "Region" },
+  { id: "sector", label: "Sector" },
+  { id: "company", label: "Company" },
+];
+const REGIONS = ["Europe (ex-UK)", "United Kingdom", "North America", "Asia-Pacific (Dev.)", "Emerging Markets", "Unknown"];
+const n = (v: number) => v.toLocaleString("en-US");
+
+function useStats(group: Group, f: Filters, extra: { sort?: "items" | "against_pct"; limit?: number; name?: string } = {}, enabled = true) {
+  return useQuery({ queryKey: votingStatsKeys.stats(group, f, extra), queryFn: () => votingStatsApi.stats(group, f, extra), enabled });
+}
+
+function Figures({ totals }: { totals: Stats["totals"] }) {
+  const figures: [string, string][] = [
+    ["Meetings", n(totals.meetings)], ["Items", n(totals.items)], ["Voted", n(totals.voted)],
+    ["Against management", n(totals.against_management)], ["Against %", String(totals.against_pct)],
+  ];
+  return (
+    <dl className="pb-kpis" aria-label="Figures">
+      {figures.map(([label, value]) => <div key={label}><dt>{value}</dt><dd>{label}</dd></div>)}
+    </dl>
+  );
+}
+
+function StatsTable({ title, rows, onPick }: { title: string; rows: StatsRow[]; onPick?: (key: string) => void }) {
+  return (
+    <div className="pb-table-wrap">
+      <table className="pb-table pb-vs-table">
+        <thead>
+          <tr><th>{title}</th><th>Meetings</th><th>Items</th><th>Voted</th><th>Against management</th><th>Against %</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <td>{onPick ? <button type="button" className="secondary" onClick={() => onPick(r.key)}>{r.key}</button> : r.key}</td>
+              <td>{n(r.meetings)}</td><td>{n(r.items)}</td><td>{n(r.voted)}</td><td>{n(r.against_management)}</td>
+              <td><span className="pb-pct"><span className="pb-pct-fill" style={{ width: `${Math.min(r.against_pct, 100)}%` }} />{r.against_pct}</span></td>
+            </tr>
+          ))}
+          {rows.length === 0 && <tr><td colSpan={6} className="muted">Nothing to show.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function VoteLinesTable({ f, page, onPage }: { f: Filters; page: number; onPage: (p: number) => void }) {
+  const lines = useQuery({ queryKey: votingStatsKeys.lines(f, page), queryFn: () => votingStatsApi.lines(f, page) });
+  const lastPage = lines.data ? Math.max(0, Math.ceil(lines.data.total / PAGE) - 1) : 0;
+  useEffect(() => {
+    if (lines.data && page > lastPage) onPage(lastPage); // a link or reload with a page beyond the end
+  }, [lines.data, page, lastPage, onPage]);
+  if (lines.isError) return <p className="error-text" role="alert">{(lines.error as Error).message}</p>;
+  if (!lines.data) return <p className="muted" role="status">Loading…</p>;
+  const { total, items } = lines.data;
+  const last = Math.max(0, Math.ceil(total / PAGE) - 1);
+  return (
+    <>
+      <h2>Vote lines ({n(total)})</h2>
+      <div className="pb-table-wrap">
+        <table className="pb-table pb-vs-table">
+          <thead><tr><th>Date</th><th>Company</th><th>Item</th><th>Category</th><th>Vote</th><th>Against mgmt</th><th>Rationale</th></tr></thead>
+          <tbody>
+            {items.map((l) => (
+              <tr key={l.item_id}>
+                <td className="pb-nowrap">{l.meeting_date ? dateText(l.meeting_date) : "–"}</td>
+                <td>{l.company}</td>
+                <td className="pb-wrap">{l.description || "–"}</td>
+                <td>{l.categories.join(", ") || "–"}</td>
+                <td>{l.vote ?? "–"}</td>
+                <td>{l.against_management ? "Yes" : "No"}</td>
+                <td className="pb-wrap">{l.rationale ?? ""}</td>
+              </tr>
+            ))}
+            {items.length === 0 && <tr><td colSpan={7} className="muted">No votes match.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {total > PAGE && (
+        <div className="pb-bar2">
+          <button type="button" className="secondary" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</button>
+          <span className="muted">Page {page + 1} of {last + 1}</span>
+          <button type="button" className="secondary" disabled={page >= last} onClick={() => onPage(page + 1)}>Next</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function CompanyPicker({ scope, picked, seed, onPick }: { scope: Filters; picked: string | undefined; seed: string; onPick: (name: string | null) => void }) {
+  const [search, setSearch] = useState(seed);
+  useEffect(() => setSearch(seed), [seed]);
+  const found = useStats("company", scope, { name: search, limit: 20 }, search.length > 0 && !picked);
+  if (picked) {
+    return <p className="pb-bar2"><b>{picked}</b><button type="button" className="secondary" onClick={() => onPick(null)}>Change company</button></p>;
+  }
+  return (
+    <div>
+      <label className="pb-field">Search company
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </label>
+      {!search && <p className="muted">Pick a company.</p>}
+      <ul className="pb-meetings">
+        {found.data?.rows.map((r) => (
+          <li key={r.key}><button type="button" className="pb-meeting" onClick={() => onPick(r.key)}>{r.key}</button> <span className="muted">{n(r.items)} items</span></li>
+        ))}
+      </ul>
+      {found.data && found.data.rows.length === 0 && <p className="muted">No company matches.</p>}
+    </div>
+  );
+}
+
+/** `#/proxybeacon/analytics?view=overview|company|benchmark|categories`: four fixed views over the one voting store (spec one-voting-store). */
+export function VotingStats() {
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.find((v) => v.id === params.get("view"))?.id ?? "overview";
+  const get = (key: string) => params.get(key) ?? undefined;
+  const set = (patch: Record<string, string | null>) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      for (const [key, value] of Object.entries({ page: null, ...patch })) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      return next;
+    }, { replace: true });
+  const scope: Filters = { year: get("year"), source: get("source"), q: get("q"), againstOnly: params.get("against") === "1" };
+  const [search, setSearch] = useState(scope.q ?? "");
+  const [against, setAgainst] = useState(scope.againstOnly); // ticks at once; the address follows a render later
+  useEffect(() => setAgainst(scope.againstOnly), [scope.againstOnly]);
+  const pushed = useRef(scope.q ?? ""); // what this box last wrote to the address; anything else in `q` came from a link
+  useEffect(() => {
+    if ((scope.q ?? "") !== pushed.current) {
+      pushed.current = scope.q ?? "";
+      setSearch(pushed.current);
+    }
+  }, [scope.q]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search !== (scope.q ?? "")) {
+        pushed.current = search;
+        set({ q: search });
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  });
+  const setPage = (page: number) => setParams((prev) => { const next = new URLSearchParams(prev); next.set("page", String(page)); return next; }, { replace: true });
+  const [error, setError] = useState<string | null>(null);
+
+  const years = useStats("year", {});
+  const sources = useStats("source", {});
+  const company = get("company");
+  const known = useStats("company", { company }, {}, company !== undefined);
+  const picked = company && known.data?.rows.length ? company : undefined;
+  const filters: Filters = {
+    ...scope,
+    ...(view === "company" && { company: picked }),
+    ...(view === "categories" && { category: get("category") }),
+    ...(view === "benchmark" && { region: get("region"), sector: get("sector") }),
+  };
+  const group = BENCHMARK_GROUPS.find((g) => g.id === params.get("group"))?.id ?? "region";
+  const needsCompany = view === "company" && !picked;
+  const byYear = useStats("year", filters, {}, !needsCompany && view !== "benchmark");
+  const byCategory = useStats("category", { ...filters, category: undefined }, { limit: 100 }, !needsCompany && view !== "benchmark");
+  const bench = useStats(group, filters, { sort: "against_pct" }, view === "benchmark");
+  const sectors = useStats("sector", {}, {}, view === "benchmark" && group === "company");
+
+  const failed = [byYear, byCategory, bench, sectors].find((q) => q.isError);
+  if (years.isError) return <p className="error-text" role="alert">{(years.error as Error).message}</p>;
+  if (!years.data) return <p className="muted" role="status">Loading…</p>;
+  if (years.data.totals.items === 0) return <p className="muted">No voting data is loaded.</p>;
+
+  const save = (format: "csv" | "xlsx") => {
+    setError(null);
+    downloadFile(votingStatsApi.exportUrl(format, filters), `votes.${format}`).catch((e: Error) => setError(e.message));
+  };
+  const field = (label: string, key: string, options: string[], all: string) => (
+    <label className="pb-field">{label}
+      <select value={get(key) ?? ""} onChange={(e) => set({ [key]: e.target.value || null })}>
+        <option value="">{all}</option>
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </label>
+  );
+  const totals = byYear.data?.totals ?? bench.data?.totals;
+
+  return (
+    <div className="pb-vs">
+      <div className="st-seg" role="group" aria-label="Voting analytics views">
+        {VIEWS.map((v) => (
+          <button key={v.id} type="button" aria-pressed={v.id === view} onClick={() => set({ view: v.id })}>{v.label}</button>
+        ))}
+      </div>
+      <div className="pb-bar2">
+        {field("Year", "year", years.data.rows.map((r) => r.key), "All years")}
+        {field("Source", "source", sources.data?.rows.map((r) => r.key) ?? [], "All sources")}
+        <label className="pb-field">Search
+          <input type="search" value={search} placeholder="Company, ISIN, item, rationale" onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <label className="pb-field pb-check-field">
+          <input type="checkbox" checked={against} onChange={(e) => { setAgainst(e.target.checked); set({ against: e.target.checked ? "1" : null }); }} />
+          Against management only
+        </label>
+        <button type="button" className="secondary" onClick={() => save("csv")}>Download CSV</button>
+        <button type="button" className="secondary" onClick={() => save("xlsx")}>Download Excel</button>
+      </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {failed && <p className="error-text" role="alert">{(failed.error as Error).message}</p>}
+
+      {view === "company" && (
+        <CompanyPicker scope={scope} picked={picked} seed={company && known.data && !known.data.rows.length ? company : ""} onPick={(name) => set({ company: name })} />
+      )}
+      {view === "benchmark" && (
+        <div className="pb-bar2">
+          <div className="st-seg" role="group" aria-label="Group by">
+            {BENCHMARK_GROUPS.map((g) => (
+              <button key={g.id} type="button" aria-pressed={g.id === group} onClick={() => set({ group: g.id })}>{g.label}</button>
+            ))}
+          </div>
+          {group === "company" && field("Region", "region", REGIONS, "All regions")}
+          {group === "company" && field("Sector", "sector", sectors.data?.rows.map((r) => r.key) ?? [], "All sectors")}
+        </div>
+      )}
+      {totals && totals.items === 0 && !needsCompany && <p className="muted">No votes match.</p>}
+      {totals && totals.items > 0 && !needsCompany && <Figures totals={totals} />}
+
+      {view === "benchmark" && bench.data && (
+        <>
+          <StatsTable title={BENCHMARK_GROUPS.find((g) => g.id === group)!.label} rows={bench.data.rows} />
+          <p className="muted">Only groups with at least 5 voted items are ranked, highest against % first.</p>
+        </>
+      )}
+      {view === "categories" && byCategory.data && (
+        <StatsTable title="Category" rows={byCategory.data.rows} onPick={(key) => set({ category: key })} />
+      )}
+      {(view === "overview" || view === "company") && !needsCompany && (
+        <>
+          {byYear.data && <StatsTable title="Year" rows={byYear.data.rows} />}
+          {byCategory.data && <StatsTable title="Category" rows={byCategory.data.rows} />}
+        </>
+      )}
+      {view === "categories" && get("category") && (
+        <p className="pb-bar2">Showing {get("category")}<button type="button" className="secondary" onClick={() => set({ category: null })}>Clear category</button></p>
+      )}
+      {view !== "benchmark" && !needsCompany && <VoteLinesTable f={filters} page={Number(get("page") ?? 0) || 0} onPage={setPage} />}
+    </div>
+  );
+}

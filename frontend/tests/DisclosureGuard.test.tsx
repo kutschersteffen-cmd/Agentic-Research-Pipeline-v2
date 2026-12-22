@@ -74,6 +74,14 @@ describe("Public Disclosure Language Guard (frontend)", () => {
     expect(buildTurnHtmlDocument(warnTurn)).toContain("Disclosure Review:");
   });
 
+  it("scans the earlier reads of a turn too", () => {
+    render(<TurnCard turn={makeTurn({
+      route: "read", capability: "query_votes", narrative: null, result: { rows: [{ note: "clean" }] },
+      earlier_reads: [{ capability: "query_votes", result: { rows: [{ note: "Following our engagement, the board adopted a sunset clause." }] } }],
+    })} />);
+    expect(screen.getByRole("alert").textContent).toContain("Export blocked");
+  });
+
   it("shows no disclosure banner on clean factual output", () => {
     render(<TurnCard turn={makeTurn()} />);
     expect(screen.queryByRole("alert")).toBeNull();

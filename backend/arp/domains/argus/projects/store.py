@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert
 from arp.db.models import Company
 from arp.db.postgres_models import ProjectModel
 from arp.db.session import transaction
-from arp.domains.argus.projects.model import PROJECTS, Addon, Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import DEFAULT_KINDS, PROJECTS, Addon, Project, ProjectPatch, ReviewRules
 from arp.schemas.datapoints import SchemaRef
 
 
@@ -45,7 +45,7 @@ def _project(row: ProjectModel) -> Project:
 def _ensure_rows(session) -> None:
     """The four rows the migration inserts; a database emptied since (a test's reset) gets them back."""
     session.execute(
-        insert(ProjectModel).values([{"project_id": pid, "name": name} for pid, name in PROJECTS.items()])
+        insert(ProjectModel).values([{"project_id": pid, "name": name, "document_kinds": [str(k) for k in DEFAULT_KINDS.get(pid, [])]} for pid, name in PROJECTS.items()])
         .on_conflict_do_nothing(index_elements=["project_id"]))
 
 

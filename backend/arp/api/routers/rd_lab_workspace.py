@@ -37,6 +37,7 @@ from arp.domains.rd_lab.public import (
     UniverseSourcesResponse,
     UnknownUniverseSource,
     WorkspaceConflictError,
+    back_to_draft,
     build_redacted_export,
     build_stewardship_cohort,
     collect_universe_sources,
@@ -126,7 +127,8 @@ def put_workspace(
     # The audit log, the MNPI documents, the review stamps, the lifecycle state and the version belong to the
     # governance routes: a draft save keeps what is stored instead of taking them from the body, so one save
     # cannot skip the four-eyes sign-off. A ratified workspace is frozen until it is forked. The version is the
-    # higher of the stored one (a fork raises it) and the theme's latest version.
+    # higher of the stored one (a fork raises it) and the theme's latest version. A save of an in-review workspace
+    # sends it back to draft: it has to be submitted again, so the approver ratifies what was submitted.
     stored = store.get(taxonomy_id)
     if stored.lifecycle_state == "ratified":
         raise HTTPException(
@@ -137,6 +139,7 @@ def put_workspace(
         k: getattr(stored, k)
         for k in ("override_log", "mnpi_doc_ids", "submitted_by", "ratified_by", "ratified_at", "lifecycle_state")
     }
+    kept.update(back_to_draft(stored))
     theme = taxonomies.get(taxonomy_id)
     kept["taxonomy_version"] = max(stored.taxonomy_version, theme.version if theme else 1)
     try:

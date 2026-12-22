@@ -472,7 +472,8 @@ def test_company_names_the_model_wrote_resolve(client, llm, pg, monkeypatch):  #
 
 
 def test_names_that_match_nothing_fail_the_turn_with_the_reason(client, llm):  # agent-reads-by-name AC-5, AC-11
-    llm.routings = [routing(capability="query_facts", args={"field_ids": ["emissions_scope"]}),
+    wrong_metric = routing(capability="query_facts", args={"field_ids": ["emissions_scope"]})
+    llm.routings = [wrong_metric, wrong_metric,  # an unknown metric is the model's mistake: it gets one more try
                     routing(capability="query_themes", args={"taxonomy_id": "Elektrolyseur"})]
     metric = ask(client).json()
     assert metric["status"] == "failed"
@@ -497,7 +498,7 @@ def as_user(client, user_id):
 
 
 def test_turn_threads_list_the_persons_own_threads_newest_first(client, llm, pg):  # AC-38
-    llm.routings = [routing()] * 4
+    llm.routings = [routing(capability="describe_ontology")] * 4
     first = ask(client, "a" * 100, {"workspace": "argus"}).json()
     ask(client, "second", {"workspace": "home"}, thread_id=first["turn_id"])
     other = ask(client, "other thread").json()
@@ -514,7 +515,7 @@ def test_turn_threads_list_the_persons_own_threads_newest_first(client, llm, pg)
 
 
 def test_a_turn_thread_is_read_oldest_first_by_its_owner_only(client, llm):  # AC-39
-    llm.routings = [routing()] * 2
+    llm.routings = [routing(capability="describe_ontology")] * 2
     one = ask(client, "one").json()
     two = ask(client, "two", thread_id=one["turn_id"]).json()
     got = client.get(f"/api/agent/turn-threads/{one['turn_id']}")
@@ -570,9 +571,8 @@ def test_a_model_error_that_is_not_a_runtime_error_is_a_failed_turn(client, llm,
     assert client.get(f"/api/agent/turns/{turn['turn_id']}").status_code == 200  # the turn is stored
 
 
-def test_the_model_client_is_built_only_when_the_fast_route_does_not_answer(client, pg, monkeypatch):  # F4-10
+def test_an_engagement_question_needs_the_model_key_like_any_other(client, pg):  # F4-10, spec one-ask-loop: no fast route
     _company_with_universe_alias(pg)
-    on_company = {"workspace": "stewardiq", "company_id": "RWE"}
     built = []
 
     def no_key():
@@ -580,11 +580,8 @@ def test_the_model_client_is_built_only_when_the_fast_route_does_not_answer(clie
         raise NotConfigured("ARP_GEMINI_API_KEY is not set")
 
     client.app.dependency_overrides[get_llm_client] = no_key
-    assert ask(client, "Which companies had engagement milestones this year?", on_company).status_code == 200  # the fast route reads StewardIQ without a model
-    assert ask(client, "Show engagements", on_company).status_code == 200  # the plural too (the audit's own question)
-    assert built == []
-    with pytest.raises(NotConfigured):  # a question that needs the router model still says what is missing
-        ask(client, "Compare carbon intensity across our holdings and explain the multi-year trend")
+    with pytest.raises(NotConfigured):  # the request says what is missing
+        ask(client, "Which companies had engagement milestones this year?", {"workspace": "stewardiq", "company_id": "RWE"})
     assert built == [1]
 
 

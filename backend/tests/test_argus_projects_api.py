@@ -71,7 +71,8 @@ def test_four_projects_listed_and_one_read(client):  # AC-1, AC-2, AC-3
         ("proxy-usa", "Proxy USA", 0, 0, 0, 0, 1), ("esg", "ESG", 0, 0, 0, 0, 1), ("green-bonds", "Green Bonds", 0, 0, 0, 0, 1),
         ("themes", "Themes", 0, 0, 0, 0, 1)]
     esg = client.get(f"{PROJECTS}/esg").json()
-    assert (esg["universe"], esg["document_kinds"], esg["schema_ref"], esg["source_schema_ref"], esg["rev"]) == ([], [], None, None, 1)
+    assert (esg["universe"], esg["document_kinds"], esg["schema_ref"], esg["source_schema_ref"], esg["rev"]) == (
+        [], ["annual_report", "sustainability_report"], None, None, 1)
     assert set(esg["settings"].values()) == {None} and esg["review"] == {"sample_pct": 0, "always_review_fields": []}
     assert client.get(f"{PROJECTS}/nope").status_code == 404
 

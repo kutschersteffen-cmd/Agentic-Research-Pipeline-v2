@@ -131,6 +131,15 @@ describe("audited overrides in the rows", () => {
     expect(applyOverrides(rows, log)[0]).toMatchObject({ bucket: "Low", overridden: true });
     expect(applyOverrides(rows, [])[0]).toMatchObject({ bucket: "Medium" });
   });
+
+  it("lets the later of an audited override and a reviewer's decision win", () => {
+    const log = [{ company_id: "c1", activity_id: "a1", new_tier: "High", at: "2026-12-22T10:00:00Z" }];
+    const match = { company_id: "c1", name: "A", activity_id: "a1", exposure_estimate: "none", confidence: 0.5 };
+    const decidedAfter = matchRows([{ ...match, decided_at: "2026-12-22T11:00:00+00:00" }]);
+    const decidedBefore = matchRows([{ ...match, decided_at: "2026-12-22T09:00:00+00:00" }]);
+    expect(applyOverrides(decidedAfter, log)[0]).toMatchObject({ bucket: "None" });
+    expect(applyOverrides(decidedBefore, log)[0]).toMatchObject({ bucket: "High", overridden: true });
+  });
 });
 
 describe("Theme Lab Review screen", () => {

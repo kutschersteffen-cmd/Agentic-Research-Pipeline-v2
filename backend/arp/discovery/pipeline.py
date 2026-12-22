@@ -45,6 +45,8 @@ async def _discover_for_company(
     expected_year: int | None = None,
 ) -> DiscoveryCompanyResult:
     today = today or date.today()
+    if doc_types and DocType.ANNUAL_REPORT in doc_types and DocType.ANNUAL_REPORT_10K not in doc_types:
+        doc_types = [*doc_types, DocType.ANNUAL_REPORT_10K]  # the sources label every annual report 10-K
     filings = await _edgar_filings(company, edgar, doc_types) if edgar and company.cik else []
     esef_docs, esef_current = await _esef_documents(company, esef, doc_types, today) if esef else ([], False)
     expected_year = expected_year or today.year - 1
