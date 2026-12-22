@@ -16,7 +16,7 @@ from arp.db.runs import RunStore
 from arp.domains.argus.projects import workbench
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import ProjectError
-from arp.domains.argus.projects.workbench import AdoptRequest, DryRunRequest
+from arp.domains.argus.projects.workbench import AdoptRequest, DryRun, DryRunRequest, Started
 from arp.extraction.schema_trials import UnknownCompany
 
 router = APIRouter(prefix="/api/argus/projects/{project_id}/workbench", tags=["argus"])
@@ -33,12 +33,12 @@ def _answers() -> Iterator[None]:
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.post("", status_code=202)
+@router.post("", status_code=202, response_model=Started)
 async def start_dry_run(
     project_id: str, req: DryRunRequest,
     settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
     principal: Principal = Depends(require_role("analyst")),
-) -> dict:
+) -> Started:
     """Two trial runs, the project as it is (A) and with the candidate's changes (B), on 3 to 5 of its companies."""
 
     async def start(run: StartRequest) -> str:
@@ -53,7 +53,7 @@ def get_dry_run(
     project_id: str, workbench_id: str,
     settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
     _: Principal = Depends(current_user),
-) -> dict:
+) -> DryRun:
     with _answers():
         return workbench.get_dry_run(project_id, workbench_id, settings, run_store)
 

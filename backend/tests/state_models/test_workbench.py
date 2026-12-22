@@ -11,13 +11,12 @@ from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
 
-from arp.argus.profiles import ProfileOverrides
 from arp.argus.start_request import StartRequest
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.domains.argus.projects import store, workbench
-from arp.domains.argus.projects.model import ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import ProjectPatch, ProjectSettings, ReviewRules
 from arp.domains.argus.projects.store import ProjectError
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
@@ -30,7 +29,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/domains/argus/projects/workbench.py",)
-SYNC = "d664e0546"
+SYNC = "8b6a45ba1"
 
 PROJECT = "themes"
 
@@ -50,7 +49,7 @@ class WorkbenchMachine(RuleBasedStateMachine):
                              schema_ref=SchemaRef(schema_id=schema_id, version=saved.version))
         self.wid: str | None = None
         self.run_ids: dict[str, str] = {}
-        self.candidate_settings = ProfileOverrides()
+        self.candidate_settings = ProjectSettings()
         self.start_rev = 0
         self.start_dry_run()
 
@@ -59,15 +58,15 @@ class WorkbenchMachine(RuleBasedStateMachine):
             return self.jobs.create_run("extraction", {}, len(req.companies or []), companies=req.companies).run_id
 
         project = store.get_project(PROJECT)
-        body = workbench.DryRunRequest(companies=self.ids, variant=workbench.Variant(settings=ProfileOverrides(mode="max")))
-        self.wid = asyncio.run(workbench.start_dry_run(PROJECT, body, "u", self.settings, self.runs, start))["workbench_id"]
+        body = workbench.DryRunRequest(companies=self.ids, variant=workbench.Variant(settings=ProjectSettings(mode="max")))
+        self.wid = asyncio.run(workbench.start_dry_run(PROJECT, body, "u", self.settings, self.runs, start)).workbench_id
         doc = workbench._record(self.settings, PROJECT, self.wid)
         self.run_ids = {v: doc["variants"][v]["run_id"] for v in "AB"}
-        self.candidate_settings = workbench.merged_settings(project.settings, ProfileOverrides(mode="max"))
+        self.candidate_settings = workbench.merged_settings(project.settings, ProjectSettings(mode="max"))
         self.start_rev = project.rev
 
     def status(self) -> str:
-        return workbench.get_dry_run(PROJECT, self.wid, self.settings, self.runs)["status"]
+        return workbench.get_dry_run(PROJECT, self.wid, self.settings, self.runs).status
 
     @rule()
     def new_dry_run(self):
@@ -96,7 +95,7 @@ class WorkbenchMachine(RuleBasedStateMachine):
     @rule()
     def adopt(self):
         before, status = store.get_project(PROJECT), self.status()
-        equals_b = before.settings == self.candidate_settings
+        equals_b = before.settings.model_dump() == self.candidate_settings.model_dump()
         try:
             after = workbench.adopt(PROJECT, self.wid, "u", self.settings, self.runs)
         except ProjectError:
@@ -109,7 +108,7 @@ class WorkbenchMachine(RuleBasedStateMachine):
             return
         assert status == "done" or "W1" in KNOWN_BROKEN, f"W1: a dry run that is {status} was adopted"
         assert equals_b or before.rev == self.start_rev or "W1" in KNOWN_BROKEN, "W1: B was adopted over a project changed since the dry run"
-        assert now.settings == self.candidate_settings or "W1" in KNOWN_BROKEN, "W1: adopting B did not make its settings the project's"
+        assert now.settings.model_dump() == self.candidate_settings.model_dump() or "W1" in KNOWN_BROKEN, "W1: adopting B did not make its settings the project's"
         assert now.rev == before.rev + (0 if equals_b else 1) or "W1" in KNOWN_BROKEN, (
             f"W1: adopting raised rev from {before.rev} to {now.rev} (project already equal to B: {equals_b})")
 
