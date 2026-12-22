@@ -12,22 +12,7 @@ const bodies = (src: string, sel: string) => {
   assert.ok(out.length, `${sel} rule missing`);
   return out.join(";");
 };
-// Every `@media (q) { … }` block, joined: the hub rules sit in their own block, not necessarily the last one.
-const media = (q: string) => {
-  const out: string[] = [];
-  for (let i = css.indexOf(`@media (${q}) {`); i >= 0; i = css.indexOf(`@media (${q}) {`, i + 1)) {
-    let depth = 0;
-    for (let j = css.indexOf("{", i); j < css.length; j++) {
-      if (css[j] === "{") depth++;
-      else if (css[j] === "}" && --depth === 0) { out.push(css.slice(i, j)); break; }
-    }
-  }
-  assert.ok(out.length, q);
-  return out.join("\n");
-};
 
-// expressive-ui-orb slice 2 supersedes sp_ac10_grid and sp_tablet_last_card_fills_its_row (the 3 + 2 grid):
-// five in a row, three at 1180px and below, two at 760px, one at 480px.
 test("sp_ac12c_status_word_colours", () => {
   const want: Record<string, string> = { wait: "var(--hi-ink)", now: "var(--run)", failed: "var(--low)", done: "var(--muted)", idle: "var(--muted)", unknown: "var(--muted)" };
   for (const [tone, c] of Object.entries(want)) assert.ok(bodies(css, `.hub-status-${tone}`).includes(`color: ${c}`), tone);

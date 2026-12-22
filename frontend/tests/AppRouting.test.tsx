@@ -107,6 +107,21 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(document.querySelector(".app-shell-start")).toBeNull();
   });
 
+  it("a phone shows the workspace pane even when it was hidden on a wide screen (S8-01)", async () => {
+    localStorage.setItem("arp.leftHidden", "1");
+    vi.stubGlobal("matchMedia", vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(max-width: 759px)", media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    })));
+    try {
+      renderEntry(["/companies"]);
+      await waitFor(() => expect(document.querySelector(".wb-list-wrap")).not.toBeNull());
+      expect(document.querySelector(".app-shell")?.getAttribute("data-phone")).toBe("list");
+    } finally {
+      localStorage.removeItem("arp.leftHidden");
+    }
+  });
+
   it("renders the app shell and Start page on /home and unknown routes", async () => {
     renderEntry(["/home"]);
     expect(screen.getByText("Skip to content")).toBeTruthy();
