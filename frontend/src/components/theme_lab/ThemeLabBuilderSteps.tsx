@@ -33,6 +33,9 @@ type ThemeWorkspace = components["schemas"]["ThemeWorkspace"];
 
 export interface ThemeLabBuilderStepsProps {
   step: 1 | 2 | 3 | 4;
+  /** Step 2 shows the graph or the schema; the header\'s Next and Back move between them too. */
+  step2Tab: "graph" | "schema";
+  onStep2Tab: (tab: "graph" | "schema") => void;
   activeTheme: Taxonomy | null;
   workspace: ThemeWorkspace | null;
   readOnly: boolean;
@@ -42,8 +45,6 @@ export interface ThemeLabBuilderStepsProps {
   universeSources: UniverseSourceOption[];
   selectedUniverseId: string;
   onSelectUniverseId: (id: string) => void;
-  reuseCachedFilings: boolean;
-  onToggleReuseCached: (v: boolean) => void;
   excludedRegions: string[];
   onToggleRegion: (region: string) => void;
   excludedSectors: string[];
@@ -57,10 +58,8 @@ export interface ThemeLabBuilderStepsProps {
   onToggleDataRule: (id: string) => void;
   onToggleDataRuleMissing: (id: string) => void;
   onRemoveDataRule: (id: string) => void;
-  granularGraphRuleActive: boolean;
-  onToggleGranularGraphRule: () => void;
-  graphReady: boolean;
-  onEvaluateCascade: () => void;
+  /** Opens the panel that lists what each filter removes. */
+  onShowFilters: () => void;
   authoritySources: AuthoritySourceItem[];
   onToggleAuthority: (id: string) => void;
   onInspectAuthority: (src: AuthoritySourceItem) => void;
@@ -113,6 +112,8 @@ export interface ThemeLabBuilderStepsProps {
 export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
   const {
     step,
+    step2Tab,
+    onStep2Tab,
     activeTheme,
     workspace,
     readOnly,
@@ -121,8 +122,6 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     universeSources,
     selectedUniverseId,
     onSelectUniverseId,
-    reuseCachedFilings,
-    onToggleReuseCached,
     excludedRegions,
     onToggleRegion,
     excludedSectors,
@@ -136,10 +135,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
     onToggleDataRule,
     onToggleDataRuleMissing,
     onRemoveDataRule,
-    granularGraphRuleActive,
-    onToggleGranularGraphRule,
-    graphReady,
-    onEvaluateCascade,
+    onShowFilters,
     authoritySources,
     onToggleAuthority,
     onInspectAuthority,
@@ -196,7 +192,6 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
   const [newActRationale, setNewActRationale] = useState("");
 
   // Step 2 local states
-  const [step2Tab, setStep2Tab] = useState<"graph" | "schema">("graph");
   const [graphCompanyMode, setGraphCompanyMode] = useState<"all" | "selected" | "off">("selected");
   const [graphDirection, setGraphDirection] = useState<"Upstream" | "Both" | "Downstream">("Both");
   const [graphStatusFilter, setGraphStatusFilter] = useState<"All" | "Approved" | "Proposed">("All");
@@ -235,12 +230,12 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
         <section className="tl-pd-sec" aria-label="Theme Scope, Universe and Pre-Filters">
           <div className="tl-pd-sec-head">
             <div>
-              <h3>1A. THEME SCOPE, UNIVERSE &amp; PRE-FILTERS</h3>
+              <h3>Theme scope, universe &amp; pre-filters</h3>
               <p className="tl-pd-sec-sub">
-                All regions and sectors start included; click any item to exclude at $0 before the Funnel.
+                Pick the list of companies to start from. All regions and sectors are included; click one to leave it out.
               </p>
             </div>
-            <div className="tl-pd-seg" role="tablist" aria-label="Scope lens">
+            <div className="tl-pd-seg" role="tablist" aria-label="Scope lens" title="What a run looks for in the filings: Activity finds how much business a company does in the theme, Risk finds the risks it names.">
               <button
                 type="button"
                 role="tab"
@@ -262,7 +257,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </div>
           </div>
 
-          <div style={{ marginBottom: 14 }}>
+          <div>
             <label className="tl-pd-field-col">
               <span className="tl-pd-field-label">Base Index / Portfolio</span>
               <select
@@ -282,7 +277,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </label>
           </div>
 
-          <div className="tl-pd-2col" style={{ marginBottom: 14 }}>
+          <div className="tl-pd-2col">
             <div>
               <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
                 Regions
@@ -330,49 +325,33 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
             </div>
           </div>
 
-          {/* Side-by-side Market Cap Limits + Reuse & Delta */}
-          <div className="tl-pd-2col" style={{ marginBottom: 14 }}>
+          <div className="tl-pd-2col">
             <div>
               <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
-                Market Cap Limits ($M)
+                Market cap in USD billion (optional)
               </div>
-              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                <input
-                  aria-label="Market cap min ($M)"
-                  className="tl-pd-input"
-                  placeholder="Min $M"
-                  value={mcapMin}
-                  disabled={readOnly}
-                  onChange={(e) => onChangeMcapMin(e.target.value)}
-                />
-                <span className="muted">–</span>
-                <input
-                  aria-label="Market cap max ($M)"
-                  className="tl-pd-input"
-                  placeholder="Max $M"
-                  value={mcapMax}
-                  disabled={readOnly}
-                  onChange={(e) => onChangeMcapMax(e.target.value)}
-                />
+              <div className="tl-pd-mcap">
+                <McapInput label="Market cap from (USD bn)" placeholder="From, e.g. 0.5" valueM={mcapMin} disabled={readOnly} onChangeM={onChangeMcapMin} />
+                <span className="muted">to</span>
+                <McapInput label="Market cap to (USD bn)" placeholder="To, e.g. 250" valueM={mcapMax} disabled={readOnly} onChangeM={onChangeMcapMax} />
               </div>
             </div>
-
             <div>
               <div className="tl-pd-field-label" style={{ marginBottom: 6 }}>
-                Reuse &amp; Delta ($0 Pre-Filter Cascade)
+                Companies left after the filters
               </div>
-              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
-                  <input
-                    type="checkbox"
-                    checked={reuseCachedFilings}
-                    disabled={readOnly}
-                    onChange={(e) => onToggleReuseCached(e.target.checked)}
-                  />
-                  Reuse cached filings
-                </label>
-                <button type="button" className="tl-pd-btn" onClick={onEvaluateCascade}>
-                  Evaluate Cascade ($0)
+              <div className="tl-pd-row">
+                <span>
+                  {scope.status === "ready"
+                    ? `${scope.inScopeIds.size} of ${scope.baseCount}`
+                    : scope.status === "no-universe"
+                      ? "Pick an index or portfolio first"
+                      : scope.status === "error"
+                        ? "Could not be loaded"
+                        : "Loading…"}
+                </span>
+                <button type="button" className="tl-pd-btn" onClick={onShowFilters}>
+                  Show each filter
                 </button>
               </div>
             </div>
@@ -381,39 +360,16 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           {/* Standardized Company Data Rules */}
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-              <span className="tl-pd-field-label">Standardized Company Data Rules ($0, Pre-Funnel)</span>
+              <span className="tl-pd-field-label">Filter by company figures (optional)</span>
               <span className="muted" style={{ fontSize: 11.5 }}>
-                {dataRules.filter((r) => r.enabled).length + (granularGraphRuleActive ? 1 : 0)} active
+                {dataRules.filter((r) => r.enabled).length} active
               </span>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
-              <div
-                className="tl-pd-card"
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "7px 10px",
-                  opacity: granularGraphRuleActive ? 1 : 0.55,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <input
-                    type="checkbox"
-                    aria-label="Toggle Granular Activity vs ThemeGraph rule"
-                    checked={granularGraphRuleActive}
-                    disabled={readOnly}
-                    onChange={onToggleGranularGraphRule}
-                  />
-                  <span style={{ fontSize: 12.5, fontWeight: 500 }}>Granular Activity vs. ThemeGraph</span>
-                  <span className={`tl-pd-pill ${graphReady ? "ok" : "warn"}`}>
-                    {graphReady ? "READY" : "Pending Step 2"}
-                  </span>
-                </div>
-                <span className="muted" style={{ fontSize: 11 }}>$0 structural filter</span>
-              </div>
-
+            <p className="tl-pd-sec-sub" style={{ margin: "0 0 8px" }}>
+              Keep only companies whose stored figures meet a rule, for example Revenue ≥ 100. For each rule you decide whether a company without that figure stays.
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: dataRules.length > 0 ? 8 : 0 }}>
               {dataRules.map((r) => (
                 <div
                   key={r.id}
@@ -526,10 +482,27 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
         {/* 1B: Definition & Investment Thesis */}
         <section className="tl-pd-sec" aria-label="Definition and Investment Thesis">
           <div className="tl-pd-sec-head">
-            <h3>1B. DEFINITION &amp; INVESTMENT THESIS</h3>
+            <div>
+              <h3>Definition &amp; investment thesis</h3>
+              <p className="tl-pd-sec-sub">
+                First describe the theme in a few sentences, then list the documents your definition is based on. Both are kept with the theme for reference; a run does not read them.
+              </p>
+            </div>
           </div>
 
-          <div style={{ marginBottom: 14 }}>
+          <label className="tl-pd-field-col">
+            <span className="tl-pd-field-label">Thesis &amp; Scope Description</span>
+            <textarea
+              aria-label="Thesis and Scope Description"
+              className="tl-pd-textarea"
+              placeholder="Define the investable scope, value-chain boundaries, and key exclusions…"
+              value={thesis}
+              disabled={readOnly}
+              onChange={(e) => onChangeThesis(e.target.value)}
+            />
+          </label>
+
+          <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
               <span className="tl-pd-field-label">Authoritative Sources</span>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -605,7 +578,8 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               </div>
             )}
 
-            <div className="tl-pd-scroll-box">
+            {authoritySources.length === 0 && <p className="muted" style={{ margin: 0 }}>No sources yet. Upload a PDF, add a title by hand, or let ARP search for official documents.</p>}
+            <div className="tl-pd-scroll-box" hidden={authoritySources.length === 0}>
               {authoritySources.map((src) => (
                 <div
                   key={src.id}
@@ -641,27 +615,15 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               ))}
             </div>
           </div>
-
-          <label className="tl-pd-field-col">
-            <span className="tl-pd-field-label">Thesis &amp; Scope Description</span>
-            <textarea
-              aria-label="Thesis and Scope Description"
-              className="tl-pd-textarea"
-              placeholder="Define the investable scope, value-chain boundaries, and key exclusions…"
-              value={thesis}
-              disabled={readOnly}
-              onChange={(e) => onChangeThesis(e.target.value)}
-            />
-          </label>
         </section>
 
         {/* 1C: Inclusion & Exclusion of Activities */}
         <section className="tl-pd-sec" style={{ borderBottom: "none" }} aria-label="Inclusion and Exclusion of Activities">
           <div className="tl-pd-sec-head">
             <div>
-              <h3>1C. INCLUSION &amp; EXCLUSION OF ACTIVITIES</h3>
+              <h3>Inclusion &amp; exclusion of activities</h3>
               <p className="tl-pd-sec-sub">
-                Feeds directly into the ThemeGraph and extraction schema. Click any chip to inspect its rule in the right panel.
+                Write down what counts as this theme and what doesn't, one activity at a time: choose In-Scope or Out-of-Scope, type the activity, add it. A Risk run searches the filings for the in-scope words; an Activity run uses the activities of the ratified theme.
               </p>
             </div>
           </div>
@@ -705,7 +667,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                 onAddActivityRule(
                   newActLabel.trim(),
                   newActKind,
-                  newActRationale.trim() || "Analyst scope rule defined in Step 1C.",
+                  newActRationale.trim() || "Analyst scope rule defined in Define & Pre-Screen.",
                 );
                 setNewActLabel("");
                 setNewActRationale("");
@@ -802,16 +764,16 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                   role="tab"
                   aria-selected={step2Tab === "graph"}
                   className={step2Tab === "graph" ? "on" : ""}
-                  onClick={() => setStep2Tab("graph")}
+                  onClick={() => onStep2Tab("graph")}
                 >
-                  Graph ({graphNodes.length} acts)
+                  Graph ({graphNodes.length} nodes)
                 </button>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={step2Tab === "schema"}
                   className={step2Tab === "schema" ? "on" : ""}
-                  onClick={() => setStep2Tab("schema")}
+                  onClick={() => onStep2Tab("schema")}
                 >
                   Schema ({schemaStats.fieldCount} fields)
                 </button>
@@ -834,7 +796,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                       href={`#/taxonomy/graph/${encodeURIComponent(activeTheme.taxonomy_id)}/${activeTheme.version}`}
                       className="tl-pd-btn"
                     >
-                      Advanced Graph &amp; NACE Coder →
+                      Advanced Graph &amp; NACE Coder
                     </a>
                   )}
                 </>
@@ -846,10 +808,10 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     </button>
                   )}
                   <a
-                    href={activeTheme ? `#/taxonomy/theme/${encodeURIComponent(activeTheme.taxonomy_id)}/schema` : "#/taxonomy"}
+                    href={activeTheme?.status === "ratified" ? `#/definitions/extraction/${encodeURIComponent(`sch_${activeTheme.taxonomy_id}_v${activeTheme.version}`)}` : "#/definitions/extraction"}
                     className="tl-pd-btn"
                   >
-                    Open in Schema Workbench →
+                    Open in Schema Workbench
                   </a>
                 </>
               )}
@@ -858,12 +820,13 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
 
           {step2Tab === "schema" && (
             <p className="muted" style={{ margin: 0, fontSize: 11.5 }}>
-              Release Schema marks this workspace only. A run needs the released schema of the taxonomy version, which is released in the Schema Workbench.
+              This list is your working copy. A run reads the theme's own schema, which ARP generates from the ratified activities; the approved boxes of the Theme Graph can add their search words to it. You read, change and release that one in Design Studio: use Open in Schema Workbench.
             </p>
           )}
 
           {step2Tab === "graph" && (
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <span className="muted">Companies</span>
               <div className="tl-pd-seg" aria-label="Connected issuers mode">
                 {(["all", "selected", "off"] as const).map((m) => (
                   <button
@@ -872,10 +835,11 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     className={graphCompanyMode === m ? "on" : ""}
                     onClick={() => setGraphCompanyMode(m)}
                   >
-                    {m === "all" ? "Issuers: All" : m === "selected" ? "Sel" : "Off"}
+                    {m === "all" ? "On every box" : m === "selected" ? "On the selected box" : "Hidden"}
                   </button>
                 ))}
               </div>
+              <span className="muted">Links</span>
               <div className="tl-pd-seg" aria-label="Direction filter">
                 {(["Upstream", "Both", "Downstream"] as const).map((d) => (
                   <button
@@ -884,10 +848,11 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     className={graphDirection === d ? "on" : ""}
                     onClick={() => setGraphDirection(d)}
                   >
-                    {d === "Upstream" ? "Up" : d === "Downstream" ? "Down" : "Both"}
+                    {d === "Upstream" ? "Inputs" : d === "Downstream" ? "Uses" : "Both"}
                   </button>
                 ))}
               </div>
+              <span className="muted">Status</span>
               <div className="tl-pd-seg" aria-label="Status filter">
                 {(["All", "Approved", "Proposed"] as const).map((s) => (
                   <button
@@ -905,7 +870,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
         </div>
 
         {step2Tab === "graph" && graphNodes.length === 0 ? (
-          <div className="tl-pd-card muted">No graph yet. Synthesize one from Step 1.</div>
+          <div className="tl-pd-card muted">No graph yet. Start graph creates it with the theme as its first box; you then add and approve the others in Advanced Graph.</div>
         ) : step2Tab === "graph" ? (
           <ThemeLabValueChainSvg
             nodes={graphNodes}
@@ -950,9 +915,9 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div className="tl-pd-sec-head">
           <div>
-            <h3>3. Issuer Scope &amp; Filings</h3>
+            <h3>Companies in this theme</h3>
             <p className="tl-pd-sec-sub">
-              Issuers of the saved universe that pass the Step 1 pre-filters. Override any row In/Out and verify the pre-flight counts.
+              Run Delta Only reads the companies without a stored result. Run Full Re-Extract reads all of them again.
             </p>
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -965,8 +930,8 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
               {launchingBatch
                 ? "Launching…"
                 : scopeLens === "risk"
-                  ? `Run Risk Analysis${netNew} →`
-                  : `Run Delta Only${netNew} →`}
+                  ? `Run Risk Analysis${netNew}`
+                  : `Run Delta Only${netNew}`}
             </button>
             <button
               type="button"
@@ -979,7 +944,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           </div>
         </div>
 
-        {scope.status === "no-universe" && <p className="muted">Pick a base index or portfolio in Step 1 to list its issuers.</p>}
+        {scope.status === "no-universe" && <p className="muted">Pick a base index or portfolio in Define &amp; Pre-Screen to list its issuers.</p>}
         {scope.status === "loading" && <p className="muted">Loading issuers…</p>}
         {scope.status === "error" && <p role="alert">Could not load the issuers: {scope.error}</p>}
 
@@ -987,19 +952,19 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
         {impact && scope.preflightCurrent && (
           <div className="tl-pd-impact" aria-label="Pre-flight impact">
             <div className="tl-pd-impact-cell" data-metric="total_companies">
-              <div className="lbl">Base Universe</div>
+              <div className="lbl">All companies</div>
               <div className="val">{impact.total_companies}</div>
             </div>
             <div className="tl-pd-impact-cell" data-metric="excluded_pre_funnel">
-              <div className="lbl">Excluded Pre-Funnel</div>
+              <div className="lbl">Filtered out</div>
               <div className="val">{impact.excluded_pre_funnel}</div>
             </div>
             <div className="tl-pd-impact-cell" data-metric="db_reused">
-              <div className="lbl">Cached / Reusable</div>
+              <div className="lbl">Already have a result</div>
               <div className="val">{impact.db_reused}</div>
             </div>
             <div className="tl-pd-impact-cell" data-metric="entering_funnel">
-              <div className="lbl">Net New to Extract</div>
+              <div className="lbl">To be read</div>
               <div className="val">{impact.entering_funnel}</div>
             </div>
           </div>
@@ -1206,6 +1171,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
       {activeTheme && workspace && (
         <GovernanceControls
           key={workspace.version}
+          themeRatified={activeTheme.status === "ratified"}
           taxonomyId={activeTheme.taxonomy_id}
           initialWorkspace={workspace}
           companyCount={visibleRows.length}
@@ -1213,5 +1179,34 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
         />
       )}
     </div>
+  );
+}
+
+/** A market cap typed in USD billion; the workspace stores USD million. */
+function McapInput({ label, placeholder, valueM, disabled, onChangeM }: { label: string; placeholder: string; valueM: string; disabled: boolean; onChangeM: (valueM: string) => void }) {
+  const toM = (bn: string) => (bn.trim() ? String(Number((Number(bn) * 1000).toFixed(3))) : "");
+  const toBn = (m: string) => (m.trim() ? String(Number(m) / 1000) : "");
+  const [bn, setBn] = useState(() => toBn(valueM));
+  const [shownM, setShownM] = useState(valueM);
+  // The stored value changed (another theme, a reload): show it. While typing, "0.0" stays as typed.
+  if (valueM !== shownM) {
+    setShownM(valueM);
+    if (toM(bn) !== valueM) setBn(toBn(valueM));
+  }
+  return (
+    <input
+      type="number"
+      min={0}
+      step="any"
+      aria-label={label}
+      className="tl-pd-input"
+      placeholder={placeholder}
+      value={bn}
+      disabled={disabled}
+      onChange={(e) => {
+        setBn(e.target.value);
+        onChangeM(toM(e.target.value));
+      }}
+    />
   );
 }

@@ -34,11 +34,24 @@
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) .dim { color: var(--arp-ink3); }
 
-/* ---- Calm Meridian 52px Top Global Bar ---- */
+/* The app's global button rule has a 12 px top margin (made for forms); here every control sits in a row with others. */
+:is(.tl-pd, .tl-pd-left, .tl-pd-pane) button { margin-top: 0; }
+/* A screen name stays still when clicked: no press dip. */
+.tl-pd-left button:active:not(:disabled) { scale: none; }
+
+.tl-pd-row { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+:is(.tl-pd, .tl-pd-left, .tl-pd-pane) button.tl-pd-link { padding: 0; border: 0; background: none; color: var(--arp-ink); font: 600 12px/1.4 var(--font-sans); text-align: left; }
+:is(.tl-pd, .tl-pd-left, .tl-pd-pane) button.tl-pd-link:hover { background: none; text-decoration: underline; }
+
+/* What a step is for and what to do on it. */
+.tl-pd-body .muted { font-size: 12px; }
+.tl-pd-intro { max-width: 92ch; margin: 0; padding: 12px 20px 0; color: var(--arp-ink2); font-size: 12.5px; line-height: 1.5; }
+
+/* ---- Calm Meridian Top Global Bar, 44px like the left pane's and the screen's head ---- */
 .tl-pd-topbar {
   flex: none;
-  height: 52px;
-  padding: 0 18px;
+  height: 44px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -46,6 +59,7 @@
   background: var(--arp-ground);
   border-bottom: 1px solid var(--arp-line);
 }
+.tl-pd-brand .tl-pd-select { width: auto; min-width: 200px; max-width: 260px; font-weight: 600; }
 .tl-pd-top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 
 /* ---- Zone 1: Simplified Left Process Panel ---- */
@@ -115,7 +129,7 @@
   font: 500 12px/1.35 var(--font-sans, inherit);
 }
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) .tl-pd-proc-row:hover button.tl-pd-proc-btn { background: transparent; color: var(--arp-ink); }
-:is(.tl-pd, .tl-pd-left, .tl-pd-pane) .tl-pd-proc-row.on button.tl-pd-proc-btn { background: transparent; color: var(--arp-navy); font-weight: 600; }
+:is(.tl-pd, .tl-pd-left, .tl-pd-pane) .tl-pd-proc-row.on button.tl-pd-proc-btn { background: transparent; color: var(--arp-navy); }
 .tl-pd-chev {
   flex: none;
   width: 24px;
@@ -165,9 +179,7 @@
   font: 450 11.5px/1.35 var(--font-sans, inherit);
 }
 :is(.tl-pd, .tl-pd-left, .tl-pd-pane) button.tl-pd-sub:hover { background: var(--arp-hover); color: var(--arp-ink); }
-:is(.tl-pd, .tl-pd-left, .tl-pd-pane) button.tl-pd-sub.on { background: var(--arp-run-wash); color: var(--arp-navy); font-weight: 600; }
-.tl-pd-sub-num { width: 11px; text-align: right; font: 500 10px/1 var(--font-mono); color: var(--arp-ink3); flex: none; }
-:is(.tl-pd, .tl-pd-left, .tl-pd-pane) button.tl-pd-sub.on .tl-pd-sub-num { color: var(--arp-run); font-weight: 600; }
+:is(.tl-pd, .tl-pd-left, .tl-pd-pane) button.tl-pd-sub.on { background: var(--arp-run-wash); color: var(--arp-navy); }
 
 .tl-pd-legend {
   margin-top: auto;
@@ -185,6 +197,7 @@
 
 /* ---- Zone 2: Center Workspace + Locked 44px Screen Headline Bar ---- */
 .tl-pd-center {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -306,7 +319,8 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
   cursor: pointer;
   white-space: nowrap;
 }
-.tl-pd-seg button.on { background: var(--arp-ground); color: var(--arp-ink); font-weight: 600; }
+.tl-pd-seg button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+.tl-pd-seg button.on, .tl-pd-seg button.on:hover:not(:disabled) { background: var(--arp-ground); color: var(--arp-ink); }
 
 /* Form grids & uniform 2-col Region/Sector boxes (24px height, 2px radius, zero checkmarks) */
 .tl-pd-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -639,8 +653,10 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
 }
+.tl-pd-sec-head:not(.tl-pd-sec > *) { margin-bottom: 10px; }
+.tl-pd-sec-head :is(h2, h3) { margin: 0; }
+.tl-pd-pad .tl-pd-sec { padding-right: 0; padding-left: 0; }
 
 
 /* ---- Left pane (in the shell's left column, .wb-list) and the inspector panes (in the context panel) ---- */
@@ -654,7 +670,20 @@ textarea.tl-pd-inp { height: auto; padding: 8px 10px; resize: vertical; width: 1
 .tl-pd-menu-item:hover:not(:disabled) { background: var(--arp-hover); }
 .tl-pd-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
 
+/* Approval and export at the end of Analytics & Ratify: the shared form in this page's sizes. */
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) { display: grid; gap: 10px; justify-items: start; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) :is(h3, p) { margin: 0; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) .toolbar { align-items: end; margin: 0; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) :is(.field-label, .checkbox-label) { margin: 0; font-size: 12px; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) .toolbar .checkbox-label { min-height: 28px; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) :is(input:not([type="checkbox"]), select) { height: 28px; padding: 0 8px; font-size: 12px; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) button { height: 28px; padding: 0 10px; border-radius: var(--r-sm); font-size: 12px; }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) fieldset { display: grid; gap: 10px; width: 100%; box-sizing: border-box; justify-items: start; margin: 0; padding: 12px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); }
+.tl-pd-body section:is([aria-label="Workspace governance"], [aria-label="Pre-flight batch check"]) fieldset > .field-label { width: 100%; }
+
 /* A phone: the rail is a fixed 56 px bar at the bottom; the flush page leaves room for it, so the last controls (Prepare StewardIQ cohort) are not under it. */
 @media (max-width: 759px) {
   .app-main:has(> .tl-pd) { padding-bottom: 56px; }
+  .tl-pd-topbar :is(.tl-pd-top-extra, .tl-pd-pill) { display: none; }
+  .tl-pd-brand, .tl-pd-brand .tl-pd-select { min-width: 0; }
 }
