@@ -175,3 +175,21 @@ export function useThemeExposure(taxonomyId: string | undefined): ThemeExposure 
 export function exposureTableRows(exposure: ThemeExposure, scope: ThemeScope, overrideLog: OverrideLogEntry[]): ExposureRow[] {
   return exposure.status === "ready" ? applyOverrides(exposure.rows, overrideLog) : unmatchedRows(scope.rows);
 }
+
+type Bom = components["schemas"]["Bom"];
+const NO_BOMS: Bom[] = [];
+
+/** The bills of materials of one taxonomy version (shared with the graph page's cache entry). A theme without a graph answers 404: no BoM, not a failure. */
+export function useThemeBoms(taxonomyId: string, version: number) {
+  const query = useQuery({
+    queryKey: ["theme-graph-boms", taxonomyId, version],
+    enabled: Boolean(taxonomyId),
+    queryFn: async () => {
+      const res = await typedApi.GET("/api/boms/{taxonomy_id}/{version}", { params: { path: { taxonomy_id: taxonomyId, version } } });
+      if (res.response?.status === 404) return [] as Bom[];
+      return unwrap(res) as Bom[];
+    },
+    retry: false,
+  });
+  return { boms: Array.isArray(query.data) ? query.data : NO_BOMS, error: query.isError ? errorDetail(query.error) : null };
+}
