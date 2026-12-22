@@ -6,13 +6,13 @@ import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { PanelHost } from "./PanelHost";
 import { setupTarget } from "../src/lib/argusFlow";
 
-const base = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true };
+const base = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25 };
 const PROFILES = [{ name: "Standard", default: true, settings: base }];
 const ROLES = [
   { role: "extractor", stage: "extract", setting: "llm_extractor_model", default: "gemini-x", inputs: "The field's ranked passages.", independent_of: [], note: "Drafts each answer." },
   { role: "verifier", stage: "check", setting: "llm_verifier_model", default: "gemini-y", inputs: "The passages and the draft.", independent_of: ["extractor"], note: "A different model." },
 ];
-const NO = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null };
+const NO = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null };
 const flow = (o: Record<string, unknown> = {}) => ({
   flow_id: "F", step: 1, companies: [{ company_id: "c1", name: "Acme" }, { company_id: "c2", name: "Beta" }], files: [], rows: [], repeat: {}, repeat_rows: [], schema_choice: null, run_id: null, starting: false,
   updated_at: "2026-12-06T10:00:00Z", settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: NO }, ...o,

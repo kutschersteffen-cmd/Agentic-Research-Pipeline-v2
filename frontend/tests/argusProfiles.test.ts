@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { NO_OVERRIDES, SECTIONS, copyName, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides, testLine, usageLine } from "../src/lib/argusProfiles.ts";
 import type { ArgusProfile, ArgusProfileSettings, ArgusProfileTest } from "../src/types.ts";
 
-const settings: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true };
+const settings: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25 };
 const profile = (name: string, over: Partial<ArgusProfile> = {}): ArgusProfile => ({ name, default: false, settings, ...over });
 
 test("the flow's profile when it exists, else the default", () => {

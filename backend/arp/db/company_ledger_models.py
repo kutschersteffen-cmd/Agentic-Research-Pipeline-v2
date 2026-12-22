@@ -198,6 +198,7 @@ class SegmentItem(BaseModel):
     name: str
     value: float
     share_pct: float | None
+    unit: str | None = Field(None, exclude_if=lambda v: v is None)  # as printed; absent where the old `USD million` reading applies
 
 
 class SegmentAxis(BaseModel):
@@ -275,7 +276,6 @@ class SourcesContent(BaseModel):
     documents: list[DocumentLine]
     runs: list[RunLine]
     provider_loads: list[ProviderLoad]
-    argus_ledger: str | None
 
 
 Content = (

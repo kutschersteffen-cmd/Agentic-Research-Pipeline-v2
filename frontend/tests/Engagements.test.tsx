@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WithPanel } from "./panelHarness";
+import { PanelShowContext } from "../src/lib/contextPanel";
 import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -51,9 +52,9 @@ function stub(o: { createFails?: boolean } = {}) {
   return calls;
 }
 
-function show(sub?: string) {
+function show(sub?: string, search = "") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><WithPanel><Engagements sub={sub} /></WithPanel></QueryClientProvider>);
+  return render(<QueryClientProvider client={client}><WithPanel><Engagements sub={sub} search={search} /></WithPanel></QueryClientProvider>);
 }
 
 afterEach(() => {
@@ -92,6 +93,22 @@ describe("Engagements: objectives and dialogues", () => {
     expect(stage?.textContent).toBe("Identified");
     fireEvent.click(row);
     expect(screen.queryByText("Escalation-lever decision")).toBeNull();
+  });
+
+  it("opens a closed issue in the panel from the link of a case study, and from its row", async () => {
+    stub();
+    show(undefined, "?company=TC1&issue=i2");
+    expect(await screen.findByText("Escalation-lever decision")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Test Corp: coal_exit/ })).toBeTruthy();
+  });
+
+  it("opens the panel when the page starts on an issue, which a link from a case study does", async () => {
+    stub();
+    const opened = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><PanelShowContext.Provider value={opened}><WithPanel><Engagements search="?company=TC1&issue=i2" /></WithPanel></PanelShowContext.Provider></QueryClientProvider>);
+    await screen.findByText("Escalation-lever decision");
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it("opens an issue from a row of Who to engage next with the theme the analyst types (AC-89)", async () => {

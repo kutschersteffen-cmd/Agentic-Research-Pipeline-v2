@@ -245,7 +245,7 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
 
 def _enqueue_run(run_store: RunStore, run_id: str, settings: Settings) -> None:
     """The run's job; if it cannot be queued the run is finished failed."""
-    enqueue_new_run(run_store, run_id, settings, review_after=True)
+    enqueue_new_run(run_store, run_id, settings)
 
 
 @router.post("/runs")

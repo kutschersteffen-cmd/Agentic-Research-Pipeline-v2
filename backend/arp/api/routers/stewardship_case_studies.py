@@ -21,6 +21,8 @@ MEDIA = {
 }
 FileFormat = Literal["pptx", "docx", "pdf"]
 router = APIRouter(prefix="/api/stewardship/case-studies", tags=["stewardship"])
+# The collection is a POST that only reads: it sits apart so that the router-wide "a change needs an analyst" does not hold it (viewer and up).
+collection_router = APIRouter(prefix="/api/stewardship/case-studies", tags=["stewardship"])
 Part = Literal["theme", "reason", "goal", "result", "next_step"]
 
 
@@ -82,7 +84,7 @@ def list_case_studies(_: Principal = Depends(current_user), service: CaseStudies
     return service.list()
 
 
-@router.post("/collection", response_class=Response, responses={200: {"content": {t: {} for t in MEDIA.values()}}})
+@collection_router.post("/collection", response_class=Response, responses={200: {"content": {t: {} for t in MEDIA.values()}}})
 def download_collection(
     body: Collection, _: Principal = Depends(current_user), service: CaseStudies = Depends(_service)
 ) -> Response:

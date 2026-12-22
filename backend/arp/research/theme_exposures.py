@@ -4,6 +4,7 @@ computes for the same match, so the run's exposure page and these rows never dis
 
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass
 
@@ -15,9 +16,10 @@ from arp.db.observations import applies_facts
 from arp.db.postgres_models import CompanyThemeExposureModel, ThemeGraphModel, ThemeGraphNodeModel
 from arp.db.session import transaction
 from arp.job_runtime.review_queue import decided_results
-from arp.job_runtime.run_events import log_event
 from arp.research.company_exposure import _activity
 from arp.schemas.common import JobStatus
+
+logger = logging.getLogger(__name__)
 
 _FINISHED = (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED)
 
@@ -144,13 +146,12 @@ def sync_after_graph_init(run_store, taxonomy_id: str, version: int) -> int:
             if _checked_run(run_store, run_id) != (taxonomy_id, version):
                 continue
             with transaction(run_store.dsn) as session:
-                counts = sync_run_exposures(session, run_store, run_id)
+                sync_run_exposures(session, run_store, run_id)
         except NotSynced:
             continue
         except Exception as exc:  # noqa: BLE001 - the graph exists whatever one run's sync does
-            log_event(run_store, run_id, "", f"exposures not synced: {exc}")
+            logger.warning("run %s: exposures not synced: %s", run_id, exc)
             continue
-        log_event(run_store, run_id, "", f"exposures synced after the theme graph was started: {counts.written} written")
         synced += 1
     return synced
 

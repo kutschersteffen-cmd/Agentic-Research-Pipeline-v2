@@ -14,9 +14,9 @@ from arp.schemas.datapoints import DataPointSchema
 KEYS = {"parser": None, "search": None, "reranker": None, "rerank_candidates": None, "verifier_model": None,
         "adjudicator_model": None}  # spec argus-profile-keys: unset means the app's setting
 ALL = {"mode": "normal", "passages_per_field": 12, "batch_size": 0, "send_below_score": 0.6, "model": None, "ocr": "auto",
-       "cost_limit_usd": 25, "run_review": True, **KEYS}
+       "cost_limit_usd": 25, **KEYS}
 QUICK = {"mode": "cheap", "passages_per_field": 3, "batch_size": 2, "send_below_score": 0.6, "model": "m-1", "ocr": "always",
-         "cost_limit_usd": 1.0, "run_review": False, **KEYS}
+         "cost_limit_usd": 1.0, **KEYS}
 
 
 @pytest.fixture
@@ -57,7 +57,7 @@ def test_a_viewer_cannot_write_but_can_read(client):  # AC-57
 @pytest.mark.parametrize("name,patch", [
     ("P", {"mode": "fast"}), ("P", {"passages_per_field": 0}), ("P", {"passages_per_field": 51}), ("P", {"batch_size": 21}),
     ("P", {"batch_size": -1}), ("P", {"send_below_score": 1.5}), ("P", {"ocr": "maybe"}), ("P", {"cost_limit_usd": 0}),
-    ("", {}), ("x" * 61, {}), ("a/b", {}), ("P", {"run_review": "maybe"}),
+    ("", {}), ("x" * 61, {}), ("a/b", {}),
 ])
 def test_out_of_range_settings_and_names_are_422(client, name, patch):  # AC-58
     assert client.post("/api/argus/profiles", json={"name": name, "settings": {**ALL, **patch}}).status_code == 422
@@ -107,7 +107,7 @@ def test_run_params_hold_only_the_overrides_the_profile_sets():  # AC-61
     assert run_params(quick, "Quick") == {
         "settings": {"mode": "cheap", "evidence_max_chunks": 3, "extraction_group_size": 2, "confidence_review_threshold": 0.6,
                      "llm_model": "m-1", "vision_fallback_enabled": True},
-        "settings_profile": "Quick", "cost_limit_usd": 1.0, "run_review": False}
+        "settings_profile": "Quick", "cost_limit_usd": 1.0}
     off = run_params(ProfileSettings(**{**QUICK, "ocr": "off", "model": None}), "Q")["settings"]
     assert off["vision_fallback_enabled"] is False and "llm_model" not in off
     auto = run_params(ProfileSettings(**{**QUICK, "ocr": "auto"}), "Q")["settings"]
@@ -121,7 +121,7 @@ def test_the_run_records_the_profile(settings, run_store):  # AC-61
     run_id = create_extraction_run(schema, [], settings, run_store, trial=True, extra_params=extra)
     params = run_store.load_manifest(run_id).params
     assert params["settings"]["evidence_max_chunks"] == 3 and params["settings_profile"] == "Quick"
-    assert (params["cost_limit_usd"], params["run_review"], params["trial"]) == (1.0, False, True)
+    assert (params["cost_limit_usd"], params["trial"]) == (1.0, True)
 
 
 def test_a_changed_profile_is_labelled_changed(settings):  # AC-63

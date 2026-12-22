@@ -250,6 +250,22 @@ describe("Rules view, editing", () => {
     expect(id.value).toBe("board.attendance");
   });
 
+  it("shows the id of the rule that is opened while the field still has the focus", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.attendance");
+    const id = within(panel()).getByLabelText("Rule id") as HTMLInputElement;
+    fireEvent.focus(id);
+    await pickRule("board.overboarding");
+    expect((within(panel()).getByLabelText("Rule id") as HTMLInputElement).value).toBe("board.overboarding");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Copy rule" }));
+    await screen.findByRole("button", { name: "board.overboarding.copy" });
+    expect((within(panel()).getByLabelText("Rule id") as HTMLInputElement).value).toBe("board.overboarding.copy");
+    fireEvent.change(within(panel()).getByLabelText("Rule id"), { target: { value: "board.attendance" } });
+    expect(await within(panel()).findByText("A rule with the id board.attendance exists already.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "board.overboarding.copy" })).toBeTruthy();
+  });
+
   it("keeps a typed id when Copy rule or Add test is tapped right after, without the field being left", async () => {
     mount(WITH, ME, true);
     await open();

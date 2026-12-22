@@ -11,7 +11,7 @@ import { ArgusProject } from "../src/pages/ArgusProject";
 import type { ArgusProfileOverrides, DataPointSchema, FieldDefinition } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
+const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
 
 const field = (id: string, name: string, max = 100): FieldDefinition => ({
   field_id: id, name, description: "", data_type: "number", unit: "t", extraction_instructions: "", required: false, source_doc_types: [], seed_keywords: [], status: "released", version: 1,
@@ -190,6 +190,20 @@ describe("results and start", () => {
     expect(window.location.hash).toBe("#/argus/projects/esg/results?addon=a1&sector=power");
     fireEvent.click(screen.getByRole("button", { name: "Main schema" }));
     expect(window.location.hash).toBe("#/argus/projects/esg/results");
+  });
+
+  it("a link to a removed add-on drops its sector too, so the main schema is not asked for a sector it does not have", async () => {
+    const w = world({ sectors: [{ id: "cement", name: "Cement" }] });
+    mount(w, "results", "?addon=gone&sector=cement");
+    await screen.findByRole("region", { name: "Results" });
+    expect(w.calls.filter((c) => c.path === "/api/argus/projects/esg/results").map((c) => c.search)).toEqual([""]);
+  });
+
+  it("Export report carries the chosen add-on and sector", async () => {
+    const w = world({ project: project({ addons: [addon("a1", "Sector KPIs")] }), sectors: [{ id: "cement", name: "Cement" }] });
+    mount(w, "results", "?addon=a1&sector=cement");
+    const link = await screen.findByRole("link", { name: "Export report" });
+    expect(link.getAttribute("href")).toBe("#/reports?report=project-results&project=esg&addon=a1&sector=cement");
   });
 
   it("without sector fields there is no Sector select", async () => {

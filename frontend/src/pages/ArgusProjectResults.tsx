@@ -17,9 +17,9 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
   // The add-on and the sector are in the address, so a reload or a shared link keeps both.
   const params = new URLSearchParams(search);
   const chosenAddon = params.get("addon") || undefined;
-  // An add-on that was removed meanwhile falls back to the main schema.
+  // An add-on that was removed meanwhile falls back to the main schema, and its sector goes with it.
   const addon = project.addons.some((a) => a.addon_id === chosenAddon) ? chosenAddon : undefined;
-  const sector = params.get("sector") || undefined;
+  const sector = chosenAddon && !addon ? undefined : params.get("sector") || undefined;
   const go = (to: { addon?: string; sector?: string }) => {
     const query = new URLSearchParams();
     if (to.addon) query.set("addon", to.addon);
@@ -79,7 +79,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
           </label>
         )}
         {data?.year != null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
-        {hasRows && <a className="btn-ghost aprj-export" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}`}>Export report</a>}
+        {hasRows && <a className="btn-ghost aprj-export" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}${sector ? `&sector=${encodeURIComponent(sector)}` : ""}`}>Export report</a>}
         {hasRows && <button type="button" className="btn-ghost aprj-export" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}

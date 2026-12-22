@@ -22,9 +22,6 @@ from arp.agent.skills import Skill, skills
 from arp.agents.calibration_agent import execute_calibration_run
 from arp.agents.taxonomy_researcher import execute_taxonomy_research_run
 from arp.argus.profiles import ProfileSettings
-from arp.argus.run_review import fail_running as fail_review_running
-from arp.argus.run_review import run_review_job
-from arp.argus.run_review import sweep as argus_review_sweep
 from arp.argus_bench.profile_test import INTERRUPTED as PROFILE_TEST_INTERRUPTED
 from arp.argus_bench.profile_test import ProfileTestStore, run_profile_test
 from arp.config import Settings, get_settings
@@ -484,16 +481,6 @@ def schema_draft_gave_up(params: dict, error: str) -> None:
     fail_if_running(settings, run_store_for(settings), params["draft_id"])
 
 
-async def argus_run_review(params: dict) -> None:
-    settings = restore_settings(params.get("settings") or {})
-    await run_review_job(run_store_for(settings), params["run_id"], settings, params["started_at"])
-
-
-def argus_run_review_gave_up(params: dict, error: str) -> None:
-    settings = restore_settings(params.get("settings") or {})
-    fail_review_running(run_store_for(settings), params["run_id"], params["started_at"])
-
-
 async def profile_test(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
     await asyncio.to_thread(run_profile_test, params["name"], ProfileSettings.model_validate(params["profile"]),
@@ -542,11 +529,6 @@ def sweep_run_reviews(dsn: str) -> int:
 def sweep_schema_drafts(dsn: str) -> int:
     settings = get_settings()
     return drafts_sweep(settings, run_store_for(settings))
-
-
-def sweep_argus_run_reviews(dsn: str) -> int:
-    settings = get_settings()
-    return argus_review_sweep(settings, run_store_for(settings))
 
 
 def sweep_profile_tests(dsn: str) -> int:

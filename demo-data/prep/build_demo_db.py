@@ -167,8 +167,8 @@ def capex() -> str:
         save(capex_flow=flow_id, capex_run=run_id)
         final = wait_run(run_id)
         companies = call(c, "GET", f"/api/extraction/runs/{run_id}/companies")["companies"]
-        for failed in [x["company_id"] for x in companies if x["status"] == "failed"]:  # once, as an analyst would
-            call(c, "POST", f"/api/argus/flows/{flow_id}/companies/{failed}/retry")
+        if any(x["status"] == "failed" for x in companies):  # once, as an analyst would: resume the run's failed companies
+            call(c, "POST", f"/api/runs/{run_id}/resume")
             time.sleep(5)
             final = wait_run(run_id)
         approved = approve(run_id)

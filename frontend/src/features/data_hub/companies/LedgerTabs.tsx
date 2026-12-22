@@ -183,19 +183,22 @@ function Segments({ c }: { c: S["SegmentsContent"] }) {
   if (!c.axes.length) return <p className="muted">{NONE}</p>;
   return (
     <>
-      {c.axes.map((a) => (
+      {c.axes.map((a) => {
+        const billions = a.items.some((x) => inBillions([x.value], x.unit ?? SEGMENT_UNIT));
+        return (
         <Section key={a.axis} title={`By ${a.axis}${c.fy != null ? ` · FY${c.fy}` : ""}`}>
           <Table caption={`Revenue by ${a.axis}`} head={["Segment", "Revenue", "Share"]}>
             {a.items.map((i) => (
               <tr key={i.name}>
                 <td>{i.name}</td>
-                <td className="mono" title={storedText(i.value, SEGMENT_UNIT)}>{valueText(i.value, SEGMENT_UNIT, inBillions(a.items.map((x) => x.value), SEGMENT_UNIT))}</td>
+                <td className="mono" title={storedText(i.value, i.unit ?? SEGMENT_UNIT)}>{valueText(i.value, i.unit ?? SEGMENT_UNIT, billions)}</td>
                 <td className="mono">{i.share_pct != null ? pctText(i.share_pct) : "—"}</td>
               </tr>
             ))}
           </Table>
         </Section>
-      ))}
+        );
+      })}
     </>
   );
 }
@@ -277,10 +280,9 @@ function Holdings({ c }: { c: S["HoldingsContent"] }) {
 }
 
 function Sources({ c }: { c: S["SourcesContent"] }) {
-  if (!c.documents.length && !c.runs.length && !c.provider_loads.length && !c.argus_ledger) return <p className="muted">{NONE}</p>;
+  if (!c.documents.length && !c.runs.length && !c.provider_loads.length) return <p className="muted">{NONE}</p>;
   return (
     <>
-      {c.argus_ledger && <p><a href={`#/argus/ledger/${encodeURIComponent(c.argus_ledger)}`}>Open the Argus ledger</a></p>}
       {c.provider_loads.length > 0 && (
         <Section title="Provider data">
           <ul className="ledger-list">{c.provider_loads.map((p) => <li key={p.source_label}>{p.source_label} <span className="muted mono">as of {day(p.as_of)}</span></li>)}</ul>

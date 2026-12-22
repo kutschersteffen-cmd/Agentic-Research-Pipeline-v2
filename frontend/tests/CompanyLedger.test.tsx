@@ -66,7 +66,7 @@ const CONTENT: Record<string, unknown> = {
   sources: {
     documents: [{ doc_id: "d1", doc_type: "10-K", title: "Linde 10-K", published_at: "2026-02-20" }],
     runs: [{ run_id: "run1", run_type: "extraction", status: "done", created_at: "2026-12-01T10:00:00Z" }],
-    provider_loads: [{ source_label: "SEC XBRL filings", as_of: "2026-12-05" }], argus_ledger: "LIN",
+    provider_loads: [{ source_label: "SEC XBRL filings", as_of: "2026-12-05" }],
   },
 };
 const EMPTY: Record<string, unknown> = {
@@ -74,7 +74,7 @@ const EMPTY: Record<string, unknown> = {
   trends: { years: [], series: {}, cagr_pct: null }, finances: { years: [], series: {} }, segments: { fy: null, axes: [] },
   relations: { out: [], in: [] }, transition: { rows: [] }, stewardship: { engagements: [], votes: [] },
   holdings: { holders: [], holders_available: false },
-  sources: { documents: [], runs: [], provider_loads: [], argus_ledger: null },
+  sources: { documents: [], runs: [], provider_loads: [] },
 };
 
 let content = CONTENT;
@@ -322,10 +322,18 @@ describe("company ledger", () => {
 
   it.each([
     ["finances", /Operating income/], ["segments", /Americas/], ["relations", /Supplies/], ["transition", /Green capex share/],
-    ["stewardship", /Climate/], ["holdings", /portfolio_msci_world/], ["sources", /Open the Argus ledger/],
+    ["stewardship", /Climate/], ["holdings", /portfolio_msci_world/], ["sources", /Provider data/],
   ])("tab %s shows its content", async (tab, text) => {
     renderAt(`/companies/c-lin?tab=${tab}`);
     expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+  });
+
+  it("the segments tab shows a published segment in the unit it was printed in, not as USD million", async () => {
+    content = { ...CONTENT, segments: { fy: 2025, axes: [{ axis: "segment", items: [
+      { name: "Grid", value: 6060000000, share_pct: 55, unit: "USD" }, { name: "Generation", value: 5000, share_pct: 45, unit: "EUR million" }] }] } };
+    renderAt("/companies/c-lin?tab=segments");
+    expect(await screen.findByText("6,060,000,000 USD")).toBeTruthy();
+    expect(screen.getByText("5.00 EUR bn")).toBeTruthy();
   });
 
   it("relations: outgoing and incoming rows, evidence and not-verified mark; transition: pending_review mark", async () => {
@@ -339,10 +347,7 @@ describe("company ledger", () => {
     expect(await screen.findByText("pending review")).toBeTruthy();
   });
 
-  it("sources link the Argus ledger by its key; stewardship and segments show placeholders for gaps", async () => {
-    renderAt("/companies/c-lin?tab=sources");
-    expect((await screen.findByRole("link", { name: "Open the Argus ledger" })).getAttribute("href")).toBe("#/argus/ledger/LIN");
-    cleanup();
+  it("segments show a placeholder for gaps", async () => {
     renderAt("/companies/c-lin?tab=segments");
     expect((await screen.findByText("EMEA")).closest("tr")!.textContent).toContain("—");
   });

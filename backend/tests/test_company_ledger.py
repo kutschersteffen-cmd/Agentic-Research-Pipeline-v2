@@ -234,9 +234,8 @@ def test_sources_tab(ledger_fixture, pg):  # AC-104
     content = _tab(ledger_fixture, ALPHA, "sources")
     assert [(d["doc_id"], d["doc_type"]) for d in content["documents"]] == [("doc_a", "10-K")]
     assert content["provider_loads"] == [{"source_label": "SEC XBRL filings", "as_of": "2026-12-05"}]
-    assert content["argus_ledger"] == "AAA-uni" and [r["run_id"] for r in content["runs"]] == ["r2", "r1"]
+    assert [r["run_id"] for r in content["runs"]] == ["r2", "r1"]
     assert [t["run_id"] for t in _tab(ledger_fixture, ALPHA, "activities")["themes"]] == ["r2"]
-    assert _tab(ledger_fixture, DELTA, "sources")["argus_ledger"] is None
 
 
 def test_no_source_label_says_strata(ledger_fixture, pg):

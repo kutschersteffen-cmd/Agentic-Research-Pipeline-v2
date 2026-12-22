@@ -353,9 +353,11 @@ facts are `context`; ballot facts have no stage (`basis` null when a rule uses n
    | `plan_dilution_pct` | `(plan_new_shares + plan_available_shares + awards_outstanding) / shares_outstanding × 100` | all four, shares > 0 |
    | `tsr_gap_pct` | `(tsr_company_value − tsr_peer_value) / tsr_peer_value × 100` | same fiscal period, peer value > 0 |
    | `ceo_pay_peer_percentile` | share of sector peers with a lower `ceo_total_pay`, × 100, rounded | same fiscal period, at least 5 peers (`MIN_PEERS`) |
-   | `board_independence_pct` | nominees with `independent` true / all nominees × 100 | an `independent` fact for every director item of the meeting |
+   | `board_independence_pct` | nominees with `independent` true / all nominees × 100; with a tenure limit in the version (`max_tenure_for_independence_years` in `board.independence`, else in `board.tenure_refreshment`) a nominee in office longer than the limit counts as not independent | an `independent` fact for every director item of the meeting |
 
-3. **Context facts**, at every evaluation, not stored. Engagement: `engagement_escalating` as today;
+   Exception to "only when no grounded fact exists": when the version sets a tenure limit and the share can be computed, the lower of the computed and the stated share is used. A tenure limit can only lower the share, so the stated one (which counts long-serving directors as independent) cannot be the lower one by that reason; but the computed one covers only the directors on this ballot, while the stated one covers the whole board (a staggered board elects some seats). The model gives the share only when the statement states a percentage. A nominee without a usable start year (missing or no year between 1900 and the meeting year) is not tested against the limit, and the reason says so.
+
+3. **Context facts**, at every evaluation, not stored. The company of a meeting is found by `company_id`, else by `company_uuid` (the registry company; demo meetings have only the latter); its sector comes from `companies.sector`, else from the stewardship company. Peers for `ceo_pay_peer_percentile` are other companies of the sector whose meeting is on or before this one. Engagement: `engagement_escalating` as today;
    `missed_commitments` = commitments of the company with status `open` and a `target_date` before the meeting;
    `months_without_progress` = full months since the last milestone transition of the company's oldest open engagement
    (else since that
