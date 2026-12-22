@@ -9036,6 +9036,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/meetings/{meeting_id}/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Gaps
+         * @description The log of the searches for the meeting's missing facts.
+         */
+        get: operations["get_gaps_api_stewardship_voting_meetings__meeting_id__gaps_get"];
+        put?: never;
+        /**
+         * Post Gaps
+         * @description Start a search for the missing facts of the meeting in its other filings (job `vote_gap_fill`).
+         */
+        post: operations["post_gaps_api_stewardship_voting_meetings__meeting_id__gaps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/meetings/{meeting_id}/lab": {
         parameters: {
             query?: never;
@@ -19648,6 +19672,50 @@ export interface components {
             thresholds: {
                 [key: string]: number;
             };
+        };
+        /** GapDocument */
+        GapDocument: {
+            /** Document Id */
+            document_id: string | null;
+            /** Filed At */
+            filed_at: string | null;
+            /** Form */
+            form: string;
+            /** Title */
+            title: string | null;
+        };
+        /** GapResult */
+        GapResult: {
+            /** Director */
+            director: string | null;
+            /** Documents */
+            documents: string[];
+            /** Fact Key */
+            fact_key: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "found" | "not_found" | "error";
+        };
+        /** Gaps */
+        Gaps: {
+            /** Documents */
+            documents: components["schemas"]["GapDocument"][];
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Queued At */
+            queued_at: string | null;
+            /** Results */
+            results: components["schemas"]["GapResult"][];
+            /** Started By */
+            started_by: string | null;
+            /** Status */
+            status: ("queued" | "running" | "done" | "failed") | null;
         };
         /**
          * GicsMatch
@@ -47508,6 +47576,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FreezeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gaps_api_stewardship_voting_meetings__meeting_id__gaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gaps"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_gaps_api_stewardship_voting_meetings__meeting_id__gaps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

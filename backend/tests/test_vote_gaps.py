@@ -1,0 +1,421 @@
+"""voting-rules-engine slice 4: the search for missing facts (arp/domains/stewardiq/vote_gaps.py and its log). EDGAR and the
+model are replaced by stand-ins. Uses the F-meeting of test_stewardship_voting_api and the CIK fixture of test_vote_facts."""
+
+# ruff: noqa: F811  (the fixtures are imported from the other test files and used by name)
+from __future__ import annotations
+
+import asyncio
+
+import httpx
+import pytest
+from sqlalchemy import text
+
+from arp.config import get_settings
+from arp.domains.stewardiq import vote_facts, vote_gaps, vote_lab
+from arp.domains.stewardiq.vote_facts import Read
+from arp.schemas.common import DocType, SourceDocument
+from arp.stewardship import voting_gaps
+from tests.test_stewardship_voting_api import (  # noqa: F401
+    BASE,
+    DSN,
+    _as,
+    activate_starter,
+    db,
+    evaluate,
+    head_db,
+    items,
+    one,
+    seed_facts,
+    trace,
+)
+from tests.test_vote_facts import identifiers_cleared, with_cik  # noqa: F401
+
+pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
+STATEMENTS = "Accept Financial Statements and Statutory Reports"
+FORMS = {DocType.PROXY_DEF14A: "DEF 14A", DocType.ANNUAL_REPORT_10K: "10-K"}
+
+
+def dsn(db) -> str:
+    return db.url.render_as_string(hide_password=False)
+
+
+class Filings:
+    """Stands in for EdgarDocumentSource: the documents of a form, or an unreachable SEC for the forms in `fail`. `lenient`
+    ignores `filed_by`, as a source that did not leave out the later filings would."""
+
+    def __init__(self, docs=(), fail=(), lenient=False):
+        self.docs, self.fail, self.lenient = list(docs), tuple(fail), lenient
+
+    async def fetch(self, company, doc_types=None, filed_by=None, strict=False):
+        if FORMS[doc_types[0]] in self.fail:
+            raise httpx.ConnectError("no route")
+        found = [
+            d
+            for d in self.docs
+            if d.doc_type == doc_types[0] and (self.lenient or not filed_by or d.published_at[:10] <= filed_by)
+        ]
+        return found[:1]
+
+
+def filing(form=DocType.PROXY_DEF14A, day="2025-03-01", body="Test Corp report."):
+    return SourceDocument(
+        company_id="x", doc_type=form, title=f"Test Corp {form.value}", source_url="https://sec.test/x", published_at=f"{day}T10:00:00.000Z", full_text=body
+    )  # fmt: skip
+
+
+def model(monkeypatch, reads=None, fail=()):
+    """Stands in for the extraction: `reads` is form -> {field_id: Read}; the forms in `fail` raise like an unreachable model."""
+    asked = []
+
+    async def fake(text, title, company_name, settings, form="DEF 14A", only=None):
+        asked.append((form, only))
+        if form in fail:
+            raise RuntimeError("no model")
+        return {k: v for k, v in (reads or {}).get(form, {}).items() if only is None or k in only}
+
+    monkeypatch.setattr(vote_facts, "read_document", fake)
+    return asked
+
+
+def fields_of(asked) -> dict:
+    """form -> every field the stand-in model was asked for, over all its batches."""
+    out: dict = {}
+    for form, only in asked:
+        out.setdefault(form, set()).update(only or ())
+    return out
+
+
+def search(db, filings, user="analyst1", role="analyst") -> dict:
+    voting_gaps.queue(dsn(db), "M1", user)
+    asyncio.run(vote_gaps.run_job(dsn(db), get_settings(), filings, "M1", user, role))
+    return voting_gaps.get(dsn(db), "M1")
+
+
+def results(log) -> dict:
+    return {(r["fact_key"], r["director"]): r["status"] for r in log["results"].values()}
+
+
+def statements_item(db):
+    with db.begin() as conn:
+        conn.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, item_number, description, categories, proponent) VALUES ('M1-8', 't', 'M1', '8', :d, '{}', 'issuer')"), {"d": STATEMENTS})  # fmt: skip
+
+
+@pytest.fixture(autouse=True)
+def log_cleared(db):
+    """The `db` fixture does not clear the logs of the searches."""
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM app_documents WHERE namespace = 'vote_gaps'"))
+    yield
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM app_documents WHERE namespace = 'vote_gaps'"))
+
+
+@pytest.fixture
+def ready(db, with_cik):
+    seed_facts()
+    activate_starter(db)
+
+
+def test_a_qualified_opinion_in_the_10k_changes_the_direction(ready, db, monkeypatch):  # AC-49
+    statements_item(db)
+    evaluate()
+    assert items()["M1-8"]["recommendation"]["policy_direction"] == "refer"
+    model(monkeypatch, {"10-K": {"qualified_opinion": Read(True, "The opinion is qualified")}})
+    log = search(db, Filings([filing(DocType.ANNUAL_REPORT_10K, body="The opinion is qualified.")]))
+    assert log["status"] == "done" and results(log)[("qualified_opinion", None)] == "found"
+    assert log["results"]["qualified_opinion|"]["documents"] == ["Test Corp 10-K"]
+    entry = trace("M1-8")["audit.financial_statements"]
+    assert (entry["outcome"], entry["basis"]) == ("fired", "other document")
+    assert items()["M1-8"]["recommendation"]["policy_direction"] == "against"
+
+
+def test_a_10k_filed_after_the_meeting_is_not_stored_or_used(ready, db, monkeypatch):  # AC-50
+    statements_item(db)
+    asked = model(monkeypatch, {"10-K": {"qualified_opinion": Read(True, "the opinion is qualified")}})
+    log = search(db, Filings([filing(DocType.ANNUAL_REPORT_10K, "2025-05-15")], lenient=True))
+    assert log["status"] == "failed" and asked == []  # no filing at all: nothing was read
+    with db.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM vote_documents WHERE form = '10-K'")).scalar() == 0
+        assert conn.execute(text("SELECT count(*) FROM vote_governance_facts WHERE fact_key = 'qualified_opinion'")).scalar() == 0
+
+
+def test_facts_found_nowhere_are_not_disclosed_and_stay_so(ready, db, monkeypatch):  # AC-51, AC-51a
+    model(monkeypatch, {})
+    evaluate()
+    assert trace("M1-3")["pay.disclosure"]["outcome"] == "missing"
+    for _ in range(2):
+        log = search(db, Filings([filing(), filing(DocType.ANNUAL_REPORT_10K)]))
+        assert results(log)[("targets_disclosed", None)] == results(log)[("undisclosed_discretion", None)] == "not_found"
+        entry = trace("M1-3")["pay.disclosure"]
+        assert (entry["outcome"], entry["result"], entry["basis"]) == ("undisclosed", "against", "not disclosed")
+        assert items()["M1-3"]["recommendation"]["policy_direction"] == "against"
+
+
+def test_a_failed_reading_is_an_error_and_the_fact_stays_missing(ready, db, monkeypatch):  # AC-52
+    statements_item(db)
+    model(monkeypatch, {}, fail=("DEF 14A",))
+    log = search(db, Filings([filing(), filing(DocType.ANNUAL_REPORT_10K)]))
+    assert log["status"] == "done" and results(log)[("targets_disclosed", None)] == "error"
+    assert trace("M1-3")["pay.disclosure"]["outcome"] == "missing"
+
+
+def test_a_search_where_nothing_could_be_fetched_or_read_fails_with_the_reason(
+    ready, db, monkeypatch
+):  # AC-57 (the backend part)
+    model(monkeypatch, {})
+    log = search(db, Filings(fail=("DEF 14A", "10-K")))
+    assert (log["status"], log["error"]) == ("failed", vote_gaps.NO_EDGAR)
+    model(monkeypatch, {}, fail=("DEF 14A", "10-K"))
+    log = search(db, Filings([filing(), filing(DocType.ANNUAL_REPORT_10K)]))
+    assert (log["status"], log["error"]) == ("failed", vote_gaps.NO_MODEL)
+
+
+def test_an_approved_recommendation_is_left_alone(ready, db, monkeypatch):  # AC-55
+    evaluate()
+    rec = items()["M1-3"]["recommendation"]
+    assert _as("approver1").post(f"{BASE}/recommendations/{rec['rec_id']}/approve").status_code == 200
+    before = items()["M1-3"]["recommendation"]
+    model(monkeypatch, {})
+    search(db, Filings([filing(), filing(DocType.ANNUAL_REPORT_10K)]))
+    assert items()["M1-3"]["recommendation"] == before
+
+
+def test_a_search_asks_only_for_the_missing_fields_of_each_form(ready, db, monkeypatch):
+    statements_item(db)
+    asked = model(monkeypatch, {})
+    search(db, Filings([filing(), filing(DocType.ANNUAL_REPORT_10K)]))
+    forms = fields_of(asked)
+    assert "targets_disclosed" in forms["DEF 14A"] and "qualified_opinion" not in forms["DEF 14A"]
+    assert "pay_fiscal_period" in forms["DEF 14A"]  # the period of a key with one is asked for with it
+    assert set(forms["10-K"]) <= {"qualified_opinion", "material_weakness", "shares_outstanding", "payout_ratio_pct"}
+
+
+def test_the_log_keeps_the_keys_a_later_search_does_not_look_for(ready, db, monkeypatch):
+    model(monkeypatch, {})
+    search(db, Filings([filing()]))
+    voting_gaps.record(dsn(db), "M1", {}, [])  # no running search: nothing changes
+    voting_gaps.queue(dsn(db), "M1", "analyst1")
+    log = voting_gaps.get(dsn(db), "M1")
+    assert log["status"] == "queued" and ("targets_disclosed", None) in results(
+        log
+    )  # the earlier results stay while a search is queued
+
+
+def test_the_route_refuses_what_a_meeting_cannot_have(db, with_cik):  # AC-53
+    r = _as("analyst1").post(f"{BASE}/meetings/M1/gaps")
+    assert (r.status_code, r.json()["detail"]) == (409, "The active guidelines have no rules")
+    assert _as("viewer1").post(f"{BASE}/meetings/M1/gaps").status_code == 403
+    assert _as("analyst1").post(f"{BASE}/meetings/NOPE/gaps").status_code == 404
+
+
+def test_the_route_refuses_a_missing_cik_a_running_search_and_a_frozen_meeting(db, identifiers_cleared):
+    seed_facts()
+    activate_starter(db)
+    r = _as("analyst1").post(f"{BASE}/meetings/M1/gaps")
+    assert (r.status_code, r.json()["detail"]) == (422, "No CIK for Test Corp")
+    with db.begin() as conn:
+        conn.execute(
+            text("INSERT INTO company_identifiers (company_id, scheme, value) VALUES (:c, 'CIK', '123456')"),
+            {"c": "c1c1c1c1-0000-4000-8000-000000000001"},
+        )
+    voting_gaps.queue(dsn(db), "M1", "analyst1")
+    r = _as("analyst1").post(f"{BASE}/meetings/M1/gaps")
+    assert (r.status_code, r.json()["detail"]) == (409, "A search is already running")
+    log = _as("viewer1").get(f"{BASE}/meetings/M1/gaps").json()
+    assert (log["status"], log["started_by"], log["results"]) == ("queued", "analyst1", [])
+
+
+def test_the_route_starts_a_search_whose_log_ends_failed_without_edgar(ready, db, monkeypatch):  # AC-57 (the route)
+    from arp.job_runtime.jobs import join_in_process_jobs
+    from arp.runtime import job_handlers
+
+    monkeypatch.setattr(job_handlers, "EdgarDocumentSource", lambda *a, **k: Filings(fail=("DEF 14A", "10-K")))
+    evaluate()
+    before = items()["M1-3"]["recommendation"]
+    r = _as("analyst1").post(f"{BASE}/meetings/M1/gaps")
+    assert (r.status_code, r.json()) == (202, {"meeting_id": "M1", "status": "queued"})
+    join_in_process_jobs()
+    log = _as("viewer1").get(f"{BASE}/meetings/M1/gaps").json()
+    assert (log["status"], log["error"]) == ("failed", vote_gaps.NO_EDGAR)
+    assert items()["M1-3"]["recommendation"] == before
+    assert _as("viewer1").get(f"{BASE}/meetings/NOPE/gaps").status_code == 404
+
+
+# --- what a search may call "not disclosed" (review of PR 912) -------------------------------------------------------------
+
+
+def both(body="Test Corp report.", **kw):
+    return Filings([filing(body=body, **kw), filing(DocType.ANNUAL_REPORT_10K, body=body)])
+
+
+def test_a_value_with_no_quote_in_the_filing_is_an_error_not_a_disclosure(ready, db, monkeypatch):
+    model(monkeypatch, {"DEF 14A": {"targets_disclosed": Read(True, "a quote the filing does not hold")}})
+    evaluate()
+    log = search(db, both())
+    assert results(log)[("targets_disclosed", None)] == "error"
+    assert results(log)[("undisclosed_discretion", None)] == "not_found"  # no value at all: not disclosed
+    assert trace("M1-3")["pay.disclosure"]["outcome"] == "missing"  # one key is unknown, so nothing is concluded
+
+
+def test_a_director_spelled_otherwise_than_on_the_ballot_is_an_error(ready, db, monkeypatch):
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM vote_governance_facts WHERE fact_key = 'attendance_pct'"))
+    body = "Anna M. Berg attended 96 percent of the meetings."
+    reads = {"director_1_name": Read("Anna M. Berg", None), "director_1_attendance_pct": Read(96, "attended 96 percent")}
+    model(monkeypatch, {"DEF 14A": reads})
+    log = search(db, both(body))
+    assert results(log)[("attendance_pct", "Anna Berg")] == "error"
+    assert results(log)[("attendance_pct", "Carl Dahl")] == "error"  # the model named someone the ballot does not have
+
+
+def test_a_value_without_a_fiscal_period_is_an_error(ready, db, monkeypatch):
+    model(monkeypatch, {"DEF 14A": {"tsr_company_value": Read(150, "tsr 150")}})  # no pay_fiscal_period with it
+    log = search(db, both("Test Corp tsr 150."))
+    assert results(log)[("tsr_company_value", None)] == "error"
+
+
+def test_a_listed_filing_that_does_not_download_is_an_error_not_a_disclosure(ready, db, monkeypatch, tmp_path):
+    from arp.ingestion import edgar as edgar_module
+    from arp.ingestion.edgar import EdgarDocumentSource
+
+    page = "<html><body><p>Test Corp annual report.</p></body></html>"
+    real = httpx.AsyncClient  # monkeypatch replaces it on the httpx module itself
+
+    def source(status):
+        filed = {"form": ["DEF 14A", "10-K"], "filingDate": ["2025-03-01", "2025-02-20"], "reportDate": ["2025-05-14", "2024-12-31"],
+                 "accessionNumber": ["0000123456-25-000001", "0000123456-25-000002"], "primaryDocument": ["p.htm", "k.htm"],
+                 "acceptanceDateTime": ["2025-03-01T10:00:00.000Z", "2025-02-20T10:00:00.000Z"]}  # fmt: skip
+
+        def handler(request):
+            if "submissions" in request.url.path:
+                return httpx.Response(200, json={"filings": {"recent": filed}})
+            return httpx.Response(200, text=page) if request.url.path.endswith("k.htm") else httpx.Response(status)
+
+        monkeypatch.setattr(edgar_module.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(handler), **k))
+        return EdgarDocumentSource("test agent", tmp_path / f"cache{status}", request_delay_seconds=0)
+
+    statements_item(db)  # its keys are in the 10-K
+    for status in (429, 403, 503):  # the DEF 14A is listed, its download is refused
+        model(monkeypatch, {})
+        evaluate()
+        voting_gaps.repo(dsn(db)).delete("M1")
+        target = vote_lab._target(dsn(db), "M1")
+        assert asyncio.run(vote_gaps._fetch(dsn(db), source(status), target, "DEF 14A")).error == vote_gaps.NO_EDGAR  # listed, not loaded
+        log = search(db, source(status))
+        assert results(log)[("targets_disclosed", None)] == "error", status
+        assert results(log)[("material_weakness", None)] == "not_found"  # the 10-K loaded and was read
+        assert trace("M1-3")["pay.disclosure"]["outcome"] == "missing"
+
+
+def test_the_proxy_statement_of_an_earlier_year_is_not_this_meetings(ready, db, monkeypatch):
+    statements_item(db)
+    asked = model(monkeypatch, {"DEF 14A": {"targets_disclosed": Read(True, "targets are disclosed")}})
+    old = filing(day="2024-04-01", body="Targets are disclosed.")  # the meeting is on 2025-05-14
+    log = search(db, Filings([old, filing(DocType.ANNUAL_REPORT_10K)]))
+    assert log["status"] == "done" and results(log)[("targets_disclosed", None)] == "error"
+    assert [form for form, _ in asked] == ["10-K"]  # the old statement is not read, so nothing of it is stored
+    assert one(db, "SELECT count(*) FROM vote_governance_facts WHERE fact_key = 'targets_disclosed' AND document_id IN "
+                   "(SELECT document_id FROM vote_documents WHERE form = 'DEF 14A' AND document_id <> 'D1')") == 0  # fmt: skip
+    log = search(db, Filings([filing(DocType.ANNUAL_REPORT_10K)]))  # no proxy statement at all
+    assert results(log)[("targets_disclosed", None)] == "error"
+    assert trace("M1-3")["pay.disclosure"]["outcome"] != "undisclosed"
+    assert not voting_gaps.not_found_in(log) & {("targets_disclosed", None)}
+
+
+def test_a_key_that_lists_the_8k_never_ends_not_found():
+    read = {form: vote_gaps._Filing(f"D-{form}", form, None) for form in ("DEF 14A", "10-K")}
+    assert vote_gaps._leaf("prior_say_on_pay_support_pct", None, read, set(), set()) == "error"  # the 8-K is not read yet
+    assert vote_gaps._leaf("material_weakness", None, read, set(), set()) == "not_found"
+
+
+def test_a_search_asks_for_the_inputs_of_a_computed_fact(ready, db, monkeypatch):
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM vote_governance_facts WHERE fact_key IN ('tsr_company_value', 'tsr_peer_value')"))
+    asked = model(monkeypatch, {})
+    log = search(db, both())
+    assert {"tsr_company_value", "tsr_peer_value"} <= fields_of(asked)["DEF 14A"]
+    assert results(log)[("tsr_gap_pct", None)] == "not_found"  # inputs read, none stated: the gap is not disclosed
+
+
+def test_the_facts_of_a_batch_stay_when_a_later_batch_fails(ready, db, monkeypatch):
+    monkeypatch.setattr(vote_gaps, "BATCH", 1)
+    calls = []
+
+    async def fake(text, title, company_name, settings, form="DEF 14A", only=None):
+        calls.append(only)
+        if len(calls) > 1:
+            raise RuntimeError("no model")
+        return {"targets_disclosed": Read(True, "targets are disclosed")}
+
+    monkeypatch.setattr(vote_facts, "read_document", fake)
+    log = search(db, both("Targets are disclosed."))
+    assert len(calls) > 2 and log["status"] == "done"
+    assert results(log)[("targets_disclosed", None)] == "found"
+    assert results(log)[("undisclosed_discretion", None)] == "error"  # its batch failed
+
+
+def test_the_search_is_evaluated_as_the_user_who_started_it(ready, db, monkeypatch):
+    statements_item(db)
+    evaluate()
+    model(monkeypatch, {"10-K": {"qualified_opinion": Read(True, "The opinion is qualified")}})
+    search(db, both("The opinion is qualified."), user="approver1", role="approver")
+    assert items()["M1-8"]["recommendation"]["evaluated_by"] == "approver1"
+
+
+def test_a_backtest_does_not_use_what_a_search_did_not_find(ready, db, monkeypatch):
+    from arp.db.session import transaction
+    from arp.domains.stewardiq import vote_backtest
+    from arp.stewardship import voting_rules
+
+    model(monkeypatch, {})
+    evaluate()
+    search(db, both())
+    entry = trace("M1-3")["pay.disclosure"]
+    assert entry["outcome"] == "undisclosed"
+    with transaction(dsn(db)) as s:
+        rows = vote_backtest.evaluate_rows(s, [2025], voting_rules.starter(), None, "npx", None)
+    assert entry["rule_id"] not in next(r for r in rows if r["item_id"] == "M1-3")["rule_ids"]  # a search is no part of a past vote
+
+
+def test_a_frozen_meeting_is_refused(ready, db):
+    evaluate()
+    assert _as("analyst1").post(f"{BASE}/meetings/M1/freeze").status_code == 201
+    r = _as("analyst1").post(f"{BASE}/meetings/M1/gaps")
+    assert (r.status_code, r.json()["detail"]) == (409, "Meeting is frozen")
+    assert voting_gaps.get(dsn(db), "M1") is None
+
+
+def test_a_search_that_crashes_ends_failed_with_the_reason(ready, db, monkeypatch):
+    from arp.runtime import job_handlers
+
+    async def crash(*args, **kwargs):
+        raise KeyError("boom")
+
+    monkeypatch.setattr(job_handlers.vote_gaps_job, "run_job", crash)
+    voting_gaps.queue(dsn(db), "M1", "analyst1")
+    with pytest.raises(KeyError):
+        asyncio.run(job_handlers.vote_gap_fill({"meeting_id": "M1", "actor": "analyst1", "role": "analyst", "settings": {}}))
+    log = voting_gaps.get(dsn(db), "M1")
+    assert (log["status"], log["error"]) == ("failed", "KeyError: 'boom'")
+
+
+def test_a_search_the_engine_gave_up_ends_failed_and_says_what_to_do(ready, db):
+    from arp.runtime import job_handlers
+
+    voting_gaps.queue(dsn(db), "M1", "analyst1")
+    job_handlers.vote_gap_fill_gave_up({"meeting_id": "M1", "settings": {}}, "interrupted")
+    log = voting_gaps.get(dsn(db), "M1")
+    assert (log["status"], log["error"]) == ("failed", "The search was interrupted. Start it again.")
+
+
+def test_a_search_whose_job_could_not_be_queued_ends_failed(ready, db, monkeypatch):
+    from arp.api.routers import stewardship_voting
+
+    def refuse(*args, **kwargs):
+        raise OSError("no queue")
+
+    monkeypatch.setattr(stewardship_voting, "enqueue", refuse)
+    with pytest.raises(OSError):
+        _as("analyst1").post(f"{BASE}/meetings/M1/gaps")
+    log = voting_gaps.get(dsn(db), "M1")
+    assert (log["status"], log["error"]) == ("failed", "The search could not be started")

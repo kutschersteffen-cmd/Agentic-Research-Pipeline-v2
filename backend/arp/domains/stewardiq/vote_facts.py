@@ -87,16 +87,31 @@ def voting_schema(form: str = "DEF 14A") -> DataPointSchema:
 # --- Reading and mapping ----------------------------------------------------------------------------------------
 
 
-async def read_document(text: str, title: str, company_name: str, settings: Settings) -> dict[str, Read]:
-    """Run the extraction pipeline over one proxy statement; field_id -> value for every field it found."""
+def field_ids(keys: list[tuple[str, str | None]], form: str) -> list[str]:
+    """The schema fields that read these (fact key, director) pairs from a filing of this form: the key and its fiscal-period
+    field; for a director key also the names and the key of every director slot (the model says whose value it is)."""
+    ids: list[str] = []
+    for key, director in keys:
+        entry = voting.CATALOGUE[key]
+        if director is None:
+            ids += [key, *([entry["period_field"]] if entry["period_field"] else [])]
+        else:
+            ids += [f"director_{n}_{x}" for n in range(1, MAX_DIRECTORS + 1) for x in ("name", key)]
+    return list(dict.fromkeys(i for i in ids if i in {f.field_id for f in voting_schema(form).fields}))
+
+
+async def read_document(text: str, title: str, company_name: str, settings: Settings, form: str = "DEF 14A",
+                        only: list[str] | None = None) -> dict[str, Read]:  # fmt: skip
+    """Run the extraction pipeline over one filing; field_id -> value for every field it found. `only` names the fields to
+    ask for (default: all of the form's schema)."""
     company = CompanyRef(company_id="proxy_statement", name=company_name)
     document = SourceDocument(
-        company_id=company.company_id, doc_type=DocType.PROXY_DEF14A, title=title, full_text=text,
-        sha256=hashlib.sha256(text.encode()).hexdigest(), language="en", decimal="point",
+        company_id=company.company_id, doc_type=DocType.PROXY_DEF14A if form == "DEF 14A" else DocType.ANNUAL_REPORT_10K, title=title,
+        full_text=text, sha256=hashlib.sha256(text.encode()).hexdigest(), language="en", decimal="point",
     )  # fmt: skip
-    schema = voting_schema()
+    schema = voting_schema(form)
     rows, _ = await request_fields(
-        company, schema, [f.field_id for f in schema.fields], documents=[document], registry=DocumentSourceRegistry([]),
+        company, schema, only or [f.field_id for f in schema.fields], documents=[document], registry=DocumentSourceRegistry([]),
         llm=build_llm_client(settings), verifier_llm=build_verifier_llm_client(settings), settings=settings,
     )  # fmt: skip
     found: dict[str, Read] = {}

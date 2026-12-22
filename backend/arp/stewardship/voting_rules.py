@@ -152,7 +152,8 @@ class _Values:
         if fact is None:
             return Got(None, ids)
         column = {"bool": "value_bool", "text": "value_text"}.get(voting.CATALOGUE[key]["type"], "value_num")
-        return Got(fact[column], ids, "proxy statement")
+        other = fact.get("document_form") not in (None, "DEF 14A")  # a 10-K found by a search for missing facts
+        return Got(fact[column], ids, "other document" if other else "proxy statement")
 
     def _dissent(self) -> Got:
         support = self._stored("prior_say_on_pay_support_pct")
@@ -443,8 +444,8 @@ def _undisclosed(rule: dict, missing: tuple[str, ...], base: dict) -> Entry:
     said = f"not disclosed: {', '.join(missing)}"
     base = {**base, "basis": "not disclosed"}
     if rule["on_missing"] == "against":
-        return Entry(outcome="undisclosed", reason=said, result="against", **base)
-    return Entry(outcome="passed", reason=f"{said}; counts as passed", **base)
+        return Entry(outcome="undisclosed", reason=said, result="against", missing=missing, **base)
+    return Entry(outcome="passed", reason=f"{said}; counts as passed", missing=missing, **base)
 
 
 def _lift(entries: list[Entry]) -> list[Entry]:
@@ -517,10 +518,14 @@ def tenure_limit(positions: dict[str, dict]) -> float | None:
     return None
 
 
+def _rule_entries(content: dict, kind: str, values: _Values) -> list[Entry]:
+    positions = {p["issue_id"]: p for p in content["positions"]}
+    return _lift([e for rule in content["rules"] if (e := _rule_entry(rule, kind, values, positions)) is not None])
+
+
 def _evaluate(content: dict, kind: str, values: _Values) -> voting.Evaluation:
     positions = {p["issue_id"]: p for p in content["positions"]}
-    entries = [e for rule in content["rules"] if (e := _rule_entry(rule, kind, values, positions)) is not None]
-    entries = _lift(entries)
+    entries = _rule_entries(content, kind, values)
     unchecked = _not_checked(content["positions"], entries, kind, values.roles())
     required = [e.issue_id for e in unchecked if positions[e.issue_id].get("required", True)]
     direction, reason = _direction(entries, required, kind)
@@ -538,6 +543,21 @@ def evaluate_item(content: dict, item: Item, facts: list[dict], context: Meeting
     kind, director = classify(item.description, list(item.categories), item.proponent)
     limit = tenure_limit({p["issue_id"]: p for p in content["positions"]})
     return Result(kind, director, _evaluate(content, kind, _Values(kind, director, item, facts, context, limit)))
+
+
+def missing_facts(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> list[tuple[str, str | None]]:
+    """(fact key, director) of every fact a rule of this item lacks, also where an earlier search found it nowhere: what a
+    search for missing facts looks for. Empty for a version without rules."""
+    if "rules" not in content:
+        return []
+    kind, director = classify(item.description, list(item.categories), item.proponent)
+    values = _Values(kind, director, item, facts, context, tenure_limit({p["issue_id"]: p for p in content["positions"]}))
+    keys = _unique(e.missing for e in _rule_entries(content, kind, values))
+    return [
+        (k, director if voting.CATALOGUE.get(k, {}).get("level") == "director" else None)
+        for k in keys
+        if k not in ("market", "sector")
+    ]
 
 
 def starter(positions: list[dict] | None = None) -> dict:

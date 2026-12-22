@@ -22,6 +22,7 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import (
     overlay,
     vote_backtest,
+    vote_gaps,
     vote_lab,
     vote_report,
     vote_shadow,
@@ -32,7 +33,7 @@ from arp.domains.stewardiq import (
 from arp.domains.stewardiq.public import ApprovalRefused
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.job_runtime.jobs import enqueue, settings_patch
-from arp.stewardship import voting, voting_backtest, voting_rules, voting_rules_tests
+from arp.stewardship import voting, voting_backtest, voting_gaps, voting_rules, voting_rules_tests
 from arp.stewardship.config_store import PolicyStore, validate_voting_guidelines
 from arp.storage.portfolio_store_factory import build_portfolio_store
 
@@ -472,6 +473,31 @@ class BacktestChange(BaseModel):
     rule_ids: list[str]
 
 
+class GapResult(BaseModel):
+    fact_key: str
+    director: str | None
+    status: Literal["found", "not_found", "error"]
+    documents: list[str]
+
+
+class GapDocument(BaseModel):
+    form: str
+    document_id: str | None
+    title: str | None
+    filed_at: str | None
+
+
+class Gaps(BaseModel):
+    meeting_id: str
+    status: Literal["queued", "running", "done", "failed"] | None  # None: no search was started
+    started_by: str | None
+    queued_at: str | None
+    finished_at: str | None
+    error: str | None
+    results: list[GapResult]
+    documents: list[GapDocument]
+
+
 class Backtest(BaseModel):
     backtest_id: str
     status: Literal["queued", "running", "done", "failed"]
@@ -612,6 +638,36 @@ async def post_lab(
         raise HTTPException(422, str(e)) from None
     except vote_workflow.VoteRefused as e:
         raise HTTPException(e.status, e.message) from None
+
+
+@router.post("/meetings/{meeting_id}/gaps", status_code=202)
+def post_gaps(meeting_id: str, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    """Start a search for the missing facts of the meeting in its other filings (job `vote_gap_fill`)."""
+    dsn = require_dsn(settings)
+    try:
+        vote_gaps.check_request(dsn, meeting_id)
+        voting_gaps.queue(dsn, meeting_id, principal.user_id)
+    except vote_store.NotFound as e:
+        raise HTTPException(404, str(e)) from None
+    except vote_workflow.VoteRefused as e:
+        raise HTTPException(e.status, e.message) from None
+    except voting_gaps.AlreadyRunning:
+        raise HTTPException(409, "A search is already running") from None
+    try:
+        enqueue(dsn, "vote_gap_fill", {"meeting_id": meeting_id, "actor": principal.user_id, "role": principal.role, "settings": settings_patch(settings)})
+    except Exception:  # no job: nothing would ever end the search
+        voting_gaps.fail(dsn, meeting_id, "The search could not be started")
+        raise
+    return {"meeting_id": meeting_id, "status": "queued"}
+
+
+@router.get("/meetings/{meeting_id}/gaps", response_model=Gaps)
+def get_gaps(meeting_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    """The log of the searches for the meeting's missing facts."""
+    _run(settings, vote_store._meeting, meeting_id)
+    doc = voting_gaps.get(require_dsn(settings), meeting_id) or {"results": {}, "documents": []}
+    return {"meeting_id": meeting_id, **{k: doc.get(k) for k in ("status", "started_by", "queued_at", "finished_at", "error")},
+            "results": list(doc["results"].values()), "documents": doc["documents"]}  # fmt: skip
 
 
 @router.get("/documents/{document_id}", response_model=Document)
