@@ -222,11 +222,14 @@ case "${1:-}" in
     for name in $required; do
       [ -n "$(setting "$name")" ] || { echo "$name is not set (environment or backend/.env)" >&2; missing=1; }
     done
-    # Dev mode here would sign in anyone reaching port 8000 (spec showcase-login-origins); unset means dev.
+    # Dev mode here would sign in anyone reaching port 8000 (spec showcase-login-origins); unset means local, which needs a users file.
     # Read as the app reads it (environment, then backend/.env, any spelling pydantic-settings accepts).
-    auth_mode=$(cd "$root/backend" && python3 -c "from arp.config import Settings; print(Settings().auth_mode)") || true
+    read -r auth_mode users_file < <(cd "$root/backend" && python3 -c "from arp.config import Settings; s = Settings(); print(s.auth_mode, s.users_file)") || true
     if [ "$auth_mode" != "local" ]; then
       echo "$mode_error" >&2
+      missing=1
+    elif [ ! -e "$users_file" ]; then
+      echo "$users_file does not exist: $mode_error" >&2
       missing=1
     fi
     [ "$missing" = 0 ] || exit 1

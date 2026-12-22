@@ -119,7 +119,7 @@ Every API route except `/api/health` needs a
 signed-in user, and every review, ratification and approval is recorded
 against that user.
 
-**Default: local mode** (`ARP_AUTH_MODE=local`, see "Switching to local mode" below): every request needs a
+**Default: local mode** (`ARP_AUTH_MODE=local`, see "Setting up local mode" below): every request needs a
 person's token, and the API refuses to start without `config/users.json` and `ARP_SANDBOX_SHARED_SECRET`.
 For your own machine you can opt out with **dev mode** (`ARP_AUTH_MODE=dev`). Every request from
 127.0.0.1/::1 is signed in as an approver named `ARP_DEV_USER` (default `dev`)
