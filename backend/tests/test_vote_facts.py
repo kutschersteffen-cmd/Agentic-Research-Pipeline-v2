@@ -48,7 +48,7 @@ def test_schema_file_is_what_the_code_builds():  # the golden schema.json is nev
         "regenerate it: json.dumps(voting_schema().model_dump(mode='json'), indent=1, ensure_ascii=False)"
     )
     ids = [f["field_id"] for f in built["fields"]]
-    assert len(ids) == len(set(ids)) == 46 + 20 * 6 and {"director_1_name", "director_20_roles", "fees_fiscal_period", "pay_fiscal_period"} <= set(ids)
+    assert len(ids) == len(set(ids)) == 70 + 20 * 8 and {"director_1_name", "director_20_roles", "fees_fiscal_period", "pay_fiscal_period"} <= set(ids)
 
 
 def test_to_facts_maps_directors_fees_and_roles():  # the mapping of slice 2

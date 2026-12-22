@@ -57,7 +57,7 @@ _DIRECTOR_ROLE = {  # vote_target -> the role a director election needs for the 
     "nomination_committee_chair": "nomination_committee_chair", "board_chair": "board_chair",
     "combined_chair_ceo": "board_chair", "responsible_director": "board_chair",
     "committee_chair_responsible": "compensation_committee_chair", "non_independent_committee_members": "audit_committee_member",
-    "overboarded_director": None, "low_attendance_director": None,
+    "overboarded_director": None, "low_attendance_director": None, "non_independent_nominees": None,
 }  # fmt: skip
 _PAY_KINDS = ("say_on_pay", "remuneration_policy")
 

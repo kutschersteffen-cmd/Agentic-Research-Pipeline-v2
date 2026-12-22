@@ -443,9 +443,10 @@ def test_load_demo_is_idempotent_and_grounds_quotes(db, tmp_path):
     assert html_text("<p>a</p> <script>b</script><p>c   d</p>") == "a c d"
     with db.begin() as conn:
         conn.execute(text("UPDATE vote_meetings SET isin = 'US0000000001' WHERE meeting_id = 'M1'"))
+        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date) VALUES ('OWN', 'vds', 'US0000000001', '2025-05-14T00:00:00+00')"))
     folder = demo_dir(tmp_path)
     dsn = db.url.render_as_string(hide_password=False)
-    assert load_demo(folder, dsn) == {"documents": 1, "facts": 2}
+    assert load_demo(folder, dsn) == {"documents": 1, "facts": 2}  # our own votes on the same meeting are no second candidate
     assert load_demo(folder, dsn) == {"documents": 0, "facts": 0}
     facts = {f["fact_key"]: f for f in _as("viewer1").get(f"{BASE}/meetings/M1").json()["facts"]}
     assert (facts["attendance_pct"]["grounded"], facts["mandates"]["grounded"]) == (True, False)

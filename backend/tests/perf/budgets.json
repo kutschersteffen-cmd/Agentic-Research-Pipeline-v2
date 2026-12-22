@@ -399,6 +399,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/stewardship/case-studies": {
+    "flat": true,
+    "max_sql": 12
+  },
   "GET /api/stewardship/drafts": {
     "flat": true,
     "max_sql": 1
@@ -507,18 +511,6 @@
     "query": {
       "company_id": "perf-00001"
     }
-  },
-  "GET /api/stewardship/voting/analytics/dashboards": {
-    "flat": true,
-    "max_sql": 1
-  },
-  "GET /api/stewardship/voting/analytics/filters": {
-    "flat": true,
-    "max_sql": 9
-  },
-  "GET /api/stewardship/voting/analytics/fund-groups": {
-    "flat": true,
-    "max_sql": 1
   },
   "GET /api/stewardship/voting/audit/events": {
     "flat": true,
