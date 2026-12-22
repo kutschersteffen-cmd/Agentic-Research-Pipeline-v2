@@ -63,10 +63,10 @@ def test_an_add_on_needs_a_main_schema_a_new_label_and_room(client, settings):  
     assert _add(client, "").status_code == 422 and _add(client, "x" * 61).status_code == 422
     assert _add(client, "One").status_code == 200
     assert _add(client, "one").status_code == 422  # a label already used
-    assert _add(client, "Two").status_code == 200 and _add(client, "Three").status_code == 200
-    r = _add(client, "Four")
-    assert (r.status_code, r.json()["detail"]) == (409, "A project can have at most 3 add-on schemas.")
-    assert [a["addon_id"] for a in client.get(f"{PROJECTS}/esg").json()["addons"]] == ["a1", "a2", "a3"]
+    assert all(_add(client, label).status_code == 200 for label in ("Two", "Three", "Four", "Five"))
+    r = _add(client, "Six")
+    assert (r.status_code, r.json()["detail"]) == (409, "A project can have at most 5 add-on schemas.")
+    assert [a["addon_id"] for a in client.get(f"{PROJECTS}/esg").json()["addons"]] == ["a1", "a2", "a3", "a4", "a5"]
 
 
 def test_the_source_rules_of_the_main_copy_apply(client, settings):  # AC-2

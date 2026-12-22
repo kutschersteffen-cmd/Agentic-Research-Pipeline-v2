@@ -100,11 +100,14 @@ _NOT_CONTENT = {"status", "version", "effective_from"}
 def _content(schema: DataPointSchema) -> dict:
     """Everything a reader of the data could notice: the fields minus their
     lifecycle bookkeeping, plus the schema's name and description."""
-    return {
+    content = {
         "name": schema.name,
         "description": schema.description,
         "fields": [f.model_dump(mode="json", exclude=_NOT_CONTENT) for f in schema.fields],
     }
+    if schema.default_applicability is not None:
+        content["default_applicability"] = schema.default_applicability.model_dump(mode="json")
+    return content
 
 
 _LIFECYCLE = ("status", "effective_from", "version")

@@ -58,6 +58,9 @@ class CompanyRef(BaseModel):
     isic_code: str | None = Field(
         default=None, description="ISIC Rev.4 industry code, if known (enables indirect/structural exposure scoring)."
     )
+    activity_codes: list[str] = Field(
+        default_factory=list, description="ISIC Rev.4 codes of activities with a large revenue share, from published segment facts."
+    )
     nace_code: str | None = Field(default=None, description="NACE code (division or class), validated on universe load.")
     nace_rev: Literal["2", "2.1"] = "2"
     gics_code: str | None = Field(default=None, description="GICS code of 2, 4, 6 or 8 digits; stored, not mapped.")

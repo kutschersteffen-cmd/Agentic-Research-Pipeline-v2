@@ -1019,7 +1019,7 @@ export interface paths {
         put?: never;
         /**
          * Add Addon
-         * @description Copies a released schema version into the project as an add-on schema (at most 3).
+         * @description Copies a released schema version into the project as an add-on schema (at most 5).
          */
         post: operations["add_addon_api_argus_projects__project_id__addons_post"];
         delete?: never;
@@ -7029,7 +7029,8 @@ export interface paths {
         /**
          * Autofill Project
          * @description Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not
-         *     all found (its detection failed) finds them first.
+         *     all found (its detection failed, or parts of the file were not read) finds them first; `only_not_checked` reads only
+         *     those parts and drafts only the questions that adds.
          */
         post: operations["autofill_project_api_rfp_projects__project_id__autofill_post"];
         delete?: never;
@@ -9267,6 +9268,41 @@ export interface paths {
         };
         /** Get Audit Verify */
         get: operations["get_audit_verify_api_stewardship_voting_audit_verify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/backtests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Backtests */
+        get: operations["list_backtests_api_stewardship_voting_backtests_get"];
+        put?: never;
+        /** Post Backtest */
+        post: operations["post_backtest_api_stewardship_voting_backtests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/backtests/{backtest_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Backtest */
+        get: operations["get_backtest_api_stewardship_voting_backtests__backtest_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12723,6 +12759,13 @@ export interface components {
             /** Weighted Avg Value */
             weighted_avg_value?: number | null;
         };
+        /** Agreement */
+        Agreement: {
+            /** Agreement Pct */
+            agreement_pct: number | null;
+            /** Checked */
+            checked: number;
+        };
         /**
          * Alert
          * @description One raised breach or news-controversy trigger. `snapshot_date` and
@@ -13038,6 +13081,13 @@ export interface components {
              * @description ISIC Rev.4 code prefixes, e.g. '10'..'33'.
              */
             sector_codes?: string[];
+            /**
+             * Unknown Sector
+             * @description `exclude`: a company with no ISIC or activity code gets `not_applicable`.
+             * @default include
+             * @enum {string}
+             */
+            unknown_sector: "include" | "exclude";
         };
         /** ApproveDraftRequest */
         ApproveDraftRequest: {
@@ -13692,6 +13742,127 @@ export interface components {
             parent: components["schemas"]["CodeRef"] | null;
             /** Scheme */
             scheme: string;
+        };
+        /** Backtest */
+        Backtest: {
+            /** Backtest Id */
+            backtest_id: string;
+            /** Baseline Version */
+            baseline_version: number | null;
+            /** Changes */
+            changes: components["schemas"]["BacktestChange"][];
+            /** Changes Total */
+            changes_total: number;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Error */
+            error: string | null;
+            /** Provider */
+            provider: string | null;
+            /** Seasons */
+            seasons: {
+                [key: string]: components["schemas"]["BacktestBlock"];
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+            total: components["schemas"]["BacktestBlock"] | null;
+            /** Version */
+            version: number;
+            /** Vote Source */
+            vote_source: string;
+            /** Years */
+            years: number[];
+        };
+        /** BacktestBlock */
+        BacktestBlock: {
+            /** Against Pct */
+            against_pct: number | null;
+            baseline: components["schemas"]["BacktestSide"] | null;
+            /** By Kind */
+            by_kind: {
+                [key: string]: components["schemas"]["KindCount"];
+            };
+            /** Changed */
+            changed: number;
+            /** Changed Companies */
+            changed_companies: number;
+            /** Conflicts */
+            conflicts: components["schemas"]["BacktestConflict"][];
+            /** Directions */
+            directions: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: number;
+            /** Meetings */
+            meetings: number;
+            /** Refer Pct */
+            refer_pct: number | null;
+            vs_provider: components["schemas"]["Agreement"] | null;
+            vs_votes: components["schemas"]["Agreement"];
+        };
+        /** BacktestChange */
+        BacktestChange: {
+            /** Company */
+            company: string | null;
+            /** From */
+            from: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Kind */
+            kind: string;
+            /** Rule Ids */
+            rule_ids: string[];
+            /** Season */
+            season: number;
+            /** To */
+            to: string;
+        };
+        /** BacktestConflict */
+        BacktestConflict: {
+            /** Item Id */
+            item_id: string;
+            /** Rule Ids */
+            rule_ids: string[];
+        };
+        /** BacktestIn */
+        BacktestIn: {
+            /** Baseline Version */
+            baseline_version?: number | null;
+            /** Provider */
+            provider?: string | null;
+            /** Seasons */
+            seasons: number[];
+            /** Version */
+            version: number;
+            /**
+             * Vote Source
+             * @default npx
+             * @enum {string}
+             */
+            vote_source: "npx" | "provider";
+        };
+        /** BacktestSide */
+        BacktestSide: {
+            /** Against Pct */
+            against_pct: number | null;
+            /** Directions */
+            directions: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: number;
+            /** Meetings */
+            meetings: number;
+            /** Refer Pct */
+            refer_pct: number | null;
+            vs_provider: components["schemas"]["Agreement"] | null;
+            vs_votes: components["schemas"]["Agreement"];
         };
         /**
          * BarrierCriterion
@@ -15953,6 +16124,11 @@ export interface components {
          */
         CompanyRef: {
             /**
+             * Activity Codes
+             * @description ISIC Rev.4 codes of activities with a large revenue share, from published segment facts.
+             */
+            activity_codes?: string[];
+            /**
              * Cik
              * @description SEC CIK, if known (enables direct EDGAR lookup).
              */
@@ -16500,6 +16676,8 @@ export interface components {
         DataPointSchema: {
             /** Created At */
             created_at?: string;
+            /** @description Checked before every field's own applicability rules. */
+            default_applicability?: components["schemas"]["ApplicabilityRules"] | null;
             /**
              * Description
              * @default
@@ -20813,6 +20991,17 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "pending" | "running" | "completed" | "partially_completed" | "failed" | "cancelled";
+        /** KindCount */
+        KindCount: {
+            /** Against */
+            against: number;
+            /** Changed */
+            changed: number;
+            /** Items */
+            items: number;
+            /** Refer */
+            refer: number;
+        };
         /** KpiDefOut */
         KpiDefOut: {
             /** Cite */
@@ -23641,6 +23830,11 @@ export interface components {
             fields: components["schemas"]["ResultField"][];
             /** Rows */
             rows: components["schemas"]["ResultRow"][];
+            /**
+             * Sectors
+             * @default []
+             */
+            sectors: components["schemas"]["SectorRef"][];
             /** Year */
             year: number | null;
         };
@@ -25762,6 +25956,11 @@ export interface components {
              * @default false
              */
             include_live_stewardship: boolean;
+            /**
+             * Only Not Checked
+             * @default false
+             */
+            only_not_checked: boolean;
         };
         /** RfpDocumentEdit */
         RfpDocumentEdit: {
@@ -25856,6 +26055,8 @@ export interface components {
         };
         /** RfpProjectOut */
         RfpProjectOut: {
+            /** Answered Count */
+            answered_count: number;
             /** Approved Count */
             approved_count: number;
             /** Due Date */
@@ -25866,8 +26067,12 @@ export interface components {
             id: number;
             /** Investor */
             investor: string;
+            /** Not Checked */
+            not_checked: components["schemas"]["RfpRange"][];
             /** Not Located */
             not_located: number;
+            /** Open Count */
+            open_count: number;
             /** Question Count */
             question_count: number;
             /** Questions */
@@ -25926,6 +26131,13 @@ export interface components {
             status: string;
             /** Unchanged */
             unchanged: boolean;
+        };
+        /** RfpRange */
+        RfpRange: {
+            /** First */
+            first: string;
+            /** Last */
+            last: string;
         };
         /** RfpSegment */
         RfpSegment: {
@@ -27225,6 +27437,13 @@ export interface components {
             total: number;
             /** Uncovered */
             uncovered: components["schemas"]["UncoveredSector"][];
+        };
+        /** SectorRef */
+        SectorRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** SegmentAxis */
         SegmentAxis: {
@@ -33563,6 +33782,7 @@ export interface operations {
         parameters: {
             query?: {
                 addon?: string | null;
+                sector?: string | null;
             };
             header?: never;
             path: {
@@ -33596,6 +33816,7 @@ export interface operations {
         parameters: {
             query?: {
                 addon?: string | null;
+                sector?: string | null;
             };
             header?: never;
             path: {
@@ -49032,6 +49253,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditResult"];
+                };
+            };
+        };
+    };
+    list_backtests_api_stewardship_voting_backtests_get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Backtest"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_backtest_api_stewardship_voting_backtests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BacktestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_backtest_api_stewardship_voting_backtests__backtest_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                backtest_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Backtest"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

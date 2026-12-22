@@ -170,8 +170,9 @@ id, name, type, unit, sector, definition, what not to use, keywords, checks), re
 existing ones. The table at the end of this spec ("Field list") is the content; the definition texts are written by the
 builder from the named reporting standard and reviewed in the PR.
 
-- For every field: report each financial year stated, achieved figures only, group level as consolidated in the report;
-  a figure for a part of the group is not a value for the group.
+- For every field: report each financial year stated, achieved figures only (except a field whose definition asks for a
+  stated plan, target or order, such as a coal exit year), the unit as the report prints it (the code converts), group
+  level as consolidated in the report; a figure for a part of the group is not a value for the group.
 - `DataPointSchema.default_applicability: ApplicabilityRules | null`, checked in `plan_fields` before a field's own
   rules, and `ApplicabilityRules.unknown_sector: "include" | "exclude"`, default `include`. This schema's default has
   all sector codes below and `exclude`: a company without a code gets `not_applicable` with the note `no sector code`.

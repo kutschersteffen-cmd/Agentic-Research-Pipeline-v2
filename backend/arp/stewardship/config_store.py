@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from arp.db.engine import get_engine
 from arp.db.postgres_models import StwPolicyActivationModel as Activation
 from arp.db.postgres_models import StwPolicyVersionModel as Version
-from arp.stewardship import monitoring, style, voting_rules, voting_rules_tests
+from arp.stewardship import monitoring, style, voting_backtest, voting_rules, voting_rules_tests
 from arp.stewardship.style import load
 
 
@@ -196,7 +196,7 @@ class PolicyStore:
                 raise ValueError("Four-eyes rule: a version must be activated by someone other than the person who saved it")
             if version > 0 and policy_id == "voting_guidelines":
                 content = s.scalar(select(Version.content).where(Version.policy_id == policy_id, Version.version == version))
-                if "rules" in content and (refusal := voting_rules_tests.gate_message(content)):
+                if "rules" in content and (refusal := voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)):
                     raise ValueError(refusal)
             at = s.scalar(insert(Activation).values(policy_id=policy_id, version=version, approved_by=approved_by).returning(Activation.approved_at))
         return {"version": version, "approved_by": approved_by, "approved_at": _iso(at)}

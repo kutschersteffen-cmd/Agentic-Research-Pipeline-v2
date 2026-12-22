@@ -10,7 +10,7 @@ from arp.domains.argus.projects.schema_copy import build_copy, register_copy
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.schemas.datapoints import SchemaRef
 
-MAX_ADDONS = 3
+MAX_ADDONS = 5
 NO_SCHEMA = "Copy a schema first."
 
 

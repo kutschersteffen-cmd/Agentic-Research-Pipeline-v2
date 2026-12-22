@@ -326,7 +326,7 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
     const timer = setInterval(() => {
       const seen = actions.current;
       api.getRfpProject(id).then((p) => seen === actions.current && setProject(p), (e: Error) => setError(e.message));
-    }, 3000);
+    }, 2000); // answers are stored one by one while the run works
     return () => clearInterval(timer);
   }, [id, running]);
 
@@ -369,6 +369,14 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
       announce(`${done.approved} approved, ${done.skipped} skipped`);
       return done.project as RfpProject; // the typed client's optional fields read as the served type
     });
+  const readTheRest = () =>
+    act(async () => {
+      const started = unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/autofill", {
+        params: { path: { project_id: id } },
+        body: { include_live_stewardship: liveStewardship, only_not_checked: true },
+      }));
+      return started as RfpProject; // the typed client's optional fields read as the served type
+    });
   const download = () => {
     setConfirmExport(false);
     downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message));
@@ -377,10 +385,20 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   return (
     <div className="rfp-page">
       <p className="help-text">
-        <strong>{project.investor}</strong> · {project.filename}{project.due_date ? ` · due ${project.due_date}` : ""} · {project.question_count} questions ·{" "}
-        {project.approved_count} approved · {project.not_located} not located · {project.run_status}
+        <strong>{project.investor}</strong> · {project.filename}{project.due_date ? ` · due ${project.due_date}` : ""} ·{" "}
+        {project.answered_count} of {project.question_count} answered · {project.approved_count} approved · {project.not_located} not located · {project.run_status}
       </p>
       {error && <p className="error-text" role="alert">{error}</p>}
+      {(project.not_checked ?? []).length > 0 && (
+        <div className="toolbar rfp-not-read">
+          <p className="help-text">
+            {(project.not_checked ?? []).map((r) => `Part of the file was not read: ${r.first} to ${r.last}.`).join(" ")}
+          </p>
+          {me && rank[me.role] >= rank.analyst && !running && (
+            <button className="secondary" onClick={() => void readTheRest()}>Read the rest</button>
+          )}
+        </div>
+      )}
       <div className="toolbar">
         <label className="field-label checkbox-label">
           <input id="rfp-mine" type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Assigned to me

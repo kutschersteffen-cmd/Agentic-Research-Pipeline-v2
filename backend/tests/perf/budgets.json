@@ -563,6 +563,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/voting/backtests": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/rule-check": {
     "flat": true,
     "max_sql": 1,
