@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
 import { cellText } from "../lib/argusLedger";
-import { SETTING_ROWS, projectApi, projectHref, projectKeys, projectResultsQuery, settingText, type DryCell, type DryRow, type DryRun, type DryRunVariantBody } from "../lib/argusProjects";
+import { SETTING_ROWS, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunVariantBody } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
-import type { ArgusProfileOverrides, Project } from "../types";
+import type { ArgusProfileOverrides, DataPointSchema, Project } from "../types";
+import { FieldsTable } from "./ArgusProjectRules";
 import { SettingControl } from "./ArgusProjectSettings";
 
 const MIN = 3;
@@ -13,7 +15,7 @@ const MAX = 5;
 const NO_CHANGE: Partial<ArgusProfileOverrides> = {};
 
 /** The form and the dry run it started, kept for the tab: leaving the page and coming back must not lose a running comparison. */
-interface Saved { wid: string | null; chosen: string[]; change: Partial<ArgusProfileOverrides>; samplePct: string; always: string[] }
+interface Saved { wid: string | null; chosen: string[]; change: Partial<ArgusProfileOverrides>; samplePct: string; always: string[]; draft: DataPointSchema | null }
 const storeKey = (id: string) => `arp.workbench.${id}`;
 function readSaved(id: string): Saved | null {
   try {
@@ -114,6 +116,18 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
   const [change, setChange] = useState<Partial<ArgusProfileOverrides>>(saved?.change ?? NO_CHANGE);
   const [samplePct, setSamplePct] = useState(saved?.samplePct ?? "");
   const [always, setAlways] = useState<string[]>(saved?.always ?? project.review.always_review_fields);
+  // The candidate's copy of the project's own schema: edited like on the Rules page, sent as the changes against the stored one.
+  const ref = project.schema_ref;
+  const stored = useQuery({
+    queryKey: ["argus", "projects", id, "schema", ref?.schema_id, ref?.version],
+    queryFn: () => api.getSchema(ref!.schema_id, ref!.version),
+    enabled: !!ref,
+    staleTime: Infinity,
+  }).data;
+  const [draft, setDraft] = useState<DataPointSchema | null>(saved?.draft ?? null);
+  useEffect(() => { if (stored && !draft) setDraft(stored); }, [stored, draft]);
+  const rules = stored && draft ? rulesChange(stored, draft) : {};
+  const rulesChanged = Object.keys(rules).length > 0;
   const [wid, setWid] = useState<string | null>(saved?.wid ?? null);
   const [started, setStarted] = useState<string | null>(saved?.wid ? JSON.stringify(saved) : null);
   const [onlyDiffs, setOnlyDiffs] = useState(false);
@@ -130,13 +144,13 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
   const variant: DryRunVariantBody = {
     settings: settingsChanged ? change : null,
     review: reviewChanged ? { sample_pct: pct ?? project.review.sample_pct, always_review_fields: always } : null,
-    rules: null,
+    rules: rulesChanged ? ({ fields: rules } as NonNullable<DryRunVariantBody>["rules"]) : null,
   };
 
   const start = useMutation({
     mutationFn: () => projectApi.startDryRun(id, chosen, variant),
     onSuccess: (r) => {
-      const snapshot: Saved = { wid: r.workbench_id, chosen, change, samplePct, always };
+      const snapshot: Saved = { wid: r.workbench_id, chosen, change, samplePct, always, draft };
       writeSaved(id, snapshot);
       setStarted(JSON.stringify(snapshot));
       setWid(r.workbench_id);
@@ -158,12 +172,13 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
       writeSaved(id, null);
       setChange(NO_CHANGE);
       setSamplePct("");
+      setDraft(null); // the adopted rules are the project's now: the next candidate starts from them
       setAdopted(true);
     },
   });
 
   // Adopt takes the candidate the dry run was started with; a form changed since then is a different candidate.
-  const stale = started !== null && started !== JSON.stringify({ wid, chosen, change, samplePct, always });
+  const stale = started !== null && started !== JSON.stringify({ wid, chosen, change, samplePct, always, draft });
   const status = dry.data?.status ?? (wid ? "running" : null);
   const working = start.isPending || status === "running";
   const countOk = chosen.length >= MIN && chosen.length <= MAX;
@@ -215,6 +230,16 @@ export function ArgusProjectWorkbench({ project }: { project: Project }) {
           </div>
         )}
       </section>
+
+      {draft && (
+        <section aria-labelledby="aprj-wb-rules">
+          <h2 id="aprj-wb-rules" className="aprj-sub">Field rules</h2>
+          <p className="muted">Change checks, thresholds or rules for the candidate only. The project keeps its own until you adopt.</p>
+          <FieldsTable schema={draft} disabled={!canEdit || working}
+            onField={(fid, next) => setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === fid ? next(f) : f)) })} />
+          <RulesList schema={draft} waiting={[]} busy={false} disabled={!canEdit || working} onChange={(c) => setDraft(c.schema)} />
+        </section>
+      )}
 
       <section aria-labelledby="aprj-wb-review">
         <h2 id="aprj-wb-review" className="aprj-sub">Review rules</h2>
