@@ -76,7 +76,7 @@ def test_no_summary_without_then_continue(client, llm):
 
 
 def test_the_suffix_makes_the_loop_go_on_for_any_read(client, llm):
-    llm.routings = [llm.read.model_copy(update={"then_continue": False, "capability": "query_vds_voting", "args": {"view": "overview"}}),
+    llm.routings = [llm.read.model_copy(update={"then_continue": False, "capability": "query_voice_ledger", "args": {}}),
                     TurnRouting(route="answer", text="ok", standalone_question="s", reason="r")]
     assert ask(client, "Votes [Output format: Executive Brief]")["narrative"] == "ok"
     assert ask(client, "Votes")["narrative"] is None
