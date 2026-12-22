@@ -1232,7 +1232,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .status-skipped, .status-pending { --edge: var(--panel-border); }
 /* Switched off: a dashed edge says so; the text stays at full contrast. */
 .status-skipped { border-style: dashed; }
-@keyframes pipeline-spin { to { transform: rotate(360deg); } }
 /* Extraction: stage overview chart. Reuses .flow-rf and .pipeline-card; adds what they lack. */
 /* Extraction overview: profile picker and the per-job switch (wraps on a phone). */
 .status-review { --edge: var(--await-edge); background: var(--await); }

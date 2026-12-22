@@ -561,7 +561,6 @@ export interface Walkthrough {
 // assess corporate climate transition disclosures") ---
 
 export type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
-export type WalkOrTalk = "walk" | "talk";
 export type Verdict = "YES" | "NO" | "NA";
 
 export type TransitionPlanIndicatorDef = Served<S["TransitionPlanIndicator"]>;
@@ -763,7 +762,6 @@ export type DerivationMethod =
   | "stock_inference"
   | "manual";
 
-export type TaxonomyStatus = "draft" | "ratified";
 
 export type Taxonomy = Served<S["Taxonomy"]>;
 
@@ -773,7 +771,6 @@ export type ActivityDuplicateCandidate = Served<S["ActivityDuplicateCandidate"]>
 
 export type TaxonomyComparison = Served<S["TaxonomyComparison"]>;
 
-export type SourceCandidateType = "authority" | "thematic_fund";
 
 export type SourceCandidate = Served<S["SourceCandidate"]>;
 
@@ -1256,7 +1253,6 @@ export type OutputFormat = "pptx" | "pdf" | "house_deck";
 
 export type LayoutInstructions = Served<S["LayoutInstructions"]>;
 
-export type ColumnKind = "category" | "number" | "date" | "percent";
 
 export type DatasetColumn = Served<S["DatasetColumn"]>;
 
@@ -1290,11 +1286,6 @@ export const CHART_TYPES: ChartType[] = [
 
 export type ChartSpec = Served<S["ChartSpec"]>;
 
-export interface TableSpec {
-  dataset_id: string;
-  columns: string[];
-  max_rows: number;
-}
 
 export type ContentItem = Served<S["ContentItem"]>;
 
@@ -1765,24 +1756,7 @@ export interface StewardPolicyInfo {
   activations: PolicyActivation[];
 }
 
-interface CatalogueParameter {
-  type: "number" | "bool" | "enum" | "map" | "field";
-  description: string;
-  unit?: string;
-  values?: string[];
-  stricter?: "higher" | "lower" | boolean;
-}
 
-export interface CatalogueIssue {
-  issue_id: string;
-  category: string;
-  title: string;
-  description: string;
-  resolution_categories: string[];
-  parameters: Record<string, CatalogueParameter>;
-  vote_targets: string[];
-  data_fields: string[];
-}
 
 
 
