@@ -57,6 +57,8 @@ Measured on the 21 PDFs in `backend/tests` and four larger public reports, again
 - Docling sets a mark apart by one space. "EUR 100 114" from Docling can be the number 100 with mark 114 or the number
   100114, so the number check still accepts both. This needs a number of up to three digits and a mark of three.
 - The hybrid reader asks PyMuPDF for plain text only when PyMuPDF4LLM returns nothing for a page. That path stays as it is.
+- Some fonts have their own small raised digits (OpenType superiors). They are drawn at full size on the normal baseline,
+  so size and position do not show them. How often reports use them is not measured.
 - A mark that pypdf already sets apart by one space is left alone.
 
 ## Acceptance

@@ -44,17 +44,21 @@ def page_text(page: PageObject) -> str:
     # "bytes" is how `extract_text` reads the stream itself; the default turns some fonts into other letters.
     content = ContentStream(page["/Contents"], page.pdf, "bytes")
     content.operations = list(_with_restated_font(content.operations))
-    page[NameObject("/Contents")] = content  # in memory only, the file is not written
 
     parts: list[str] = []
     drawn: list[_Glyphs] = []  # the pieces shown since the last `on_text`, for a font size of 1
     last: _Glyphs | None = None
     rise = 0.0
+    saved: list[float] = []  # the rise belongs to the graphics state: `Q` brings back the one of its `q`
 
     def on_operator(operator: bytes, operands: list, cm: list[float], tm: list[float]) -> None:
         nonlocal rise
         if operator == b"Ts" and operands and isinstance(operands[0], (int, float)):  # else a damaged file
             rise = float(operands[0])
+        elif operator == b"q":
+            saved.append(rise)
+        elif operator == b"Q" and saved:
+            rise = saved.pop()
         elif operator in _SHOW_TEXT:
             drawn.append(_glyphs(cm, tm, rise))
 
@@ -69,7 +73,12 @@ def page_text(page: PageObject) -> str:
             parts.append(text)
         drawn.clear()
 
-    page.extract_text(visitor_operand_after=on_operator, visitor_text=on_text)
+    original = page.raw_get("/Contents")
+    page[NameObject("/Contents")] = content  # only while reading: the reader keeps its pages, so it would stay in memory
+    try:
+        page.extract_text(visitor_operand_after=on_operator, visitor_text=on_text)
+    finally:
+        page[NameObject("/Contents")] = original
     return "".join(parts)
 
 
@@ -93,9 +102,10 @@ def pymupdf_page_text(page: pymupdf.Page) -> str:
 
 
 def _with_restated_font(operations: list) -> Iterator[tuple]:
-    """Repeats the current font after each text matrix. It draws the same page, but pypdf hands over its text at every
-    font operator, so a mark that is only scaled down by the matrix (Adobe software does this) arrives on its own."""
-    font, saved = None, []
+    """Repeats the current font after each text matrix with another scale. It draws the same page, but pypdf hands over
+    its text at every font operator, so a mark that is only scaled down by the matrix (Adobe software does this) arrives
+    on its own. Not after every matrix: pypdf puts the pieces of a right-to-left line in order before it hands them over."""
+    font, saved, scale = None, [], [1, 0, 0, 1]
     for operands, operator in operations:
         yield operands, operator
         if operator == b"Tf":
@@ -104,8 +114,10 @@ def _with_restated_font(operations: list) -> Iterator[tuple]:
             saved.append(font)
         elif operator == b"Q" and saved:
             font = saved.pop()
-        elif operator == b"Tm" and font:
-            yield font, b"Tf"
+        elif operator == b"Tm" and operands[:4] != scale:
+            scale = operands[:4]
+            if font:
+                yield font, b"Tf"
 
 
 def _glyphs(cm: list[float], tm: list[float], rise: float) -> _Glyphs:

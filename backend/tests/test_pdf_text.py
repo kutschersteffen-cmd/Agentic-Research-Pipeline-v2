@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pymupdf
 import pytest
-from pypdf import PdfReader, PdfWriter
+from pypdf import PageObject, PdfReader, PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from reportlab.pdfgen import canvas
 
 from arp.core.pdf_text import page_text, pymupdf_page_text
@@ -111,6 +112,46 @@ def test_pymupdf_text_changes_only_where_a_mark_stood_against_a_number():  # AC-
                 assert _without_gaps(text, before) == before
                 joined += (len(text) - len(before)) // 2
     assert joined == 22  # the marks after a number that the glyph positions of these files show
+
+
+def page_drawn_by(operators: str, to_unicode: str = "") -> PageObject:
+    """A page with these content operators; `to_unicode` maps the codes of its font F to letters."""
+    writer = PdfWriter()
+    page = writer.add_blank_page(600, 800)
+    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                             NameObject("/BaseFont"): NameObject("/Helvetica")})
+    if to_unicode:
+        cmap = DecodedStreamObject()
+        cmap.set_data(to_unicode.encode())
+        font[NameObject("/ToUnicode")] = writer._add_object(cmap)
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F"): writer._add_object(font)})})
+    content = DecodedStreamObject()
+    content.set_data(operators.encode())
+    page[NameObject("/Contents")] = writer._add_object(content)
+    buf = io.BytesIO()
+    writer.write(buf)
+    return PdfReader(buf).pages[0]
+
+
+def test_right_to_left_words_keep_their_order():
+    page = page_drawn_by(
+        "BT /F 12 Tf 1 0 0 1 100 700 Tm (A) Tj 1 0 0 1 110 700 Tm (B) Tj 1 0 0 1 120 700 Tm (C) Tj ET",
+        "1 begincodespacerange <00> <FF> endcodespacerange 3 beginbfchar <41> <05D0> <42> <05D1> <43> <05D2> endbfchar")
+    before = page.extract_text()
+    assert "\u05d0" in before and page_text(page) == before
+
+
+def test_a_text_rise_ends_with_its_graphics_state():
+    page = page_drawn_by("q BT /F 8 Tf 1 0 0 1 100 700 Tm 4 Ts (7) Tj ET Q BT /F 12 Tf 1 0 0 1 104.5 700 Tm (3,700) Tj ET")
+    assert page.extract_text() == "73,700" and page_text(page) == "7  3,700"
+
+
+def test_the_page_is_left_as_it_was():
+    page = PdfReader(io.BytesIO(pdf_line(MARK_AFTER))).pages[0]
+    contents = page.raw_get("/Contents")
+    page_text(page)
+    assert page.raw_get("/Contents") is contents
 
 
 def test_a_page_without_content_has_no_text():
