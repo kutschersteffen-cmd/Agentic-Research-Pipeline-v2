@@ -50,6 +50,7 @@ POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewa
 TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
 CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
+RFP_TEST, RFP_STORE, RFP_ROUTER = "tests/state_models/test_rfp_project.py", "arp/rfp/store.py", "arp/api/routers/rfp.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -160,6 +161,10 @@ BUGS: list[dict] = [
     {"id": "K2-1", "file": CALIBRATION, "find": '               and not has_active_job(dsn, KIND, "calibration_id", cid))', "replace": "               and True)", "test": CALIBRATION_TEST},
     {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
     {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
+    {"id": "F1-6", "file": RFP_STORE, "find": "if q is not None and q.status == DRAFTED and (q.answer, q.flags) == read:", "replace": "if q is not None:", "test": RFP_TEST},
+    {"id": "F1-7", "file": RFP_STORE, "find": "m.RfpQuestion.project_id == project_id, m.RfpQuestion.status == NO_SOURCE)):", "replace": "m.RfpQuestion.project_id == project_id)):", "test": RFP_TEST},
+    {"id": "F2-3", "file": RFP_STORE, "find": "        except Exception:  # noqa: BLE001 - the answer and its flag stay\n            return", "replace": "        except Exception:  # noqa: BLE001\n            found = type(\"Found\", (), {\"unsupported\": [], \"unanswered\": []})()", "test": RFP_TEST},
+    {"id": "F2-4", "file": RFP_ROUTER, "find": "        q.status = LEFT_BLANK\n", "replace": "        q.status = LEFT_BLANK\n        q.flags = []\n", "test": RFP_TEST},
 ]
 # fmt: on
 
@@ -179,7 +184,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, FA_TEST, RFP_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

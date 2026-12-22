@@ -6961,6 +6961,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rfp/projects/{project_id}/approve-unchanged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Unchanged
+         * @description Approves the shown questions that are unchanged copies of an approved answer; the others are skipped. One
+         *     transaction, each question locked and checked again, so an answer that arrived later is never approved unseen.
+         */
+        post: operations["approve_unchanged_api_rfp_projects__project_id__approve_unchanged_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rfp/projects/{project_id}/autofill": {
         parameters: {
             query?: never;
@@ -6972,8 +6993,8 @@ export interface paths {
         put?: never;
         /**
          * Autofill Project
-         * @description Drafts every `no source` question again, e.g. after the library has grown. A project with no questions yet
-         *     (its detection failed) finds them first.
+         * @description Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not
+         *     all found (its detection failed) finds them first.
          */
         post: operations["autofill_project_api_rfp_projects__project_id__autofill_post"];
         delete?: never;
@@ -26575,6 +26596,24 @@ export interface components {
             /** Confirmed Flags */
             confirmed_flags?: string[];
         };
+        /** RfpApproveUnchangedIn */
+        RfpApproveUnchangedIn: {
+            /**
+             * Confirm Figures
+             * @default false
+             */
+            confirm_figures: boolean;
+            /** Question Ids */
+            question_ids: number[];
+        };
+        /** RfpApproveUnchangedOut */
+        RfpApproveUnchangedOut: {
+            /** Approved */
+            approved: number;
+            project: components["schemas"]["RfpProjectOut"];
+            /** Skipped */
+            skipped: number;
+        };
         /** RfpAssigneeIn */
         RfpAssigneeIn: {
             /** User Id */
@@ -26749,6 +26788,8 @@ export interface components {
             sources: components["schemas"]["RfpSourceOut"][];
             /** Status */
             status: string;
+            /** Unchanged */
+            unchanged: boolean;
         };
         /** RfpSegment */
         RfpSegment: {
@@ -45612,6 +45653,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RfpProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_unchanged_api_rfp_projects__project_id__approve_unchanged_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfpApproveUnchangedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpApproveUnchangedOut"];
                 };
             };
             /** @description Validation Error */

@@ -8,6 +8,8 @@ import zipfile
 from datetime import date
 from xml.etree import ElementTree
 
+from arp.rfp.text import is_placeholder
+
 SUFFIXES = (".xlsx", ".docx")
 _CELL = re.compile(r"^([A-Z]{1,3})([1-9]\d{0,6})$")
 _PARA = re.compile(r"^P(\d+)$")
@@ -53,6 +55,10 @@ class Layout:
 
     def __init__(self, data: bytes, suffix: str) -> None:
         self.suffix = suffix.lower()
+        self._data = data
+        self._merged: set[str] | None = None  # Word: filled below; Excel: filled on first use
+        self._table_cols: dict[int, int] = {}
+        self._used: dict[str, tuple[int, int]] = {}
         if self.suffix == ".xlsx":
             from openpyxl import load_workbook
 
@@ -71,6 +77,7 @@ class Layout:
 
             doc = Document(io.BytesIO(data))
             self.items = []
+            self._merged, cell_places = set(), {}  # places of one cell object: a merged cell has several
             p = t = 0
             for child in doc.element.body.iterchildren():
                 if child.tag == qn("w:p"):
@@ -79,7 +86,13 @@ class Layout:
                 elif child.tag == qn("w:tbl"):
                     for r, row in enumerate(doc.tables[t].rows):
                         self.items += [(f"T{t}R{r}C{c}", cell.text) for c, cell in enumerate(row.cells)]
+                        for c, cell in enumerate(row.cells):
+                            cell_places.setdefault(id(cell._tc), []).append(f"T{t}R{r}C{c}")
+                        self._table_cols[t] = max(self._table_cols.get(t, 0), len(row.cells))
                     t += 1
+            for places in cell_places.values():
+                if len(places) > 1:
+                    self._merged.update(places)
         else:
             raise ValueError(f"Unsupported file type {suffix!r}: use .xlsx or .docx")
         self._text = dict(self.items)
@@ -92,6 +105,86 @@ class Layout:
                 return None
             return self._text.get(location, "")
         return self._text.get(location)
+
+    # --- where an answer certainly goes (spec fast-rfp-and-reports, slice 1) ---------------------------------------
+
+    def _merged_cells(self) -> set[str]:
+        """Excel: every cell inside a merged range."""
+        if self._merged is None:
+            from openpyxl import load_workbook
+            from openpyxl.utils import get_column_letter
+
+            self._merged = set()
+            wb = load_workbook(io.BytesIO(self._data), read_only=False)
+            for ws in wb.worksheets:
+                for rng in ws.merged_cells.ranges:
+                    self._merged.update(f"{ws.title}!{get_column_letter(c)}{r}"
+                                        for r in range(rng.min_row, rng.max_row + 1) for c in range(rng.min_col, rng.max_col + 1))
+        return self._merged
+
+    def _empty(self, location: str) -> bool:
+        return not (self.text(location) or "").strip()
+
+    def certain_answer_place(self, location: str) -> str | None:
+        """Where the answer to the question at `location` goes, when that is certain, else None (left to the model).
+        A Word paragraph: its own place. A table cell or an Excel cell: the cell to the right, else the cell below, when
+        it holds a placeholder such as `[Response]`; else the cell to the right when it is empty and the only empty cell
+        of its row (in a sheet with one used column: the next column). Merged cells are never certain."""
+        if paragraph_index(location) is not None:
+            return location
+        grid = self._neighbours(location)
+        if grid is None:
+            return None
+        right, below, row_cells, left, above = grid
+        merged = self._merged_cells() if self.suffix == ".xlsx" else self._merged
+        if any(c in merged for c in (location, right, left, above, below) if c):
+            return None
+        for place in (right, below):
+            text = self.text(place) if place else None
+            if text and is_placeholder(text):
+                return place
+        if right and self._empty(right) and [c for c in row_cells if self._empty(c)] == [right]:
+            return right
+        return None
+
+    def _used_columns(self, sheet: str) -> tuple[int, int]:
+        """First and last column of the sheet that hold text; a sheet with one used column counts the next one too."""
+        if sheet not in self._used:
+            from openpyxl.utils import column_index_from_string
+
+            cols = [column_index_from_string(_CELL.match(loc.rpartition("!")[2]).group(1))
+                    for loc, _ in self.items if loc.rpartition("!")[0] == sheet]
+            self._used[sheet] = (min(cols), max(cols) + (min(cols) == max(cols)))
+        return self._used[sheet]
+
+    def _neighbours(self, location: str):
+        """(right, below, the row's cells within the used columns, left, above) of a cell; a neighbour is None when the
+        cell has none."""
+        if self.suffix == ".docx":
+            idx = table_cell_index(location)
+            if idx is None:
+                return None
+            t, r, c = idx
+
+            def cell(row: int, col: int) -> str | None:
+                return f"T{t}R{row}C{col}" if f"T{t}R{row}C{col}" in self._text else None
+
+            return (cell(r, c + 1), cell(r + 1, c), [x for i in range(self._table_cols[t]) if (x := cell(r, i))],
+                    cell(r, c - 1), cell(r - 1, c))
+        from openpyxl.utils import column_index_from_string, get_column_letter
+
+        split = split_cell(location)
+        if split is None:
+            return None
+        sheet, coord = split
+        m = _CELL.match(coord)
+        col, row = column_index_from_string(m.group(1)), int(m.group(2))
+        first, last = self._used_columns(sheet)
+
+        def at(c: int, r: int) -> str | None:
+            return f"{sheet}!{get_column_letter(c)}{r}" if 1 <= c <= _MAX_COL and 1 <= r <= _MAX_ROW else None
+
+        return at(col + 1, row), at(col, row + 1), [at(c, row) for c in range(first, last + 1)], at(col - 1, row), at(col, row - 1)
 
 
 def document_date(data: bytes) -> date | None:

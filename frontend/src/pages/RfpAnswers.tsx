@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, downloadFile } from "../api/client";
+import { typedApi, unwrap } from "../api/typedClient";
 import { ElapsedLine } from "../components/ElapsedLine";
 import { announce } from "../lib/announce";
 import { activatable } from "../lib/activatable";
@@ -13,6 +14,13 @@ import type { RfpDocument, RfpLibraryEntry, RfpProject, RfpProjectSummary, RfpQu
 
 const RUNNING = new Set(["detecting", "drafting"]);
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
+/** What the tick box of each flag says. */
+const FLAG_CHECKED: Record<string, string> = {
+  "check figure": "Figures checked",
+  "disclosure wording": "Disclosure wording checked",
+  "similar question": "Similar question checked",
+  "several answers": "Answer chosen between several",
+};
 
 interface Props {
   /** The RFP in the address (`&project=7`); null opens the newest one. */
@@ -304,6 +312,7 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   const [liveStewardship, setLiveStewardship] = useState(false);
   const [confirmExport, setConfirmExport] = useState(false);
   const [selected, setSelected] = useState<number | null>(null); // the question open in the panel's Answer tab
+  const [figuresChecked, setFiguresChecked] = useState(false);
 
   const running = project !== null && RUNNING.has(project.run_status);
   useEffect(() => {
@@ -345,6 +354,19 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
   if (!project) return error ? <p className="error-text" role="alert">{error}</p> : <p className="muted">Loading…</p>;
   const unapproved = project.question_count - project.approved_count;
   const shown = mine ? project.questions.filter((q) => q.assignee === me?.user_id) : project.questions;
+  // "Approve all unchanged" sends the questions the table shows, so an answer that arrived later is never approved unseen
+  const unchanged = shown.filter((q) => q.unchanged);
+  const withFigures = unchanged.filter((q) => q.flags.includes("check figure")).length;
+  const approveUnchanged = () =>
+    act(async () => {
+      const done = unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/approve-unchanged", {
+        params: { path: { project_id: id } },
+        body: { question_ids: unchanged.map((q) => q.id), confirm_figures: figuresChecked },
+      }));
+      setFiguresChecked(false);
+      announce(`${done.approved} approved, ${done.skipped} skipped`);
+      return done.project as RfpProject; // the typed client's optional fields read as the served type
+    });
   const download = () => {
     setConfirmExport(false);
     downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message));
@@ -381,6 +403,19 @@ function ProjectView({ id, onAnswer, onLibrary }: { id: number; onAnswer: (a: { 
         <a href={`#/agent/refine/rfp/${id}`} className="button-link secondary">Refine in Agent</a>
         <button type="button" className="secondary" onClick={onLibrary}>Library</button>
       </div>
+      {me?.role === "approver" && unchanged.length > 0 && (
+        <div className="toolbar rfp-approve-unchanged">
+          {withFigures > 0 && (
+            <label className="field-label checkbox-label">
+              <input id="rfp-figures-checked" type="checkbox" checked={figuresChecked} onChange={(e) => setFiguresChecked(e.target.checked)} />{" "}
+              {withFigures} of them {withFigures === 1 ? "contains" : "contain"} figures. I have checked them.
+            </label>
+          )}
+          <button disabled={withFigures > 0 && !figuresChecked} onClick={() => void approveUnchanged()}>
+            Approve {unchanged.length} unchanged {unchanged.length === 1 ? "answer" : "answers"}
+          </button>
+        </div>
+      )}
       {confirmExport && (
         <div className="card" role="alertdialog" aria-label="Unapproved questions">
           <p>
@@ -521,7 +556,7 @@ function QuestionCard({ q, projectId, act }: { q: RfpQuestion; projectId: number
             {q.flags.map((f) => (
               <label key={f}>
                 <input type="checkbox" checked={confirmed.includes(f)} onChange={(e) => setConfirmed(e.target.checked ? [...confirmed, f] : confirmed.filter((x) => x !== f))} />
-                {f === "check figure" ? "Figures checked" : f === "disclosure wording" ? "Disclosure wording checked" : "Stale source checked"}
+                {FLAG_CHECKED[f] ?? "Stale source checked"}
               </label>
             ))}
             <button disabled={q.flags.some((f) => !confirmed.includes(f))} onClick={() => void act(() => api.approveRfp(projectId, q.id, confirmed))}>
