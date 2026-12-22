@@ -98,9 +98,10 @@ def _fresh_run_store():
     """get_run_store caches a store on the DSN of the first test that asked for it; a module that drops its own database
     (tests/test_stewardship_voting_api.py) would leave the next test of the worker pointing at it."""
     yield
-    from arp.storage.factories import get_run_store
+    from arp.storage import factories
 
-    get_run_store.cache_clear()
+    if clear := getattr(factories.get_run_store, "cache_clear", None):  # a test may have replaced it with a plain function
+        clear()
 
 
 @pytest.fixture(autouse=True)
