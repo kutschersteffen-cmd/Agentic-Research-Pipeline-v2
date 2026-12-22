@@ -94,6 +94,10 @@ export function pickRun(runs: RunManifest[]): RunManifest | null {
 
 export const isActive = (r: RunManifest | undefined): boolean => r?.status === "running" || r?.status === "pending";
 
+/** Running first, then newest first. */
+export const listedRuns = (runs: RunManifest[]): RunManifest[] =>
+  [...runs].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b));
+
 /** The share of a run's companies that are finished, as a whole percent. */
 export const runPercent = (r: RunManifest): number => (r.company_count ? Math.floor((100 * (r.completed_count + r.failed_count)) / r.company_count) : 0);
 
