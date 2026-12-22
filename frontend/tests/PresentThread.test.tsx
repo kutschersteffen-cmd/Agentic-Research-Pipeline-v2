@@ -86,7 +86,7 @@ function Screen({ initial, canAsk = true }: { initial: Selection; canAsk?: boole
   return (
     <PanelHost>
       <p data-testid="sel">{selected ? `${selected.kind}:${selected.id}` : "none"}</p>
-      <SlotListPane name="Notes & reports" onPick={() => undefined} />
+      <SlotListPane name="Agent ARP" onPick={() => undefined} />
       <Agent selected={selected} onSelect={setSelected} canAsk={canAsk} focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} search={search} onSearch={setSearch} />
     </PanelHost>
   );
@@ -180,7 +180,7 @@ describe("a Present thread", () => {
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
     expect(await screen.findByText("1,320 tokens")).toBeTruthy();
-    expect(within(screen.getByRole("complementary", { name: "Notes & reports" }) ?? document.body).getAllByText("storyline ready").length).toBeGreaterThan(0);
+    expect(within(screen.getByRole("complementary", { name: "Agent ARP" }) ?? document.body).getAllByText("storyline ready").length).toBeGreaterThan(0);
     expect(await within(stage()).findByText("A and B compared")).toBeTruthy();
     expect(within(stage()).getByText("How it works")).toBeTruthy();
     expect(within(stage()).getByText("B leads A.")).toBeTruthy();

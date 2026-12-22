@@ -97,7 +97,7 @@ const TABS = [
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan assessment" },
   { id: "inbox", label: "Inbox" },
-  { id: "agent", label: "Agent" },
+  { id: "agent", label: "Agent ARP" },
   { id: "reports", label: "Standard reports" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagements", label: "Engagements" },

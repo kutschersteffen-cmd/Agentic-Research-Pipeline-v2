@@ -1,4 +1,4 @@
-// Spec research-workbench, slice 8: Notes & reports (the Agent page) with its Presentation and RFP answers modes (AC-62, AC-64, AC-65).
+// Spec research-workbench, slice 8: Agent ARP (the Agent page) with its Presentation and RFP answers modes (AC-62, AC-64, AC-65).
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -34,7 +34,7 @@ function Screen({ search = "", initial = null }: { search?: string; initial?: Se
   const [selected, setSelected] = useState<Selection>(initial);
   return (
     <PanelHost>
-      <SlotListPane name="Notes & reports" onPick={() => undefined} />
+      <SlotListPane name="Agent ARP" onPick={() => undefined} />
       <main id="main">
         <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => undefined} search={query} onSearch={setQuery} />
       </main>
@@ -58,7 +58,7 @@ afterEach(() => {
 
 const pressed = () => screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
 
-describe("Notes & reports (AC-62)", () => {
+describe("Agent ARP (AC-62)", () => {
   it("has the mode segment with Ask selected, one textarea and no h2 in main, and a Thread tab in the panel", async () => {
     routeFetch(base);
     render(<Screen />);
@@ -69,8 +69,8 @@ describe("Notes & reports (AC-62)", () => {
     expect(main.querySelectorAll("textarea")).toHaveLength(1);
     expect(main.querySelectorAll("h2")).toHaveLength(0);
     expect(screen.getByRole("tabpanel", { name: "thread" })).toBeTruthy();
-    const list = screen.getByRole("complementary", { name: "Notes & reports" });
-    expect(within(list).getByRole("heading", { level: 2, name: "Notes & reports" })).toBeTruthy();
+    const list = screen.getByRole("complementary", { name: "Agent ARP" });
+    expect(within(list).getByRole("heading", { level: 2, name: "Agent ARP" })).toBeTruthy();
     expect(within(list).getByRole("link", { name: "Presentations" }).getAttribute("href")).toBe("#/agent?mode=presentation");
     expect(within(list).getByRole("link", { name: "RFP answers" }).getAttribute("href")).toBe("#/agent?mode=rfp");
     expect(within(list).getByRole("link", { name: "Standard reports" }).getAttribute("href")).toBe("#/reports"); // the way to the Standard reports page

@@ -17,6 +17,9 @@ export interface FactFilters {
   limit?: number;
 }
 
+/** A field id as a user reads it: the provider ids of the company data hold a word the app never shows. */
+export const shownFieldId = (id: string): string => id.replace("prov:strata_", "prov:");
+
 /** A company ref (UUID or `SCHEME:value`) as one URL path segment. */
 export const encodeRef = (ref: string): string => encodeURIComponent(ref);
 

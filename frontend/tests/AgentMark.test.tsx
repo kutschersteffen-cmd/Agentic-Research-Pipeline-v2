@@ -64,7 +64,7 @@ describe("LineIcon", () => {
   });
 
   it("has an icon for every rail, workspace and status name", () => {
-    for (const n of ["Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub", "Home", "Inbox", "Companies", "Portfolios", "Notes & reports", "Search", "Theme", "Account", "Workspace pane", "Panel", "Collapse", "Waiting"]) {
+    for (const n of ["Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub", "Home", "Inbox", "Companies", "Portfolios", "Agent ARP", "Search", "Theme", "Account", "Workspace pane", "Panel", "Collapse", "Waiting"]) {
       expect(Object.keys(LINE_ICONS)).toContain(n);
     }
   });

@@ -21,6 +21,7 @@ from arp.core.auth import Principal
 from arp.db import models as m
 from arp.db.audit_package_html import render_html
 from arp.db.postgres_models import DocumentChunkModel
+from arp.db.strata_dataset import shown_source
 from arp.db.trace_models import ModelCall, ModelCallChunk, RunAttempt
 
 PACKAGE_VERSION = 1
@@ -189,10 +190,11 @@ def _loads(session: Session, observations: list) -> dict[int, dict]:
     if not load_ids:
         return {}
     rows = session.execute(
-        select(m.SourceLoad.load_id, m.DataSource.name, m.SourceLoad.fetched_at)
+        select(m.SourceLoad.load_id, m.DataSource.slug, m.DataSource.name, m.SourceLoad.fetched_at)
         .join(m.SourceLoad, m.SourceLoad.source_id == m.DataSource.source_id)
         .where(m.SourceLoad.load_id.in_(load_ids)))
-    return {load_id: {"source_name": name, "fetched_at": fetched.isoformat()} for load_id, name, fetched in rows}
+    return {load_id: {"source_name": shown_source(slug, name), "fetched_at": fetched.isoformat()}
+            for load_id, slug, name, fetched in rows}
 
 
 def _calls(session: Session, run_id: str, only: m.FieldObservation | None) -> list[dict]:

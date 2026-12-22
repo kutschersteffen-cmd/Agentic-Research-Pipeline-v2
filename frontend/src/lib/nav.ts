@@ -93,7 +93,7 @@ function themeLabMoved(hash: string): string | null {
   return run ? `#/rdLab/match/${run[1]}/review` : null;
 }
 
-/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Notes & reports (spec research-workbench, slice 8); only the id is kept: a deeper path or a
+/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Agent ARP (spec research-workbench, slice 8); only the id is kept: a deeper path or a
  * query on the old address has no other meaning. */
 function agentModeMoved(path: string): string | null {
   const m = /^#\/(reporting|rfp)(?:\/([^/]+))?(?:\/.*)?$/.exec(path);

@@ -12,7 +12,7 @@ export const RAIL_OBJECTS: { id: ObjectArea; name: LineIconName; href: string }[
   { id: "inbox", name: "Inbox", href: "#/inbox" },
   { id: "companies", name: "Companies", href: "#/companies" },
   { id: "portfolios", name: "Portfolios", href: "#/portfolios" },
-  { id: "agent", name: "Notes & reports", href: "#/agent" },
+  { id: "agent", name: "Agent ARP", href: "#/agent" },
 ];
 
 /** The line icon of each workspace. */
@@ -47,7 +47,7 @@ export function areaOf(hash: string): AreaId | null {
  * Home and Inbox have no left panel so triage and overview stay clean and focused. */
 export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId; name: string } | { root: string; workspace: null; name?: string } | null {
   if (!area || area === "home" || area === "inbox") return null;
-  if (area === "agent") return { root: "#/agent", workspace: null, name: "Notes & reports" };
+  if (area === "agent") return { root: "#/agent", workspace: null, name: "Agent ARP" };
   if (area === "portfolios") return { root: "#/portfolios", workspace: null };
   if (area === "companies") return { root: "#/companies", workspace: null };
   const names: Record<WorkspaceId, string> = {

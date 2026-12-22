@@ -25,7 +25,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     rail("#/home");
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(
-      ["ARP home", "Home", "Inbox", "Companies", "Portfolios", "Notes & reports", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
+      ["ARP home", "Home", "Inbox", "Companies", "Portfolios", "Agent ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
     expect(within(nav).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Search", "Theme", "Account", "Panel"]);
     for (const a of within(nav).getAllByRole("link")) expect(a.getAttribute("title")).toBe(a.getAttribute("aria-label"));
   });

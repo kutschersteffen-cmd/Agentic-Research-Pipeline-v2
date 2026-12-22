@@ -60,7 +60,7 @@ function focusSoon(selector: string, frames = 30) {
   });
 }
 
-/** Notes & reports, the Agent page (spec research-workbench, slice 8): the head, a segment of modes, the conversation and its composer.
+/** Agent ARP, the Agent page (spec research-workbench, slice 8): the head, a segment of modes, the conversation and its composer.
  * Its threads are the list pane, and the selected thread's plan, board and audit are the Thread tab of the context panel. The
  * Presentation and RFP answers modes replace the conversation with the report builder and the RFP questions. */
 export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPendingAskTaken, search = "", onSearch = () => undefined }: {
@@ -545,7 +545,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
     // The report builder and RFP pages, and a page with no thread, are addresses of their own; a thread keeps its address.
     if (m === "rfp" || m === "Present" || selected === null) onSearch(`?mode=${paramOfMode(m)}`);
   }
-  const headTitle = rfpPage ? "RFP answers" : builderPage ? "Presentation builder" : "Agent";
+  const headTitle = rfpPage ? "RFP answers" : builderPage ? "Presentation builder" : "Agent ARP";
   const segmentNode = (
     <div className="agent-modes" role="group" aria-label="Mode">
       {segment.map((m) => (

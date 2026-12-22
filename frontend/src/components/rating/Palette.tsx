@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { addField, moveTargets, usedFields, type RatingField, type Target } from "../../lib/ratingBoard";
+import { shownFieldId } from "../../pages/company/companyQuery";
 import { Draggable, useBoard } from "./dnd";
 import type { Edit } from "./shared";
 
@@ -30,7 +31,7 @@ export function Palette({ fields, edit, covered, onAdded }: { fields: RatingFiel
             <h3 className="rb-h3">{title}</h3>
             {rows.map((f) => (
               <Draggable key={f.field_id} payload={{ kind: "field", field: f }} label={f.name} className="rb-chip" data-used={used.has(f.field_id) ? "" : undefined} data-field={f.field_id}>
-                <span className="rb-chip-name" title={f.field_id}>{f.name}</span>
+                <span className="rb-chip-name" title={shownFieldId(f.field_id)}>{f.name}</span>
                 <small className="rb-dim" title="Companies with a value">{f.companies_with_value}{covered ? `/${covered}` : ""}</small>
                 {canEdit && !used.has(f.field_id) && <MoveTo label={`Add ${f.name} to…`} text="Add to…" targets={targets} onPick={(to) => place(f, to)} />}
               </Draggable>

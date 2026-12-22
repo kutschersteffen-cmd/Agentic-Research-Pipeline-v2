@@ -51,7 +51,7 @@ describe("Agent (AC-20b, AC-20c, AC-27, AC-28)", () => {
     routeFetch({ ...base, "/api/plans": [plan("draft", [])], "/api/plans/p1": plan("draft", []) });
     const { container } = render(<Screen />);
     await screen.findByRole("heading", { name: "Approve this plan?" });
-    expect(crumbs()).toBe("Home / Agent");
+    expect(crumbs()).toBe("Home / Agent ARP");
     const head = container.querySelector("header.scr-head.agent-head")!;
     expect(head.querySelector("svg.agent-mark")).toBeTruthy();
     expect(head.querySelectorAll(".scr-aside button")).toHaveLength(1);

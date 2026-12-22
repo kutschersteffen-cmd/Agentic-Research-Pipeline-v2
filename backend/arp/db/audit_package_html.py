@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from html import escape
 
+from arp.db.strata_dataset import shown_ids
+
 _STYLE = """
 body{font:14px/1.45 system-ui,sans-serif;color:#111;margin:2rem auto;max-width:56rem;padding:0 1rem}
 h1{font-size:1.5rem}h2{font-size:1.15rem;margin-top:2rem;border-bottom:1px solid #999}h3{font-size:1rem;margin:1rem 0 .3rem}
@@ -87,7 +89,7 @@ def _review(o: dict) -> str:
 
 def _observation(o: dict, calls: dict[int, dict], titles: dict[str, str]) -> str:
     period = o["period_end"] or "no period"
-    return (f"<section><h2>{_e(o['field_id'])} · {_e(o['company']['name'])} · {_e(period)}</h2>"
+    return (f"<section><h2>{_e(shown_ids(o['field_id']))} · {_e(o['company']['name'])} · {_e(period)}</h2>"
             f"<h3>Value</h3>{_value(o)}<h3>Evidence</h3>{_evidence(o, titles)}"
             f"<h3>Model calls</h3>{_items([_call(calls[i]) for i in o['model_call_ids']], 'No model calls.')}"
             f"<h3>Checks</h3>{_checks(o)}<h3>Human review</h3>{_review(o)}</section>")

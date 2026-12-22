@@ -30,10 +30,22 @@ METRICS = {
     "net_debt_m": ("net_debt", "Net debt"),
 }
 SOURCES = {  # slug -> name; which one a constituent belongs to is `source_slug`
-    "strata_sec_xbrl": "STRATA SEC XBRL",
-    "strata_esef_xbrl": "STRATA ESEF XBRL",
-    "strata_jrc": "EU JRC R&D Scoreboard (via STRATA)",
+    "strata_sec_xbrl": "SEC XBRL filings",
+    "strata_esef_xbrl": "ESEF XBRL filings",
+    "strata_jrc": "EU JRC R&D Scoreboard",
 }
+_SHOWN = {**SOURCES, "strata_msci_world": "MSCI World company list", "strata": "Company filings"}
+
+
+def shown_source(slug: str, name: str | None = None) -> str:
+    """The source as a user reads it. The word "Strata" is never shown (Steffen, 2026-12-22), but the slugs hold it and
+    databases filled before that date hold it in `data_sources.name`, so the label comes from the slug."""
+    return _SHOWN.get(slug, name or slug)
+
+
+def shown_ids(text: str) -> str:
+    """`text` with the provider field ids in it (`prov:strata_jrc:revenue`) as a user reads them (`prov:jrc:revenue`)."""
+    return text.replace("prov:strata_", "prov:")
 
 
 def trim_constituent(c: dict) -> dict:
