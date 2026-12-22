@@ -232,12 +232,3 @@
 .pb-backtest-table { min-width: 640px; }
 .pb-backtest-table th, .pb-backtest-table td { white-space: nowrap; }
 .pb-backtest-table td.pb-rules { white-space: normal; min-width: 14rem; }
-
-/* Dossier of an item: one item per printed page. */
-.pb-dossier-part { margin-bottom: 12px; }
-.pb-dossier-part h3 { margin: 0 0 4px; }
-.pb-dossier blockquote { margin: 4px 0 8px 12px; }
-@media print {
-  .pb-noprint, .pb-tabs, .pb-bar, .ctx-head { display: none; }
-  .pb-dossier { page-break-after: always; }
-}

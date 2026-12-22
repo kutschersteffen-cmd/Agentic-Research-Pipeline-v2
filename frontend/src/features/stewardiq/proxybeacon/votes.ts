@@ -30,8 +30,6 @@ export const voteKeys = {
   significant: ["stewardiq", "vote", "significant"] as const,
   providers: ["stewardiq", "vote", "providers"] as const,
   gaps: (id: string) => ["stewardiq", "vote", "gaps", id] as const,
-  dossier: (itemId: string) => ["stewardiq", "vote", "dossier", itemId] as const,
-  analysis: (itemId: string) => ["stewardiq", "vote", "analysis", itemId] as const,
   backtests: (version: number) => ["stewardiq", "vote", "backtests", version] as const,
   backtest: (id: string) => ["stewardiq", "vote", "backtest", id] as const,
   npx: ["stewardiq", "vote", "npx"] as const,
@@ -62,8 +60,6 @@ export type Backtest = S["Backtest"];
 export type BacktestBlock = S["BacktestBlock"];
 export type BacktestChange = S["BacktestChange"];
 export type FactEntry = S["FactEntry"];
-export type Dossier = S["Dossier"];
-export type Analysis = S["Analysis"];
 export type PolicyState = {
   active_version: number;
   active: Guidelines;
@@ -81,9 +77,6 @@ export const votesApi = {
   document: (id: string) => typedApi.GET("/api/stewardship/voting/documents/{document_id}", { params: { path: { document_id: id } } }).then((r) => unwrap(r)),
   evaluate: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/evaluate", meetingPath(id)).then((r) => unwrap(r)),
   gaps: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/gaps", meetingPath(id)).then((r) => unwrap(r)),
-  dossier: (itemId: string) => typedApi.GET("/api/stewardship/voting/items/{item_id}/dossier", { params: { path: { item_id: itemId } } }).then((r) => unwrap(r)),
-  analysis: (itemId: string) => typedApi.GET("/api/stewardship/voting/items/{item_id}/analysis", { params: { path: { item_id: itemId } } }).then((r) => unwrap(r)),
-  writeAnalysis: (itemId: string) => typedApi.POST("/api/stewardship/voting/items/{item_id}/analysis", { params: { path: { item_id: itemId } } }).then((r) => unwrap(r)),
   findGaps: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/gaps", meetingPath(id)).then((r) => unwrap(r)),
   lab: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/lab", meetingPath(id)).then((r) => unwrap(r)),
   freezeMeeting: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/freeze", meetingPath(id)).then((r) => unwrap(r)),

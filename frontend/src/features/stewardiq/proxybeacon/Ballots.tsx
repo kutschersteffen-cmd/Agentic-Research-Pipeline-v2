@@ -3,24 +3,12 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useContextSelection, useRowPick, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { queryKeys } from "../../../lib/queryClient";
-import { Dossier } from "./Dossier";
 import { ItemDetail } from "./ItemDetail";
 import { SourceBody } from "./SourceColumn";
 import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, saveText, splitIds, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
 
-/** Keeps the open item in the address (`?meeting=M1&item=M1-3`) without a navigation, so a reload opens it again. */
-function keepItemInAddress(meetingId: string | null, itemId: string | null) {
-  if (!meetingId || !itemId) return;
-  const [path, query = ""] = window.location.hash.split("?");
-  const params = new URLSearchParams(query);
-  if (params.get("meeting") === meetingId && params.get("item") === itemId) return;
-  params.set("meeting", meetingId);
-  params.set("item", itemId);
-  window.history.replaceState(null, "", `${path}?${params.toString()}`);
-}
-
 /** `#/proxybeacon`: meetings, their items with the trace behind each recommendation, and the source of the picked fact. */
-export function Ballots({ meetingParam, itemParam = null }: { meetingParam: string | null; itemParam?: string | null }) {
+export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
   const list = useQuery({ queryKey: voteKeys.meetings, queryFn: votesApi.meetings });
@@ -29,8 +17,7 @@ export function Ballots({ meetingParam, itemParam = null }: { meetingParam: stri
   const significant = new Set((significantList.data ?? []).map((e) => e.item_id));
   const [tab, setTab] = useState<ItemTab>("all");
   const [meetingId, setMeetingId] = useState<string | null>(meetingParam);
-  const [itemId, setItemId] = useState<string | null>(itemParam);
-  useEffect(() => keepItemInAddress(meetingId, itemId), [meetingId, itemId]);
+  const [itemId, setItemId] = useState<string | null>(null);
   const [factId, setFactId] = useState<string | null>(null);
   const showSource = useShowSource();
   const pick = useRowPick();
@@ -64,13 +51,10 @@ export function Ballots({ meetingParam, itemParam = null }: { meetingParam: stri
     return {
       title: item ? `${meeting.company_name ?? meeting.meeting_id} · item ${item.item_number ?? ""}`.trim() : (meeting.company_name ?? meeting.meeting_id),
       detail: item?.description ?? undefined,
-      panes: item ? [
-        { id: "item", label: "Item", content: <ItemDetail item={item} meeting={meeting} me={me} frozen={frozen} pickedFact={factId} onPickFact={pickFact} /> },
-        { id: "dossier", label: "Dossier", content: <Dossier itemId={item.item_id} canWrite={canWrite} /> },
-      ] : undefined,
+      panes: item ? [{ id: "item", label: "Item", content: <ItemDetail item={item} meeting={meeting} me={me} frozen={frozen} pickedFact={factId} onPickFact={pickFact} /> }] : undefined,
       tabs: { source: <SourceBody meeting={meeting} fact={item ? fact : null} /> },
     };
-  }, [meeting, item, me, frozen, factId, fact, pickFact, canWrite]);
+  }, [meeting, item, me, frozen, factId, fact, pickFact]);
   useContextSelection(selection);
 
   const pickMeeting = (id: string) => {

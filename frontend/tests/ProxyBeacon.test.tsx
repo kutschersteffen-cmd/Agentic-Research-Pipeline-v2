@@ -38,16 +38,6 @@ const row = (open_items: number) => ({
   items: 3, open_items, open_recommendations: open_items, against_items: 1,
 });
 const ME = { user_id: "approver2", name: "approver2", role: "approver" as const };
-const dossier = (over = {}) => ({
-  item_id: "M1-1", meeting_id: "M1", question: { text: "Elect Director Anna Berg", kind: "director_election", company: "Test Corp", director_name: "Anna Berg", meeting_date: "2025-05-14T00:00:00Z" },
-  decision: { direction: "against", final_direction: "against", status: "evaluated", reason: "board.independence fired" }, proposal: "for", confidence: "low" as const,
-  against: [{ issue_id: "board.independence", rule_id: "board.independence.low", outcome: "fired" as const, reason: "45 below 50", fact_ids: ["F1"], value: "45", limit: "50" }], for: [],
-  open: [{ issue_id: "pay.alignment", basis: "not disclosed", documents: ["Test Corp 2025 Proxy Statement"], fact_ids: [], year: 2025 }],
-  facts: [{ fact_id: "F1", fact_key: "board_independence_pct", director_name: null, value: 45, document_id: "D1", document: "Test Corp 2025 Proxy Statement", page: 12, quote: "board_independence_pct: 45.", grounded: true }],
-  prior_year: { item_id: "M0-1", meeting_id: "M0", description: "Elect Director Anna Berg", meeting_date: "2024-05-14T00:00:00Z", support_pct: 91.2, votes: [] },
-  peers: [{ fact_key: "board_independence_pct", value: 45, median: 65, peers: 6, percentile: 17 }], engagement: { missed_commitments: 2, issues: [] }, deadline: "2025-05-08T16:00:00Z", ...over,
-});
-const analysis = (over = {}) => ({ item_id: "M1-1", status: null, queued_at: null, finished_at: null, started_by: null, model: null, error: null, answers: [], ...over });
 const gaps = (over = {}) => ({ meeting_id: "M1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, results: [], documents: [], ...over });
 
 function setup(m: MeetingDetail, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, route = "/proxybeacon", sub?: string, byId?: Record<string, MeetingDetail>) {
@@ -56,8 +46,6 @@ function setup(m: MeetingDetail, as: { user_id: string; name: string; role: "vie
   vi.spyOn(votesApi, "meeting").mockImplementation((id) => Promise.resolve(byId?.[id] ?? m));
   vi.spyOn(votesApi, "guidelinesVersion").mockResolvedValue(1);
   vi.spyOn(votesApi, "gaps").mockResolvedValue(gaps());
-  vi.spyOn(votesApi, "dossier").mockResolvedValue(dossier() as never);
-  vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis() as never);
   vi.spyOn(votesApi, "document").mockResolvedValue({ document_id: "D1", title: "Test Corp 2025 Proxy Statement", form: "DEF 14A", filed_at: null, source_url: null, text: "Intro. Test Corp board_independence_pct: 45. Outro." });
   const utils = render(
     <QueryClientProvider client={createQueryClient()}>
@@ -355,67 +343,5 @@ describe("SEC lab", () => {
     expect(await screen.findByRole("option", { name: "Test Corp · 14 May 2025" })).toBeTruthy();
     expect(screen.queryByText("Extracted facts with verbatim quotes")).toBeNull();
     expect(screen.queryByRole("button", { name: "Fetch and extract" })).toBeNull();
-  });
-});
-
-describe("Dossier of an item", () => {
-  const open = async () => {
-    fireEvent.click(await screen.findByText("14 May 2025 · 3 items"));
-    fireEvent.click(await screen.findByRole("button", { name: "Elect Director Anna Berg" }));
-    return within(await screen.findByRole("region", { name: "Dossier" }));
-  };
-
-  it("shows the sections in the order of the spec, and the sign-off buttons stay in the panel", async () => {
-    setup(meeting());
-    const d = await open();
-    const titles = (await d.findAllByRole("heading", { level: 3 })).map((h) => h.textContent);
-    expect(titles).toEqual(["Question", "Decision", "Proposal", "Confidence", "Against", "For", "Open", "Facts", "Prior year", "Peers", "Engagement", "Deadline", "Analysis"]);
-    expect(d.getByText("board.independence.low: 45 below 50 (value 45, limit 50)")).toBeTruthy();
-    expect(d.getByText(/Documents searched: Test Corp 2025 Proxy Statement/)).toBeTruthy();
-    expect(d.getByText(/support 91.2 %/)).toBeTruthy();
-    expect(d.getByText("2 missed commitments")).toBeTruthy();
-    expect(d.getByText("8 May 2025, 16:00 UTC")).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Item" })).getAllByRole("button", { name: /Override|Approve/ }).length).toBeGreaterThan(0);
-  });
-
-  it("writes an analysis, follows it and shows the answers with their quotes", async () => {
-    setup(meeting(), { user_id: "analyst1", name: "analyst1", role: "analyst" });
-    const log = vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis() as never);
-    const write = vi.spyOn(votesApi, "writeAnalysis").mockResolvedValue({ item_id: "M1-1", status: "queued" } as never);
-    const d = await open();
-    log.mockResolvedValue(analysis({ status: "running" }) as never);
-    fireEvent.click(await d.findByRole("button", { name: "Write the analysis" }));
-    await waitFor(() => expect(write).toHaveBeenCalledWith("M1-1"));
-    expect((await d.findByText("Reading the documents …")).getAttribute("role")).toBe("status");
-    expect((d.getByRole("button", { name: "Write the analysis" }) as HTMLButtonElement).disabled).toBe(true);
-    log.mockResolvedValue(analysis({ status: "done", model: "model-x", finished_at: "2025-05-02T10:00:00Z", answers: [
-      { question_id: "q1", question: "Is the peer group named?", status: "answered", value: "yes", text: "Sixteen peers.", quote: "peer group of 16", document: "Proxy", document_id: "D1" },
-      { question_id: "q2", question: "Was discretion used?", status: "not_found", value: "not_found", text: "", quote: null, document: null, document_id: null },
-    ] }) as never);
-    await waitFor(() => expect(d.getByText("Is the peer group named?")).toBeTruthy(), { timeout: 4000 });
-    expect(d.getByText(/"peer group of 16"/)).toBeTruthy();
-    expect(d.getByText("Not found in the documents.")).toBeTruthy();
-    expect(d.getByText(/It does not change the recommendation/)).toBeTruthy();
-  });
-
-  it("keeps saying the model could not be reached, and gives a viewer no button", async () => {
-    setup(meeting(), { user_id: "viewer1", name: "viewer1", role: "viewer" });
-    vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis({ status: "failed", error: "The model could not be reached" }) as never);
-    const d = await open();
-    expect((await d.findByRole("alert")).textContent).toBe("The model could not be reached");
-    expect(d.queryByRole("button", { name: "Write the analysis" })).toBeNull();
-  });
-
-  it("opens the item named in the address, prints, and says when the dossier cannot be read", async () => {
-    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
-    setup(meeting(), ME, "/proxybeacon?meeting=M1&item=M1-1");
-    const d = within(await screen.findByRole("region", { name: "Dossier" }));
-    fireEvent.click(await d.findByRole("button", { name: "Print" }));
-    expect(print).toHaveBeenCalled();
-    cleanup();
-    vi.restoreAllMocks();
-    setup(meeting(), ME, "/proxybeacon?meeting=M1&item=M1-1");
-    vi.spyOn(votesApi, "dossier").mockRejectedValue(new Error("404: Unknown item"));
-    expect((await screen.findAllByRole("alert")).some((a) => a.textContent?.includes("Unknown item"))).toBe(true);
   });
 });
