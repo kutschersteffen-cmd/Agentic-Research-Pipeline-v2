@@ -147,6 +147,16 @@ describe("New extraction setup", () => {
     expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
   });
 
+  it("Check of a study that has started offers its progress, not a second start", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, run_id: "R1" }) as never);
+    mount("check");
+    const bar = within(await screen.findByRole("group", { name: "Start the run" }));
+    expect(bar.getByText("This extraction has started")).toBeTruthy();
+    expect(bar.queryByRole("button", { name: "Start" })).toBeNull();
+    expect(bar.getByRole("link", { name: "Open progress" }).getAttribute("href")).toBe("#/argus/glasbox/R1");
+  });
+
   it("no step opens the right panel by itself", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
