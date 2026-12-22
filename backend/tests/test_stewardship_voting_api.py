@@ -678,15 +678,65 @@ def test_a_conflict_in_the_backtest_blocks_the_activation(db):
         content["tests"].append({"rule_id": rule_id, "name": "fires", "facts": {}, "expect": "fired"})
     assert _as("approver1").post(VERSIONS, json={"content": content}).status_code == 200
     done = backtest()
-    assert done["status"] == "done" and {c["item_id"] for c in done["total"]["conflicts"]} >= {"M1-1", "M1-2"}
-    assert done["total"]["conflicts"][0]["rule_ids"] == ["c.a", "c.b"]
+    assert done["status"] == "done" and {c["item_id"] for c in done["total"]["conflicts"]} == {"M1-1", "M1-2"}  # the two elections, no other item
+    assert all(c["rule_ids"] == ["c.a", "c.b"] for c in done["total"]["conflicts"])
     assert _as("approver2").post(ACTIVATE, json={"version": 1}).status_code == 422
 
 
 def test_a_backtest_can_compare_with_a_provider(db):
     with db.begin() as conn:
-        conn.execute(text("INSERT INTO vote_provider_recommendations (file, line, item_id, provider, recommendation, status) VALUES ('f', 1, 'M1-3', 'ISS', 'for', 'accepted')"))
+        conn.execute(text("INSERT INTO vote_provider_recommendations (file, line, item_id, provider, recommendation, status) VALUES ('f', 1, 'M1-1', 'ISS', 'for', 'accepted')"))
     seed_facts()
     done = backtest({"version": 0, "seasons": [2025], "provider": "ISS"})
     assert done["baseline_version"] is None and done["seasons"]["2025"]["baseline"] is None
-    assert done["total"]["vs_provider"]["checked"] >= 0 and done["total"]["vs_votes"]["checked"] > 0
+    # the filed votes (N-PX) stay the first source; the one provider row is the only one compared with the provider
+    assert done["total"]["vs_provider"]["checked"] == 1 and done["total"]["vs_votes"]["checked"] > 1
+    by_provider = backtest({"version": 0, "seasons": [2025], "provider": "ISS", "vote_source": "provider"})
+    assert by_provider["total"]["vs_votes"] == by_provider["total"]["vs_provider"] and by_provider["total"]["vs_votes"]["checked"] == 1
+
+
+def test_a_backtest_that_raises_ends_as_failed(db, monkeypatch):
+    from arp.domains.stewardiq import vote_backtest
+
+    def boom(*_args):
+        raise RuntimeError("database lost")
+
+    monkeypatch.setattr(vote_backtest, "evaluate_rows", boom)
+    done = backtest({"version": 0, "seasons": [2025]})
+    assert done["status"] == "failed" and done["error"] == "RuntimeError: database lost"
+
+
+def test_a_backtest_counts_the_season_in_utc_and_ignores_the_engagement_state(db):
+    """No look-ahead: the engagement escalation of today does not change a past season. Meetings count in UTC."""
+    from arp.db.session import engine
+    from arp.stewardship import voting_rules
+
+    with db.begin() as conn:
+        name = conn.execute(text("SELECT current_database()")).scalar()
+        conn.execute(text("UPDATE vote_meetings SET meeting_date = '2025-12-31T22:00:00-05'"))  # 1 January 2026, 03:00 UTC
+        conn.execute(text("INSERT INTO stw_engagements (engagement_id, source, company_id, status, escalation_stage) VALUES ('E1', 't', 'TC1', 'open', 'public_statement')"))
+    plain, with_rule = voting_rules.starter(), voting_rules.starter()
+    with_rule["rules"].append({"rule_id": "esc.rule", "issue_id": "board.responsiveness", "level": "constraint", "kinds": ["auditor_ratification"],
+                               "fires_if": {"fact": "engagement_escalating", "op": "==", "value": True}, "result": "against", "rationale": "x"})  # fmt: skip
+    with_rule["tests"].append({"rule_id": "esc.rule", "name": "fires", "facts": {"engagement_escalating": True}, "expect": "fired"})
+    assert [_as("approver1").post(VERSIONS, json={"content": c}).json() for c in (plain, with_rule)] == [{"version": 1}, {"version": 2}]
+    seed_facts()
+    with db.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:  # a session in another time zone must not move the season
+        conn.execute(text(f"ALTER DATABASE {name} SET timezone TO 'America/New_York'"))
+    engine().dispose()  # the pooled connections keep the old setting
+    try:
+        assert backtest({"version": 1, "seasons": [2025]})["total"]["items"] == 0
+        one_year, other = backtest({"version": 1, "seasons": [2026]}), backtest({"version": 2, "seasons": [2026]})
+    finally:
+        with db.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            conn.execute(text(f"ALTER DATABASE {name} RESET timezone"))
+        engine().dispose()
+    assert one_year["total"]["items"] == len(ITEMS) and one_year["seasons"].keys() == {"2026"}
+    assert one_year["total"]["directions"] == other["total"]["directions"]  # the escalation of today is not applied to the past
+    assert one_year["total"]["directions"]["for"] >= 1
+
+
+def test_backtests_are_listed_newest_first_and_years_are_bounded(db):
+    first, second = backtest({"version": 0, "seasons": [2025]}), backtest({"version": 0, "seasons": [2024]})
+    assert [b["backtest_id"] for b in _as("viewer1").get(f"{BASE}/backtests?version=0").json()] == [second["backtest_id"], first["backtest_id"]]
+    assert _as("analyst1").post(f"{BASE}/backtests", json={"version": 0, "seasons": [1000000000000]}).status_code == 422

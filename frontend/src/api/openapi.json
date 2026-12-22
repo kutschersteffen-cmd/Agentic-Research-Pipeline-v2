@@ -4545,6 +4545,8 @@
      },
      "seasons": {
       "items": {
+       "maximum": 2100.0,
+       "minimum": 1990.0,
        "type": "integer"
       },
       "title": "Seasons",

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, model_serializer
@@ -421,7 +421,7 @@ class RulesCheck(BaseModel):
 class BacktestIn(BaseModel):
     version: int
     baseline_version: int | None = None
-    seasons: list[int]
+    seasons: list[Annotated[int, Field(ge=1990, le=2100)]]
     vote_source: Literal["npx", "provider"] = "npx"
     provider: str | None = None
 

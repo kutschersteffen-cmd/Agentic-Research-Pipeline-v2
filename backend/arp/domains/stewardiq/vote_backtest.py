@@ -52,14 +52,14 @@ def evaluate_rows(s: Session, seasons: list[int], content: dict, baseline: dict 
     Engagement escalation counts as false for both: its past state is not stored."""
     year = extract("year", func.timezone("UTC", VoteMeetingModel.meeting_date))
     meetings = s.scalars(select(VoteMeetingModel).where(year.in_(seasons)).order_by(VoteMeetingModel.meeting_id)).all()
+    ids = [m.meeting_id for m in meetings]
+    votes = _filed_votes(s, ids, source if source == NPX else provider or NPX)
+    provider_votes = _filed_votes(s, ids, provider) if provider else None
     rows = []
     for meeting in meetings:
         company, facts, context = _meeting_inputs(s, meeting.meeting_id)
         context = replace(context, escalating=False)
         items = list(s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting.meeting_id).order_by(VoteItemModel.item_id)))
-        ids = [meeting.meeting_id]
-        votes = _filed_votes(s, ids, source if source == NPX else provider or NPX)
-        provider_votes = _filed_votes(s, ids, provider) if provider else None
         when = utc(meeting.meeting_date)
         for item in items:
             new = voting_rules.evaluate_item(content, item_text(item), facts, context)

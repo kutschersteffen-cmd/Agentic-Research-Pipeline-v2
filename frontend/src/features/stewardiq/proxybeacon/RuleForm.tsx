@@ -205,20 +205,25 @@ function TestRow({ test, result, onChange, onRemove }: TestRowProps) {
 }
 
 /** The id of a rule. A free id is taken as it is typed (a tap on "Copy rule" may come without the field being left); an id another rule
- * has is refused with a message and not taken, so typing through another rule's id cannot merge the two. */
+ * has is refused with a message and not taken, and the rule goes back to the id it had when the field got the focus, so typing through
+ * another rule's id cannot merge the two or leave a cut-off id behind. */
 function RuleId({ id, taken, onRename }: { id: string; taken: Set<string>; onRename: (id: string) => void }) {
   const [text, setText] = useState(id);
-  useEffect(() => setText(id), [id]);
+  const atFocus = useRef(id);
+  const focused = useRef(false);
+  useEffect(() => { if (!focused.current) { setText(id); atFocus.current = id; } }, [id]); // while the field is being typed in, the text stays what was typed
   const next = text.trim();
   const error = next === id ? "" : !next ? "A rule needs an id." : taken.has(next) ? `A rule with the id ${next} exists already.` : "";
   const type = (value: string) => {
     setText(value);
     const typed = value.trim();
     if (typed && typed !== id && !taken.has(typed)) onRename(typed);
+    else if (taken.has(typed) && id !== atFocus.current) onRename(atFocus.current);
   };
   return (
     <div className="pb-field"><label htmlFor="rf-id">Rule id</label>
-      <input id="rf-id" value={text} aria-invalid={error !== ""} onChange={(e) => type(e.target.value)} onBlur={() => setText(id)} />
+      <input id="rf-id" value={text} aria-invalid={error !== ""} onFocus={() => { atFocus.current = id; focused.current = true; }}
+        onChange={(e) => type(e.target.value)} onBlur={() => { focused.current = false; setText(id); }} />
       {error && <p className="error-text" role="alert">{error}</p>}
     </div>
   );

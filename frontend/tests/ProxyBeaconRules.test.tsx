@@ -233,6 +233,23 @@ describe("Rules view, editing", () => {
     expect(within(panel()).queryByRole("alert")).toBeNull();
   });
 
+  it("goes back to the id the rule had at the focus when the typing ends on another rule's id", async () => {
+    mount(WITH, ME, true);
+    await open();
+    await pickRule("board.attendance");
+    const id = within(panel()).getByLabelText("Rule id") as HTMLInputElement;
+    fireEvent.focus(id);
+    fireEvent.change(id, { target: { value: "board.overboardin" } });
+    expect(await screen.findByRole("button", { name: "board.overboardin" })).toBeTruthy();
+    fireEvent.change(id, { target: { value: "board.overboarding" } });
+    expect(await within(panel()).findByText("A rule with the id board.overboarding exists already.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "board.attendance" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "board.overboardin" })).toBeNull();
+    expect(id.value).toBe("board.overboarding");
+    fireEvent.blur(id);
+    expect(id.value).toBe("board.attendance");
+  });
+
   it("keeps a typed id when Copy rule or Add test is tapped right after, without the field being left", async () => {
     mount(WITH, ME, true);
     await open();

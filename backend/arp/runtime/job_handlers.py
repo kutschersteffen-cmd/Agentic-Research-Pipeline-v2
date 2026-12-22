@@ -504,18 +504,14 @@ def profile_test_gave_up(params: dict, error: str) -> None:
     ProfileTestStore(require_dsn(settings)).finish(params["name"], params["started_at"], error=PROFILE_TEST_INTERRUPTED)
 
 
-VOTE_BACKTEST_ATTEMPTS = 2  # attempt 2 repeats a lost worker's evaluation
-
-
 async def vote_backtest(params: dict) -> None:
-    """Kind `vote_backtest`: evaluate the stored request. A failed last attempt ends the document (the job gives it up)."""
+    """Kind `vote_backtest`: evaluate the stored request. An error ends the document as failed; a lost worker's job is given up."""
     settings = restore_settings(params.get("settings") or {})
     dsn = require_dsn(settings)
     try:
         await asyncio.to_thread(vote_backtest_job.run_job, dsn, params["backtest_id"])
     except Exception as exc:
-        if params.get("_attempt", 1) >= VOTE_BACKTEST_ATTEMPTS:
-            voting_backtest.fail(dsn, params["backtest_id"], f"{type(exc).__name__}: {exc}")
+        voting_backtest.fail(dsn, params["backtest_id"], f"{type(exc).__name__}: {exc}")
         raise
 
 

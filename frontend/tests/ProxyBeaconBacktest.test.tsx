@@ -51,7 +51,7 @@ describe("Backtest view", () => {
     expect(screen.getByText("Tune on earlier seasons, then check once on the latest season.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Seasons"), { target: { value: "2025" } });
     fireEvent.change(screen.getByLabelText("Version"), { target: { value: "1" } });
-    fireEvent.change(screen.getByLabelText("Against"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Baseline"), { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Start backtest" }));
     await waitFor(() => expect(start).toHaveBeenCalledWith({ version: 1, baseline_version: 0, seasons: [2025], vote_source: "npx", provider: null }));
     expect(await screen.findByText("Running…")).toBeTruthy();
@@ -121,5 +121,43 @@ describe("Backtest view", () => {
     await open();
     fireEvent.click(await screen.findByRole("button", { name: "Start backtest" }));
     expect((await screen.findByRole("alert")).textContent).toContain("seasons must name at least one year");
+  });
+
+  it("names the agreement row after the votes the run compared with", async () => {
+    const byProvider: Backtest = { ...RUN, vote_source: "provider", provider: "Provider B" };
+    vi.spyOn(votesApi, "backtest").mockResolvedValue(byProvider);
+    mount("analyst", [byProvider]);
+    await open();
+    const table = await screen.findByRole("table", { name: "Backtest" });
+    expect(within(table).getAllByText("Agreement with the provider")).toHaveLength(1);
+    expect(within(table).getByText("Baseline: agreement with the provider")).toBeTruthy();
+    expect(within(table).queryByText("Agreement with filed votes")).toBeNull();
+    cleanup();
+    vi.restoreAllMocks();
+    vi.spyOn(votesApi, "backtest").mockResolvedValue({ ...RUN, provider: "Provider B", total: block({ vs_provider: { checked: 1, agreement_pct: 100 } }) });
+    mount("analyst", [RUN]);
+    await open();
+    const filed = await screen.findByRole("table", { name: "Backtest" });
+    expect(within(filed).getByText("Agreement with filed votes")).toBeTruthy();
+    expect(within(filed).getByText("100 % of 1")).toBeTruthy();
+  });
+
+  it("drops the baseline when the same version is picked, says which seasons it left out and refreshes the list when a run ends", async () => {
+    const start = vi.spyOn(votesApi, "startBacktest").mockResolvedValue({ backtest_id: "vbt_1" });
+    vi.spyOn(votesApi, "backtest").mockResolvedValueOnce({ ...RUN, status: "running", total: null, seasons: {}, changes: [] }).mockResolvedValue(RUN);
+    mount();
+    await open();
+    const list = vi.mocked(votesApi.backtests);
+    fireEvent.change(await screen.findByLabelText("Version"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Baseline"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Version"), { target: { value: "0" } });
+    expect((screen.getByLabelText("Baseline") as HTMLSelectElement).value).toBe("none");
+    fireEvent.change(screen.getByLabelText("Seasons"), { target: { value: "2023, 20x4" } });
+    expect((await screen.findByRole("alert")).textContent).toContain("20x4");
+    fireEvent.click(screen.getByRole("button", { name: "Start backtest" }));
+    await waitFor(() => expect(start).toHaveBeenCalledWith({ version: 0, baseline_version: null, seasons: [2023], vote_source: "npx", provider: null }));
+    const calls = list.mock.calls.length;
+    await screen.findByRole("table", { name: "Backtest" }, { timeout: 4000 });
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(calls));
   });
 });
