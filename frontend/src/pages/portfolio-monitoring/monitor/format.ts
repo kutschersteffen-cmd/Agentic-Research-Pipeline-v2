@@ -20,6 +20,12 @@ export function formatNum(value: number | null | undefined): string {
   return value.toLocaleString("en-GB", { maximumFractionDigits: 1 });
 }
 
+/** Financed emissions: kt from 1 kt up, else whole tonnes (a small issuer must not read "0 kt"); `–` when unmeasured. */
+export function formatEmissions(kt: number | null | undefined): string {
+  if (kt === null || kt === undefined) return "–";
+  return Math.abs(kt) >= 1 ? `${formatNum(kt)} kt` : `${Math.round(kt * 1000).toLocaleString("en-GB")} t`;
+}
+
 export const formatPct = (value: number): string => `${value.toFixed(1)}%`;
 
 /** A chart value in its unit. */

@@ -209,3 +209,13 @@ def test_a_master_fix_reaches_analytics_on_the_next_load(env):
     env[2].add(IdentifierMap(issuer_key="ISS-1", scheme="ISIN", value=ISIN))
     run(env, rows("portfolio", weights=(50, 50)), kind="portfolio", holder="P1")
     assert portfolio_directories(env[0])[0][ISIN].company_id == "ISS-1"
+
+
+def test_the_security_master_is_read_once_per_upload(env, monkeypatch):  # S5-03
+    env[2].add(IdentifierMap(issuer_key="ISS-1", scheme="ISIN", value=ISIN))
+    reads = []
+    original = IdentifierMapStore.rows
+    monkeypatch.setattr(IdentifierMapStore, "rows", lambda self: reads.append(1) or original(self))
+    run(env)  # two holdings
+    assert len(reads) == 1
+    assert (held(env, ISIN).issuer_key, held(env, ISIN2).issuer_scheme) == ("ISS-1", "ARP_PROVISIONAL")

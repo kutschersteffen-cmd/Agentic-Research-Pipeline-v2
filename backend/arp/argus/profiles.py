@@ -72,6 +72,7 @@ class ProjectParams(BaseModel):
     project_id: str
     project_rev: int | None = None
     project_review: dict | None = None
+    project_addon: str | None = None
     workbench_id: str | None = None
     variant: str | None = None
 

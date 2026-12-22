@@ -1049,7 +1049,7 @@ export type EscalationStage =
 
 export type IssueStatus = "open" | "stalled" | "resolved" | "closed";
 export type IssueSeverity = "low" | "medium" | "high";
-export type TriggerSource = "controversy_screen" | "analyst_raised" | "sla_stall" | "monitoring_rule" | "manual";
+type TriggerSource = "controversy_screen" | "analyst_raised" | "sla_stall" | "monitoring_rule" | "manual";
 export type CorrespondenceType = "letter" | "call" | "meeting" | "email" | "other";
 export type CommitmentStatus = "open" | "verified" | "missed";
 
@@ -1137,17 +1137,6 @@ export interface EngagementRecord {
   issues: EngagementIssue[];
   created_at: string;
   updated_at: string;
-}
-
-export interface TriggerEvent {
-  trigger_id: string;
-  company_id: string;
-  theme: string;
-  source: TriggerSource;
-  severity: IssueSeverity;
-  detail: string;
-  detected_at: string;
-  raised_issue_id?: string | null;
 }
 
 export type OrchestratorAction =
@@ -1790,15 +1779,6 @@ export interface TrackedEngagement {
   milestone: string;
 }
 
-export interface CaseStudy {
-  company: string;
-  theme: string;
-  status: string;
-  text: string;
-  style_flags: StyleFlag[];
-  provenance: string;
-}
-
 export interface ClientExceptionItem {
   kind: "client_exception";
   stream_id: string;
@@ -1890,14 +1870,8 @@ export type WorklistScope = Served<S["WorklistScope"]>;
 export type SelectionList = Served<S["SelectionList"]>;
 export type WorkProgramme = Served<S["Programme"]>;
 export type ProgrammeDetail = Served<S["ProgrammeDetail"]>;
-export type PriorityPreview = Served<S["PriorityPreview"]>;
 export type PortfolioGroup = Served<S["PortfolioGroup"]>;
-export type WorklistScopes = Served<S["WorklistScopes"]>;
 export type ProgrammeList = Served<S["ProgrammeList"]>;
-export type SelectionConfirmed = Served<S["SelectionConfirmed"]>;
-export type StewardNote = Served<S["Note"]>;
-export type StewardNoteList = Served<S["NoteList"]>;
-export type VoteList = Served<S["VoteList"]>;
 
 export interface PolicyVersionMeta {
   version: number;
@@ -1970,7 +1944,7 @@ export interface CoveragePreview {
   changes: { issuer_id: string; company: string; from: string; to: string; rule: string; reason: string }[];
 }
 
-export interface MonitoringTrigger {
+interface MonitoringTrigger {
   issuer_id: string;
   company: string;
   sector: string;

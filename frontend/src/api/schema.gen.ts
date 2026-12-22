@@ -1047,6 +1047,60 @@ export interface paths {
         patch: operations["patch_project_api_argus_projects__project_id__patch"];
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/addons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Addon
+         * @description Copies a released schema version into the project as an add-on schema (at most 3).
+         */
+        post: operations["add_addon_api_argus_projects__project_id__addons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/addons/{addon_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Addon */
+        delete: operations["remove_addon_api_argus_projects__project_id__addons__addon_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/addons/{addon_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Addon Rules */
+        put: operations["save_addon_rules_api_argus_projects__project_id__addons__addon_id__rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/calibration": {
         parameters: {
             query?: never;
@@ -1112,7 +1166,8 @@ export interface paths {
         put?: never;
         /**
          * Create Project Flow
-         * @description An Argus flow prefilled from the project: its companies, schema, settings and document kinds.
+         * @description An Argus flow prefilled from the project: its companies, schema (the main one, or an add-on's), settings and
+         *     document kinds.
          */
         post: operations["create_project_flow_api_argus_projects__project_id__flows_post"];
         delete?: never;
@@ -1130,6 +1185,23 @@ export interface paths {
         };
         /** Get Results */
         get: operations["get_results_api_argus_projects__project_id__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/results.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Results Csv */
+        get: operations["get_results_csv_api_argus_projects__project_id__results_csv_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6805,26 +6877,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rfp/library/sync-stewardship": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sync Stewardship Library
-         * @description Idempotently load the approved AM Stewardship Statement section Q&As into the RFP library (zero LLM calls).
-         */
-        post: operations["sync_stewardship_library_api_rfp_library_sync_stewardship_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/rfp/library/{entry_id}": {
         parameters: {
             query?: never;
@@ -7910,7 +7962,7 @@ export interface paths {
         put?: never;
         /**
          * Query Vds Voting
-         * @description ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders & split votes.
+         * @description ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders.
          */
         post: operations["query_vds_voting"];
         delete?: never;
@@ -9326,23 +9378,6 @@ export interface paths {
         put?: never;
         /** Post Repeat Offenders */
         post: operations["post_repeat_offenders_api_stewardship_voting_analytics_repeat_offenders_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stewardship/voting/analytics/split-votes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Split Votes */
-        post: operations["post_split_votes_api_stewardship_voting_analytics_split_votes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12578,11 +12613,32 @@ export interface components {
             /** Share */
             share: number;
         };
+        /** AddAddon */
+        AddAddon: {
+            from: components["schemas"]["SchemaRef"];
+            /** Label */
+            label: string;
+        };
         /** AddCompanies */
         AddCompanies: {
             company?: components["schemas"]["CompanyInput"] | null;
             /** Universe Path */
             universe_path?: string | null;
+        };
+        /**
+         * Addon
+         * @description One more schema copy of a project (spec argus-projects-extras). The API lists only the add-ons not removed.
+         */
+        Addon: {
+            /**
+             * Addon Id
+             * @description `a<n>`, n one above the highest number the project ever used.
+             */
+            addon_id: string;
+            /** Label */
+            label: string;
+            schema_ref: components["schemas"]["SchemaRef"];
+            source_schema_ref: components["schemas"]["SchemaRef"];
         };
         /** AdoptRequest */
         AdoptRequest: {
@@ -13259,6 +13315,8 @@ export interface components {
             problems: {
                 [key: string]: string;
             };
+            /** Project Addon */
+            project_addon?: string | null;
             /** Project Id */
             project_id?: string | null;
             /** Project Rev */
@@ -13364,6 +13422,8 @@ export interface components {
             problems: {
                 [key: string]: string;
             };
+            /** Project Addon */
+            project_addon?: string | null;
             /** Project Id */
             project_id?: string | null;
             /** Project Rev */
@@ -14626,7 +14686,7 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Issuer Count */
             issuer_count: number;
             /** Label */
@@ -19703,6 +19763,11 @@ export interface components {
             /** Profile */
             profile?: string | null;
         };
+        /** FlowStart */
+        FlowStart: {
+            /** Addon Id */
+            addon_id?: string | null;
+        };
         /** ForkDraftRequest */
         ForkDraftRequest: {
             /** Expected Version */
@@ -21148,7 +21213,7 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Fixed Income Eur */
             fixed_income_eur: number;
             /** Is Hotspot */
@@ -21167,6 +21232,11 @@ export interface components {
             region: string;
             /** Sector */
             sector: string;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Waci Tco2E Per Eur M */
             waci_tco2e_per_eur_m: number | null;
             /** Walk Talk Gap */
@@ -21282,13 +21352,18 @@ export interface components {
             /** Exposure Eur */
             exposure_eur: number;
             /** Financed Emissions Ktco2E */
-            financed_emissions_ktco2e: number;
+            financed_emissions_ktco2e: number | null;
             /** Fixed Income Eur */
             fixed_income_eur: number;
             /** Hotspot Count */
             hotspot_count: number;
             /** Issuer Count */
             issuer_count: number;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Waci Coverage Pct */
             waci_coverage_pct: number;
             /** Waci Tco2E Per Eur M */
@@ -21965,6 +22040,8 @@ export interface components {
         };
         /** MeetingRow */
         MeetingRow: {
+            /** Abstain Items */
+            abstain_items: number;
             /** Against Items */
             against_items: number;
             /** Company Name */
@@ -21973,6 +22050,8 @@ export interface components {
             company_uuid: string | null;
             /** Cutoff At */
             cutoff_at: string | null;
+            /** For Items */
+            for_items: number;
             /** Frozen At */
             frozen_at: string | null;
             /** Items */
@@ -24004,6 +24083,11 @@ export interface components {
         };
         /** Project */
         Project: {
+            /**
+             * Addons
+             * @description Up to 3 more schema copies; they never change `rev`.
+             */
+            addons?: components["schemas"]["Addon"][];
             /** Document Kinds */
             document_kinds?: components["schemas"]["DocType"][];
             /** Name */
@@ -24039,6 +24123,8 @@ export interface components {
          * @description The Argus project a run belongs to (spec argus-projects), as the project was when the run started.
          */
         ProjectParams: {
+            /** Project Addon */
+            project_addon?: string | null;
             /** Project Id */
             project_id: string;
             /** Project Rev */
@@ -24862,7 +24948,7 @@ export interface components {
              * @default overview
              * @enum {string}
              */
-            view: "overview" | "widget" | "proposals" | "repeat_offenders" | "split_votes";
+            view: "overview" | "widget" | "proposals" | "repeat_offenders";
             /** Years */
             years?: number[];
         };
@@ -26658,15 +26744,6 @@ export interface components {
             title?: string | null;
             /** Written By */
             written_by?: string | null;
-        };
-        /** RfpStewardshipSyncOut */
-        RfpStewardshipSyncOut: {
-            /** Inserted */
-            inserted: number;
-            /** Skipped */
-            skipped: number;
-            /** Total */
-            total: number;
         };
         /** RiskAssessment */
         RiskAssessment: {
@@ -28674,65 +28751,6 @@ export interface components {
             mandates: components["schemas"]["SplitMandateSummary"][];
             /** Split Items */
             split_items: number;
-        };
-        /** SplitVoteItemOut */
-        SplitVoteItemOut: {
-            /** Company Name */
-            company_name: string;
-            /**
-             * Country
-             * @default
-             */
-            country: string;
-            /**
-             * Item Number
-             * @default
-             */
-            item_number: string;
-            /**
-             * Meeting Date
-             * @default
-             */
-            meeting_date: string;
-            /**
-             * Policy Clause
-             * @default
-             */
-            policy_clause: string;
-            /**
-             * Proposal Text
-             * @default
-             */
-            proposal_text: string;
-            /**
-             * Rationale
-             * @default
-             */
-            rationale: string;
-            /** Votes By Entity */
-            votes_by_entity?: {
-                [key: string]: string;
-            };
-        };
-        /** SplitVotesOut */
-        SplitVotesOut: {
-            /**
-             * Alignment Pct
-             * @default 100
-             */
-            alignment_pct: number;
-            /** Items */
-            items?: components["schemas"]["SplitVoteItemOut"][];
-            /**
-             * Split Count
-             * @default 0
-             */
-            split_count: number;
-            /**
-             * Total Resolutions Checked
-             * @default 0
-             */
-            total_resolutions_checked: number;
         };
         /** StageCostRow */
         StageCostRow: {
@@ -34030,6 +34048,109 @@ export interface operations {
             };
         };
     };
+    add_addon_api_argus_projects__project_id__addons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddAddon"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_addon_api_argus_projects__project_id__addons__addon_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                addon_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_addon_rules_api_argus_projects__project_id__addons__addon_id__rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                addon_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_calibration_api_argus_projects__project_id__calibration_post: {
         parameters: {
             query?: never;
@@ -34133,7 +34254,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FlowStart"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -34157,7 +34282,9 @@ export interface operations {
     };
     get_results_api_argus_projects__project_id__results_get: {
         parameters: {
-            query?: never;
+            query?: {
+                addon?: string | null;
+            };
             header?: never;
             path: {
                 project_id: string;
@@ -34174,6 +34301,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectResults"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_results_csv_api_argus_projects__project_id__results_csv_get: {
+        parameters: {
+            query?: {
+                addon?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -45130,26 +45288,6 @@ export interface operations {
             };
         };
     };
-    sync_stewardship_library_api_rfp_library_sync_stewardship_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RfpStewardshipSyncOut"];
-                };
-            };
-        };
-    };
     edit_library_entry_api_rfp_library__entry_id__put: {
         parameters: {
             query?: never;
@@ -49738,39 +49876,6 @@ export interface operations {
             };
         };
     };
-    post_split_votes_api_stewardship_voting_analytics_split_votes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilterPayload"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SplitVotesOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_audit_events_api_stewardship_voting_audit_events_get: {
         parameters: {
             query?: {
@@ -50041,6 +50146,7 @@ export interface operations {
                 status?: "open" | "all";
                 limit?: number;
                 company_uuid?: string | null;
+                since?: string | null;
             };
             header?: never;
             path?: never;

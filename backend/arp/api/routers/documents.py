@@ -4,6 +4,7 @@ import mimetypes
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -13,6 +14,8 @@ from arp.api.deps import get_document_content_store, settings_dep
 from arp.api.saved_universe import UNREADABLE, require_saved_universe
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
+from arp.db.companies import universe_key
+from arp.db.company_view import resolve_ref
 from arp.db.documents import get_document
 from arp.db.session import require_dsn, transaction
 from arp.ingestion.parsing import DEFAULT_CHUNK_CHARS, DEFAULT_OVERLAP_CHARS, chunk_document
@@ -40,6 +43,17 @@ def _safe_document_path(documents_dir: Path, company_id: str, doc_type: str, fil
     return resolved
 
 
+def _filing_key(company_id: str, settings: Settings) -> str:
+    """The folder a company's files are filed under, which runs read: its universe key (e.g. RWE). A company page
+    sends the company's registry UUID."""
+    try:
+        company = UUID(company_id)
+    except ValueError:
+        return company_id
+    with transaction(require_dsn(settings)) as session:
+        return universe_key(session, resolve_ref(session, company_id) or company)  # a merged-away id: the company it went into
+
+
 @router.post("/upload")
 async def upload_document(
     company_id: str = Form(...),
@@ -52,7 +66,7 @@ async def upload_document(
     crawler writes to, so manual uploads and auto-discovered documents are
     indistinguishable to the extraction pipeline."""
     try:
-        safe_company_id = safe_id(company_id, label="company_id")
+        safe_company_id = safe_id(_filing_key(company_id, settings), label="company_id")
         safe_name = safe_filename(file.filename)
     except UnsafeIdentifierError as exc:
         raise HTTPException(400, str(exc)) from exc
@@ -148,7 +162,7 @@ def get_document_raw(
     "view source" link opens it directly in the browser's native viewer --
     for a PDF, that's what lets a `#page=N` URL fragment jump straight to
     the cited page."""
-    path = _safe_document_path(settings.documents_dir, company_id, doc_type.value, filename)
+    path = _safe_document_path(settings.documents_dir, _filing_key(company_id, settings), doc_type.value, filename)
     media_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     headers = {"Content-Disposition": _inline_disposition(path.name), "X-Content-Type-Options": "nosniff"}
     if media_type != "application/pdf":
@@ -157,7 +171,7 @@ def get_document_raw(
 
 
 def _pdf_path(settings: Settings, company_id: str, doc_type: DocType, filename: str) -> Path:
-    path = _safe_document_path(settings.documents_dir, company_id, doc_type.value, filename)
+    path = _safe_document_path(settings.documents_dir, _filing_key(company_id, settings), doc_type.value, filename)
     if path.suffix.lower() != ".pdf":
         raise HTTPException(400, "Not a PDF")
     return path
@@ -293,6 +307,7 @@ def list_documents(
 ) -> dict:
     """Files in the company's folder (`documents`) and every registered document (`registered`),
     including SEC filings, which are stored without a file in the folder."""
+    company_id = _filing_key(company_id, settings)
     try:
         company_dir = settings.documents_dir / safe_id(company_id, label="company_id")
     except UnsafeIdentifierError as exc:
