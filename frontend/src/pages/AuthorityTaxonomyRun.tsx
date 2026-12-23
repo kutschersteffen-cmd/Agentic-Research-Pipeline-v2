@@ -12,17 +12,6 @@ const BASE = "#/taxonomy/authority";
 const EMPTY: StartForm = { theme_name: "", theme_key: null, scope: "", guidance: "", value_chain: false };
 let nextForm: StartForm | null = null; // "Start a new run" hands its inputs to the next start form
 
-/** The head of both screens: Theme Lab / Define theme / Authority sources, and the run's theme name once there is a run. */
-function Head({ title, run }: { title: string; run?: boolean }) {
-  return (
-    <ScreenHead
-      workspace={["Theme Lab", "#/rdLab"]}
-      crumbs={run ? [["Define theme", "#/taxonomy"], ["Authority sources", BASE], [title]] : [["Define theme", "#/taxonomy"], ["Authority sources"]]}
-      title={title}
-    />
-  );
-}
-
 const message = (e: unknown) => (e as Error).message.replace(/^\d+: /, "");
 
 function StartFormView() {
@@ -174,11 +163,11 @@ export function AuthorityTaxonomyRun({ runId }: { runId?: string }) {
     return p;
   }, [runId]);
 
-  if (!runId) return <div className="page authority-run scr-page scr-flat"><Head title="Build from authority sources" /><StartFormView /></div>;
+  if (!runId) return <div className="page authority-run scr-page scr-flat"><ScreenHead title="Build from authority sources" /><StartFormView /></div>;
   const view = missing ? "not_found" : run ? viewFor(run) : null;
   return (
     <div className="page authority-run scr-page scr-flat">
-      <Head run title={missing ? "Run not found" : (run?.theme_name ?? "Authority sources")} />
+      <ScreenHead title={missing ? "Run not found" : (run?.theme_name ?? "Authority sources")} />
       {error && <p className="error-text" role="alert">{error}</p>}
       {view === null && !error && <p className="muted">Loading…</p>}
       {view === "not_found" && <p><a href={BASE}>Start a new run</a></p>}
@@ -194,7 +183,7 @@ export function AuthorityTaxonomyRun({ runId }: { runId?: string }) {
       {run && view === "sources" && <Sources key={`${run.run_id}-${run.error ?? ""}-${run.candidates.length}`} run={run} onRun={onRun} />}
       {run && view === "review" && run.draft && <AuthorityDraftReview key={run.run_id} run={run} onRun={onRun} />}
       {run && view === "accepted" && (
-        <p>Accepted as taxonomy {run.taxonomy_id}. <a href="#/taxonomy">Open Taxonomies</a></p>
+        <p>Accepted as taxonomy {run.taxonomy_id}. <a href="#/taxonomy/library">Open Taxonomies</a></p>
       )}
       {run && view === "ended" && <Ended run={run} />}
     </div>

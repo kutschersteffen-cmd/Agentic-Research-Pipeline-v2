@@ -28,7 +28,6 @@ beforeEach(() => {
     if (url.pathname === "/api/design-studio/screen-rules") return json({ rules: [{ rule_id: "s1", name: "Coal above 5 %", metric_id: "coal", comparator: "gt", threshold: 5, status: "draft" }] });
     if (url.pathname === "/api/portfolio/monitoring/rules") return json([{ rule_id: "a1", name: "WACI breach", rule_type: "field_threshold", field_id: "waci", comparator: "gt", threshold_value: 100, enabled: true }]);
     if (url.pathname === "/api/semantic/metrics") return json([]);
-    if (url.pathname === "/api/ratings") return json([{ id: "r1", name: "House climate rating", version: 4, status: "ratified", versions: [{}, {}] }]);
     if (url.pathname === "/api/taxonomies") return json({ taxonomies: [{ taxonomy_id: "t1", name: "Grid storage", version: 3, status: "ratified", theme: { activities: [{}, {}] } }] });
     if (url.pathname === "/api/security-master") return json({ issuers: 12400, identifiers: { ISIN: 48210, CUSIP: 0, SEDOL: 0, FIGI: 0, LEI: 900, CIK: 0, PERMID: 0 }, last_load: { status: "ok", detail: "", at: "2026-12-14", content_hash: "x" } });
     if (url.pathname === "/api/issues") return json({ issues: [{ source: "security_master", severity: "warn", title: "Duplicate ISIN for 2 issuers", detail: "", subject: "Security master", ref: "isin-1" }] });
@@ -52,7 +51,7 @@ const panel = () => screen.getByRole("complementary", { name: "Context" });
 
 describe("the workspace Left Panel navigation (AC-66)", () => {
   it.each([
-    ["/transitionIntel", "Design Studio", ["Reference Library", "Frameworks", "Schemas & Indicators", "Plans & Barriers", "Rules & Scoring"]],
+    ["/transitionIntel", "Design Studio", ["Reference Library", "Frameworks", "Schema Workbench (new)", "Schemas & Indicators", "Transition Barriers", "Plan Assessments", "Rules & Scoring"]],
     ["/dataHub", "Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]],
   ])("%s holds its consolidated workbench links in the dedicated Left Panel with no redundant Overview link", async (path, name, links) => {
     mount(path);
@@ -84,7 +83,7 @@ describe("the overview", () => {
   it("Design Studio lists what it holds, one kind at a time, with name, scope and status", async () => {
     mount("/transitionIntel");
     await screen.findByRole("heading", { level: 1, name: "Design Studio" });
-    expect([...main().querySelectorAll(".sub-nav button")].map((b) => b.textContent)).toEqual(["Schemas", "Frameworks", "Rules", "Rating models", "Taxonomies"]);
+    expect([...main().querySelectorAll(".sub-nav button")].map((b) => b.textContent)).toEqual(["Schemas", "Frameworks", "Rules", "Taxonomies"]);
     await waitFor(() => expect(cell("Name")).toEqual(["Alpha"]));
     expect([cell("Scope"), cell("Status")]).toEqual([["1 field"], ["v1 · draft"]]);
     fireEvent.click(screen.getByText("1 field").closest("tr")!);
@@ -98,8 +97,6 @@ describe("the overview", () => {
     await waitFor(() => expect([cell("Name"), cell("Scope"), cell("Status")]).toEqual([["Climate transition"], ["Utilities, Steel"], ["v2 · Live"]]));
     fireEvent.click(screen.getByRole("button", { name: "Rules" }));
     await waitFor(() => expect([cell("Name"), cell("Status")]).toEqual([["WACI breach", "Coal above 5 %"], ["Enabled", "Draft"]]));
-    fireEvent.click(screen.getByRole("button", { name: "Rating models" }));
-    await waitFor(() => expect([cell("Name"), cell("Scope"), cell("Status")]).toEqual([["House climate rating"], ["2 versions"], ["v4 · ratified"]]));
     fireEvent.click(screen.getByRole("button", { name: "Taxonomies" }));
     await waitFor(() => expect([cell("Name"), cell("Scope"), cell("Status")]).toEqual([["Grid storage"], ["2 activities"], ["v3 · ratified"]]));
   });
@@ -150,11 +147,11 @@ describe("a schema field in the panel (AC-67)", () => {
     expect(within(panel()).getByRole("tab", { name: "Field" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("is a Design Studio page without frames: the crumb says so and no `.card` is left", async () => {
+  it("is a Design Studio page without frames: the head holds its title only and no `.card` is left", async () => {
     mount("/definitions/extraction/sch_a");
     await screen.findByRole("button", { name: /Capex/ });
     expect(document.querySelector(".defs-page.scr-flat")).not.toBeNull();
     expect(main().querySelector(".card")).toBeNull();
-    expect(within(main().querySelector("nav[aria-label=Breadcrumb]")!).getByRole("link").textContent).toBe("Design Studio");
+    expect(main().querySelector(".page-bar")!.textContent).toBe("Definitions");
   });
 });

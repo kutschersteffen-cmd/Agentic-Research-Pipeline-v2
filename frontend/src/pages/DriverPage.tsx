@@ -40,7 +40,7 @@ export function DriverPage({ driverId }: { driverId: string }) {
   const d = detail.data;
   return (
     <div className="page scr-page drv-page">
-      <RdLabHead title={d?.title ?? "Driver"} parents={[["Drivers", "#/drivers"]]}
+      <RdLabHead title={d?.title ?? "Driver"}
         purpose={d ? [d.kind, d.jurisdiction, d.stage, d.stage_date].filter(Boolean).join(" · ") : "Loading the driver…"} />
       {detail.isPending && <p className="muted" role="status">Loading the driver…</p>}
       {detail.isError && <p className="error-text" role="alert">The driver could not be loaded: {errorDetail(detail.error)}</p>}

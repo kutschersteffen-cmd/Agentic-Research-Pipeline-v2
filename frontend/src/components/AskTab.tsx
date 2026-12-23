@@ -3,13 +3,13 @@ import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { OUTPUT_FORMATS, suggestionsFor, turnWorkspaceName, type OutputFormatId } from "../lib/askContext";
-import { sendsComposer } from "../lib/agent";
+import { agentHref, sendsComposer } from "../lib/agent";
 import { dayMonth } from "../lib/runs";
 import { queryKeys } from "../lib/queryClient";
 import type { AskChatState, ThinkingLevel } from "../lib/useAskChat";
 import type { TurnThread } from "../types";
 import { AgentMark } from "./AgentMark";
-import { TurnCard } from "./TurnCard";
+import { ReadSection, TurnCard } from "./TurnCard";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -27,7 +27,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
           <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
             Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
           </button>
-          <a className="ask-full" href="#/agent" title="Open full-screen Agent workspace">Full</a>
+          <a className="ask-full" href={chat.threadId ? agentHref({ kind: "chat", id: chat.threadId }) : "#/agent"} title="Open this chat in Agent ARP">Full</a>
         </div>
       </div>
       {view === "chat" ? <ThisChat chat={chat} /> : <Chats chat={chat} threads={threads.data} failed={threads.isError} />}
@@ -37,7 +37,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
 
 function ThisChat({ chat }: { chat: AskChatState }) {
   const {
-    page, turns, asking, streamStatus, streamText, error, canAsk, draft, setDraft, focusTick,
+    page, turns, asking, streamStatus, streamReads, streamText, error, canAsk, draft, setDraft, focusTick,
     skillId, setSkillId, maxTurns, setMaxTurns, thinkingLevel, setThinkingLevel, outputFormat, setOutputFormat,
   } = chat;
   const skillsQuery = useQuery({
@@ -52,9 +52,9 @@ function ThisChat({ chat }: { chat: AskChatState }) {
     if (focusTick > 0) composer.current?.focus();
   }, [focusTick]);
   useEffect(() => {
-    const el = log.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [turns, asking, streamStatus, streamText, error]);
+    const last = log.current?.lastElementChild; // the newest question goes to the top, so its answer reads from the start
+    if (log.current && last) log.current.scrollTop += last.getBoundingClientRect().top - log.current.getBoundingClientRect().top;
+  }, [turns, asking, streamStatus, streamReads, streamText, error]);
 
   async function send(question: string) {
     if (await chat.ask(question)) setDraft("");
@@ -95,10 +95,11 @@ function ThisChat({ chat }: { chat: AskChatState }) {
             {asking !== null ? (
               <>
                 <p className="ask-working" role="status">{streamStatus || "Working…"}</p>
+                {streamReads.map((r, i) => <ReadSection key={`${r.capability}-${i}`} read={r} />)}
                 {streamText && <div className="ask-stream-preview">{streamText}</div>}
               </>
             ) : (
-              <p className="error-text" role="alert">{error!.text}</p>
+              <p className={error!.stopped ? "muted" : "error-text"} role={error!.stopped ? "status" : "alert"}>{error!.text}</p>
             )}
           </div>
         )}
@@ -158,7 +159,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
         />
         <div className="ask-composer-foot">
           <span>{canAsk ? "Enter sends, Shift Enter for a new line" : "Your role can read answers but not ask questions."}</span>
-          <button type="submit" disabled={!canAsk || asking !== null || !draft.trim()}>Ask</button>
+          {asking !== null ? <button type="button" onClick={() => void chat.stop()}>Stop</button> : <button type="submit" disabled={!canAsk || !draft.trim()}>Ask</button>}
         </div>
       </form>
     </>

@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0039_argus_project_addons"
+HEAD_REV = "0044_drop_vds_tables"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0038_argus_projects"
+    assert head_script.down_revision == "0043_vote_funds"
     assert script.get_revision("0036_iso_date_checks").down_revision == "0035_vds_neutral_vote_column"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
@@ -594,6 +594,8 @@ def test_0035_vds_vote_column_renamed_and_roundtrips_with_data(pg):
     cfg = alembic_config(pg)
     engine = create_engine(pg, poolclass=pool.NullPool)
     try:
+        command.downgrade(cfg, "0035_vds_neutral_vote_column")  # the vds_* tables are gone at head (0044); 0035 is their last shape
+
         def cols(table):
             return {c["name"]: c for c in inspect(engine).get_columns(table)}
 
@@ -612,7 +614,7 @@ def test_0035_vds_vote_column_renamed_and_roundtrips_with_data(pg):
                 "INSERT INTO rfp_library_entries (question, answer, source_file, approved_on, review_by, has_figures) "
                 "VALUES ('q', 'a', 'D' || 'WS Stewardship Statement', now(), now(), false), ('q2', 'a2', 'AM Stewardship Statement', now(), now(), false)"
             ))
-        command.upgrade(cfg, "head")
+        command.upgrade(cfg, "0040_vote_meeting_country")  # 0044 refuses to drop vds_* rows that were not loaded into vote_*
         with engine.connect() as conn:
             assert conn.execute(text("SELECT house_vote FROM vds_ballot_items")).scalar_one() == "For"
             assert conn.execute(text("SELECT payload FROM app_documents WHERE doc_key = 'd1'")).scalar_one() == {
@@ -621,6 +623,7 @@ def test_0035_vds_vote_column_renamed_and_roundtrips_with_data(pg):
             assert conn.execute(text("SELECT source_file FROM rfp_library_entries")).scalars().all() == ["AM Stewardship Statement"]
     finally:
         engine.dispose()
+        rebuild_database(pg)
 
 
 def test_0039_project_addons_column_is_idempotent_and_keeps_rows(pg):
@@ -642,6 +645,147 @@ def test_0039_project_addons_column_is_idempotent_and_keeps_rows(pg):
         assert current_revision(pg) == HEAD_REV
         with engine.connect() as conn:
             assert conn.execute(text("SELECT name, addons FROM projects WHERE project_id = 'esg'")).one() == ("ESG kept", [])
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0042_warns_but_never_stops_while_a_framework_or_rating_still_leans_on_the_old_scorecard(pg, caplog):  # AC-27 (one-verdict-engine)
+    """0042 changes nothing and the upgrade goes through: it logs one warning that names a live framework with a component
+    without metrics whose id is a convertible group of its project's latest ratified scorecard, and a format-1 rating."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        command.downgrade(cfg, "0041_argus_default_kinds")
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM app_documents WHERE namespace = 'design_studio_frameworks'"))
+            conn.execute(text("DELETE FROM scorecards"))
+            conn.execute(
+                text("INSERT INTO app_documents (namespace, doc_key, payload) VALUES ('design_studio_frameworks', 'fw_climate_transition@1', "
+                     "CAST(:p AS jsonb))"),
+                {"p": '{"framework_id": "fw_climate_transition", "version": 1, "status": "live", "project_id": "climate_transition", '
+                      '"scoring": {"components": [{"id": "levers", "name": "Levers", "weight": 100, "metrics": []}]}}'})
+            _seed_old_scorecards(conn, "climate_transition", "sc_1", 1, "tp_a_ambition_4")
+            _seed_old_scorecards(conn, "ratings", "rt_whole", 1, "tp_a_ambition_4")
+            before = conn.execute(text("SELECT count(*) FROM scorecards")).scalar()
+        with caplog.at_level("WARNING"):
+            command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
+        warned = " ".join(r.getMessage() for r in caplog.records if "old scorecard" in r.getMessage())
+        assert "fw_climate_transition" in warned and "rt_whole" in warned and "Stored grades are unchanged" in warned
+        with engine.begin() as conn:  # nothing was changed
+            assert conn.execute(text("SELECT count(*) FROM scorecards")).scalar() == before
+        caplog.clear()
+        with engine.begin() as conn:  # the same framework with the group's metrics no longer leans on it
+            conn.execute(text("UPDATE app_documents SET payload = jsonb_set(payload, '{scoring,components,0,metrics}', "
+                              "'[{\"field_id\": \"tp_a_ambition_4\"}]'::jsonb) WHERE namespace = 'design_studio_frameworks'"))
+        command.downgrade(cfg, "0041_argus_default_kinds")
+        with caplog.at_level("WARNING"):
+            command.upgrade(cfg, "head")
+        warned = " ".join(r.getMessage() for r in caplog.records if "old scorecard" in r.getMessage())
+        assert "fw_climate_transition" not in warned
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def _seed_old_scorecards(conn, project_id: str, scorecard_id: str, weight: float, indicator_id: str) -> None:
+    group = {"id": "levers", "weight": 100, "normalisation": "pct_of_max"}
+    rules = {"levers": [{"id": indicator_id, "weight": weight, "missing_policy": "reweight", "rule": {"type": "yes_no"}}]}
+    conn.execute(text(
+        "INSERT INTO scorecards (scorecard_id, version, project_id, name, status, indicator_rules_jsonb, groups_jsonb, "
+        "conditional_functions_jsonb, rating_scale_jsonb) VALUES (:s, 1, :p, 'card', 'ratified', "
+        "CAST(:r AS jsonb), CAST(:g AS jsonb), '{}'::jsonb, '\"7_band\"'::jsonb)"),
+        {"s": scorecard_id, "p": project_id, "r": __import__("json").dumps(rules), "g": __import__("json").dumps([group])})
+
+
+def test_0042_does_not_list_what_verdict_migrate_cannot_convert(pg, caplog):  # AC-27 (one-verdict-engine)
+    """A group of unknown fields leaves its component bare and a rating with a fractional indicator weight gets no draft:
+    migrate lists both and the warning leaves them out."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        command.downgrade(cfg, "0041_argus_default_kinds")
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM app_documents WHERE namespace = 'design_studio_frameworks'"))
+            conn.execute(text("DELETE FROM scorecards"))
+            conn.execute(
+                text("INSERT INTO app_documents (namespace, doc_key, payload) VALUES ('design_studio_frameworks', 'fw_climate_transition@1', "
+                     "CAST(:p AS jsonb))"),
+                {"p": '{"framework_id": "fw_climate_transition", "version": 1, "status": "live", "project_id": "climate_transition", '
+                      '"scoring": {"components": [{"id": "levers", "name": "Levers", "weight": 100, "metrics": []}]}}'})
+            _seed_old_scorecards(conn, "climate_transition", "sc_unknown", 1, "no_such_field")
+            _seed_old_scorecards(conn, "ratings", "rt_half", 0.5, "tp_a_ambition_4")
+        with caplog.at_level("WARNING"):
+            command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
+        assert not [r for r in caplog.records if "old scorecard" in r.getMessage()]
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0042_leaves_the_grades_handed_to_stewardiq_alone(pg):  # AC-26 (one-verdict-engine)
+    """The grades StewardIQ reads live (`assessment_handoffs`, kind `grades`) are the same rows after the upgrade."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    read = text("SELECT handoff_id, project_id, assessment_id, kind, payload FROM assessment_handoffs ORDER BY handoff_id")
+    try:
+        command.downgrade(cfg, "0041_argus_default_kinds")
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM app_documents WHERE namespace = 'design_studio_frameworks'"))
+            conn.execute(text("DELETE FROM scorecards"))
+            conn.execute(text("DELETE FROM assessment_handoffs"))
+            conn.execute(
+                text("INSERT INTO assessment_handoffs (handoff_id, project_id, assessment_id, kind, payload) VALUES "
+                     "('hof_live', 'climate_transition', 'as_1', 'grades', CAST(:p AS jsonb))"),
+                {"p": '{"grades": {"iss_1": {"grade": "B", "letter_rating": "AA"}}, "by": "analyst1"}'})
+            before = [tuple(r) for r in conn.execute(read)]
+        command.upgrade(cfg, "head")
+        with engine.begin() as conn:
+            assert [tuple(r) for r in conn.execute(read)] == before
+        assert before[0][4]["grades"]["iss_1"]["grade"] == "B"
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0041_default_kinds_only_for_projects_nobody_edited(pg):  # AC-3
+    """0041 gives ESG and Green Bonds their default kinds while the list is empty and unedited, and is re-runnable."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    default = ["annual_report", "sustainability_report"]
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO projects (project_id, name) VALUES ('esg', 'ESG'), ('green-bonds', 'Green Bonds') ON CONFLICT DO NOTHING"))
+        command.downgrade(cfg, "0040_vote_meeting_country")
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE projects SET document_kinds = '[]', updated_by = NULL WHERE project_id IN ('esg', 'green-bonds')"))
+            conn.execute(text("UPDATE projects SET updated_by = 'someone' WHERE project_id = 'esg'"))
+        command.upgrade(cfg, "head")
+        command.stamp(cfg, "0040_vote_meeting_country")
+        command.upgrade(cfg, "head")  # a second run changes nothing
+        with engine.connect() as conn:
+            rows = dict(conn.execute(text("SELECT project_id, document_kinds FROM projects WHERE project_id IN ('esg', 'green-bonds')")).all())
+        assert rows == {"esg": [], "green-bonds": default}
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0043_vote_funds_is_idempotent_and_roundtrips(pg):
+    """0043 adds vote_funds and vote_meeting_funds, is re-runnable, and a downgrade drops them."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    try:
+        assert {"vote_funds", "vote_meeting_funds"} <= set(inspect(engine).get_table_names())
+        command.downgrade(cfg, "0042_one_verdict_guard")
+        assert not {"vote_funds", "vote_meeting_funds"} & set(inspect(engine).get_table_names())
+        command.upgrade(cfg, "head")
+        command.stamp(cfg, "0042_one_verdict_guard")  # 0043 runs again over the existing tables
+        command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV
+        assert {"vote_funds", "vote_meeting_funds"} <= set(inspect(engine).get_table_names())
     finally:
         engine.dispose()
         rebuild_database(pg)

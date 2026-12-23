@@ -1,6 +1,5 @@
 import { workspaceOfRoute, type WorkspaceId } from "./processes.ts";
 import type { LineIconName } from "./lineIcons.ts";
-import { ARGUS_SCREENS } from "./sidebar.ts";
 
 // The workbench's rail and list pane (spec research-workbench, slice 1): which area an address belongs to.
 
@@ -13,7 +12,7 @@ export const RAIL_OBJECTS: { id: ObjectArea; name: LineIconName; href: string }[
   { id: "inbox", name: "Inbox", href: "#/inbox" },
   { id: "companies", name: "Companies", href: "#/companies" },
   { id: "portfolios", name: "Portfolios", href: "#/portfolios" },
-  { id: "agent", name: "Notes & reports", href: "#/agent" },
+  { id: "agent", name: "Agent ARP", href: "#/agent" },
 ];
 
 /** The line icon of each workspace. */
@@ -30,6 +29,7 @@ const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 // workspaceOfRoute cannot say. `portfolio-monitoring` still opens Holdings Intake and the alert rules, which Portfolios does not replace.
 const TAB_AREA: Record<string, AreaId> = {
   "portfolio-monitoring": "portfolios",
+  reports: "agent",
   argus: "argus", backgroundAgents: "argus",
   rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",
   stewardiq: "stewardiq", issuer360: "stewardiq", engagements: "stewardiq", proxybeacon: "stewardiq", whatif: "stewardiq", stewardship: "stewardiq",
@@ -43,24 +43,13 @@ export function areaOf(hash: string): AreaId | null {
   return TAB_AREA[tab] ?? workspaceOfRoute(hash);
 }
 
-/** What an area's list pane holds: the workspace's screens as links, Argus View's runs, or the steps of an Argus flow. */
-export type ListKind = "links" | "runs" | "flow";
-
-/** The list pane an area has at `hash`: workspaces show their screen tree in the dedicated Left Panel;
- * Argus shows RunsList on `#/argus`, FlowStepList on `#/argus/new` and `#/argus/<flowId>`, and screen links elsewhere;
+/** The list pane an area has: workspaces show their screen tree in the dedicated Left Panel (Argus draws its own);
  * Home and Inbox have no left panel so triage and overview stay clean and focused. */
-export function listOf(area: AreaId | null, hash = ""): { root: string; workspace: WorkspaceId; name: string; kind: ListKind } | { root: string; workspace: null; name?: string } | null {
+export function listOf(area: AreaId | null): { root: string; workspace: WorkspaceId; name: string } | { root: string; workspace: null; name?: string } | null {
   if (!area || area === "home" || area === "inbox") return null;
-  if (area === "agent") return { root: "#/agent", workspace: null, name: "Notes & reports" };
+  if (area === "agent") return { root: "#/agent", workspace: null, name: "Agent ARP" };
   if (area === "portfolios") return { root: "#/portfolios", workspace: null };
   if (area === "companies") return { root: "#/companies", workspace: null };
-  if (area === "argus") {
-    const [tab, second] = hash.replace(/^#\/?/, "").split("/");
-    const kind: ListKind = tab === "argus" && !second ? "runs"
-      : tab === "argus" && (second === "new" || !ARGUS_SCREENS.has(second)) ? "flow"
-        : "links";
-    return { root: "#/argus", workspace: "argus", name: "Argus View", kind };
-  }
   const names: Record<WorkspaceId, string> = {
     argus: "Argus View",
     rdLab: "Theme Lab",
@@ -68,5 +57,5 @@ export function listOf(area: AreaId | null, hash = ""): { root: string; workspac
     transitionIntel: "Design Studio",
     dataHub: "Data Hub",
   };
-  return { root: `#/${area}`, workspace: area, name: names[area], kind: "links" };
+  return { root: `#/${area}`, workspace: area, name: names[area] };
 }

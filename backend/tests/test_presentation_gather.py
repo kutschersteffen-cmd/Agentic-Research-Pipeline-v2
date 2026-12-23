@@ -106,6 +106,11 @@ def test_a_bare_list_and_non_scalar_siblings_add_no_note():  # AC-37, AC-45
     assert _add([{"a": 1}]).notes == [] and _add({"rows": [{"a": 1}], "provenance": {}}).notes == []
 
 
+def test_a_provenance_column_is_not_a_dataset_column():  # S2-07: it was raw JSON handed to the storyline model
+    g = _add([{"key": "Financials", "value": 12.5, "provenance": {"trust_floor": "accepted", "as_of": "2026-11-02"}}])
+    assert list(g.datasets[0].rows[0]) == ["key", "value"]
+
+
 def test_rows_key_wins_over_an_earlier_list():
     g = _add({"other": [{"z": 1}], "rows": [{"a": 1}]})
     assert list(g.datasets[0].rows[0]) == ["a"]

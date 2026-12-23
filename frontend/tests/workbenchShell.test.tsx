@@ -25,7 +25,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     rail("#/home");
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(
-      ["ARP home", "Home", "Inbox", "Companies", "Portfolios", "Notes & reports", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
+      ["ARP home", "Home", "Inbox", "Companies", "Portfolios", "Agent ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
     expect(within(nav).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Search", "Theme", "Account", "Panel"]);
     for (const a of within(nav).getAllByRole("link")) expect(a.getAttribute("title")).toBe(a.getAttribute("aria-label"));
   });
@@ -69,7 +69,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     render(<ListPane workspace="argus" hash="#/argus/run/r1" onPick={() => {}} />);
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([
-      "Argus View", "Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page",
+      "Argus View", "Overview", "New extraction", "Progress", "Open reviews", "Run history", "Inspector", "Research Desk", "Documents",
     ]);
   });
 
@@ -86,7 +86,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
 describe("areaOf", () => {
   it("names the research objects and the workspaces, with their old addresses", () => {
     const area = (h: string) => areaOf(h);
-    expect([area("#/home"), area("#/inbox"), area("#/companies/RWE/data"), area("#/portfolios"), area("#/agent/ask/a1")]).toEqual(["home", "inbox", "companies", "portfolios", "agent"]);
+    expect([area("#/home"), area("#/inbox"), area("#/companies/RWE/ledger"), area("#/portfolios"), area("#/agent/ask/a1")]).toEqual(["home", "inbox", "companies", "portfolios", "agent"]);
     expect([area("#/argus/new"), area("#/backgroundAgents"), area("#/theme/R1"), area("#/taxonomy/theme/x"), area("#/proxybeacon"), area("#/stewardship/review"), area("#/transition/plans"), area("#/dataHub")])
       .toEqual(["argus", "argus", "rdLab", "rdLab", "stewardiq", "stewardiq", "transitionIntel", "dataHub"]);
     expect([area("#/review"), area("#/whatif2")]).toEqual([null, null]);
@@ -105,7 +105,7 @@ describe("the list pane (AC-3)", () => {
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(within(pane).getByRole("heading", { level: 2 }).textContent).toBe("Argus View");
     expect(within(pane).queryAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([]);
-    expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["Extraction"]);
+    expect(within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent)).toEqual(["New extraction"]);
   });
 
   it("tells the shell when a link is followed", () => {
@@ -117,33 +117,23 @@ describe("the list pane (AC-3)", () => {
 });
 
 describe("the palette's list (AC-6, AC-7)", () => {
-  const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], [], new Set([1, 2]));
-  it("lists the four actions first, going where slice 1 leaves them", () => {
+  const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], []);
+  it("lists the four actions first, going to their new pages", () => {
     expect(items.slice(0, 4)).toEqual([
-      { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/taxonomy" },
-      { label: "Match companies", href: "#/theme" }, { label: "New note", href: "#/agent" }]);
+      { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/rdLab/new" },
+      { label: "Match companies", href: "#/rdLab/match" }, { label: "New note", href: "#/agent" }]);
   });
-  it("sends New theme and Match companies to Theme Lab once slice 6 is on main", () => {
-    expect(paletteItems([], [], new Set([1, 6])).slice(1, 3)).toEqual([{ label: "New theme", href: "#/rdLab/new" }, { label: "Match companies", href: "#/rdLab/match" }]);
-  });
-  it("sends each old name to its 'until then' address until its slice is on main, and then to the new one", () => {
+  it("sends each old name to the page that does its job now", () => {
     const href = (list: typeof items, label: string) => list.filter((i) => i.label === label).map((i) => i.href);
     expect(href(items, "Needs you")).toEqual(["#/inbox"]);
-    expect(href(items, "Company ledger")).toEqual(["#/argus/ledger"]);
-    expect(href(items, "Walkthrough")).toEqual(["#/argus/walkthrough"]);
+    expect(href(items, "Company ledger")).toEqual(["#/companies"]);
+    expect(href(items, "Portfolio analytics")).toEqual(["#/portfolios"]);
+    expect(href(items, "Walkthrough")).toEqual(["#/argus/inspector"]);
     expect(href(items, "Inspector")).toEqual(["#/argus/inspector"]);
-    expect(href(items, "Presentations & Reports")).toEqual(["#/reporting"]);
+    expect(href(items, "Define theme")).toEqual(["#/rdLab/new"]);
+    expect(href(items, "Presentations & Reports")).toEqual(["#/agent?mode=presentation"]);
+    expect(href(items, "RFP Answers")).toEqual(["#/agent?mode=rfp"]);
     expect(href(items, "Feeds")).toEqual(["#/feeds"]);
-    const later = paletteItems([], [], new Set([1, 2, 3, 5, 6, 8]));
-    expect(href(later, "Needs you")).toEqual(["#/inbox"]);
-    expect(href(later, "Company ledger")).toEqual(["#/companies"]);
-    expect(href(later, "Portfolio analytics")).toEqual(["#/portfolio-monitoring"]);
-    expect(href(later, "Walkthrough")).toEqual(["#/argus/inspector"]);
-    expect(href(later, "Define theme")).toEqual(["#/rdLab/new"]);
-    expect(later.slice(0, 4).map((i) => i.href)).toEqual(["#/argus/new", "#/rdLab/new", "#/rdLab/match", "#/agent"]);
-    expect(href(later, "Presentations & Reports")).toEqual(["#/agent?mode=presentation"]);
-    expect(href(later, "RFP Answers")).toEqual(["#/agent?mode=rfp"]);
-    expect(href(paletteItems([], []), "RFP Answers")).toEqual(["#/agent?mode=rfp"]); // slice 8 is on main
   });
 });
 
@@ -164,12 +154,12 @@ describe("the pieces later slices use", () => {
       ["Describe", null, "hub-mark hub-mark-done"], ["Activities", "step", "hub-mark hub-mark-now"], ["Check", null, "hub-mark hub-mark-wait"]]);
   });
 
-  it("KeyFigures shows a dash and no Source link for a figure without a value", () => {
-    const onSource = vi.fn();
-    render(<KeyFigures figures={[{ label: "Revenue", value: "1.2 bn", onSource }, { label: "Capex", value: "", onSource }]} />);
-    expect(screen.getAllByRole("link", { name: "Source" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("link", { name: "Source" }));
-    expect(onSource).toHaveBeenCalledTimes(1);
+  it("KeyFigures shows a dash and no button for a figure without a value", () => {
+    const onOpen = vi.fn();
+    render(<KeyFigures figures={[{ label: "Revenue", value: "1.2 bn", onOpen }, { label: "Capex", value: "", onOpen }]} />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "1.2 bn" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(document.querySelector(".key-figures")!.textContent).toContain("Capex—");
   });
 

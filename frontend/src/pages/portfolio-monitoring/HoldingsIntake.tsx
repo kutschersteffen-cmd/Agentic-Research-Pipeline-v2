@@ -4,6 +4,7 @@ import { FileLink } from "../../components/FileLink";
 import { usePortfolioPane } from "../../context/usePortfolioPane";
 import { announce } from "../../lib/announce";
 import { ageLabel, needsOverrideReason, parseIntakeError, previousMonth, rowErrorText } from "../../lib/holdings";
+import { when } from "../../lib/runs";
 import type { HolderStatus, IntakeResult, RowError } from "../../types";
 
 const KINDS = ["index", "portfolio"] as const;
@@ -60,8 +61,8 @@ function MonthlyRunPanel({ reloadKey }: { reloadKey: number }) {
       {notice && <p role="status">{notice}</p>}
       {status && (
         <>
-          <div className="table-wrap">
-          <table className="data-table">
+          <div className="table-wrap pf-scroll">
+          <table className="data-table pf-table">
             <thead><tr><th>Load</th><th>Status</th></tr></thead>
             <tbody>
               {Object.entries(status.holdings).map(([pid, s]) => (
@@ -167,8 +168,8 @@ export function HoldingsIntake() {
     <section>
       <h2>Holdings Intake</h2>
       {loadError && <p className="error-text" role="alert">{loadError}</p>}
-      <div className="table-wrap">
-      <table className="data-table">
+      <div className="table-wrap pf-scroll">
+      <table className="data-table pf-table">
         <thead>
           <tr>
             <th>Holder</th><th>Kind</th><th>Source</th><th>As of</th><th>Age</th><th>Last pull</th><th>Status</th>
@@ -185,7 +186,7 @@ export function HoldingsIntake() {
               <td>{h.source ?? "—"}</td>
               <td>{h.as_of ?? "—"}</td>
               <td>{ageLabel(h.age_days)}</td>
-              <td>{h.last_pull_at ? new Date(h.last_pull_at).toLocaleString() : "—"}</td>
+              <td>{h.last_pull_at ? when(h.last_pull_at) : "—"}</td>
               <td>
                 <span className={h.stale ? "badge badge-low" : "badge badge-neutral"} title={h.last_error ?? undefined}>{h.stale ? "Stale" : "Current"}</span>
               </td>

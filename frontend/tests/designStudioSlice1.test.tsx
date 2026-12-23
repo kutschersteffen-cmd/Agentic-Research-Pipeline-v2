@@ -23,8 +23,10 @@ describe("Design Studio sidebar", () => {
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/reference → Reference Library",
       "#/transition/frameworks → Frameworks",
+      "#/transition/workbench → Schema Workbench (new)",
       "#/definitions/extraction → Schemas & Indicators",
-      "#/transition/plans → Plans & Barriers",
+      "#/transitionBarrier → Transition Barriers",
+      "#/transition/plans → Plan Assessments",
       "#/transition/scorecard → Rules & Scoring",
     ]);
   });
@@ -38,7 +40,12 @@ describe("Design Studio sidebar", () => {
   it("marks exactly one link as the current page (AC-5)", () => {
     render(<ListPane workspace="transitionIntel" hash="#/transition/plans" onPick={() => {}} />);
     const current = within(screen.getByRole("complementary", { name: "Design Studio" })).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
-    expect(current.map((a) => a.textContent)).toEqual(["Plans & Barriers"]);
+    expect(current.map((a) => a.textContent)).toEqual(["Plan Assessments"]);
+  });
+
+  it.each([["#/transition/company/iss_volt", "Plan Assessments"], ["#/transitionBarrier/cell/PWR-T1/China", "Transition Barriers"]])("%s stays under its menu entry (barriers-plan-pages AC-1b)", (hash, name) => {
+    render(<ListPane workspace="transitionIntel" hash={hash} onPick={() => {}} />);
+    expect(screen.getByRole("link", { name }).getAttribute("aria-current")).toBe("page");
   });
 });
 
@@ -47,10 +54,10 @@ describe("Design Studio workspace entry", () => {
     expect(studio.purpose).toBe("Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.");
     expect(studio.screens).toEqual([
       ["#/transition/frameworks", "Frameworks"], ["#/portfolio-monitoring", "Portfolio analytics"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
-      ["#/transition/plans", "Plan assessment"], ["#/transitionBarrier", "Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/transition/assessments", "Assessments & Rankings"], ["#/argus/new/transition_plan", "Transition Plans"],
+      ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
+      ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
-    expect(studio.row).toEqual(studio.screens.slice(0, 11).map(([href]) => href));
+    expect(studio.row).toEqual(studio.screens.slice(0, 10).map(([href]) => href));
     expect(studio.more).toEqual(["#/argus/new/transition_plan"]);
   });
 

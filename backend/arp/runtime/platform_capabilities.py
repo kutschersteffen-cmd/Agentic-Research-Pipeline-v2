@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from arp.config import get_settings
 from arp.core.auth import Principal
+from arp.db.strata_dataset import shown_json
 from arp.orchestration.step_inputs import (
     DocumentDiscovery,
     Extraction,
@@ -34,7 +35,7 @@ def _run(id: str, summary: str, model: type[BaseModel]) -> Capability:
 def _read(id: str, summary: str, model: type[BaseModel], output: str,
           call: Callable[[BaseModel, Principal], BaseModel]) -> Capability:
     return Capability(id, summary, "platform", "read", "sandbox", model, output,
-                      handler=lambda req, who: call(req, who).model_dump(mode="json"))
+                      handler=lambda req, who: shown_json(call(req, who).model_dump(mode="json")))
 
 
 def _describe_ontology(req: qe.DescribeOntologyRequest, _who: Principal) -> qe.DescribeOntologyResponse:
@@ -107,12 +108,8 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
           lambda req, _who: qe.driver_impact(req, registry.get("ThemeSource"))),
     _read("query_stewardship", "StewardIQ engagements with objectives, commitments, activities, transitions and portfolio coverage.",
           qe.QueryStewardshipRequest, "QueryStewardshipResponse", qe.query_stewardship),
-    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`.",
+    _read("query_votes", "Historical proxy votes with rationales, policy overrides, engagement links and summary-first totals. Pass company names the question names in `companies`; a proxy season is a calendar year; `category` matches part of an N-PX vote category such as `SAY-ON-PAY`, `ENVIRONMENT OR CLIMATE`, `DIRECTOR ELECTIONS`; `governance` covers elections, pay, audit, capital and shareholder rights.",
           qe.QueryVotesRequest, "QueryVotesResponse", qe.query_votes),
-    _read("query_vds_voting", "ProxyDesk ISS VDS voting analytics: overview, aggregations, proposals, repeat offenders/remediation (by basket, sector, market, entity, fund, E/S/G, guideline).",
-          qe.QueryVdsVotingRequest, "QueryVdsVotingResponse", qe.query_vds_voting),
-    _read("query_vds_benchmarks", "ProxyDesk ISS VDS company multi-year timeline & equity holdings, sector/region peer benchmark, and regional divergence + emerging stewardship topics.",
-          qe.QueryVdsBenchmarksRequest, "QueryVdsBenchmarksResponse", qe.query_vds_benchmarks),
     _read("query_voice_ledger", "FIR VOICE Layer A ledger with external/internal_audit reporting gate enforcement and assessments.",
           qe.QueryVoiceLedgerRequest, "QueryVoiceLedgerResponse", qe.query_voice_ledger),
     _read("query_stewardship_policy", "Hybrid house stewardship stance: structured programmes, expectations, sector risks and policy passages.",

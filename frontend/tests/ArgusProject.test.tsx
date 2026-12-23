@@ -13,8 +13,8 @@ import { ArgusReview } from "../src/pages/ArgusReview";
 import type { ArgusProfileOverrides, ArgusProfileSettings, Project, ProjectResults, ProjectSummary, ReviewItem } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, run_review: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
-const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, run_review: true, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileSettings;
+const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
+const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileSettings;
 
 const SUMMARIES: ProjectSummary[] = [
   { project_id: "proxy-usa", name: "Proxy USA", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
@@ -22,14 +22,14 @@ const SUMMARIES: ProjectSummary[] = [
   { project_id: "green-bonds", name: "Green Bonds", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
   { project_id: "themes", name: "Themes", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
 ];
-const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, rev: 1, ...over });
+const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1, ...over });
 const run = (id: string, params: Record<string, unknown>) => ({ run_id: id, run_type: "extraction", status: "completed", created_at: "2026-12-21T10:00:00Z", updated_at: "2026-12-21T10:05:00Z", params,
   company_count: 2, completed_count: 2, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0.5 });
 const RUNS = [run("esg-run", { project_id: "esg" }), run("dry-run", { project_id: "esg", workbench_id: "w1" }), run("std-run", {}), run("themes-run", { project_id: "themes" })];
 const item = (runId: string, key: string): ReviewItem => ({ run_id: runId, run_type: "extraction", kind: "value", item_key: key, state: "pending", escalated: false, high_risk: false, decision: null,
   payload: { name: `Co ${key}`, field_id: `f_${key}`, period_end: "2025-12-31", reason_codes: ["low_confidence"], field: { field_name: `Field ${key}`, value: 1, value_state: "found", unit: "t", confidence: 0.7, verifier_confidence: 0.8 } } }) as ReviewItem;
 
-interface World { current: Project; results?: ProjectResults; me?: string; calls: { method: string; path: string; body?: unknown }[]; flow?: string }
+interface World { current: Project; results?: ProjectResults; me?: string; calls: { method: string; path: string; body?: unknown }[]; flow?: string; projects?: unknown[] }
 function stub(w: World) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -40,7 +40,8 @@ function stub(w: World) {
     const path = url.pathname;
     w.calls.push({ method, path, body });
     if (path === "/api/me") return json({ user_id: "u1", role: w.me ?? "analyst", name: "Alice" });
-    if (path === "/api/argus/projects") return json({ projects: SUMMARIES });
+    if (path === "/api/argus/projects" && method === "POST") return body.name === "ESG" ? json({ detail: "There is already a project named ESG." }, 409) : json(project({ project_id: "water-risk", name: body.name }), 201);
+    if (path === "/api/argus/projects") return json({ projects: w.projects ?? SUMMARIES });
     if (path === "/api/argus/projects/esg" && method === "PATCH") { w.current = { ...w.current, ...body, rev: w.current.rev + 1 }; return json(w.current); }
     if (path === "/api/argus/projects/esg") return json(w.current);
     if (path === "/api/argus/projects/esg/results") return json(w.results);
@@ -73,15 +74,49 @@ describe("the list pane", () => {
     render(
       <QueryClientProvider client={createQueryClient()}>
         <WorkbenchShell leftPane="page" listW={228} onListW={() => {}} rightPane={null} onPick={() => {}}>
-          <ArgusMeridianLeftPane hash="#/argus" search="" runs={[]} drafts={[]} inboxCount={0} selectValue="" onSelectContext={() => {}} statusDots={{}} onPick={() => {}} />
+          <ArgusMeridianLeftPane hash="#/argus" flowId={null} inboxCount={0} extraction="" onPick={() => {}} />
         </WorkbenchShell>
       </QueryClientProvider>,
     );
     const group = screen.getByRole("group", { name: "Projects" });
-    expect(within(group).getAllByRole("link").map((a) => a.textContent)).toEqual(["Proxy USA", "ESG", "Green Bonds", "Themes"]);
+    expect(within(group).getAllByRole("link").map((a) => a.textContent)).toEqual(["New", "Proxy USA", "ESG", "Green Bonds", "Themes"]);
     await waitFor(() => expect(within(group).getByRole("link", { name: "ESG 3" }).getAttribute("href")).toBe("#/argus/projects/esg"));
     expect(screen.getByRole("link", { name: "Overview" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Run history" })).toBeTruthy();
+  });
+});
+
+describe("a new project", () => {
+  const open = (w: World) => {
+    stub(w);
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["new"]} search="" /></PanelHost></QueryClientProvider>);
+  };
+  it("needs only a name, then opens the project's overview", async () => {
+    const w = world();
+    open(w);
+    const create = screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Water risk " } });
+    fireEvent.click(create);
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/projects/water-risk"));
+    expect(w.calls.filter((c) => c.method === "POST")).toEqual([{ method: "POST", path: "/api/argus/projects", body: { name: "Water risk" } }]);
+  });
+  it("says when the name is taken, and stays on the form", async () => {
+    open(world());
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "ESG" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("There is already a project named ESG.");
+    expect(window.location.hash).toBe("");
+  });
+  it("is listed in the pane after the first four, which has a New link", async () => {
+    stub(world({ projects: [...SUMMARIES, { ...SUMMARIES[0], project_id: "water-risk", name: "Water risk", open_review: 0 }] }));
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <ArgusMeridianLeftPane hash="#/argus/projects/water-risk/runs" flowId={null} inboxCount={0} extraction="" onPick={() => {}} />
+      </QueryClientProvider>,
+    );
+    expect((await screen.findByRole("link", { name: "Water risk" })).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "New project" }).getAttribute("href")).toBe("#/argus/projects/new");
   });
 });
 
@@ -114,6 +149,7 @@ describe("the overview", () => {
 describe("the results", () => {
   const results: ProjectResults = {
     year: 2025,
+    sectors: [],
     fields: [{ field_id: "esg__f1", name: "Scope 1", unit: "tCO2e" }, { field_id: "esg__f2", name: "Scope 2", unit: "tCO2e" }],
     rows: [
       { company_id: "c1", name: "Acme", values: { esg__f1: { value: 1200, unit: "tCO2e", status: "approved", needs_review: false, schema_version: 1 }, esg__f2: { value: 30, unit: "tCO2e", status: "needs_you", needs_review: true, schema_version: 2 } } },
@@ -130,6 +166,17 @@ describe("the results", () => {
     expect(review.getAttribute("data-needs-review")).toBe("true");
     expect(review.getAttribute("title")).toBe("Schema version 2");
     expect(within(table).getByText("1,200").closest("td")!.getAttribute("data-needs-review")).toBeNull();
+  });
+
+  it("shows a value's own unit where it differs from the column's: 11,115 € million is not 11,115 EUR", async () => {
+    const cell = { status: "approved", needs_review: false, schema_version: 1 };
+    mount(world({ results: { ...results, fields: [{ field_id: "esg__f1", name: "CapEx", unit: "EUR" }], rows: [
+      { company_id: "c1", name: "Acme", values: { esg__f1: { ...cell, value: 11115, unit: "€ million" } } },
+      { company_id: "c2", name: "Beta", values: { esg__f1: { ...cell, value: 7, unit: "EUR" } } },
+    ] } }), "results");
+    const table = await screen.findByRole("region", { name: "Results" });
+    expect(within(table).getByText("11,115").closest("td")!.textContent).toBe("11,115 € million");
+    expect(within(table).getByText("7").closest("td")!.textContent).toBe("7");
   });
 
   it("AC-51: no stored value shows the empty text", async () => {
@@ -162,7 +209,7 @@ describe("the settings", () => {
     mount(w, "settings");
     fireEvent.change(await screen.findByLabelText("Add a company"), { target: { value: "gam" } });
     fireEvent.click(await screen.findByRole("button", { name: "Add Gamma" }));
-    fireEvent.click(screen.getByRole("button", { name: "10-K" }));
+    fireEvent.click(screen.getByRole("button", { name: "Annual report (SEC 10-K)" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(w.current).toMatchObject({ universe: ["c3"], document_kinds: ["10-K"] }));
   });

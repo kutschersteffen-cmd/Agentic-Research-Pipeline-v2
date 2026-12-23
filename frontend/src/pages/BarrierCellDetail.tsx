@@ -1,4 +1,5 @@
-import { ScreenHead, type Crumb } from "../components/ScreenHead";
+import { Crumbs } from "../components/Crumbs";
+import { ScreenHead } from "../components/ScreenHead";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { BarrierFactForm } from "../components/BarrierFactForm";
@@ -106,17 +107,22 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
     }
   }
 
-  const title = `${code} — ${region}`;
-  const crumbs: Crumb[] = [["Barriers", "#/transitionBarrier"], [title]];
-  if (error) return <div className="page scr-page ds-page"><ScreenHead reportTitle crumbs={crumbs} title={title} /><p className="error-text" role="alert">{error}</p></div>;
-  if (!cell) return <div className="page scr-page ds-page"><ScreenHead reportTitle crumbs={crumbs} title={title} /><p className="muted">Loading the cell…</p></div>;
+  const head = (
+    <>
+      <ScreenHead reportTitle title="Transition Barriers" />
+      <Crumbs links={[["Design Studio", "#/transitionIntel"], ["Transition Barriers", "#/transitionBarrier"]]} here={`${code} — ${region}`} />
+    </>
+  );
+  if (error) return <div className="page scr-page ds-page">{head}<p className="error-text" role="alert">{error}</p></div>;
+  if (!cell) return <div className="page scr-page ds-page">{head}<p className="muted" role="status">Loading the cell…</p></div>;
 
   const labels = Object.fromEntries((criterion?.facts ?? []).map((f) => [f.id, f.label]));
   const result = cell.latest_result;
 
   return (
     <div className="page scr-page ds-page">
-      <ScreenHead reportTitle crumbs={crumbs} title={`${cell.code} — ${cell.region}`} id={`${cell.sector} / ${cell.category} · ${cell.criterion}`} />
+      {head}
+      <p className="scr-id">{cell.sector} / {cell.category} · {cell.criterion}</p>
 
       <div className="card">
         <h2>Current rating</h2>

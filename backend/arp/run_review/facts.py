@@ -100,7 +100,7 @@ def recorded_settings(params: dict, base: ProfileSettings) -> ProfileSettings:
     values = {
         "mode": used.get("mode"), "passages_per_field": used.get("evidence_max_chunks"),
         "batch_size": used.get("extraction_group_size"), "send_below_score": used.get("confidence_review_threshold"),
-        "cost_limit_usd": params.get("cost_limit_usd"), "run_review": params.get("run_review")}
+        "cost_limit_usd": params.get("cost_limit_usd")}
     merged = base.model_dump() | {k: v for k, v in values.items() if v is not None}
     merged["model"] = used.get("llm_model")
     merged["ocr"] = "auto" if vision is None else "always" if vision else "off"

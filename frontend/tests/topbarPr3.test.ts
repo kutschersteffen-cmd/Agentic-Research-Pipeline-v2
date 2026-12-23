@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { execSync } from "node:child_process";
 import { flowTrack } from "../src/lib/workspaceCard.ts";
 
 // App-wide top bar, PR 3 (docs/superpowers/specs/2026-11-15-app-wide-top-bar-design.md, AC-33..AC-42).
@@ -21,10 +20,10 @@ const rule = (sel: string) => {
 };
 const WAIT_LINE = /^\.hub-step-wait, \.hub-step:has\(\.hub-step-banner\).*$/m;
 
-test("pr3_ac38_css", (t) => {
+test("pr3_ac38_css", () => {
   const now = rule(".hub-step-now, .hub-step-now:hover");
   assert.match(now, /border-color: var\(--run\)/);
-  assert.match(now, /box-shadow:[^;]*var\(--run\)/);
+  assert.doesNotMatch(now, /box-shadow/); // flat-panes: no glow, a shadow is for floating layers only
   const pulse = rule(".hub-step-now .hub-step-status::before").match(/animation: ([\w-]+) /);
   assert.ok(pulse, "pulse animation missing");
   assert.match(css, new RegExp(`@keyframes ${pulse[1]} \\{`));
@@ -33,14 +32,10 @@ test("pr3_ac38_css", (t) => {
   assert.match(open, /outline: 1px solid var\(--text\)/);
   assert.match(open, /outline-offset: 3px/);
   assert.ok(css.indexOf('.hub-step[aria-expanded="true"] {') < css.indexOf(".hub-step:focus-visible {"), "focus outline must win by order");
-  let main: string;
-  try {
-    main = execSync("git show origin/main:frontend/src/index.css", { cwd: new URL("..", import.meta.url), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  } catch {
-    t.skip("origin/main not fetched"); // reported as skipped, never as a pass
-    return;
-  }
-  assert.equal(css.match(WAIT_LINE)?.[0], main.match(WAIT_LINE)?.[0]);
+  // the waiting step keeps its amber edge as a border colour, with no shadow (flat-panes AC-8: a box has box-shadow none)
+  const wait = css.match(WAIT_LINE)?.[0] ?? "";
+  assert.match(wait, /border-color: var\(--await-edge\)/);
+  assert.doesNotMatch(wait, /box-shadow/);
 });
 
 test("pr3_track_css", () => {

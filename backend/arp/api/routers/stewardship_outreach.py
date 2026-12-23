@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Literal
-
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
@@ -9,7 +7,7 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_stream_store
 from arp.config import get_settings
 from arp.domains.stewardiq.public import ApprovalRefused, check_approval
-from arp.schemas.engagement import CorrespondenceType, InteractionType, IssueStatus
+from arp.schemas.engagement import CorrespondenceType, InteractionType
 from arp.stewardship import case_study, drafting
 from arp.stewardship.config_store import PolicyStore, StreamStore
 from arp.stewardship.style import check as style_check
@@ -138,29 +136,7 @@ def mark_draft_sent(
         raise HTTPException(422, str(exc)) from exc
 
 
-# --- Closing engagements & E7 case studies ---
-
-
-class CloseRequest(BaseModel):
-    company_id: str
-    issue_id: str
-    status: Literal["resolved", "closed"]
-    outcome: str
-
-
-@router.post("/close")
-def close_engagement(
-    body: CloseRequest,
-    engagements: EngagementStore = Depends(get_engagement_store),
-    principal: Principal = Depends(current_user),
-) -> dict:
-    try:
-        case_study.close(engagements, body.company_id, body.issue_id, IssueStatus(body.status), body.outcome, principal.name)
-    except KeyError as exc:
-        raise HTTPException(404, "Unknown engagement") from exc
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
-    return {"issue_id": body.issue_id, "status": body.status}
+# --- E7 case study text ---
 
 
 @router.get("/case-study/{company_id}/{issue_id}")

@@ -152,6 +152,27 @@ describe("The chosen item in the panel", () => {
     for (const text of ["Scope 1 emissions in t CO2e", "0.50", "0.60", "0.40", "0.80", "approve · approver"]) expect(checks.textContent).toContain(text);
   });
 
+  it("the Source tab steps through the passages, zooms the page and switches to the PDF", async () => {
+    const span = (page: number, quote: string) => ({ doc_id: "D", company_id: "C1", doc_type: "annual_report", source_filename: "ar.pdf", title: null, page, quote, char_start: page, char_end: page + 1, context: quote });
+    stub({ b: ctxOf(ITEMS[1], { evidence: [span(3, "first quote"), span(7, "second quote")] }) });
+    mount();
+    const source = within(await screen.findByRole("tabpanel", { name: "source" }));
+    const next = await source.findByRole("button", { name: "Next passage" });
+    expect(source.getByText("ar.pdf")).toBeTruthy();
+    fireEvent.click(next);
+    expect(source.getByText("second quote", { selector: "mark" })).toBeTruthy();
+    fireEvent.click(source.getByRole("button", { name: "Previous passage" }));
+    expect(source.getByText("first quote", { selector: "mark" })).toBeTruthy();
+    fireEvent.click(source.getByRole("button", { name: "Zoom in" }));
+    expect(source.getByText("110 %")).toBeTruthy();
+    fireEvent.click(source.getByRole("button", { name: "Zoom out" }));
+    expect(source.getByText("100 %")).toBeTruthy();
+    fireEvent.click(source.getByRole("button", { name: "Full PDF" }));
+    expect(source.getByRole("region", { name: "Page viewer" })).toBeTruthy();
+    fireEvent.click(source.getByRole("button", { name: "Passage" }));
+    expect(source.queryByRole("region", { name: "Page viewer" })).toBeNull();
+  });
+
   it("AC-24: the Trace lists the item's calls, newest last, from one request with the company and the field", async () => {
     const item = { ...ITEMS[1], payload: { ...ITEMS[1].payload, company_id: "C1", field_id: "F1" } };
     ITEMS[1] = item;

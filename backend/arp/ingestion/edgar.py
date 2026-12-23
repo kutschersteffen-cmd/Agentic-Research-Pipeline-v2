@@ -6,7 +6,9 @@ import functools
 import hashlib
 import json
 import logging
+import re
 import time
+from datetime import date, timedelta
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
@@ -15,6 +17,7 @@ import httpx
 from pydantic import BaseModel
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.db.company_universe import ANNUAL_DOC_MAX_AGE_DAYS
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.html_text import extract_html_text
 from arp.platform.storage.document_blob_store import CaptureStoreError
@@ -28,7 +31,7 @@ logger = logging.getLogger(__name__)
 _TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
 _SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik10}.json"
 _ARCHIVES_BASE = "https://www.sec.gov/Archives/edgar/data/{cik_int}/{accession_nodash}/{primary_doc}"
-_ARCHIVES_PREFIX = "https://www.sec.gov/Archives/"
+ARCHIVES_PREFIX = "https://www.sec.gov/Archives/"
 
 _FORM_TO_DOCTYPE = {
     "10-K": DocType.ANNUAL_REPORT_10K,
@@ -60,6 +63,18 @@ class AnnualOriginal(BaseModel):
     primary_document: str
     content: bytes
     labels: bytes | None = None  # the filing's _lab.xml label linkbase, None when missing or failed
+
+
+def without_stale_filings(documents: list[SourceDocument]) -> list[SourceDocument]:
+    """Drops an SEC filing too old to say what the company does today. A company that left the SEC still has its last one
+    there (Advantest: 2015); without it the company counts as not read, not as "none"."""
+    oldest = (date.today() - timedelta(days=ANNUAL_DOC_MAX_AGE_DAYS)).isoformat()
+
+    def filed(d: SourceDocument) -> str:  # a filing read from the store has no date; its title ends with the period
+        in_title = re.search(r"(\d{4}-\d\d-\d\d)\)$", d.title)
+        return (d.published_at or (in_title[1] if in_title else oldest))[:10]
+
+    return [d for d in documents if not (d.source_url or "").startswith(ARCHIVES_PREFIX) or filed(d) >= oldest]
 
 
 class EdgarDocumentSource(DocumentSource):
@@ -96,12 +111,14 @@ class EdgarDocumentSource(DocumentSource):
         self._indexing_config = indexing_config
 
     async def fetch(
-        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None
+        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None, strict: bool = False
     ) -> list[SourceDocument]:
-        """`filed_by` (an ISO date) skips filings after it, so the newest one on or before that day comes back."""
+        """`filed_by` (an ISO date) skips filings after it, so the newest one on or before that day comes back. `strict`: a
+        filing that is listed but whose download fails raises (httpx.HTTPError) instead of being left out, so a caller can
+        tell "no such filing" from "not loaded"."""
         error: Exception | None = None
         try:
-            live = await self._fetch_live(company, doc_types, filed_by)
+            live = await self._fetch_live(company, doc_types, filed_by, strict)
         except (httpx.HTTPError, ValueError) as exc:  # unreachable, or a proxy's block page where JSON should be
             live, error = None, exc
         if live is not None:
@@ -123,7 +140,7 @@ class EdgarDocumentSource(DocumentSource):
         wanted = {dt.value for dt in _FORM_TO_DOCTYPE.values() if not doc_types or dt in doc_types}
         parsed_by_key = {}
         for ref in sorted(self._content_store.list_all_documents(), key=lambda r: r.last_seen_at or ""):
-            if ref.company_id == company.company_id and ref.doc_type in wanted and (ref.source_url or "").startswith(_ARCHIVES_PREFIX):
+            if ref.company_id == company.company_id and ref.doc_type in wanted and (ref.source_url or "").startswith(ARCHIVES_PREFIX):
                 if filed_by and (ref.published_at or "")[:10] > filed_by:
                     continue
                 parsed = self._content_store.lookup(ref.content_key, _edgar_parser_version())
@@ -139,7 +156,7 @@ class EdgarDocumentSource(DocumentSource):
         ]
 
     async def _fetch_live(
-        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None
+        self, company: CompanyRef, doc_types: list[DocType] | None = None, filed_by: str | None = None, strict: bool = False
     ) -> list[SourceDocument] | None:
         """None when SEC has no submissions to give (a 404, which a blocking proxy also answers)."""
         wanted_forms = [f for f, dt in _FORM_TO_DOCTYPE.items() if not doc_types or dt in doc_types]
@@ -180,6 +197,8 @@ class EdgarDocumentSource(DocumentSource):
                 url = _ARCHIVES_BASE.format(cik_int=int(cik), accession_nodash=accession, primary_doc=primary_doc)
                 text, content_key, raw_bytes = await self._get_filing_text(client, url, accession, primary_doc)
                 if not text or not text.strip():
+                    if strict:
+                        raise httpx.HTTPError(f"The {forms[idx]} filed {filing_date} is listed but could not be loaded")
                     continue
 
                 doc_type = _FORM_TO_DOCTYPE[form]

@@ -94,10 +94,11 @@ function renderLab() {
 }
 
 async function openStep(step: 3 | 4) {
-  fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[0]);
+  fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[0]);
   if (step === 3) {
-    fireEvent.click(await screen.findByRole("button", { name: "Next: ThemeGraph →" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Theme Graph" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope" }));
   } else {
     fireEvent.click(screen.getByRole("button", { name: /Analytics & Ratify/ }));
   }
@@ -137,20 +138,21 @@ describe("Theme Lab Step 3 and Step 4 from the API", () => {
     await openStep(3);
     await waitFor(() => expect(rowIds()).toEqual(["c1", "c3"]));
     const bar = within(screen.getByLabelText("Pre-flight impact"));
-    expect(bar.getByText("Excluded Pre-Funnel").nextSibling?.textContent).toBe("1");
-    expect(bar.getByText("Net New to Extract").nextSibling?.textContent).toBe("2");
+    expect(bar.getByText("Filtered out").nextSibling?.textContent).toBe("1");
+    expect(bar.getByText("To be read").nextSibling?.textContent).toBe("2");
 
     fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_b" } });
     await waitFor(() => expect(rowIds()).toEqual(["c2"]));
-    expect(within(screen.getByLabelText("Pre-flight impact")).getByText("Excluded Pre-Funnel").nextSibling?.textContent).toBe("2");
+    expect(within(screen.getByLabelText("Pre-flight impact")).getByText("Filtered out").nextSibling?.textContent).toBe("2");
   });
 
   it("Step 3 applies an unsaved region edit to the rows and asks for a save instead of showing stale pre-flight counts", async () => {
     renderLab();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[0]);
     fireEvent.click(await screen.findByRole("button", { name: "Europe" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Next: ThemeGraph →" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope →" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Theme Graph" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next: Issuer Scope" }));
     await waitFor(() => expect(rowIds()).toEqual(["c1", "c3"]));
     expect(await screen.findByText("Save Draft to update the pre-flight counts.")).toBeTruthy();
     expect(screen.queryByLabelText("Pre-flight impact")).toBeNull();
@@ -167,7 +169,7 @@ describe("Theme Lab Step 3 and Step 4 from the API", () => {
     await waitFor(() => expect(rowIds()).toEqual(["c2"]));
     expect(await screen.findByLabelText("Pre-flight impact")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_c" } });
-    await screen.findByText("Pick a base index or portfolio in Step 1 to list its issuers.");
+    await screen.findByText("Pick a base index or portfolio in Define & Pre-Screen to list its issuers.");
     expect(rowIds()).toEqual([]);
   });
 

@@ -1,18 +1,10 @@
-"""Concurrency regressions for the two file stores that previously had
-neither a lock nor an atomic write: PortfolioStore's registry files and
-TaxonomyStore's version files.
+"""Concurrency regressions for the taxonomy version store, which previously had neither a lock nor an atomic write.
 
-Both stores are reached from sync FastAPI route handlers, which run on
-real worker threads (and, for PortfolioStore, through an lru_cached
-singleton shared by all of them), so the threads below are what those
-routes actually do under concurrent requests -- not a synthetic stress
-test. The same pattern as tests/test_run_store_locking.py, which covers
+The store is reached from sync FastAPI route handlers, which run on real worker threads, so the threads below are
+what those routes do under concurrent requests. The same pattern as tests/test_run_store_locking.py, which covers
 RunStore/EngagementStore.
 
-Before the fix, 50 concurrent save_security calls kept 15-19 of 50 and
-most threads died reading a file that had been truncated mid-write; 8
-concurrent new_version calls produced one v2 that 7 of them overwrote in
-turn.
+Before the fix, 8 concurrent new_version calls produced one v2 that 7 of them overwrote in turn.
 """
 
 from __future__ import annotations
@@ -24,39 +16,13 @@ from pathlib import Path
 
 import pytest
 
-from arp.schemas.common import CompanyRef
-from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.taxonomy import DerivationMethod
 from arp.schemas.thematic import ThemeDefinition
-from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
-WRITERS = 50
-
-# Two separate Windows limitations, kept apart because only one of them is
-# by design.
-#
-# _NO_FLOCK: KeyedLock's cross-process half needs fcntl, which is POSIX-only,
-# and degrades to a documented no-op without it (see KeyedLock's docstring).
-# The thread-level guarantee still holds. A deliberate platform boundary.
-#
-# _REPLACE_BLOCKED_BY_OPEN_READER: NOT by design, and not a test artifact.
-# On Windows os.replace fails with PermissionError (winerror 5) while any
-# other handle has the destination open, including one opened only for
-# reading -- so atomic_write_text raises instead of succeeding whenever a
-# concurrent reader is mid-read. These stores read without a lock on purpose
-# (PortfolioStore._read_json is a lock-free staticmethod; os.replace gives
-# POSIX readers atomicity for free), which is exactly the pattern that
-# collides here. Measured with 4 reader threads against 50 writers: 50/50
-# writes fail outright, and retrying os.replace is not a fix -- an ~8s retry
-# budget still lost 13/50. A real fix means taking the keyed lock on the read
-# path too, which serialises reads against writes and is a performance
-# decision for this repo to make rather than a mechanical one.
+# KeyedLock's cross-process half needs fcntl, which is POSIX-only, and degrades to a documented no-op without it
+# (see KeyedLock's docstring). The thread-level guarantee still holds. A deliberate platform boundary.
 _NO_FLOCK = pytest.mark.skipif(sys.platform == "win32", reason="flock is POSIX-only; KeyedLock documents the no-op")
-_REPLACE_BLOCKED_BY_OPEN_READER = pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="os.replace fails while a reader holds the file open on Windows -- known limitation, not by design",
-)
 
 
 def _run_in_threads(target, count: int) -> list[BaseException]:
@@ -77,105 +43,6 @@ def _run_in_threads(target, count: int) -> list[BaseException]:
     for t in threads:
         t.join()
     return errors
-
-
-def _security(i: int) -> SecurityRef:
-    return SecurityRef(security_id=f"s{i:03d}", name=f"Security {i}", asset_class="equity", currency="EUR")
-
-
-def test_concurrent_save_security_keeps_every_record(tmp_path):
-    store = PortfolioStore(tmp_path)
-
-    errors = _run_in_threads(lambda i: store.save_security(_security(i)), WRITERS)
-
-    assert errors == []
-    assert len(store.list_securities()) == WRITERS
-
-
-@_REPLACE_BLOCKED_BY_OPEN_READER
-def test_concurrent_saves_never_expose_a_truncated_file_to_readers(tmp_path):
-    """The other half of the same defect: `Path.write_text` truncates
-    before writing, so a reader could see zero bytes of a file that is
-    valid JSON before and after. Readers here run against the file while
-    writers hammer it."""
-    store = PortfolioStore(tmp_path)
-    store.save_security(_security(0))
-    stop = threading.Event()
-    read_errors: list[BaseException] = []
-
-    def reader() -> None:
-        while not stop.is_set():
-            try:
-                store.list_securities()
-            except BaseException as exc:  # noqa: BLE001
-                read_errors.append(exc)
-                return
-
-    readers = [threading.Thread(target=reader) for _ in range(4)]
-    for t in readers:
-        t.start()
-    try:
-        write_errors = _run_in_threads(lambda i: store.save_security(_security(i)), WRITERS)
-    finally:
-        stop.set()
-        for t in readers:
-            t.join()
-
-    assert write_errors == []
-    assert read_errors == []
-
-
-def test_concurrent_saves_across_different_registries_do_not_block_each_other(tmp_path):
-    """The lock is per file, not per store: a portfolio save and a company
-    save touch different files and must both land."""
-    store = PortfolioStore(tmp_path)
-
-    def save_pair(i: int) -> None:
-        store.save_portfolio(Portfolio(portfolio_id=f"p{i:03d}", name=f"P{i}"))
-        store.save_company(CompanyRef(company_id=f"c{i:03d}", name=f"C{i}"))
-
-    errors = _run_in_threads(save_pair, WRITERS)
-
-    assert errors == []
-    assert len(store.list_portfolios()) == WRITERS
-    assert len(store.list_companies()) == WRITERS
-
-
-@_REPLACE_BLOCKED_BY_OPEN_READER
-def test_snapshot_write_is_atomic_for_a_concurrent_reader(tmp_path):
-    """A re-pull for a date already on disk overwrites that snapshot file
-    whole; a reader must see one pull or the other, never a prefix."""
-    store = PortfolioStore(tmp_path)
-    holdings = [
-        Holding(
-            portfolio_id="p1", security_id=f"s{i}", as_of_date="2026-01-31",
-            quantity=1.0, price=10.0, market_value=10.0, market_value_eur=10.0,
-        )
-        for i in range(200)
-    ]
-    store.save_snapshot("p1", "2026-01-31", holdings)
-    stop = threading.Event()
-    short_reads: list[int] = []
-
-    def reader() -> None:
-        while not stop.is_set():
-            count = len(store.load_snapshot("p1", "2026-01-31"))
-            if count != len(holdings):
-                short_reads.append(count)
-                return
-
-    readers = [threading.Thread(target=reader) for _ in range(4)]
-    for t in readers:
-        t.start()
-    try:
-        errors = _run_in_threads(lambda _i: store.save_snapshot("p1", "2026-01-31", holdings), 20)
-    finally:
-        stop.set()
-        for t in readers:
-            t.join()
-
-    assert errors == []
-    assert short_reads == []
 
 
 def _theme() -> ThemeDefinition:
@@ -300,7 +167,7 @@ def test_a_nested_acquire_of_the_same_key_does_not_release_early(tmp_path):
 
 def test_run_store_and_engagement_store_lock_files_stay_out_of_listings(tmp_path, pg):
     """The lock files live beside the data they guard, so they must not
-    show up as runs, snapshots, taxonomy versions or observation keys."""
+    show up as runs or taxonomy versions."""
     from arp.db.runs import RunStore
     from arp.schemas.common import JobStatus, RunManifest
 
@@ -309,18 +176,9 @@ def test_run_store_and_engagement_store_lock_files_stay_out_of_listings(tmp_path
     with run_store.lock("run_1"):
         pass
 
-    portfolio_store = PortfolioStore(tmp_path / "portfolios")
-    portfolio_store.save_portfolio(Portfolio(portfolio_id="p1", name="P1"))
-    portfolio_store.save_snapshot("p1", "2026-01-31", [
-        Holding(portfolio_id="p1", security_id="s1", as_of_date="2026-01-31", quantity=1.0, price=1.0,
-                market_value=1.0, market_value_eur=1.0)
-    ])
-
     taxonomy_store = TaxonomyStore(pg)
     taxonomy = taxonomy_store.create("T", _theme(), DerivationMethod.MANUAL)
 
     assert [m.run_id for m in run_store.list_runs()] == ["run_1"]
-    assert portfolio_store.list_snapshot_dates("p1") == ["2026-01-31"]
-    assert [p.portfolio_id for p in portfolio_store.list_portfolios()] == ["p1"]
     assert [v.version for v in taxonomy_store.list_versions(taxonomy.taxonomy_id)] == [1]
     assert taxonomy_store.list_all()[0].taxonomy_id == taxonomy.taxonomy_id

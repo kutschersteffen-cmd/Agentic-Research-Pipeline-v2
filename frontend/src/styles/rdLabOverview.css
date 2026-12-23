@@ -14,7 +14,7 @@
 @media (max-width: 1200px) { .rdlab-momentum { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 
 /* The map: three greys of zone, the hot zone tinted; dots by flag, the rest grey */
-.rdlab-chart { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.rdlab-chart { overflow-x: auto; }
 .rdlab-map { display: block; width: 100%; height: auto; }
 @media (max-width: 640px) { .rdlab-map { min-width: 600px; } }
 .rdlab-zone { fill: color-mix(in srgb, var(--arp-ink) 4%, transparent); }
@@ -67,7 +67,8 @@
 
 /* ---- Theme Radar page ---- */
 .scr-page .radar-card { padding: 18px 0 8px; --radar-table-bg: var(--arp-ground); }
-.scr-page .radar-card h2, .scr-page .radar-panel h2, .scr-page .scr-form h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
+.scr-page .radar-card h2,
+.scr-page .radar-panel h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
 .scr-page .radar-head h2 { margin: 0 0 12px; }
 .scr-page .radar-card > p { color: var(--arp-ink2); }
 
@@ -114,7 +115,7 @@
 /* Taxonomies: the action above the sub-nav gets air */
 .scr-page .inline-block:has(> button) { margin: 0 0 12px; }
 /* Theme catalog: 160 uncovered sectors scroll inside their box */
-.scr-page ul[aria-label="Uncovered sectors"] { max-height: 360px; overflow: auto; margin: 0 0 12px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.scr-page ul[aria-label="Uncovered sectors"] { max-height: 360px; overflow: auto; margin: 0 0 12px; }
 
 /* ---- Overview: Themes in progress (under the radar card) and the universe line (under the band) ---- */
 .wsp .rdlab-progress { margin-block: 0 20px; padding: 16px 20px 12px; border-radius: 12px; background: var(--arp-wash); color: var(--arp-ink); }

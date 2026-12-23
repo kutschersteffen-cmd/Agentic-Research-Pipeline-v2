@@ -9,13 +9,15 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from arp.config import Settings
+from arp.db.company_universe import with_registry_ids
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
+from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
+from arp.ingestion.edgar import without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.run_events import log_event
 from arp.job_runtime.step_tally import tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -158,7 +160,7 @@ async def _match_company(
     if screen is not None and theme.kind != "risk" and not any(
             (company.company_id, a.activity_id) in deep for a in theme.activities):  # no debate left to run
         return _from_screen(screen, budget)
-    documents = await registry.fetch_all(company)
+    documents = without_stale_filings(await registry.fetch_all(company))
     documents_by_id = {d.doc_id: d for d in documents}
     usages: list[LLMUsage] = []
     matches: list[CompanyMatch] = []
@@ -265,6 +267,8 @@ def create_theme_run(
     # run_company_batch, which reads the stored set) gets it too. API and CLI both create runs here.
     sectors = IssuerSectorStore(settings.postgres_dsn)
     companies = apply_master_all(companies, sectors)
+    with transaction(settings.postgres_dsn) as session:
+        companies = with_registry_ids(session, companies)
     job_manager = JobManager(run_store)
     manifest = job_manager.create_run(
         "theme",
@@ -387,7 +391,6 @@ async def _screen_companies(
         _save_screening(run_store, run_id, sc)
 
     async def worker(company: CompanyRef) -> Screening:
-        log_event(run_store, run_id, company.name, "screening")
         return Screening.of(company.company_id, await screen(company))
 
     sinks = BatchSinks(

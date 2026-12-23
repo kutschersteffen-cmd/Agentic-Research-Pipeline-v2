@@ -29,11 +29,11 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
   const own = (alerts.data ?? []).filter((a) => a.portfolio_id === portfolioId);
 
   return (
-    <div className="page wb-page">
-      <header className="wb-head">
+    <div className="page wb-page pf-page">
+      <header className="page-bar">
         <h1>{name}</h1>
-        {data?.as_of_date && <span className="muted">As of {data.as_of_date}</span>}
       </header>
+      <p className="page-what">{data?.as_of_date ? `As of ${data.as_of_date}` : "\u00a0"}</p>
       {k && (
         <KeyFigures figures={[
           { label: "Exposure", value: formatEur(k.exposure_eur) },

@@ -9,6 +9,7 @@ import logging
 import threading
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import PurePath
 
@@ -21,9 +22,6 @@ from arp.agent.skills import Skill, skills
 from arp.agents.calibration_agent import execute_calibration_run
 from arp.agents.taxonomy_researcher import execute_taxonomy_research_run
 from arp.argus.profiles import ProfileSettings
-from arp.argus.run_review import fail_running as fail_review_running
-from arp.argus.run_review import run_review_job
-from arp.argus.run_review import sweep as argus_review_sweep
 from arp.argus_bench.profile_test import INTERRUPTED as PROFILE_TEST_INTERRUPTED
 from arp.argus_bench.profile_test import ProfileTestStore, run_profile_test
 from arp.config import Settings, get_settings
@@ -33,10 +31,15 @@ from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
+from arp.domains.argus.projects import calibration
+from arp.domains.stewardiq import vote_analysis as vote_analysis_job
+from arp.domains.stewardiq import vote_backtest as vote_backtest_job
+from arp.domains.stewardiq import vote_gaps as vote_gaps_job
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
 from arp.extraction.schema_drafts import sweep as drafts_sweep
+from arp.ingestion.edgar import EdgarDocumentSource
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import restore_settings, traceback_tail
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
@@ -63,6 +66,7 @@ from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_se
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
 from arp.schemas.thematic import ThemeDefinition
+from arp.stewardship import voting_analysis, voting_backtest, voting_gaps
 from arp.storage.reporting_store import ReportingStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.research import (
@@ -265,11 +269,12 @@ async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
             raise
         await rfp_store.detect_and_fill(
             project_id, data, PurePath(filename).suffix.lower(), llm, verifier, settings,
-            include_live_stewardship=live,
+            include_live_stewardship=live, only_new=bool(params.get("only_new")), notes=rfp_store.RunNotes(run_store, run_id),
         )
     else:
         try:
-            await rfp_store.autofill(project_id, llm, verifier, settings, include_live_stewardship=live)
+            await rfp_store.autofill(project_id, llm, verifier, settings, include_live_stewardship=live,
+                                     notes=rfp_store.RunNotes(run_store, run_id))
             rfp_store.set_run_status(project_id, "done")
         except Exception:
             rfp_store.set_run_status(project_id, "failed")
@@ -397,7 +402,7 @@ def plan_run_gave_up(params: dict, error: str) -> None:
 
 
 def _steps_outside_skill(steps: list[dict], skill: Skill | None) -> list[str]:
-    if skill is None:
+    if skill is None or skill.advisory:
         return []
     return [f"step {s['kind']} is not allowed by skill {skill.id}" for s in steps if s["kind"] not in skill.capabilities]
 
@@ -420,6 +425,14 @@ async def _draft_plan_turn(question: str, llm: LLMClient, store: PlanStore, skil
     return {"status": "draft", "plan_id": plan_id}
 
 
+def _drop_stopped(outcome: dict, dsn: str, user_id: str) -> None:
+    """What a turn made after its asker stopped it must not wait for a review."""
+    if outcome.get("exploration_id"):
+        ExplorationStore(dsn).discard(outcome["exploration_id"], user_id)
+    if outcome.get("plan_id"):
+        PlanStore(dsn).set_status(outcome["plan_id"], "cancelled")
+
+
 async def agent_turn(params: dict) -> None:
     """Kind `agent_turn`: runs a `code` or `plan` turn and writes its outcome into the stored turn.
     A handler that raises ends its own turn: `on_fail` runs only on a timeout or a give-up."""
@@ -427,6 +440,8 @@ async def agent_turn(params: dict) -> None:
         settings = restore_settings(params["settings"])
         principal = Principal.model_validate(params["principal"])
         skill = next((s for s in skills() if s.id == params["skill"]), None) if params["skill"] else None
+        if skill is not None and params.get("skill_advisory"):
+            skill = replace(skill, advisory=True)
         dsn = require_dsn(settings)
         try:
             if params["route"] == "code":
@@ -436,7 +451,9 @@ async def agent_turn(params: dict) -> None:
                 outcome = await _draft_plan_turn(params["question"], build_llm_client(settings), PlanStore(dsn), skill)
         except NotConfigured as exc:
             outcome = agent_turns.failed(str(exc))
-        agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+        kept = agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+        if not kept:
+            _drop_stopped(outcome, dsn, principal.user_id)
     except Exception as exc:
         agent_turns.TurnStore(require_dsn(get_settings())).finish(params["turn_id"], agent_turns.failed(f"the turn failed: {exc}"))
         raise
@@ -477,16 +494,6 @@ def schema_draft_gave_up(params: dict, error: str) -> None:
     fail_if_running(settings, run_store_for(settings), params["draft_id"])
 
 
-async def argus_run_review(params: dict) -> None:
-    settings = restore_settings(params.get("settings") or {})
-    await run_review_job(run_store_for(settings), params["run_id"], settings, params["started_at"])
-
-
-def argus_run_review_gave_up(params: dict, error: str) -> None:
-    settings = restore_settings(params.get("settings") or {})
-    fail_review_running(run_store_for(settings), params["run_id"], params["started_at"])
-
-
 async def profile_test(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
     await asyncio.to_thread(run_profile_test, params["name"], ProfileSettings.model_validate(params["profile"]),
@@ -498,6 +505,71 @@ def profile_test_gave_up(params: dict, error: str) -> None:
     ProfileTestStore(require_dsn(settings)).finish(params["name"], params["started_at"], error=PROFILE_TEST_INTERRUPTED)
 
 
+async def vote_backtest(params: dict) -> None:
+    """Kind `vote_backtest`: evaluate the stored request. An error ends the document as failed. The kind has two attempts: the engine
+    repeats a job only after a lost worker, and a job given up after the second attempt ends the document (`vote_backtest_gave_up`)."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    try:
+        await asyncio.to_thread(vote_backtest_job.run_job, dsn, params["backtest_id"])
+    except Exception as exc:
+        voting_backtest.fail(dsn, params["backtest_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_backtest_gave_up(params: dict, error: str) -> None:
+    voting_backtest.fail(require_dsn(restore_settings(params.get("settings") or {})), params["backtest_id"], error)
+
+
+async def vote_analysis(params: dict) -> None:
+    """Kind `vote_analysis`: answer the questions of one ballot item; one attempt, a failure ends the document."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    try:
+        await vote_analysis_job.run_job(dsn, settings, build_llm_client(settings), params["item_id"])
+    except Exception as exc:
+        voting_analysis.fail(dsn, params["item_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_analysis_gave_up(params: dict, error: str) -> None:
+    voting_analysis.fail(require_dsn(restore_settings(params.get("settings") or {})), params["item_id"], error)
+
+
+async def vote_gap_fill(params: dict) -> None:
+    """Kind `vote_gap_fill`: search the meeting's other filings for its missing facts; one attempt, a failure ends the log."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    source = EdgarDocumentSource(settings.edgar_user_agent, settings.cache_dir)
+    again = tuple(params["again"]) if params.get("again") else None
+    try:
+        await vote_gaps_job.run_job(dsn, settings, source, params["meeting_id"], params["actor"], params["role"], again)
+    except Exception as exc:
+        voting_gaps.fail(dsn, params["meeting_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_gap_fill_gave_up(params: dict, error: str) -> None:
+    """The engine gave the job up (a lost worker, a timeout): the log says so and what to do."""
+    if error == "interrupted":
+        error = "The search was interrupted. Start it again."
+    voting_gaps.fail(require_dsn(restore_settings(params.get("settings") or {})), params["meeting_id"], error)
+
+
+async def project_calibration(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await asyncio.to_thread(calibration.run_job, params["project_id"], params["calibration_id"], settings, run_store_for(settings))
+
+
+def project_calibration_gave_up(params: dict, error: str) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    calibration.finish(require_dsn(settings), params["calibration_id"], error=calibration.INTERRUPTED)
+
+
+def sweep_project_calibrations(dsn: str) -> int:
+    return calibration.sweep(dsn)
+
+
 def sweep_run_reviews(dsn: str) -> int:
     return ReviewStore(dsn).sweep()
 
@@ -505,11 +577,6 @@ def sweep_run_reviews(dsn: str) -> int:
 def sweep_schema_drafts(dsn: str) -> int:
     settings = get_settings()
     return drafts_sweep(settings, run_store_for(settings))
-
-
-def sweep_argus_run_reviews(dsn: str) -> int:
-    settings = get_settings()
-    return argus_review_sweep(settings, run_store_for(settings))
 
 
 def sweep_profile_tests(dsn: str) -> int:

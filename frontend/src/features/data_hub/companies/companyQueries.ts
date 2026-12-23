@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { issuerRef } from "../../../lib/frameworkAssess";
 import type { CompanyDocumentRow, S } from "../../../types";
-import { companyLedger } from "./api";
+import { companyLedger, companyRiskFactors, issuerDialogue, issuerMeetings, warRoom } from "./api";
 import type { LedgerTab } from "./ledgerFormat";
 
 const FRESH_MS = 60_000; // a ledger is point-in-time data (the ledger view uses the same)
@@ -11,7 +11,7 @@ const FRESH_MS = 60_000; // a ledger is point-in-time data (the ledger view uses
 export const useLedgerTab = (ref: string, tab: LedgerTab, enabled = true) =>
   useQuery({ queryKey: ["ledger", ref, tab], queryFn: () => companyLedger(ref, tab), staleTime: FRESH_MS, enabled });
 
-/** The tab the Data tab opens on without a `?tab=`: Profile, except for a company with no Trends (no provider figures, as in the demo pack)
+/** The section the Ledger tab opens on without a `?tab=`: Profile, except for a company with no Trends (no provider figures, as in the demo pack)
  * but with Transition values, which opens on those. `undefined` while that is being looked up. */
 export function useDefaultTab(ref: string, enabled: boolean): LedgerTab | undefined {
   const trends = useLedgerTab(ref, "trends", enabled);
@@ -27,6 +27,16 @@ export const issuerRefOf = (head: S["LedgerHead"]): string => issuerRef(head.id,
 /** The latest ratified version of each rating that covers the company. */
 export const useCompanyRatings = (head: S["LedgerHead"] | undefined) =>
   useQuery({ queryKey: ["ratings", "by-company", head && issuerRefOf(head)], queryFn: () => api.getRatingsByCompany(issuerRefOf(head!)), enabled: !!head, staleTime: FRESH_MS });
+
+/** Every risk factor of the company's newest filing (the ledger's profile tab stops at ten). */
+export const useRiskFactors = (ref: string) =>
+  useQuery({ queryKey: ["company-risk-factors", ref], queryFn: () => companyRiskFactors(ref), staleTime: FRESH_MS });
+
+/** The company's engagements, the contacts logged on them and its shareholder meetings with our votes. */
+export function useStewardship(companyId: string) {
+  const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: ["stewardiq", name, companyId], queryFn: () => queryFn(companyId), staleTime: FRESH_MS });
+  return { room: useQuery(of("warroom", warRoom)), dialogue: useQuery(of("dialogue", issuerDialogue)), meetings: useQuery(of("issuer-meetings", issuerMeetings)) };
+}
 
 /** The files stored for the company, by document type. */
 export const useStoredFiles = (companyId: string | undefined) =>

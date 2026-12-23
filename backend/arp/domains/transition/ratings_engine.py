@@ -11,19 +11,111 @@ import operator
 from bisect import bisect_left, bisect_right
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
-from arp.domains.transition.scorecard import ast
-from arp.domains.transition.scorecard.definition import (
-    SCALES,
-    Band,
-    CustomScale,
-    EnumRule,
-    IndicatorSpec,
-    ScaleRule,
-    YesNoRule,
-)
-from arp.domains.transition.scorecard.engine import rule_output, top_points
+Grade = Literal["A", "B", "C", "D", "E", "F"]  # arp/stewardship/worklist.py::GRADES
+_YES = {"YES", "Y", "TRUE", "1"}
+_NO = {"NO", "N", "FALSE", "0"}
+_BAND_OPS = {">=": lambda x, v: x >= v, ">": lambda x, v: x > v, "=": lambda x, v: x == v,
+             "<=": lambda x, v: x <= v, "<": lambda x, v: x < v}
+
+
+def _missing(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and value.strip().upper() == "N/A")
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or _missing(value):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+class YesNoRule(BaseModel):
+    type: Literal["yes_no"]
+
+
+class ScaleBand(BaseModel):
+    op: Literal[">=", ">", "=", "<=", "<"]
+    value: float
+    score: float
+
+
+class ScaleRule(BaseModel):
+    type: Literal["scale"]
+    bands: list[ScaleBand] = Field(min_length=1)
+
+
+class EnumRule(BaseModel):
+    type: Literal["enum"]
+    map: dict[str, float] = Field(min_length=1)
+
+
+class IndicatorSpec(BaseModel):
+    id: str
+    weight: float = Field(default=1.0, ge=0)
+    missing_policy: Literal["score_0", "reweight", "exclude"] = "score_0"
+    rule: Annotated[YesNoRule | ScaleRule | EnumRule, Field(discriminator="type")]
+
+
+class Band(BaseModel):
+    letter: str = Field(validation_alias=AliasChoices("letter", "label", "rating", "name", "grade"))
+    min: float | None = Field(default=None, validation_alias=AliasChoices("min", "min_score", "gte", "threshold", "lower"))
+    stewardiq_grade: Grade
+
+
+class CustomScale(BaseModel):
+    bands: list[Band] = Field(min_length=1)
+    redline_cap_band: str | None = None
+
+
+def _bands(rows: list[tuple[str, float | None, str]]) -> list[Band]:
+    return [Band(letter=letter, min=low, stewardiq_grade=grade) for letter, low, grade in rows]
+
+
+SCALES: dict[str, CustomScale] = {
+    "7_band": CustomScale(redline_cap_band="BB", bands=_bands([
+        ("AAA", 85, "A"), ("AA", 70, "B"), ("A", 55, "B"), ("BBB", 40, "C"), ("BB", 25, "D"), ("B", 10, "E"),
+        ("CCC", None, "F")])),
+    "5_band": CustomScale(redline_cap_band="C", bands=_bands([
+        ("A+", 80, "A"), ("A", 60, "B"), ("B", 40, "C"), ("C", 20, "D"), ("D", None, "E")])),
+}
+
+
+def _yes_no(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return 1.0 if value else 0.0
+    text = str(value).strip().upper()
+    return 1.0 if text in _YES else 0.0 if text in _NO else None
+
+
+def top_points(spec: IndicatorSpec) -> float:
+    """The most the rule can give: the weighted maximum of `pct_of_max` counts it."""
+    rule = spec.rule
+    if rule.type == "enum":
+        return max(rule.map.values())
+    if rule.type == "scale":
+        return max(b.score for b in rule.bands)
+    return 1.0
+
+
+def rule_output(spec: IndicatorSpec, values: dict[str, Any]) -> float | None:
+    """The rule's output, or None when the indicator is missing."""
+    rule = spec.rule
+    value = values.get(spec.id)
+    if _missing(value):
+        return None
+    if rule.type == "yes_no":
+        return _yes_no(value)
+    if rule.type == "enum":
+        return rule.map.get(str(value), 0.0)
+    x = _number(value)
+    if x is None:
+        return None
+    return next((b.score for b in rule.bands if _BAND_OPS[b.op](x, b.value)), 0.0)
+
 
 RANK_MAX = 3.0  # a rank metric scores 0 to 3 points
 _COMPARE = {"=": operator.eq, "<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}
@@ -97,7 +189,7 @@ def _floor(x: float | None) -> int | None:
 
 def _rank_points(metric: Metric, companies: dict[str, dict[str, Any]]) -> dict[str, float]:
     """Per company with a numeric value: 3 x (companies it beats) / (n - 1); 1.5 when fewer than two have one."""
-    numbers = {ref: x for ref, v in companies.items() if (x := ast.number(v.get(metric.field_id))) is not None}
+    numbers = {ref: x for ref, v in companies.items() if (x := _number(v.get(metric.field_id))) is not None}
     ordered = sorted(numbers.values())
     n = len(ordered)
     if n < 2:
@@ -148,11 +240,11 @@ def _combined(scores: list[tuple[float, float | None]], how: str = "weighted") -
 
 def _hit(rule: Cap | Notch, values: dict[str, Any]) -> bool:
     value = values.get(rule.field_id)
-    if ast.missing(value):
+    if _missing(value):
         return False
     if isinstance(rule.value, bool | str):
         return _COMPARE[rule.op](value, rule.value) if isinstance(value, type(rule.value)) else False
-    x = ast.number(value)
+    x = _number(value)
     return x is not None and _COMPARE[rule.op](x, rule.value)
 
 
@@ -170,20 +262,45 @@ def _apply_rules(rules: list[Cap | Notch], letters: list[str], letter: str, valu
     return letter, applied
 
 
+def _setup(metrics: list[Metric], companies: dict[str, dict[str, Any]]) -> tuple[dict[str, IndicatorSpec], dict[str, float], dict[str, dict[str, float]]]:
+    """(rule per non-rank metric, top points per metric, rank points per rank metric and company)."""
+    specs = {m.field_id: IndicatorSpec(id=m.field_id, weight=m.weight, missing_policy=m.missing_policy, rule=m.rule)
+             for m in metrics if m.rule.type != "rank"}
+    tops = {m.field_id: RANK_MAX if m.rule.type == "rank" else top_points(specs[m.field_id]) for m in metrics}
+    ranks = {m.field_id: _rank_points(m, companies) for m in metrics if m.rule.type == "rank"}
+    return specs, tops, ranks
+
+
+def _points(metrics: list[Metric], setup: tuple, ref: str, values: dict[str, Any]) -> dict[str, float | None]:
+    specs, _, ranks = setup
+    return {m.field_id: ranks[m.field_id].get(ref) if m.field_id in ranks else rule_output(specs[m.field_id], values)
+            for m in metrics}
+
+
+def metric_scores(metrics: list[Metric], companies: dict[str, dict[str, Any]]) -> dict[str, tuple[float | None, dict[str, float | None]]]:
+    """ref -> (the weighted score of `metrics` as one theme, 0 to 100 and not floored, None when no metric counts; the
+    points of each metric, None when it has no value). A framework component's points (spec one-verdict-engine); every
+    company in `companies` is ranked against the others."""
+    setup = _setup(metrics, companies)
+    theme = Theme(id="component", metrics=metrics)
+    out = {}
+    for ref, values in companies.items():
+        points = _points(metrics, setup, ref, values)
+        out[ref] = (_theme_score(theme, points, setup[1]), points)
+    return out
+
+
 def evaluate(definition: Definition2, companies: dict[str, dict[str, Any]]) -> dict[str, dict]:
     """ref -> {score, calc_letter, pillars, rules_applied, metrics, sourced}. `companies[ref]` maps field ids (metric
     and rule fields) to values; every company in it is ranked against the others."""
     bands = sorted_bands(definition.rating_scale)
     letters = [b.letter for b in bands]
     metrics = metrics_of(definition)
-    specs = {m.field_id: IndicatorSpec(id=m.field_id, weight=m.weight, missing_policy=m.missing_policy, rule=m.rule)
-             for m in metrics if m.rule.type != "rank"}
-    tops = {m.field_id: RANK_MAX if m.rule.type == "rank" else top_points(specs[m.field_id]) for m in metrics}
-    ranks = {m.field_id: _rank_points(m, companies) for m in metrics if m.rule.type == "rank"}
+    setup = _setup(metrics, companies)
+    tops = setup[1]
     out: dict[str, dict] = {}
     for ref, values in companies.items():
-        points = {m.field_id: ranks[m.field_id].get(ref) if m.field_id in ranks else rule_output(specs[m.field_id], values)
-                  for m in metrics}
+        points = _points(metrics, setup, ref, values)
         pillars = {}
         for p in definition.pillars:
             themes = {t.id: _theme_score(t, points, tops) for t in p.themes}

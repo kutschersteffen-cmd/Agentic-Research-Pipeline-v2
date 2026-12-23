@@ -17,7 +17,7 @@ from arp.research_desk import turn as desk_turn
 from tests.job_helpers import run_queued
 
 SLICE3_TIMEOUTS = {"desk_upload": 60 * 60, "desk_turn": 30 * 60, "run_review": 15 * 60, "schema_draft": 30 * 60,
-                   "argus_run_review": 15 * 60, "profile_test": 2 * 60 * 60}
+                   "profile_test": 2 * 60 * 60}
 
 
 def test_the_kinds_take_one_attempt_end_their_row_when_given_up_and_sweep_their_orphans():

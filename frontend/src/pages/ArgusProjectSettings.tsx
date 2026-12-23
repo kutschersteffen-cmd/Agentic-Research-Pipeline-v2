@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { errorDetail } from "../lib/barrier";
+import { effectiveSettings } from "../lib/argusProfiles";
+import { useAppSettings, type AppSettings } from "../lib/appSettings";
 import { DOC_KINDS, SETTING_ROWS, deviates, projectApi, projectKeys, settingText, withSetting, type SettingRow } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
 import type { ArgusProfileOverrides, ArgusProfileSettings, Project } from "../types";
 
 /** The cell of one setting in the project's column: a control, empty meaning "as the default profile". */
-function SettingControl({ row, value, profile, disabled, onChange }: { row: SettingRow; value: unknown; profile: ArgusProfileSettings; disabled: boolean; onChange: (v: unknown) => void }) {
-  const label = `${row.label} for this project`;
-  const same = `Standard: ${settingText(row, profile[row.key])}`;
+export function SettingControl({ row, value, profile, app, disabled, onChange, label = `${row.label} for this project`, blank }: { app?: AppSettings; row: SettingRow; value: unknown; profile: ArgusProfileSettings; disabled: boolean; onChange: (v: unknown) => void; label?: string; blank?: string }) {
+  const same = blank ?? `Standard: ${settingText(row, profile[row.key], app)}`;
   if (row.kind === "choice" || row.kind === "flag") {
     const options: readonly (readonly [string, string])[] = row.kind === "flag" ? [["true", "Yes"], ["false", "No"]] : row.choices!;
     const current = value === null || value === undefined ? "" : String(value);
@@ -24,13 +25,14 @@ function SettingControl({ row, value, profile, disabled, onChange }: { row: Sett
   if (row.kind === "text") {
     return <input aria-label={label} type="text" placeholder={same} disabled={disabled} value={value === null || value === undefined ? "" : String(value)} onChange={(e) => onChange(e.target.value.trim() || null)} />;
   }
-  return <NumberCell label={label} placeholder={same} row={row} value={value as number | null} disabled={disabled} onChange={onChange} />;
+  return <NumberCell label={label} placeholder={same} row={row} value={value as number | null | undefined} disabled={disabled} onChange={onChange} />;
 }
 
 /** A number typed freely: it is taken once it is inside the range, and the text is put back when the field is left. */
-function NumberCell({ label, placeholder, row, value, disabled, onChange }: { label: string; placeholder: string; row: SettingRow; value: number | null; disabled: boolean; onChange: (v: number | null) => void }) {
-  const [text, setText] = useState(value === null ? "" : String(value));
-  useEffect(() => setText(value === null ? "" : String(value)), [value]);
+function NumberCell({ label, placeholder, row, value, disabled, onChange }: { label: string; placeholder: string; row: SettingRow; value: number | null | undefined; disabled: boolean; onChange: (v: number | null) => void }) {
+  const shown = value == null ? "" : String(value);
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
   return (
     <input aria-label={label} type="number" min={row.min} max={row.max} step={row.step} placeholder={placeholder} disabled={disabled} value={text}
       onChange={(e) => {
@@ -39,7 +41,7 @@ function NumberCell({ label, placeholder, row, value, disabled, onChange }: { la
         if (e.target.value.trim() === "") onChange(null);
         else if (Number.isFinite(n) && n >= row.min! && n <= row.max!) onChange(n);
       }}
-      onBlur={() => setText(value === null ? "" : String(value))} />
+      onBlur={() => setText(shown)} />
   );
 }
 
@@ -92,6 +94,7 @@ export function ArgusProjectSettings({ project }: { project: Project }) {
   const [universe, setUniverse] = useState(project.universe);
   const [kinds, setKinds] = useState(project.document_kinds);
   const [settings, setSettings] = useState<ArgusProfileOverrides>(project.settings);
+  const appSettings = useAppSettings(profile && effectiveSettings(profile.settings, settings));
   const [saved, setSaved] = useState(false);
 
   const dirty = JSON.stringify([universe, kinds, settings]) !== JSON.stringify([project.universe, project.document_kinds, project.settings]);
@@ -132,9 +135,9 @@ export function ArgusProjectSettings({ project }: { project: Project }) {
                   return (
                     <tr key={row.key}>
                       <th scope="row">{row.label}</th>
-                      <td className="aprj-dim mono">{settingText(row, profile.settings[row.key])}</td>
+                      <td className="aprj-dim mono">{settingText(row, profile.settings[row.key], appSettings)}</td>
                       <td>
-                        <SettingControl row={row} value={settings[row.key]} profile={profile.settings} disabled={!canEdit}
+                        <SettingControl row={row} value={settings[row.key]} app={appSettings} profile={profile.settings} disabled={!canEdit}
                           onChange={(v) => edit(setSettings)(withSetting(settings, profile.settings, row.key, v))} />
                         {differs && <span className="aprj-deviates">Deviates</span>}
                       </td>

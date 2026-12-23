@@ -4,7 +4,6 @@ edit) live in `arp/api/routers/agent.py`; code and plan run in `arp/agent/turn_r
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -22,6 +21,7 @@ from arp.db.agent_models import AgentTurnModel as Turn
 from arp.db.companies import company_for
 from arp.db.engine import get_engine
 from arp.db.session import transaction
+from arp.db.strata_dataset import shown_ids
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic.metrics import InvalidAggregationError
@@ -49,13 +49,18 @@ You route one question about an investment research tool's data to one route. Yo
 
 read: one capability below answers the question; prefer it whenever one does. Set capability and args (leave out
 company_ids and taxonomy_id when the context holds them).
+Which companies of one theme are held, and what they are worth: read the theme first, then the holdings, not code.
+The largest holdings, sectors or countries of a portfolio: aggregate_holdings with metric_id portfolio_weight_pct,
+group_by and top_n (10 when the question names no number).
 In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
 documents: what a company's reports or filings say (needs a company in the context).
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
 edit: change the open document (only when the context has one).
 
-write_summary: set it when the question asks for a summary, overview, executive summary, Zusammenfassung or briefing.
+then_continue: set it on a read when the question needs another read after it, or asks for a summary, comparison,
+overview, explanation, Zusammenfassung, briefing or a number of sentences; without it no text is written. Leave it out
+when the read's table answers the question.
 
 standalone_question: the question rewritten so it reads on its own, using the context and the thread's earlier
 questions. reason: one sentence on why this route.
@@ -66,14 +71,16 @@ Read capabilities, one per line as `<id>: <summary> <input JSON schema>`:
 
 
 class TurnRouting(BaseModel):
-    """The model's whole output: which route, for `read` which capability and its arguments."""
+    """The model's whole output of one deciding step: which route, for `read` which capability and its arguments, for `answer`
+    the text (spec one-ask-loop)."""
 
-    route: Literal["read", "code", "documents", "plan", "edit"]
+    route: Literal["read", "code", "documents", "plan", "edit", "answer"]
     capability: str | None = None
     args: dict[str, Any] | None = None
     standalone_question: str
     reason: str
-    write_summary: bool = False
+    text: str | None = None  # answer: the written answer
+    then_continue: bool = False  # read: the loop goes on after this read
 
 
 def _enum_values(spec: dict[str, Any], defs: dict[str, Any]) -> list[Any] | None:
@@ -102,6 +109,8 @@ def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
             compact_props[name] = {"enum": spec["enum"]}
         elif enum is not None:
             compact_props[name] = {"enum": enum}
+        elif "propertyNames" in spec:
+            compact_props[name] = {"type": spec["type"], "keys": spec["propertyNames"]["enum"], "values": "string or list of strings"}
         elif "type" in spec:
             compact_props[name] = spec["type"]
         elif "anyOf" in spec:
@@ -115,77 +124,38 @@ def _compact_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def system_prompt(has_document: bool, skill: Skill | None = None) -> str:
-    """With a skill: only its routes and read capabilities, plus compact schemas for <3s routing latency."""
-    if skill is None:
+SYSTEM_LATER = """\
+You continue answering one question about an investment research tool's data. The reads done so far and their results
+are shown; you never answer from memory.
+
+Routes: read, answer
+
+read: one more capability below; set capability and args (leave out company_ids and taxonomy_id when the context holds
+them). In args, a company, portfolio, theme or metric may be given by its name. Set then_continue when another read
+follows, and whenever the question asks for words: a summary, comparison, overview, explanation, Zusammenfassung,
+Vergleich or a number of sentences.
+answer: text is the written answer, only from the reads shown; copy every number exactly as it appears there, never
+compute a new one. It ends the turn. Choose it as soon as the reads hold what the question needs.
+Leave standalone_question and reason as empty strings: only the first step's are kept.
+
+Read capabilities, one per line as `<id>: <summary> <input JSON schema>`:
+{capabilities}
+"""
+
+
+def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool = False) -> str:
+    """With a skill: only its routes and read capabilities, plus compact schemas for <3s routing latency. `later`: the
+    system prompt of a step after the first, which may only read or answer."""
+    limit = skill.limited_capabilities if skill else None
+    if skill is None or skill.advisory:
         routes = "Routes: read, code, documents, plan" + (", edit" if has_document else "")
     else:
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"
-             for c in catalog() if _is_read(c) and (skill is None or c.id in skill.capabilities)]
-    prompt = SYSTEM.format(routes=routes, capabilities="\n".join(reads))
+             for c in catalog() if _is_read(c) and (limit is None or c.id in limit)]
+    prompt = (SYSTEM_LATER.format(capabilities="\n".join(reads)) if later
+              else SYSTEM.format(routes=routes, capabilities="\n".join(reads)))
     return prompt if skill is None else prompt + skill.prompt_block()
-
-
-_FORMAT_SUFFIX_RE = re.compile(r"\s*\[Output format:\s*[^\]]+\]\s*$", re.IGNORECASE)
-_VOICE_RE = re.compile(r"\b(voice\s+ledger|fir\s+voice|voice\s+classif|l3\+|influence\s+level)\b", re.IGNORECASE)
-_VOTE_RE = re.compile(r"\b(proxy\s+vot|how\s+have\s+we\s+voted|voting\s+(?:history|record|rationale|summary)|against\s+management|abstimmungs)\b", re.IGNORECASE)
-_ENG_RE = re.compile(r"\b(engag(?:ed|ements?)|milestone|company\s+feedback|outreach|escalat)\b", re.IGNORECASE)
-# On its own, "milestone" or "engaged" is ordinary English ("What milestone did Shell set?"); only these words alone mean StewardIQ engagements
-_ENG_ALONE_RE = re.compile(r"\b(engagements?|company\s+feedback|outreach|escalat)", re.IGNORECASE)
-_POLICY_RE = re.compile(r"\b(house\s+stance|our\s+stance|stewardship\s+(?:policy|statement|guideline))\b", re.IGNORECASE)
-
-
-def try_fast_route(
-    question: str,
-    context: dict[str, Any],
-    skill: Skill | None,
-    history: list[str],
-) -> TurnRouting | None:
-    """0ms deterministic fast-path for unambiguous single-capability stewardship read queries (skips router LLM). Vote
-    questions never take it: the model keeps their company, year and topic (spec ask-voting-answers)."""
-    if history or context.get("document") is not None:
-        return None
-    clean_q = _FORMAT_SUFFIX_RE.sub("", question).strip()
-    if not clean_q:
-        return None
-
-    def allowed(cap_id: str) -> bool:
-        if skill is not None and ("read" not in skill.routes or cap_id not in skill.capabilities):
-            return False
-        return any(c.id == cap_id and _is_read(c) for c in catalog())
-
-    has_voice = bool(_VOICE_RE.search(clean_q))
-    has_vote = bool(_VOTE_RE.search(clean_q))
-    has_eng = bool(_ENG_RE.search(clean_q))
-    has_policy = bool(_POLICY_RE.search(clean_q))
-
-    portfolio_id = context.get("portfolio_id")
-    base_scope: dict[str, Any] = {"portfolio_id": portfolio_id} if portfolio_id else {}
-
-    if has_voice and allowed("query_voice_ledger"):
-        return TurnRouting(
-            route="read", capability="query_voice_ledger",
-            args={**base_scope, "audience": "external"},
-            standalone_question=clean_q,
-            reason="Fast-path deterministic route to FIR VOICE ledger (external-safe).",
-        )
-    if has_policy and not has_vote and not has_eng and allowed("query_stewardship_policy"):
-        return TurnRouting(
-            route="read", capability="query_stewardship_policy",
-            args={"query": clean_q, "include_documents": True},
-            standalone_question=clean_q,
-            reason="Fast-path deterministic route to stewardship policy & approved library.",
-        )
-    if (has_eng and _ENG_ALONE_RE.search(clean_q) and not has_vote and not has_policy and context.get("company_id")
-            and allowed("query_stewardship")):
-        return TurnRouting(
-            route="read", capability="query_stewardship",
-            args={**base_scope, "include_activities": True},
-            standalone_question=clean_q,
-            reason="Fast-path deterministic route to stewardship engagements.",
-        )
-    return None
 
 
 def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None, *,
@@ -232,6 +202,12 @@ def failed(error: str) -> dict:
     return {"status": "failed", "error": error}
 
 
+def wrong_call(error: str) -> dict:
+    """A read the model called wrongly (unknown capability, bad arguments, unknown metric, invalid aggregation): the loop
+    may give it one more try. Every other failure is for the person to decide."""
+    return {**failed(error), "retry": True}
+
+
 def read_company_id(value: str) -> str:
     """The company id a read gets for the page's company (spec agent-turn-router D7): a UUID or typed id as it is, an
     Argus universe id as its company's UUID, anything else as it is (the capability then refuses it)."""
@@ -250,7 +226,7 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
     fill the arguments the model left out."""
     cap = next((c for c in catalog() if c.id == routing.capability), None)
     if not _is_read(cap):
-        return failed(f"{routing.capability} is not a read capability")
+        return wrong_call(f"{routing.capability} is not a read capability")
     args = dict(routing.args or {})
     fields = cap.input_model.model_fields
     if context.get("company_id") and "company_ids" in fields and args.get("company_ids") is None:
@@ -259,19 +235,24 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         args["taxonomy_id"] = context["taxonomy_id"]
     if "trust_floor" in fields:
         args["trust_floor"] = trust_floor
+    for shown in ("include_citations", "include_names"):  # the person sees the passage and the names behind each value
+        if shown in fields:
+            args.setdefault(shown, True)
     try:
         args = resolve_read_args(cap.id, args, who)
     except ReadArgError as exc:
-        return failed(str(exc))
+        return failed(shown_ids(str(exc)))
     try:
         req = cap.input_model.model_validate(args)
     except ValidationError as exc:
         first = exc.errors()[0]
-        return failed(f"{cap.id}: {'.'.join(str(p) for p in first['loc'])}: {first['msg']}")
+        return wrong_call(f"{cap.id}: {'.'.join(str(p) for p in first['loc'])}: {first['msg']}")
     try:
         return {"status": "done", "result": cap.handler(req, who)}
+    except (UnknownMetricError, InvalidAggregationError) as exc:
+        return wrong_call(shown_ids(str(exc)) + similar_metrics_suffix(str(exc)))
     except READ_ERRORS as exc:
-        return failed(str(exc) + similar_metrics_suffix(str(exc)))
+        return failed(shown_ids(str(exc)) + similar_metrics_suffix(str(exc)))
 
 
 class TurnStore:
@@ -333,12 +314,20 @@ class TurnStore:
             return self._bodies(s, thread_id, user_id)
 
     def threads(self, user_id: str) -> list[dict]:
-        """The user's threads as `{thread_id, title, workspace, updated_at, turns}`, newest first, at most 50, in one
-        statement: the first turn gives the title and workspace."""
+        """The user's threads as `{thread_id, title, workspace, updated_at, turns, status, exploration_ids, plan_ids}`,
+        newest first, at most 50, in one statement: the first turn gives the title and workspace, the last one the
+        status; the ids are what the thread's turns made, so a list can show each of those once, with its thread."""
         first = aliased(Turn)
-        count = select(func.count()).where(Turn.thread_id == Thread.thread_id).scalar_subquery()
+        in_thread = Turn.thread_id == Thread.thread_id
+        count = select(func.count()).where(in_thread).scalar_subquery()
+        status = select(Turn.body["status"].astext).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
+
+        def made(key: str):
+            return select(func.array_remove(func.array_agg(Turn.body[key].astext), None)).where(in_thread).scalar_subquery()
+
         query = (
-            select(Thread.thread_id, Thread.updated_at, count, first.body["question"].astext, first.body["context"]["workspace"].astext)
+            select(Thread.thread_id, Thread.updated_at, count, first.body["question"].astext,
+                   first.body["context"]["workspace"].astext, status, made("exploration_id"), made("plan_id"))
             .join(first, and_(first.thread_id == Thread.thread_id, first.seq == 0))
             .where(Thread.asked_by == user_id)
             .order_by(Thread.updated_at.desc(), Thread.thread_id)
@@ -348,12 +337,14 @@ class TurnStore:
             return [
                 {"thread_id": thread_id, "workspace": workspace, "turns": turns,
                  "title": question if len(question) <= THREAD_TITLE_CHARS else question[:THREAD_TITLE_CHARS] + "…",
-                 "updated_at": updated_at.astimezone(UTC).isoformat()}
-                for thread_id, updated_at, turns, question, workspace in s.execute(query)
+                 "updated_at": updated_at.astimezone(UTC).isoformat(), "status": status,
+                 "exploration_ids": explorations or [], "plan_ids": plans or []}
+                for thread_id, updated_at, turns, question, workspace, status, explorations, plans in s.execute(query)
             ]
 
 
 INTERRUPTED = "interrupted"
+STOPPED = "stopped"  # the error of a turn its asker stopped
 JOB_ROUTES = ("code", "plan")  # the routes that run as an `agent_turn` job; documents and edit turns are settled from their own rows
 
 

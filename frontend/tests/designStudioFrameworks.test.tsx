@@ -14,7 +14,7 @@ const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceo
 
 const DEFAULT_SCORING = {
   components: [["ambition", "Ambition", 25], ["levers", "Levers", 25], ["resources", "Resources", 20], ["governance", "Governance", 15], ["delivery", "Delivery", 15]]
-    .map(([id, name, weight]) => ({ id, name, weight, inputs: [] })),
+    .map(([id, name, weight]) => ({ id, name, weight, metrics: [] })),
   rules: [{ reads: "barrier", field: "any_pillar", comparator: "eq", value: "blocks", action: "cap", amount: 55 }],
   grades: [{ grade: "A", min: 75 }, { grade: "B", min: 55 }, { grade: "C", min: 0 }],
 };
@@ -209,16 +209,16 @@ describe("Framework builder", () => {
     expect(document.querySelector("main ol.fw-steps, main .fw-n")).toBeNull();
   });
 
-  it("names Design Studio once in the breadcrumb, and shows the Rating Architecture on step 4 only (AC-35, AC-36)", async () => {
+  it("names the framework only in the head, and shows the rating scale on step 4 only (AC-35, AC-36)", async () => {
     stored = [doc({ status: "draft", author: "analyst1", ratified_by: null })];
     renderAt("/transition/frameworks/fw_000000000001/4");
-    expect(await screen.findByRole("heading", { level: 2, name: /Rating Architecture/ })).toBeTruthy();
-    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
+    expect(await screen.findByRole("heading", { level: 2, name: "Rating Scale" })).toBeTruthy();
+    expect(document.querySelector(".page-bar")!.textContent).toBe(screen.getByRole("heading", { level: 1 }).textContent);
     expect(screen.getByRole("button", { name: "Open What-If" })).toBeTruthy();
     cleanup();
     renderAt("/transition/frameworks/fw_000000000001/3");
     await screen.findByRole("button", { name: "Next: Scoring" });
-    expect(screen.queryByRole("heading", { name: /Rating Architecture/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Rating Scale" })).toBeNull();
   });
 
   it("lists the criteria of the framework's project read-only and links to the Barriers page", async () => {
@@ -281,8 +281,8 @@ describe("Framework builder", () => {
     fireEvent.change(screen.getByLabelText("Ambition weight"), { target: { value: "35" } });
     expect(screen.getByText("Total 110").getAttribute("data-warn")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
-    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "metric" } });
-    await screen.findByRole("option", { name: "Weighted average carbon intensity" });
+    fireEvent.change(screen.getByLabelText("Reads"), { target: { value: "indicator" } }); // "metric" is not offered: the engine gives it no value
+    await screen.findByRole("option", { name: "Target scope" });
     fireEvent.change(screen.getByLabelText("Comparator"), { target: { value: "gt" } });
     fireEvent.change(screen.getByLabelText("Then"), { target: { value: "subtract" } });
     const add = screen.getByRole("button", { name: "Add this rule" }) as HTMLButtonElement;
@@ -294,7 +294,7 @@ describe("Framework builder", () => {
     fireEvent.click(add);
     fireEvent.click(screen.getByRole("button", { name: "Move rule 2 up" }));
     const first = within(screen.getByRole("table", { name: "Scoring rules" })).getAllByRole("row")[1];
-    expect(within(first).getByText("Weighted average carbon intensity > 600")).toBeTruthy();
+    expect(within(first).getByText("Target scope > 600")).toBeTruthy();
     expect(within(first).getByText("Subtract 10")).toBeTruthy();
   });
 

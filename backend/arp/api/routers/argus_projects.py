@@ -1,4 +1,4 @@
-"""Argus projects (spec argus-projects): four projects on the standard Argus process, each with its own schema copy."""
+"""Argus projects (spec argus-projects): the four first projects and those people add, on the standard Argus process, each with its own schema copy."""
 
 from __future__ import annotations
 
@@ -7,21 +7,19 @@ import uuid
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
 from starlette.responses import Response
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_flow_store, get_run_store, settings_dep
-from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, safe_key
+from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice
 from arp.argus.profiles import ProfileStore
 from arp.config import Settings
-from arp.db.companies import universe_keys
-from arp.db.models import Company
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
-from arp.domains.argus.projects import addons, rules, store
+from arp.domains.argus.companies import register_refs
+from arp.domains.argus.projects import addons, calibration, readiness, rules, store
 from arp.domains.argus.projects import results as project_results
-from arp.domains.argus.projects.model import Name, Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import Name, NewProject, Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import SchemaRef
@@ -48,6 +46,11 @@ async def list_projects(
         return ProjectList(projects=[project_results.summary(p, run_store, flows, principal) for p in store.list_projects()])
 
     return await asyncio.to_thread(build)
+
+
+@router.post("", status_code=201)
+async def create_project(body: NewProject, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    return await asyncio.to_thread(store.create_project, body.name, principal.user_id)
 
 
 @router.get("/{project_id}", dependencies=[Depends(current_user)])
@@ -96,27 +99,34 @@ class FlowStart(BaseModel):
     addon_id: str | None = None
 
 
+@router.get("/{project_id}/readiness", dependencies=[Depends(current_user)])
+async def get_readiness(project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store)) -> readiness.ProjectReadiness:
+    """Per field of the project's schema (or an add-on's): how many values people decided, how many were right, and whether
+    the field may be accepted without a person."""
+    return await asyncio.to_thread(lambda: readiness.readiness(store.get_project(project_id), run_store, addon or None))
+
+
 @router.get("/{project_id}/results", dependencies=[Depends(current_user)])
 async def get_results(
-    project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store),
+    project_id: str, addon: str | None = None, sector: str | None = None, run_store: RunStore = Depends(get_run_store),
     flows: FlowStore = Depends(get_flow_store),
 ) -> project_results.ProjectResults:
-    return await asyncio.to_thread(lambda: project_results.results(store.get_project(project_id), run_store, flows, addon or None))
+    return await asyncio.to_thread(lambda: project_results.results(store.get_project(project_id), run_store, flows, addon or None, sector or None))
 
 
 @router.get("/{project_id}/results.csv", dependencies=[Depends(current_user)], response_class=Response)
 async def get_results_csv(
-    project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store),
+    project_id: str, addon: str | None = None, sector: str | None = None, run_store: RunStore = Depends(get_run_store),
     flows: FlowStore = Depends(get_flow_store),
 ) -> Response:
-    text = await asyncio.to_thread(lambda: project_results.results_csv(store.get_project(project_id), run_store, flows, addon or None))
+    text = await asyncio.to_thread(lambda: project_results.results_csv(store.get_project(project_id), run_store, flows, addon or None, sector or None))
     name = f"{project_id}-{addon + '-' if addon else ''}results.csv"  # an empty `addon` means the main schema
     return Response(text, media_type="text/csv; charset=utf-8", headers={"content-disposition": f'attachment; filename="{name}"'})
 
 
 @router.post("/{project_id}/addons")
 async def add_addon(project_id: str, body: AddAddon, principal: Principal = Depends(require_role("analyst"))) -> Project:
-    """Copies a released schema version into the project as an add-on schema (at most 3)."""
+    """Copies a released schema version into the project as an add-on schema (at most 5)."""
     return await asyncio.to_thread(lambda: addons.add_addon(project_id, body.label, body.from_, principal.user_id))
 
 
@@ -133,16 +143,8 @@ async def remove_addon(project_id: str, addon_id: str, principal: Principal = De
 
 
 def _company_refs(project: Project) -> list[CompanyRef]:
-    keys = [uuid.UUID(i) for i in project.universe]
     with transaction() as session:
-        by_id = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(keys)))}
-        filed = universe_keys(session, [k for k in keys if k in by_id])
-        return [
-            CompanyRef(
-                company_id=safe_key(filed[k]), entity_id=k, name=by_id[k].name, country=by_id[k].country,
-                sector=by_id[k].sector, isic_code=by_id[k].isic_code, fiscal_year_end=by_id[k].fiscal_year_end,
-                regimes=list(by_id[k].regimes or []))
-            for k in keys if k in by_id]
+        return register_refs(session, [uuid.UUID(i) for i in project.universe])
 
 
 def _make_flow(project: Project, flows: FlowStore, settings: Settings, principal: Principal, addon_id: str | None) -> ArgusFlow:
@@ -179,3 +181,21 @@ async def create_project_flow(
     document kinds."""
     addon_id = (body.addon_id if body else None) or None
     return await asyncio.to_thread(lambda: _make_flow(store.get_project(project_id), flows, settings, principal, addon_id))
+
+
+@router.post("/{project_id}/calibration", status_code=202)
+async def start_calibration(
+    project_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
+) -> calibration.CalibrationStarted:
+    """Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`."""
+    return await asyncio.to_thread(calibration.start, project_id, settings)
+
+
+@router.get("/{project_id}/calibration/latest", dependencies=[Depends(current_user)])
+async def latest_calibration(project_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
+    return await asyncio.to_thread(calibration.latest, project_id, settings)
+
+
+@router.get("/{project_id}/calibration/{calibration_id}", dependencies=[Depends(current_user)])
+async def get_calibration(project_id: str, calibration_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
+    return await asyncio.to_thread(calibration.get, project_id, calibration_id, settings)

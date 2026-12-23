@@ -95,7 +95,7 @@ export const WORKSPACES: Workspace[] = [
         outcome: "Every item of a proxy meeting has a recommendation from the house guidelines, with its evidence, that a person approved.",
         steps: [
           { tab: "proxybeacon", sub: "lab", label: "SEC lab", does: "Fetch the proxy statement and extract governance facts with their quotes.", handsOn: "Extracted facts", carried: true },
-          { tab: "proxybeacon", label: "Ballots and grounding", does: "Evaluate the meeting against the guidelines; a person approves or overrides each recommendation.", handsOn: "Ballots", carried: true },
+          { tab: "proxybeacon", sub: "ballots", label: "Ballots and grounding", does: "Evaluate the meeting against the guidelines; a person approves or overrides each recommendation.", handsOn: "Ballots", carried: true },
           { tab: "proxybeacon", sub: "shadow", label: "Shadow and audit", does: "Compare the frozen recommendations with the votes filed and keep the audit trail." },
         ],
       },
@@ -143,16 +143,15 @@ export const WORKSPACES: Workspace[] = [
       ["#/portfolio-monitoring", "Portfolio analytics"],
       ["#/transition/schemas", "Extraction Schemas"],
       ["#/transition/indicators", "Plan Indicators"],
-      ["#/transition/plans", "Plan assessment"],
-      ["#/transitionBarrier", "Barriers"],
+      ["#/transition/plans", "Plan Assessments"],
+      ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/pathways", "Policies & Pathways"],
       ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/transition/scorecard", "Scoring"],
       ["#/transition/rules", "Rules"],
-      ["#/transition/assessments", "Assessments & Rankings"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules", "#/transition/assessments"],
+    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules"],
     more: ["#/argus/new/transition_plan"],
     processes: [
       {

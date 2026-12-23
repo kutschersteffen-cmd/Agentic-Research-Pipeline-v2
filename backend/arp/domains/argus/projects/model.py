@@ -12,6 +12,9 @@ from arp.schemas.datapoints import SchemaRef
 
 PROJECTS = {"proxy-usa": "Proxy USA", "esg": "ESG", "green-bonds": "Green Bonds", "themes": "Themes"}
 
+# What a project asks for before anyone edits it (spec argus-annual-report); an empty list means every kind.
+DEFAULT_KINDS = {"esg": [DocType.ANNUAL_REPORT, DocType.SUSTAINABILITY_REPORT], "green-bonds": [DocType.ANNUAL_REPORT, DocType.SUSTAINABILITY_REPORT]}
+
 Name = Annotated[str, Field(min_length=1, max_length=60)]
 
 
@@ -20,6 +23,9 @@ class ReviewRules(BaseModel):
 
     sample_pct: float = Field(default=0, ge=0, le=100)
     always_review_fields: list[str] = Field(default_factory=list)
+    require_ready: bool = Field(
+        default=False, exclude_if=lambda v: not v,
+        description="Every found or zero value of a field that was not `ready` when the run started goes to review (spec sector-schemas, slice 5).")
 
 
 class Addon(BaseModel):
@@ -51,6 +57,14 @@ class ProjectSettings(ProfileOverrides):
     """`settings` replaces the stored object whole, so a mistyped key must be an error, not a silent reset."""
 
     model_config = ConfigDict(extra="forbid")
+
+
+class NewProject(BaseModel):
+    """`POST /api/argus/projects`: the name is all it takes; companies, settings and schema are set on the project's pages."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: Name
 
 
 class ProjectPatch(BaseModel):

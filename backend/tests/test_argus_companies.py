@@ -15,6 +15,9 @@ from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company, CompanyIdentifier
 from arp.db.session import engine
+from arp.schemas.common import CompanyRef
+from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 CSV = ("name,lei,isin,cik,sector,country,company_id\n"
        "Apple,HWUPKR0MPOU8FGXBT394,US0378331005,0000320193,Information Technology,US,AAPL-X\n"
@@ -251,3 +254,82 @@ def test_flow_remembers_how_it_got_its_first_companies(client, fid, settings):
     r = client.post(f"/api/argus/flows/{other}/companies", json={"universe_path": str(universes / "u.csv")})
     assert r.status_code == 200, r.text
     assert [f["started_from"] for f in client.get("/api/argus/flows").json()["flows"] if f["flow_id"] == other] == ["Saved universe"]
+
+
+def hold(pg, portfolio, day, isins, *, kind="portfolio"):
+    store = PostgresPortfolioStore(pg)
+    store.save_portfolio(Portfolio(portfolio_id=portfolio, name=portfolio))
+    for isin in isins:
+        store.save_security(SecurityRef(security_id=isin, name=isin, isin=isin, asset_class="equity", currency="EUR"))
+    store.save_snapshot(portfolio, day, [
+        Holding(kind=kind, portfolio_id=portfolio, security_id=i, isin=i, as_of_date=day, quantity=1, price=1, market_value=1, fx_rate_to_eur=1, market_value_eur=1)
+        for i in isins], kind=kind)
+
+
+def test_held_companies_are_those_in_a_portfolios_newest_snapshot(client, pg):
+    for name, isin in (("SAP SE", "DE0007164600"), ("allianz SE", "DE0008404005"), ("Sold AG", "DE0007236101"), ("Unheld", "US0378331005"), ("Index only", "US5949181045")):
+        seed(pg, name, isin=isin)
+    hold(pg, "p1", "2026-01-31", ["DE0007164600", "DE0007236101"])
+    hold(pg, "p1", "2026-02-28", ["DE0007164600"])  # Sold AG left the portfolio
+    hold(pg, "p2", "2026-01-31", ["DE0008404005", "DE0007164600"])  # an older date is still this portfolio's newest
+    hold(pg, "idx", "2026-02-28", ["US5949181045"], kind="index")
+    assert [c["name"] for c in client.get("/api/argus/held-companies").json()] == ["allianz SE", "SAP SE"]
+
+
+def test_a_holding_names_its_company_through_its_security(client, pg):
+    seed(pg, "By universe id", universe="LIST_7")
+    store = PostgresPortfolioStore(pg)
+    store.save_company(CompanyRef(company_id="list_7", name="By universe id"))
+    store.save_portfolio(Portfolio(portfolio_id="p1", name="P1"))
+    store.save_security(SecurityRef(security_id="s7", name="s7", asset_class="equity", currency="EUR", company_id="list_7"))
+    store.save_snapshot("p1", "2026-01-31", [Holding(
+        portfolio_id="p1", security_id="s7", as_of_date="2026-01-31", quantity=1, price=1, market_value=1, fx_rate_to_eur=1, market_value_eur=1)])
+    assert [c["name"] for c in client.get("/api/argus/held-companies").json()] == ["By universe id"]
+
+
+def test_picked_companies_are_added_matched_and_each_once(client, fid, pg):
+    seed(pg, "SAP SE", isin="DE0007164600")
+    seed(pg, "Unheld", isin="US0378331005")
+    hold(pg, "p1", "2026-01-31", ["DE0007164600"])
+    [sap] = client.get("/api/argus/held-companies").json()
+    client.patch(f"/api/argus/flows/{fid}", json={"companies_confirmed": True})
+    for _ in range(2):
+        r = client.post(f"/api/argus/flows/{fid}/companies", json={"company_ids": [sap["id"]]})
+        assert r.status_code == 200, r.text
+    flow = r.json()
+    assert [(c["name"], c["entity_id"]) for c in flow["companies"]] == [("SAP SE", sap["id"])]
+    assert (flow["started_from"], flow["companies_confirmed"], flow["rows"][0]["problem"]) == ("Portfolios", False, None)
+
+    with Session(engine(pg)) as s:
+        unheld = str(s.scalar(select(Company.id).where(Company.name == "Unheld")))
+    r = client.post(f"/api/argus/flows/{fid}/companies", json={"company_ids": [unheld]})
+    assert (r.status_code, r.json()["detail"]) == (400, "Pick companies that are in a portfolio.")
+
+
+def test_a_whole_index_or_portfolio_is_added_at_once(client, fid, pg):
+    for name, isin in (("SAP SE", "DE0007164600"), ("Allianz SE", "DE0008404005"), ("Index only", "US5949181045")):
+        seed(pg, name, isin=isin)
+    hold(pg, "p1", "2026-01-31", ["DE0007164600", "DE0008404005"])
+    hold(pg, "p1", "2026-02-28", ["DE0007164600"])
+    hold(pg, "idx", "2026-02-28", ["DE0008404005", "US5949181045"], kind="index")
+    hold(pg, "dax", "2026-02-28", ["DE0007164600"])
+    PostgresPortfolioStore(pg).save_portfolio(Portfolio(portfolio_id="dax", name="DAX", tags=["source:DAX.xlsx"]))
+    lists = client.get("/api/argus/company-lists").json()
+    assert {(x["kind"], x["id"], x["companies"]) for x in lists} == {
+        ("portfolio", "portfolio:p1", 1), ("index", "index:idx", 2), ("index", "portfolio:dax", 1)}
+    flow = client.post(f"/api/argus/flows/{fid}/companies", json={"list_id": "index:idx"}).json()
+    assert [c["name"] for c in flow["companies"]] == ["Allianz SE", "Index only"]
+    flow = client.post(f"/api/argus/flows/{fid}/companies", json={"list_id": "portfolio:p1"}).json()
+    assert [c["name"] for c in flow["companies"]] == ["Allianz SE", "Index only", "SAP SE"]
+    assert client.post(f"/api/argus/flows/{fid}/companies", json={"list_id": "portfolio:none"}).status_code == 400
+
+
+def test_the_confirmed_list_is_confirmed_again_after_a_change(client, fid):
+    flow = upload(client, fid, CSV)
+    patch = lambda v: client.patch(f"/api/argus/flows/{fid}", json={"companies_confirmed": v}).json()["companies_confirmed"]  # noqa: E731
+    assert flow["companies_confirmed"] is False
+    assert patch(True) is True
+    gone = flow["companies"][3]["company_id"]
+    assert client.delete(f"/api/argus/flows/{fid}/companies/{gone}").json()["companies_confirmed"] is False
+    assert patch(True) is True
+    assert upload(client, fid, "name\nBeta\n")["companies_confirmed"] is False

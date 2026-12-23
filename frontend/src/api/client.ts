@@ -11,27 +11,19 @@ import type { OntologyActionReceipt } from "../lib/inbox";
 import type {
   AgentSkill,
   AgentTurn,
+  EarlierRead,
   TurnThread,
   ArgusDraft,
   ArgusFlow,
   ArgusProfile,
   ArgusProfileSettings,
   ArgusProfileTemplate,
-  ArgusProfileTest,
-  ArgusProfileTestView,
   FlowAssist,
   ItemAssist,
   ItemPassages,
   RunWalkthrough,
-  RunLogEvent,
-  FlowProgress,
-  RunReview,
   RunReviewSuggestions,
   ReviewSuggestion,
-  Ledger,
-  LedgerSource,
-  LedgerCompany,
-  LedgerGrid,
   CompanyRating,
   WorkbenchResponse,
   InteractionType,
@@ -63,7 +55,6 @@ import type {
   PortfolioGroup,
   ProgrammeList,
   ProgrammeDetail,
-  SelectionList,
   WorkProgramme,
   Worklist,
 } from "../types";
@@ -113,7 +104,7 @@ import type {
 import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
-import type { CompanyResult, PreviewResult, RatingDiff, RatingField, RatingOverride, RatingResults, RatingSummary, RatingVersion } from "../lib/ratingBoard";
+import type { RatingField } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
   BarrierCriterionDetail,
@@ -125,8 +116,6 @@ import type {
 } from "../types";
 
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
-
-export type GridQuery = { year: number | null; fields: string[] | null };
 
 function buildQuery(params: Record<string, string | string[] | undefined | null>): string {
   const usp = new URLSearchParams();
@@ -142,13 +131,15 @@ function buildQuery(params: Record<string, string | string[] | undefined | null>
   return qs ? `?${qs}` : "";
 }
 
-// the field list keeps its commas readable (`fields=capex,coal`)
-const gridQuery = (q: GridQuery) => buildQuery({ year: q.year === null ? null : String(q.year), fields: q.fields?.join(",") }).replaceAll("%2C", ",");
+/** A report the release check refused (409): the figures that do not match the data. */
+export type ReportMiss = { where: string; text: string; expected: string; reason: string };
 
-async function errorFor(res: Response): Promise<Error> {
+async function errorFor(res: Response): Promise<Error & { misses?: ReportMiss[] }> {
   let detail = res.statusText;
+  let misses: ReportMiss[] | undefined;
   try {
     const body = await res.json();
+    if (Array.isArray(body.misses)) misses = body.misses;
     detail = Array.isArray(body.detail)
       ? formatValidationErrors(body.detail)
       : typeof body.detail === "string"
@@ -157,7 +148,7 @@ async function errorFor(res: Response): Promise<Error> {
   } catch {
     /* ignore parse failure */
   }
-  return new Error(`${res.status}: ${plainDetail(detail)}`);
+  return Object.assign(new Error(`${res.status}: ${plainDetail(detail)}`), { misses });
 }
 
 /** fetch with the bearer token; a 401 drops the token, any non-2xx throws. */
@@ -171,8 +162,6 @@ async function authFetch(url: string, init: RequestInit = {}): Promise<Response>
   if (!res.ok) throw await errorFor(res);
   return res;
 }
-
-const ratingPath = (id: string, version: number, tail: string) => `/api/ratings/${encodeURIComponent(id)}/versions/${version}${tail}`;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = init?.body instanceof FormData;
@@ -276,13 +265,16 @@ export const api = {
     body: Omit<S["AgentTurnRequest"], "trust_floor"> & { max_turns?: number | null; thinking_level?: "minimal" | "low" | "medium" | "high" | null },
     handlers?: {
       onStatus?: (ev: { stage: string; label: string; route?: string; capability?: string | null; turn_id?: string }) => void;
+      onRead?: (read: EarlierRead) => void;
       onDelta?: (text: string) => void;
     },
+    signal?: AbortSignal,
   ): Promise<AgentTurn> => {
     const res = await authFetch(`${API_BASE}/api/agent/turns/stream`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify(body),
+      signal,
     });
     const reader = res.body?.getReader();
     if (!reader) throw new Error("Streaming response body unavailable");
@@ -302,6 +294,8 @@ export const api = {
       if (evName === "status") {
         if (typeof payload.turn_id === "string") queuedTurnId = payload.turn_id;
         handlers?.onStatus?.(payload as { stage: string; label: string; route?: string; capability?: string | null; turn_id?: string });
+      } else if (evName === "read") {
+        handlers?.onRead?.(payload as unknown as EarlierRead);
       } else if (evName === "delta" && typeof payload.text === "string") {
         handlers?.onDelta?.(payload.text);
       } else if (evName === "error") {
@@ -325,6 +319,9 @@ export const api = {
     return doneTurn;
   },
   getAgentTurn,
+  /** Ends a turn that runs as a job; its late outcome is dropped. */
+  stopAgentTurn: (turnId: string) =>
+    typedApi.POST("/api/agent/turns/{turn_id}/stop", { params: { path: { turn_id: turnId } } }).then((r) => unwrap(r) as AgentTurn),
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>
@@ -346,6 +343,8 @@ export const api = {
   listExplorations: () => request<Exploration[]>("/api/agent/explorations"),
   getExploration: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}`),
   acceptExploration: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+  discardExploration: (id: string) =>
+    typedApi.POST("/api/agent/explorations/{exploration_id}/discard", { params: { path: { exploration_id: id } } }).then((r) => unwrap(r) as Exploration),
   createMiniapp: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}/miniapp`, { method: "POST" }),
   getBoard: (planId: string, kind: BoardKind = "plan") => request<Board>(board(planId, "", kind)),
   addBlock: (planId: string, body: { kind: string; title: string; source: unknown; origin?: string; unverified?: number[]; position?: number }, kind: BoardKind = "plan") =>
@@ -462,7 +461,7 @@ export const api = {
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
   /** The open review items counted by kind, and the runs with an open value: what the Inbox badge needs, no payloads. */
-  getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; value_runs: string[] }>("/api/review/items/summary"),
+  getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; value_runs: string[]; values_waiting?: number }>("/api/review/items/summary"),
   listModelRoles: () => request<ModelRole[]>("/api/argus/model-roles"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
   getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
@@ -786,7 +785,7 @@ export const api = {
     request<ArgusFlow>("/api/argus/flows/from-desk", { method: "POST", body: JSON.stringify({ chat_id: chatId, fields }) }),
   patchArgusFlow: (flowId: string, body: FlowPatch) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "PATCH", body: JSON.stringify(body) }),
-  // Argus settings profiles (#/argus/settings)
+  // Argus settings profiles (the Settings templates of the Extraction Profile step)
   listArgusProfiles: () => request<{ profiles: ArgusProfile[] }>("/api/argus/profiles").then((r) => r.profiles),
   createArgusProfile: (name: string, settings: ArgusProfileSettings) =>
     request<ArgusProfile>("/api/argus/profiles", { method: "POST", body: JSON.stringify({ name, settings }) }),
@@ -799,8 +798,6 @@ export const api = {
     await authFetch(`${API_BASE}/api/argus/profiles/${encodeURIComponent(name)}`, { method: "DELETE" }); // 204: no body to parse
   },
   listArgusProfileTemplates: () => request<{ templates: ArgusProfileTemplate[] }>("/api/argus/profiles/templates").then((r) => r.templates),
-  startArgusProfileTest: (name: string) => request<ArgusProfileTest>(`/api/argus/profiles/${encodeURIComponent(name)}/test`, { method: "POST" }),
-  getArgusProfileTest: (name: string) => request<ArgusProfileTestView>(`/api/argus/profiles/${encodeURIComponent(name)}/test`),
   updateFlowCompany: (flowId: string, companyId: string, company: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}`, { method: "PUT", body: JSON.stringify(company) }),
   removeFlowCompany: (flowId: string, companyId: string) =>
@@ -832,7 +829,6 @@ export const api = {
     return request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/documents/upload`, { method: "POST", headers: {}, body: form });
   },
   startArgusFlow: (flowId: string) => request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/start`, { method: "POST" }),
-  getRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`),
   getRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`),
   startRunReviewSuggestions: (runId: string) => request<RunReviewSuggestions>(`/api/runs/${encodeURIComponent(runId)}/review-suggestions`, { method: "POST" }),
   setReviewSuggestionState: (runId: string, id: string, state: "applied" | "dismissed") =>
@@ -840,22 +836,10 @@ export const api = {
   /** The request behind a suggestion's button, exactly as the server built it. */
   sendSuggestionAction: (action: ReviewSuggestion["action"]) =>
     request<unknown>(action.path, { method: action.method, body: action.body ? JSON.stringify(action.body) : undefined }),
-  startRunReview: (runId: string) => request<RunReview>(`/api/argus/runs/${encodeURIComponent(runId)}/review`, { method: "POST" }),
-  getArgusLedger: (companyId: string) => request<Ledger>(`/api/argus/ledger/${encodeURIComponent(companyId)}`),
-  getLedgerSource: (companyId: string, fieldId: string, year: string) =>
-    request<LedgerSource>(`/api/argus/ledger/${encodeURIComponent(companyId)}/source?field_id=${encodeURIComponent(fieldId)}&year=${encodeURIComponent(year)}`),
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
-  getLedgerGrid: (q: GridQuery) => request<LedgerGrid>(`/api/argus/ledger-grid${gridQuery(q)}`),
-  ledgerGridCsvPath: (q: GridQuery) => `/api/argus/ledger-grid.csv${gridQuery(q)}`,
-  searchArgusLedger: (q: string) => request<LedgerCompany[]>(`/api/argus/ledger?q=${encodeURIComponent(q)}`),
-  getFlowLog: (flowId: string, after: number) =>
-    request<{ events: RunLogEvent[]; next: number }>(`/api/argus/flows/${encodeURIComponent(flowId)}/log?after=${after}`),
-  getFlowProgress: (flowId: string) => request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/progress`),
-  retryFlowCompany: (flowId: string, companyId: string) =>
-    request<FlowProgress>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}/retry`, { method: "POST" }),
   decideFlowFiles: (flowId: string, body: { keys?: string[]; state?: "kept" | "removed"; all_that_pass?: boolean; all?: boolean }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/files`, { method: "POST", body: JSON.stringify(body) }),
-  addFlowCompanies: (flowId: string, body: { universe_path?: string; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
+  addFlowCompanies: (flowId: string, body: { universe_path?: string; list_id?: string; company_ids?: string[]; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies`, { method: "POST", body: JSON.stringify(body) }),
 
   // Universe from an in-hand company list (e.g. filtered thematic-run matches)
@@ -922,29 +906,7 @@ export const api = {
     request(`/api/taxonomies/${taxonomyId}/versions`, { method: "POST", body: JSON.stringify(body) }),
   ratifyTaxonomy: (taxonomyId: string, body: { version: number }) =>
     request(`/api/taxonomies/${taxonomyId}/ratify`, { method: "POST", body: JSON.stringify(body) }),
-  listRatings: () => request<RatingSummary[]>("/api/ratings"),
-  getRating: (id: string) => request<RatingSummary>(`/api/ratings/${encodeURIComponent(id)}`),
   ratingFields: () => request<RatingField[]>("/api/ratings/fields"),
-  previewRating: (name: string, definition: unknown) => request<PreviewResult>("/api/ratings/preview", jsonBody("POST", { name, definition })),
-  createRating: (name: string, definition: unknown) => request<RatingSummary>("/api/ratings", jsonBody("POST", { name, definition })),
-  saveRatingVersion: (id: string, version: number, name: string, definition: unknown) =>
-    request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions/${version}`, jsonBody("PUT", { name, definition })),
-  newRatingVersion: (id: string) => request<RatingVersion>(`/api/ratings/${encodeURIComponent(id)}/versions`, { method: "POST" }),
-  ratingResults: (id: string, version: number) => request<RatingResults>(ratingPath(id, version, "/results")),
-  ratifyRating: (id: string, version: number) => request<RatingVersion>(ratingPath(id, version, "/ratify"), { method: "POST" }),
-  ratingWhatIf: (id: string, version: number, issuerRef: string, values: Record<string, number>) =>
-    request<CompanyResult>(ratingPath(id, version, "/what-if"), jsonBody("POST", { issuer_ref: issuerRef, values })),
-  ratingDiff: (id: string, version: number, against: number) => request<RatingDiff>(ratingPath(id, version, `/diff?against=${against}`)),
-  proposeOverride: (id: string, version: number, body: { issuer_ref: string; letter: string; reason: string }) =>
-    request<RatingOverride>(ratingPath(id, version, "/overrides"), jsonBody("POST", body)),
-  // `letter` is the letter the approver was shown: the server refuses (409) when the proposal changed since
-  approveOverride: (id: string, version: number, issuerRef: string, letter: string) =>
-    request<RatingOverride>(ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}/approve`), jsonBody("POST", { letter })),
-  removeOverride: async (id: string, version: number, issuerRef: string) => {
-    await authFetch(`${API_BASE}${ratingPath(id, version, `/overrides/${encodeURIComponent(issuerRef)}`)}`, { method: "DELETE" }); // 204: no body to parse
-  },
-  downloadRatingCsv: (id: string, version: number) =>
-    downloadFile(`${API_BASE}/api/ratings/${encodeURIComponent(id)}/versions/${version}/results.csv`, `${id}-v${version}.csv`),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
   getTaxonomySchema: (taxonomyId: string, version: number, released = false) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${released ? "?released=true" : ""}`),
@@ -956,6 +918,7 @@ export const api = {
   /** One schema; without `version`, its latest. */
   getSchema: (schemaId: string, version?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}${version === undefined ? "" : `?version=${version}`}`),
+  /** `baseVersion` is the version `schema` was made from, 0 for a new one: the server refuses when another version is stored. */
   registerSchema: (schema: DataPointSchema, baseVersion?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
   schemasOverview: () => request<SchemaOverviewRow[]>("/api/extraction/schemas/overview"),
@@ -1051,7 +1014,6 @@ export const api = {
     }),
   // The stewardship workbench (spec stewardship-priority-worklist)
   getWorklist: (scope: string) => request<Worklist>(`/api/stewardship/worklist${buildQuery({ scope })}`),
-  getSelection: (scope: string, cycle?: string) => request<SelectionList>(`/api/stewardship/selection${buildQuery({ scope, cycle })}`),
   listProgrammes: () => request<ProgrammeList>("/api/stewardship/programmes"),
   createProgramme: (name: string) => request<WorkProgramme>("/api/stewardship/programmes", jsonBody("POST", { name })),
   addProgrammeMembers: (programmeId: string, add: string[]) =>

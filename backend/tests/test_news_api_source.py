@@ -11,7 +11,7 @@ from arp.portfolio import feeds
 from arp.portfolio.news.api_source import pull_news
 from arp.schemas.issuer import IdentifierMap
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 PERMID_A, PERMID_B, PERMID_C = "4295905573", "4295907168", "5000000001"
 SETTINGS = Settings(news_api_url="https://rdp.example/", news_api_client_id="cid", news_api_client_secret="secret-key")
@@ -33,7 +33,7 @@ def env(tmp_path, pg):
     idmap.add(IdentifierMap(issuer_key="ISS-1", scheme="PERMID", value=PERMID_A))
     idmap.add(IdentifierMap(issuer_key="ISS-2", scheme="PERMID", value=PERMID_B))
     idmap.add(IdentifierMap(issuer_key="ISS-3", scheme="ISIN", value="US0378331005"))
-    return PortfolioStore(tmp_path / "pf"), idmap
+    return PostgresPortfolioStore(pg), idmap
 
 
 def rdp(pages: list[bytes], calls: list):

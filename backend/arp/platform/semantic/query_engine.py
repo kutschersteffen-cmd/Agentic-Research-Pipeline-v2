@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from functools import cached_property
 from typing import Any, Literal
 from uuid import UUID
 
@@ -125,12 +127,15 @@ class QueryFactsRequest(BaseModel):
     as_of: str | None = None
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
     include_citations: bool = False
+    include_names: bool = False  # each row with its company's name
     limit: int = Field(500, ge=1, le=5000)
 
 
 class FactRow(BaseModel):
     company_id: str
+    company_name: str | None = None
     field_id: str  # as requested (a built-in metric id or a stored field id)
+    field_name: str | None = None
     stored_field_id: str
     period_end: str | None
     basis: str
@@ -149,18 +154,24 @@ class QueryFactsResponse(BaseModel):
     provenance: ProvenanceEnvelope
 
 
+UNRESOLVED_GROUP = "(unresolved)"
+
+
 class AggregateHoldingsRequest(BaseModel):
     portfolio_ids: list[str] | None = None
     metric_id: str
     aggregation: str | None = None
     group_by: Literal["portfolio_id", "company_id", "sector", "country", "currency", "asset_class"] | None = None
-    filters: dict[str, str] = {}
+    filters: dict[str, str | list[str]] = Field({}, json_schema_extra={"propertyNames": {"enum": list(GROUP_DIMENSIONS)}})
+    top_n: int | None = Field(None, ge=1, le=100)  # with group_by: only the n largest groups, largest first
+    include_names: bool = False  # the names of the asked portfolios, and of groups whose key is an id
     as_of: str | None = None
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
 
 
 class AggregateGroup(BaseModel):
     key: str
+    label: str | None = None  # with include_names: the company's or portfolio's name; None for a key that already reads as text
     value: float | None
     provenance: ProvenanceEnvelope
 
@@ -172,6 +183,11 @@ class AggregateHoldingsResponse(BaseModel):
     numerator_count: int | None = None
     denominator_count: int | None = None
     groups: list[AggregateGroup] | None = None
+    group_count: int | None = None  # before `top_n`
+    top_value: float | None = None  # the `top_n` groups together, for a metric that adds up
+    metric_name: str | None = None
+    unit: str | None = None
+    portfolio_names: list[str] = []  # with include_names: of the asked portfolios; empty for all of them
     provenance: ProvenanceEnvelope
 
 
@@ -243,71 +259,6 @@ class QueryVotesRequest(BaseModel):
     limit: int = Field(200, ge=1, le=500)
 
 
-class QueryVdsVotingRequest(BaseModel):
-    """ProxyDesk ISS VDS voting analytics request (2023-2026 fund/entity voting record)."""
-
-    view: Literal["overview", "widget", "proposals", "repeat_offenders"] = "overview"
-    years: list[int] = Field(default_factory=list)
-    countries: list[str] = Field(default_factory=list)
-    sectors: list[str] = Field(default_factory=list)
-    company_basket: str | None = None
-    companies: list[str] = Field(default_factory=list)
-    meeting_types: list[str] = Field(default_factory=list)
-    fund_families: list[str] = Field(default_factory=list)
-    fund_ids: list[int] = Field(default_factory=list)
-    esg_pillars: list[str] = Field(default_factory=list)
-    sponsors: list[str] = Field(default_factory=list)
-    proposal_categories: list[str] = Field(default_factory=list)
-    house_votes: list[str] = Field(default_factory=list)
-    policy_clauses: list[str] = Field(default_factory=list)
-    against_only: bool = False
-    search: str = ""
-    dimension: str = "year"
-    metric: str = "dissent_rate"
-    metrics: list[str] = Field(default_factory=list)
-    sort_dir: Literal["asc", "desc"] = "desc"
-    limit: int = Field(50, ge=1, le=500)
-    offset: int = Field(0, ge=0)
-
-
-class QueryVdsVotingResponse(BaseModel):
-    view: str
-    filters: dict[str, Any] = Field(default_factory=dict)
-    data: dict[str, Any] = Field(default_factory=dict)
-    provenance: ProvenanceEnvelope
-
-
-class QueryVdsBenchmarksRequest(BaseModel):
-    """ProxyDesk ISS VDS company timeline, peer governance benchmark, and regional/sector divergence + emerging topics."""
-
-    view: Literal["company_timeline", "company_peers", "regional_benchmark"] = "company_timeline"
-    company_name: str | None = None
-    focus: str = "Europe (ex-UK)"
-    benchmark: str = "all_other"
-    sector: str | None = None
-    region: str | None = None
-    years: list[int] = Field(default_factory=list)
-    countries: list[str] = Field(default_factory=list)
-    sectors: list[str] = Field(default_factory=list)
-    company_basket: str | None = None
-    fund_families: list[str] = Field(default_factory=list)
-    esg_pillars: list[str] = Field(default_factory=list)
-    sponsors: list[str] = Field(default_factory=list)
-    proposal_categories: list[str] = Field(default_factory=list)
-    policy_clauses: list[str] = Field(default_factory=list)
-    against_only: bool = False
-    search: str = ""
-    limit: int = Field(12, ge=1, le=100)
-
-
-class QueryVdsBenchmarksResponse(BaseModel):
-    view: str
-    filters: dict[str, Any] = Field(default_factory=dict)
-    data: dict[str, Any] = Field(default_factory=dict)
-    provenance: ProvenanceEnvelope
-
-
-
 class NotableVote(BaseModel):
     """One item voted against management, as `VoteSummary.notable` lists it."""
 
@@ -341,6 +292,7 @@ class VoteSummary(BaseModel):
     for_count: int = 0
     against_count: int = 0
     abstain_count: int = 0
+    withhold_count: int = 0
     against_management_count: int = 0
     override_count: int = 0
     linked_to_engagement_count: int = 0
@@ -348,6 +300,7 @@ class VoteSummary(BaseModel):
     by_category: dict[str, int] = {}
     by_year: dict[str, dict[str, Any]] = {}
     against_management_pct: float = 0.0
+    against_management_by_company: dict[str, int] = {}
     against_management_by_category: dict[str, int] = {}
     notable: list[NotableVote] = []
 
@@ -379,6 +332,7 @@ class QueryVotesResponse(BaseModel):
     total_matching: int
     truncated: bool = False
     rows: list[VoteRow] = []
+    voted_by: list[str] = []  # whose votes these are, when the store knows
     scope: VoteScope = VoteScope()
     provenance: ProvenanceEnvelope
 
@@ -516,11 +470,11 @@ class _Picked:
     """The precedence rule applied per (company, field, period_end, basis), after the entitlement filter."""
 
     def __init__(self, facts: list[StoredFact], floor: TrustFloor, principal: Principal) -> None:
-        self.filtered: set[str] = set()
+        self.filtered_by: dict[str, set[str]] = defaultdict(set)  # company -> the sources left out
         by_key: dict[tuple, list[StoredFact]] = defaultdict(list)
         for sf in facts:
             if not is_entitled(sf.source_slug, principal.entitled_sources):
-                self.filtered.add(sf.source_slug or "")
+                self.filtered_by[sf.company_uuid].add(sf.source_slug or "")
                 continue
             by_key[(sf.company_uuid, sf.field_id, sf.period_end, sf.basis)].append(sf)
         self.rows: list[tuple[StoredFact, Pick]] = []
@@ -530,6 +484,10 @@ class _Picked:
             pick = pick_fact(cands, floor)
             if pick is not None:
                 self.rows.append((group[next(i for i, c in enumerate(cands) if c is pick.winner)], pick))
+
+    @property
+    def filtered(self) -> set[str]:
+        return set().union(*self.filtered_by.values())
 
     def envelope(self, floor: TrustFloor, as_of: str | None, **kw) -> ProvenanceEnvelope:
         tiers: dict[str, int] = defaultdict(int)
@@ -666,18 +624,21 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
     facts = _gather(uuids, mapping.values(), period_end=req.period_end, as_of=req.as_of,
                     include_citations=req.include_citations, limit=req.limit)
     picked = _Picked(facts, req.trust_floor, principal)
+    field_names = {m.field_id: m.name for m in catalog}
     requested_for: dict[str, list[str]] = defaultdict(list)
     for fid, stored in mapping.items():
         requested_for[stored].append(fid)
     rows = [
         FactRow(
-            company_id=sf.company_uuid, field_id=fid, stored_field_id=sf.field_id, period_end=sf.period_end,
-            basis=sf.basis, value=sf.value, unit=sf.unit, canonical_value=sf.canonical_value,
+            company_id=sf.company_uuid, field_id=fid, field_name=field_names.get(fid), stored_field_id=sf.field_id,
+            period_end=sf.period_end, basis=sf.basis, value=sf.value, unit=sf.unit, canonical_value=sf.canonical_value,
             canonical_unit=sf.canonical_unit, tier=TrustTier(sf.tier), source=sf.source, valid_from=_ts(sf),
             citations=list(sf.citations),
         )
         for sf, _ in picked.rows for fid in requested_for[sf.field_id]
     ][: req.limit]
+    named = registry.get("EntityResolver").describe(sorted({r.company_id for r in rows})) if req.include_names else {}
+    rows = [r.model_copy(update={"company_name": named[r.company_id].name}) if r.company_id in named else r for r in rows]
     missing = 0
     if uuids is not None:
         have = {(r.company_id, r.field_id) for r in rows}
@@ -698,7 +659,19 @@ class _Values:
 
     def __init__(self) -> None:
         self.by_key: dict[tuple[str, str], tuple[StoredFact, Pick]] = {}
-        self.filtered: set[str] = set()
+        self.filtered_at: dict[tuple[str, str], set[str]] = {}  # the sources the caller may not read, per key
+
+    @property
+    def filtered(self) -> set[str]:
+        return set().union(*self.filtered_at.values())
+
+    def only(self, holdings: list[HoldingRow]) -> _Values:
+        """The same values for a part of the holdings."""
+        out = _Values()
+        keys = {(h.company_uuid, h.as_of_date) for h in holdings if h.company_uuid}
+        out.by_key = {k: self.by_key[k] for k in keys if k in self.by_key}
+        out.filtered_at = {k: self.filtered_at[k] for k in keys if k in self.filtered_at}
+        return out
 
     def at(self, company: str | None, snapshot: str) -> StoredFact | None:
         hit = self.by_key.get((company, snapshot)) if company else None
@@ -735,7 +708,7 @@ def _fact_values(
     for snap, companies in sorted(by_date.items()):
         facts = _gather(sorted(companies), [stored], period_end=None, as_of=as_of, snapshot_date=snap)
         picked = _Picked(facts, floor, principal)
-        out.filtered |= picked.filtered
+        out.filtered_at.update({(cid, snap): sources for cid, sources in picked.filtered_by.items()})
         for sf, pick in picked.rows:
             if sf.period_end is not None and sf.period_end > snap:
                 continue
@@ -776,18 +749,51 @@ def _companies(holdings: list[HoldingRow]) -> list[str]:
     return sorted({h.company_uuid for h in holdings if h.company_uuid})
 
 
-def _values_for(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Values:
+@dataclass
+class _Scope:
+    """One `aggregate_holdings` call. Everything stored is read once for all its holdings, however many groups it has;
+    a group then takes its part."""
+
+    holdings: list[HoldingRow]
+    floor: TrustFloor
+    principal: Principal
+    as_of: str | None
+    catalog: list[MetricDef]
+    _values: dict[str, _Values] = field(default_factory=dict)
+    _open_counts: dict[str, dict[str, int]] = field(default_factory=dict)
+
+    def values(self, stored: str, holdings: list[HoldingRow]) -> _Values:
+        if stored not in self._values:
+            self._values[stored] = _fact_values(stored, self.holdings, self.floor, self.principal, self.as_of)
+        return self._values[stored].only(holdings)
+
+    def open_counts(self, metric_id: str, holdings: list[HoldingRow]) -> dict[str, int]:
+        if metric_id not in self._open_counts:
+            self._open_counts[metric_id] = registry.get("StewardshipSource").open_counts(_companies(self.holdings), metric_id)
+        counts = self._open_counts[metric_id]
+        return {cid: counts[cid] for cid in _companies(holdings) if cid in counts}
+
+    @cached_property
+    def financed_emissions(self) -> Callable[[list[HoldingRow]], dict]:
+        return registry.get("HoldingsSource").financed_emissions(self.holdings, allowed_tiers(self.floor))
+
+    @cached_property
+    def restricted(self) -> set[str]:
+        return set(_restricted(_companies(self.holdings)))
+
+
+def _values_for(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Values:
     if metric.field_id in _TP_METRICS or metric.source_kind != "builtin" or metric.source_field_id:
-        return _fact_values(metric.source_field_id or metric.field_id, holdings, floor, principal, as_of)
+        return scope.values(metric.source_field_id or metric.field_id, holdings)
     if metric.domain == "rd_lab":
         raise SemanticQueryError(f"metric {metric.field_id} needs the R&D Lab adapter, not registered yet")
     raise SemanticQueryError(f"metric {metric.field_id} has no per-company values")
 
 
-def _sum(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
+def _sum(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
     if metric.field_id == "market_value_eur":
         return _Result(round(sum(h.market_value_eur for h in holdings), 2))
-    vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
+    vals = _values_for(metric, holdings, scope)
     res = _Result()
     res.picked, res.filtered = vals.picked, vals.filtered
     total = 0.0
@@ -804,12 +810,12 @@ def _sum(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Resu
     return res
 
 
-def _ratio(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
-    num_m = _metric(metric.numerator_field_id or "", catalog)
-    den_m = _metric(metric.denominator_field_id or "", catalog)
+def _ratio(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
+    num_m = _metric(metric.numerator_field_id or "", scope.catalog)
+    den_m = _metric(metric.denominator_field_id or "", scope.catalog)
     unit = num_m.canonical_unit or den_m.canonical_unit
-    num = _values_for(num_m, holdings, floor, principal, as_of, catalog)
-    den = _values_for(den_m, holdings, floor, principal, as_of, catalog)
+    num = _values_for(num_m, holdings, scope)
+    den = _values_for(den_m, holdings, scope)
     res = _Result()
     res.picked, res.filtered = num.picked + den.picked, num.filtered | den.filtered
     n_sum = d_sum = 0.0
@@ -830,9 +836,9 @@ def _ratio(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Re
     return res
 
 
-def _weighted(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
+def _weighted(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
     """Each holding weighted with its company's value as of the holding's own snapshot date."""
-    vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
+    vals = _values_for(metric, holdings, scope)
     numbers = [_number(sf.value) if (sf := vals.at(h.company_uuid, h.as_of_date)) else None for h in holdings]
     res = _Result(registry.get("HoldingsSource").weighted_average(holdings, numbers))
     used = {(h.company_uuid, h.as_of_date) for h, v in zip(holdings, numbers, strict=True) if v is not None}
@@ -844,8 +850,8 @@ def _weighted(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> 
     return res
 
 
-def _pcaf(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
-    out = registry.get("HoldingsSource").financed_emissions(holdings, allowed_tiers(floor))
+def _pcaf(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
+    out = scope.financed_emissions(holdings)
     # no covered holding means no figure, not zero emissions
     res = _Result(out["financed_emissions_tco2e"] if out["covered_market_value_eur"] else None)
     res.missing = int(out["uncovered_holding_count"])
@@ -853,15 +859,15 @@ def _pcaf(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Res
     return res
 
 
-def _count(metric: MetricDef, holdings, floor, principal, as_of, catalog, distinct: bool) -> _Result:
+def _count(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope, distinct: bool) -> _Result:
     if metric.field_id == "holding_count":
         return _Result(float(len(holdings)))
     if metric.field_id in _STEWARDSHIP_COUNTS:
-        counts = registry.get("StewardshipSource").open_counts(_companies(holdings), metric.field_id)
+        counts = scope.open_counts(metric.field_id, holdings)
         res = _Result(float(sum(counts.values())))
         res.covered = set(counts)
         return res
-    vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
+    vals = _values_for(metric, holdings, scope)
     res = _Result()
     res.picked, res.filtered, res.covered = vals.picked, vals.filtered, set(vals.by_company)
     res.missing = len(_companies(holdings)) - len(vals.by_company) + sum(1 for h in holdings if not h.company_uuid)
@@ -872,8 +878,8 @@ def _count(metric: MetricDef, holdings, floor, principal, as_of, catalog, distin
     return res
 
 
-def _latest(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
-    vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
+def _latest(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
+    vals = _values_for(metric, holdings, scope)
     if len(vals.by_company) != 1:
         raise InvalidAggregationError(
             f"aggregation 'latest' for {metric.field_id} needs exactly one company with a value; got {len(vals.by_company)}")
@@ -890,9 +896,9 @@ def _weight_pct(holdings: list[HoldingRow], total: float) -> float | None:
     return sum(h.market_value_eur for h in holdings) * 100 / total if holdings and total else None
 
 
-def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, principal, as_of, catalog, *,
+def _compute(agg: AggregationPolicy, metric: MetricDef, holdings: list[HoldingRow], scope: _Scope, *,
              weight_total: float) -> _Result:
-    args = (metric, holdings, floor, principal, as_of, catalog)
+    args = (metric, holdings, scope)
     if agg == P.SUM and metric.field_id == "portfolio_weight_pct":
         return _Result(_weight_pct(holdings, weight_total))
     if agg == P.SUM:
@@ -908,7 +914,7 @@ def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, princip
     return _latest(*args)
 
 
-def _envelope(res: _Result, holdings: list[HoldingRow], floor: TrustFloor, as_of: str | None) -> ProvenanceEnvelope:
+def _envelope(res: _Result, holdings: list[HoldingRow], scope: _Scope) -> ProvenanceEnvelope:
     total_mv = sum(h.market_value_eur for h in holdings)
     covered_mv = res.covered_mv
     if covered_mv is None:
@@ -922,7 +928,7 @@ def _envelope(res: _Result, holdings: list[HoldingRow], floor: TrustFloor, as_of
     simulated = tiers.get(TrustTier.SIMULATED.value, 0)
     dates = sorted({h.as_of_date for h in holdings})
     return ProvenanceEnvelope(
-        trust_floor=floor, as_of=as_of or (dates[-1] if dates else None), coverage_by_tier=dict(tiers),
+        trust_floor=scope.floor, as_of=scope.as_of or (dates[-1] if dates else None), coverage_by_tier=dict(tiers),
         missing_count=res.missing,
         covered_weight_pct=round(covered_mv / total_mv * 100, 4) if total_mv and covered_mv is not None else None,
         unresolved_weight_pct=round(unresolved_mv / total_mv * 100, 4) if total_mv else None,
@@ -930,9 +936,27 @@ def _envelope(res: _Result, holdings: list[HoldingRow], floor: TrustFloor, as_of
         simulated_note=SIMULATED_NOTE.format(n=simulated, total=len(res.picked)) if simulated else "",
         licences=sorted({sf.licence for sf, _ in res.picked if sf.licence}),
         filtered_unentitled_sources=sorted(res.filtered),
-        restricted_issuers=_restricted(_companies(holdings)),
+        restricted_issuers=[c for c in _companies(holdings) if c in scope.restricted],
         warnings=sorted(res.warnings | {w for _, p in res.picked for w in p.warnings}),
     )
+
+
+def _portfolio_name(portfolio_id: str) -> str:
+    hits = registry.get("EntityResolver").search(portfolio_id, "portfolio", 5)
+    return next((h.name for h in hits if h.id == portfolio_id), portfolio_id)
+
+
+def _group_labels(group_by: str, keys: list[str]) -> dict[str, str]:
+    """Names for the keys that are ids: a table or chart of an answer never shows a company UUID."""
+    if group_by == "company_id":
+        return {cid: info.name for cid, info in registry.get("EntityResolver").describe(keys).items()}
+    return {pid: _portfolio_name(pid) for pid in keys} if group_by == "portfolio_id" else {}
+
+
+def _largest(groups: list[AggregateGroup], n: int) -> list[AggregateGroup]:
+    """The `n` groups with the highest value; the remainder no company was found for is not one of them."""
+    named = [g for g in groups if g.value is not None and g.key != UNRESOLVED_GROUP]
+    return sorted(named, key=lambda g: -(g.value or 0))[:n]
 
 
 def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> AggregateHoldingsResponse:
@@ -944,6 +968,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     for key in req.filters:
         if key not in GROUP_DIMENSIONS:
             raise SemanticQueryError(f"unknown filter dimension: {key}; allowed: {', '.join(GROUP_DIMENSIONS)}")
+        if not req.filters[key]:
+            raise SemanticQueryError(f"filter {key} is empty; give a value or leave the filter out")
     source = registry.get("HoldingsSource")
     pids = source.portfolio_ids() if req.portfolio_ids is None else req.portfolio_ids
     holdings_date = req.as_of
@@ -953,25 +979,36 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     totals: dict[str, float] = defaultdict(float)
     for h in everything:
         totals[h.portfolio_id] += h.market_value_eur
-    holdings = [h for h in everything if all(h.dimensions.get(k) == v for k, v in req.filters.items())]
+    wanted = {k: {v} if isinstance(v, str) else set(v) for k, v in req.filters.items()}
+    holdings = [h for h in everything if all(h.dimensions.get(k) in values for k, values in wanted.items())]
     # A portfolio_id filter narrows the total the way group_by portfolio_id does.
-    scope_total = totals.get(req.filters["portfolio_id"], 0.0) if "portfolio_id" in req.filters else sum(totals.values())
-    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, weight_total=scope_total)
+    in_scope = wanted.get("portfolio_id", set(totals))
+    scope_total = sum(total for pid, total in totals.items() if pid in in_scope)
+    scope = _Scope(holdings, req.trust_floor, principal, req.as_of, catalog)
+    res = _compute(agg, metric, holdings, scope, weight_total=scope_total)
     groups = None
     if req.group_by:
         by_key: dict[str, list[HoldingRow]] = defaultdict(list)
         for h in holdings:
-            by_key[h.dimensions.get(req.group_by) or "(unresolved)"].append(h)
+            by_key[h.dimensions.get(req.group_by) or UNRESOLVED_GROUP].append(h)
         groups = []
         for key in sorted(by_key):
             own = totals.get(key, 0.0) if req.group_by == "portfolio_id" else scope_total  # a portfolio's share is of itself
-            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog, weight_total=own)
-            groups.append(AggregateGroup(key=key, value=g.value,
-                                         provenance=_envelope(g, by_key[key], req.trust_floor, req.as_of)))
+            g = _compute(agg, metric, by_key[key], scope, weight_total=own)
+            groups.append(AggregateGroup(key=key, value=g.value, provenance=_envelope(g, by_key[key], scope)))
+    group_count, top_value = len(groups) if groups is not None else None, None
+    if groups and req.top_n:
+        groups = _largest(groups, req.top_n)
+        top_value = sum(g.value or 0 for g in groups) if agg == P.SUM else None
+    if groups and req.group_by and req.include_names:
+        labels = _group_labels(req.group_by, [g.key for g in groups])
+        groups = [g.model_copy(update={"label": labels.get(g.key)}) for g in groups]
     return AggregateHoldingsResponse(
         metric_id=metric.field_id, aggregation=agg.value, value=res.value, numerator_count=res.numerator_count,
         denominator_count=res.denominator_count, groups=groups,
-        provenance=_envelope(res, holdings, req.trust_floor, req.as_of),
+        group_count=group_count, top_value=top_value, metric_name=metric.name, unit=metric.canonical_unit,
+        portfolio_names=[_portfolio_name(pid) for pid in req.portfolio_ids or [] if req.include_names],
+        provenance=_envelope(res, holdings, scope),
     )
 
 
@@ -1086,85 +1123,8 @@ def query_votes(req: QueryVotesRequest, principal: Principal) -> QueryVotesRespo
         summary=VoteSummary(**data["summary"]), total_matching=int(data["total_matching"]),
         truncated=bool(data.get("truncated", False)), rows=rows, provenance=envelope,
         scope=VoteScope(companies=companies, date_from=req.date_from, date_to=req.date_to, category=req.category),
+        voted_by=data.get("voted_by", []),
     )
-
-
-def query_vds_voting(req: QueryVdsVotingRequest, principal: Principal) -> QueryVdsVotingResponse:
-    _ = principal
-    flt = {
-        "years": req.years,
-        "countries": req.countries,
-        "sectors": req.sectors,
-        "company_basket": req.company_basket,
-        "companies": req.companies,
-        "meeting_types": req.meeting_types,
-        "fund_families": req.fund_families,
-        "fund_ids": req.fund_ids,
-        "esg_pillars": req.esg_pillars,
-        "sponsors": req.sponsors,
-        "proposal_categories": req.proposal_categories,
-        "house_votes": req.house_votes,
-        "policy_clauses": req.policy_clauses,
-        "against_only": req.against_only,
-        "search": req.search,
-    }
-    out = registry.get("StewardshipSource").vds_voting(
-        view=req.view,
-        filters=flt,
-        dimension=req.dimension,
-        metric=req.metric,
-        metrics=req.metrics,
-        limit=req.limit,
-        offset=req.offset,
-        sort_dir=req.sort_dir,
-    )
-    envelope = ProvenanceEnvelope(
-        trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0, warnings=out.get("warnings", []),
-    )
-    return QueryVdsVotingResponse(
-        view=out["view"],
-        filters=out.get("filters", flt),
-        data=out.get("data", {}),
-        provenance=envelope,
-    )
-
-
-def query_vds_benchmarks(req: QueryVdsBenchmarksRequest, principal: Principal) -> QueryVdsBenchmarksResponse:
-    _ = principal
-    flt = {
-        "years": req.years,
-        "countries": req.countries,
-        "sectors": req.sectors,
-        "company_basket": req.company_basket,
-        "companies": [req.company_name] if req.company_name else [],
-        "fund_families": req.fund_families,
-        "esg_pillars": req.esg_pillars,
-        "sponsors": req.sponsors,
-        "proposal_categories": req.proposal_categories,
-        "policy_clauses": req.policy_clauses,
-        "against_only": req.against_only,
-        "search": req.search,
-    }
-    out = registry.get("StewardshipSource").vds_benchmarks(
-        view=req.view,
-        filters=flt,
-        company_name=req.company_name,
-        focus=req.focus,
-        benchmark=req.benchmark,
-        sector=req.sector,
-        region=req.region,
-        limit=req.limit,
-    )
-    envelope = ProvenanceEnvelope(
-        trust_floor=DEFAULT_TRUST_FLOOR, as_of=None, coverage_by_tier={}, missing_count=0, warnings=out.get("warnings", []),
-    )
-    return QueryVdsBenchmarksResponse(
-        view=out["view"],
-        filters=out.get("filters", flt),
-        data=out.get("data", {}),
-        provenance=envelope,
-    )
-
 
 
 def query_voice_ledger(req: QueryVoiceLedgerRequest, principal: Principal) -> QueryVoiceLedgerResponse:

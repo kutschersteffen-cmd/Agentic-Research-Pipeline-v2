@@ -3,17 +3,20 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
+from itertools import count
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 
+from arp.argus.profiles import ProfileOverrides, check_models
 from arp.db.models import Company
 from arp.db.postgres_models import ProjectModel
 from arp.db.session import transaction
-from arp.domains.argus.projects.model import PROJECTS, Addon, Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import DEFAULT_KINDS, PROJECTS, Addon, Project, ProjectPatch, ReviewRules
 from arp.schemas.datapoints import SchemaRef
 
 
@@ -43,9 +46,9 @@ def _project(row: ProjectModel) -> Project:
 
 
 def _ensure_rows(session) -> None:
-    """The four rows the migration inserts; a database emptied since (a test's reset) gets them back."""
+    """The four first projects, which the migration inserts; a database emptied since (a test's reset) gets them back."""
     session.execute(
-        insert(ProjectModel).values([{"project_id": pid, "name": name} for pid, name in PROJECTS.items()])
+        insert(ProjectModel).values([{"project_id": pid, "name": name, "document_kinds": [str(k) for k in DEFAULT_KINDS.get(pid, [])]} for pid, name in PROJECTS.items()])
         .on_conflict_do_nothing(index_elements=["project_id"]))
 
 
@@ -53,7 +56,26 @@ def list_projects() -> list[Project]:
     with transaction() as session:
         _ensure_rows(session)
         rows = {r.project_id: r for r in session.scalars(select(ProjectModel))}
-        return [_project(rows[pid]) for pid in PROJECTS]
+        first = [rows.pop(pid) for pid in PROJECTS]
+        return [_project(r) for r in [*first, *sorted(rows.values(), key=lambda r: r.name.lower())]]
+
+
+def create_project(name: str, by: str) -> Project:
+    """A new, empty project. Its id is made from the name (`Water Risk` -> `water-risk`) and never changes; `new` is the
+    address of the form, so no project gets it."""
+    with transaction() as session:
+        _ensure_rows(session)
+        session.execute(text("LOCK TABLE projects IN SHARE ROW EXCLUSIVE MODE"))  # two people adding the same name: the second is told
+        taken = {pid: n for pid, n in session.execute(select(ProjectModel.project_id, ProjectModel.name))}
+        if name.lower() in {n.lower() for n in taken.values()}:
+            raise Conflict(f"There is already a project named {name}.")
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "project"
+        ids = (slug if n == 1 else f"{slug}-{n}" for n in count(1))
+        row = ProjectModel(project_id=next(i for i in ids if i != "new" and i not in taken), name=name, updated_by=by)
+        session.add(row)
+        session.flush()
+        session.refresh(row)  # the columns the database fills
+        return _project(row)
 
 
 def get_project(project_id: str) -> Project:
@@ -90,6 +112,13 @@ def _registry_ids(session, universe: list[str]) -> list[str]:
     return [str(k) for k in keys]
 
 
+def _fixed_models(settings: ProfileOverrides) -> None:
+    try:
+        check_models(settings)
+    except ValueError as exc:
+        raise Invalid(str(exc)) from exc
+
+
 def update_project(
     project_id: str,
     by: str,
@@ -118,6 +147,7 @@ def update_project(
             row.document_kinds = [str(k) for k in dict.fromkeys(patch.document_kinds)]
         changed = False
         if patch.settings is not None:
+            _fixed_models(patch.settings)
             settings = patch.settings.model_dump(mode="json")
             changed |= settings != _project(row).settings.model_dump(mode="json")
             row.settings = settings

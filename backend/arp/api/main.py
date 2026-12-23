@@ -22,12 +22,11 @@ from arp.api.routers import (
     agent,
     agent_board,
     agent_export,
-    agents,
     argus,
     argus_profiles,
     argus_project_workbench,
     argus_projects,
-    argus_review,
+    argus_saved,
     argus_schedules,
     ask,
     audit_package,
@@ -59,6 +58,7 @@ from arp.api.routers import (
     overlap,
     plans,
     portfolio,
+    portfolio_workspace,
     presentations,
     preview_hits,
     publish,
@@ -75,11 +75,13 @@ from arp.api.routers import (
     schema_cases,
     schema_drafts,
     schema_trials,
+    schema_versions,
     search,
     security_master,
     semantic,
+    standard_reports,
     stewardship,
-    stewardship_intake,
+    stewardship_case_studies,
     stewardship_worklist,
     taxonomies,
     taxonomy_researcher,
@@ -101,6 +103,7 @@ from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.argus.projects.store import ProjectError
+from arp.domains.data_hub.public import UnknownPortfolio
 from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.semantic import openapi_sdk
@@ -117,10 +120,8 @@ logger = logging.getLogger(__name__)
 
 
 def _fill_observations(settings) -> None:
-    """Starts filling the per-file observation cache (PortfolioStore.latest_observation) from
-    `observations_latest.json` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`, so the first
-    Workbench request after a restart is a warm one (spec workbench-review-fixes). Best effort: a failure only leaves
-    the cache cold."""
+    """Starts `universe.fill_observation_cache` in a thread; start-up waits for it, at most `universe.FILL_WAIT_S`
+    (spec workbench-review-fixes). Best effort: a failure only leaves the cache cold."""
     from arp.stewardship.universe import start_fill
     from arp.storage.portfolio_store_factory import build_portfolio_store
 
@@ -191,13 +192,13 @@ app.include_router(schema_drafts.router, dependencies=[Depends(authorize)])
 app.include_router(schema_trials.router, dependencies=[Depends(authorize)])
 app.include_router(preview_hits.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
+app.include_router(schema_versions.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])
 app.include_router(plans.templates_router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
-app.include_router(agents.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
@@ -215,10 +216,10 @@ app.include_router(design_studio_assess.router, dependencies=[Depends(authorize)
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
-app.include_router(argus_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
+app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
@@ -235,8 +236,8 @@ app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
+app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(stewardship.router, dependencies=[Depends(authorize)])
-app.include_router(stewardship_intake.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])
 app.include_router(transition_plan.router, dependencies=[Depends(authorize)])
 app.include_router(transition_barrier.router, dependencies=[Depends(authorize)])
@@ -247,6 +248,7 @@ app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page
 app.include_router(desk.router)  # every endpoint requires an analyst
 app.include_router(portfolio.router, dependencies=[Depends(authorize)])
+app.include_router(portfolio_workspace.router, dependencies=[Depends(authorize)])
 app.include_router(climate.router, dependencies=[Depends(authorize)])
 app.include_router(search.router, dependencies=[Depends(authorize)])
 app.include_router(emerging_themes.router, dependencies=[Depends(authorize)])
@@ -254,6 +256,7 @@ app.include_router(dossiers.router, dependencies=[Depends(authorize)])
 app.include_router(dossier_research.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomy_researcher.router, dependencies=[Depends(authorize)])
 app.include_router(calibration.router, dependencies=[Depends(authorize)])
+app.include_router(standard_reports.router, dependencies=[Depends(authorize)])  # before the builder's /{report_id} routes
 app.include_router(reporting.router, dependencies=[Depends(authorize)])
 app.include_router(review.router, dependencies=[Depends(authorize)])
 app.include_router(waiting.router, dependencies=[Depends(authorize)])
@@ -287,6 +290,11 @@ async def project_error_handler(request: Request, exc: ProjectError) -> JSONResp
 @app.exception_handler(ThemeGraphError)
 async def theme_graph_error_handler(request: Request, exc: ThemeGraphError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(UnknownPortfolio)
+async def unknown_portfolio_handler(request: Request, exc: UnknownPortfolio) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
 
 
 @app.exception_handler(ClientInputError)

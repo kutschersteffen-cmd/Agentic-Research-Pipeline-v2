@@ -52,8 +52,8 @@ def _value(v):
 
 
 def _number(r) -> object:
-    """The figure a company is scored on: the converted canonical value of a numeric fact (a human-edited fact has
-    none and keeps its edited value), else the stored value."""
+    """The figure a company is scored on: the converted canonical value of a numeric fact (a corrected one is converted
+    like an extracted one), else the stored value."""
     return float(r.canonical_value) if r.canonical_value is not None else r.value
 
 
@@ -170,10 +170,11 @@ def citations(observation_ids: list[int], primary_only: bool = False) -> dict[in
     return out
 
 
-def project_companies(project_id: str, field_ids: list[str] | None = None) -> dict[str, dict]:
+def project_companies(project_id: str, field_ids: list[str] | None = None, raw_fields: frozenset[str] = frozenset()) -> dict[str, dict]:
     """Argus values overlaid with the project's analyst inputs, field by field (analyst inputs win). `argus` keeps
-    each Argus-sourced field's fact status and observation id; a field an analyst entered is dropped from it."""
-    merged = argus_companies(field_ids if field_ids is not None else transition_field_ids())
+    each Argus-sourced field's fact status and observation id; a field an analyst entered is dropped from it.
+    `raw_fields` keep their text, as in `argus_companies`."""
+    merged = argus_companies(field_ids if field_ids is not None else transition_field_ids(), raw_fields)
     owner = {alias: ref for ref, entry in merged.items() for alias in entry.get("aliases", [])}  # inputs saved under another key
     # inputs under an alias key first, those under the company's current key last, so the current key wins every field
     for key, inputs in sorted(stored_inputs(project_id).items(), key=lambda kv: (kv[0] in merged, kv[0])):

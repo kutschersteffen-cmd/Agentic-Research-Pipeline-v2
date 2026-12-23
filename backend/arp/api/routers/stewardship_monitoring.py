@@ -21,16 +21,6 @@ router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
 # --- Monitoring triggers ---
 
 
-@router.get("/studio/monitoring/triggers")
-def monitoring_triggers(
-    streams: StreamStore = Depends(get_stream_store),
-    engagements: EngagementStore = Depends(get_engagement_store),
-) -> dict:
-    """Triggers raised by the active monitoring rules on company data, matched to open engagements."""
-    sample, records = load_sample(), engagements.list_all()
-    return {"triggers": monitoring.evaluate(PolicyStore(get_settings().postgres_dsn).active("monitoring_rules"), sample, records)}
-
-
 @router.get("/triggers")
 def list_stored_triggers(
     status: Literal["open", "acknowledged", "resolved"] | None = None,

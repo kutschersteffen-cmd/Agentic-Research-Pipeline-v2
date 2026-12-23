@@ -6,8 +6,8 @@ import { MemoryRouter } from "react-router-dom";
 import { ArgusRunPage } from "../src/pages/ArgusRunPage";
 import { ArgusView } from "../src/pages/ArgusView";
 import { RunHistory } from "../src/pages/RunHistory";
-import { FlowStepList, flowSteps } from "../src/components/workbench/FlowStepList";
-import { RunsList, listedRuns } from "../src/components/workbench/RunsList";
+import { extractionPages } from "../src/components/workbench/flowSteps";
+import { listedRuns } from "../src/lib/runTrace";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 
@@ -54,6 +54,17 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     expect(within(tab).getAllByText("rB").length).toBeGreaterThan(0);
     expect(tab.querySelector("ol.dot-stepper")).toBeTruthy();
     expect(screen.getByRole("row", { name: /rB/ }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("lists a draft with a company and leads back to it; an empty one stays out", async () => {
+    const draft = (id: string, names: string[], run_id: string | null = null) => ({ flow_id: id, run_id, created_at: "2026-12-14T10:00:00Z", companies: names.map((name) => ({ company_id: name, name })) });
+    stub(runs, { "GET /api/argus/flows": { flows: [draft("d1", ["RWE AG", "SAP SE"]), draft("empty", []), draft("done", ["BASF SE"], "rA")] } });
+    mount(<ArgusView search="" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Drafts (1)" }));
+    expect(screen.getAllByRole("row")).toHaveLength(2); // head + the draft
+    expect(screen.getByRole("link", { name: /Continue RWE AG/ }).getAttribute("href")).toBe("#/argus/d1/1");
+    fireEvent.click(screen.getByRole("row", { name: /RWE AG/ }));
+    expect(window.location.hash).toBe("#/argus/d1/1");
   });
 
   it("a click on a row picks the run through the address", async () => {
@@ -118,6 +129,27 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(within(table).getAllByRole("columnheader")).toHaveLength(5);
     expect(table.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.querySelector("aside.wb-list")).toBeNull();
+  });
+  it("S1-02: a corrected value shows with its mark and a rejected one as no value", async () => {
+    const marked = { total: 2, results: [
+      { ...record("c1", [1100]), fields: [{ ...field("f0", 1100), review_status: "correct" }] },
+      { ...record("c2", [5]), fields: [{ ...field("f0", null), review_status: "reject" }] },
+      { ...record("c3", [7]), fields: [{ ...field("f0", 7), route: "review", review_status: null }] },
+    ] };
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": marked });
+    mount(<ArgusRunPage runId="rA" />);
+    expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1100 corrected");
+    expect(screen.getByRole("button", { name: "Company c2, Field f0" }).textContent).toBe("— rejected");
+    expect(screen.getByRole("button", { name: "Company c3, Field f0" }).textContent).toBe("7 in review");
+  });
+  it("S1-03: a run that stopped or failed says why under its header", async () => {
+    stub([run("rA", { status: "cancelled", params: { stop_reason: "Cost limit reached" } })], { "GET /api/extraction/runs/rA/results": { total: 0, results: [] } });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText("Stopped: Cost limit reached")).toBeTruthy();
+    cleanup();
+    stub([run("rB", { status: "failed", error: "No documents found" })], { "GET /api/extraction/runs/rB/results": { total: 0, results: [] } });
+    mount(<ArgusRunPage runId="rB" />);
+    expect(await screen.findByText("Failed: No documents found")).toBeTruthy();
   });
   it("a running run shows its companies and their stage before any value is stored", async () => {
     const stage = (status: string, done = 0, total: number | null = null) => ({ status, done_fields: done, total_fields: total, started_at: null, ended_at: null, error: null });
@@ -284,33 +316,15 @@ describe("Run History (AC-44)", () => {
 });
 
 describe("the list panes (AC-39)", () => {
-  it("FlowStepList: six steps, the first three linked once the flow exists", async () => {
-    stub([], { "GET /api/argus/flows/F1": { flow_id: "F1", run_id: null, step: 1 } });
-    render(<QueryClientProvider client={createQueryClient()}><FlowStepList hash="#/argus/F1/1" onPick={() => {}} /></QueryClientProvider>);
-    const steps = [...document.querySelectorAll("aside.wb-list ol.dot-stepper > li")];
-    expect(steps.map((li) => li.textContent)).toEqual(["Companies and documents", "Profile", "Check", "Runs", "Review", "Results"]);
-    expect(steps[0].getAttribute("aria-current")).toBe("step");
-    await waitFor(() => expect(within(steps[1] as HTMLElement).getByRole("link").getAttribute("href")).toBe("#/argus/F1/3"));
-  });
-
-  it("RunsList: the running run first, each with its steps; a flow without a run is In setup", async () => {
-    stub([run("rB"), run("rA", { status: "running" })], { "GET /api/argus/flows": { flows: [{ flow_id: "F9", run_id: null, step: 1, companies: [] }, { flow_id: "F8", run_id: "rB", step: 5, companies: [] }] } });
-    render(<QueryClientProvider client={createQueryClient()}><RunsList selected="rA" onPick={() => {}} /></QueryClientProvider>);
-    await screen.findByRole("heading", { name: "In setup" });
-    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/argus?run="));
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#/argus?run=rA", "#/argus?run=rB"]);
-    expect(links[0].getAttribute("aria-current")).toBe("true");
-    expect(links[0].querySelector("ol.dot-stepper")).toBeTruthy();
-  });
-
-  it("flowSteps: three setup steps with links, then Runs, Review and Results once the flow has a run", () => {
-    const before = flowSteps("F1", "3", null);
-    expect(before.map((s) => s.state)).toEqual(["done", "now", "idle", "idle", "idle", "idle"]);
-    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", undefined, undefined, undefined]);
-    const after = flowSteps("F1", "check", "rA");
-    expect(after.map((s) => s.state)).toEqual(["done", "done", "now", "done", "done", "done"]);
-    expect(after[3].href).toBe("#/argus/run/rA");
-    expect(flowSteps(null, undefined, null).every((s) => s.href === undefined)).toBe(true);
+  it("extractionPages: three setup pages with links, then Progress, Review, Results and Inspector once the extraction has a run", () => {
+    const before = extractionPages("F1", null);
+    expect(before.map((s) => s.label)).toEqual(["Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]);
+    expect(before.map((s) => s.href)).toEqual(["#/argus/F1/1", "#/argus/F1/3", "#/argus/F1/check", null, null, null, null]);
+    const after = extractionPages("F1", "rA");
+    expect(after.slice(0, 3).map((s) => s.href)).toEqual(before.slice(0, 3).map((s) => s.href));
+    expect(after.slice(3).map((s) => s.href)).toEqual(["#/argus/glasbox/rA", "#/argus/review/rA", "#/argus/run/rA", "#/argus/inspector/rA"]); // four entries, four pages
+    expect(extractionPages(null, "r/1")[3].href).toBe("#/argus/glasbox/r%2F1"); // a run without an extraction: no setup pages, its id escaped
+    expect(extractionPages(null, null).every((s) => s.href === null)).toBe(true);
   });
 
   it("listedRuns puts what is running first, then the newest", () => {

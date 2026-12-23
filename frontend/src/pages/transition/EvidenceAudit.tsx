@@ -28,7 +28,6 @@ export function EvidenceAudit({ params }: { params: string[] }) {
   return (
     <div className="page ti-page ti-focus scr-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Evidence & Action-Barriers"]]}
         title="Evidence & Action-Barriers"
         lead="Each lever against the live, ratified tech, regulatory and demand barriers of its region, and each plan indicator against what Argus extracted."
         aside={list.length > 0 && (
@@ -45,7 +44,7 @@ export function EvidenceAudit({ params }: { params: string[] }) {
         <div className="card ti-empty">
           <h2>No issuers in scope yet</h2>
           <p className="muted">An issuer appears here once an analyst enters its plan inputs or Argus extracts them with the transition presets.</p>
-          <a href="#/transition/plans">Open Plan assessment →</a>
+          <a href="#/transition/plans">Open Plan Assessments →</a>
         </div>
       )}
       {ref && (

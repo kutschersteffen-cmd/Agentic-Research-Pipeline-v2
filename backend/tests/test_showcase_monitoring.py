@@ -10,15 +10,15 @@ from arp.portfolio.monitoring.evaluator import evaluate_threshold_rules, list_al
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import AlertRule
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 RULES = "/api/portfolio/monitoring/rules"
 
 
 @pytest.fixture
-def env(tmp_path):
+def env(tmp_path, pg):
     """A portfolio holding two companies, and a concentration rule that both breach (two open alerts)."""
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     store.save_portfolio(Portfolio(portfolio_id="p1", name="P1"))
     for cid in ("c1", "c2"):
         store.save_company(CompanyRef(company_id=cid, name=cid.upper()))

@@ -10,17 +10,16 @@ export const REGIONS = ["European Union", "United States", "China"] as const;
 type Region = (typeof REGIONS)[number];
 export const REGION_SHORT: Record<string, string> = { "European Union": "EU", "United States": "US", China: "CN" };
 
-/** The company-page tabs; the key is the `?tab=` value (AC-67). Without one the page opens on `overview`. */
+/** The five company-page tabs; the key is the `?tab=` value (AC-67). Any other value opens Walk / Talk. */
 export const COMPANY_TABS = [
-  ["overview", "Overview"],
   ["walk-talk", "Walk / Talk"],
   ["capex", "Capex & Pathway"],
   ["redlines", "Redlines, Flags & Barriers"],
-  ["actions", "Actions and barriers"],
+  ["actions", "Actions × Tech Barriers"],
   ["coverage", "Coverage & Extraction"],
 ] as const;
 export type CompanyTab = (typeof COMPANY_TABS)[number][0];
-export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "overview");
+export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "walk-talk");
 export const companyHref = (ref: string, tab?: CompanyTab) =>
   `#/transition/company/${encodeURIComponent(ref)}${tab ? `?tab=${tab}` : ""}`;
 
@@ -76,7 +75,7 @@ export interface Pathway {
   proposed: (Proposal & { low_carbon_capex_pct?: number }) | null;
 }
 
-interface CompanyRow {
+export interface CompanyRow {
   issuer_ref: string;
   company: string;
   sector: string | null;
@@ -215,6 +214,9 @@ export const workbench = {
     typedApi.POST("/api/transition-projects/{project_id}/pathways/{sector}/ratify", { params: { path: { ...pid, sector } } })
       .then((r) => unwrap(r) as unknown as Pathway),
   indicators: () => typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Indicator[]),
+  /** The indicators of any project (a framework reads its own project's). */
+  indicatorsOf: (project_id: string) =>
+    typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: { project_id } } }).then((r) => unwrap(r) as unknown as Indicator[]),
   addIndicator: (body: Partial<IndicatorFields> & { id: string }) =>
     typedApi.POST("/api/transition-projects/{project_id}/indicators", { params: { path: pid }, body: body as never })
       .then((r) => unwrap(r) as unknown as Indicator),

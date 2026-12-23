@@ -4,6 +4,7 @@ Each slice adds the protocol of the ports it builds; `PORT_NAMES` is the full li
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -92,7 +93,7 @@ class StoredFact:
 
 @runtime_checkable
 class FactSource(Protocol):
-    """Company facts from Postgres (`published_facts`, `company_facts`, `field_observations`) and PortfolioStore
+    """Company facts from Postgres (`published_facts`, `company_facts`, `field_observations`) and PostgresPortfolioStore
     data points. Returns every tiered candidate; the engine applies trust floor, entitlements and precedence."""
 
     def facts(
@@ -128,7 +129,11 @@ class HoldingsSource(Protocol):
         """`values[i]` is holding i's value (None: not covered)."""
         ...
 
-    def financed_emissions(self, holdings: list[HoldingRow], allowed_tiers: frozenset[str]) -> dict: ...
+    def financed_emissions(
+        self, holdings: list[HoldingRow], allowed_tiers: frozenset[str],
+    ) -> Callable[[list[HoldingRow]], dict]:
+        """Reads the issuer data of `holdings` once; the returned function gives the figures of any part of them."""
+        ...
 
 
 @runtime_checkable

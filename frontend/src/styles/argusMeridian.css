@@ -26,13 +26,8 @@
 
 .ag-pd * {
   box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-ghostEdge) transparent;
 }
 
-.ag-pd ::-webkit-scrollbar { width: 6px; height: 6px; }
-.ag-pd ::-webkit-scrollbar-track { background: transparent; }
-.ag-pd ::-webkit-scrollbar-thumb { background: var(--arp-ghostEdge); border-radius: var(--r-sm); }
 
 .ag-pd .mono {
   font-family: var(--font-mono);
@@ -49,7 +44,7 @@
   padding: 0;
   overflow: hidden;
   color: var(--arp-ink);
-  font: 400 12.5px/1.45 var(--font-sans);
+  font: 400 13px/1.45 var(--font-sans);
 }
 .ag-pd-left *,
 .ag-pd-left *::before,
@@ -64,358 +59,76 @@
   color: var(--arp-ink3);
 }
 
-.ag-pd-pane-head {
-  flex: none;
-  height: 42px;
-  padding: 0 14px;
+.ag-pd-left > nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0 12px;
+}
+.ag-pd-left ul {
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+}
+.ag-pd-left li {
+  margin: 0;
+}
+
+.ag-nav-group {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--arp-line);
+}
+.ag-nav-group:first-child { margin-top: 0; border-top: 0; } /* the pane's head has the line */
+.ag-nav-label {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 16px 6px;
+  font: 500 13px/18px var(--font-sans);
+  color: var(--arp-ink3);
+}
+.ag-pd-left.wb-list .ag-nav-label a {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--arp-run);
+  text-decoration: none;
+}
+.ag-pd-left.wb-list .ag-nav-label a:hover {
+  text-decoration: underline;
+}
+
+.ag-pd-left.wb-list a.ag-nav-link,
+.ag-nav-off {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-rail);
-}
-
-.ag-pd-left.wb-list .ag-pd-pane-head h2 {
-  margin: 0;
-  padding: 0;
-  font: 600 12px/1 var(--font-mono);
-  letter-spacing: 0.05em;
-  color: var(--arp-ink2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ag-pd-live {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--arp-ink3);
-}
-
-.ag-pd-live.on {
-  color: var(--arp-run);
-}
-
-.ag-pd-study-box {
-  flex: none;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-rail);
-}
-
-.ag-pd-study-lbl {
-  display: block;
-  margin: 0 0 4px;
-  font: 500 10px/1.2 var(--font-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--arp-ink3);
-}
-
-.ag-pd-select {
-  width: 100%;
-  height: 28px;
+  min-height: 30px;
   padding: 0 8px;
-  border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
-  background: var(--arp-ground);
-  color: var(--arp-ink);
-  font: 500 12px/1 var(--font-sans);
-  cursor: pointer;
-}
-
-.ag-pd-select:focus-visible {
-  outline: 2px solid var(--arp-run);
-  outline-offset: 1px;
-}
-
-.ag-pd-nav-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0;
-}
-
-.ag-pd-proc-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ag-scr-row-wrap {
-  display: flex;
-  align-items: stretch;
-  border-bottom: 1px solid var(--arp-line);
-}
-
-.ag-scr-row-wrap:hover {
-  background: var(--arp-hover);
-}
-
-.ag-scr-row-wrap.on {
-  background: var(--arp-sel);
-}
-
-.ag-proc-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--arp-ink);
-  cursor: pointer;
-}
-
-.ag-pd-left.wb-list a.ag-step-title {
-  display: block;
-  padding: 0;
-  margin: 0;
-  min-height: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  font-weight: 500;
-  font-size: 12.5px;
-  line-height: 1.3;
-  color: var(--arp-ink);
+  font: 400 13px/18px var(--font-sans);
+  color: var(--arp-ink2);
   text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-
-.ag-pd-left.wb-list a.ag-step-title:hover,
-.ag-pd-left.wb-list a.ag-step-title[aria-current="page"] {
-  background: transparent;
-  color: var(--arp-ink);
-}
-
-.ag-step-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-top: 5px;
-  flex: none;
-  background: var(--arp-ink3);
-}
-
-.ag-step-dot.done { background: var(--arp-green); }
-.ag-step-dot.run, .ag-step-dot.active { background: var(--arp-run); }
-.ag-step-dot.warn { background: var(--arp-amber); }
-.ag-step-dot.fail { background: var(--arp-red); }
-.ag-step-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.ag-step-title {
-  font-weight: 500;
-  font-size: 12.5px;
-  line-height: 1.3;
-  color: var(--arp-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ag-step-meta {
-  font: 400 11px/1.3 var(--font-mono);
-  color: var(--arp-ink3);
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* the selected row's fill is a dark blue in Marine: --arp-ink3 is 4.0:1 there */
-:root:not([data-theme="light"]) .ag-scr-row-wrap.on .ag-step-meta { color: var(--arp-ink2); }
-
-.ag-scr-chev {
-  flex: none;
-  width: 28px;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  box-shadow: none;
-  color: var(--arp-ink3);
-  font: 400 11px var(--font-mono);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
-
-.ag-scr-chev:hover {
+.ag-pd-left.wb-list a.ag-nav-link:hover {
   background: var(--arp-hover);
   color: var(--arp-ink);
 }
-
-/* Vertical-line Extraction Step Tree (1:1 arpv2_workbench_v2.html .ext-tree) */
-.ag-ext-tree {
-  position: relative;
-  padding: 4px 0 6px 26px;
-  border-bottom: 1px solid var(--arp-line);
-  background: color-mix(in srgb, var(--arp-ground) 45%, var(--arp-rail));
-}
-
-.ag-ext-tree .dot-stepper {
-  gap: 6px;
-  padding-right: 10px;
-}
-
-.ag-pd-left button.ag-ext-step {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  width: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 6px 12px 6px 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  box-shadow: none;
-  color: var(--arp-ink2);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ag-pd-left button.ag-ext-step::before {
-  content: "";
-  position: absolute;
-  left: -12px;
-  top: 18px;
-  bottom: -10px;
-  width: 1.5px;
-  background: var(--arp-line);
-}
-
-.ag-pd-left button.ag-ext-step:last-child::before {
-  display: none;
-}
-
-.ag-pd-left button.ag-ext-step:hover .ag-step-title {
-  color: var(--arp-run);
-}
-
-.ag-ext-node {
-  position: relative;
-  z-index: 1;
-  margin-left: -18px;
-  margin-top: 2px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 1.5px solid var(--arp-ghostEdge);
-  background: var(--arp-rail);
-  color: var(--arp-ink2);
-  display: grid;
-  place-items: center;
-  font: 700 8.5px/1 var(--font-mono);
-  flex: none;
-}
-
-/* Collapsible Glasbox / Review Sub-Trees */
-.ag-sub-tree {
-  padding: 4px 0 6px 26px;
-  border-bottom: 1px solid var(--arp-line);
-  background: color-mix(in srgb, var(--arp-ground) 45%, var(--arp-rail));
-}
-
-.ag-pd-left button.ag-sub-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 4px 12px 4px 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  box-shadow: none;
-  color: var(--arp-ink2);
-  font: 400 12px/1.3 var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-
-.ag-pd-left button.ag-sub-item .ag-step-dot {
-  margin-top: 0;
-}
-
-.ag-pd-left button.ag-sub-item:hover {
-  color: var(--arp-ink);
-}
-
-/* Recent runs / In setup compact lists */
-.ag-pd-nav-sec {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--arp-line);
-}
-
-.ag-pd-nav-lbl {
-  margin: 0 0 6px;
-  font: 500 10px/1.2 var(--font-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--arp-ink3);
-}
-
-.ag-pd-mini-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 2px;
-}
-
-.ag-pd-left.wb-list a.ag-mini-link {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 6px;
-  border-radius: var(--r-sm);
-  color: var(--arp-ink2);
-  font-size: 11.5px;
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ag-pd-left.wb-list a.ag-mini-link .ag-step-dot {
-  margin-top: 0;
-}
-
-.ag-pd-left.wb-list a.ag-mini-link:hover {
-  background: var(--arp-hover);
-  color: var(--arp-ink);
-}
-
-.ag-pd-left.wb-list a.ag-mini-link.on {
+.ag-pd-left.wb-list a.ag-nav-link[aria-current="page"] {
   background: var(--arp-sel);
   color: var(--arp-ink);
+  font-weight: 500;
 }
-
-/* A project's open-review count in the list pane: amber, pushed right (spec argus-projects). */
-.ag-pd-left.wb-list a.ag-mini-link .ag-mini-count {
-  margin-left: auto;
+/* a page the extraction has not reached */
+.ag-nav-off {
+  color: var(--arp-ink3);
+}
+.ag-nav-count {
+  font-variant-numeric: tabular-nums;
   color: var(--arp-amber);
-  font-size: 11px;
 }
-
-/* Pinned DONE WHEN Guidance Footer (1:1 arpv2_workbench_v2.html) */
-
 
 /* ---- Zone 2: Center Main Canvas (1fr, crisp Prototype B hairline density) ---- */
 .ag-pd-main {
@@ -423,36 +136,9 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 22px 48px;
+  --bar-y: 0px; /* no padding at the top: a sticky bar would stop below it */
+  padding: 0 22px 48px;
   background: var(--arp-ground);
-}
-
-/* Flush 42px single-row header aligning with Left & Right pane heads, while allowing multi-line headers (Research Desk, Docs, Settings) to grow without clipping */
-.ag-pd-main .scr-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  min-height: 42px;
-  height: auto;
-  margin: -16px -22px 16px;
-  padding: 6px 22px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-ground);
-}
-
-.ag-pd-main .scr-head h1,
-.ag-pd-main .scr-head .scr-crumb {
-  margin: 0;
-  font: 600 14.5px/1.25 var(--font-sans);
-  letter-spacing: -0.015em;
-  color: var(--arp-ink);
-}
-
-.ag-pd-main .scr-head .scr-sep {
-  color: var(--arp-ink3);
-  margin: 0 4px;
 }
 
 .ag-pd-main .scr-actions {
@@ -468,15 +154,15 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 26px;
-  min-height: 26px;
+  height: 30px;
+  min-height: 30px;
   padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-btn);
   border-radius: var(--r-sm);
   background: var(--arp-btn);
   color: var(--arp-onBtn);
-  font: 500 12px/1 var(--font-sans);
+  font: 500 13px/1 var(--font-sans);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -486,26 +172,27 @@
   opacity: 0.92;
 }
 
-.ag-pd-main :is(a.btn-ghost, button.btn-ghost) {
+.ag-pd-main :is(a.btn-ghost, button.btn-ghost, a.button-link.secondary) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 26px;
-  min-height: 26px;
+  height: 30px;
+  min-height: 30px;
   padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--arp-ink);
-  font: 500 12px/1 var(--font-sans);
+  font: 500 13px/1 var(--font-sans);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.ag-pd-main :is(a.btn-ghost, button.btn-ghost):hover {
+.ag-pd-main :is(a.btn-ghost, button.btn-ghost, a.button-link.secondary):hover {
+  opacity: 1;
   background: var(--arp-hover);
 }
 
@@ -513,13 +200,21 @@
   border-radius: var(--r-sm);
 }
 
-/* Review 42px header alignment */
-.ag-pd-main .rv-head {
-  min-height: 42px;
-  height: auto;
-  padding: 6px 22px;
-  border-bottom: 1px solid var(--arp-line);
-  background: var(--arp-ground);
+/* One primary colour in Argus: the older teal primary of a plain button reads as a second one. */
+:where(.ag-pd-main) button { min-height: 30px; padding: 5px 12px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px/1.4 var(--font-sans); }
+:where(.ag-pd-main) button:hover:not(:disabled) { background: var(--arp-btn); opacity: 0.92; }
+.ag-pd-main button.secondary { border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
+.ag-pd-main button.secondary:hover:not(:disabled) { border-color: var(--arp-ghostEdge); background: var(--arp-hover); }
+.ag-pd-main .scr-actions button { min-height: 30px; margin: 0; padding: 0 12px; border-radius: var(--r-sm); font: 500 13px/1 var(--font-sans); }
+
+/* A row header is a cell, not a column head. */
+.ag-pd-main :is(table.plain-table, table.data-table) tbody th[scope="row"] {
+  position: static;
+  padding: 8px 12px;
+  border-top: 0;
+  color: var(--arp-ink);
+  font-weight: 500;
+  vertical-align: middle;
 }
 
 .ag-pd-intro {
@@ -539,7 +234,7 @@
 
 .ag-pd-intro p {
   margin: 0;
-  font: 400 12px/1.4 var(--font-sans);
+  font: 400 13px/1.4 var(--font-sans);
   color: var(--arp-ink3);
 }
 
@@ -558,8 +253,8 @@
 }
 
 .ag-pd-main .wb-chips button.wb-chip-button {
-  height: 22px;
-  min-height: 22px;
+  height: 26px;
+  min-height: 26px;
   margin: 0;
   padding: 0 9px;
   border: 0;
@@ -567,7 +262,7 @@
   background: transparent;
   box-shadow: none;
   color: var(--arp-ink2);
-  font: 500 11.5px/1 var(--font-sans);
+  font: 500 13px/1 var(--font-sans);
 }
 
 .ag-pd-main .wb-chips button.wb-chip-button:hover {
@@ -580,23 +275,19 @@
   color: var(--arp-ink);
 }
 
-/* Framed hairline alert box */
+/* An error is a line of text, not a box. */
 .ag-pd-main .error-text,
 .ag-pd-main .rv-error {
   margin: 0 0 14px;
-  padding: 9px 12px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-rail);
   color: var(--arp-ink2);
-  font: 450 12px/1.45 var(--font-sans);
+  font: 450 13px/1.45 var(--font-sans);
 }
 
 /* Hairline Tables (1:1 arpv2_workbench_v2.html table.ht) */
 .ag-pd-main :is(table.plain-table, table.data-table) {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .ag-pd-main :is(table.plain-table, table.data-table) th {
@@ -608,9 +299,7 @@
   border-bottom: 1px solid var(--arp-line);
   background: var(--arp-ground);
   color: var(--arp-ink3);
-  font: 500 10.5px/1.2 var(--font-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 400 13px/1.2 var(--font-sans);
   text-align: left;
   white-space: nowrap;
 }
@@ -626,13 +315,13 @@
   background: var(--arp-hover);
 }
 
-.ag-pd-main :is(table.plain-table, table.data-table) td a {
+.ag-pd-main :is(table.plain-table, table.data-table) :is(td, tbody th) a {
   color: var(--arp-run);
   text-decoration: none;
   font-weight: 500;
 }
 
-.ag-pd-main :is(table.plain-table, table.data-table) td a:hover {
+.ag-pd-main :is(table.plain-table, table.data-table) :is(td, tbody th) a:hover {
   text-decoration: underline;
 }
 
@@ -641,7 +330,7 @@
   padding: 18px 14px;
   border-bottom: 1px solid var(--arp-line);
   color: var(--arp-ink3);
-  font: 450 12px/1.4 var(--font-sans);
+  font: 450 13px/1.4 var(--font-sans);
   text-align: center;
 }
 
@@ -655,21 +344,20 @@
   background-size: 18px 18px;
 }
 
-.ag-pd-main .gb-toolbar a {
+.ag-pd-main .gb-toolbar a:not(.button-link) {
   color: var(--arp-ink);
   text-decoration: none;
   padding: 4px 10px;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
-  font: 500 12px/1.2 var(--font-sans);
+  font: 500 13px/1.2 var(--font-sans);
 }
 
-.ag-pd-main .gb-toolbar a:hover {
+.ag-pd-main .gb-toolbar a:not(.button-link):hover {
   background: var(--arp-hover);
 }
 
-.ag-pd-main .stp-docs .argus-ask,
-.ag-pd-main .stp-docs .argus-ask-first {
+.ag-pd-main .stp-docs .argus-ask {
   border-radius: var(--r-md);
   border-color: var(--arp-line);
   background: var(--arp-band);
@@ -683,7 +371,7 @@
   background: var(--arp-paper);
   color: var(--arp-paper-ink);
   border: 1px solid var(--arp-line);
-  font: 400 12.5px/1.55 var(--font-serif, Georgia, serif);
+  font: 400 13px/1.55 var(--font-serif, Georgia, serif);
 }
 
 .ag-paper mark {
@@ -697,7 +385,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font: 500 10.5px/1.2 var(--font-mono);
+  font: 500 13px/1.2 var(--font-mono);
   color: color-mix(in srgb, var(--arp-paper-ink) 78%, var(--arp-paper));
   margin-bottom: 6px;
   padding-bottom: 5px;
@@ -713,6 +401,8 @@
 }
 
 .ag-pd-main .desk-page {
+  --bar-x: 0px;
+  --bar-y: 0px;
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
@@ -721,14 +411,6 @@
   padding: 0;
   max-width: none;
   overflow: hidden;
-}
-
-.ag-pd-main .desk-page .scr-head {
-  flex: none;
-  height: 42px;
-  min-height: 42px;
-  margin: 0;
-  padding: 0 18px;
 }
 
 /* Slim single-row horizontal chats bar (replaces redundant left Chats side window) */
@@ -754,7 +436,7 @@
   flex: none;
   margin: 0;
   padding: 0;
-  font: 500 10.5px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--arp-ink3);
@@ -769,7 +451,7 @@
   padding: 0 8px;
   border: 1px solid var(--arp-ghostEdge);
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -777,7 +459,7 @@
 .ag-pd-main .desk-page .desk-chats > p {
   flex: none;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -799,12 +481,12 @@
   padding: 3px 8px;
   border: 1px solid var(--arp-line);
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .ag-pd-main .desk-page .desk-chats li a span:last-child {
-  font-size: 10.5px;
+  font-size: 13px;
 }
 
 /* Scrollable workspace area above the pinned bottom Ask composer */
@@ -826,15 +508,23 @@
   background: var(--arp-rail);
 }
 
-.ag-pd-main .desk-page .orb-chat,
+.ag-pd-main .desk-page .orb-chat {
+  border: 1px solid var(--arp-line);
+  border-radius: var(--r-sm);
+  background: var(--arp-ground);
+  box-shadow: none;
+}
+
+/* Everything else on the desk is a section: a top hairline, no frame or fill. */
 .ag-pd-main .desk-page .desk-saved,
 .ag-pd-main .desk-page .desk-answer,
 .ag-pd-main .desk-page .desk-how,
 .ag-pd-main .desk-page .desk-citation,
 .ag-pd-main .desk-page .desk-earlier {
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-ground);
+  border: 0;
+  border-top: 1px solid var(--arp-line);
+  border-radius: 0;
+  background: none;
   box-shadow: none;
 }
 
@@ -854,7 +544,7 @@
 }
 
 .orb-chat-title {
-  font: 500 11px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--arp-ink2);
@@ -866,7 +556,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 500 10.5px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-mono);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--arp-ink3);
@@ -987,7 +677,7 @@
   min-height: 22px;
   padding: 2px 8px;
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .ag-pd-main .desk-page .desk-controls {
@@ -1010,7 +700,7 @@
   min-height: 22px;
   padding: 0 10px;
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 /* Integrated compact Upload documents strip inside the pinned Ask composer */
@@ -1029,7 +719,7 @@
 .ag-pd-main .desk-page .desk-composer .desk-drop h2 {
   flex: 0 0 auto;
   margin: 0;
-  font: 500 11px/1.2 var(--font-mono);
+  font: 500 13px/1.2 var(--font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--arp-ink2);
@@ -1037,7 +727,7 @@
 
 .ag-pd-main .desk-page .desk-composer .desk-drop p {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--arp-ink3);
 }
 
@@ -1047,7 +737,7 @@
   padding: 0;
   margin: 0;
   color: var(--arp-run);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .ag-pd-main .desk-page .desk-saved {
@@ -1060,7 +750,7 @@
 
 .ag-pd-main .desk-page.scr-page .desk-saved input[type="search"] {
   height: 30px;
-  font-size: 12.5px;
+  font-size: 13px;
   border-radius: var(--r-sm);
 }
 
@@ -1071,65 +761,29 @@
     animation: none;
   }
 }
-/* ---- Prototype B Enhancements: Glasbox Engine Room, Stage Waterfall, Review Decision Box & Profile Trial Preview ---- */
-.ag-pd-main .ag-eng-drawer {
-  margin-top: 14px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-rail);
-  overflow: hidden;
-}
 
-.ag-pd-main .ag-eng-head {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 30px;
-  min-height: 30px;
-  margin: 0;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--arp-rail);
-  color: var(--arp-ink2);
-  font: 500 10.5px/1 var(--font-mono);
-  letter-spacing: 0.05em;
-  cursor: pointer;
-}
-
-.ag-pd-main .ag-eng-head:hover {
-  background: var(--arp-hover);
-  color: var(--arp-ink);
-}
-
-.ag-pd-main .ag-eng-log {
-  margin: 0;
-  padding: 8px 12px;
-  list-style: none;
-  max-height: 140px;
-  overflow-y: auto;
-  border-top: 1px solid var(--arp-line);
-  background: var(--arp-ground);
-  font-size: 11px;
-  line-height: 1.55;
-  display: grid;
-  gap: 4px;
-}
-
-.ag-pd-main .ag-eng-log li.muted {
-  display: block;
-  grid-column: 1 / -1;
-}
-
-
-/* Extraction FlowSetup Live Trial Preview & hairline form polish */
-.ag-trial-preview {
-  margin: 0 0 12px;
-}
-
+/* The settings of an extraction */
 .flow-setup .flow-set-row select,
 .flow-setup .flow-set-row input {
   border-radius: var(--r-sm);
+}
+
+/* 13 px is the smallest text on an Argus page. */
+.ag-pd-main :is(td, th) :is(.mono, small),
+.ag-pd-main :is(td, th).mono,
+.ag-pd-main b.mono {
+  font-size: 13px;
+}
+
+/* On a phone or a touch screen every action is 44 px high. */
+@media (max-width: 700px), (pointer: coarse) {
+  .ag-pd-main :is(.scr-actions, .row-actions, .argus-part-body, .toolbar, .wb-chips, .gb-toolbar, .aprj-start) :is(button:not(.link-button), a.button-link, a.btn-ghost) {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .ag-pd-main .scr-actions :is(a.button-link, a.btn-ghost) {
+    display: inline-flex;
+    align-items: center;
+  }
 }

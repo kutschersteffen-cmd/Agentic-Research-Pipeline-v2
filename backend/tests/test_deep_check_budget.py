@@ -5,7 +5,11 @@ import json
 import pytest
 
 from arp.config import Settings
+from arp.db.companies import resolve
+from arp.db.company_universe import with_registry_ids
+from arp.db.models import IdScheme
 from arp.db.runs import RunStore
+from arp.db.session import transaction
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.match_graph import match_company_activity
@@ -231,3 +235,50 @@ async def test_the_deep_phase_reuses_the_screenings_revenue_result(tmp_path, pg,
     assert calls == ["a"]  # once, in the screening phase
     match = CompanyMatch.model_validate(store.read_results(run_id)[0]["company_matches"][0])
     assert match.revenue_exposure is not None and match.revenue_exposure.revenue.source == "unresolved"  # kept on the debated match
+
+
+def test_a_run_from_index_holdings_gets_the_registry_identifiers(tmp_path, pg):
+    """Theme Lab sends an index's companies as id and name only; without a CIK no source finds a filing for them."""
+    with transaction(pg) as s:
+        resolve(s, [(IdScheme.UNIVERSE, "isin_US0937121079"), (IdScheme.ISIN, "US0937121079"), (IdScheme.CIK, "0001664703")],
+                name="Bloom Energy", allow_create=True)
+        resolve(s, [(IdScheme.UNIVERSE, "isin_US2310211063"), (IdScheme.CIK, "26172")], name="Cummins", allow_create=True)
+    settings = _settings(tmp_path, funnel=False)
+    store = RunStore(pg, settings.runs_dir)
+    run_id = create_theme_run(_THEME, [
+        CompanyRef(company_id="isin_US0937121079", name="Bloom Energy"),
+        CompanyRef(company_id="isin_US2310211063", name="Cummins", cik="999"),
+        CompanyRef(company_id="unknown", name="Unknown"),
+    ], settings, store, extraction_schema=registered_schema(_ACTIVITY))
+    bloom, cummins, unknown = store.load_companies(run_id)
+    assert (bloom.cik, bloom.isin) == ("1664703", "US0937121079")
+    assert cummins.cik == "999"  # the list's own value stays
+    assert (unknown.cik, unknown.isin) == (None, None)
+
+
+def test_a_short_id_that_is_another_companys_brings_no_identifiers(pg):
+    with transaction(pg) as s:
+        resolve(s, [(IdScheme.UNIVERSE, "SAN"), (IdScheme.ISIN, "FR0000120578"), (IdScheme.CIK, "1121404")],
+                name="Sanofi SA", allow_create=True)
+        named, by_cik, own, share_class = with_registry_ids(s, [
+            CompanyRef(company_id="san", name="Banco Santander"),
+            CompanyRef(company_id="san", name="Sanofi", cik="891478"),
+            CompanyRef(company_id="san", name="SANOFI"),
+            CompanyRef(company_id="san", name="Sanofi ADR", isin="US80105N1054"),
+        ])
+    assert (named.cik, named.isin) == (None, None)
+    assert (by_cik.cik, by_cik.isin) == ("891478", None)
+    assert own.cik == "1121404"
+    assert (share_class.cik, share_class.isin) == ("1121404", "US80105N1054")
+
+
+def test_a_second_run_does_not_confirm_a_strangers_company_by_the_isin_the_first_run_stored(tmp_path, pg):
+    with transaction(pg) as s:
+        resolve(s, [(IdScheme.UNIVERSE, "SAN"), (IdScheme.CIK, "1121404")], name="Sanofi SA", allow_create=True)
+    settings = _settings(tmp_path, funnel=False)
+    store = RunStore(pg, settings.runs_dir)
+    santander = CompanyRef(company_id="san", name="Banco Santander", isin="ES0113900J37")
+    schema = registered_schema(_ACTIVITY)
+    for _ in range(2):  # saving the first run puts Santander's ISIN on the company registered as SAN
+        run_id = create_theme_run(_THEME, [santander], settings, store, extraction_schema=schema)
+        assert store.load_companies(run_id)[0].cik is None

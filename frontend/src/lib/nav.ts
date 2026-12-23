@@ -59,15 +59,15 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
-/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its data tab when an old
- * `?tab=` came along; `.../facts` and the Argus ledger of one company are the data tab; the Argus ledger list is the company list. */
+/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its ledger when an old
+ * `?tab=` came along; `.../facts` and the Argus ledger of one company and `.../data` are the ledger; the Argus ledger list is the company list. */
 function companiesMoved(path: string, query: string): string | null {
   const parts = path.replace(/^#\//, "").split("/");
   const [head, ref, tab, ...rest] = parts;
-  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/data` : null;
+  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/ledger` : null;
   if (head !== "companies" || !ref || rest.length > 0) return null;
-  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/data${query}` : `#/companies/${ref}/overview`;
-  return tab === "facts" ? `#/companies/${ref}/data` : null;
+  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/ledger${query}` : `#/companies/${ref}/overview`;
+  return tab === "facts" ? `#/companies/${ref}/ledger` : tab === "data" ? `#/companies/${ref}/ledger${query}` : null;
 }
 
 /** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
@@ -77,6 +77,11 @@ function argusMoved(path: string, query: string): string | null {
   const [head, second, third] = parts;
   if (head === "history" && parts.length <= 2) return second ? `#/argus/runs?run=${second}` : "#/argus/runs";
   if (head !== "argus") return null;
+  if (second === "ratings") return "#/argus";
+  if (second === "settings") { // the settings are part of an extraction's Extraction Profile
+    const flow = new URLSearchParams(query).get("flow");
+    return flow ? `#/argus/${encodeURIComponent(flow)}/3` : "#/argus";
+  }
   if (second === "monitor" && parts.length <= 3) return third ? `#/argus/run/${third}` : "#/argus";
   if (second !== "walkthrough") return null;
   const rest = parts.slice(2);
@@ -93,7 +98,7 @@ function themeLabMoved(hash: string): string | null {
   return run ? `#/rdLab/match/${run[1]}/review` : null;
 }
 
-/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Notes & reports (spec research-workbench, slice 8); only the id is kept: a deeper path or a
+/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Agent ARP (spec research-workbench, slice 8); only the id is kept: a deeper path or a
  * query on the old address has no other meaning. */
 function agentModeMoved(path: string): string | null {
   const m = /^#\/(reporting|rfp)(?:\/([^/]+))?(?:\/.*)?$/.exec(path);

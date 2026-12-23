@@ -13,7 +13,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from arp import standins
-from arp.agent import sandbox
 from arp.agent.miniapp_html import (
     ATTRIBUTES,
     HTML_ELEMENTS,
@@ -23,13 +22,10 @@ from arp.agent.miniapp_html import (
     trim_asks,
 )
 from arp.config import Settings
-from arp.core.auth import Principal
 from arp.db.agent_models import AgentExploration
 from arp.db.plan_models import AgentAsk
 from arp.platform.llm.base import LLMClient
-from arp.platform.semantic import openapi_sdk
 from arp.platform.semantic.metrics import BUILTIN_METRICS, MetricDef
-from arp.platform.semantic.ontology import compact_skeleton
 
 
 def _out(row: AgentExploration) -> dict[str, Any]:
@@ -37,7 +33,7 @@ def _out(row: AgentExploration) -> dict[str, Any]:
     out["id"] = str(row.id)
     out["cost_usd"] = float(row.cost_usd or 0)
     out["label"] = "accepted" if row.accepted_at else "exploratory"
-    out["turns"] = row.turns_json or []  # multi-turn only (hardened-execution-sandbox Slice 3)
+    out["turns"] = row.turns_json or []
     out["narrative_unverified"] = row.narrative_unverified or []
     out["warnings"] = out["turns"][-1].get("warnings", []) if out["turns"] else []
     return out
@@ -69,6 +65,9 @@ def plan_context(exploration: dict[str, Any]) -> str:
     if len(raw) > RESULT_CONTEXT_BYTES:  # "ignore" drops only the character the cut split; the rest is valid UTF-8
         text = raw[:RESULT_CONTEXT_BYTES].decode(errors="ignore") + f"\n(result truncated at {RESULT_CONTEXT_BYTES} bytes)"
     return f"From exploration {exploration['id']}, question: {exploration['question']}\nResult:\n{text}"
+
+
+DISCARDED_BY = "Discarded by"
 
 
 class ExplorationStore:
@@ -112,6 +111,16 @@ class ExplorationStore:
                 row.accepted_by, row.accepted_at = user_id, datetime.now(UTC)
         return self.get(exploration_id)
 
+    def discard(self, exploration_id: str, user_id: str) -> dict | None:
+        """Ends a `done`, not accepted exploration as `stopped`; None when it is in any other state."""
+        key = _uuid(exploration_id)
+        with Session(self.engine, expire_on_commit=False) as s, s.begin():
+            row = s.get(AgentExploration, key, with_for_update=True) if key else None
+            if row is None or row.status != "done" or row.accepted_at is not None:
+                return None
+            row.status, row.error = "stopped", f"{DISCARDED_BY} {user_id}"
+        return self.get(exploration_id)
+
     def set_miniapp(self, exploration_id: str, html: str, asks: list[str]) -> dict | None:
         key = _uuid(exploration_id)
         with Session(self.engine, expire_on_commit=False) as s, s.begin():
@@ -120,10 +129,6 @@ class ExplorationStore:
                 return None
             row.miniapp_html, row.miniapp_asks = html, asks
         return self.get(exploration_id)
-
-
-class PythonExplorationCode(BaseModel):
-    code: str = Field(description="A Python script that assigns the answer to RESULT.")
 
 
 def _metric_line(m: MetricDef) -> str:
@@ -142,7 +147,7 @@ SDK rules:
   `holding_count`. Portfolio ids come from `resolve_entities(query=<portfolio name or id>, kind="portfolio")` or from the
   group keys of `aggregate_holdings(metric_id="holding_count", group_by="portfolio_id")` with `portfolio_ids` left out
   (all portfolios). To find which portfolios hold a company pass `filters={"company_id": <uuid>}` and
-  `group_by="portfolio_id"`. A filter takes one value per dimension.
+  `group_by="portfolio_id"`. A filter takes one value or a list of values per dimension.
 - `query_facts` returns at most `limit` rows (default 500, up to 5000): pass `limit=5000` to read a field for all
   companies. `tp_*` metrics are the newest transition plan assessment per company.
 - `search_sections`: filing passages as `hits` (`heading`, `page`, `doc_type`); `text` is the chunk, not the whole section.
@@ -160,112 +165,6 @@ SDK rules:
   candidate whose name fits the question (the only one, if there is one); stop only on `not_found`.
 - Rows carry company UUIDs; `resolve_entities(query=<uuid>)` returns that company's name, sector and country (one
   call each; mind the call limit)."""
-
-PYTHON_SYSTEM = """You write Python that answers a question over ARP's data (spec hardened-execution-sandbox). It
-runs in Pyodide with no network, no file system outside memory and no secrets, and with numpy, pandas, scipy,
-statsmodels and pydantic available. ARP's data comes only from the functions of the module `am_sdk` (already imported)
-declared below; each takes one dict of arguments (or keywords) and returns JSON-like dicts and lists. Call only those.
-
-Rules:
-- Assign the answer to the top-level variable `RESULT`. A pandas DataFrame becomes a list of records, numpy values plain
-  numbers, dates ISO strings and NaN or Inf null. Keep it under 256 KB.
-- At most 500 lines and 50 `am_sdk` calls. Do not loop forever: the run stops after 60 seconds.
-- Do not import socket, subprocess, ssl, http, urllib, requests, httpx, ctypes, cffi, multiprocessing, js or pyodide.ffi.
-- A function returns None when ARP has nothing for the arguments; handle None.
-- Never invent figures: every number in RESULT comes from an `am_sdk` result or computation on one.
-- The functions compute nothing with a model: pass canonical company UUIDs or typed ids (`ISIN:...`) to the analytical
-  functions; call `resolve_entities` first to turn a name into one. A refused call raises with the rule it broke.
-
-""" + SDK_RULES + """
-
-ARP's ontology:
-""" + compact_skeleton()
-
-
-def build_prompt(question: str, retry: tuple[str, str] | None = None, failed: tuple[str, str] | None = None) -> str:
-    """`retry` is the (code, error) that did not parse, `failed` the (code, error) of the last run that failed."""
-    prompt = f"Functions available to your code:\n```python\n{openapi_sdk.artifacts()['am_sdk']}```\n\nQuestion: {question}"
-    if retry:
-        code, error = retry
-        prompt += f"\n\nYour previous code did not parse:\n```python\n{code}\n```\nError: {error}\nWrite it again so it parses."
-    if failed:
-        code, error = failed
-        prompt += (f"\n\nYour previous code:\n```python\n{code}\n```\nYour previous code failed when it ran:\n{error}\n"
-                   "Write it again so it runs.")
-    return prompt
-
-
-async def write_code(settings: Settings, question: str, *, llm: LLMClient | None = None,
-                     retry: tuple[str, str] | None = None, failed: tuple[str, str] | None = None,
-                     attempt: int = 1, skill: Any | None = None) -> tuple[str, str, float]:
-    """(code, model, cost) for the question from one model call, the `attempt`-th for it; `retry` and `failed` are
-    the (code, error) that did not parse or did not run. With stand-ins, entry `attempt` of explore.json answers."""
-    if settings.standins_dir is not None:
-        return standins.exploration_code(settings.standins_dir, question, attempt), "stand-in", 0.0
-    from arp.llm.factory import build_llm_client
-    from arp.platform.cost_tracker import estimate_cost_usd
-
-    llm = llm or build_llm_client(settings)
-    system = PYTHON_SYSTEM if skill is None else PYTHON_SYSTEM + skill.prompt_block()
-    out, usage = await llm.complete_structured(system=system, prompt=build_prompt(question, retry, failed),
-                                               output_model=PythonExplorationCode)
-    model = usage.model or settings.llm_model
-    return out.code, model, estimate_cost_usd(model, usage)
-
-
-def _parse_error(checked: dict) -> str | None:
-    error = checked.get("error") or ""
-    return None if checked.get("ok") or not error.startswith("code does not parse") else error
-
-
-MAX_RUN_RETRIES = 2
-
-
-def _worth_a_rewrite(run: dict[str, Any]) -> bool:
-    """A run that failed by its own code or a refused call; not a breach, a timeout or a sandbox that did not answer."""
-    return run["status"] == "failed" and not run.get("breach") and not (run["error"] or "").startswith("sandbox at ")
-
-
-async def run_question(settings: Settings, question: str, principal: Principal, *,
-                       llm: LLMClient | None = None, skill: Any | None = None) -> tuple[str, str, float, dict[str, Any]]:
-    """Writes Python for the question (one retry when it does not parse) and runs it in the sandbox; a run that
-    failed gets the model's rewrite with its error, at most twice (spec code-mode-eval D5):
-    (code, model, cost, run) of the last run, `run` as `sandbox.execute` returns it, cost of every model call."""
-    allowed = list(skill.capabilities) if skill is not None else None
-    attempts = 1
-    code, model, cost = await write_code(settings, question, llm=llm, skill=skill)
-    error = _parse_error(await sandbox.check(code, settings))
-    if error:
-        attempts = 2
-        code, model, retry_cost = await write_code(settings, question, llm=llm, retry=(code, error), attempt=attempts, skill=skill)
-        cost += retry_cost
-        error = _parse_error(await sandbox.check(code, settings))
-    if error:
-        return code, model, cost, {"status": "failed", "result": None, "error": error, "tool_calls": [], "warnings": []}
-    run = await sandbox.execute(code, principal, settings, allowed_capabilities=allowed)
-    for _ in range(MAX_RUN_RETRIES):
-        if not _worth_a_rewrite(run):
-            break
-        try:
-            new_code, new_model, new_cost = await write_code(settings, question, llm=llm, failed=(code, run["error"]),
-                                                             attempt=attempts + 1, skill=skill)
-        except Exception:  # noqa: BLE001 - a rewrite that cannot be had keeps the failed run
-            break
-        attempts, cost = attempts + 1, cost + new_cost
-        if _parse_error(await sandbox.check(new_code, settings)):
-            break
-        code, model = new_code, new_model
-        run = await sandbox.execute(code, principal, settings, allowed_capabilities=allowed)
-    return code, model, cost, run
-
-
-async def explore(store: ExplorationStore, settings: Settings, question: str, principal: Principal, *,
-                  llm: LLMClient | None = None, source_ask_id: str | None = None, skill: Any | None = None) -> dict:
-    """Answers the question in the sandbox and stores the outcome, whatever it is. The run's `warnings` come
-    with the answer only; they are not stored."""
-    code, model, cost, run = await run_question(settings, question, principal, llm=llm, skill=skill)
-    stored = store.add(question=question, code=code, run=run, model=model, cost_usd=cost, source_ask_id=source_ask_id)
-    return {**stored, "warnings": run.get("warnings", [])}
 
 
 class NotDone(Exception):

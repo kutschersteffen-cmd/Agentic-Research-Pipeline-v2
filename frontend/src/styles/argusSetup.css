@@ -1,24 +1,21 @@
 /* The setup steps Companies, Documents and Schema in the board layout (spec app-layout-linear, 5.3 to 5.5):
-   a 40 px chain under the head, the work on the left, a 300 px column on the right behind a 1 px line.
+   a 40 px chain under the head; on Companies the ways to add companies across the full width, then the table.
    Colours come from the --arp-* palette only. */
 .argus-flow .setup-chain { height: 40px; line-height: 39px; margin: 0 calc(-1 * var(--pad-x)); padding: 0 var(--pad-x); border-bottom: 1px solid var(--arp-line); font-size: 13px;
   /* A phone: the chain stays on its one line and scrolls, it does not wrap under its bar. */
   overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .argus-flow .setup-chain a { padding-bottom: 2px; }
-.argus-flow .set-wrap { margin-top: 20px; }
 
-.stp { display: grid; grid-template-columns: minmax(0, 1fr) 300px; margin: 0 calc(-1 * var(--pad-x)) -80px; min-height: calc(100vh - 88px); }
-.stp-main { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 14px var(--pad-x) 24px; }
-.stp-rail { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 16px var(--pad-x) 24px 20px; border-left: 1px solid var(--arp-line); }
-.stp-rail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.stp { display: grid; reading-flow: grid-order; gap: 14px; grid-template-columns: minmax(0, 1fr); container: stp / inline-size; }
+.stp-main { display: grid; gap: 14px; min-width: 0; }
+.stp-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; align-items: start; min-width: 0; padding-bottom: 6px; }
+.stp-rail > * { grid-column: 1 / -1; }
+.stp-rail-head { display: flex; align-items: baseline; gap: 8px; }
 .stp-rail-head h2 { margin: 0; color: var(--arp-ink); font-size: 15px; font-weight: 500; }
 .stp-rail-head .mono { color: var(--arp-ink); font-size: 15px; }
 .stp-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 .stp-strip b { color: var(--arp-ink); font: 500 13px var(--font-mono); }
 .stp-strip .stp-strip-end { margin-left: auto; color: var(--arp-ink3); font-family: var(--font-mono); }
-.stp-chip { display: inline-block; padding: 1px 9px; border: 1px solid var(--arp-segEdge); border-radius: 999px; color: var(--arp-ink2); font: 12px var(--font-mono); white-space: nowrap; }
-.stp-chip.ok { border-color: var(--arp-green); color: var(--arp-green); }
-.stp-chip.warn { border-color: var(--arp-amber); color: var(--arp-amber); }
 
 /* Tables in the board's look: mono column heads, 1 px lines, no card. */
 .argus-flow :is(.stp, .stp-docs) .table-wrap { border: 0; border-radius: 0; background: none; box-shadow: none; overflow-x: auto; }
@@ -27,93 +24,207 @@
 .argus-flow :is(.stp, .stp-docs) .data-table td { padding: 10px 8px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; vertical-align: middle; }
 .argus-flow :is(.stp, .stp-docs) .data-table :is(th, td):first-child { padding-left: 0; }
 .argus-flow .stp .data-table td[data-label="Company"] { min-width: 8rem; }
+.stp-where { display: none; }
 .argus-flow .stp .data-table td[data-label="Company"] .xbrl-sub { display: block; margin: 2px 0 0; overflow-wrap: anywhere; }
-/* Next to the 300 px column the companies table has about 860 px at 1440: identifiers one per line and the
-   long columns in 13 px, so every column fits without sideways scrolling. */
+/* Identifiers one per line and the long columns in 13 px: beside the Setup panel the table is narrow. */
 .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { display: block; margin: 0; white-space: nowrap; }
 .argus-flow .stp .data-table td:is([data-label="Extracted before"], [data-label="Documents on file"], [data-label="Matched"]) { font-size: 13px; }
-.argus-flow .stp .data-table td[data-label="Extracted before"] { min-width: 9rem; }
+.argus-flow .stp .data-table td:is([data-label="Extracted before"], [data-label="Matched"]) { white-space: nowrap; }
+.argus-flow .stp .data-table td .stp-central { max-width: 13.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.argus-flow .stp .data-table td { padding-top: 6px; padding-bottom: 6px; }
+.argus-flow .stp .data-table td:last-child .row-actions { flex-direction: column; align-items: flex-start; gap: 2px; }
 .argus-flow .stp .data-table :is(th, td) { padding-left: 6px; padding-right: 6px; }
-.argus-flow .stp .data-table td:last-child .row-actions { flex-direction: column; align-items: flex-start; gap: 4px; }
 .argus-flow :is(.stp, .stp-docs) .data-table tbody tr:hover { background: var(--arp-hover); }
 .argus-flow :is(.stp, .stp-docs) .data-table .xbrl-name { display: block; color: var(--arp-ink); font-size: 15px; }
 .argus-flow :is(.stp, .stp-docs) .data-table .xbrl-sub { display: inline; margin-right: 10px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .argus-flow :is(.stp, .stp-docs) .data-table .await-text { color: var(--arp-amber); }
 .argus-flow :is(.stp, .stp-docs) .row-actions { gap: 12px; }
 
-/* The right column: the decisions (Ask ARP) and the way to bring companies in. */
+/* The band above the table: the decisions (Ask ARP) and the ways to bring companies in, side by side as far as they fit. */
 .stp-rail .card { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-.stp-rail .argus-ask { display: grid; gap: 10px; }
+.stp-rail .argus-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 16px; border-top: 1px solid var(--arp-line); }
 .stp-rail .argus-ask-head { margin: 0; color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
-.stp-rail .argus-ask > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; color: var(--arp-ink2); font-size: 13px; }
-.stp-rail .argus-ask .row-actions { display: grid; gap: 8px; }
-.stp-rail .argus-ask .row-actions button.secondary { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0; padding: 9px 12px; border: 1px solid var(--arp-amber); border-radius: 6px; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; text-align: left; }
+.stp-rail .argus-ask-head .muted { font: inherit; }
+/* A list with many unmatched companies names them all, one button each: two lines and two rows of buttons, so the table stays in view. */
+.stp-rail .argus-ask > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; margin: 0; color: var(--arp-ink2); font-size: 13px; }
+.stp-rail .argus-ask .row-actions { max-height: 58px; margin: 0 -3px; padding: 3px; overflow-y: auto; } /* the second row shows its top: there is more */
+.stp-rail .argus-ask .row-actions button.secondary { margin: 0; padding: 7px 12px; border: 1px solid var(--arp-amber); border-radius: 6px; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; }
 .stp-rail .argus-ask .row-actions button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
-.stp-rail .argus-add { display: grid; gap: 10px; }
+/* The companies held in a portfolio span the band; the other sources share its columns below: a saved study, a list, a saved universe. */
+.stp-rail .argus-add { display: contents; }
 .stp-rail .argus-add > * { margin: 0; }
-.stp-rail .argus-add .help-text { color: var(--arp-ink3); font: 12px var(--font-mono); }
+.stp-rail .argus-lists { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.argus-lists { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.argus-lists .field-label { width: auto; margin: 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.argus-lists .argus-held-bar { flex: 1 1 320px; min-width: 0; margin: 0; }
+.argus-lists select { flex: 1 1 200px; width: auto; min-width: 0; max-width: min(480px, 100%); margin: 0; }
+.stp-rail > .argus-study-loader, .stp-rail .argus-add > .field-label { grid-row: 4; }
+.stp-rail .argus-add .help-text { grid-row: 5; grid-column: 1 / -1; max-width: none; color: var(--arp-ink3); font: 13px var(--font-sans); }
 .stp-rail .argus-add input[type="file"] { width: 100%; }
-.stp-rail .argus-one fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
-.stp-rail .argus-one legend { padding: 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
-.stp-rail .argus-one .field-label { margin: 0; }
-.stp-rail .argus-one input { width: 100%; }
-.stp-rail .argus-flow-actions { display: grid; gap: 8px; justify-content: stretch; }
+.stp-rail .argus-held { grid-column: 1 / -1; grid-row: 3; min-width: 0; padding: 0 0 8px; border: 0; }
+.argus-held legend { float: left; margin: 0 16px 0 0; padding: 8px 0 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.argus-held-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.argus-held-bar input[type="search"] { flex: 1 1 200px; width: auto; max-width: 320px; margin: 0; }
+.argus-held-bar button { min-width: 136px; margin: 0 0 0 auto; } /* the count in it does not move the row */
+.argus-held label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.argus-held input[type="checkbox"] { flex: none; margin: 0; }
+/* Eight rows, then it scrolls; rows out of view are not drawn, the list can hold thousands. */
+.argus-held-list { height: 212px; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--arp-line); border-radius: var(--r-sm); list-style: none; }
+.argus-held-list li { padding: 0 12px; border-bottom: 1px solid var(--arp-line); content-visibility: auto; contain-intrinsic-size: auto 30px; }
+.argus-held-list label { min-height: 29px; color: var(--arp-ink); cursor: pointer; }
+.argus-held-list label:has(:disabled) { color: var(--arp-ink3); cursor: default; }
+.argus-held-list label .muted { margin-left: auto; font-size: 12px; text-align: right; }
+.argus-held-list > .muted { padding: 8px 12px; border: 0; font-size: 13px; }
+@media (pointer: coarse) { .argus-held-list label { min-height: 44px; } }
+.stp-rail .argus-flow-actions { justify-content: flex-start; margin: 0; }
 .stp-rail .argus-flow-actions:empty { display: none; }
 
 /* Documents: the strip of counts, a quiet box for where the files come from, the files as lines. */
 .stp-docs .argus-docs-main { display: grid; align-content: start; gap: 14px; margin-top: 14px; }
-.stp-docs .argus-docs-setup { margin: 0; }
-.stp-docs .argus-docs-setup { grid-template-columns: max-content minmax(0, 1fr); align-items: end; column-gap: 32px; }
-.stp-docs .argus-docs-setup > :is(.argus-uploads, .row-actions) { grid-column: 1 / -1; }
-.stp-docs .argus-sources { align-self: end; gap: 6px 24px; }
-.stp-docs .argus-sources legend { margin-bottom: 6px; color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
-.stp-docs .argus-year { color: var(--arp-ink3); }
-.stp-docs .argus-year input { width: 6rem; }
-.stp-docs .argus-upload-row { padding: 4px 2px; border-color: var(--arp-line); }
-.stp-docs .argus-upload-rows { border-color: var(--arp-line); }
-.stp-docs .argus-upload-co { color: var(--arp-ink); font-size: 14px; }
-.stp-docs .argus-upload-row button { margin: 0; padding: 3px 12px; font-size: 13px; }
-.stp-docs .argus-ask-row { gap: 14px; }
-.stp-docs .argus-ask, .stp-docs .argus-ask-first { margin: 0; padding: 12px 16px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: none; box-shadow: none; }
+.stp-docs :is(.argus-year, label:has(> #argus-upload-type)) { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); font-size: 13px; }
+.stp-docs :is(.argus-year input, #argus-upload-type) { width: 68px; height: 30px; min-height: 0; margin: 0; padding: 0 8px; font-size: 13px; }
+.stp-docs #argus-upload-type { width: auto; }
+@media (pointer: coarse) { .stp-docs :is(.argus-year input, #argus-upload-type) { height: 44px; } }
+.stp-docs .argus-ask.card:not([data-box]) { margin: 0; padding: 12px 16px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: none; box-shadow: none; }
 .stp-docs .argus-ask-head { margin: 0; color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
-.stp-docs .argus-ask-row .muted { margin: 0; }
 .stp-docs .argus-state { font: 500 12px var(--font-mono); }
 .stp-docs .argus-state-kept { color: var(--arp-green); }
-.stp-rail .argus-study-loader { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
+.stp-rail .argus-study-loader { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; grid-column: 1; }
+.stp-rail .argus-study-loader .field-label { flex: 1 1 140px; min-width: 0; margin: 0; }
 .stp-rail .argus-study-loader select { width: 100%; }
-.stp-docs .argus-cov-wrap { display: grid; gap: 6px; padding-top: 4px; }
-.stp-docs .argus-cov-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
-.stp-docs .argus-cov-head h3 { margin: 0; color: var(--arp-ink); font-size: 14px; font-weight: 500; }
-.stp-docs .argus-cov-head .mono { font-size: 12px; }
-.stp-docs .argus-cov-ok { color: var(--arp-green); }
-.stp-docs .argus-cov-miss { color: var(--arp-amber); }
-.stp-docs .argus-drop-zone { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px dashed var(--arp-ghostEdge); border-radius: 4px; font-size: 12px; }
-.stp-docs [data-drop-active="true"] { background: var(--arp-sel); }
-.stp-docs .argus-drop-zone[data-drop-active="true"] { border-color: var(--arp-run); color: var(--arp-ink); }
+.stp-rail .argus-study-loader .row-actions { flex-wrap: nowrap; margin: 0; }
 
-/* Below the board's 1440 px the right column goes under the table, its parts side by side: next to it the
-   eight-column companies table would scroll sideways. */
-@media (max-width: 1439px) {
-  .stp { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; min-height: 0; }
-  .stp-rail { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; padding: 16px var(--pad-x); border-left: 0; border-top: 1px solid var(--arp-line); }
-  .stp-rail > .stp-rail-head { grid-column: 1 / -1; }
+/* The bar that settles the companies table, and the documents table under it: one row per company, its files below. */
+.stp-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; color: var(--arp-ink2); font-size: 13px; }
+.stp-confirm button { margin: 0; }
+.argus-flow :is(.stp, .stp-docs) .table-wrap { --scroll-h: 460px; }
+.argus-docs-head:focus { outline: 0; }
+.argus-docs-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.stp-docs .field-label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--arp-ink3); font-size: 13px; }
+.stp-docs :is(.field-label select, .argus-file + td select) { width: auto; max-width: 100%; height: 30px; min-height: 0; margin: 0; padding: 0 8px; font-size: 13px; }
+.stp-docs :is(.argus-docs-find, .argus-drop, .row-actions) button { margin: 0; }
+.argus-drop { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 16px; border: 1px dashed var(--arp-ghostEdge); border-radius: 6px; }
+.argus-drop p { display: grid; flex: 1 1 280px; gap: 2px; margin: 0; }
+.argus-drop strong { color: var(--arp-ink); font-weight: 600; }
+.stp-docs [data-drop-active="true"] { border-color: var(--arp-run); background: var(--arp-sel); }
+.argus-flow .stp-docs .data-table .argus-doc-co th { padding: 8px 0; background: var(--arp-hover); color: var(--arp-ink); font: 600 13px/1.4 var(--font-sans); text-align: left; }
+.argus-doc-co th > div { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 0 8px; }
+.argus-doc-co button { margin: 0 0 0 auto; }
+.argus-doc-co :is(.await-text, .argus-doc-before) { font-weight: 400; }
+.argus-flow .stp-docs .data-table td { padding: 7px 8px; font-size: 13px; }
+.argus-flow .stp-docs .data-table .xbrl-sub { display: block; margin: 0; }
+.argus-flow .stp-docs .data-table td:first-child { padding-left: 8px; }
+@media (pointer: coarse) { .stp-docs :is(.field-label select, .argus-file + td select) { height: 44px; } }
+
+/* Beside the open Setup panel the table has about 630 px: sector and country move under the company's name and a
+   LEI goes below its label, so Edit and Remove stay on screen. A phone shows cards instead (stack-on-phone). */
+@container stp (max-width: 1040px) {
+  @media (min-width: 721px) {
+    .argus-flow .stp .data-table :is(th:nth-child(4), th:nth-child(5), td[data-label="Sector"], td[data-label="Country"]) { display: none; }
+    .argus-flow .stp .data-table th { white-space: normal; }
+    .stp-where { display: block; color: var(--arp-ink2); font-size: 13px; }
+  }
+}
+@container stp (max-width: 860px) {
+  .stp-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stp-rail > .argus-study-loader { grid-column: 1 / -1; }
+  .stp-rail .argus-add > .field-label { grid-row: 5; }
+  .stp-rail .argus-add .help-text { grid-row: 6; }
+  @media (min-width: 721px) {
+    .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { margin: 0; white-space: normal; }
+  }
+}
+@container stp (min-width: 861px) {
+  .stp-rail:has(.argus-study-loader) .argus-add .help-text { grid-column: 2 / -1; } /* under the upload it describes */
+  .stp-rail .argus-study-loader { position: relative; }
+  .stp-rail .argus-study-loader .row-actions > :not(button) { position: absolute; top: calc(100% + 8px); left: 0; font-size: 12px; } /* in the free cell below: loading a study moves nothing */
+}
+@container stp (max-width: 600px) {
+  .argus-flow .stp .data-table td[data-label="Identifiers"] .xbrl-sub { overflow-wrap: anywhere; }
+}
+@container stp (max-width: 460px) {
+  .stp-rail { grid-template-columns: minmax(0, 1fr); }
+  .stp-rail .argus-add > :is(.argus-lists, .argus-held, .field-label, .help-text) { grid-row: auto; }
 }
 
-/* Schema: what to extract on the left, the chosen schema's fields behind a 1 px line on the right. */
-.argus-flow .argus-schema-cols { gap: 0; align-items: stretch; margin: 0 calc(-1 * var(--pad-x)) 24px; border-bottom: 1px solid var(--arp-line); }
-.argus-flow .argus-schema-pick { align-content: start; padding: 18px 20px 24px var(--pad-x); border: 0; border-right: 1px solid var(--arp-line); border-radius: 0; background: none; box-shadow: none; }
-.argus-flow .argus-schema-pick h2 { color: var(--arp-ink3); font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
-.argus-flow .argus-schema-pick h2:first-child { color: var(--arp-ink); font: 600 18px var(--font-display, inherit); text-transform: none; letter-spacing: normal; }
-.argus-flow .argus-schema-fields { align-content: start; padding: 18px var(--pad-x) 24px 24px; }
-.argus-flow .argus-schema-fields h2 { font-size: 18px; }
+/* The Profile step: three parts that open and close, a 1 px line between them. A closed part says in one line what is chosen. */
+.argus-profile { margin: -16px calc(-1 * var(--pad-x)) 0; }
+.argus-part { border-bottom: 1px solid var(--arp-line); }
+.argus-part > summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 var(--pad-x); list-style: none; cursor: pointer; }
+.argus-part > summary::-webkit-details-marker { display: none; }
+.argus-part > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin-right: 2px; border-right: 1.5px solid var(--arp-ink2); border-bottom: 1.5px solid var(--arp-ink2); transform: rotate(-45deg); }
+.argus-part[open] > summary::before { transform: rotate(45deg); }
+.argus-part > summary:hover { background: var(--arp-hover); }
+.argus-part > summary:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
+.argus-part > summary h2 { flex: 0 0 92px; margin: 0; color: var(--arp-ink); font: 600 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; }
+.argus-part > summary h2 i { margin-right: 10px; color: var(--arp-ink3); font: 400 12px var(--font-mono); }
+.argus-part > summary span { min-width: 0; overflow: hidden; color: var(--arp-ink2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.argus-part-body { padding: 8px var(--pad-x) 24px; }
+.argus-part-body button { min-height: 30px; margin: 0; padding: 0 12px; font: 500 13px/1 var(--font-sans); }
+.argus-flow-rules { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.argus-flow-rules > p { margin: 0; font-size: 13px; }
+.argus-flow-rules .wb-scroll { --scroll-h: 340px; }
+.argus-flow .argus-schema-fields .data-table th { font: 400 13px/1.4 var(--font-sans); letter-spacing: normal; text-transform: none; }
+.argus-profile .flow-setup { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; align-items: start; padding: 0; }
+.argus-profile .flow-setup > :is(h3, p) { grid-column: 1 / -1; }
+.argus-profile .flow-setup h3 { margin: 10px 0 0; font: 500 13px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; }
+.argus-profile .flow-set-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; grid-column: 1 / -1; min-height: 32px; margin-top: 8px; }
+.argus-profile .flow-set-actions form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.argus-profile .flow-setup :is(input, select) { height: 36px; }
+.argus-profile .flow-setup input { width: 100%; margin: 0; padding: 0 10px; font: 13px var(--font-sans); }
+.argus-profile .flow-setup .flow-set-actions input { width: 260px; max-width: 100%; height: 30px; }
+.argus-profile :is(select, textarea) { width: 100%; max-width: 100%; min-height: 32px; font-size: 13px; }
+.argus-flow .argus-schema-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin: 0; }
+.argus-flow .argus-schema-pick { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px 20px; align-items: start; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.argus-schema-way { display: grid; gap: 8px; min-width: 0; justify-items: start; }
+.argus-schema-way > * { margin: 0; }
+.argus-schema-way .field-label { width: 100%; }
+.argus-flow .argus-schema-fields { padding: 16px 0 0; border-top: 1px solid var(--arp-line); }
 .argus-flow .argus-schema-fields .table-wrap { border: 0; border-radius: 0; background: none; box-shadow: none; }
-.argus-flow .argus-schema-fields .data-table { width: 100%; border-collapse: collapse; background: none; }
-.argus-flow .argus-schema-fields .data-table th { padding: 8px 10px; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink3); font: 400 12px var(--font-mono); letter-spacing: 0; text-transform: none; }
-.argus-flow .argus-schema-fields .data-table td { padding: 10px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
+.argus-flow .argus-schema-fields .data-table :is(th, td) { padding: 8px 12px 8px 0; }
+.argus-flow .argus-schema-fields .data-table td { color: var(--arp-ink2); }
 .argus-flow .argus-schema-fields .data-table td:first-child { color: var(--arp-ink); }
-.argus-flow .argus-settings, .argus-flow .argus-run-list { margin-top: 0; }
-@media (max-width: 900px) {
-  .argus-flow .argus-schema-cols { grid-template-columns: minmax(0, 1fr); }
-  .argus-flow .argus-schema-pick { border-right: 0; border-bottom: 1px solid var(--arp-line); padding-right: var(--pad-x); }
-  .argus-flow .argus-schema-fields { padding-left: var(--pad-x); }
+/* Every entry of a field in its cell: a quiet label, the text under it. */
+.argus-schema-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.argus-flow .argus-schema-fields .table-wrap { --scroll-h: max(420px, calc(100dvh - 260px)); }
+.argus-flow .argus-schema-fields .data-table { table-layout: fixed; width: 100%; }
+.argus-flow .argus-schema-fields .data-table :is(th, td):nth-child(n) { min-width: 0; font-size: 13px; vertical-align: top; overflow-wrap: anywhere; white-space: normal; }
+.argus-flow .argus-schema-fields .data-table th:nth-child(1) { width: 17%; }
+.argus-flow .argus-schema-fields .data-table th:nth-child(2) { width: 31%; }
+.argus-schema-fields td :is(dl, ul) { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.argus-schema-fields td dt { color: var(--arp-ink3); font-size: 12px; }
+.argus-schema-fields td dd { margin: 0; }
+.argus-schema-fields .xbrl-name { color: var(--arp-ink); font-weight: 500; }
+.argus-schema-fields .xbrl-sub { display: block; margin: 2px 0 0; color: var(--arp-ink3); font: 12px var(--font-mono); }
+@media (max-width: 1100px) and (min-width: 561px) { .argus-flow .argus-schema-fields .data-table { min-width: 720px; } }
+/* The Check step: two columns to read, then the bar that starts the run. */
+.flow-check-cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 24px; }
+.flow-check-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; }
+.flow-check-head h2 { margin: 0; font: 600 13px/20px var(--font-sans); }
+.flow-check-head a { font-size: 13px; }
+.flow-check-table table.plain-table.plain-table td:last-child { white-space: normal; } /* a narrow laptop wraps it: no sideways scroll */
+.flow-check-settings { margin: 0; border-top: 1px solid var(--arp-line); }
+.flow-check-settings > div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; line-height: 18px; }
+.flow-check-settings dt { color: var(--arp-ink3); }
+.flow-check-settings dd { margin: 0; color: var(--arp-ink); text-align: right; overflow-wrap: anywhere; }
+.flow-start { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; min-height: 76px; margin-top: 24px; padding: 10px 0; border-top: 1px solid var(--arp-line); background: var(--arp-ground); font-size: 13px; }
+.flow-start [role="status"] { display: grid; gap: 2px; min-width: 0; color: var(--arp-ink2); }
+.flow-start strong { font-weight: 600; color: var(--arp-ink); }
+.flow-start :is(button, .button-link) { flex: none; margin: 0; }
+.flow-start-buttons { display: flex; flex: none; gap: 8px; }
+.flow-start [data-behind] { visibility: hidden; } /* keeps the height of the bar while a name is asked for in its place */
+.flow-start > :is([role="status"], .flow-save) { grid-area: 1 / 1; }
+.flow-save { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 8px; min-width: 0; margin: 0; }
+.flow-save > span { flex: 1 1 100%; overflow: hidden; font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+.flow-save button { min-height: 32px; padding-block: 4px; }
+.flow-save label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
+.flow-save input { width: 220px; min-width: 0; height: 32px; min-height: 0; padding-block: 0; margin: 0; font-size: 13px; }
+/* The saved profiles, above the three parts. */
+.argus-saved-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -16px calc(-1 * var(--pad-x)) 16px; padding: 10px var(--pad-x); border-bottom: 1px solid var(--arp-line); font-size: 13px; }
+.argus-saved-profile select { width: auto; min-width: 200px; max-width: 320px; min-height: 32px; margin: 0; }
+.argus-saved-profile button { min-height: 32px; margin: 0; }
+@media (max-width: 760px) {
+  .flow-check-cols { grid-template-columns: minmax(0, 1fr); }
+  .flow-check-table { height: auto; }
+  .flow-start { bottom: 56px; grid-template-columns: minmax(0, 1fr); margin-top: 40px; } /* above the phone's bottom bar */
 }

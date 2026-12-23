@@ -8,15 +8,15 @@ from arp.api.main import app
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import AlertRule
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 SECURITIES = (("C1EQ", "equity", "C1"), ("C1CASH", "cash", "C1"), ("OTHER", "equity", "OTHER"),
               ("_CURRENCYUSD", "other", "C2"))
 
 
 @pytest.fixture
-def evaluate(tmp_path):
-    store = PortfolioStore(tmp_path)
+def evaluate(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     for sid, cls, cid in SECURITIES:
         store.save_company(CompanyRef(company_id=cid, name=cid))
         store.save_security(SecurityRef(security_id=sid, name=sid, asset_class=cls, currency="EUR", company_id=cid))

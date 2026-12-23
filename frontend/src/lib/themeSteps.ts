@@ -64,9 +64,10 @@ export function countsText(c: ReturnType<typeof resultCounts>): string {
   return `${c.screened} screened · ${c.exposed} exposed · ${c.excluded} excluded · ${c.uncertain} uncertain${c.no_evidence ? ` · ${c.no_evidence} no evidence` : ""}`;
 }
 
-/** An uncertain row with nothing to read (no documents, or no passage matched): the run found no evidence, it did not doubt. */
-const noEvidenceRow = (r: Omit<Row, "company_id">) =>
-  r.verdict === "uncertain" && (r.evidence_status === "no_documents" || r.evidence_status === "no_matching_chunks");
+const NOTHING_TO_READ = ["no_documents", "no_matching_chunks", "no_search_word"];
+
+/** An uncertain row with nothing to read (no document, no search word, no passage matched): the run found no evidence, it did not doubt. */
+const noEvidenceRow = (r: Omit<Row, "company_id">) => r.verdict === "uncertain" && NOTHING_TO_READ.includes(r.evidence_status ?? "");
 
 /** A row that waits for a person: flagged, or uncertain with evidence behind it. */
 function needsReview(r: Omit<Row, "company_id">): boolean {

@@ -47,7 +47,7 @@ describe("answer export buttons (spec answer-export, slice 2)", () => {
     }
     expect(urls).toEqual([
       `${API_BASE}/api/agent/turns/export/pptx`, `${API_BASE}/api/agent/turns/export/xlsx`,
-      `${API_BASE}/api/agent/turns/export/pdf`, `${API_BASE}/api/agent/turns/export-docx`,
+      `${API_BASE}/api/agent/turns/export/pdf`, `${API_BASE}/api/agent/turns/export/docx`,
     ]);
     expect(names).toEqual(["arp-answer-turn_abc.pptx", "arp-answer-turn_abc.xlsx", "arp-answer-turn_abc.pdf", "arp-brief-turn_abc.docx"]);
   });

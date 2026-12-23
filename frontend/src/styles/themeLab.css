@@ -5,37 +5,7 @@
 .tl-page {
   --tl-radius: var(--r-xs, 2px);
   background: var(--arp-ground);
-  scrollbar-width: thin;
-  scrollbar-color: var(--arp-ghostEdge) transparent;
 }
-.tl-page ::-webkit-scrollbar { width: 6px; height: 6px; }
-.tl-page ::-webkit-scrollbar-thumb { background: var(--arp-ghostEdge); border-radius: var(--tl-radius); }
-.tl-page ::-webkit-scrollbar-track { background: transparent; }
-
-/* Locked 44px single-row headline bar on Theme Lab sub-screens (TaxonomyStepper & Research).
- * Note: WorkspaceHead (.wk-head) on #/rdLab preserves its shared layout for cross-workspace E2E invariants. */
-.tl-page .scr-head,
-.tl-screen-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: 44px;
-  margin: 0 0 12px;
-  padding: 6px 0 10px;
-  border-bottom: 1px solid var(--arp-line);
-}
-.tl-page .scr-head h1,
-.tl-screen-head h1 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  color: var(--arp-ink);
-}
-.tl-screen-head-actions { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 
 /* Strict 2px corners on all Theme Lab interactive controls, chips, inputs, and selects. */
 .tl-page :is(button, input, select, textarea, .wsp-btn, .chip) {
@@ -72,7 +42,6 @@
 }
 
 /* Flush horizontal hairline sections (no outer card frames or drop shadows). */
-.wb-page > section,
 .tl-page > section,
 .tl-section {
   margin-top: 0;
@@ -81,9 +50,7 @@
   background: transparent;
 }
 .tl-page > section:first-of-type { border-top: 0; padding-top: 8px; }
-.wb-page h2,
 .tl-page h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--arp-ink); }
-.wb-page h2 .muted,
 .tl-page h2 .muted { margin-left: 6px; font: 400 12px var(--font-mono); font-variant-numeric: tabular-nums; }
 .tl-page h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: var(--arp-ink); }
 .tl-page h4 { margin: 12px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--arp-ink); }

@@ -9,14 +9,6 @@ argus-profile-keys AC-28
 audit-package AC-24
 audit-package AC-26
 central-evidence-pipeline AC-12
-design-studio-linear AC-10
-design-studio-linear AC-11
-design-studio-linear AC-11b
-design-studio-linear AC-12
-design-studio-linear AC-14
-design-studio-linear AC-15
-design-studio-linear AC-25
-design-studio-linear AC-34
 expressive-ui-orb AC-63
 expressive-ui-orb AC-64
 extraction-retrieval-bundle AC-11

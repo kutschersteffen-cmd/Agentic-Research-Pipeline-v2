@@ -5,7 +5,6 @@ import io
 
 import pytest
 
-from arp.argus.ledger_grid import build_grid, grid_csv
 from arp.core.csv_safe import csv_row, csv_text
 from arp.db.runs import RunStore
 from arp.extraction.run_outputs import extraction_csv
@@ -36,12 +35,6 @@ def _store_with(pg, tmp_path, name, field_name, value):
          "period_end": "2025-12-31", "route": "auto_accept", "grounded": True}
     store.append_result("R1", {"company_id": "c1", "name": name, "issuer_key": "ik-c1", "needs_review": False, "fields": [f]})
     return store
-
-
-def test_the_grid_csv_defuses_names_and_text_values(pg, tmp_path):
-    store = _store_with(pg, tmp_path, "=cmd|' /C calc'!A0", "@field", "-12 bn")
-    rows = list(csv.reader(io.StringIO(grid_csv(build_grid(store, {}, year=2025)))))
-    assert rows[1][:6] == ["'=cmd|' /C calc'!A0", "c1", "'@field", "f1", "2025", "'-12 bn"]
 
 
 def test_the_extraction_csv_defuses_names_and_text_values(pg, tmp_path):

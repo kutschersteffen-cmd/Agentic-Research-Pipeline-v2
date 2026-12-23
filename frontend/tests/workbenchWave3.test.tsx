@@ -3,10 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import { FlowStepList } from "../src/components/workbench/FlowStepList";
+import { savedApi } from "../src/lib/argusSaved";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { PortfolioListPane } from "../src/components/workbench/PortfolioListPane";
-import { RunsList } from "../src/components/workbench/RunsList";
 import { StewardIQList } from "../src/components/workbench/StewardIQList";
 import { ThemeLabList } from "../src/components/workbench/ThemeLabList";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../src/lib/argusStudyDraft";
@@ -85,7 +84,7 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
     expect(screenMeta("#/unknown")).toBeNull();
   });
 
-  it("shows no Done-when footer in ThemeLabList, PortfolioListPane, FlowStepList, and RunsList", async () => {
+  it("shows no Done-when footer in ThemeLabList and PortfolioListPane", async () => {
     vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
@@ -99,17 +98,11 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
     expect(p.container.querySelector(".wb-done-when")).toBeNull();
     cleanup();
 
-    const f = wrap(<FlowStepList hash="#/argus/new" onPick={() => {}} />);
-    expect(f.container.querySelector(".wb-done-when")).toBeNull();
-    cleanup();
-
-    const r = wrap(<RunsList selected={null} onPick={() => {}} />);
-    expect(r.container.querySelector(".wb-done-when")).toBeNull();
   });
 });
 
 describe("Wave 3 Saved Study to Editable Draft loader", () => {
-  it("formats readable study labels and clones only non-duplicate companies plus study settings", async () => {
+  it("formats readable study labels and counts the companies a loaded study brought", async () => {
     const draft = {
       flow_id: "study-prev",
       companies: [{ company_id: "c1", name: "Acme Corp" }, { company_id: "c3", name: "Gamma SE" }],
@@ -121,37 +114,14 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
     expect(savedStudyLabel(draft)).toContain("transition_plan");
     expect(savedStudyLabel(draft)).toContain("run run-99");
 
-    const sourceFlow = makeFlow({
-      flow_id: "study-prev",
-      companies: [
-        { company_id: "c1", name: "Acme Corp", ticker: "ACME", isin: null, lei: null, cik: null, entity_id: "e1", sector: null, country: null },
-        { company_id: "c3", name: "Gamma SE", ticker: "GAM", isin: "DE0001", lei: null, cik: null, entity_id: "e3", sector: null, country: null },
-      ],
-      reporting_year: 2024,
-      source: "filings_web",
-      schema_choice: { kind: "schema", schema_id: "transition_plan", version: 2, profile: null, pinned: false },
-      settings: { profile: "Max", mode: "max", overrides: {} },
-    });
-    const patchedFlow = makeFlow({ reporting_year: 2024, source: "filings_web" });
+    expect(savedStudyLabel({ ...draft, name: "Utilities 2024" })).toBe("Utilities 2024");
 
-    const client = {
-      getArgusFlow: vi.fn().mockResolvedValue(sourceFlow),
-      addFlowCompanies: vi.fn().mockResolvedValue(patchedFlow),
-      patchArgusFlow: vi.fn().mockResolvedValue(patchedFlow),
-    };
-
-    const res = await cloneStudyIntoFlow("flow-1", [sourceFlow.companies[0]], "study-prev", client);
-    expect(res.addedCompanies).toBe(1);
-    expect(client.addFlowCompanies).toHaveBeenCalledTimes(1);
-    expect(client.addFlowCompanies).toHaveBeenCalledWith("flow-1", {
-      company: { name: "Gamma SE", ticker: "GAM", isin: "DE0001" },
-    });
-    expect(client.patchArgusFlow).toHaveBeenCalledWith("flow-1", expect.objectContaining({
-      reporting_year: 2024,
-      source: "filings_web",
-      schema_choice: sourceFlow.schema_choice,
-      settings: sourceFlow.settings,
-    }));
+    // the server copies the study and adds each company once (backend/tests/test_argus_saved.py)
+    const merged = makeFlow({ companies: draft.companies as never, reporting_year: 2024 });
+    const client = { useStudy: vi.fn().mockResolvedValue(merged) };
+    const res = await cloneStudyIntoFlow("flow-1", [draft.companies[0]] as never, "study-prev", client);
+    expect(client.useStudy).toHaveBeenCalledWith("flow-1", "study-prev");
+    expect(res).toEqual({ flow: merged, addedCompanies: 1 });
   });
 
   it("renders Load saved study as draft in ArgusFlow Step 1 and loads chosen study", async () => {
@@ -165,8 +135,7 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
 
     vi.spyOn(api, "getArgusFlow").mockImplementation(async (id) => (id === "flow-prior" ? prior : current));
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [current as unknown as ArgusDraft, prior as unknown as ArgusDraft] });
-    vi.spyOn(api, "addFlowCompanies").mockResolvedValue(makeFlow({ companies: [...current.companies, ...prior.companies] }));
-    vi.spyOn(api, "patchArgusFlow").mockResolvedValue(makeFlow({ companies: [...current.companies, ...prior.companies], reporting_year: 2024 }));
+    const use = vi.spyOn(savedApi, "useStudy").mockResolvedValue(makeFlow({ companies: [...current.companies, ...prior.companies], reporting_year: 2024 }));
     vi.spyOn(api, "flowAssist").mockResolvedValue({ summary: "", actions: [] } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ options: [] }), { status: 200 }));
 
@@ -178,11 +147,12 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
     await waitFor(() => {
       expect(screen.getByText(/Loaded study settings and 1 company into this draft/i)).toBeTruthy();
     });
+    expect(use).toHaveBeenCalledWith("flow-1", "flow-prior");
   });
 });
 
-describe("Wave 3 ArgusDocuments coverage matrix & per-company PDF dropzone", () => {
-  it("shows coverage counts per company and uploads a PDF dropped onto a company row", () => {
+describe("Wave 3 ArgusDocuments: documents by company & per-company PDF dropzone", () => {
+  it("lists each company and uploads a PDF dropped onto it", () => {
     const flow = makeFlow();
     const uploadSpy = vi.spyOn(api, "uploadFlowDocument").mockResolvedValue(flow);
     const act = vi.fn((fn: () => Promise<Flow | void>) => {
@@ -191,20 +161,17 @@ describe("Wave 3 ArgusDocuments coverage matrix & per-company PDF dropzone", () 
 
     render(<ArgusDocuments flow={flow} busy={false} act={act} refresh={() => {}} />);
 
-    const table = screen.getByRole("table", { name: "Document coverage by company" });
-    const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows).toHaveLength(2);
-    expect(rows[0].textContent).toContain("Acme Corp");
-    expect(rows[1].textContent).toContain("Beta AG");
-    expect(rows[1].textContent).toContain("Missing");
+    expect(screen.getByRole("rowgroup", { name: "Documents of Acme Corp" })).toBeTruthy();
+    const beta = screen.getByRole("rowgroup", { name: "Documents of Beta AG" });
+    expect(beta.textContent).toContain("No document yet");
 
-    // Drag over highlights the row, drop uploads the PDF for Beta AG
-    fireEvent.dragOver(rows[1]);
-    expect(rows[1].getAttribute("data-drop-active")).toBe("true");
+    // Drag over highlights the company, drop uploads the PDF for Beta AG
+    fireEvent.dragOver(beta);
+    expect(beta.getAttribute("data-drop-active")).toBe("true");
     const pdf = new File(["%PDF-1.4"], "beta-2025.pdf", { type: "application/pdf" });
-    fireEvent.drop(rows[1], { dataTransfer: { files: [pdf] } });
+    fireEvent.drop(beta, { dataTransfer: { files: [pdf] } });
 
-    expect(rows[1].getAttribute("data-drop-active")).toBeNull();
+    expect(beta.getAttribute("data-drop-active")).toBeNull();
     expect(uploadSpy).toHaveBeenCalledWith("flow-1", "c2", "10-K", pdf);
   });
 });
@@ -230,22 +197,10 @@ describe("Workbench parity polish (live dots, unified Argus Left Panel, StewardI
     expect(pane.querySelector(".wb-proc-dot[data-state='warn']")).not.toBeNull();
   });
 
-  it("keeps all 8 Argus screens visible in RunsList and FlowStepList and StewardIQList has no Done-when footer", () => {
+  it("StewardIQList has no Done-when footer", () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
-
-    const r = wrap(<RunsList selected={null} onPick={() => {}} />);
-    expect(r.container.textContent).toContain("Glasbox");
-    expect(r.container.textContent).toContain("Docs page");
-    expect(r.container.textContent).toContain("Recent runs");
-    cleanup();
-
-    const f = wrap(<FlowStepList hash="#/argus/new" onPick={() => {}} />);
-    expect(f.container.textContent).toContain("Glasbox");
-    expect(f.container.textContent).toContain("Inspector");
-    expect(f.container.querySelectorAll("ol.dot-stepper > li")).toHaveLength(6);
-    cleanup();
 
     const s = wrap(<StewardIQList hash="#/proxybeacon" search="" onPick={() => {}} statusDots={{ "#/stewardship/review": "warn" }} />);
     expect(s.container.querySelector(".wb-done-when")).toBeNull();

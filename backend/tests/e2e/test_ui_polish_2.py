@@ -72,8 +72,8 @@ def _contrast(page, fg, bg):
 
 def test_ac2b_card_purpose(page):
     _open(page, "/#/home")
-    page.locator(".hubs-purpose").first.wait_for()
-    assert _style(page.locator(".hubs-purpose").first, "color") == _probe(page, "--arp-ink2")  # research-workbench slice 2: the card's purpose
+    page.locator(".ws-link-purpose").first.wait_for()
+    assert _style(page.locator(".ws-link-purpose").first, "color") == _probe(page, "--arp-ink2")  # linear-a-brand slice 3: the workspace link's purpose
 
 
 def test_ac4c_kbd_normal(page):
@@ -84,10 +84,10 @@ def test_ac4c_kbd_normal(page):
 
 def test_ac5_heading_weights(page):
     _open(page, "/#/home")
-    # research-workbench slice 2: Home's h1 is Geist 32 px, weight 600; the workspace name on a card is 17 px, weight 500.
+    # research-workbench slice 2: the page title is Geist 14.5 px in the 44 px page bar, weight 600; the workspace name on a link is 16 px, weight 500.
     h1 = page.locator(".home h1")
-    assert _style(h1, "fontSize") == "32px" and _style(h1, "fontWeight") == "600"
-    name = page.locator(".hubs-name").first
+    assert _style(h1, "fontSize") == "14.5px" and _style(h1, "fontWeight") == "600"
+    name = page.locator(".ws-link-name").first
     name.wait_for()
     assert float(_style(name, "fontSize")[:-2]) >= 16
     assert _style(name, "fontWeight") == "500"
@@ -140,6 +140,6 @@ def test_small_card_title_keeps_600(page):
     # Final review: `.card h2` went to 500, but 16px card titles keep 600.
     fid = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     _open(page, f"/#/argus/{fid}/3")
-    h2 = page.locator(".argus-schema-pick h2").first
+    h2 = page.locator(".argus-part h2").first
     h2.wait_for()
     assert float(_style(h2, "fontSize")[:-2]) < 20 and _style(h2, "fontWeight") == "600"

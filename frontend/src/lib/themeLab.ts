@@ -35,6 +35,7 @@ type CompanyMatch = {
   exposure_estimate: string;
   confidence: number;
   adjudicator_rationale?: string;
+  decided_at?: string | null;
   revenue_exposure?: { revenue?: { value_pct?: number | null } } | null;
 };
 
@@ -67,6 +68,7 @@ export function matchRows(matches: CompanyMatch[]): ExposureRow[] {
       revenueLabel: share == null ? "Not Disclosed" : `${Math.round(share * 100)}%`,
       confidenceLabel: m.confidence.toFixed(2),
       rationale: m.adjudicator_rationale ?? "",
+      decidedAt: m.decided_at ?? undefined,
     };
   });
 }
@@ -158,6 +160,27 @@ export function storedDataRules(
   return [...graphRule, ...rules.map(cascadeRule), ...other];
 }
 
+/** A run result as the export and the StewardIQ cohort take it: what the run knows, the rest empty. A company no run matched is `not_yet_run`. */
+export function handoffRow(r: ExposureRow) {
+  return {
+    company_id: r.id, name: r.name, isin: "", lei: "", exposure: r.bucket ?? "", role: "", provenance: "", quote: r.rationale,
+    filing_url: "", mnpi: false, status: r.bucket ? ("verified" as const) : ("not_yet_run" as const),
+  };
+}
+
+const TIER_RANK: Record<string, number> = { High: 3, Medium: 2, Low: 1 };
+
+/** The rows for the hand-off: one per company at its highest tier, and none for a company the run ruled out (tier "None", a rejected match). */
+export function handoffRows(rows: ExposureRow[]) {
+  const best = new Map<string, ExposureRow>();
+  for (const r of rows) {
+    if (r.bucket === "None") continue;
+    const held = best.get(r.id);
+    if (!held || (TIER_RANK[r.bucket ?? ""] ?? 0) > (TIER_RANK[held.bucket ?? ""] ?? 0)) best.set(r.id, r);
+  }
+  return [...best.values()].map(handoffRow);
+}
+
 /** One entry of the workspace's `override_log`. */
 export interface OverrideLogEntry {
   override_id?: string;
@@ -172,14 +195,15 @@ export interface OverrideLogEntry {
 
 const TIERS: readonly string[] = ["High", "Medium", "Low", "None"];
 
-/** The rows with the latest audited override of each company and activity applied to their bucket. */
+/** The rows with the latest audited override of each company and activity applied to their bucket, unless a reviewer decided the match later. */
 export function applyOverrides(rows: ExposureRow[], log: OverrideLogEntry[]): ExposureRow[] {
-  const latest = new Map<string, string>();
+  const latest = new Map<string, OverrideLogEntry>();
   for (const e of log) {
-    if (e.company_id && e.activity_id && e.new_tier && TIERS.includes(e.new_tier)) latest.set(`${e.company_id}:${e.activity_id}`, e.new_tier);
+    if (e.company_id && e.activity_id && e.new_tier && TIERS.includes(e.new_tier)) latest.set(`${e.company_id}:${e.activity_id}`, e);
   }
   return rows.map((r) => {
-    const tier = r.bucket ? latest.get(r.key) : undefined;
-    return tier ? { ...r, bucket: tier as ExposureBucket, overridden: true } : r;
+    const entry = r.bucket ? latest.get(r.key) : undefined;
+    if (!entry || (r.decidedAt && entry.at && Date.parse(entry.at) < Date.parse(r.decidedAt))) return r;
+    return { ...r, bucket: entry.new_tier as ExposureBucket, overridden: true };
   });
 }

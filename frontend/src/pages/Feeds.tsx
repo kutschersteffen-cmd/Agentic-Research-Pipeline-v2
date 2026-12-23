@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { DataHubHead } from "../components/DataHubHead";
 import { announce } from "../lib/announce";
+import { dateText } from "../lib/runs";
 import type { FeedRow } from "../types";
 
 const LABEL: Record<FeedRow["feed"], string> = {
@@ -73,11 +74,11 @@ export function Feeds() {
                 <td>{LABEL[r.feed]}</td>
                 <td>{r.source_id}</td>
                 <td>{r.channel === "api" ? "API" : r.channel === "file" ? "File" : "—"}</td>
-                <td>{r.as_of ?? "—"}</td>
+                <td className="mono">{r.as_of ?? "—"}</td>
                 <td>
                   {r.last_load ? (
                     <>
-                      {new Date(r.last_load.at).toLocaleDateString()} · {r.last_load.status === "ok" ? "ok" : <strong>failed</strong>}
+                      {dateText(r.last_load.at)} · {r.last_load.status === "ok" ? "ok" : <strong>failed</strong>}
                       {r.last_load.detail && <span className="muted"> · {r.last_load.detail}</span>}
                     </>
                   ) : (
@@ -94,7 +95,7 @@ export function Feeds() {
                       {pulling === key(r) ? "Pulling…" : "Pull now"}
                     </button>
                   )}{" "}
-                  {LOAD_HREF[r.feed] && <a href={LOAD_HREF[r.feed]}>Load →</a>}
+                  {LOAD_HREF[r.feed] && <a href={LOAD_HREF[r.feed]}>{"Load\u00a0→"}</a>}
                 </td>
               </tr>
             ))}

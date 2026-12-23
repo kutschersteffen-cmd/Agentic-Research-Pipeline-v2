@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, useNavigate } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import Root, { AppEntry } from "../src/App";
 import { api } from "../src/api/client";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
@@ -71,6 +71,9 @@ beforeEach(() => {
       if (url.includes("/api/theme-graph")) {
         return new Response(JSON.stringify({ detail: "no graph" }), { status: 404, headers: { "Content-Type": "application/json" } });
       }
+      if (/\/api\/(agent\/|plans|refine\/threads)/.test(url)) {
+        return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("/api/runs")) {
         return new Response(JSON.stringify({ runs: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
@@ -107,6 +110,21 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(document.querySelector(".app-shell-start")).toBeNull();
   });
 
+  it("a phone shows the workspace pane even when it was hidden on a wide screen (S8-01)", async () => {
+    localStorage.setItem("arp.leftHidden", "1");
+    vi.stubGlobal("matchMedia", vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(max-width: 759px)", media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    })));
+    try {
+      renderEntry(["/companies"]);
+      await waitFor(() => expect(document.querySelector(".wb-list-wrap")).not.toBeNull());
+      expect(document.querySelector(".app-shell")?.getAttribute("data-phone")).toBe("list");
+    } finally {
+      localStorage.removeItem("arp.leftHidden");
+    }
+  });
+
   it("renders the app shell and Start page on /home and unknown routes", async () => {
     renderEntry(["/home"]);
     expect(screen.getByText("Skip to content")).toBeTruthy();
@@ -117,8 +135,8 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Start"));
   });
 
-  it("the company routes: the list, one company's page, and its old facts address, which opens the data tab (research-workbench AC-25, AC-30)", async () => {
-    // Spec research-workbench slice 3: `#/companies/<ref>/facts` is the data tab, and `#/companies/<ref>` opens the overview.
+  it("the company routes: the list, one company's page, and its old facts address, which opens the ledger (company-page AC-1, AC-2)", async () => {
+    // Spec company-page: `#/companies/<ref>/facts` is the ledger, and `#/companies/<ref>` opens the overview.
     const fetchBefore = fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       if (!requestUrl(input).includes("/ledger")) return fetchBefore(input, init);
@@ -132,7 +150,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
 
     renderEntry(["/companies/c-1/facts"]);
     expect(await screen.findByRole("heading", { name: "Ledger", level: 2 })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Data and documents" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Ledger" }).getAttribute("aria-selected")).toBe("true");
     cleanup();
 
     renderEntry(["/companies/c-1"]);
@@ -177,6 +195,17 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
+  it("puts a refused address back with its query", async () => {
+    const At = () => { const { pathname, search } = useLocation(); return <output data-testid="at">{pathname + search}</output>; };
+    renderEntry(["/transition/workbench/new?theme=t1"], <><NavButton to="/home" label="Go home" /><At /></>);
+    await waitFor(() => expect(document.title).toContain("Schema Workbench"));
+    const guard = vi.fn(() => false);
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Go home"));
+    await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("at").textContent).toBe("/transition/workbench/new?theme=t1");
+  });
+
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {
     renderEntry(["/home"]);
     await waitFor(() => expect(document.title).toContain("Start"));
@@ -184,7 +213,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
 
     fireEvent.keyDown(window, { key: "j", ctrlKey: true });
-    await waitFor(() => expect(document.title).toBe("Agent · ARP"));
+    await waitFor(() => expect(document.title).toBe("Agent ARP · ARP"));
   });
 
   it("mounts default Root with HashRouter cleanly", async () => {
