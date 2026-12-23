@@ -417,8 +417,9 @@ def test_ac52_style_check_unchanged(api):
 def test_ac48_ac49_no_migration_no_orm_class():
     out = subprocess.run(["git", "diff", "--name-only", "--diff-filter=A", "origin/main...HEAD", "--",
                           "backend/migrations/versions"], cwd=REPO, capture_output=True, text=True)
-    # other features may add migrations; this one adds none for its own tables
-    added = [REPO / name for name in out.stdout.split()]
+    # other features may add migrations; this one adds none for its own tables. `self_approved` belongs to the development-mode
+    # approvals, which change the four-eyes rule of stw_evidence_assessments (PR 1030).
+    added = [REPO / name for name in out.stdout.split() if not name.endswith("_self_approved.py")]
     assert not [f.name for f in added if {"stw_report_runs", "stw_evidence_assessments"} & set(re.findall(r"\w+", f.read_text()))]
     # slice 5 of postgres-only-state declares the stw_* tables on the ORM, so the "no ORM class" half is retired
 

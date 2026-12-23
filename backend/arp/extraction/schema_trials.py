@@ -13,10 +13,11 @@ from sqlalchemy import String, cast, exists, func, select
 
 from arp.config import Settings
 from arp.core.errors import ClientInputError
-from arp.db.companies import universe_key
+from arp.db.companies import run_company, universe_key
 from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company
+from arp.db.origin_facts import activity_codes
 from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.runs import RunStore
 from arp.db.session import transaction
@@ -94,7 +95,7 @@ def filed_under(key: str, documents_dir: Path) -> str:
     return next((d.name for d in documents_dir.iterdir() if d.is_dir() and d.name.casefold() == key.casefold()), key)
 
 
-def company_refs(ids: list[str], dsn: str, documents_dir: Path) -> list[CompanyRef]:
+def company_refs(ids: list[str], settings: Settings) -> list[CompanyRef]:
     """The registry companies `ids` names, as run companies keyed like an Argus run keys them, under the folder
     their documents are in. An id that is no indexed company's raises UnknownCompany."""
     wanted = list(dict.fromkeys(ids))
@@ -104,14 +105,15 @@ def company_refs(ids: list[str], dsn: str, documents_dir: Path) -> list[CompanyR
             uuids.append(UUID(raw))
         except ValueError:
             raise UnknownCompany(f"Unknown company: {raw}.") from None
-    with transaction(dsn) as s:
+    with transaction(settings.postgres_dsn) as s:
         indexed = {c.id: c for c in s.scalars(select(Company).where(
             Company.id.in_(uuids),
             exists().where(Chunk.company_id == cast(Company.id, String), Chunk.chunker_version == CHUNKER_VERSION)))}
         for raw, uid in zip(wanted, uuids, strict=True):
             if uid not in indexed:
                 raise UnknownCompany(f"Unknown company: {raw}.")
-        return [CompanyRef(company_id=filed_under(universe_key(s, uid), documents_dir), entity_id=uid, name=indexed[uid].name) for uid in uuids]
+        activities = activity_codes(uuids, min_pct=settings.sector_activity_min_pct, session=s)
+        return [run_company(indexed[uid], filed_under(universe_key(s, uid), settings.documents_dir), activities.get(uid, [])) for uid in uuids]
 
 
 def _repo(settings: Settings) -> JsonDocumentRepo:

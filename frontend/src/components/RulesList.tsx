@@ -44,7 +44,7 @@ export function RulesList({ schema, onChange, disabled }: Props) {
       <ul className="rules-list" aria-label="Rules">
         {items.map((x) => (
           <li key={x.rule.rule_id} className="rules-item">
-            {editing === x.rule.rule_id ? (
+            {editing === x.rule.rule_id && x.rule.kind !== "formula" ? (
               <RuleEditor
                 fields={schema.fields} fieldId={x.fieldId} rule={x.rule} onCancel={() => setEditing(null)}
                 onSave={(_, rule) => change(x.fieldId, (r) => r.map((y) => (y === x.rule ? rule : y)))}
@@ -55,11 +55,12 @@ export function RulesList({ schema, onChange, disabled }: Props) {
                   <span className="rules-kind">{x.rule.kind}</span>
                   <span className="rules-actions">
                     <span className="rules-accepted">Accepted</span>
-                    <button type="button" className="secondary" disabled={disabled} onClick={() => setEditing(x.rule.rule_id)}>Edit</button>
+                    {x.rule.kind !== "formula" && <button type="button" className="secondary" disabled={disabled} onClick={() => setEditing(x.rule.rule_id)}>Edit</button>}
                     <button type="button" className="secondary" disabled={disabled} onClick={() => change(x.fieldId, (r) => r.filter((y) => y !== x.rule))}>Drop</button>
                   </span>
                 </div>
                 <p className="rules-sentence">{ruleSentence(x.rule, x.fieldId, schema.fields)}</p>
+                {x.rule.kind === "formula" && <p className="help-text">This rule can be read and dropped here, not changed.</p>}
               </>
             )}
           </li>

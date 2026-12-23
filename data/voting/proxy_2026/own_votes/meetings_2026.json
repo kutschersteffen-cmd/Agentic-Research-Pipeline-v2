@@ -1,0 +1,44 @@
+{
+ "data": [
+  {
+   "meetingid": 2059761,
+   "companyname": "Nucor Corporation",
+   "MeetingDate": "2026-05-14",
+   "RecordDate": "2026-03-16",
+   "MeetingType": "Annual",
+   "Country": "USA",
+   "SecurityID": "US6703461052",
+   "FundID": 30974
+  },
+  {
+   "meetingid": 2059761,
+   "companyname": "Nucor Corporation",
+   "MeetingDate": "2026-05-14",
+   "RecordDate": "2026-03-16",
+   "MeetingType": "Annual",
+   "Country": "USA",
+   "SecurityID": "US6703461052",
+   "FundID": 39024
+  },
+  {
+   "meetingid": 2063407,
+   "companyname": "Kinder Morgan, Inc.",
+   "MeetingDate": "2026-05-13",
+   "RecordDate": "2026-03-16",
+   "MeetingType": "Annual",
+   "Country": "USA",
+   "SecurityID": "US49456B1017",
+   "FundID": 30974
+  },
+  {
+   "meetingid": 2063407,
+   "companyname": "Kinder Morgan, Inc.",
+   "MeetingDate": "2026-05-13",
+   "RecordDate": "2026-03-16",
+   "MeetingType": "Annual",
+   "Country": "USA",
+   "SecurityID": "US49456B1017",
+   "FundID": 39024
+  }
+ ]
+}

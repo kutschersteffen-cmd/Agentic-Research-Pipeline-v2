@@ -54,6 +54,17 @@ describe("the rules of a project", () => {
     expect(stored.fields[0].rules).toEqual([R1]);
   });
 
+  it("reads and drops a formula, but does not edit it", () => { // spec rule-formulas, AC-30d
+    const formula: FieldRule = { rule_id: "F1", kind: "formula", test: { left: { field: "pct" }, op: "<=", right: { value: 100 } } };
+    open([formula, RY]);
+    const first = within(rules().getAllByRole("listitem")[0]);
+    expect(first.getByText("Target reduction is not larger than 100")).toBeTruthy();
+    expect(first.getByText("This rule can be read and dropped here, not changed.")).toBeTruthy();
+    expect(first.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(first.getByRole("button", { name: "Drop" }));
+    expect(stored.fields[0].rules).toEqual([RY]);
+  });
+
   it("adds a rule", () => { // AC-54
     open();
     addRule("ambition", "threshold");

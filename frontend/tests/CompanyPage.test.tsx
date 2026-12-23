@@ -92,6 +92,7 @@ beforeEach(() => {
         gaps = { ...gaps, document: { filename: "up.pdf", title: "up.pdf" } };
         return json({ path: "x" });
       }
+      if (p.endsWith("/export")) return new Response("file");
       if (p === "/api/reports/standard/company") return new Response("file", { headers: { "Content-Disposition": 'attachment; filename="company.xlsx"' } });
       if (p.endsWith("/objectives")) {
         const { theme, description, target_date } = posts.at(-1)![1];
@@ -538,11 +539,83 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     expect(posts[0][1]).toMatchObject({ sent_text: "Pay must follow results.", answered: true });
   });
 
+  it("keeps an unsaved contact while the panel or the page shows something else, and drops it on Cancel", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
+    const { unmount } = renderPage("stewardship");
+    await press("Log contact");
+    await screen.findByLabelText("Title");
+    type("Title", "Call with IR");
+    type("Question 1", "When?");
+    await press("Export");
+    expect(screen.queryByLabelText("Title")).toBeNull();
+    await press("Log contact");
+    await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
+    expect(field("Question 1").value).toBe("When?");
+    unmount(); // as when a contact's page is opened
+    renderPage("stewardship");
+    await press("Log contact");
+    await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
+    await press("Cancel");
+    await press("Log contact");
+    expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("");
+  });
+
   it("asks for an engagement first when none is open", async () => {
     signIn("analyst");
     renderPage("stewardship");
     await press("Log contact");
     await screen.findByText("Start an engagement first.");
+  });
+});
+
+describe("Export on the Stewardship tab and on a contact (company-stewardship-page AC-42, AC-50, AC-68)", () => {
+  let saved: string[];
+  beforeEach(() => {
+    saved = [];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved.push(this.download); });
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+  const tick = (label: string) => fireEvent.click(screen.getByLabelText(label));
+
+  it("saves the page with the ticked parts in the chosen format; names stay out until ticked", async () => {
+    signIn("analyst");
+    renderPage("stewardship");
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+    tick("Votes with our reasons");
+    tick("Excel");
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(saved).toEqual(["RWE AG stewardship.xlsx"]));
+    expect(posts).toEqual([["/api/engagement/companies/c-rwe/export", { format: "xlsx", parts: ["objectives", "interactions"] }]]);
+  });
+
+  it("needs one part besides the names", async () => {
+    signIn("analyst");
+    renderPage("stewardship");
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+    ["Objectives, steps and promises", "Interactions since 2024", "Votes with our reasons", "Names of contact persons"].forEach(tick);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Download" }).disabled).toBe(true);
+  });
+
+  it("saves one contact as Word or PDF, without its notes, and a viewer has no button", async () => {
+    signIn("analyst");
+    const c = { contact_id: "a1", engagement_id: "E1", objective_id: null, theme: "Pay", simulated: false, date: "2026-09-24", kind: "call", title: "Call with IR", summary: null, with_whom: null, points: [], notes: "n" };
+    stewardship = { ...stewardship, engagements: [{ engagement_id: "E1", company_id: "acme", theme: "Pay", open: true, steps: [], objectives: [], promises: [] }], contacts: [c] };
+    const page = () => <QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={() => undefined}><div id="main"><ContactPage companyRef="c-rwe" contactId="a1" /></div></PanelHost></MemoryRouter></QueryClientProvider>;
+    const { unmount } = render(page());
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(saved).toEqual(["RWE AG contact 2026-09-24.docx"]));
+    expect(posts[0][1]).toEqual({ format: "docx", parts: ["points", "followed"], contact_id: "a1" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
+    unmount();
+    signIn("viewer");
+    render(page());
+    await screen.findByRole("heading", { name: "Call with IR" });
+    expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
   });
 });
 

@@ -214,6 +214,13 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     }
   });
 
+  it("lets the dev sign-in decide its own proposal", async () => {
+    vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "u2", name: "u2", role: "approver", approves_own: true });
+    detail = { ...DETAIL, links: [link("drl_2", "proposed", "u2")] };
+    renderIn(<DriverPage driverId="drv_cbam" />);
+    expect(((await screen.findByRole("button", { name: "Approve" })) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("Reject asks for a reason and sends it (AC-32c)", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     fireEvent.click(await screen.findByRole("button", { name: "Reject" }));

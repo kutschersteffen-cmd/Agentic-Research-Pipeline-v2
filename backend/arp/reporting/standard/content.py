@@ -107,6 +107,7 @@ def said(*parts: Part) -> Sentence:
 class Table:
     columns: tuple[str, ...]
     rows: tuple[tuple[Cell, ...], ...]
+    widths: tuple[float, ...] = ()  # of the columns in Word, in inches (a page holds 6); without them all are equal
 
 
 @dataclass(frozen=True)
@@ -148,6 +149,7 @@ class ReportContent:
     sections: tuple[Section, ...]
     closing: Sentence = field(default=())  # the last line of the file (slice 4)
     one_page: bool = False  # drawn by `fact_sheet_files` instead of the deck and the plain Word file
+    running_text: bool = False  # mostly text: its PDF is A4 pages by `running_text`, not slides, and no cell is cut there
 
 
 def chart_table(chart: Chart) -> Table:
@@ -210,7 +212,7 @@ def prepare(content: ReportContent, fmt: str) -> ReportContent:
             if len(table.rows) > MAX_ROWS:
                 sentences += (said("Showing ", Num(MAX_ROWS, "int", "table rows shown"), " of ",
                                    Num(len(table.rows), "int", "table rows"), ". The Excel file has all rows."),)
-            if fmt in ("pptx", "pdf"):
+            if fmt == "pptx" or (fmt == "pdf" and not content.running_text):
                 shown = tuple(tuple(_cut_cell(c) for c in row) for row in shown)
             table = replace(table, rows=shown)
         out.append(replace(sec, sentences=sentences, table=table))

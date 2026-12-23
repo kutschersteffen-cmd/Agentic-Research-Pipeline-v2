@@ -431,11 +431,13 @@ def test_ac3_ac4_init_postgres_upgrades_an_empty_database_to_head(monkeypatch):
 def test_ac6_new_tables_have_exactly_the_spec_columns(head_db):
     assert set(NEW_TABLE_COLUMNS) == set(NEW_TABLES)
     for table in NEW_TABLES:
-        assert _columns(head_db, table) == NEW_TABLE_COLUMNS[table], table
+        assert _columns(head_db, table) == NEW_TABLE_COLUMNS[table] + LATER_COLUMNS.get(table, []), table
 
 
-# Columns later revisions add to these tables (0022_vote_shadow_season, 0040), after the ones this spec adds.
+# Columns later revisions add to these tables (0022_vote_shadow_season, 0040, 0047), after the ones this spec adds.
 LATER_COLUMNS = {
+    "stw_activities": [("self_approved", "boolean", "NO", "false", "NEVER")],  # 0047_self_approved
+    "stw_evidence_assessments": [("self_approved", "boolean", "NO", "false", "NEVER")],
     "vote_meetings": [
         ("record_date", "date", "YES", None, "NEVER"),
         ("cutoff_at", "timestamp with time zone", "YES", None, "NEVER"),

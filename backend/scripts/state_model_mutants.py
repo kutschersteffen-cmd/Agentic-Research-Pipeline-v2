@@ -41,6 +41,7 @@ VOTE_FLOW = "arp/domains/stewardiq/vote_workflow.py"
 VOTE_SEASON = "arp/domains/stewardiq/vote_season.py"
 DRAFTS = "arp/extraction/schema_drafts.py"
 VERSIONS_TEST, FIELDS = "tests/state_models/test_schema_versions.py", "arp/db/fields.py"
+FORMULA_TEST, RULES = "tests/state_models/test_rule_formulas.py", "arp/schemas/rules.py"
 WORKBENCH_TEST, WORKBENCH = "tests/state_models/test_workbench.py", "arp/domains/argus/projects/workbench.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
@@ -137,15 +138,17 @@ BUGS: list[dict] = [
     {"id": "RS4-1", "file": RR_STORE, "find": '"status": "failed", "error": INTERRUPTED, "finished_at": now_iso()', "replace": '"status": "running", "error": INTERRUPTED, "finished_at": now_iso()', "test": RUN_REVIEW},
     {"id": "C1-1", "file": GRAPH_REVIEW, "find": 'if status == "rejected" or status == _RESULT_STATUS[decision]:', "replace": "if status == _RESULT_STATUS[decision]:", "test": CODES},
     {"id": "C2-1", "file": GRAPH_CODES, "find": "            elif key in linked:", "replace": "            elif False:", "test": CODES},
-    {"id": "C3-1", "file": GRAPH_CODES, "find": "if row.proposed_by == reviewer:", "replace": "if False:", "test": CODES},
+    {"id": "C3-1", "file": GRAPH_CODES, "find": "if own and not approves_own:", "replace": "if False:", "test": CODES},
     {"id": "D1-1", "file": GRAPH_REVIEW, "find": 'if status == "rejected" or status == _RESULT_STATUS[decision]:', "replace": "if status == _RESULT_STATUS[decision]:", "test": DRIVER_LINKS},
     {"id": "D2-1", "file": DRIVERS, "find": '        if _live_link(session, driver_id, body):\n            raise Conflict("link exists")\n        session.add(row)\n        try:\n            session.flush()\n        except IntegrityError as e:  # the same link proposed a moment after our check\n            raise Conflict("link exists") from e\n', "replace": "        session.add(row)\n        session.flush()\n", "test": DRIVER_LINKS},
-    {"id": "D3-1", "file": DRIVERS, "find": "if row.proposed_by == reviewer:", "replace": "if False:", "test": DRIVER_LINKS},
+    {"id": "D3-1", "file": DRIVERS, "find": "if own and not approves_own:", "replace": "if False:", "test": DRIVER_LINKS},
     {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
     {"id": "SD3-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"done"}}', "test": DRAFT},
     {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
     {"id": "SV1-1", "file": FIELDS, "find": "replace = not latest.release_flag and not _used_by_a_run(s, latest)", "replace": "replace = not _used_by_a_run(s, latest)", "test": VERSIONS_TEST},
     {"id": "SV2-1", "file": FIELDS, "find": "replace = not latest.release_flag and not _used_by_a_run(s, latest)", "replace": "replace = not latest.release_flag", "test": VERSIONS_TEST},
+    {"id": "F1-8", "file": FIELDS, "find": "if problem := schema.release_problem():", "replace": "if False:", "test": FORMULA_TEST},
+    {"id": "F1-9", "file": RULES, "find": "if got != example.expect:", "replace": "if got == 'not_checked':", "test": FORMULA_TEST},
     {"id": "PV1-1", "file": POLICIES, "find": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1", "replace": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 0", "test": POLICY_TEST},
     {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
     {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and not approves_own and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
@@ -199,7 +202,7 @@ BUGS: list[dict] = [
     {"id": "F3-6", "file": RFP_STORE, "find": "ranges = [(r[\"first\"], r[\"last\"]) for r in notes.get().get(\"not_checked\", [])] or None", "replace": "ranges = None", "test": RFP_TEST},
     {"id": "E1-1", "file": CONTACT_LOG, "find": "return max(current, reached, key=MILESTONE_ORDER.index)", "replace": "return reached", "test": STEPS_TEST},
     {"id": "E2-1", "file": CONTACT_LOG, "find": "MilestoneStage.RESPONSE_RECEIVED if answered else MilestoneStage.CONTACTED", "replace": "MilestoneStage.RESPONSE_RECEIVED", "test": STEPS_TEST},
-    {"id": "E3-1", "file": CONTACT_LOG, "find": "if issue.status.value not in OPEN_ENGAGEMENT:", "replace": "if False:", "test": STEPS_TEST},
+    {"id": "E3-1", "file": CONTACT_LOG, "find": "if not store.is_open(company_id, engagement_id):", "replace": "if False:", "test": STEPS_TEST},
     {"id": "E4-1", "file": CONTACT_LOG, "find": "    with store.lock(company_id):\n        before =", "replace": "    store.set_next_step(company_id, engagement_id, body.title, None) if body.next_step else None\n    with store.lock(company_id):\n        before =", "test": STEPS_TEST},
 ]
 # fmt: on
@@ -220,7 +223,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST, STEPS_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST, FORMULA_TEST, STEPS_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

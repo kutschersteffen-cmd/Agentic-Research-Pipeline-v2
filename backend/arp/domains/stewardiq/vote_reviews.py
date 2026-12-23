@@ -220,7 +220,8 @@ def researched_meetings(s: Session) -> dict:
     return {"meetings": [dict(r) for r in rows], "total_meetings": total}
 
 
-# A meeting is stored once per source and share class; our own copy (vds) comes last, because the research belongs on the filed one.
+# A meeting is stored once per source and share class; the research belongs on our own copy (vds). The index fund's filing is a
+# benchmark: its meetings are offered only in a database without own votes.
 _LOADABLE = """
 SELECT * FROM (
   SELECT DISTINCT ON (m.company_uuid, timezone('UTC', m.meeting_date)::date)
@@ -231,7 +232,8 @@ SELECT * FROM (
   FROM vote_meetings m JOIN companies c ON c.id = m.company_uuid
   WHERE EXISTS (SELECT 1 FROM company_identifiers i WHERE i.company_id = c.id AND i.scheme = 'CIK' AND i.valid_to IS NULL)
     AND position(lower(:company) IN lower(c.name)) > 0
-  ORDER BY m.company_uuid, timezone('UTC', m.meeting_date)::date, m.source = 'vds', m.meeting_id
+    AND (m.source <> 'npx_urth_demo' OR NOT EXISTS (SELECT 1 FROM vote_meetings WHERE source = 'vds'))
+  ORDER BY m.company_uuid, timezone('UTC', m.meeting_date)::date, m.source <> 'vds', m.meeting_id
 ) t WHERE NOT researched AND items > 0
 ORDER BY meeting_date DESC NULLS LAST, meeting_id
 LIMIT :limit

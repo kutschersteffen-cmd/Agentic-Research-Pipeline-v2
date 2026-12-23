@@ -1,0 +1,112 @@
+"""The tree of a formula, the fields it can name and the values it reads. A tree is made of plain dicts, as it is stored."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from typing import Any, Literal
+
+Tree = dict[str, Any]
+
+MAX_TREE_DEPTH = 100  # nodes inside nodes; what is deeper could not be sent as JSON
+MAX_NODES = 2000  # `a <= b <= c` holds `b` twice, so chains inside chains would double without an end
+TOO_LONG = "The formula is too long. Split it into two rules."
+COMPARE = ("<=", "<", ">=", ">", "=", "!=")
+YES_NO_CALLS = {"about", "falls", "rises", "found"}  # the other functions give a value
+
+
+@dataclass(frozen=True)
+class FormulaField:
+    id: str
+    name: str
+    kind: Literal["number", "yes_no", "text", "date", "made"]  # made: worked out from other fields
+    unit: str | None = None
+    percent: bool = False
+    choices: tuple[str, ...] = ()
+
+
+class FormulaError(ValueError):
+    """Why a text is no formula, and the characters of the text it means."""
+
+    def __init__(self, message: str, span: tuple[int, int] = (0, 0), unknown: str | None = None) -> None:
+        super().__init__(message)
+        self.message, (self.start, self.end), self.unknown = message, span, unknown
+
+
+def by_name(fields: list[FormulaField]) -> dict[str, list[FormulaField]]:
+    """The fields a typed name can mean, whatever its capitals."""
+    named: dict[str, list[FormulaField]] = {}
+    for f in fields:
+        named.setdefault(f.name.strip().casefold(), []).append(f)
+    return named
+
+
+def misfit(what: str) -> str:
+    return f"“{what}” does not fit here."
+
+
+def is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def children(node: Tree) -> list[Tree]:
+    if "op" in node:
+        return [node["left"], node["right"]]
+    if "not" in node:
+        return [node["not"]]
+    return node.get("all") or node.get("any") or node.get("args") or []
+
+
+def walk(node: Tree) -> Iterator[Tree]:
+    """The node and everything in it, in the order of the text."""
+    yield node
+    for child in children(node):
+        yield from walk(child)
+
+
+@dataclass(frozen=True)
+class Read:
+    """One value a formula needs; `key` names it in the examples of a rule."""
+
+    field_id: str
+    years_back: int = 0
+    all_rows: bool = False
+
+    @property
+    def key(self) -> str:
+        return f"{self.field_id}@all" if self.all_rows else f"{self.field_id}@-{self.years_back}" if self.years_back else self.field_id
+
+    def label(self, name: str) -> str:
+        if self.all_rows:
+            return f"{name}, all rows"
+        return name if not self.years_back else f"{name} a year earlier" if self.years_back == 1 else f"{name} {self.years_back} years earlier"
+
+
+def reads_of(node: Tree) -> list[Read]:
+    if "field" not in node:
+        return []
+    call, field_id = node.get("call"), node["field"]
+    if call in ("falls", "rises"):
+        return [Read(field_id, back) for back in reversed(range(node["years"]))]
+    return [Read(field_id, years_back=int(call == "year_before"), all_rows=call == "total")]
+
+
+def reads(*trees: Tree | None) -> list[Read]:
+    """Every value the trees read, each once, in the order of the text; the years of a series from old to new."""
+    return list(dict.fromkeys(read for tree in trees if tree for node in walk(tree) for read in reads_of(node)))
+
+
+def rename_fields(tree: Tree, new: Callable[[str], str]) -> Tree:
+    """The tree with other field ids."""
+    def renamed(part: Any) -> Any:
+        if isinstance(part, dict):
+            return {k: new(v) if k == "field" else renamed(v) for k, v in part.items()}
+        return [renamed(p) for p in part] if isinstance(part, list) else part
+
+    return renamed(tree)
+
+
+def rename_key(key: str, new: Callable[[str], str]) -> str:
+    """An example's key (`Read.key`) with another field id."""
+    field_id, at, rest = key.partition("@")
+    return new(field_id) + at + rest

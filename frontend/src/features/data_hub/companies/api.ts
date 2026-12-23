@@ -49,3 +49,9 @@ export async function factSheet(company: string, format: string, filename: strin
   const { blob } = await fetchFile(`${API_BASE}/api/reports/standard/company`, { format, scope: { company }, one_page: true });
   saveBlob(blob, filename);
 }
+
+/** Builds the Stewardship page or one contact as a file and saves it under `filename`. */
+export async function exportStewardship(company: string, body: S["ExportRequest"], filename: string): Promise<void> {
+  const { blob } = await fetchFile(`${API_BASE}/api/engagement/companies/${encodeURIComponent(company)}/export`, body);
+  saveBlob(blob, filename);
+}

@@ -155,20 +155,21 @@ def propose_code(taxonomy: Taxonomy, body: CodeIn, proposer: str) -> NodeCode:
         return _record(row, label)
 
 
-def review_code(taxonomy: Taxonomy, body: CodeReviewIn, reviewer: str) -> NodeCode:
+def review_code(taxonomy: Taxonomy, body: CodeReviewIn, reviewer: str, approves_own: bool = False) -> NodeCode:
     """Approve or reject one link; `reviewer` is the authenticated approver, checked by the router."""
     with transaction() as session:
         require_graph(session, taxonomy)
         row = session.get(ThemeNodeCodeModel, body.code_id, with_for_update=True)
         if row is None or (row.taxonomy_id, row.taxonomy_version) != (taxonomy.taxonomy_id, taxonomy.version):
             raise NotFound("unknown code link")
-        if row.proposed_by == reviewer:
+        own = row.proposed_by == reviewer
+        if own and not approves_own:
             raise Conflict("a proposer cannot review their own code")
         _check_transition(row.status, body.decision)
         if body.decision == "reject" and not body.reason.strip():
             raise Invalid("reject needs a reason")
-        row.status, row.reviewed_by, row.reviewed_at, row.review_reason = (
-            _RESULT_STATUS[body.decision], reviewer, datetime.now(UTC), body.reason)
+        row.status, row.reviewed_by, row.reviewed_at, row.review_reason, row.self_approved = (
+            _RESULT_STATUS[body.decision], reviewer, datetime.now(UTC), body.reason, own and body.decision == "approve")
         session.flush()
         return _record(row, _label(session, row.scheme, row.code))
 
