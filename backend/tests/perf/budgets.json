@@ -115,6 +115,13 @@
     "flat": true,
     "max_sql": 6
   },
+  "GET /api/data-hub/changes": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/data-hub/companies/merge-preview": {
+    "skip": "needs two company ids; it runs a whole merge and rolls it back"
+  },
   "GET /api/data-hub/master/companies": {
     "flat": true,
     "max_sql": 4
