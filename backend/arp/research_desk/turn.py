@@ -37,6 +37,8 @@ from arp.retrieval.evidence import EvidenceRequest, Passage, Profile, find_evide
 from arp.retrieval.index import index_documents
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
+from arp.storage.document_store import DocumentContentStore
+from arp.storage.parsed_content_cache import ParsedContent
 from arp.storage.xbrl_models import FactView
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_saved_universe_file
@@ -297,6 +299,15 @@ def _save(turn_id: int, **values) -> None:
                   .values(**values, updated_at=func.now()))
 
 
+def _read_report(store: DocumentContentStore, path: Path, settings: Settings) -> tuple[ParsedContent, str]:
+    """The report's text and the parser version it was read with. A PDF the app has not parsed yet is read with the text
+    reader: docling takes minutes per report, and every company would wait for it. Once parsed, that parse is used."""
+    if path.suffix.lower() == ".pdf" and store.lookup(store.content_key_for_file(path), parser_version(settings)) is None:
+        settings = settings.model_copy(update={"pdf_parser": "text"})
+    parsed = cached_parse(store, path, partial(parse_file_to_text_with_pages, settings=settings), settings)
+    return parsed, parser_version(settings)  # read after the parse: a failed docling run falls back to pypdf
+
+
 def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]:
     """The scope's report files, parsed and indexed (a document already in the index is skipped), by `doc_id`, and the
     companies of whose files at least one could not be read. Over `MAX_FILES`, every company keeps its newest files."""
@@ -309,7 +320,7 @@ def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]
     docs, unreadable = {}, set()
     for _, key, doc_type, path in sorted(ranked, key=lambda x: x[0])[:MAX_FILES]:
         try:
-            parsed = cached_parse(store, path, parse_file_to_text_with_pages)
+            parsed, version = _read_report(store, path, settings)
         except Exception:  # noqa: BLE001 -- each parser has its own errors; the other companies still get their answer
             log.exception("Reading %s for the Research Desk failed", path)
             unreadable.add(key)
@@ -323,7 +334,7 @@ def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]
             doc_id=derive_doc_id(key, doc_type.value, parsed.content_key), company_id=key, doc_type=doc_type,
             title=path.name, local_path=str(path), full_text=parsed.full_text, page_breaks=page_breaks,
             table_spans=parsed.table_spans, content_key=parsed.content_key,
-            parser_version=parser_version())  # read after the parse: a failed docling run falls back to pypdf
+            parser_version=version)
         docs[doc.doc_id] = doc
     # no vectors here: embedding one new report takes minutes, and every company would wait for it. A report without
     # vectors is searched by its words.

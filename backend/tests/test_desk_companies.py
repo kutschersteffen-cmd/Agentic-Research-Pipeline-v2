@@ -112,6 +112,26 @@ def test_a_question_never_waits_for_the_vectors_of_a_new_report(env, monkeypatch
     assert embedded == []
 
 
+def test_a_question_never_starts_docling_for_a_new_pdf(env, monkeypatch):  # noqa: F811
+    from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages
+    from arp.retrieval.content_store_factory import content_store_for
+    from tests.pdf_fixtures import make_pdf
+
+    acme = env.folder.parent / "documents" / "acme" / "other"
+    acme.mkdir(parents=True)
+    pdf = make_pdf(acme / "acme-2025.pdf", ["Annual report", "Capex of Acme was EUR 5 million."], n_pages=2)
+    docling = []
+    monkeypatch.setattr("arp.ingestion.local_files._extract_pdf_text_local",
+                        lambda path, _s: docling.append(path.name) or ("Capex table of Acme: | 2025 | 5 |", [0], []))
+    acme_sources = lambda: [(s["text"], s["page"]) for s in env.wait(env.ask(_two_companies(env, "acme")))["sources"] if s["company_id"] == "acme"]  # noqa: E731
+    [(text, page)] = acme_sources()
+    assert ("Capex of Acme was EUR 5 million." in text, page, docling) == (True, 1, [])
+    # once an extraction has parsed the report, the next question reads that parse, and only that one
+    cached_parse(content_store_for(get_settings()), pdf, parse_file_to_text_with_pages)
+    assert acme_sources() == [("Capex table of Acme: | 2025 | 5 |", 1)]
+    assert docling == ["acme-2025.pdf"]
+
+
 def test_nothing_found_is_a_row_without_an_answer(env):  # noqa: F811
     env.answer({"output": {"found": False, "sentences": [{"text": "The report names capex only.", "citations": []}]}})
     out = env.wait(env.ask(env.chat()))
