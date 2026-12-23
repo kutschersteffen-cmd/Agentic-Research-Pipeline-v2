@@ -102,6 +102,19 @@ def test_new_criterion_is_proposed(api):  # AC-11
     assert (crit["status"], crit["criterion"]) == ("ratified", "Storage")
 
 
+def test_a_custom_project_starts_with_the_bundled_criteria(api):
+    pid = api.as_(ANALYST).post("/api/transition-projects", json={"name": "Custom", "theme": "custom"}).json()["project_id"]
+    criteria = api.get(f"/api/transition-projects/{pid}/barriers/matrix").json()["criteria"]
+    assert len([c for c in criteria if c["status"] == "bundled"]) == 35
+    assert next(c for c in criteria if c["code"] == "STL-D1")["pillar"] == "Demand & Economics"
+
+
+def test_criterion_codes_may_name_the_economics_pillar(api):
+    pid = api.as_(ANALYST).post("/api/transition-projects", json={"name": "Custom", "theme": "custom"}).json()["project_id"]
+    body = {"code": "ACX-E1", "sector": "Steel", "category": "economics", "criterion": "x", "pillar": "economics"}
+    assert api.post(f"/api/transition-projects/{pid}/barriers/criteria", json=body).status_code == 201
+
+
 def test_pathway_propose_ratify(api):  # AC-12 to AC-14
     def power():
         return next(p for p in api.get(BASE + "/pathways").json() if p["sector"] == "Power & Utilities")

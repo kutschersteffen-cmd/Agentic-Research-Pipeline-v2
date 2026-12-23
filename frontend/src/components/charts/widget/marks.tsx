@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Figure, FigureRow } from "./figure";
-import { twoLines } from "./text";
+import { isCut, twoLines } from "./text";
 
 /** The pieces every widget chart is made of. `data-tip` is the text WidgetChart shows beside the pointer. */
 
@@ -13,7 +13,11 @@ export const partColor = (i: number) => `var(--c${Math.min(i, 5)})`;
 /** The same colour, dark enough for white text on it. */
 export const partArea = (i: number) => `var(--d${Math.min(i, 5)})`;
 
-export const labelWidth = (width: number) => Math.min(190, width * 0.36);
+/** The room for the labels beside the rows: about a third of the chart, more where a label would be cut off otherwise. */
+export function labelWidth(width: number, labels: string[]): number {
+  const rooms = [[190, 0.36], [230, 0.42], [270, 0.48]].map(([most, part]) => Math.min(most, width * part));
+  return rooms.find((room) => !labels.some((label) => isCut(label, room - 14))) ?? rooms[0];
+}
 export const present = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
 export const largest = (figure: Figure) => figure.max ?? Math.max(...figure.rows.flatMap((r) => present(r.values)), 1e-9);
 

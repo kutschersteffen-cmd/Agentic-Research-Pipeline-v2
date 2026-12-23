@@ -19,6 +19,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from arp.core.auth import Principal
+from arp.core.gics import sector_name
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import (
     AggregationPolicy,
@@ -151,6 +152,7 @@ class FactRow(BaseModel):
 
 class QueryFactsResponse(BaseModel):
     rows: list[FactRow]
+    companies_without_value: list[str] = []  # with include_names: the companies asked for that have no value at this trust floor
     provenance: ProvenanceEnvelope
 
 
@@ -637,7 +639,8 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
         )
         for sf, _ in picked.rows for fid in requested_for[sf.field_id]
     ][: req.limit]
-    named = registry.get("EntityResolver").describe(sorted({r.company_id for r in rows})) if req.include_names else {}
+    found = {sf.company_uuid for sf, _ in picked.rows}  # before the cut to `limit`: a company whose rows were cut has values
+    named = registry.get("EntityResolver").describe(sorted(found | set(uuids or []))) if req.include_names else {}
     rows = [r.model_copy(update={"company_name": named[r.company_id].name}) if r.company_id in named else r for r in rows]
     missing = 0
     if uuids is not None:
@@ -647,7 +650,8 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
     involved = uuids if uuids is not None else [r.company_id for r in rows]
     envelope = picked.envelope(req.trust_floor, req.as_of, missing_count=missing, unmapped_keys=unmapped,
                                restricted_issuers=_restricted(involved))
-    return QueryFactsResponse(rows=rows, provenance=envelope)
+    without = [named[c].name for c in uuids or [] if c in named and c not in found] + (unmapped if req.include_names else [])
+    return QueryFactsResponse(rows=rows, companies_without_value=without, provenance=envelope)
 
 
 # --- aggregate_holdings ----------------------------------------------------------------------------------------
@@ -980,6 +984,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     for h in everything:
         totals[h.portfolio_id] += h.market_value_eur
     wanted = {k: {v} if isinstance(v, str) else set(v) for k, v in req.filters.items()}
+    if "sector" in wanted:
+        wanted["sector"] = {sector_name(v) for v in wanted["sector"]}  # as the holdings name it: "Tech" is Information Technology
     holdings = [h for h in everything if all(h.dimensions.get(k) in values for k, values in wanted.items())]
     # A portfolio_id filter narrows the total the way group_by portfolio_id does.
     in_scope = wanted.get("portfolio_id", set(totals))

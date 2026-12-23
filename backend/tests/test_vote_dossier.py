@@ -328,8 +328,9 @@ def test_the_dossier_shows_the_item_under_other_versions_the_providers_and_the_v
         {"provider": "iss", "recommendation": "against", "file": "iss/recs.csv"},
     ]  # the quarantined row and the row of another item are left out
     sql(db, "DELETE FROM vote_provider_recommendations")
-    sql(db, "INSERT INTO vote_npx_rows (file, line, status, reason, decision_id) VALUES ('npx.csv', 1, 'quarantined', 'duplicate_row', 'D3')")
     sql(db, "INSERT INTO vote_decisions (decision_id, source, item_id, vote) VALUES ('D3b', 'test', 'M1-3', 'for')")
+    sql(db, "INSERT INTO vote_npx_rows (file, line, status, reason, decision_id) VALUES ('npx.csv', 1, 'quarantined', 'duplicate_row', 'D3'), ('npx.csv', 2, 'accepted', NULL, 'D3b')")
+    # D3b is an accepted N-PX row: it stays
     again = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
     assert [v["vote"] for v in again["votes"]] == ["for"]  # D3 (against) was quarantined on import
     sql(db, "DELETE FROM vote_npx_rows; DELETE FROM vote_decisions WHERE decision_id = 'D3b'")

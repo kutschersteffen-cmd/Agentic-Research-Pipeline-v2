@@ -65,10 +65,9 @@ export function NewSchema({ schemas, drafts, themeName, onTyped }: {
 
   /** Starts the draft ARP writes in the background and answers its address. */
   async function startDraft(): Promise<string> {
-    const framework_id = start?.frameworkId ?? undefined;
     const draft = way === "describe"
-      ? await describeSchema({ name, text, framework_id })
-      : await api.startSchemaDraft({ file: file!, name, kind, focus: focus.trim() || undefined, framework_id });
+      ? await describeSchema({ name, text })
+      : await api.startSchemaDraft({ file: file!, name, kind, focus: focus.trim() || undefined });
     void client.invalidateQueries({ queryKey: ["schema-drafts"] });
     return keepOrigin(`${HOME}/new`, search, { draft: draft.draft_id });
   }

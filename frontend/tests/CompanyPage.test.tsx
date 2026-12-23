@@ -276,7 +276,7 @@ describe("the four tabs (AC-27)", () => {
     expect([...lines[2].querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["We voted against management · 1", "Other items · 1"]);
     expect(within(lines[2]).getAllByRole("row")[1].textContent).toBe("2Resolution 2 · shareholder proposalforagainst");
     expect(screen.getByText(/Programmes: Climate \(enrolled\)/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon");
+    expect(screen.getByRole("link", { name: "Open in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon");
     expect(screen.getByRole("link", { name: "Open in Issuer 360" }).getAttribute("href")).toBe("#/issuerWarRoom/c-rwe");
     expect(nameCount()).toBe(1);
   });

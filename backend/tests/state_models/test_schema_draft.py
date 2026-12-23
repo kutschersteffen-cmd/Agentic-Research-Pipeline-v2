@@ -44,7 +44,7 @@ class DraftMachine(RuleBasedStateMachine):
         super().__init__()
         self.settings, self.runs = get_settings(), RunStore(dsn, runs_dir)
         self.store = DraftStore(dsn)
-        record = {"name": "n", "schema_id": "sch_n", "kind": "description", "focus": None, "author": "a", "framework_id": None, "document": None, "text": "t"}
+        record = {"name": "n", "schema_id": "sch_n", "kind": "description", "focus": None, "author": "a", "document": None, "text": "t"}
         started = start_draft(self.settings, self.runs, record=record, started_by=("a", "a"))
         self.draft_id, self.run_id = started["draft_id"], started["run_id"]
         self.stopped = False

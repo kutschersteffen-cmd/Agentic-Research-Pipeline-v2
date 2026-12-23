@@ -123,7 +123,7 @@ the extraction panel with that gap ticked.
   (Commitment, Due, Status) and `Our influence (VOICE)`. None: `None yet.`
 - `Shareholder meetings` (`h2`): one row per meeting, newest first, the newest one held open; an upcoming one is closed and shows `upcoming` instead of a vote summary. Open it shows `We voted against management · <n>`
   first and `Other items · <n>` after it (`All items · <n>` when nothing was voted against), columns Item, Resolution,
-  Management, Our vote; a shareholder proposal is marked `shareholder proposal`. Link `Open in ProxyBeacon`.
+  Management, Our vote; a shareholder proposal is marked `shareholder proposal`. Link `Open in Proxy Desk`.
 - One line `Programmes: <name> (<status>), …` for programmes whose status is not `none`.
 - Not on this page any more: the stage gap briefing, the house recommendations for open meetings, sector barriers and the timeline. They stay on
   Issuer 360 (`#/issuerWarRoom/<uuid>`), linked as `Open in Issuer 360`.

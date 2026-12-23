@@ -82,6 +82,8 @@ def test_every_company_gets_its_own_passages_call_and_row(env):  # noqa: F811
     assert (rows[0]["answer"], rows[0]["to_check"], rows[0]["source"]) == ("Group capex was EUR 3,100 million.", False, 1)
     assert rows[1]["to_check"] is True  # the stand-in's quote is beta's: it does not count for Acme
     assert [r["sentences"] for r in rows] == [[1], [2], []]
+    written = next(s for s in out["stages"] if s["name"] == "write")["detail"]["companies"]
+    assert [(r["company_id"], r["status"]) for r in written] == [(r["company_id"], r["status"]) for r in rows]
     assert {s["company_id"] for s in out["sources"]} == {"beta", "acme"}
     assert [s["n"] for s in out["sources"]] == list(range(1, len(out["sources"]) + 1))
     prompts = [c["prompt"] for c in env.model_calls("DeskAnswer")]
@@ -94,6 +96,42 @@ def test_a_report_that_cannot_be_read_costs_its_own_row_only(env):  # noqa: F811
     (bad / "bad-2025.txt").write_text("  \n")
     rows = env.wait(env.ask(_two_companies(env, "bad")))["answer"]["companies"]
     assert [(r["company_id"], r["status"]) for r in rows] == [("beta", "answered"), ("bad", "unreadable")]
+
+
+def test_a_question_never_waits_for_the_vectors_of_a_new_report(env, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("ARP_EVIDENCE_PROFILE", "lean")
+    get_settings.cache_clear()
+    embedded = []
+    monkeypatch.setattr("arp.retrieval.index._vectors", lambda _dsn, doc, chunks, _s: (embedded.append(doc.title) or [], 0))
+    monkeypatch.setattr("arp.retrieval.index._embed_missing", lambda _dsn, doc: embedded.append(doc.title))
+    acme = env.folder.parent / "documents" / "acme" / "other"
+    acme.mkdir(parents=True)
+    env.wait(env.ask(env.chat()))  # beta's report is indexed now, Acme's is not
+    (acme / "acme-2025.txt").write_text("Capex of Acme was EUR 5 million.\n")
+    out = env.wait(env.ask(_two_companies(env, "acme")))
+    assert [(r["company_id"], r["status"]) for r in out["answer"]["companies"]] == [("beta", "answered"), ("acme", "answered")]
+    assert "acme" in {s["company_id"] for s in out["sources"]}  # found by its words
+    assert embedded == []
+
+
+def test_a_question_never_starts_docling_for_a_new_pdf(env, monkeypatch):  # noqa: F811
+    from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages
+    from arp.retrieval.content_store_factory import content_store_for
+    from tests.pdf_fixtures import make_pdf
+
+    acme = env.folder.parent / "documents" / "acme" / "other"
+    acme.mkdir(parents=True)
+    pdf = make_pdf(acme / "acme-2025.pdf", ["Annual report", "Capex of Acme was EUR 5 million."], n_pages=2)
+    docling = []
+    monkeypatch.setattr("arp.ingestion.local_files._extract_pdf_text_local",
+                        lambda path, _s: docling.append(path.name) or ("Capex table of Acme: | 2025 | 5 |", [0], []))
+    acme_sources = lambda: [(s["text"], s["page"]) for s in env.wait(env.ask(_two_companies(env, "acme")))["sources"] if s["company_id"] == "acme"]  # noqa: E731
+    [(text, page)] = acme_sources()
+    assert ("Capex of Acme was EUR 5 million." in text, page, docling) == (True, 1, [])
+    # once an extraction has parsed the report, the next question reads that parse, and only that one
+    cached_parse(content_store_for(get_settings()), pdf, parse_file_to_text_with_pages)
+    assert acme_sources() == [("Capex table of Acme: | 2025 | 5 |", 1)]
+    assert docling == ["acme-2025.pdf"]
 
 
 def test_nothing_found_is_a_row_without_an_answer(env):  # noqa: F811
