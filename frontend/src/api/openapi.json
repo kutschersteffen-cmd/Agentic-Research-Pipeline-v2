@@ -43813,6 +43813,95 @@
     "title": "SchemaDraftField",
     "type": "object"
    },
+   "SchemaDraftSave": {
+    "properties": {
+     "base": {
+      "$ref": "#/components/schemas/DataPointSchema"
+     },
+     "schema": {
+      "$ref": "#/components/schemas/DataPointSchema"
+     }
+    },
+    "required": [
+     "base",
+     "schema"
+    ],
+    "title": "SchemaDraftSave",
+    "type": "object"
+   },
+   "SchemaOverviewRow": {
+    "properties": {
+     "field_count": {
+      "title": "Field Count",
+      "type": "integer"
+     },
+     "field_names": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Field Names",
+      "type": "array"
+     },
+     "latest_released_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latest Released Version"
+     },
+     "latest_version": {
+      "title": "Latest Version",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "read_only": {
+      "title": "Read Only",
+      "type": "boolean"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "released",
+       "read-only"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "workspace": {
+      "enum": [
+       "Argus",
+       "R&D Lab",
+       "Transition"
+      ],
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "schema_id",
+     "name",
+     "workspace",
+     "latest_version",
+     "latest_released_version",
+     "state",
+     "field_count",
+     "field_names",
+     "read_only"
+    ],
+    "title": "SchemaOverviewRow",
+    "type": "object"
+   },
    "SchemaPreview": {
     "description": "What the approved graph would give an extraction schema. Nothing is saved.",
     "properties": {
@@ -43866,6 +43955,93 @@
      "version"
     ],
     "title": "SchemaRef",
+    "type": "object"
+   },
+   "SchemaVersion": {
+    "properties": {
+     "added": {
+      "title": "Added",
+      "type": "integer"
+     },
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "current": {
+      "title": "Current",
+      "type": "boolean"
+     },
+     "field_count": {
+      "title": "Field Count",
+      "type": "integer"
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "released_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released By"
+     },
+     "removed": {
+      "title": "Removed",
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "released"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "state",
+     "current",
+     "field_count",
+     "added",
+     "removed",
+     "changed",
+     "released_at",
+     "released_by"
+    ],
+    "title": "SchemaVersion",
+    "type": "object"
+   },
+   "SchemaVersions": {
+    "properties": {
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/SchemaVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "versions"
+    ],
+    "title": "SchemaVersions",
     "type": "object"
    },
    "Scope": {
@@ -69207,7 +69383,7 @@
   },
   "/api/extraction/schemas/overview": {
    "get": {
-    "description": "One row per schema id for the Definitions page: workspace, latest and latest released version, state.",
+    "description": "One row per schema id for the lists of schemas: workspace, latest and latest released version, state, field names.",
     "operationId": "schemas_overview_api_extraction_schemas_overview_get",
     "responses": {
      "200": {
@@ -69215,8 +69391,7 @@
        "application/json": {
         "schema": {
          "items": {
-          "additionalProperties": true,
-          "type": "object"
+          "$ref": "#/components/schemas/SchemaOverviewRow"
          },
          "title": "Response Schemas Overview Api Extraction Schemas Overview Get",
          "type": "array"
@@ -69327,6 +69502,59 @@
      }
     },
     "summary": "Get Schema",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/draft": {
+   "put": {
+    "description": "Replaces a draft no run has used, else makes the next version. 409 when the stored content is not `base` any more.",
+    "operationId": "save_draft_api_extraction_schemas__schema_id__draft_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SchemaDraftSave"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataPointSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Draft",
     "tags": [
      "extraction"
     ]
@@ -69475,6 +69703,49 @@
      }
     },
     "summary": "Get Runs",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/versions": {
+   "get": {
+    "description": "Every version, newest first, with how many fields it added, removed and changed.",
+    "operationId": "list_versions_api_extraction_schemas__schema_id__versions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SchemaVersions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Versions",
     "tags": [
      "extraction"
     ]

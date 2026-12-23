@@ -15,7 +15,7 @@ export function PreviewHitsButton({ schemaId, version, keywords, docTypes }: {
   const [hits, setHits] = useState<{ result: PreviewHits; of: number; terms: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const sample = useQuery({ queryKey: ["schema-trial-sample", schemaId, version], queryFn: () => api.trialSample(schemaId, version ?? 1), enabled: version !== undefined });
+  const sample = useQuery({ queryKey: ["schema-trial-sample", schemaId, version], queryFn: () => api.trialSample(schemaId, version ?? 1), enabled: version !== undefined, staleTime: 300_000 });
   const ids = (sample.data?.companies ?? []).map((c) => c.company_id);
   const names = new Map((sample.data?.companies ?? []).map((c) => [c.company_id, c.name]));
 
