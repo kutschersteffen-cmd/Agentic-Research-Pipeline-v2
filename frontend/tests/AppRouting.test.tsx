@@ -149,7 +149,8 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     cleanup();
 
     renderEntry(["/companies/c-1/facts"]);
-    expect((await screen.findByRole("tab", { name: "Ledger" })).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("searchbox", { name: "Search the ledger" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Ledger" }).getAttribute("aria-selected")).toBe("true");
     cleanup();
 
     renderEntry(["/companies/c-1"]);
