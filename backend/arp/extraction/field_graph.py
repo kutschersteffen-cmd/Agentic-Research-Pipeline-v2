@@ -141,6 +141,19 @@ def _route_after_tagged(state: FieldState) -> str:
     return "end" if state["extracted"] else "gather_evidence"
 
 
+def _request(field: FieldDefinition, versions: dict[str, str], settings: Settings, profile: str | None = None) -> EvidenceRequest:
+    """The search for one field in these documents (doc_id -> parser version)."""
+    return EvidenceRequest(
+        doc_ids=list(versions), parser_versions=versions, query=f"{field.name} {field.description}",
+        queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
+        keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
+        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile)
+
+
+def _versions(documents: list[SourceDocument]) -> dict[str, str]:
+    return {d.doc_id: d.parser_version or "none" for d in documents}  # how index_documents keys a document without one
+
+
 def field_evidence(
     field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None, on_unranked_fallback=None,
     explain: dict | None = None,
@@ -151,16 +164,11 @@ def field_evidence(
     settings = settings or get_settings()
     index_documents(documents, settings, embed=settings.evidence_profile != "fulltext")
     routed = route_documents(field, documents)
-    doc_ids = [d.doc_id for d in routed]
-    versions = {d.doc_id: d.parser_version or "none" for d in routed}  # how index_documents keys a document without one
+    versions = _versions(routed)
     profile = "rerank" if settings.rerank_enabled and settings.evidence_profile == "lean" else None  # Max mode reranks
-    package = find_evidence(EvidenceRequest(
-        doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}",
-        queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
-        keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
-        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile), settings)
+    package = find_evidence(_request(field, versions, settings, profile), settings)
     passages = package.passages
-    if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
+    if not passages and field.high_risk and versions:  # a field that must be read gets the documents' first chunks
         passages = first_passages(versions, settings.evidence_max_chunks, settings, field.exclusion_keywords)
         if on_unranked_fallback:
             on_unranked_fallback()
@@ -349,12 +357,22 @@ def _flag_excluded_quote(f: ExtractedField, field: FieldDefinition) -> Extracted
     return f.model_copy(update={"review_reasons": [*f.review_reasons, ReasonCode.CITES_EXCLUDED_KEYWORD]})
 
 
-def _all_excluded(field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None) -> bool:
-    """Whether the search finds passages for the field and its excluded keywords left every one of them out."""
-    if not field.exclusion_keywords:
+def _not_found_because(f: ExtractedField, reason: str) -> ExtractedField:
+    if reason not in ("some_excluded", "all_excluded"):
+        return f.model_copy(update={"not_found_reason": reason})
+    notes = [f.verifier_notes if reason == "some_excluded" else None, "Passages with an excluded keyword of this field were not read."]
+    return f.model_copy(update={"not_found_reason": reason, "verifier_notes": " ".join(filter(None, notes)),
+                                "review_reasons": [*f.review_reasons, ReasonCode.EXCLUDED_NOT_READ]})
+
+
+def _hits_left_out(field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None) -> bool:
+    """Whether the field would have read a passage that its excluded keywords left out."""
+    versions = _versions(route_documents(field, documents))
+    if not (field.exclusion_keywords and versions):
         return False
-    words_only = (settings or get_settings()).model_copy(update={"evidence_profile": "fulltext"})
-    return bool(field_evidence(field.model_copy(update={"exclusion_keywords": [], "high_risk": False}), documents, words_only))
+    settings = settings or get_settings()
+    every_hit = _request(field, versions, settings, "fulltext").model_copy(update={"exclude": [], "spread": False})
+    return any(contains_phrase(p.text, field.exclusion_keywords) for p in find_evidence(every_hit, settings).passages)
 
 
 _NUMERIC_FIELD_TYPES = frozenset({
@@ -578,11 +596,14 @@ async def extract_one_field(
         final_state = await run_graph(_COMPILED_GRAPH, initial)
     rows = final_state["extracted"]
     if any(f.value_state == ValueState.NOT_FOUND for f in rows):  # every not-found period row, not only all-missing
-        reason = ("extraction_failed" if final_state.get("extract_failed")  # the answer never fit: not "the passages say nothing"
-                  else "passages_silent" if final_state["evidence"]
-                  else "all_excluded" if await asyncio.to_thread(_all_excluded, field, documents, settings) else "no_passage")
-        final_state["extracted"] = [f.model_copy(update={"not_found_reason": reason})
-                                    if f.value_state == ValueState.NOT_FOUND else f for f in rows]
+        if final_state.get("extract_failed"):  # the answer never fit: not "the passages say nothing"
+            reason = "extraction_failed"
+        elif await asyncio.to_thread(_hits_left_out, field, documents, settings):  # the value may stand there: a person decides
+            reason = "some_excluded" if final_state["evidence"] else "all_excluded"
+            final_state["needs_review"] = True
+        else:
+            reason = "passages_silent" if final_state["evidence"] else "no_passage"
+        final_state["extracted"] = [_not_found_because(f, reason) if f.value_state == ValueState.NOT_FOUND else f for f in rows]
     if trace_sink is not None:
         try:
             trace_sink[field.field_id] = _trace_entry(final_state, grouped is not None)

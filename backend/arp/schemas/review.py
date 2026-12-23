@@ -25,6 +25,7 @@ class ReasonCode(StrEnum):
     PERIOD_MISSING = "period_missing"
     EXTRACTION_FAILED = "extraction_failed"  # the model's answer never fit the field type
     CITES_EXCLUDED_KEYWORD = "cites_excluded_keyword"  # the quote contains a word the field excludes
+    EXCLUDED_NOT_READ = "excluded_not_read"  # nothing found, and excluded keywords left out passages the field would have read
     NO_DOCUMENTS = "no_documents"  # a discovery run found no document for the company
 
 

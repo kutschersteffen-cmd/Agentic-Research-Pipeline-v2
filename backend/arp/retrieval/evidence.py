@@ -21,7 +21,7 @@ from typing import Literal
 
 import Stemmer
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, func, not_, select, tuple_
+from sqlalchemy import ColumnElement, func, select, tuple_
 
 from arp.config import Settings
 from arp.core import model_registry
@@ -34,6 +34,7 @@ from arp.retrieval.financial_tokens import (
     financial_tokenize,
     normalize_token,
     sanitize_tsquery_phrase,
+    uk_us_variants,
 )
 from arp.retrieval.sections import CHUNKER_VERSION, extract_esrs_refs
 from arp.schemas.common import DocType, DocumentChunk
@@ -187,19 +188,31 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
     return [*where, *without(req.exclude)]
 
 
+def _phrase_pattern(phrases: Sequence[str]) -> str | None:
+    """One regular expression, for Postgres and Python alike, that finds any of these words or phrases: whole words in UK or
+    US spelling with anything but a word between them (`net zero` finds `net-zero`), without stems. An entry with no word
+    in it (`%`) is found as it is. None: nothing to find."""
+    found = []
+    for phrase in phrases:
+        words = ["|".join(dict.fromkeys(r"\W+".join(sanitize_tsquery_phrase(v)) for v in [w, *sorted(uk_us_variants(w))]))
+                 for w in sanitize_tsquery_phrase(phrase)]
+        if words:
+            found.append(r"(?<!\w)" + r"\W+".join(f"(?:{w})" for w in words) + r"(?!\w)")
+        elif phrase.strip():
+            found.append(re.escape(phrase.strip()))
+    return "|".join(found) or None
+
+
 def without(exclude: Sequence[str]) -> list[ColumnElement[bool]]:
-    """The filter that leaves out every chunk containing one of these words or phrases, matched as whole words in either
-    UK or US spelling and without stems (`target` does not leave out `targeted`); empty when there is none."""
-    phrases = [_phrase_tsquery(parts) for parts in map(sanitize_tsquery_phrase, exclude) if parts]
-    return [not_(_matches(" | ".join(f"({p})" for p in phrases)))] if phrases else []
+    """The filter that leaves out every chunk containing one of these words or phrases; empty when there is none."""
+    pattern = _phrase_pattern(exclude)
+    return [DocumentChunkModel.text.op("!~*")(pattern)] if pattern else []
 
 
 def contains_phrase(text: str, phrases: Sequence[str]) -> bool:
     """Whether one of the phrases stands in the text, matched as `without` matches a stored chunk."""
-    wanted = [[set(expand_tsquery_word(w)) for w in parts] for parts in map(sanitize_tsquery_phrase, phrases) if parts]
-    words = _words(text) if wanted else []
-    return any(all(w in options for w, options in zip(words[i:], phrase, strict=False))
-               for phrase in wanted for i in range(len(words) - len(phrase) + 1))
+    pattern = _phrase_pattern(phrases)
+    return bool(pattern and re.search(pattern, text, re.IGNORECASE))
 
 
 def _words(text: str) -> list[str]:

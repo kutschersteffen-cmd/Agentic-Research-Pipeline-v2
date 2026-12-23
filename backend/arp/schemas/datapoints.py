@@ -416,7 +416,7 @@ class ExtractedField(BaseModel):
         default=None, description="Which extractor/verifier model+prompt version produced this field."
     )
     value_state: ValueState = ValueState.NOT_FOUND
-    not_found_reason: Literal["no_passage", "all_excluded", "passages_silent", "held", "extraction_failed"] | None = None
+    not_found_reason: Literal["no_passage", "all_excluded", "some_excluded", "passages_silent", "held", "extraction_failed"] | None = None
     unit: str | None = Field(default=None, description="The unit as reported.")
     canonical_value: float | None = None
     canonical_unit: str | None = None

@@ -118,7 +118,7 @@ export function ago(iso: string, now: Date = new Date()): string {
   return `${Math.round(min / 1440)} days ago`;
 }
 
-const NOT_FOUND_LABELS = { no_passage: "no passage", all_excluded: "left out by excluded keywords", passages_silent: "passages silent", held: "held", extraction_failed: "extraction failed" } as const;
+const NOT_FOUND_LABELS = { no_passage: "no passage", all_excluded: "left out by excluded keywords", some_excluded: "partly left out by excluded keywords", passages_silent: "passages silent", held: "held", extraction_failed: "extraction failed" } as const;
 
 /** "Not found: 3 no passage · 2 passages silent", reasons with no rows left out; null when there are none. */
 export function notFoundLine(records: ExtractionRecord[]): string | null {

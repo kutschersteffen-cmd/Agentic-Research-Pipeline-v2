@@ -108,6 +108,7 @@ async def test_ac_a3_no_passage_reason(fake_llm):
 async def test_a_field_whose_passages_all_hold_an_excluded_keyword_says_so(fake_llm):
     rows, _, _ = await _run(fake_llm({}), _field(exclusion_keywords=["emissions"]))
     assert [r.not_found_reason for r in rows] == ["all_excluded"]
+    assert rows[0].review_reasons == ["excluded_not_read"]
     rows, _, _ = await _run(fake_llm({}), _field(seed_keywords=["zzzunmatched"], exclusion_keywords=["emissions"]))
     assert rows[0].value is None
 

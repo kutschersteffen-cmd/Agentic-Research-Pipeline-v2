@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
+import { ExcludedNote } from "../src/components/ExcludedNote";
 import { SchemaFieldsEditor } from "../src/components/SchemaFieldsEditor";
 import { valueLabel } from "../src/lib/fieldValue";
 import { PreviewHitsButton } from "../src/features/data_hub/definitions/PreviewHitsButton";
@@ -39,6 +40,12 @@ describe("Excluded keywords", () => {
     render(<Editor onSaved={() => undefined} />);
     fireEvent.change(screen.getByLabelText(/Excluded keywords/), { target: { value: "capex, target" } });
     expect(screen.getByRole("alert").textContent).toContain("capex is also a seed keyword");
+    cleanup();
+    render(<ExcludedNote seeds={["Capital expenditure"]} excluded={["target", "expenditure"]} />);
+    expect(screen.getByRole("alert").textContent).toContain("expenditure is part of the seed keyword Capital expenditure");
+    cleanup();
+    render(<ExcludedNote seeds={["Capital expenditure"]} excluded={["expend", "%"]} />);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("go with the preview, which says how many passages they left out", async () => {
@@ -54,6 +61,7 @@ describe("Excluded keywords", () => {
   it("are named on a value when they left every passage out", () => {
     const missing = { value: null, value_state: "not_found", unit: null } as const;
     expect(valueLabel({ ...missing, not_found_reason: "all_excluded" })).toBe("not read: excluded keywords");
+    expect(valueLabel({ ...missing, not_found_reason: "some_excluded" })).toBe("not found: some passages excluded");
     expect(valueLabel({ ...missing, not_found_reason: "no_passage" })).toBe("not disclosed");
   });
 
