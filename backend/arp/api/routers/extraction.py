@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from typing import Annotated
@@ -356,7 +357,8 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
         schema = install_preset(TRANSITION_PLAN_SCHEMA_ID, _registry_for(settings))
     elif schema is None and req.schema_ref is None:
         raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
-    run_id, companies = _create_run(
+    run_id, companies = await asyncio.to_thread(  # the first run after a start loads the model client, seconds of work
+        _create_run,
         RunRequest(datapoint_schema=schema, schema_ref=req.schema_ref, trial=req.trial, profile_params=req.profile_params,
                    outputs=req.outputs, companies=companies, batch=req.batch),
         settings, run_store, principal)
