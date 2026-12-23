@@ -95,7 +95,8 @@ data, the provider's recommendation before a file is loaded, revenue shares with
    The open value stays in Review; once a person decides it, the newer decision wins. Applies to `results`, `results.csv`,
    `matrix` and datasets; the global ledger keeps its rule.
 9. **Matrix.** `GET .../matrix?years=N&addon=` (N 1 to 5, default 3) returns `{"years": int[], "default_year": int | null, "companies": [{"company_id","name","sector"}],
-   "fields": [{"field_id","source_field_id","name","unit","data_type"}], "cells": [{"company_id","field_id","year","value","unit","status","run_id","item_key","schema_version"}]}`:
+   "fields": [{"field_id","source_field_id","name","unit","data_type"}], "cells": [{"company_id","field_id","year","value","unit","status","run_id","item_key","schema_version","hidden_scale"}],
+   "units": {"<unit>": {"base","factor"}}}` (`units` and `hidden_scale`: the comparison rules of decision 21):
    N years with a value back from `default_year`, and every later (planned) year with one, newest first (`default_year` is the year of `results`: the one with the most cells, the newer on a tie); companies in universe order, fields in schema order; `status` as in the
    ledger grid (`approved`, `calculated`, `not_disclosed`, `needs_you`, `unreviewed`), with one difference: a computed value is `calculated` only when every
    input it was computed from is `approved` or `calculated` for the same company and year; otherwise it is `unreviewed`.
