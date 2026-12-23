@@ -32,8 +32,13 @@ def _taken(project: Project) -> list[Source]:
 
 
 def companies_to_read(project: Project, addon_id: str | None) -> list[str]:
-    """Whom a run over one schema reads: a theme's companies only with the theme's own schema, all others with every schema."""
+    """Whom a run over one schema reads: with a theme's schema not the companies only other themes brought, with
+    any other schema the whole project."""
     taken = _taken(project)
+    addon = project.addon(addon_id) if addon_id else None
+    origin = addon.source_schema_ref if addon else project.source_schema_ref
+    if origin is None or not any(t.schema_ref and same_theme(t.schema_ref.schema_id, origin.schema_id) for t in taken):
+        return project.universe
     mine = {c for t in taken if schema_of(project, t) == addon_id for c in t.company_ids}
     others = {c for t in taken for c in t.company_ids} - mine
     return [c for c in project.universe if c not in others]

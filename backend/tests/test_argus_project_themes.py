@@ -149,6 +149,37 @@ def test_a_run_reads_the_companies_of_its_own_theme(client, send):
     assert (_planned(client), _planned(client, "a1")) == ([a, own], [b, own])  # a company of no theme is read with every schema
 
 
+@pytest.fixture
+def general(settings) -> dict:
+    """A released schema that belongs to no theme."""
+    registry = SchemaRegistry(settings.postgres_dsn)
+    schema = registry.save(DataPointSchema.model_validate({"schema_id": "sch_general", "name": "General", "fields": [
+        {"field_id": "general_capex", "name": "capex", "description": "d", "data_type": "number", "extraction_instructions": "Look", "version": 1}]}))
+    registry.release(schema.schema_id, schema.version, "ben")
+    return {"schema_id": schema.schema_id, "version": schema.version}
+
+
+def test_an_add_on_of_no_theme_reads_the_whole_project(client, send, general):
+    a, b = _company("Alpha"), _company("Beta")
+    for c in (a, b):
+        _document(c)
+    _take(client, send("hydrogen", 1, {a: "High"}))
+    _take(client, send("grid", 1, {b: "High"}))
+    assert client.post(f"{THEMES}/addons", json={"label": "CapEx", "from": general}).status_code < 300
+    assert (_planned(client), _planned(client, "a1"), _planned(client, "a2")) == ([a], [b], [a, b])
+
+
+def test_a_main_schema_copied_by_hand_reads_the_whole_project(client, send, general):
+    a, own = _company("Alpha"), _company("Own")
+    for c in (a, own):
+        _document(c)
+    copied = client.post(f"{THEMES}/schema", json={"from": general})
+    assert copied.status_code < 300, copied.text
+    client.put(f"{THEMES}/setup", json={"sources": [{"kind": "companies", "label": "Own list", "company_ids": [own]}]})
+    _take(client, send("grid", 1, {a: "High"}))
+    assert (sorted(_planned(client)), sorted(_planned(client, "a1"))) == (sorted([a, own]), sorted([a, own]))
+
+
 def test_the_worker_reads_the_new_version_of_a_theme(client, send, settings, run_store):
     a = _company("Alpha")
     _document(a)
