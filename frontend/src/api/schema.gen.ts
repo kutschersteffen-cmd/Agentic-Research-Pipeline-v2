@@ -30710,6 +30710,12 @@ export interface components {
         };
         /** RuleOutcome */
         RuleOutcome: {
+            /**
+             * Answers
+             * @description Formula rules only: what the report answered to the rule's questions.
+             * @default []
+             */
+            answers: components["schemas"]["RuleQuestionAnswer"][];
             /** Company Id */
             company_id: string;
             /**
@@ -30740,6 +30746,28 @@ export interface components {
              * @default []
              */
             values: components["schemas"]["RuleValue"][];
+        };
+        /**
+         * RuleQuestionAnswer
+         * @description What the report says to a question a formula rule asks.
+         */
+        RuleQuestionAnswer: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "yes" | "no";
+            /**
+             * Document
+             * @description The title of the document the quote stands in.
+             */
+            document: string;
+            /** Page */
+            page?: number | null;
+            /** Question */
+            question: string;
+            /** Quote */
+            quote: string;
         };
         /** RuleSuggestion */
         RuleSuggestion: {

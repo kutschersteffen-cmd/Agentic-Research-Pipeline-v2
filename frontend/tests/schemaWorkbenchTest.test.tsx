@@ -30,7 +30,7 @@ const at = (company_id: string, value: number | null, page = 88, reason: string 
   value === null ? { ...nothing, company_id, state: "not_found" as const, reason }
     : { company_id, state: "found" as const, value, unit: "EUR", period_end: "2024-12-31", page, document: "Annual report 2024", reason: null };
 const values = (b: number, a: number) => [{ field_id: "b", name: "Green capex", value: b, unit: "EUR", page: 88 }, { field_id: "a", name: "Total capex", value: a, unit: "EUR", page: 12 }];
-const outcome = { values: [], read_twice: false, first: null, second: null };
+const outcome = { values: [], answers: [], read_twice: false, first: null, second: null };
 const reading = (value: number, page: number) => ({ value, unit: "EUR", page });
 const done = (over: Partial<Answers> = {}): Answers => ({
   trial_id: "t1", run_id: "r1", state: "done", found: 5, total: 6,
@@ -204,6 +204,17 @@ describe("Schema Workbench: test", () => {
     expect(details()).toContain("ResultNot checkedGreen capex6 EUR, page 88WhyNot found: Total capex.");
     cell(0, 1);
     expect(details()).toContain("ResultDoes not applyWhyOther sector.");
+  });
+
+  it("shows what the report said to a rule's question", async () => { // spec rule-formulas, AC-67b
+    const [rule] = done().rules;
+    const said = { question: "Is it firm?", answer: "no" as const, quote: "We aim to exit coal.", page: 12, document: "Annual report 2024" };
+    stored = { ...stored, fields: stored.fields.map((f) => (f.field_id === "b" ? { ...f, rules: [{ rule_id: "r1", kind: "formula", test: { call: "answer", question: said.question } }] } : f)) } as DataPointSchema;
+    answers = done({ rules: [{ ...rule, key: "rule:r1", outcomes: [{ ...rule.outcomes[1], answers: [said] }, ...rule.outcomes.slice(1)] }] });
+    await open("/test", /5 of 6 found/);
+    click("Rules in this test");
+    expect(details()).toContain("Questions to the reportIs it firm? NoWe aim to exit coal.Annual report 2024, page 12");
+    expect(details()).toContain("What you can doRead the quote. If the answer is wrong, word the question more exactly."); // "during extraction" it cannot apply
   });
 
   it("shows both readings of a field that was read twice", async () => {

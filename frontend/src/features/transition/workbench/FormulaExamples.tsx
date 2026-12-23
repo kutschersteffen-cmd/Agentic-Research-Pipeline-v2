@@ -5,9 +5,9 @@ import { unitOf } from "../../../lib/fieldRules";
 const EXPECTS: Expect[] = ["kept", "broken", "not_checked"];
 const TONES: Partial<Record<Checked["results"][number]["outcome"], string>> = { kept: "done", broken: "failed" };
 
-/** What can be chosen as the value of a field; null when it is typed. */
-function optionsOf(field: FieldDefinition | undefined): [value: string, text: string][] | null {
-  if (field?.data_type === "boolean") return [["yes", "Yes"], ["no", "No"]];
+/** What can be chosen as the value of a field or the answer to a question; null when it is typed. */
+function optionsOf(read: Checked["reads"][number], field: FieldDefinition | undefined): [value: string, text: string][] | null {
+  if (read.question || field?.data_type === "boolean") return [["yes", "Yes"], ["no", "No"]];
   return field?.data_type === "enum" ? (field.allowed_values ?? []).map((v) => [v, v]) : null;
 }
 
@@ -47,7 +47,7 @@ export function FormulaExamples({ checked, results, right, examples, fields, onC
               {checked.reads.map((read) => {
                 const field = fields.find((f) => f.field_id === read.field_id);
                 const name = readName(read, fields);
-                const options = optionsOf(field);
+                const options = optionsOf(read, field);
                 return (
                   <tr key={read.key}>
                     <th scope="row">{name} {field && unitOf(field) && <span className="muted">{unitOf(field)}</span>}</th>

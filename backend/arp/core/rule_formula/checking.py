@@ -87,10 +87,10 @@ class _Evaluation:
         self.facts = facts
 
     def fact(self, read: Read) -> Fact:
-        name = self.names[read.field_id]
+        name = self.names.get(read.field_id, "")
         found = self.facts(read)
         if not found or any(f.value is None for f in found):
-            raise _Undecided(("missing", read.label(name)))
+            raise _Undecided(("missing", f"an answer to {read.label(name)}" if read.question else read.label(name)))
         if not read.all_rows and len(found) > 1:
             raise _Undecided(("several_values", f"Several values for {name}."))
         return replace(self.added(found), page=None) if read.all_rows else found[0]
@@ -213,7 +213,7 @@ def values_read(wanted: Iterable[Read], fields: list[FormulaField], facts: Facts
     evaluation, out = _Evaluation(fields, facts), []
     for read in wanted:
         with suppress(_Undecided):
-            out.append((read, read.label(evaluation.names[read.field_id]), evaluation.fact(read)))
+            out.append((read, read.label(evaluation.names.get(read.field_id, "")), evaluation.fact(read)))
     return out
 
 
@@ -240,7 +240,10 @@ def example_facts(values: dict[str, Any], fields: list[FormulaField]) -> Facts:
     by_id = {f.id: f for f in fields}
 
     def facts(read: Read) -> list[Fact]:
-        f, given = by_id[read.field_id], values.get(read.key)
+        given = values.get(read.key)
+        if read.question:
+            return [Fact(given)] if isinstance(given, bool) else []
+        f = by_id[read.field_id]
         if given is None or isinstance(given, list) is not read.all_rows:
             return []
         unit = read_unit(f.unit, percent=f.percent) if f.kind == "number" else None

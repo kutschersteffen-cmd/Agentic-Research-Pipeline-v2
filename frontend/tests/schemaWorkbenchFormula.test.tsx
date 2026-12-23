@@ -32,14 +32,15 @@ function answerFor(formula: string, only_if: string | null, outcomes: string[]):
   const keys = [...new Set(known.examples.flatMap((e) => Object.keys(e.values)))];
   return {
     test: known.rule.test, only_if: known.rule.only_if, formula, only_if_text: known.only_if_text, sentence: known.sentence, error: null,
-    reads: keys.map((key) => ({ key, field_id: key.split("@")[0], years_back: Number(key.split("@-")[1] ?? 0), list: key.endsWith("@all"), question: null })),
+    reads: keys.map((key) => (key.startsWith("?") ? { key, field_id: null, years_back: 0, list: false, question: key.slice(1) }
+      : { key, field_id: key.split("@")[0], years_back: Number(key.split("@-")[1] ?? 0), list: key.endsWith("@all"), question: null })),
     results: outcomes.map((outcome) => ({ outcome, reason: null, detail: "" })),
   } as Checked;
 }
 
 describe("the formula form", () => {
   it("has the ready-made rules of the spec, which become the rules the server reads", () => { // AC-53
-    expect(READY_RULES).toHaveLength(13);
+    expect(READY_RULES).toHaveLength(15);
     for (const [i, r] of READY_RULES.entries()) {
       const wanted = fixture.cases[i];
       const input = withReady({ ...NEW_FORMULA, broken: "note" }, r, FIELDS);
@@ -70,6 +71,11 @@ describe("the formula form", () => {
       { formula: "[Total emissions] > 1 and [Total emissions] < 9", only_if: "found([Total emissions])", holder: FIELDS[0].field_id });
   });
 
+  it("offers no made field for a formula that only asks the report", () => { // the server refuses a rule on one
+    const fields = [field("x1", "Capex"), field("x2", "Net debt", { computed_from: { op: "difference" } as never }), field("x3", "Is large", { derived_rule: {} as never })];
+    expect(holders({ test: { call: "answer", question: "Is it firm?" }, only_if: null } as unknown as Checked, fields).map((f) => f.field_id)).toEqual(["x1"]);
+  });
+
   it("names a field by its id when its name is not enough", () => {
     const fields = [field("x1", "Capex"), field("x2", "capex"), field("x3", "Capex [net]"), field("x4", "Debt")];
     expect(fields.map((f) => inFormula(f, fields))).toEqual(["[x1]", "[x2]", "[x3]", "[Debt]"]);
@@ -98,12 +104,20 @@ describe("the formula form", () => {
     expect(inputProblem({ ...input, sectors: "35, power" }, ["y"], fields)).toBe("Write sectors as ISIC codes, for example 351, 352.");
   });
 
-  it("opens a stored rule and stores it back unchanged", () => {
-    const wanted = fixture.cases.find((c) => c.name === "Claimed progress is visible in the numbers")!;
+  it("takes a question to the report with an @ in it as one value, answered yes or no", () => {
+    const key = "?Is it @firm?";
+    const input = { ...NEW_FORMULA, formula: '[A] > 1 and answer("Is it @firm?")', holder: "A", examples: [{ values: { A: "2", [key]: "no" }, expect: "broken" as const }] };
+    const next = withField(input, { part: "formula", message: "", start: 0, end: 3, unknown: "A" }, field("b", "B"), [field("b", "B")]);
+    expect(next.examples[0].values).toEqual({ b: "2", [key]: "no" });
+    expect([valueOf(key, "yes", []), valueOf(key, "no", []), valueOf(key, "", [])]).toEqual([true, false, undefined]);
+  });
+
+  it.each([["Claimed progress is visible in the numbers", "Emissions per MWh"], ["Coal exit is promised, not only an aim", "Coal exit year"]])("opens the stored rule “%s” and stores it back unchanged", (name, at) => {
+    const wanted = fixture.cases.find((c) => c.name === name)!;
     const rule = { rule_id: "r9", kind: "formula", test: wanted.rule.test, only_if: wanted.rule.only_if, sectors: ["351", "352"], if_missing: "review", if_broken: "note", examples: wanted.examples } as unknown as FormulaRule;
     const answer = answerFor(wanted.formula, wanted.only_if_text, []);
-    const input = inputOfRule(rule, id("Emissions per MWh"), answer);
-    expect(input).toMatchObject({ sectors: "351, 352", missing: "review", broken: "note", holder: id("Emissions per MWh") });
+    const input = inputOfRule(rule, id(at), answer);
+    expect(input).toMatchObject({ sectors: "351, 352", missing: "review", broken: "note", holder: id(at) });
     expect(ruleOf(input, answer, FIELDS, "r9")).toEqual(rule);
   });
 
@@ -138,6 +152,8 @@ it("a broken rule that only leaves a note stands under the value, not among the 
 // --- the screens ---------------------------------------------------------------------------------------------------
 
 const GREEN = "[Green capex] <= 3 * [Taxonomy-aligned capex]";
+const JUMP = ready("Jump against last year, unless explained").formula;
+const ASKS = 'answer("Is it firm?")';
 const SENTENCE = "Green capex is not larger than 3 × Taxonomy-aligned capex";
 const TREE = fixture.cases.find((c) => c.formula === GREEN)!.rule.test as FormulaTree;
 const [B, T] = [id("Green capex"), id("Taxonomy-aligned capex")];
@@ -151,6 +167,8 @@ const withFormula = (rule: Partial<FormulaRule> = {}): DataPointSchema =>
 type Sent = { formula?: string; only_if?: string | null; rule?: FormulaRule; examples?: { values: Record<string, number> }[] };
 /** The server's side of `[Green capex] <= 3 * [Taxonomy-aligned capex]`; any other formula names a field that is not there. */
 function check({ formula, rule, examples = rule?.examples as Sent["examples"] ?? [] }: Sent) {
+  if (!rule && formula === JUMP) return { ...answerFor(JUMP, null, []), results: examples.map(() => ({ outcome: "kept", reason: null, detail: "" })) };
+  if (!rule && formula === ASKS) return { ...answerFor(JUMP, null, []), test: { call: "answer", question: "Is it firm?" }, reads: [{ key: "?Is it firm?", field_id: null, years_back: 0, list: false, question: "Is it firm?" }] };
   if (!rule && formula !== GREEN)
     return { reads: [], results: [], error: { part: "formula", start: 0, end: formula ? 9 : 0, unknown: formula ? "Scope 9" : null, message: formula ? "No field “Scope 9” in this schema." : "Write a formula, or pick a ready-made rule." } };
   const outcomeOf = ({ values: v }: { values: Record<string, number> }) =>
@@ -270,6 +288,35 @@ describe("Schema Workbench: a formula rule", () => {
     await waitFor(() => expect(says()).toEqual(["Kept", "Broken"]));
     set("Or start from a ready-made rule", "0"); // ARP wrote the formula, so nothing is lost
     expect(screen.queryByText("Replace your formula?")).toBeNull();
+  });
+
+  it("with a question to the report applies after extraction, and its examples answer the question", async () => { // AC-66
+    await newFormula();
+    set("Or start from a ready-made rule", "0");
+    fireEvent.click(screen.getByRole("radio", { name: "During extraction" }));
+    set("Or start from a ready-made rule", String(READY_RULES.indexOf(ready("Jump against last year, unless explained"))));
+    const question = "“Does the report explain the change by a restatement or an acquisition?”";
+    await waitFor(() => expect(label(`${question}, example 1`).value).toBe("no"));
+    set(`${question}, example 3`, "yes");
+    const during = screen.getByRole<HTMLInputElement>("radio", { name: "During extraction" });
+    expect([during.disabled, during.checked, screen.getByRole<HTMLInputElement>("radio", { name: "After extraction" }).checked]).toEqual([true, false, true]);
+    expect(screen.getByText("Not possible here: a rule with a question to the report applies after extraction.")).toBeTruthy();
+    await waitFor(() => expect(button("Add rule").disabled).toBe(false));
+    click("Add rule");
+    await screen.findByText("Saved. The rule applies from the next test.");
+    const holder = stored.fields.find((f) => f.name === "Scope 1")!;
+    expect(holder.during_extraction ?? []).toEqual([]);
+    expect((holder.rules![0] as FormulaRule).examples![2].values).toMatchObject({ [`?${question.slice(1, -1)}`]: true });
+  });
+
+  it("that only asks a question waits for a field to be checked at", async () => {
+    await newFormula();
+    set(FORMULA, ASKS);
+    await screen.findByRole("button", { name: "Add example" });
+    await waitFor(() => expect(label("Checked at field").querySelectorAll("option:not([disabled])")).toHaveLength(FIELDS.length));
+    expect([label("Checked at field").value, button("Add rule").disabled]).toEqual(["", true]);
+    set("Checked at field", B);
+    await waitFor(() => expect(button("Add rule").disabled).toBe(false));
   });
 
   it("is written by a model from a sentence", async () => { // AC-55, AC-57
