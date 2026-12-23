@@ -16,10 +16,12 @@ AHEAD_DAYS = 90  # how far `Approaching timelines` and `Shareholder meetings` lo
 
 Category = Literal["missed", "approaching", "no_reply", "stalled", "shareholder_meetings", "meetings", "approvals"]  # most urgent first
 CATEGORIES: tuple[str, ...] = get_args(Category)
-WaitingKind = Literal["next_step", "promise", "goal", "no_reply", "stalled", "joint_check", "shareholder_meeting", "meeting", "unlogged"]
+WaitingKind = Literal["next_step", "promise", "goal", "no_reply", "stalled", "joint_check", "shareholder_meeting", "meeting", "unlogged",
+                      "report", "letter", "legal_check"]
 ACTIONS: dict[WaitingKind, str] = {
     "next_step": "Log contact", "promise": "Check", "goal": "Open", "no_reply": "Decide", "stalled": "Open", "joint_check": "Record check",
-    "shareholder_meeting": "Open vote", "meeting": "Prepare", "unlogged": "Log contact",
+    "shareholder_meeting": "Open vote", "meeting": "Prepare", "unlogged": "Log contact", "report": "Finish",
+    "letter": "Read letter", "legal_check": "Record check",
 }
 
 
@@ -28,14 +30,16 @@ class WaitingLine(BaseModel):
     kind: WaitingKind
     action: str
     company_uuid: str | None  # null when the engagement belongs to no registry company
-    company: str
-    engagement_id: str | None  # null for a meeting with a company we have no open engagement with
+    company: str  # or the title of a report, or the name of letters to many companies
+    engagement_id: str | None  # null for those, and for a meeting with a company we have no open engagement with
     text: str
     note: str | None = None
     due: str | None = None
     days: int | None = None  # late, left, or since the letter or the last movement
     meeting_id: str | None = None  # of a shareholder meeting
     event_id: str | None = None  # of a calendar entry
+    report_id: str | None = None
+    campaign_id: str | None = None  # of letters to many companies
 
 
 class Dated(NamedTuple):

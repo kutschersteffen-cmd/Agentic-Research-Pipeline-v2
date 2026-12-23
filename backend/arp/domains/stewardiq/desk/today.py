@@ -12,12 +12,14 @@ from pydantic import BaseModel
 from arp.db.session import transaction
 from arp.domains.data_hub.public import HeldOn
 from arp.domains.stewardiq.desk.calendars import Calendar, Calendars, match, read_ics
+from arp.domains.stewardiq.desk.campaigns import Actor
 from arp.domains.stewardiq.desk.desk_settings import desk_settings
 from arp.domains.stewardiq.desk.engagements import open_engagements, today
 from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.list_view import list_view, registry_rows
 from arp.domains.stewardiq.desk.lists import EngagementLists, this_year
 from arp.domains.stewardiq.desk.record import records_of
+from arp.domains.stewardiq.desk.today_approvals import letter_lines, report_lines
 from arp.domains.stewardiq.desk.today_lines import WaitingLine, in_order, lines_of
 from arp.domains.stewardiq.desk.today_meetings import shareholder_lines, talk_lines, talks_of
 from arp.domains.stewardiq.war_room import _rows
@@ -57,9 +59,13 @@ class Today(BaseModel):
 
 
 class Viewer(NamedTuple):
-    name: str
+    actor: Actor
     mine: bool  # only the engagements this person leads and their own calendar
     held: Callable[[], HeldOn | None]  # reads all holdings, so it is asked only when needed
+
+    @property
+    def name(self) -> str:
+        return self.actor.name
 
 
 def today_page(dsn: str, viewer: Viewer) -> Today:
@@ -88,7 +94,8 @@ def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[Waitin
         talk_days[t.company_uuid].append(t.day)
     return in_order([
         *(line for e in engagements for line in lines_of(e, on, stalled_days, talk_days[e.company_uuid])), *shareholder,
-        *talk_lines(talks, {company: {c.day for c in r.contacts} for company, r in records.items()}, on)])
+        *talk_lines(talks, {company: {c.day for c in r.contacts} for company, r in records.items()}, on),
+        *report_lines(dsn, viewer.actor, viewer.mine, on), *letter_lines(dsn, everyones, engagements, viewer.actor)])
 
 
 def load_calendar(dsn: str, person: str, file_name: str, data: bytes) -> LoadedCalendar:

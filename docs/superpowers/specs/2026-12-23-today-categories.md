@@ -16,6 +16,7 @@ A row of counts on top filters the page. A short part `Approvals` stands below. 
 3. **Stalled** is an open engagement without movement for at least the setting `Stalled after, days` (180; 30 to 730) and without a next step or a planned meeting; the date of its goal does not count as one.
 4. **Upcoming AGMs** are shareholder meetings of companies with an open engagement in the next 90 days, with the vote recommended so far. If the escalation step `Recommend a vote against` is planned and no vote against is recommended, the line says so.
 5. **Meetings** come from a calendar file (`.ics`) a person loads for themselves: coming ones for 30 days, past ones of the last 60 days without a logged contact on that day or the day before or after. Private and confidential events are skipped. An event belongs to a company if title or attendees name it. Only matching events are kept.
+   `Approvals` holds what waits for a check or a reader: joint engagements, letters, drafts of reports with open points. A report past its day is a missed timeline.
 6. **Amber** is only for missed timelines.
 7. `GET /today` no longer sends `planned` and `promises`. Each line has a `category`.
 
@@ -45,3 +46,5 @@ Superseded in `engagement-desk`: the non-goal on calendars (for files), the head
 | TC-18 | a goal at step `Delivered`, its date passed | `GET /today` | no line | unit |
 | TC-19 | `Mine`; a colleague and I each lead an engagement with the company of a meeting | `GET /today?scope=mine` | the meeting leads to mine | unit |
 | TC-20 | a meeting today, a contact logged yesterday | `GET /today` | the meeting is still listed; with a contact of today it is not | unit |
+| TC-21 | two drafts of reports with open points, one due two days ago, one due today | `GET /today` | the first is `missed` with `days` 2, the other `approvals` | unit |
+| TC-22 | a report, a letter to one company, letters to many | press their button | the report, the letter of the engagement, the letters to many | unit |

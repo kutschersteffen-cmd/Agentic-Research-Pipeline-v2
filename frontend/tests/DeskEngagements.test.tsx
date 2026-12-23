@@ -138,7 +138,7 @@ describe("the page of an engagement", () => {
     page = { ...PAGE, no_reply_days: 61 };
     open("/e1");
     expect(await screen.findByText("No reply for 61 days")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send a reminder" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Send a reminder" }).getAttribute("href")).toBe("#/engagements/e1/letter");
     press("Wait 30 days");
     await waitFor(() => expect(sent).toEqual([["POST", "/e1/wait", { days: 30 }]]));
   });

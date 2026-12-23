@@ -4204,6 +4204,19 @@
     "title": "CopySchema",
     "type": "object"
    },
+   "DataHubState": {
+    "properties": {
+     "state_name": {
+      "title": "State Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state_name"
+    ],
+    "title": "DataHubState",
+    "type": "object"
+   },
    "FlowStart": {
     "additionalProperties": false,
     "properties": {
@@ -4220,6 +4233,72 @@
      }
     },
     "title": "FlowStart",
+    "type": "object"
+   },
+   "HandedOverDataset": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/DatasetCounts"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "data_hub": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DataHubState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/DatasetValue"
+      },
+      "title": "Values",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "created_at",
+     "created_by",
+     "year",
+     "schema_ref",
+     "addon_id",
+     "counts",
+     "values"
+    ],
+    "title": "HandedOverDataset",
     "type": "object"
    },
    "ProjectList": {
@@ -5374,6 +5453,11 @@
       "title": "Change Id",
       "type": "string"
      },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
      "kind": {
       "title": "Kind",
       "type": "string"
@@ -5471,6 +5555,127 @@
      "moves"
     ],
     "title": "MergePreview",
+    "type": "object"
+   },
+   "CompanyChanges": {
+    "properties": {
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/DataChangeOut"
+      },
+      "title": "Changes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "changes"
+    ],
+    "title": "CompanyChanges",
+    "type": "object"
+   },
+   "KeepApartIn": {
+    "properties": {
+     "company_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "minItems": 2,
+      "title": "Company Ids",
+      "type": "array"
+     },
+     "names": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "propertyNames": {
+       "format": "uuid"
+      },
+      "title": "Names",
+      "type": "object"
+     }
+    },
+    "required": [
+     "company_ids"
+    ],
+    "title": "KeepApartIn",
+    "type": "object"
+   },
+   "MatchIn": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "company_id"
+    ],
+    "title": "MatchIn",
+    "type": "object"
+   },
+   "SetAsideIn": {
+    "properties": {
+     "security_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Security Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "security_ids"
+    ],
+    "title": "SetAsideIn",
+    "type": "object"
+   },
+   "LibraryAnswer": {
+    "description": "Every kind carries its total; with `kind` only that kind carries rows. `passages` is null without a search.",
+    "properties": {
+     "documents": {
+      "$ref": "#/components/schemas/LibraryDocuments"
+     },
+     "lists": {
+      "$ref": "#/components/schemas/LibraryLists"
+     },
+     "passages": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/LibraryPassage"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Passages"
+     },
+     "results": {
+      "$ref": "#/components/schemas/LibraryResults"
+     },
+     "values": {
+      "$ref": "#/components/schemas/LibraryValues"
+     }
+    },
+    "required": [
+     "passages",
+     "documents",
+     "values",
+     "results",
+     "lists"
+    ],
+    "title": "LibraryAnswer",
     "type": "object"
    },
    "IndicatorSchemaDraft": {
@@ -8331,6 +8536,55 @@
      "version"
     ],
     "title": "NewTargetPath",
+    "type": "object"
+   },
+   "CampaignStarted": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "CampaignStarted",
+    "type": "object"
+   },
+   "ReplyIn": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "reply": {
+      "enum": [
+       "address_not_valid",
+       "waiting"
+      ],
+      "title": "Reply",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "reply"
+    ],
+    "title": "ReplyIn",
+    "type": "object"
+   },
+   "SentOn": {
+    "properties": {
+     "sent_on": {
+      "format": "date",
+      "title": "Sent On",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sent_on"
+    ],
+    "title": "SentOn",
     "type": "object"
    },
    "ReportSendBackIn": {
@@ -12997,6 +13251,17 @@
        }
       ],
       "title": "Seen Text"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
      }
     },
     "title": "ApproveDraftRequest",
@@ -13022,6 +13287,43 @@
       "title": "Issue Id",
       "type": "string"
      },
+     "kept": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kept"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
      "text": {
       "title": "Text",
       "type": "string"
@@ -13039,8 +13341,72 @@
     "title": "CreateDraftRequest",
     "type": "object"
    },
+   "LegalCheckRequest": {
+    "properties": {
+     "checked_by": {
+      "minLength": 1,
+      "title": "Checked By",
+      "type": "string"
+     },
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "checked_by",
+     "checked_on",
+     "note"
+    ],
+    "title": "LegalCheckRequest",
+    "type": "object"
+   },
+   "SendBackRequest": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "SendBackRequest",
+    "type": "object"
+   },
    "SentRequest": {
-    "properties": {},
+    "properties": {
+     "sent_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     }
+    },
     "title": "SentRequest",
     "type": "object"
    },
@@ -13069,6 +13435,43 @@
        }
       ]
      },
+     "kept": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kept"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
      "text": {
       "anyOf": [
        {
@@ -13079,6 +13482,17 @@
        }
       ],
       "title": "Text"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
      }
     },
     "title": "UpdateDraftRequest",
@@ -13572,6 +13986,17 @@
        }
       ],
       "title": "Company"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "kind": {
       "enum": [
@@ -31209,6 +31634,1689 @@
     "title": "Started",
     "type": "object"
    },
+   "LibraryList": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "Schema",
+       "Theme map",
+       "Portfolio",
+       "Argus dataset",
+       "Company list"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated At"
+     },
+     "used_by": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryUse"
+      },
+      "title": "Used By",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "name",
+     "size",
+     "updated_at",
+     "used_by"
+    ],
+    "title": "LibraryList",
+    "type": "object"
+   },
+   "LibraryLists": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryList"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "LibraryLists",
+    "type": "object"
+   },
+   "LibraryResult": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "Running",
+       "Values to review",
+       "Finished",
+       "Stopped early",
+       "Never finished"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "used_by": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryUse"
+      },
+      "title": "Used By",
+      "type": "array"
+     }
+    },
+    "required": [
+     "run_id",
+     "name",
+     "kind",
+     "companies",
+     "created_at",
+     "status",
+     "used_by"
+    ],
+    "title": "LibraryResult",
+    "type": "object"
+   },
+   "LibraryResults": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryResult"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "LibraryResults",
+    "type": "object"
+   },
+   "LibraryUse": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id",
+     "label"
+    ],
+    "title": "LibraryUse",
+    "type": "object"
+   },
+   "LibraryDocumentPage": {
+    "properties": {
+     "added_at": {
+      "format": "date-time",
+      "title": "Added At",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "file_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File Url"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "hidden": {
+      "title": "Hidden",
+      "type": "boolean"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "read": {
+      "title": "Read",
+      "type": "boolean"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "used_by": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryUse"
+      },
+      "title": "Used By",
+      "type": "array"
+     },
+     "value_rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryValue"
+      },
+      "title": "Value Rows",
+      "type": "array"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "company_id",
+     "company",
+     "kind",
+     "format",
+     "published_at",
+     "added_at",
+     "values",
+     "pages",
+     "read",
+     "hidden",
+     "file_url",
+     "source_url",
+     "value_rows",
+     "used_by"
+    ],
+    "title": "LibraryDocumentPage",
+    "type": "object"
+   },
+   "LibraryMatch": {
+    "properties": {
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "text"
+    ],
+    "title": "LibraryMatch",
+    "type": "object"
+   },
+   "LibraryMatches": {
+    "properties": {
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryMatch"
+      },
+      "title": "Matches",
+      "type": "array"
+     }
+    },
+    "required": [
+     "matches"
+    ],
+    "title": "LibraryMatches",
+    "type": "object"
+   },
+   "LibraryTextPage": {
+    "properties": {
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "pages": {
+      "title": "Pages",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "pages",
+     "text"
+    ],
+    "title": "LibraryTextPage",
+    "type": "object"
+   },
+   "LibraryValuePage": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "current_fact_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Current Fact Id"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewLink"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "status": {
+      "enum": [
+       "Checked by a person",
+       "Taken over by ARP",
+       "To review"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "used_by": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryUse"
+      },
+      "title": "Used By",
+      "type": "array"
+     },
+     "value": {
+      "title": "Value"
+     },
+     "withdrawn": {
+      "title": "Withdrawn",
+      "type": "boolean"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "fact_id",
+     "field_id",
+     "field",
+     "company_id",
+     "company",
+     "value",
+     "unit",
+     "year",
+     "page",
+     "status",
+     "doc_id",
+     "document",
+     "quote",
+     "source",
+     "withdrawn",
+     "current_fact_id",
+     "review",
+     "used_by"
+    ],
+    "title": "LibraryValuePage",
+    "type": "object"
+   },
+   "ReviewLink": {
+    "properties": {
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "item_key"
+    ],
+    "title": "ReviewLink",
+    "type": "object"
+   },
+   "DocumentCheck": {
+    "description": "What the first pages say. `problem` set: the file cannot be added, and why.",
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "existing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExistingDocument"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problem"
+     },
+     "size": {
+      "title": "Size",
+      "type": "integer"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "name",
+     "size"
+    ],
+    "title": "DocumentCheck",
+    "type": "object"
+   },
+   "DocumentReading": {
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "pages_read": {
+      "default": 0,
+      "title": "Pages Read",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "reading",
+       "ready",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "status"
+    ],
+    "title": "DocumentReading",
+    "type": "object"
+   },
+   "ExistingDocument": {
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title"
+    ],
+    "title": "ExistingDocument",
+    "type": "object"
+   },
+   "LibraryPassage": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "document",
+     "company",
+     "page",
+     "text"
+    ],
+    "title": "LibraryPassage",
+    "type": "object"
+   },
+   "LibraryDocument": {
+    "properties": {
+     "added_at": {
+      "format": "date-time",
+      "title": "Added At",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "company_id",
+     "company",
+     "kind",
+     "format",
+     "published_at",
+     "added_at",
+     "values"
+    ],
+    "title": "LibraryDocument",
+    "type": "object"
+   },
+   "LibraryDocuments": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryDocument"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "LibraryDocuments",
+    "type": "object"
+   },
+   "LibraryValue": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "status": {
+      "enum": [
+       "Checked by a person",
+       "Taken over by ARP",
+       "To review"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "fact_id",
+     "field_id",
+     "field",
+     "company_id",
+     "company",
+     "value",
+     "unit",
+     "year",
+     "page",
+     "status",
+     "doc_id",
+     "document"
+    ],
+    "title": "LibraryValue",
+    "type": "object"
+   },
+   "LibraryValues": {
+    "properties": {
+     "by_status": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "Checked by a person",
+        "Taken over by ARP",
+        "To review"
+       ]
+      },
+      "title": "By Status",
+      "type": "object"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryValue"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows",
+     "by_status"
+    ],
+    "title": "LibraryValues",
+    "type": "object"
+   },
+   "HeldAs": {
+    "properties": {
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "security": {
+      "title": "Security",
+      "type": "string"
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Eur"
+     }
+    },
+    "required": [
+     "portfolio",
+     "security",
+     "value_eur"
+    ],
+    "title": "HeldAs",
+    "type": "object"
+   },
+   "IdentifierCorrection": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "typo",
+       "changed"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "On"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "value",
+     "kind"
+    ],
+    "title": "IdentifierCorrection",
+    "type": "object"
+   },
+   "MasterCompany": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "held_in": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/HeldAs"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held In"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/MasterIdentifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "restricted": {
+      "title": "Restricted",
+      "type": "boolean"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "country",
+     "sector",
+     "identifiers",
+     "restricted",
+     "held_in"
+    ],
+    "title": "MasterCompany",
+    "type": "object"
+   },
+   "MasterIdentifier": {
+    "properties": {
+     "identifier_id": {
+      "title": "Identifier Id",
+      "type": "integer"
+     },
+     "scheme": {
+      "enum": [
+       "ISIN",
+       "LEI",
+       "CIK",
+       "TICKER"
+      ],
+      "title": "Scheme",
+      "type": "string"
+     },
+     "valid_from": {
+      "format": "date",
+      "title": "Valid From",
+      "type": "string"
+     },
+     "valid_to": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valid To"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "identifier_id",
+     "scheme",
+     "value",
+     "valid_from",
+     "valid_to"
+    ],
+    "title": "MasterIdentifier",
+    "type": "object"
+   },
+   "MasterPage": {
+    "properties": {
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Countries",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/MasterRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows",
+     "countries",
+     "sectors"
+    ],
+    "title": "MasterPage",
+    "type": "object"
+   },
+   "MasterRow": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/MasterIdentifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "country",
+     "sector",
+     "identifiers"
+    ],
+    "title": "MasterRow",
+    "type": "object"
+   },
+   "NewCompany": {
+    "properties": {
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "even_so": {
+      "default": false,
+      "title": "Even So",
+      "type": "boolean"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/NewIdentifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "security_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Security Id"
+     }
+    },
+    "required": [
+     "name",
+     "identifiers"
+    ],
+    "title": "NewCompany",
+    "type": "object"
+   },
+   "NewIdentifier": {
+    "properties": {
+     "scheme": {
+      "enum": [
+       "ISIN",
+       "LEI",
+       "CIK",
+       "TICKER"
+      ],
+      "title": "Scheme",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "value"
+    ],
+    "title": "NewIdentifier",
+    "type": "object"
+   },
+   "MatchSuggestion": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "reasons"
+    ],
+    "title": "MatchSuggestion",
+    "type": "object"
+   },
+   "AsideSecurity": {
+    "properties": {
+     "asset_class": {
+      "title": "Asset Class",
+      "type": "string"
+     },
+     "held_in": {
+      "items": {
+       "$ref": "#/components/schemas/Holder"
+      },
+      "title": "Held In",
+      "type": "array"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "isin",
+     "name",
+     "asset_class",
+     "held_in"
+    ],
+    "title": "AsideSecurity",
+    "type": "object"
+   },
+   "CashLines": {
+    "properties": {
+     "currencies": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Currencies",
+      "type": "array"
+     },
+     "lines": {
+      "title": "Lines",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "lines",
+     "currencies"
+    ],
+    "title": "CashLines",
+    "type": "object"
+   },
+   "Holder": {
+    "properties": {
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Eur"
+     }
+    },
+    "required": [
+     "portfolio",
+     "value_eur"
+    ],
+    "title": "Holder",
+    "type": "object"
+   },
+   "ToMatch": {
+    "properties": {
+     "cash": {
+      "$ref": "#/components/schemas/CashLines"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/UnmatchedSecurity"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "set_aside": {
+      "items": {
+       "$ref": "#/components/schemas/AsideSecurity"
+      },
+      "title": "Set Aside",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows",
+     "cash",
+     "set_aside"
+    ],
+    "title": "ToMatch",
+    "type": "object"
+   },
+   "UnmatchedSecurity": {
+    "properties": {
+     "asset_class": {
+      "title": "Asset Class",
+      "type": "string"
+     },
+     "held_in": {
+      "items": {
+       "$ref": "#/components/schemas/Holder"
+      },
+      "title": "Held In",
+      "type": "array"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "suggestion": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MatchSuggestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "security_id",
+     "isin",
+     "name",
+     "asset_class",
+     "held_in",
+     "suggestion"
+    ],
+    "title": "UnmatchedSecurity",
+    "type": "object"
+   },
+   "Followed": {
+    "properties": {
+     "failed": {
+      "items": {
+       "$ref": "#/components/schemas/NotApplied"
+      },
+      "title": "Failed",
+      "type": "array"
+     },
+     "kept_apart": {
+      "title": "Kept Apart",
+      "type": "integer"
+     },
+     "merged": {
+      "title": "Merged",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "merged",
+     "kept_apart",
+     "failed"
+    ],
+    "title": "Followed",
+    "type": "object"
+   },
+   "ListedTwice": {
+    "properties": {
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/TwinGroup"
+      },
+      "title": "Groups",
+      "type": "array"
+     }
+    },
+    "required": [
+     "groups"
+    ],
+    "title": "ListedTwice",
+    "type": "object"
+   },
+   "NotApplied": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "reason"
+    ],
+    "title": "NotApplied",
+    "type": "object"
+   },
+   "TwinEntry": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "engagements": {
+      "title": "Engagements",
+      "type": "integer"
+     },
+     "held_in": {
+      "items": {
+       "$ref": "#/components/schemas/Holder"
+      },
+      "title": "Held In",
+      "type": "array"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/MasterIdentifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "name_apart": {
+      "title": "Name Apart",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "name_apart",
+     "country",
+     "sector",
+     "identifiers",
+     "held_in",
+     "votes",
+     "engagements"
+    ],
+    "title": "TwinEntry",
+    "type": "object"
+   },
+   "TwinGroup": {
+    "properties": {
+     "advice": {
+      "enum": [
+       "Merge",
+       "Keep apart"
+      ],
+      "title": "Advice",
+      "type": "string"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/TwinEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "advice",
+     "entries"
+    ],
+    "title": "TwinGroup",
+    "type": "object"
+   },
    "ExclusionRule": {
     "additionalProperties": false,
     "properties": {
@@ -32132,6 +34240,2180 @@
      "simulated"
     ],
     "title": "PortfolioSummary",
+    "type": "object"
+   },
+   "AcceptPoints": {
+    "properties": {
+     "limit_pct": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit Pct"
+     },
+     "point_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Point Ids",
+      "type": "array"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "valid": {
+      "default": "state",
+      "enum": [
+       "state",
+       "standing"
+      ],
+      "title": "Valid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "point_ids",
+     "reason"
+    ],
+    "title": "AcceptPoints",
+    "type": "object"
+   },
+   "AcceptedPoint": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "effect": {
+      "enum": [
+       "stops",
+       "decide"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/PointFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "missing_holdings",
+       "unmatched",
+       "sum_off",
+       "listed_twice",
+       "no_esg",
+       "esg_jump"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "limit_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit Pct"
+     },
+     "point_id": {
+      "title": "Point Id",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "valid": {
+      "enum": [
+       "state",
+       "standing"
+      ],
+      "title": "Valid",
+      "type": "string"
+     },
+     "weight_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weight Pct"
+     }
+    },
+    "required": [
+     "point_id",
+     "kind",
+     "title",
+     "detail",
+     "feed",
+     "effect",
+     "weight_pct",
+     "facts",
+     "reason",
+     "by",
+     "at",
+     "valid",
+     "limit_pct"
+    ],
+    "title": "AcceptedPoint",
+    "type": "object"
+   },
+   "BeforeNow": {
+    "properties": {
+     "before": {
+      "title": "Before",
+      "type": "integer"
+     },
+     "now": {
+      "title": "Now",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "before",
+     "now"
+    ],
+    "title": "BeforeNow",
+    "type": "object"
+   },
+   "ChangedPosition": {
+    "properties": {
+     "before_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before Pct"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "new",
+       "sold",
+       "changed"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "now_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now Pct"
+     },
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "portfolio",
+     "before_pct",
+     "now_pct",
+     "kind"
+    ],
+    "title": "ChangedPosition",
+    "type": "object"
+   },
+   "ChangedPositions": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ChangedPosition"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "ChangedPositions",
+    "type": "object"
+   },
+   "CompaniesWithoutEsg": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyWithoutEsg"
+      },
+      "title": "Companies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies"
+    ],
+    "title": "CompaniesWithoutEsg",
+    "type": "object"
+   },
+   "CompanyWithoutEsg": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolios": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "portfolios",
+     "weight_pct",
+     "simulated"
+    ],
+    "title": "CompanyWithoutEsg",
+    "type": "object"
+   },
+   "EsgJump": {
+    "properties": {
+     "before": {
+      "title": "Before",
+      "type": "number"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "keep": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Keep"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "now": {
+      "title": "Now",
+      "type": "number"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "field_id",
+     "field",
+     "unit",
+     "before",
+     "now"
+    ],
+    "title": "EsgJump",
+    "type": "object"
+   },
+   "ExpectedData": {
+    "properties": {
+     "as_of": {
+      "title": "As Of",
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "feed",
+     "title",
+     "as_of"
+    ],
+    "title": "ExpectedData",
+    "type": "object"
+   },
+   "HubFeed": {
+    "properties": {
+     "can_pull": {
+      "title": "Can Pull",
+      "type": "boolean"
+     },
+     "channel": {
+      "enum": [
+       "file",
+       "api",
+       "argus"
+      ],
+      "title": "Channel",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "in_use_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "In Use As Of"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needed_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needed As Of"
+     },
+     "new_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "New As Of"
+     },
+     "status": {
+      "enum": [
+       "failed",
+       "behind",
+       "new",
+       "waiting",
+       "current",
+       "empty"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "status_text": {
+      "title": "Status Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "feed",
+     "name",
+     "detail",
+     "in_use_as_of",
+     "new_as_of",
+     "needed_as_of",
+     "status",
+     "status_text",
+     "channel",
+     "can_pull"
+    ],
+    "title": "HubFeed",
+    "type": "object"
+   },
+   "HubLoad": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "file_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File Name"
+     },
+     "load_id": {
+      "title": "Load Id",
+      "type": "string"
+     },
+     "loaded_at": {
+      "title": "Loaded At",
+      "type": "string"
+     },
+     "loaded_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Loaded By"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "state_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State Id"
+     },
+     "status": {
+      "enum": [
+       "new",
+       "waiting",
+       "in_use",
+       "earlier",
+       "undone",
+       "replaced",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "load_id",
+     "state_id",
+     "feed",
+     "source_id",
+     "name",
+     "as_of",
+     "file_name",
+     "rows",
+     "status",
+     "loaded_by",
+     "loaded_at"
+    ],
+    "title": "HubLoad",
+    "type": "object"
+   },
+   "HubLoadDetail": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "file_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File Name"
+     },
+     "jumps": {
+      "items": {
+       "$ref": "#/components/schemas/EsgJump"
+      },
+      "title": "Jumps",
+      "type": "array"
+     },
+     "load_id": {
+      "title": "Load Id",
+      "type": "string"
+     },
+     "loaded_at": {
+      "title": "Loaded At",
+      "type": "string"
+     },
+     "loaded_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Loaded By"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "parts": {
+      "items": {
+       "$ref": "#/components/schemas/LoadPart"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "state_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State Id"
+     },
+     "status": {
+      "enum": [
+       "new",
+       "waiting",
+       "in_use",
+       "earlier",
+       "undone",
+       "replaced",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "load_id",
+     "state_id",
+     "feed",
+     "source_id",
+     "name",
+     "as_of",
+     "file_name",
+     "rows",
+     "status",
+     "loaded_by",
+     "loaded_at",
+     "parts",
+     "jumps"
+    ],
+    "title": "HubLoadDetail",
+    "type": "object"
+   },
+   "HubLoads": {
+    "properties": {
+     "loads": {
+      "items": {
+       "$ref": "#/components/schemas/HubLoad"
+      },
+      "title": "Loads",
+      "type": "array"
+     }
+    },
+    "required": [
+     "loads"
+    ],
+    "title": "HubLoads",
+    "type": "object"
+   },
+   "HubOverview": {
+    "properties": {
+     "accepted": {
+      "items": {
+       "$ref": "#/components/schemas/AcceptedPoint"
+      },
+      "title": "Accepted",
+      "type": "array"
+     },
+     "coming_up": {
+      "items": {
+       "$ref": "#/components/schemas/ExpectedData"
+      },
+      "title": "Coming Up",
+      "type": "array"
+     },
+     "feeds": {
+      "items": {
+       "$ref": "#/components/schemas/HubFeed"
+      },
+      "title": "Feeds",
+      "type": "array"
+     },
+     "in_use": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HubState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "new": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HubState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/HubPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "steps": {
+      "$ref": "#/components/schemas/HubSteps"
+     },
+     "waiting": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HubState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "in_use",
+     "new",
+     "waiting",
+     "steps",
+     "feeds",
+     "points",
+     "accepted",
+     "coming_up"
+    ],
+    "title": "HubOverview",
+    "type": "object"
+   },
+   "HubPoint": {
+    "properties": {
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "effect": {
+      "enum": [
+       "stops",
+       "decide"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/PointFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "missing_holdings",
+       "unmatched",
+       "sum_off",
+       "listed_twice",
+       "no_esg",
+       "esg_jump"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "point_id": {
+      "title": "Point Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "weight_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weight Pct"
+     }
+    },
+    "required": [
+     "point_id",
+     "kind",
+     "title",
+     "detail",
+     "feed",
+     "effect",
+     "weight_pct",
+     "facts"
+    ],
+    "title": "HubPoint",
+    "type": "object"
+   },
+   "HubState": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/StateCounts"
+     },
+     "effective_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective On"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "going_back": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReturnNote"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "loads": {
+      "items": {
+       "$ref": "#/components/schemas/HubLoad"
+      },
+      "title": "Loads",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "prepared_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prepared By"
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "released_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released By"
+     },
+     "returned": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReturnNote"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent At"
+     },
+     "sent_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent Note"
+     },
+     "state_id": {
+      "title": "State Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "collecting",
+       "waiting",
+       "scheduled",
+       "applying",
+       "failed",
+       "in_use",
+       "earlier"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state_id",
+     "name",
+     "as_of",
+     "status",
+     "prepared_by",
+     "sent_at",
+     "sent_note",
+     "effective_on",
+     "released_by",
+     "released_at",
+     "returned",
+     "going_back",
+     "error",
+     "counts",
+     "loads"
+    ],
+    "title": "HubState",
+    "type": "object"
+   },
+   "HubStates": {
+    "properties": {
+     "states": {
+      "items": {
+       "$ref": "#/components/schemas/HubState"
+      },
+      "title": "States",
+      "type": "array"
+     }
+    },
+    "required": [
+     "states"
+    ],
+    "title": "HubStates",
+    "type": "object"
+   },
+   "HubStep": {
+    "properties": {
+     "status": {
+      "enum": [
+       "done",
+       "now",
+       "later"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "text"
+    ],
+    "title": "HubStep",
+    "type": "object"
+   },
+   "HubSteps": {
+    "properties": {
+     "check": {
+      "$ref": "#/components/schemas/HubStep"
+     },
+     "load": {
+      "$ref": "#/components/schemas/HubStep"
+     },
+     "match": {
+      "$ref": "#/components/schemas/HubStep"
+     },
+     "release": {
+      "$ref": "#/components/schemas/HubStep"
+     }
+    },
+    "required": [
+     "load",
+     "match",
+     "check",
+     "release"
+    ],
+    "title": "HubSteps",
+    "type": "object"
+   },
+   "JumpDecision": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "keep": {
+      "title": "Keep",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_id",
+     "field_id",
+     "keep"
+    ],
+    "title": "JumpDecision",
+    "type": "object"
+   },
+   "LargestHolding": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "value_eur": {
+      "title": "Value Eur",
+      "type": "number"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company",
+     "weight_pct",
+     "value_eur"
+    ],
+    "title": "LargestHolding",
+    "type": "object"
+   },
+   "LoadCheck": {
+    "properties": {
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/SheetColumn"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/LoadError"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "jumps": {
+      "items": {
+       "$ref": "#/components/schemas/EsgJump"
+      },
+      "title": "Jumps",
+      "type": "array"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "integer"
+     },
+     "master": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MasterCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "needs_columns": {
+      "title": "Needs Columns",
+      "type": "boolean"
+     },
+     "parts": {
+      "items": {
+       "$ref": "#/components/schemas/LoadPart"
+      },
+      "title": "Parts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "needs_columns",
+     "columns",
+     "errors",
+     "parts",
+     "master",
+     "jumps",
+     "left_out"
+    ],
+    "title": "LoadCheck",
+    "type": "object"
+   },
+   "LoadError": {
+    "properties": {
+     "column": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Column"
+     },
+     "fix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fix"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "row": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Row"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "row",
+     "column",
+     "value",
+     "message",
+     "fix"
+    ],
+    "title": "LoadError",
+    "type": "object"
+   },
+   "LoadPart": {
+    "description": "One portfolio, index or source of a file.",
+    "properties": {
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/WeightChange"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "same_slot": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SameSlot"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "sum_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sum Pct"
+     },
+     "unmatched": {
+      "title": "Unmatched",
+      "type": "integer"
+     },
+     "value_before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Before"
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Eur"
+     }
+    },
+    "required": [
+     "source_id",
+     "name",
+     "rows",
+     "value_eur",
+     "value_before",
+     "sum_pct",
+     "unmatched",
+     "same_slot",
+     "changes"
+    ],
+    "title": "LoadPart",
+    "type": "object"
+   },
+   "MasterChange": {
+    "properties": {
+     "held_in": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Held In",
+      "type": "array"
+     },
+     "issuer_id": {
+      "title": "Issuer Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "new",
+       "changed",
+       "gone"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issuer_id",
+     "name",
+     "kind",
+     "held_in"
+    ],
+    "title": "MasterChange",
+    "type": "object"
+   },
+   "MasterCheck": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "conflicts": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Conflicts",
+      "type": "array"
+     },
+     "gone": {
+      "title": "Gone",
+      "type": "integer"
+     },
+     "gone_held": {
+      "title": "Gone Held",
+      "type": "integer"
+     },
+     "new": {
+      "title": "New",
+      "type": "integer"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/MasterChange"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies",
+     "new",
+     "changed",
+     "gone",
+     "gone_held",
+     "rows",
+     "conflicts"
+    ],
+    "title": "MasterCheck",
+    "type": "object"
+   },
+   "PointFact": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "PointFact",
+    "type": "object"
+   },
+   "PortfolioChange": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "as_of_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of Before"
+     },
+     "change_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Pct"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "value_before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Before"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "as_of_before",
+     "as_of",
+     "value_before",
+     "value",
+     "change_pct"
+    ],
+    "title": "PortfolioChange",
+    "type": "object"
+   },
+   "PositionCounts": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "new": {
+      "title": "New",
+      "type": "integer"
+     },
+     "sold": {
+      "title": "Sold",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "new",
+     "sold",
+     "changed"
+    ],
+    "title": "PositionCounts",
+    "type": "object"
+   },
+   "ReceivedDataset": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "approved": {
+      "title": "Approved",
+      "type": "integer"
+     },
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "in_use": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "In Use"
+     },
+     "newest": {
+      "title": "Newest",
+      "type": "integer"
+     },
+     "not_disclosed": {
+      "title": "Not Disclosed",
+      "type": "integer"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     },
+     "project": {
+      "title": "Project",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "unknown_companies": {
+      "title": "Unknown Companies",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_id",
+     "project",
+     "addon_id",
+     "year",
+     "in_use",
+     "newest",
+     "approved",
+     "not_disclosed",
+     "open",
+     "companies",
+     "unknown_companies"
+    ],
+    "title": "ReceivedDataset",
+    "type": "object"
+   },
+   "ReceivedDatasets": {
+    "properties": {
+     "datasets": {
+      "items": {
+       "$ref": "#/components/schemas/ReceivedDataset"
+      },
+      "title": "Datasets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "datasets"
+    ],
+    "title": "ReceivedDatasets",
+    "type": "object"
+   },
+   "ReleaseCheck": {
+    "properties": {
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "ok",
+     "detail"
+    ],
+    "title": "ReleaseCheck",
+    "type": "object"
+   },
+   "ReleasedValue": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "project": {
+      "title": "Project",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_id",
+     "project",
+     "version",
+     "company_id",
+     "company",
+     "field_id",
+     "field",
+     "value",
+     "unit",
+     "year",
+     "status",
+     "page",
+     "quote",
+     "run_id",
+     "item_key"
+    ],
+    "title": "ReleasedValue",
+    "type": "object"
+   },
+   "ReleasedValues": {
+    "properties": {
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/ReleasedValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "ReleasedValues",
+    "type": "object"
+   },
+   "ReopenPoint": {
+    "properties": {
+     "point_id": {
+      "title": "Point Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "point_id"
+    ],
+    "title": "ReopenPoint",
+    "type": "object"
+   },
+   "ReturnNote": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "by",
+     "at",
+     "reason"
+    ],
+    "title": "ReturnNote",
+    "type": "object"
+   },
+   "SameSlot": {
+    "description": "The load that already holds the slot.",
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "by",
+     "at",
+     "rows"
+    ],
+    "title": "SameSlot",
+    "type": "object"
+   },
+   "SendState": {
+    "properties": {
+     "effective_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective On"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "title": "SendState",
+    "type": "object"
+   },
+   "SheetColumn": {
+    "properties": {
+     "example": {
+      "title": "Example",
+      "type": "string"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field"
+     },
+     "header": {
+      "title": "Header",
+      "type": "string"
+     },
+     "known": {
+      "title": "Known",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "header",
+     "example",
+     "field",
+     "known"
+    ],
+    "title": "SheetColumn",
+    "type": "object"
+   },
+   "StateComparison": {
+    "properties": {
+     "accepted": {
+      "items": {
+       "$ref": "#/components/schemas/AcceptedPoint"
+      },
+      "title": "Accepted",
+      "type": "array"
+     },
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/ReleaseCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
+     "companies": {
+      "$ref": "#/components/schemas/BeforeNow"
+     },
+     "esg_companies": {
+      "$ref": "#/components/schemas/BeforeNow"
+     },
+     "portfolios": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioChange"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "position_counts": {
+      "$ref": "#/components/schemas/PositionCounts"
+     },
+     "positions": {
+      "$ref": "#/components/schemas/BeforeNow"
+     },
+     "undecided": {
+      "items": {
+       "$ref": "#/components/schemas/HubPoint"
+      },
+      "title": "Undecided",
+      "type": "array"
+     }
+    },
+    "required": [
+     "positions",
+     "companies",
+     "esg_companies",
+     "accepted",
+     "undecided",
+     "portfolios",
+     "position_counts",
+     "checks"
+    ],
+    "title": "StateComparison",
+    "type": "object"
+   },
+   "StateCounts": {
+    "properties": {
+     "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+     },
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "esg_companies": {
+      "title": "Esg Companies",
+      "type": "integer"
+     },
+     "portfolios": {
+      "title": "Portfolios",
+      "type": "integer"
+     },
+     "positions": {
+      "title": "Positions",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "portfolios",
+     "positions",
+     "companies",
+     "esg_companies",
+     "accepted"
+    ],
+    "title": "StateCounts",
+    "type": "object"
+   },
+   "StatePortfolio": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "largest": {
+      "items": {
+       "$ref": "#/components/schemas/LargestHolding"
+      },
+      "title": "Largest",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     },
+     "positions": {
+      "title": "Positions",
+      "type": "integer"
+     },
+     "value_eur": {
+      "title": "Value Eur",
+      "type": "number"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "name",
+     "as_of",
+     "value_eur",
+     "positions",
+     "largest"
+    ],
+    "title": "StatePortfolio",
+    "type": "object"
+   },
+   "StateReason": {
+    "properties": {
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "StateReason",
+    "type": "object"
+   },
+   "TakeDataset": {
+    "properties": {
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_id",
+     "version"
+    ],
+    "title": "TakeDataset",
+    "type": "object"
+   },
+   "WeightChange": {
+    "properties": {
+     "before_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before Pct"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "now_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now Pct"
+     }
+    },
+    "required": [
+     "name",
+     "before_pct",
+     "now_pct"
+    ],
+    "title": "WeightChange",
     "type": "object"
    },
    "Bom": {
@@ -38330,6 +42612,749 @@
     "title": "PointIn",
     "type": "object"
    },
+   "CampaignSendBack": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "CampaignSendBack",
+    "type": "object"
+   },
+   "CompanyLegalCheck": {
+    "properties": {
+     "checked_by": {
+      "minLength": 1,
+      "title": "Checked By",
+      "type": "string"
+     },
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "checked_by",
+     "checked_on",
+     "note",
+     "version",
+     "company_uuid"
+    ],
+    "title": "CompanyLegalCheck",
+    "type": "object"
+   },
+   "EditCampaign": {
+    "properties": {
+     "common_text": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Common Text"
+     },
+     "letters": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/LetterIn"
+      },
+      "title": "Letters",
+      "type": "array"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "passages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PassageIn"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "EditCampaign",
+    "type": "object"
+   },
+   "FindingIn": {
+    "description": "Only the fields that are sent change; null brings the words of the record back.",
+    "properties": {
+     "found": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Found"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "left_out": {
+      "default": false,
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FindingIn",
+    "type": "object"
+   },
+   "LetterIn": {
+    "description": "Only the fields that are sent change.",
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "findings": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FindingIn"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "left_out": {
+      "default": false,
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "own_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own Text"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "ticked": {
+      "default": true,
+      "title": "Ticked",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_uuid"
+    ],
+    "title": "LetterIn",
+    "type": "object"
+   },
+   "NewCampaign": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "year": {
+      "maximum": 2100.0,
+      "minimum": 2000.0,
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "kind",
+     "year"
+    ],
+    "title": "NewCampaign",
+    "type": "object"
+   },
+   "PassageIn": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "text"
+    ],
+    "title": "PassageIn",
+    "type": "object"
+   },
+   "ReadIn": {
+    "properties": {
+     "parts": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Parts",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "parts"
+    ],
+    "title": "ReadIn",
+    "type": "object"
+   },
+   "VersionIn": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "VersionIn",
+    "type": "object"
+   },
+   "CampaignOut": {
+    "properties": {
+     "common_read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Common Read By"
+     },
+     "common_text": {
+      "title": "Common Text",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "letters": {
+      "items": {
+       "$ref": "#/components/schemas/LetterOut"
+      },
+      "title": "Letters",
+      "type": "array"
+     },
+     "may_approve": {
+      "title": "May Approve",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passages": {
+      "items": {
+       "$ref": "#/components/schemas/PassageOut"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "send_back_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Send Back Reason"
+     },
+     "sent_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved",
+       "sent"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "name",
+     "kind",
+     "year",
+     "state",
+     "subject",
+     "common_text",
+     "common_read_by",
+     "passages",
+     "letters",
+     "may_approve",
+     "send_back_reason",
+     "sent_on"
+    ],
+    "title": "CampaignOut",
+    "type": "object"
+   },
+   "CampaignRow": {
+    "properties": {
+     "answered": {
+      "title": "Answered",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "letters": {
+      "title": "Letters",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sent_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved",
+       "sent"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "year",
+     "state",
+     "letters",
+     "answered",
+     "sent_on"
+    ],
+    "title": "CampaignRow",
+    "type": "object"
+   },
+   "CampaignsOut": {
+    "properties": {
+     "campaigns": {
+      "items": {
+       "$ref": "#/components/schemas/CampaignRow"
+      },
+      "title": "Campaigns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "campaigns"
+    ],
+    "title": "CampaignsOut",
+    "type": "object"
+   },
+   "FindingOut": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "boolean"
+     },
+     "expectation": {
+      "title": "Expectation",
+      "type": "string"
+     },
+     "found": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Found"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "passage": {
+      "title": "Passage",
+      "type": "string"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "required": [
+     "key",
+     "passage",
+     "expectation",
+     "found",
+     "source",
+     "request",
+     "left_out",
+     "changed"
+    ],
+    "title": "FindingOut",
+    "type": "object"
+   },
+   "LetterOut": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/FindingOut"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "legal_check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LegalCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "needs_legal": {
+      "title": "Needs Legal",
+      "type": "boolean"
+     },
+     "own_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own Text"
+     },
+     "read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read By"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "replied_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replied On"
+     },
+     "reply": {
+      "anyOf": [
+       {
+        "enum": [
+         "waiting",
+         "answered",
+         "address_not_valid"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reply"
+     },
+     "state": {
+      "enum": [
+       "recipient_missing",
+       "legal",
+       "own_text",
+       "ready"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "ticked": {
+      "title": "Ticked",
+      "type": "boolean"
+     },
+     "to_read": {
+      "title": "To Read",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "company",
+     "ticked",
+     "left_out",
+     "keys",
+     "reasons",
+     "findings",
+     "recipient",
+     "own_text",
+     "state",
+     "needs_legal",
+     "legal_check",
+     "to_read",
+     "read_by",
+     "reply",
+     "replied_on"
+    ],
+    "title": "LetterOut",
+    "type": "object"
+   },
+   "LetterText": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "LetterText",
+    "type": "object"
+   },
+   "PassageOut": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read By"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "text",
+     "read_by"
+    ],
+    "title": "PassageOut",
+    "type": "object"
+   },
    "ChangedFigureDashboard": {
     "additionalProperties": false,
     "properties": {
@@ -38504,6 +43529,13 @@
       "default": true,
       "title": "Second Reader Reports",
       "type": "boolean"
+     },
+     "stalled_days": {
+      "default": 180,
+      "maximum": 730.0,
+      "minimum": 30.0,
+      "title": "Stalled Days",
+      "type": "integer"
      },
      "version": {
       "default": 0,
@@ -42620,51 +47652,33 @@
     "title": "TargetPath",
     "type": "object"
    },
-   "Line": {
+   "LoadedCalendar": {
+    "description": "The calendar the person who asks has loaded.",
     "properties": {
-     "company": {
-      "title": "Company",
+     "events_read": {
+      "title": "Events Read",
+      "type": "integer"
+     },
+     "file_name": {
+      "title": "File Name",
       "type": "string"
      },
-     "company_uuid": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Company Uuid"
+     "kept": {
+      "title": "Kept",
+      "type": "integer"
      },
-     "due": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Due"
-     },
-     "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
-     },
-     "text": {
-      "title": "Text",
+     "loaded_at": {
+      "title": "Loaded At",
       "type": "string"
      }
     },
     "required": [
-     "company_uuid",
-     "company",
-     "engagement_id",
-     "text",
-     "due"
+     "loaded_at",
+     "file_name",
+     "events_read",
+     "kept"
     ],
-    "title": "Line",
+    "title": "LoadedCalendar",
     "type": "object"
    },
    "NextCompany": {
@@ -42691,62 +47705,6 @@
      "themes"
     ],
     "title": "NextCompany",
-    "type": "object"
-   },
-   "PlannedLine": {
-    "properties": {
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "company_uuid": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Company Uuid"
-     },
-     "due": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Due"
-     },
-     "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
-     },
-     "kind": {
-      "enum": [
-       "next_step",
-       "meeting"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company_uuid",
-     "company",
-     "engagement_id",
-     "text",
-     "due",
-     "kind"
-    ],
-    "title": "PlannedLine",
     "type": "object"
    },
    "Setup": {
@@ -42782,25 +47740,21 @@
    },
    "Today": {
     "properties": {
+     "calendar": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LoadedCalendar"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "next": {
       "items": {
        "$ref": "#/components/schemas/NextCompany"
       },
       "title": "Next",
-      "type": "array"
-     },
-     "planned": {
-      "items": {
-       "$ref": "#/components/schemas/PlannedLine"
-      },
-      "title": "Planned",
-      "type": "array"
-     },
-     "promises": {
-      "items": {
-       "$ref": "#/components/schemas/Line"
-      },
-      "title": "Promises",
       "type": "array"
      },
      "setup": {
@@ -42823,19 +47777,41 @@
     },
     "required": [
      "waiting",
-     "planned",
-     "promises",
      "next",
+     "calendar",
      "setup"
     ],
     "title": "Today",
     "type": "object"
    },
    "WaitingLine": {
-    "description": "A report stands under its title and belongs to no engagement.",
     "properties": {
      "action": {
       "title": "Action",
+      "type": "string"
+     },
+     "campaign_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Campaign Id"
+     },
+     "category": {
+      "enum": [
+       "missed",
+       "approaching",
+       "no_reply",
+       "stalled",
+       "shareholder_meetings",
+       "meetings",
+       "approvals"
+      ],
+      "title": "Category",
       "type": "string"
      },
      "company": {
@@ -42852,6 +47828,17 @@
        }
       ],
       "title": "Company Uuid"
+     },
+     "days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
      },
      "due": {
       "anyOf": [
@@ -42875,16 +47862,56 @@
       ],
       "title": "Engagement Id"
      },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Event Id"
+     },
      "kind": {
       "enum": [
        "next_step",
        "promise",
+       "goal",
        "no_reply",
+       "stalled",
        "joint_check",
-       "report"
+       "shareholder_meeting",
+       "meeting",
+       "unlogged",
+       "report",
+       "letter",
+       "legal_check"
       ],
       "title": "Kind",
       "type": "string"
+     },
+     "meeting_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Id"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      },
      "report_id": {
       "anyOf": [
@@ -42903,13 +47930,13 @@
      }
     },
     "required": [
+     "category",
+     "kind",
+     "action",
      "company_uuid",
      "company",
      "engagement_id",
-     "text",
-     "due",
-     "kind",
-     "action"
+     "text"
     ],
     "title": "WaitingLine",
     "type": "object"
@@ -68205,6 +73232,60 @@
     "title": "ValidationError",
     "type": "object"
    },
+   "Body_add_document_api_data_hub_library_documents_post": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/DocType"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "maximum": 2100.0,
+        "minimum": 1990.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "company_id",
+     "kind"
+    ],
+    "title": "Body_add_document_api_data_hub_library_documents_post",
+    "type": "object"
+   },
    "Body_add_fact_api_transition_barrier_cells__code___region__facts_post": {
     "properties": {
      "as_of": {
@@ -68285,6 +73366,96 @@
      "value"
     ],
     "title": "Body_add_fact_api_transition_barrier_cells__code___region__facts_post",
+    "type": "object"
+   },
+   "Body_check_document_api_data_hub_library_documents_check_post": {
+    "properties": {
+     "file": {
+      "anyOf": [
+       {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "title": "Body_check_document_api_data_hub_library_documents_check_post",
+    "type": "object"
+   },
+   "Body_check_file_api_data_hub_loads_check_post": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "columns": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "JSON: {\"<header>\": \"<field>\" or null}",
+      "title": "Columns"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Id"
+     }
+    },
+    "required": [
+     "file",
+     "feed"
+    ],
+    "title": "Body_check_file_api_data_hub_loads_check_post",
     "type": "object"
    },
    "Body_check_list_file_api_engagement_desk_lists__year__check_post": {
@@ -68392,6 +73563,96 @@
      "files"
     ],
     "title": "Body_import_library_api_rfp_library_import_post",
+    "type": "object"
+   },
+   "Body_load_file_api_data_hub_loads_post": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "columns": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "JSON: {\"<header>\": \"<field>\" or null}",
+      "title": "Columns"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "keep_held": {
+      "default": true,
+      "title": "Keep Held",
+      "type": "boolean"
+     },
+     "remember": {
+      "default": false,
+      "title": "Remember",
+      "type": "boolean"
+     },
+     "replace": {
+      "default": false,
+      "title": "Replace",
+      "type": "boolean"
+     },
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Id"
+     }
+    },
+    "required": [
+     "file",
+     "feed"
+    ],
+    "title": "Body_load_file_api_data_hub_loads_post",
+    "type": "object"
+   },
+   "Body_post_calendar_api_engagement_desk_calendar_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_post_calendar_api_engagement_desk_calendar_post",
     "type": "object"
    },
    "Body_post_provider_file_api_stewardship_voting_provider_file_post": {
@@ -72464,7 +77725,7 @@
     ]
    },
    "post": {
-    "description": "Freezes the project's settled values of one year as its next dataset version.",
+    "description": "Freezes the project's settled values of one year as its next dataset version and hands it to the Data Hub's new state.",
     "operationId": "create_dataset_api_argus_projects__project_id__datasets_post",
     "parameters": [
      {
@@ -72492,7 +77753,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Dataset"
+         "$ref": "#/components/schemas/HandedOverDataset"
         }
        }
       },
@@ -76772,6 +82033,2581 @@
     ]
    }
   },
+  "/api/data-hub/datasets": {
+   "get": {
+    "description": "Per project, add-on and year: the version in use and the newest one handed over.",
+    "operationId": "list_received_datasets_api_data_hub_datasets_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReceivedDatasets"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Received Datasets",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/datasets/values": {
+   "get": {
+    "description": "The values in use of one company, or of the companies a portfolio holds; the latter needs the grant for holdings.",
+    "operationId": "list_released_values_api_data_hub_datasets_values_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "portfolio",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Portfolio"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReleasedValues"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Released Values",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/feeds/datasets/take": {
+   "post": {
+    "description": "Takes in a dataset version an Argus project handed over earlier.",
+    "operationId": "take_dataset_api_data_hub_feeds_datasets_take_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TakeDataset"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoads"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Take Dataset",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/feeds/esg/pull": {
+   "post": {
+    "description": "Fetches a month's ESG file (last month) into the new state.",
+    "operationId": "pull_esg_data_api_data_hub_feeds_esg_pull_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "month",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "in": "query",
+      "name": "provider",
+      "required": false,
+      "schema": {
+       "default": "default",
+       "title": "Provider",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "replace",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Replace",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoads"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Pull Esg Data",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/library": {
+   "get": {
+    "description": "One search over the four kinds, newest first; every word must be found. Without `kind` each holds its first 10 rows,\nwith it up to 100 from `offset`. `status` filters `values`, `results` and, with `Hidden`, `documents` when `kind`\nnames them. A list belongs to no company, so `company` leaves none.",
+    "operationId": "search_library_api_data_hub_library_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 200,
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "documents",
+          "values",
+          "results",
+          "lists"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 10000000,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 100,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search Library",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents": {
+   "post": {
+    "description": "Stores the file with the company's others, registers it and starts reading it as a job. 422 with the reason for a file\nARP cannot read, 409 for bytes it already has.",
+    "operationId": "add_document_api_data_hub_library_documents_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_add_document_api_data_hub_library_documents_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentReading"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/check": {
+   "post": {
+    "description": "Reads the first pages of a file or web address and proposes company, kind and year. Stores nothing.",
+    "operationId": "check_document_api_data_hub_library_documents_check_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_check_document_api_data_hub_library_documents_check_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}": {
+   "get": {
+    "operationId": "library_document_api_data_hub_library_documents__doc_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryDocumentPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/find": {
+   "get": {
+    "operationId": "find_in_library_document_api_data_hub_library_documents__doc_id__find_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryMatches"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Find In Library Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/hide": {
+   "post": {
+    "description": "Out of the library's lists and search. It stays readable behind its values, and runs still use it.",
+    "operationId": "hide_document_api_data_hub_library_documents__doc_id__hide_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hide Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/reading": {
+   "get": {
+    "description": "How far reading an added document is; still answers after an unreadable one was taken out again.",
+    "operationId": "library_document_reading_api_data_hub_library_documents__doc_id__reading_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentReading"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Document Reading",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/show": {
+   "post": {
+    "operationId": "show_document_api_data_hub_library_documents__doc_id__show_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Show Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/text": {
+   "get": {
+    "description": "The stored text of one page.",
+    "operationId": "library_document_text_api_data_hub_library_documents__doc_id__text_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "minimum": 1,
+       "title": "Page",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryTextPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Document Text",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/values/{fact_id}": {
+   "get": {
+    "operationId": "library_value_api_data_hub_library_values__fact_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fact_id",
+      "required": true,
+      "schema": {
+       "title": "Fact Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryValuePage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Value",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/loads": {
+   "get": {
+    "description": "Newest first; `before` is the `loaded_at` of the last row seen.",
+    "operationId": "list_loads_api_data_hub_loads_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "feed",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "holdings",
+          "index",
+          "security_master",
+          "esg",
+          "news",
+          "dataset"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Feed"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 10000,
+       "minimum": 0,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "before",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Before"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoads"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Loads",
+    "tags": [
+     "data-hub"
+    ]
+   },
+   "post": {
+    "description": "Puts the file into the new state, one load per portfolio or index it holds. A Security Master file needs an approver.",
+    "operationId": "load_file_api_data_hub_loads_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_load_file_api_data_hub_loads_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoads"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Load File",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/check": {
+   "post": {
+    "description": "What the file holds and what is wrong with it; nothing is stored.",
+    "operationId": "check_file_api_data_hub_loads_check_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_check_file_api_data_hub_loads_check_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoadCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check File",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/{load_id}": {
+   "get": {
+    "operationId": "get_load_api_data_hub_loads__load_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "load_id",
+      "required": true,
+      "schema": {
+       "title": "Load Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoadDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Load",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/{load_id}.csv": {
+   "get": {
+    "operationId": "export_load_api_data_hub_loads__load_id__csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "load_id",
+      "required": true,
+      "schema": {
+       "title": "Load Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Load",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/{load_id}/jumps": {
+   "post": {
+    "description": "Keeps a value that changed a lot, or leaves it out.",
+    "operationId": "decide_jump_api_data_hub_loads__load_id__jumps_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "load_id",
+      "required": true,
+      "schema": {
+       "title": "Load Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JumpDecision"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoadDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Jump",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/{load_id}/undo": {
+   "post": {
+    "description": "Takes a load out of the new state.",
+    "operationId": "undo_load_api_data_hub_loads__load_id__undo_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "load_id",
+      "required": true,
+      "schema": {
+       "title": "Load Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoad"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Undo Load",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies": {
+   "get": {
+    "description": "By name; `q` finds names, ISIN, LEI, CIK and ticker, also ended ones.",
+    "operationId": "list_master_companies_api_data_hub_master_companies_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Country"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MasterPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Master Companies",
+    "tags": [
+     "data-hub"
+    ]
+   },
+   "post": {
+    "description": "A company with at least one identifier; with `security_id` that security is matched to it, as a change of its own.",
+    "operationId": "create_company_api_data_hub_master_companies_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewCompany"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Company",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies.csv": {
+   "get": {
+    "operationId": "export_master_companies_api_data_hub_master_companies_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Country"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Master Companies",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}": {
+   "get": {
+    "description": "Master data, identifiers with their validity and, for readers of holdings, where it is held.",
+    "operationId": "get_master_company_api_data_hub_master_companies__company_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MasterCompany"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Master Company",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}/changes": {
+   "get": {
+    "operationId": "list_company_changes_api_data_hub_master_companies__company_id__changes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyChanges"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Company Changes",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}/identifiers": {
+   "post": {
+    "operationId": "add_identifier_api_data_hub_master_companies__company_id__identifiers_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewIdentifier"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Identifier",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}/identifiers/{identifier_id}/correct": {
+   "post": {
+    "description": "A typing error is replaced; a value that changed ends on its day and the new one starts there.",
+    "operationId": "correct_identifier_api_data_hub_master_companies__company_id__identifiers__identifier_id__correct_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "identifier_id",
+      "required": true,
+      "schema": {
+       "title": "Identifier Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentifierCorrection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Correct Identifier",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/keep-apart": {
+   "post": {
+    "description": "These are different companies: they get names that say so and are not asked about again.",
+    "operationId": "keep_companies_apart_api_data_hub_master_keep_apart_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KeepApartIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Keep Companies Apart",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/match": {
+   "post": {
+    "description": "The security belongs to the company, in every holding stored and in every later file.",
+    "operationId": "match_security_api_data_hub_master_match_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MatchIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Match Security",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/set-aside": {
+   "post": {
+    "description": "These securities need no company, also in later files.",
+    "operationId": "set_securities_aside_api_data_hub_master_set_aside_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetAsideIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Securities Aside",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/twice": {
+   "get": {
+    "description": "Groups of companies of one name, with what ARP advises.",
+    "operationId": "list_companies_twice_api_data_hub_master_twice_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ListedTwice"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Companies Twice",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/twice/follow": {
+   "post": {
+    "description": "Merges or keeps apart every group as ARP advises, each as changes of its own.",
+    "operationId": "follow_advice_api_data_hub_master_twice_follow_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Followed"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Follow Advice",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/unmatched": {
+   "get": {
+    "description": "Held securities without a company, with ARP's suggestion, and what is set aside.",
+    "operationId": "list_unmatched_api_data_hub_master_unmatched_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ToMatch"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Unmatched",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/points/accept": {
+   "post": {
+    "operationId": "accept_points_api_data_hub_points_accept_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcceptPoints"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Accept Points",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/points/no_esg/companies": {
+   "get": {
+    "description": "The companies of the point `no_esg`, the largest weight first.",
+    "operationId": "list_companies_without_esg_api_data_hub_points_no_esg_companies_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompaniesWithoutEsg"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Companies Without Esg",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/points/no_esg/companies.csv": {
+   "get": {
+    "operationId": "export_companies_without_esg_api_data_hub_points_no_esg_companies_csv_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Export Companies Without Esg",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/points/reopen": {
+   "post": {
+    "operationId": "reopen_point_api_data_hub_points_reopen_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReopenPoint"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reopen Point",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/state": {
+   "get": {
+    "description": "The state in use, the new one, the one that waits, and what is open.",
+    "operationId": "get_overview_api_data_hub_state_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Overview",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states": {
+   "get": {
+    "description": "The released states: the one in use, then the earlier ones, the newest first.",
+    "operationId": "list_states_api_data_hub_states_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubStates"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List States",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}": {
+   "get": {
+    "operationId": "get_state_api_data_hub_states__state_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get State",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/compare": {
+   "get": {
+    "description": "The state against the one in use, or a released one against the one before it.",
+    "operationId": "compare_state_api_data_hub_states__state_id__compare_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StateComparison"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compare State",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/go-back": {
+   "post": {
+    "description": "Asks an approver to put the state before this one in use again.",
+    "operationId": "ask_to_go_back_api_data_hub_states__state_id__go_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StateReason"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ask To Go Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/go-back/approve": {
+   "post": {
+    "operationId": "approve_going_back_api_data_hub_states__state_id__go_back_approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Going Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/go-back/refuse": {
+   "post": {
+    "operationId": "refuse_going_back_api_data_hub_states__state_id__go_back_refuse_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StateReason"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Refuse Going Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/go-back/withdraw": {
+   "post": {
+    "operationId": "withdraw_going_back_api_data_hub_states__state_id__go_back_withdraw_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Withdraw Going Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/positions": {
+   "get": {
+    "description": "Positions that are new, sold, or changed by more than 0.1 points.",
+    "operationId": "list_positions_api_data_hub_states__state_id__positions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "portfolio",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Portfolio"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "sold",
+          "changed"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 10000000,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 10000,
+       "minimum": 0,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChangedPositions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Positions",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/positions.csv": {
+   "get": {
+    "operationId": "export_positions_api_data_hub_states__state_id__positions_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "portfolio",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Portfolio"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "sold",
+          "changed"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Positions",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/preview/{portfolio}": {
+   "get": {
+    "description": "A portfolio as it will look once the state is released.",
+    "operationId": "preview_portfolio_api_data_hub_states__state_id__preview__portfolio__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "portfolio",
+      "required": true,
+      "schema": {
+       "title": "Portfolio",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StatePortfolio"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Portfolio",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/release": {
+   "post": {
+    "description": "Answers `applying`, or `scheduled` for a later date: the worker writes the data.",
+    "operationId": "release_state_api_data_hub_states__state_id__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release State",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/retry": {
+   "post": {
+    "operationId": "retry_release_api_data_hub_states__state_id__retry_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Retry Release",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/send": {
+   "post": {
+    "operationId": "send_state_api_data_hub_states__state_id__send_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SendState"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send State",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/send-back": {
+   "post": {
+    "operationId": "send_state_back_api_data_hub_states__state_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StateReason"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send State Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/take-back": {
+   "post": {
+    "operationId": "take_state_back_api_data_hub_states__state_id__take_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Take State Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
   "/api/design-studio/analytics": {
    "post": {
     "operationId": "analytics_api_design_studio_analytics_post",
@@ -80388,6 +88224,758 @@
      }
     },
     "summary": "Set Objective",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/calendar": {
+   "post": {
+    "operationId": "post_calendar_api_engagement_desk_calendar_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_post_calendar_api_engagement_desk_calendar_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoadedCalendar"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Calendar",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/calendar/events/{event_id}/dismiss": {
+   "post": {
+    "operationId": "dismiss_event_api_engagement_desk_calendar_events__event_id__dismiss_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "event_id",
+      "required": true,
+      "schema": {
+       "title": "Event Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dismiss Event",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns": {
+   "get": {
+    "operationId": "list_campaigns_api_engagement_desk_campaigns_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Campaigns",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "start_campaign_api_engagement_desk_campaigns_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewCampaign"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}": {
+   "get": {
+    "operationId": "get_campaign_api_engagement_desk_campaigns__campaign_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Campaign",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "edit_campaign_api_engagement_desk_campaigns__campaign_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditCampaign"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/approve": {
+   "post": {
+    "operationId": "approve_campaign_api_engagement_desk_campaigns__campaign_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/file": {
+   "get": {
+    "operationId": "get_campaign_file_api_engagement_desk_campaigns__campaign_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf",
+        "xlsx"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "each",
+      "required": false,
+      "schema": {
+       "default": true,
+       "title": "Each",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+       "application/zip": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Campaign File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/legal-check": {
+   "post": {
+    "operationId": "record_campaign_check_api_engagement_desk_campaigns__campaign_id__legal_check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyLegalCheck"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Campaign Check",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/letters/{company_uuid}": {
+   "get": {
+    "description": "The words of one letter; the campaign leaves them out, because there can be thousands.",
+    "operationId": "get_letter_text_api_engagement_desk_campaigns__campaign_id__letters__company_uuid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LetterText"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Letter Text",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/read": {
+   "post": {
+    "operationId": "tick_texts_api_engagement_desk_campaigns__campaign_id__read_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReadIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Tick Texts",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/remind": {
+   "post": {
+    "operationId": "remind_api_engagement_desk_campaigns__campaign_id__remind_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remind",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/reply": {
+   "post": {
+    "operationId": "set_campaign_reply_api_engagement_desk_campaigns__campaign_id__reply_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Campaign Reply",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/review": {
+   "post": {
+    "operationId": "send_for_reading_api_engagement_desk_campaigns__campaign_id__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send For Reading",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/send-back": {
+   "post": {
+    "operationId": "send_campaign_back_api_engagement_desk_campaigns__campaign_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampaignSendBack"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Campaign Back",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/sent": {
+   "post": {
+    "operationId": "mark_campaign_sent_api_engagement_desk_campaigns__campaign_id__sent_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SentOn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mark Campaign Sent",
     "tags": [
      "engagement"
     ]
@@ -96790,7 +105378,26 @@
   },
   "/api/stewardship/drafts": {
    "get": {
+    "description": "With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today.",
     "operationId": "list_drafts_api_stewardship_drafts_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "issue_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Issue Id"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -96803,6 +105410,16 @@
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "List Drafts",
@@ -96964,9 +105581,172 @@
     ]
    }
   },
+  "/api/stewardship/drafts/{draft_id}/file": {
+   "get": {
+    "description": "The letter to print or attach; ARP sends nothing. Before approval the file says `Draft`.",
+    "operationId": "get_draft_file_api_stewardship_drafts__draft_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft File",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/drafts/{draft_id}/legal-check": {
+   "post": {
+    "description": "Legal or Compliance read the letter: who, when and what they said. A later change of the text removes it.",
+    "operationId": "record_legal_check_api_stewardship_drafts__draft_id__legal_check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LegalCheckRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Record Legal Check Api Stewardship Drafts  Draft Id  Legal Check Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Legal Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/drafts/{draft_id}/send-back": {
+   "post": {
+    "operationId": "send_draft_back_api_stewardship_drafts__draft_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SendBackRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Send Draft Back Api Stewardship Drafts  Draft Id  Send Back Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Draft Back",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/drafts/{draft_id}/sent": {
    "post": {
-    "description": "Records that an approved draft went out: it is logged as correspondence with its interaction type.",
+    "description": "Records that a person sent an approved draft: it is logged as correspondence with its interaction type.",
     "operationId": "mark_draft_sent_api_stewardship_drafts__draft_id__sent_post",
     "parameters": [
      {

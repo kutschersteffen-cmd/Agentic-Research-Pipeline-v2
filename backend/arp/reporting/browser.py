@@ -131,9 +131,19 @@ async def write_pdf(html: str, out: Path) -> Path:
 
 def print_a4_pdf(html: str) -> bytes:
     """An HTML page as an A4 portrait PDF (backgrounds on); the page sets its own margins. Call from a worker thread."""
-    async def render() -> bytes:
-        async with _page(html) as page:
-            return await page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
+    return print_a4_pdfs([html])[0]
+
+
+def print_a4_pdfs(pages: list[str]) -> list[bytes]:
+    """The same for several HTML pages, each a PDF of its own, from one browser."""
+    async def render() -> list[bytes]:
+        files = []
+        async with _page("") as page:
+            for html in pages:
+                await page.set_content(html)
+                await page.evaluate("document.fonts.ready")
+                files.append(await page.pdf(format="A4", print_background=True, prefer_css_page_size=True))
+        return files
 
     return asyncio.run(render())
 

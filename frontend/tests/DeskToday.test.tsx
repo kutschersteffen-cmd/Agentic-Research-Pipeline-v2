@@ -8,6 +8,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { logPath, stepAfter } from "../src/features/stewardiq/desk/contacts";
 import { LogContactPage } from "../src/features/stewardiq/desk/LogContactPage";
 import { TodayPage } from "../src/features/stewardiq/desk/TodayPage";
+import { actPath, type Line } from "../src/features/stewardiq/desk/today";
 import { ContactPage } from "../src/features/data_hub/companies/ContactPage";
 import { PanelHost } from "./PanelHost";
 
@@ -268,4 +269,11 @@ describe("a shareholder meeting", () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(lastBody()).toEqual({ answers: [{ index: 1, answer: "All of them" }] });
   });
+});
+
+it("leads from a report and a letter to where they are finished", () => { // today-categories TC-22
+  const to = (more: object) => actPath({ ...LINE, report_id: null, campaign_id: null, ...more } as unknown as Line);
+  expect(to({ kind: "report", engagement_id: null, report_id: "r1" })).toContain("r1");
+  expect(to({ kind: "letter", engagement_id: null, campaign_id: "c1" })).toContain("c1");
+  expect([to({ kind: "letter" }), to({ kind: "legal_check" })]).toEqual(["#/engagements/e1/letter", "#/engagements/e1/letter"]);
 });
