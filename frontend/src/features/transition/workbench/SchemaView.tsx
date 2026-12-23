@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
@@ -15,6 +15,7 @@ import { HOME, schemaPath } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useSchemaWork } from "./useSchemaWork";
+import { useSidePane } from "./useSidePane";
 
 /** What the right side shows: the chosen field, its form, the form of a new field, or the question before a field is deleted. */
 type Side = "read" | "edit" | "new" | "delete";
@@ -44,15 +45,9 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const [side, setSide] = useState<Side>("read");
   const [form, setForm] = useState<FieldForm>(EMPTY_FORM);
   const [missing, setMissing] = useState<string | null>(null);
-  const [turn, setTurn] = useState(0); // counts what the right side was asked to show
-  const right = useRef<HTMLElement>(null);
+  const { pane, moved } = useSidePane(error);
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
   if (stored !== latest && side === "read" && !work) setLatest(stored);
-  useEffect(() => {
-    if (!turn || !right.current) return;
-    if (window.matchMedia?.("(max-width: 999px)").matches) right.current.scrollIntoView({ block: "start" }); // it stands below the list there
-    if (document.activeElement === document.body) right.current.focus({ preventScroll: true }); // the button that was used is gone
-  }, [turn]);
 
   const mayEdit = !!me && me.role !== "viewer" && latest.schema_id !== RULEBOOK_SCHEMA_ID;
   const field = shown.fields.find((f) => f.field_id === fieldId) ?? shown.fields[0];
@@ -65,7 +60,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const formChanged = side !== "read" && !sameForm(form, side !== "new" && field ? formOf(field) : EMPTY_FORM);
   const unsaved = formChanged || !!work?.changed;
 
-  const show = (next: Side, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setError(null); setTurn((n) => n + 1); };
+  const show = (next: Side, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setError(null); moved(); };
   const dropWork = () => { drop(); show("read"); };
   const { ask, question } = useLeaveQuestion(unsaved, dropWork);
   /** Runs `then`, after the question when the open form holds input that is not saved. */
@@ -125,7 +120,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
           onChoose={(id) => { if (id !== field?.field_id || side !== "edit") leaveForm(() => choose(shown, id, !!work)); }}
         />
       </section>
-      <section className="swb-right" aria-label="Field" ref={right} tabIndex={-1}>
+      <section className="swb-right" aria-label="Field" ref={pane} tabIndex={-1}>
         {side === "delete" && field && (
           <>
             <h2>Delete this field?</h2>
