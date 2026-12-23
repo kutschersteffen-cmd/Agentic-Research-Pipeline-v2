@@ -104,11 +104,11 @@ def approve_draft(
         raise HTTPException(404, "Unknown draft") from exc
     authors = [h.get("by", "") for h in draft.get("history", []) if h.get("action") in ("created", "edited")]
     try:
-        check_approval(authors=authors, approver_id=principal.user_id, approver_role=principal.role, action="outreach approval")
+        check_approval(authors=authors, approver_id=principal.user_id, approver_role=principal.role, action="outreach approval", approves_own=principal.approves_own)
     except ApprovalRefused as exc:
         raise HTTPException(403, str(exc)) from exc
     try:
-        return drafting.approve(_drafts(streams), draft_id, principal.user_id, body.note)
+        return drafting.approve(_drafts(streams), draft_id, principal.user_id, body.note, principal.approves_own)
     except KeyError as exc:
         raise HTTPException(404, "Unknown draft") from exc
     except ValueError as exc:

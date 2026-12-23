@@ -215,7 +215,7 @@ def ratify_workspace_endpoint(
     snapshots=Depends(get_snapshot_repo),
 ) -> ThemeWorkspace:
     try:
-        return ratify_workspace(store, snapshots, taxonomy_id, body, approver_id=user.user_id)
+        return ratify_workspace(store, snapshots, taxonomy_id, body, approver_id=user.user_id, approves_own=user.approves_own)
     except WorkspaceConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     except GovernanceError as exc:

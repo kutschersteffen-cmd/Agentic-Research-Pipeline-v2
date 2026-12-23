@@ -516,6 +516,55 @@
     "title": "ActivateRequest",
     "type": "object"
    },
+   "ActiveObjective": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "target_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Date"
+     }
+    },
+    "required": [
+     "objective_id",
+     "description",
+     "target_date",
+     "measured_by"
+    ],
+    "title": "ActiveObjective",
+    "type": "object"
+   },
    "ActivitiesContent": {
     "properties": {
      "classifications": {
@@ -12014,6 +12063,38 @@
     "title": "CompanySearchHit",
     "type": "object"
    },
+   "CompanyStewardship": {
+    "properties": {
+     "contacts": {
+      "items": {
+       "$ref": "#/components/schemas/StewardshipContact"
+      },
+      "title": "Contacts",
+      "type": "array"
+     },
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/StewardshipEngagement"
+      },
+      "title": "Engagements",
+      "type": "array"
+     },
+     "programmes": {
+      "items": {
+       "$ref": "#/components/schemas/SelectedProgramme"
+      },
+      "title": "Programmes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "programmes",
+     "engagements",
+     "contacts"
+    ],
+    "title": "CompanyStewardship",
+    "type": "object"
+   },
    "CompanySummary": {
     "properties": {
      "country": {
@@ -15923,6 +16004,30 @@
     "title": "DiscoveryStatus",
     "type": "object"
    },
+   "DiscussedPoint": {
+    "properties": {
+     "answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "DiscussedPoint",
+    "type": "object"
+   },
    "DocType": {
     "enum": [
      "10-K",
@@ -19549,6 +19654,31 @@
      "stw_company_id"
     ],
     "title": "EngagementRow",
+    "type": "object"
+   },
+   "EngagementStep": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "date"
+    ],
+    "title": "EngagementStep",
     "type": "object"
    },
    "EntityCandidate": {
@@ -29360,6 +29490,31 @@
     "title": "NextMeeting",
     "type": "object"
    },
+   "NextStep": {
+    "properties": {
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "due"
+    ],
+    "title": "NextStep",
+    "type": "object"
+   },
    "NodeCode": {
     "properties": {
      "code": {
@@ -30564,6 +30719,60 @@
      "theme"
     ],
     "title": "OpenIssueRequest",
+    "type": "object"
+   },
+   "OpenPromise": {
+    "properties": {
+     "commitment_id": {
+      "title": "Commitment Id",
+      "type": "string"
+     },
+     "contact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact Id"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "made_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Made At"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "commitment_id",
+     "text",
+     "made_at",
+     "due",
+     "contact_id"
+    ],
+    "title": "OpenPromise",
     "type": "object"
    },
    "OtherVotes": {
@@ -46282,6 +46491,29 @@
     "title": "SelectedElsewhere",
     "type": "object"
    },
+   "SelectedProgramme": {
+    "properties": {
+     "covered": {
+      "title": "Covered",
+      "type": "boolean"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "programme_id",
+     "label",
+     "covered"
+    ],
+    "title": "SelectedProgramme",
+    "type": "object"
+   },
    "Selection": {
     "properties": {
      "confirmed_at": {
@@ -48434,6 +48666,228 @@
     "title": "StewardshipCohortResult",
     "type": "object"
    },
+   "StewardshipContact": {
+    "properties": {
+     "answered": {
+      "title": "Answered",
+      "type": "boolean"
+     },
+     "contact_id": {
+      "title": "Contact Id",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File"
+     },
+     "kind": {
+      "enum": [
+       "call",
+       "meeting",
+       "letter",
+       "email",
+       "shareholder_meeting",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "logged_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Logged By"
+     },
+     "minutes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "objective_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective Id"
+     },
+     "our_side": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Side"
+     },
+     "place": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/DiscussedPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "sent_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent Text"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "step_after": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step After"
+     },
+     "step_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step Before"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Summary"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "with_whom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Whom"
+     }
+    },
+    "required": [
+     "contact_id",
+     "engagement_id",
+     "objective_id",
+     "theme",
+     "simulated",
+     "date",
+     "kind",
+     "title",
+     "summary",
+     "with_whom",
+     "our_side",
+     "place",
+     "minutes",
+     "answered",
+     "notes",
+     "points",
+     "sent_text",
+     "step_before",
+     "step_after",
+     "logged_by",
+     "file"
+    ],
+    "title": "StewardshipContact",
+    "type": "object"
+   },
    "StewardshipContent": {
     "properties": {
      "engagements": {
@@ -48456,6 +48910,115 @@
      "votes"
     ],
     "title": "StewardshipContent",
+    "type": "object"
+   },
+   "StewardshipEngagement": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NextStep"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "objectives": {
+      "items": {
+       "$ref": "#/components/schemas/ActiveObjective"
+      },
+      "title": "Objectives",
+      "type": "array"
+     },
+     "open": {
+      "title": "Open",
+      "type": "boolean"
+     },
+     "promises": {
+      "items": {
+       "$ref": "#/components/schemas/OpenPromise"
+      },
+      "title": "Promises",
+      "type": "array"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "step": {
+      "title": "Step",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/EngagementStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_id",
+     "theme",
+     "open",
+     "simulated",
+     "lead",
+     "reason",
+     "started_at",
+     "step",
+     "steps",
+     "next_step",
+     "objectives",
+     "promises"
+    ],
+    "title": "StewardshipEngagement",
     "type": "object"
    },
    "StoredDocument": {
@@ -72071,7 +72634,7 @@
   },
   "/api/extraction/schemas/{schema_id}/versions/{version}/check-report": {
    "get": {
-    "description": "The latest trial of the version: its state, and once it is done the counts per field next to the baseline's.",
+    "description": "The latest trial of the version: its state, and once it is done the counts per field.",
     "operationId": "get_check_report_api_extraction_schemas__schema_id__versions__version__check_report_get",
     "parameters": [
      {
@@ -72316,7 +72879,7 @@
   },
   "/api/extraction/schemas/{schema_id}/versions/{version}/trials": {
    "post": {
-    "description": "A trial run of the version on these companies and, when an older version is released, of that baseline too.",
+    "description": "A trial run of the version on these companies.",
     "operationId": "start_trial_api_extraction_schemas__schema_id__versions__version__trials_post",
     "parameters": [
      {
@@ -72380,7 +72943,7 @@
   },
   "/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop": {
    "post": {
-    "description": "Ends the runs of the version's latest trial now, without waiting for the readings in flight; what is read stays.",
+    "description": "Ends the run of the version's latest trial now, without waiting for the readings in flight; what is read stays.",
     "operationId": "stop_latest_trial_api_extraction_schemas__schema_id__versions__version__trials_stop_post",
     "parameters": [
      {
@@ -82754,6 +83317,48 @@
      }
     },
     "summary": "Get Meetings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/stewardship": {
+   "get": {
+    "operationId": "get_company_stewardship_api_stewardship_issuers__company_uuid__stewardship_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyStewardship"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company Stewardship",
     "tags": [
      "stewardship"
     ]

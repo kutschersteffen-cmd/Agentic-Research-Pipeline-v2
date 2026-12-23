@@ -1,5 +1,6 @@
 import { valueLabel } from "./fieldValue";
 import type { EvidenceSpan, ExtractedField, ItemContext, ReviewItem, ReviewItemKind } from "../types";
+import type { Me } from "./reviewKeys";
 import { reasonSentence } from "./routeReasons";
 
 /** Kinds that need more than approve or reject: they are decided in Needs you, so a panel only links there. */
@@ -56,8 +57,8 @@ export function reviewRow(item: ReviewItem): ReviewRow {
   };
 }
 
-/** Approved once by the signed-in person: the second decision has to come from someone else. */
-export const waitsForSecond = (i: ReviewItem) => i.state === "first_done" && !!i.decision?.mine;
+/** Approved once by the signed-in person: the second decision has to come from someone else, unless they approve their own work. */
+export const waitsForSecond = (i: ReviewItem, me: Me | null) => !me?.approves_own && i.state === "first_done" && !!i.decision?.mine;
 
 const DECIDED = { approve: "You approved it", correct: "You overrode it", reject: "You rejected it", escalate: "You escalated it" };
 export type DecidedAs = { decision: keyof typeof DECIDED; state: ReviewItem["state"] };
