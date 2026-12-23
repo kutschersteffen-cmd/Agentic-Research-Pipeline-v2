@@ -154,18 +154,23 @@ function App() {
 
   const navigate = (tab: TabId, ...params: string[]) => routerNavigate(buildPath(tab, ...params));
 
-  // The pathname last shown, so a navigation the open screen refuses can be put back.
+  // The address last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
+  const shownSearch = useRef(location.search);
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current) return;
+    if (location.pathname === shownPath.current) {
+      shownSearch.current = location.search;
+      return;
+    }
     // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
     if (!canLeave()) {
-      routerNavigate(shownPath.current, { replace: true });
+      routerNavigate(shownPath.current + shownSearch.current, { replace: true });
       setAgentAsk(null); // a refused move to the Agent screen must not leave its question queued
       return;
     }
     shownPath.current = location.pathname;
+    shownSearch.current = location.search;
     setRoute(parsePath(location.pathname));
     window.scrollTo(0, 0);
   }, [location.pathname, location.search, routerNavigate]);

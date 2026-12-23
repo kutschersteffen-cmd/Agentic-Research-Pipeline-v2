@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import threading
@@ -104,7 +105,7 @@ def test_a_pdf_becomes_a_draft_with_sourced_fields(env):  # AC-1, 2, 2b, 4, 4b, 
     assert body["schema_id"] == "sch_ac_1_plan" and body["draft_id"].startswith("sdr_") and len(body["draft_id"]) == 16
     d = env.wait(body["draft_id"])
     assert d["status"] == "done" and d["kind"] == "disclosures" and d["message"] is None
-    assert d["document"] == {"document_id": "srcdoc_" + hashlib.sha256(data).hexdigest()[:12], "title": "fixture", "pages": 3}
+    assert d["document"] == {"document_id": "srcdoc_" + hashlib.sha256(data).hexdigest()[:12], "title": "fixture", "suffix": ".pdf", "pages": 3}
     assert d["progress"] == {"windows_done": 1, "windows_total": 1}
     assert d["report"] == {"windows": 1, "proposed": 1, "dropped_unverified": 0, "merged": 0, "cut": 0, "truncated": False, "fields": 1}
     (field,) = d["schema"]["fields"]
@@ -254,7 +255,7 @@ def test_a_draft_expires_after_30_days(env):  # AC-27
     store = DraftStore(env.dsn)
     assert store.get(body["draft_id"], datetime.now(UTC) + timedelta(days=29)) is not None
     old = (datetime.now(UTC) - timedelta(days=31)).isoformat()
-    store.update(body["draft_id"], created_at=old)
+    store.repo.update(body["draft_id"], lambda r: {**r, "created_at": old})
     assert env.client.get(f"/api/extraction/schema-drafts/{body['draft_id']}").status_code == 404
     assert env.client.get("/api/extraction/schema-drafts").json() == {"drafts": []}
 
@@ -273,3 +274,100 @@ def test_a_file_name_outside_latin_1_is_served(env):
     served = env.client.get(f"/api/extraction/schema-drafts/{body['draft_id']}/document")
     assert served.status_code == 200
     assert served.headers["content-disposition"] == 'inline; filename="ESRS _ E1 (2023).pdf"; filename*=UTF-8\'\'ESRS%20%E2%80%93%20E1%20%282023%29.pdf'
+
+
+# From a description, and stopping a draft (spec schema-workbench-a, slice 2)
+
+DESCRIBED = {"name": "Whatever the model says", "description": "Spending.", "fields": [
+    {"name": "Total capex", "description": "All capex.", "data_type": "currency_amount", "unit": "EUR", "extraction_instructions": "Read it."},
+    {"name": "Green capex", "description": "The green part.", "data_type": "currency_amount", "unit": "EUR", "extraction_instructions": "Read it."}]}
+
+
+def describe(env, user="alice", **body):
+    return env.as_(user).post("/api/extraction/schemas/draft-from-text", json={"name": "Capex plan", "text": "How much is green?", **body})
+
+
+def test_a_description_becomes_a_draft(env):  # AC-39
+    env.stand_in("_SchemaDraft", {"output": DESCRIBED})
+    r = describe(env)
+    assert (r.status_code, r.json()["schema_id"]) == (202, "sch_capex_plan")
+    d = env.wait(r.json()["draft_id"])
+    assert (d["status"], d["kind"], d["document"], d["text"], d["progress"], d["report"]) == ("done", "description", None, "How much is green?", None, None)
+    assert (d["schema"]["schema_id"], d["schema"]["name"]) == ("sch_capex_plan", "Capex plan")
+    assert [f["name"] for f in d["schema"]["fields"]] == ["Total capex", "Green capex"]
+    assert env.client.get(f"/api/extraction/schema-drafts/{d['draft_id']}/document").status_code == 404
+    assert env.client.get("/api/runs", params={"run_type": "schema_draft"}).json()["runs"][0]["status"] == "completed"
+
+
+@pytest.mark.parametrize(("body", "status", "detail"), [
+    ({"name": " "}, 422, "Give the schema a name."),
+    ({"text": " "}, 422, "Describe what you want to know."),
+    ({"text": "x" * 4001}, 422, "The description is limited to 4000 characters."),
+    ({"name": "Taken"}, 409, "A schema with id sch_taken exists. Choose another name."),
+    ({"user": "vic"}, 403, "Requires role 'analyst' or higher"),
+])
+def test_a_bad_description_is_refused(env, body, status, detail):  # AC-44, AC-47c
+    env.client.post("/api/extraction/schemas", json=DataPointSchema(schema_id="sch_taken", name="Taken").model_dump(mode="json"))
+    r = describe(env, **body)
+    assert (r.status_code, r.json()["detail"]) == (status, detail)
+    assert env.client.get("/api/extraction/schema-drafts").json() == {"drafts": []}
+
+
+def test_doubles_in_a_described_draft_become_one_field(env):
+    total, green = DESCRIBED["fields"]
+    env.stand_in("_SchemaDraft", {"output": {**DESCRIBED, "fields": [total, {**total, "name": "total  Capex"}, green, total]}})
+    d = env.wait(describe(env).json()["draft_id"])
+    assert [f["name"] for f in d["schema"]["fields"]] == ["Total capex", "Green capex"]
+
+
+@pytest.mark.parametrize("start", [describe, lambda env: env.upload(name="Capex plan")])
+def test_a_draft_without_fields_fails(env, start):
+    env.stand_in("_SchemaDraft", {"output": {**DESCRIBED, "fields": []}})
+    env.stand_in("WindowFields", {"output": {"fields": []}})
+    d = env.wait(start(env).json()["draft_id"])
+    assert (d["status"], d["message"], d["schema"]) == ("failed", "No fields were found.", None)
+    assert env.client.get(f"/api/runs/{d['run_id']}").json()["status"] == "failed"
+
+
+def test_a_new_schema_never_becomes_the_next_version_of_another(env):
+    def post(name, field, base=0):
+        body = DataPointSchema(schema_id="sch_mine", name=name, fields=[FieldDefinition(field_id=field, name=field, description="", data_type="string", extraction_instructions="")])
+        return env.as_("alice").post(f"/api/extraction/schemas?base_version={base}", json=body.model_dump(mode="json"))
+
+    assert (post("Mine", "a").status_code, post("Mine", "a").json()["version"]) == (200, 1)  # the same content again changes nothing
+    r = post("Copy", "b")
+    assert (r.status_code, r.json()["detail"]) == (409, "A schema with id sch_mine exists. Choose another name.")
+    assert env.client.get("/api/extraction/schemas/sch_mine").json()["name"] == "Mine"
+    assert post("Mine", "b", base=1).json()["version"] == 2
+
+
+def test_a_running_draft_can_be_stopped(env, monkeypatch):  # AC-41, AC-47c
+    asked, gate = threading.Event(), threading.Event()
+
+    async def slow(text, llm):
+        asked.set()
+        await asyncio.to_thread(gate.wait, 10)
+        return DataPointSchema.model_validate(DESCRIBED), None
+
+    monkeypatch.setattr(schema_drafts, "draft_schema", slow)
+    body = describe(env).json()
+    url = f"/api/extraction/schema-drafts/{body['draft_id']}/cancel"
+    assert asked.wait(30)
+    assert env.as_("vic").post(url).status_code == 403
+    r = env.as_("alice").post(url)
+    assert (r.status_code, r.json()["status"], r.json()["message"]) == (200, "failed", "Stopped.")
+    gate.set()  # the model answers after the stop
+    end = time.monotonic() + 20
+    while jobs(env.dsn, "status IN ('queued', 'running')") and time.monotonic() < end:
+        time.sleep(0.05)
+    assert env.client.get(f"/api/extraction/schema-drafts/{body['draft_id']}").json()["status"] == "failed"
+    assert env.client.get(f"/api/runs/{body['run_id']}").json()["status"] == "cancelled"
+    assert (env.client.post(url).status_code, env.client.post(url).json()["detail"]) == (409, "Only a running draft can be stopped.")
+
+
+def test_only_a_running_draft_can_be_stopped(env):  # AC-42
+    d = env.wait(env.upload().json()["draft_id"])
+    r = env.client.post(f"/api/extraction/schema-drafts/{d['draft_id']}/cancel")
+    assert (r.status_code, r.json()["detail"]) == (409, "Only a running draft can be stopped.")
+    assert env.client.get(f"/api/extraction/schema-drafts/{d['draft_id']}").json()["status"] == "done"
+    assert env.client.post("/api/extraction/schema-drafts/sdr_none/cancel").json()["detail"] == "Draft not found."

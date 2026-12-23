@@ -13225,6 +13225,36 @@
     "title": "DescribeOntologyResponse",
     "type": "object"
    },
+   "DescriptionDraft": {
+    "properties": {
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "text": {
+      "description": "What the person wants to know from the reports; at most 4,000 characters.",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "text"
+    ],
+    "title": "DescriptionDraft",
+    "type": "object"
+   },
    "DeskAmbiguousName": {
     "properties": {
      "companies": {
@@ -15766,7 +15796,15 @@
    "Draft": {
     "properties": {
      "document": {
-      "$ref": "#/components/schemas/DraftDocument"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftDocument"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None for a draft from a description."
      },
      "draft_id": {
       "title": "Draft Id",
@@ -15860,6 +15898,18 @@
       ],
       "title": "Status",
       "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The description it was drafted from.",
+      "title": "Text"
      }
     },
     "required": [
@@ -15923,6 +15973,11 @@
       ],
       "title": "Pages"
      },
+     "suffix": {
+      "description": "The file type, with its dot; with the title it is the name as uploaded.",
+      "title": "Suffix",
+      "type": "string"
+     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -15931,6 +15986,7 @@
     "required": [
      "document_id",
      "title",
+     "suffix",
      "pages"
     ],
     "title": "DraftDocument",
@@ -26230,6 +26286,29 @@
      }
     },
     "title": "IndicatorProposal",
+    "type": "object"
+   },
+   "IndicatorSchemaDraft": {
+    "properties": {
+     "indicator_keys": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Indicator Keys",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "indicator_keys"
+    ],
+    "title": "IndicatorSchemaDraft",
     "type": "object"
    },
    "IndirectExposure": {
@@ -64714,6 +64793,48 @@
     ]
    }
   },
+  "/api/design-studio/reference-library/schema-draft": {
+   "post": {
+    "description": "A schema with one field per picked indicator. It is not registered: the page saves it as v1.",
+    "operationId": "reference_library_schema_draft_api_design_studio_reference_library_schema_draft_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IndicatorSchemaDraft"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataPointSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reference Library Schema Draft",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
   "/api/design-studio/screen-rules": {
    "get": {
     "operationId": "list_screen_rules_api_design_studio_screen_rules_get",
@@ -69673,6 +69794,49 @@
     ]
    }
   },
+  "/api/extraction/schema-drafts/{draft_id}/cancel": {
+   "post": {
+    "description": "Stops a draft that is still being written, whoever started it; answers the draft, now failed with `Stopped.`",
+    "operationId": "cancel_draft_api_extraction_schema_drafts__draft_id__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Draft"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Draft",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
   "/api/extraction/schema-drafts/{draft_id}/document": {
    "get": {
     "operationId": "get_draft_document_api_extraction_schema_drafts__draft_id__document_get",
@@ -69795,19 +69959,21 @@
     "operationId": "register_schema_api_extraction_schemas_post",
     "parameters": [
      {
+      "description": "The version the content was made from; 0 for a new schema, which must not exist yet.",
       "in": "query",
       "name": "base_version",
       "required": false,
       "schema": {
        "anyOf": [
         {
-         "minimum": 1,
+         "minimum": 0,
          "type": "integer"
         },
         {
          "type": "null"
         }
        ],
+       "description": "The version the content was made from; 0 for a new schema, which must not exist yet.",
        "title": "Base Version"
       }
      }
@@ -69929,6 +70095,48 @@
      }
     },
     "summary": "Draft From Document",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/draft-from-text": {
+   "post": {
+    "description": "Starts drafting a schema from a description; the draft is read at /schema-drafts/{draft_id}.",
+    "operationId": "draft_from_text_api_extraction_schemas_draft_from_text_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DescriptionDraft"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft From Text",
     "tags": [
      "extraction"
     ]
