@@ -162,6 +162,13 @@ def _plain(v) -> str:
     return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
 
 
+def _field_labels(run_store: RunStore, run_id: str) -> dict[str, str]:
+    """{field_id: label} of the schema the run used; a yes/no field is labelled with its question, others by name."""
+    schema = run_store.get_input(run_id, "schema") or {}
+    return {f["field_id"]: (f.get("data_type") == "boolean" and f.get("description")) or f["name"]
+            for f in schema.get("fields", [])}
+
+
 def _saved_sources(pairs: list[tuple[str, str | None]], question: str) -> list[dict]:
     """The scope's saved rows as sources (without `n`), the best `MAX_SAVED_ROWS` for the question."""
     allowed: dict[str, set[str] | None] = {}
@@ -172,9 +179,14 @@ def _saved_sources(pairs: list[tuple[str, str | None]], question: str) -> list[d
             allowed.setdefault(key.upper(), set()).add(run)
     names = company_names()
     rows = []
-    for v in review_values(allowed):
+    values = [v for v in review_values(allowed) if v["value"] not in (None, "")]
+    settings = get_settings()
+    run_store = RunStore(require_dsn(settings), settings.runs_dir)
+    labels = {run: _field_labels(run_store, run) for run in {v["run_id"] for v in values}}
+    for v in values:
         name = names.get(v["company_id"].upper(), v["company_id"])
-        text = _line((name,), (v["field_id"],), (v["period_end"],), (v["value"], v["unit"]),
+        value = (v["value"], v["unit"]) if not isinstance(v["value"], bool) else ("Yes" if v["value"] else "No",)
+        text = _line((name,), (labels[v["run_id"]].get(v["field_id"], v["field_id"]),), (v["period_end"],), value,
                      (f"reviewed value, run {v['run_id']}",))
         rows.append({"kind": "review_value", **v, "company_name": name, "text": text, "used": False})
     for ids, facts in xbrl_facts(set(allowed)):
