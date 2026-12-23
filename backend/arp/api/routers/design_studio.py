@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Response
+from pydantic import BaseModel, Field
 
-from arp.api.auth import Principal, current_user
+from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_taxonomy_store, settings_dep
 from arp.api.routers.extraction import list_presets, schemas_overview
+from arp.api.routers.schema_drafts import named_schema_id, refuse_taken_id
 from arp.api.routers.semantic import list_metrics
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
-from arp.domains.transition.canvas_templates import CANVAS_TEMPLATES, CanvasTemplateList
 from arp.domains.transition.framework_exports import render_framework_spec_md
 from arp.domains.transition.framework_store import FrameworkStore
 from arp.domains.transition.frameworks import (
@@ -25,6 +26,7 @@ from arp.domains.transition.reference_library import (
     EuTaxonomySchemaDraftResponse,
     ReferenceLibraryResponse,
     build_eu_taxonomy_schema_draft,
+    build_indicator_schema,
     get_crosswalk,
     get_reference_library,
     list_eu_taxonomy_activities,
@@ -32,6 +34,7 @@ from arp.domains.transition.reference_library import (
 from arp.domains.transition.screen_rule_store import ScreenRuleStore
 from arp.domains.transition.screen_rules import ScreenRule, ScreenRuleCreate, ScreenRuleList
 from arp.domains.transition.store import Invalid
+from arp.extraction.schema_drafts import field_prefix
 from arp.schemas.datapoints import DataPointSchema, DerivedRule, FieldDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
 
@@ -144,6 +147,22 @@ def design_studio_reference_library(
     return get_reference_library(framework=framework, domain=domain, q=q)
 
 
+class IndicatorSchemaDraft(BaseModel):
+    name: str
+    indicator_keys: list[str] = Field(min_length=1, max_length=100)
+
+
+@router.post("/reference-library/schema-draft", response_model=DataPointSchema)
+def reference_library_schema_draft(
+    body: IndicatorSchemaDraft, settings: Settings = Depends(settings_dep), _user: Principal = Depends(require_role("analyst")),
+) -> DataPointSchema:
+    """A schema with one field per picked indicator. It is not registered: the page saves it as v1."""
+    schema_id = named_schema_id(body.name)
+    schema = build_indicator_schema(schema_id, body.name.strip(), field_prefix(schema_id), body.indicator_keys)
+    refuse_taken_id(settings, schema_id)
+    return schema
+
+
 @router.get("/reference-library/crosswalk", response_model=CrosswalkResponse)
 def design_studio_reference_crosswalk(framework: str | None = None) -> CrosswalkResponse:
     return get_crosswalk(framework=framework)
@@ -193,11 +212,6 @@ def install_eu_taxonomy_schema(
     ]
     schema = DataPointSchema(schema_id=draft.schema_id, name=draft.name, description=draft.description, fields=fields)
     return SchemaRegistry(settings.postgres_dsn).save(schema)
-
-
-@router.get("/canvas-templates", response_model=CanvasTemplateList)
-def list_canvas_templates() -> CanvasTemplateList:
-    return CanvasTemplateList(templates=CANVAS_TEMPLATES)
 
 
 @router.get("/frameworks/{framework_id}/spec.md")

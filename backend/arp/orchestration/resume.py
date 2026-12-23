@@ -9,7 +9,7 @@ from arp.core.errors import ClientInputError
 from arp.db.runs import RunStore
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.retrieval.registry_factory import _xbrl_source, registry_for_run
-from arp.schemas.common import JobStatus, RunManifest, now_iso
+from arp.schemas.common import JobStatus, RunManifest
 
 if TYPE_CHECKING:
     from arp.config import Settings
@@ -60,7 +60,7 @@ def check_resumable(run_store: RunStore, run_id: str, *, use_current_settings: b
     return manifest
 
 
-def restart_run(run_store: RunStore, run_id: str, failed_count: int = 0) -> None:
+def restart_run(run_store: RunStore, run_id: str) -> None:
     """Marks the run RUNNING again (error and cancel request cleared), with
     its counts rebuilt from the files: failed items are retried, so they no
     longer count; tokens and cost stay, that money was spent. review_count
@@ -69,9 +69,7 @@ def restart_run(run_store: RunStore, run_id: str, failed_count: int = 0) -> None
     with run_store.lock(run_id):
         current = run_store.load_manifest(run_id)
         current.completed_count = len(run_store.done_keys(run_id))
-        current.failed_count = failed_count
-        # when this restart began and how much was done by then: time left counts from here (Argus step 4)
-        current.params = {**current.params, "restarted_at": now_iso(), "done_at_restart": current.completed_count + failed_count}
+        current.failed_count = 0
         current.cancel_requested = False
         current.status = JobStatus.RUNNING
         current.error = None
@@ -124,24 +122,17 @@ async def resume_run(
     registry: DocumentSourceRegistry,
     llm: LLMClient | None = None,
     verifier_llm: LLMClient | None = None,
-    company_ids: list[str] | None = None,
     use_current_settings: bool = False,
 ) -> str:
     """Continues a run that was killed, failed, partly failed or cancelled,
     from what its creator stored (manifest params, companies.json). Items
     already in results.jsonl, or stopped for review, are not run again;
-    plain failures are retried. The caller is the run's job (one worker per run).
-    `company_ids`: only these companies; the run's other failures stay failed."""
+    plain failures are retried. The caller is the run's job (one worker per run)."""
     manifest = check_resumable(run_store, run_id, use_current_settings=use_current_settings)
     companies = run_store.load_companies(run_id)
-    still_failed = 0
-    if company_ids is not None:
-        companies = [c for c in companies if c.company_id in company_ids]
-        done = run_store.done_keys(run_id, include_errors=True)
-        still_failed = len({r["key"] for r in run_store.read_errors(run_id) if r.get("key")} - done - set(company_ids))
 
     run_settings, llm, verifier_llm = _run_clients(settings, manifest, run_store, llm, verifier_llm)
-    restart_run(run_store, run_id, still_failed)
+    restart_run(run_store, run_id)
     return await _execute(run_id, manifest, companies, run_settings, run_store, registry, llm, verifier_llm)
 
 

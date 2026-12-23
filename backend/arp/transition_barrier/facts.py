@@ -11,6 +11,8 @@ from pypdf import PdfReader
 
 from arp.checks.numeric import candidates, parse_number
 from arp.config import get_settings
+from arp.core.pdf_text import page_text
+from arp.core.whole_numbers import spaced_thousands
 from arp.grounding import ground_citations
 from arp.schemas.common import Citation, DocType, SourceDocument
 from arp.transition_data.rule_book import FactDef
@@ -43,7 +45,7 @@ class CheckedFact:
 
 def pdf_pages(data: bytes) -> list[str]:
     # pypdf can return lone surrogates (e.g. math-italic glyphs), which are not UTF-8 and crash chunking
-    return [(page.extract_text() or "").encode("utf-8", "replace").decode() for page in PdfReader(io.BytesIO(data)).pages]
+    return [page_text(page).encode("utf-8", "replace").decode() for page in PdfReader(io.BytesIO(data)).pages]
 
 
 def _parse_value(fact_def: FactDef, raw: str):
@@ -67,8 +69,8 @@ def _parse_value(fact_def: FactDef, raw: str):
     return number
 
 
-def _page_found(pages: list[str], quote: str) -> int | None:
-    """The 1-indexed page where the quote grounds in the PDF text, or None."""
+def _grounded(pages: list[str], quote: str) -> Citation | None:
+    """The quote's citation with the 1-indexed page and the document's own words, or None when it is not in the text."""
     starts, text = [], ""
     for page in pages:
         starts.append(len(text))
@@ -78,7 +80,11 @@ def _page_found(pages: list[str], quote: str) -> int | None:
     )
     cite = Citation(doc_id=DOC_ID, doc_type=DocType.OTHER, quote=quote)
     [grounded] = ground_citations([cite], {DOC_ID: source}, get_settings().grounding_fuzzy_threshold)
-    return grounded.page if grounded.grounded else None
+    return grounded if grounded.grounded else None
+
+
+def _states(numbers: list[float], number: float) -> bool:
+    return any(math.isclose(abs(number), abs(n), rel_tol=1e-9) for n in numbers)
 
 
 def check_fact(
@@ -105,7 +111,7 @@ def check_fact(
         raise FactRefused(422, f"Unit not convertible: {unit}")
     if not quote.strip():
         raise FactRefused(422, "A quote is required.")
-    if numeric and not any(math.isclose(abs(parsed), abs(n), rel_tol=1e-9) for n in candidates(quote)):
+    if numeric and not _states(candidates(quote) + candidates(quote, False), parsed):
         raise FactRefused(422, "Number not in quote.")
     if upload is None or pdf is None:
         return CheckedFact(parsed, page, False)
@@ -113,7 +119,9 @@ def check_fact(
         pages = pdf_pages(pdf)
     except Exception:  # noqa: BLE001 - any unreadable PDF is the caller's bad upload
         raise FactRefused(422, "Upload a PDF document.") from None
-    found = _page_found(pages, quote)
+    found = _grounded(pages, quote)
     if found is None:
         raise FactRefused(422, "Quote not found in the uploaded document.")
-    return CheckedFact(parsed, found, True, pages)
+    if numeric and not _states(candidates(found.span_text, spaced_thousands("\n".join(pages))), parsed):
+        raise FactRefused(422, "Number not in quote.")
+    return CheckedFact(parsed, found.page, True, pages)

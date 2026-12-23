@@ -3,7 +3,7 @@ export type PlanStatus = "draft" | "approved" | "running" | "awaiting_review" | 
 export type CallStatus = "pending" | "running" | "awaiting_review" | "done" | "failed" | "cancelled";
 
 export interface DryRunStep { seq: number; kind: string; params: Record<string, unknown>; depends_on: number | null }
-export interface PreviousScript { version: number; script: string; error: string | null; replanned_at: string; replanned_by: string | null }
+interface PreviousScript { version: number; script: string; error: string | null; /** What the person asked for in words. */ instruction?: string; replanned_at: string; replanned_by: string | null }
 export interface PlanCall {
   seq: number; kind: string; params: Record<string, unknown>; status: CallStatus; run_id: string | null; result_ref: string | null;
   // GET /api/plans/{id} only: when the call started, and its run's model and cost (null without a run).

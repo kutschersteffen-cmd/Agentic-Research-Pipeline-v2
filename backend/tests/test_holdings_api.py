@@ -17,7 +17,7 @@ from arp.holdings.intake import ingest
 from arp.holdings.validate import validate
 from arp.schemas.portfolio import HolderConfig
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.conftest import PRINCIPAL
 
 ISIN, ISIN2 = "US0378331005", "DE0007164600"
@@ -29,7 +29,7 @@ HEADER = "ISIN,LEI,Name,Weight (%),Market value,Currency\n"
 
 @pytest.fixture
 def env(tmp_path, pg):
-    store, rs, idmap = PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(pg)
+    store, rs, idmap = PostgresPortfolioStore(pg), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(pg)
     store.save_holder(HolderConfig(holder_id="P1", kind="portfolio", source="api"))
     yield store, rs, idmap
     for dep in (get_portfolio_store, get_run_store, settings_dep, current_user):
@@ -103,7 +103,7 @@ def test_put_holder_needs_approver_and_is_audited(env, tmp_path):
     assert api(env, tmp_path, who=ANALYST).put(f"{URL}/holders/portfolio/P1", json=body).status_code == 403
     r = api(env, tmp_path).put(f"{URL}/holders/portfolio/P1", json=body)
     assert r.status_code == 200 and r.json()["source"] == "file" and "user_id" not in r.text
-    audit = env[0]._read_jsonl(env[0].holdings_audit_path())[-1]
+    audit = env[0]._lines("holdings_audit")[-1]
     assert (audit["user_id"], audit["old_source"], audit["new_source"]) == (PRINCIPAL.user_id, "api", "file")
     assert api(env, tmp_path).put(f"{URL}/holders/portfolio/P1", json={"source": "file"}).json()["name"] == "Fund"
 

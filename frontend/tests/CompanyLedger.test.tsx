@@ -6,7 +6,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 import { CompanyLedger } from "../src/features/data_hub/companies/CompanyLedger";
-import { ledgerTab, relationText, valueText, webUrl } from "../src/features/data_hub/companies/ledgerFormat";
+import { inBillions, ledgerTab, relationText, shownAmount, storedText, valueText, webUrl } from "../src/features/data_hub/companies/ledgerFormat";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
@@ -22,7 +22,7 @@ const LIST = { total: 3, rows: [row("c-lin", "Linde plc", "LIN", 34000), row("c-
 
 const FACT = (id: number, field: string, fy: number, value: number, extra = {}) => ({
   fact_id: id, field_id: field, label: field, fy, period_end: `${fy}-12-31`, value, unit: "USD million", basis: "", source_kind: "provider",
-  source_label: "STRATA SEC XBRL", status: "auto_accepted", marks: [], ...extra,
+  source_label: "SEC XBRL filings", status: "auto_accepted", marks: [], ...extra,
 });
 const HEAD = {
   id: "c-lin", name: "Linde plc", ticker: "LIN", sector: "Materials", country: "Ireland", identifiers: [{ scheme: "ISIN", value: "IE000S9YS762", valid_from: "2026-12-05", valid_to: null }, { scheme: "USER", value: "LIN-OWN", valid_from: "2026-12-05", valid_to: null }, { scheme: "UNIVERSE", value: "LIN-UNIV", valid_from: "2026-12-05", valid_to: null }], parent: null, latest_filing: FILING,
@@ -31,7 +31,7 @@ const HEAD = {
 const CONTENT: Record<string, unknown> = {
   profile: { risks: [{ title: "Energy costs", theme: "Operational" }], risk_count: 12, concentration: { top_segment: { name: "Americas", share_pct: 45 } } },
   activities: {
-    classifications: [{ scheme: "NACE2.1", code: "20.11", share_pct: null, basis: "mapped", source: "strata", marks: ["mapped"] }, { scheme: "GICS", code: "151010", share_pct: 60, basis: "reported", source: "strata", marks: [] }],
+    classifications: [{ scheme: "NACE2.1", code: "20.11", share_pct: null, basis: "mapped", source: "Company filings", marks: ["mapped"] }, { scheme: "GICS", code: "151010", share_pct: 60, basis: "reported", source: "Company filings", marks: [] }],
     themes: [{ run_id: "theme_1", created_at: "2026-12-01T10:00:00Z" }],
     exposures: [
       { taxonomy_id: "tax_e", taxonomy_version: 1, node_id: "n_a1", node_name: "Stack manufacturing", activity_id: "a1", verdict: "include", exposure_estimate: "significant", share: 0.34, share_low: null, share_high: null, basis: "reported", role: null, run_id: "theme_9", evidence_count: 2 },
@@ -57,7 +57,7 @@ const CONTENT: Record<string, unknown> = {
   finances: { years: [2025], series: { operating_income: [FACT(4, "operating_income", 2025, 9000)], net_debt: [null] } },
   segments: { fy: 2025, axes: [{ axis: "segment", items: [{ name: "Americas", value: 15210, share_pct: 45 }, { name: "EMEA", value: 8550, share_pct: null }] }] },
   relations: {
-    out: [{ kind: "supplier_of", company: { id: "c-air", name: "Air Liquide" }, share_pct: 10, source: "strata", quote: "We supply Air.", grounded: true, effective_date: "2025-01-01" }],
+    out: [{ kind: "supplier_of", company: { id: "c-air", name: "Air Liquide" }, share_pct: 10, source: "Company filings", quote: "We supply Air.", grounded: true, effective_date: "2025-01-01" }],
     in: [{ kind: "parent_of", company: { id: "c-grp", name: "Linde Group" }, share_pct: null, source: "gleif", quote: null, grounded: false, effective_date: "2025-01-01" }],
   },
   transition: { rows: [FACT(5, "tp_capex", 2025, 12, { label: "Green capex share", marks: ["pending_review"], status: "pending_review" })] },
@@ -66,7 +66,7 @@ const CONTENT: Record<string, unknown> = {
   sources: {
     documents: [{ doc_id: "d1", doc_type: "10-K", title: "Linde 10-K", published_at: "2026-02-20" }],
     runs: [{ run_id: "run1", run_type: "extraction", status: "done", created_at: "2026-12-01T10:00:00Z" }],
-    provider_loads: [{ source_label: "STRATA SEC XBRL", as_of: "2026-12-05" }], argus_ledger: "LIN",
+    provider_loads: [{ source_label: "SEC XBRL filings", as_of: "2026-12-05" }],
   },
 };
 const EMPTY: Record<string, unknown> = {
@@ -74,7 +74,7 @@ const EMPTY: Record<string, unknown> = {
   trends: { years: [], series: {}, cagr_pct: null }, finances: { years: [], series: {} }, segments: { fy: null, axes: [] },
   relations: { out: [], in: [] }, transition: { rows: [] }, stewardship: { engagements: [], votes: [] },
   holdings: { holders: [], holders_available: false },
-  sources: { documents: [], runs: [], provider_loads: [], argus_ledger: null },
+  sources: { documents: [], runs: [], provider_loads: [] },
 };
 
 let content = CONTENT;
@@ -84,7 +84,7 @@ const TRAIL = {
   basis: "", company_id: "c-lin", fact_id: 2, field_id: "prov:strata_sec_xbrl:revenue", period_end: "2025-12-31",
   versions: [{
     fact_id: 2, citations: [{ title: "Linde 10-K", page: 4, role: "primary", grounded: true, quote: "Sales 34,000", source_filename: null, source_url: "https://sec.example/lin", company_id: "c-lin", doc_type: "10-K" }],
-    decisions: [], load: { source_name: "STRATA SEC XBRL", fetched_at: "2026-12-05T08:00:00Z" }, status: "auto_accepted", superseded_by: null,
+    decisions: [], load: { source_name: "SEC XBRL filings", fetched_at: "2026-12-05T08:00:00Z" }, status: "auto_accepted", superseded_by: null,
     observation: { source_kind: "provider", value: 34000, unit: "USD million", run_id: null, confidence: null, route: null }, valid_from: "2026-12-05T08:00:00Z", valid_to: null, value: 34000,
   }],
 };
@@ -148,7 +148,7 @@ describe("company ledger", () => {
     expect(await screen.findByRole("heading", { name: "Linde plc", level: 1 })).toBeTruthy();
     expect(screen.getByText("LIN · Materials · Ireland · 10-K FY2025")).toBeTruthy();
     const head = screen.getByText("Revenue").closest("dl")!;
-    expect(head.textContent).toContain("34,000 USD m");
+    expect(head.textContent).toContain("34.0 USD bn");
     expect(head.textContent).toContain("15.5%");
     expect(head.textContent).toContain("0.4%");
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
@@ -172,13 +172,13 @@ describe("company ledger", () => {
     expect(screen.getByRole("link", { name: "Linde Group" }).getAttribute("href")).toBe("#/companies/c-grp");
   });
 
-  it("AC-109: clicking the revenue figure opens the fact trail naming STRATA SEC XBRL", async () => {
+  it("AC-109: clicking the revenue figure opens the fact trail naming SEC XBRL filings", async () => {
     renderAt("/companies/c-lin");
     await screen.findByRole("heading", { name: "Linde plc" });
-    fireEvent.click(screen.getByRole("button", { name: "34,000 USD m" }));
+    fireEvent.click(screen.getByRole("button", { name: "34.0 USD bn" }));
     const panel = await screen.findByRole("complementary");
-    expect(await within(panel).findByText(/STRATA SEC XBRL/)).toBeTruthy();
-    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe(TRAIL.field_id);
+    expect(await within(panel).findByText(/SEC XBRL filings/)).toBeTruthy();
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("prov:sec_xbrl:revenue");
     fireEvent.click(within(panel).getByRole("button", { name: "Linde 10-K, p. 4" }));
     fireEvent.click(within(panel).getByRole("button", { name: "Close source" }));
     expect(screen.queryByRole("complementary")).toBeNull();
@@ -198,7 +198,7 @@ describe("company ledger", () => {
       urlOf(i).includes("tab=trends") ? Promise.resolve(json({ detail: "trends down" }, 500)) : (ok as typeof fetch)(i)));
     renderAt("/companies/c-lin");
     await screen.findByRole("heading", { name: "Linde plc" });
-    fireEvent.click(screen.getByRole("button", { name: "34,000 USD m" }));
+    fireEvent.click(screen.getByRole("button", { name: "34.0 USD bn" }));
     expect((await screen.findByRole("alert")).textContent).toContain("trends down");
   });
 
@@ -208,7 +208,7 @@ describe("company ledger", () => {
     renderAt("/companies/c-lin?tab=trends");
     let loads = 0;
     const openTrail = async () => {
-      fireEvent.click((await screen.findAllByRole("button", { name: "34,000 USD m" }))[0]);
+      fireEvent.click((await screen.findAllByRole("button", { name: "34.0 USD bn" }))[0]);
       loads += 1;
       await waitFor(() => expect(calls.filter((c) => c.includes("/trail")).length).toBe(loads));
       fireEvent.click(await screen.findByRole("button", { name: "Linde 10-K, p. 4" }));
@@ -322,10 +322,18 @@ describe("company ledger", () => {
 
   it.each([
     ["finances", /Operating income/], ["segments", /Americas/], ["relations", /Supplies/], ["transition", /Green capex share/],
-    ["stewardship", /Climate/], ["holdings", /portfolio_msci_world/], ["sources", /Open the Argus ledger/],
+    ["stewardship", /Climate/], ["holdings", /portfolio_msci_world/], ["sources", /Provider data/],
   ])("tab %s shows its content", async (tab, text) => {
     renderAt(`/companies/c-lin?tab=${tab}`);
     expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+  });
+
+  it("the segments tab shows a published segment in the unit it was printed in, not as USD million", async () => {
+    content = { ...CONTENT, segments: { fy: 2025, axes: [{ axis: "segment", items: [
+      { name: "Grid", value: 6060000000, share_pct: 55, unit: "USD" }, { name: "Generation", value: 5000, share_pct: 45, unit: "EUR million" }] }] } };
+    renderAt("/companies/c-lin?tab=segments");
+    expect(await screen.findByText("6,060,000,000 USD")).toBeTruthy();
+    expect(screen.getByText("5.00 EUR bn")).toBeTruthy();
   });
 
   it("relations: outgoing and incoming rows, evidence and not-verified mark; transition: pending_review mark", async () => {
@@ -339,10 +347,7 @@ describe("company ledger", () => {
     expect(await screen.findByText("pending review")).toBeTruthy();
   });
 
-  it("sources link the Argus ledger by its key; stewardship and segments show placeholders for gaps", async () => {
-    renderAt("/companies/c-lin?tab=sources");
-    expect((await screen.findByRole("link", { name: "Open the Argus ledger" })).getAttribute("href")).toBe("#/argus/ledger/LIN");
-    cleanup();
+  it("segments show a placeholder for gaps", async () => {
     renderAt("/companies/c-lin?tab=segments");
     expect((await screen.findByText("EMEA")).closest("tr")!.textContent).toContain("—");
   });
@@ -370,7 +375,7 @@ describe("format helpers", () => {
   it("reads units, tabs, urls and relation kinds", () => {
     expect(valueText(null, null)).toBe("—");
     expect(valueText("text", "USD")).toBe("text");
-    expect(valueText(1234.567, "USD million")).toBe("1,234.57 USD m");
+    expect(valueText(1234.567, "USD million")).toBe("1.23 USD bn");
     expect(valueText(5, null)).toBe("5");
     expect(ledgerTab("trends")).toBe("trends");
     expect(ledgerTab("nope")).toBe("profile");
@@ -380,5 +385,43 @@ describe("format helpers", () => {
     expect(webUrl(null)).toBeNull();
     expect(relationText("supplier_of", "out")).toBe("Supplies");
     expect(relationText("new_kind", "in")).toBe("new kind");
+  });
+
+  it("shows an amount of a billion or more in billions and a smaller one in millions, always with its unit", () => {
+    expect(valueText(716924, "USD million")).toBe("716.9 USD bn");
+    expect(valueText(-5300, "USD million")).toBe("-5.30 USD bn");
+    expect(valueText(999.5, "USD million")).toBe("999.5 USD m");
+    expect(valueText(1000, "USD million")).toBe("1.00 USD bn");
+    expect(valueText(20.5, "EUR billion")).toBe("20.5 EUR bn");
+    expect(valueText(0.5, "€ billions")).toBe("500 EUR m");
+    expect(valueText(1596, "million €")).toBe("1.60 EUR bn");
+    expect(valueText(1596, "Million €")).toBe("1.60 EUR bn");
+    expect(valueText(264.5, "in €m")).toBe("264.5 EUR m");
+    expect(valueText(1200, "$m")).toBe("1.20 $ bn");
+    expect(valueText(1200, "€ in millions")).toBe("1.20 EUR bn");
+    expect(valueText(12280, "in millions")).toBe("12.3 bn");
+    expect(valueText(3, "months")).toBe("3 months");
+    expect(valueText(12.5, "%")).toBe("12.5 %");
+    expect(valueText(4200, "GWh")).toBe("4,200 GWh");
+  });
+
+  it("amounts side by side share one unit; a small one among them never reads 0.00", () => {
+    expect(inBillions([null, 512, 1200], "USD million")).toBe(true);
+    expect(inBillions([512, "n/a"], "USD million")).toBe(false);
+    expect(inBillions([5000], "GWh")).toBe(false);
+    expect(valueText(512, "USD million", true)).toBe("0.51 USD bn");
+    expect(valueText(3.4, "USD million", true)).toBe("0.0034 USD bn");
+    expect(valueText(13.4, "USD million", true)).toBe("0.013 USD bn");
+    expect(valueText(0, "USD million", true)).toBe("0.00 USD bn");
+  });
+
+  it("keeps the stored amount for the tooltip, and rereads an amount sent as text", () => {
+    expect(storedText(716924, "USD million")).toBe("716,924 USD million");
+    expect(storedText(12.5, "%")).toBeUndefined();
+    expect(storedText("yes", "USD million")).toBeUndefined();
+    expect(shownAmount("9576 EUR million")).toBe("9.58 EUR bn");
+    expect(shownAmount("120 EUR million")).toBe("120 EUR m");
+    expect(shownAmount("61 %")).toBe("61 %");
+    expect(shownAmount("not disclosed")).toBe("not disclosed");
   });
 });

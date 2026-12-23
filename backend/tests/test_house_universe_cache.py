@@ -23,17 +23,13 @@ from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, Secu
 from arp.stewardship.config_store import StreamStore  # noqa: E402
 from arp.stewardship.intake import intake_votes  # noqa: E402
 from arp.stewardship.universe import HouseUniverseSetting  # noqa: E402
-from arp.storage import portfolio_store  # noqa: E402
 from arp.storage.portfolio_store_factory import build_portfolio_store  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures" / "house_universe_cache"
 RECORD = os.environ.get("ARP_RECORD_MAIN_ANSWERS") == "1"
 DATES = ("2026-09-30", "2026-10-31")
 MONTH = "2026-09"  # the earlier month, for the monthly run (AC-41)
-ENDPOINTS = (
-    "/api/stewardship/worklist?scope=house", "/api/stewardship/worklist/scopes", "/api/stewardship/selection",
-    "/api/stewardship/studio/monitoring/triggers",
-)  # fmt: skip
+ENDPOINTS = ("/api/stewardship/worklist?scope=house",)
 
 
 def fill_store_s(store) -> None:
@@ -73,7 +69,6 @@ def store_s(pg, monkeypatch, tmp_path):
     yield store
     app.dependency_overrides.pop(get_stream_store, None)
     get_portfolio_store.cache_clear()
-    portfolio_store._LATEST.clear()
 
 
 @pytest.fixture
@@ -94,7 +89,7 @@ def answers() -> dict:
             r = client.get(url)
             assert r.status_code == 200, (url, r.text)
             body = r.json()
-            body.pop("cycle", None)  # the current quarter (worklist, selection)
+            body.pop("cycle", None)  # the current quarter
             if url.startswith("/api/stewardship/worklist?"):
                 body.pop("as_of")  # today's date
             out[url] = body
@@ -114,11 +109,6 @@ def test_record_main_answers_store_s(store_s):
 @pytest.mark.skipif(not RECORD, reason="records the main answers; set ARP_RECORD_MAIN_ANSWERS=1")
 def test_record_main_answers_fixture_w(fixture_w):
     _record("main_answers_fixture_w.json", answers())
-
-
-@pytest.mark.skipif(not RECORD, reason="records the main answers; set ARP_RECORD_MAIN_ANSWERS=1")
-def test_record_main_latest_format():
-    _record("main_latest_format.json", {"format": portfolio_store._latest_format()})
 
 
 @pytest.mark.skipif(not RECORD, reason="records the main answers; set ARP_RECORD_MAIN_ANSWERS=1")

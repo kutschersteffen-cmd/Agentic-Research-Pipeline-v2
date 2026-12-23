@@ -82,6 +82,12 @@ export function prepareSave(draft: DataPointSchema, latest: DataPointSchema | nu
 /** `sch_` and the name lower-cased, every run of other characters one `_`, trimmed of `_`. */
 export const newSchemaId = (name: string) => `sch_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "")}`;
 
+/** What the ids of fields built from a schema's name start with: its id without `sch_`, `f_` in front unless that is a letter. */
+export function fieldPrefix(schemaId: string): string {
+  const name = schemaId.replace(/^sch_/, "");
+  return /^[a-z]/i.test(name) ? name : `f_${name}`;
+}
+
 /** The taxonomy and version a generated schema id (`sch_<taxonomy>_v<n>`) stands for. */
 export function taxonomyOfSchemaId(schemaId: string): { taxonomy_id: string; version: number } | null {
   const match = /^sch_(.+)_v(\d+)$/.exec(schemaId);
@@ -99,6 +105,7 @@ function renameReferences(field: FieldDefinition, rename: (id: string) => string
   const renamed: FieldDefinition = { ...field, field_id: rename(field.field_id) };
   if (field.rules) renamed.rules = field.rules.map((r) => renameRule(r, rename));
   if (field.planned_field_id) renamed.planned_field_id = rename(field.planned_field_id);
+  if (field.computed_from) renamed.computed_from = { ...field.computed_from, inputs: field.computed_from.inputs.map(rename) };
   if (derived) renamed.derived_rule = { ...derived, all_of: derived.all_of?.map(rename), any_of: derived.any_of?.map(rename) };
   if (check) {
     renamed.check_config = {
@@ -111,10 +118,10 @@ function renameReferences(field: FieldDefinition, rename: (id: string) => string
   return renamed;
 }
 
-/** A copy of `source` as a new schema: new field ids (`<id without "sch_">_<field id>`, also where rules and checks name
+/** A copy of `source` as a new schema: new field ids (`<fieldPrefix>_<field id>`, also where rules and checks name
  * them), every field a draft at version 1, so the copy shares no field row with its source. */
 export function copySchema(source: DataPointSchema, schemaId: string, name: string): DataPointSchema {
-  const prefix = schemaId.replace(/^sch_/, "");
+  const prefix = fieldPrefix(schemaId);
   const ids = new Set(source.fields.map((f) => f.field_id));
   const rename = (id: string) => (ids.has(id) ? `${prefix}_${id}` : id);
   return {

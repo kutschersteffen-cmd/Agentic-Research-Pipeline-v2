@@ -33,7 +33,7 @@ from arp.db.log_rows import LogRows, rows_by_scope
 from arp.platform.hooks import get_transition_grade_provider
 from arp.schemas.engagement import FIR_THEME_LABELS, EngagementRecord, EscalationStage
 from arp.schemas.showcase import FIELD_IDS as SIMULATED_FIELDS
-from arp.stewardship.config_store import PolicyStore, component_ids, validate_weights
+from arp.stewardship.config_store import PolicyStore, component_ids
 from arp.stewardship.monitoring import OPEN
 from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog
@@ -362,19 +362,6 @@ def scope_labels(store) -> dict[str, str]:
     return {f"portfolio:{p.portfolio_id}": p.name for p in store.list_portfolios()} | {f"group:{g.group_id}": g.name for g in store.list_groups()}
 
 
-def scopes(sample: dict, store, funds: dict[str, dict]) -> list[dict]:
-    """`house`, every fund with company holdings at the latest snapshot, then every group of funds or companies."""
-    out = [{"key": "house", "label": HOUSE, "kind": "house", "companies": len(sample["issuers"])}]
-    out += [{"key": f"portfolio:{pid}", "label": f["name"], "kind": "portfolio", "companies": len(f["companies"])} for pid, f in funds.items()]
-    for g in store.list_groups():
-        try:
-            scope = resolve_scope(f"group:{g.group_id}", sample, store)
-        except ValueError:  # securities, or funds with the sample universe
-            continue
-        out.append({"key": scope["key"], "label": scope["label"], "kind": "group", "companies": len(scope_issuers(sample, scope, funds))})
-    return out
-
-
 def build(
     root: Path,
     sample: dict,
@@ -438,42 +425,6 @@ def build(
         "weights": {"version": version, "activated_by": activation.get("approved_by"), "activated_at": activation.get("approved_at")},
         "cycle": cycle,
         "rows": rows,
-    }
-
-
-def preview(candidate: dict, active: dict, rows: list[dict]) -> dict:
-    """What candidate weights change against the active ones, on rows from `indicators()` (house scope). The route
-    validates the candidate before it builds the rows too, so a bad candidate costs no store reads."""
-    validate_weights(candidate)
-    names = {r["issuer_id"]: r["company"] for r in rows}
-    ids = component_ids()
-    old = {r["issuer_id"]: score(r["normalised"], active, ids)[0] for r in rows}
-    new = {r["issuer_id"]: score(r["normalised"], candidate, ids)[0] for r in rows}
-    rank_old, rank_new = ranks(old), ranks(new)
-
-    def top(scores: dict, rank: dict) -> list[dict]:
-        ids = sorted((i for i in scores if rank[i] <= TOP), key=lambda i: (-scores[i], names[i]))
-        return [{"issuer_id": i, "company": names[i], "score": scores[i], "rank": rank[i]} for i in ids]
-
-    def moved(ids: set) -> list[dict]:
-        return [
-            {"issuer_id": i, "company": names[i], "rank_active": rank_old[i], "rank_candidate": rank_new[i]}
-            for i in sorted(ids, key=lambda i: (rank_new[i], names[i]))
-        ]
-
-    in_old = {i for i, r in rank_old.items() if r <= TOP}
-    in_new = {i for i, r in rank_new.items() if r <= TOP}
-    change = sorted(names, key=lambda i: (-abs(new[i] - old[i]), names[i]))
-    return {
-        "companies": len(rows),
-        "top_active": top(old, rank_old),
-        "top_candidate": top(new, rank_new),
-        "entering_top": moved(in_new - in_old),
-        "leaving_top": moved(in_old - in_new),
-        "score_change": [
-            {"issuer_id": i, "company": names[i], "active": old[i], "candidate": new[i], "change": round(new[i] - old[i], 1)}
-            for i in change
-        ],
     }
 
 
@@ -618,39 +569,3 @@ def latest_observations(store, issuer_ids: list[str]) -> dict[str, dict]:
         if cid in wanted:
             out.setdefault(cid, {})[fid] = obs
     return out
-
-
-MAX_VOTES = 500
-
-
-def votes(dsn: str, company_id: str) -> dict:
-    """Every vote-ledger decision on a meeting of the company, newest meeting first, then item number."""
-    from sqlalchemy import select
-
-    from arp.db.postgres_models import VoteDecisionModel as D
-    from arp.db.postgres_models import VoteItemModel as I
-    from arp.db.postgres_models import VoteMeetingModel as M
-    from arp.db.session import transaction
-    from arp.stewardship import npx_load, seed_demo
-
-    q = select(M, I, D).join(I, I.meeting_id == M.meeting_id).join(D, D.item_id == I.item_id).where(M.company_id == company_id)
-
-    def key(row) -> tuple:
-        m, i, _ = row
-        number = i.item_number or ""
-        when = -(m.meeting_date.timestamp() if m.meeting_date else float("-inf"))
-        return (when, m.meeting_id, [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", number)])  # a meeting's items together
-
-    with transaction(dsn) as s:  # the rows are read inside the session
-        found = s.execute(q).all()
-        rows = [
-        {
-            "meeting_date": m.meeting_date.astimezone(UTC).date().isoformat() if m.meeting_date else None,
-            "meeting_type": m.meeting_type, "item_number": i.item_number, "description": i.description,
-            "proponent": i.proponent, "management_recommendation": i.management_recommendation, "vote": d.vote,
-            "vote_label": d.vote_label, "against_management": d.against_management, "rationale": d.rationale,
-            "source": d.source, "demo": d.source in (npx_load.SOURCE, seed_demo.SOURCE),
-        }  # fmt: skip
-        for m, i, d in sorted(found, key=key)
-        ]
-    return {"votes": rows[:MAX_VOTES], "total": len(rows)}

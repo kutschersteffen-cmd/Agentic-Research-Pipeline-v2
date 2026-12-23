@@ -18,6 +18,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from arp.domains.transition.store import NotFound
+from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldDataType, FieldDefinition
 
 _DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -199,6 +200,36 @@ def get_reference_library(
         total_frameworks=len(filtered_fws),
         total_indicators=len(filtered_inds),
     )
+
+
+_NO_UNIT = {"bool", "level", "pathway"}  # what the catalog writes as the unit of a yes/no or a choice
+
+
+def _indicator_type(ind: ReferenceIndicator) -> FieldDataType:
+    if ind.type == "number" and ind.unit == "%":
+        return FieldDataType.PERCENTAGE
+    return FieldDataType(ind.type)  # boolean, enum, number
+
+
+def _indicator_field(ind: ReferenceIndicator, prefix: str) -> FieldDefinition:
+    lines = [ind.formula, ind.evidenceSources and f"Where to look: {ind.evidenceSources}", ind.edgeCases and f"Watch out: {ind.edgeCases}"]
+    return FieldDefinition(
+        field_id=f"{prefix}_{ind.key}", name=ind.name, description=ind.assessmentQuestion, data_type=_indicator_type(ind),
+        unit=None if ind.unit in _NO_UNIT else ind.unit or None, allowed_values=ind.enumValues,
+        extraction_instructions="\n".join(line for line in lines if line), check_config=CheckConfig(min_value=ind.min, max_value=ind.max),
+    )
+
+
+def build_indicator_schema(schema_id: str, name: str, prefix: str, keys: list[str]) -> DataPointSchema:
+    """An unregistered schema with one field per indicator, its id `<prefix>_<key>`, in the order of `keys`. NotFound names a
+    key the library does not have."""
+    _, indicators, _ = _load_reference_bundle()
+    by_key = {ind.key: ind for ind in indicators}
+    for key in keys:
+        if key not in by_key:
+            raise NotFound(f"Unknown indicator: {key}.")
+    fields = [_indicator_field(by_key[key], prefix) for key in dict.fromkeys(keys)]
+    return DataPointSchema(schema_id=schema_id, name=name, description="Indicators from the Reference Library.", fields=fields)
 
 
 def get_crosswalk(framework: str | None = None) -> CrosswalkResponse:

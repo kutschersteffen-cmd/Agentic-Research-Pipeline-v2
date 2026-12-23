@@ -54,6 +54,15 @@ def test_alias_lookup_is_normalised(client, cid):
     assert [h["id"] for h in client.get("/api/companies?q=7ltw").json()] == [str(cid)]
 
 
+def test_search_puts_the_best_match_first(client, pg):
+    with transaction(pg) as s:
+        for name in ("Norwegian Cruise Line Holdings", "Ziel RWE Services", "RWE AG", "Rwexa Ltd"):
+            resolve(s, [(m.IdScheme.UNIVERSE, name.lower().replace(" ", "_"))], name=name, allow_create=True)
+    names = [h["name"] for h in client.get("/api/companies?q=rwe").json()]
+    assert names == ["RWE AG", "Rwexa Ltd", "Ziel RWE Services", "Norwegian Cruise Line Holdings"]
+    assert [h["name"] for h in client.get("/api/companies?q=RWE AG").json()] == ["RWE AG"]
+
+
 def test_unknown_company_404(client, cid):
     assert client.get("/api/companies/LEI:NOPE").status_code == 404
     assert client.get("/api/companies/00000000-0000-0000-0000-000000000000/facts").status_code == 404
@@ -153,12 +162,15 @@ def test_trail_lists_every_version(client, pg, cid):
     assert versions[0]["superseded_by"] == versions[1]["fact_id"]
 
 
-def test_holders_matched_by_any_identifier(client, cid, monkeypatch, tmp_path):
+def test_holders_matched_by_any_identifier(client, cid, monkeypatch, tmp_path, pg):
     from arp.api.deps import get_portfolio_store
     from arp.schemas.portfolio import HolderConfig, Holding, SecurityRef
-    from arp.storage.portfolio_store import PortfolioStore
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
+    store.save_company(CompanyRef(company_id="acme", name="Acme"))
+    for sid, company in (("S1", None), ("S2", "acme"), ("S3", None), ("S4", None)):
+        store.save_security(SecurityRef(security_id=sid, name=sid, asset_class="equity", currency="EUR", company_id=company))
     store.save_snapshot("idx1", "2026-01-01", [Holding(holder_id="idx1", kind="index", security_id="S1", as_of_date="2026-01-01",
                                                        issuer_key=LEI, issuer_scheme="LEI", weight_pct=2.5)], kind="index")
     store.save_snapshot("idx2", "2026-01-01", [
@@ -166,7 +178,6 @@ def test_holders_matched_by_any_identifier(client, cid, monkeypatch, tmp_path):
         Holding(holder_id="idx2", kind="index", security_id="S4", as_of_date="2026-01-01", issuer_key="ACME", issuer_scheme="ISIN")], kind="index")
     store.save_holder(HolderConfig(holder_id="idx2", kind="index"))
     store.save_snapshot("pf1", "2026-01-01", [Holding(holder_id="pf1", security_id="S2", as_of_date="2026-01-01", market_value_eur=1.0)])
-    store.save_security(SecurityRef(security_id="S2", name="Acme", asset_class="equity", currency="EUR", company_id="acme"))
     store.save_holder(HolderConfig(holder_id="idx1", kind="index"))
     store.save_holder(HolderConfig(holder_id="pf1", kind="portfolio"))
     app.dependency_overrides[get_portfolio_store] = lambda: store

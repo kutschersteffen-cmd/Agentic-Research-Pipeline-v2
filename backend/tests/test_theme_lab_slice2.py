@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from arp.api.auth import Principal, current_user
+from arp.api.deps import get_taxonomy_store
 from arp.api.routers import rd_lab_workspace
 from arp.domains.rd_lab import theme_graph_synthesize as synth_mod
 from arp.domains.rd_lab.theme_graph import Conflict, Invalid
@@ -144,6 +145,7 @@ def test_workspace_router_returns_409_on_conflict_and_discovers_sources(monkeypa
     app = FastAPI()
     app.include_router(rd_lab_workspace.router)
     app.dependency_overrides[rd_lab_workspace.get_workspace_store] = lambda: store
+    app.dependency_overrides[get_taxonomy_store] = lambda: SimpleNamespace(get=lambda *_: None)
     app.dependency_overrides[current_user] = lambda: Principal(user_id="u_analyst", name="Analyst", role="analyst")
     app.dependency_overrides[get_web_search_client] = lambda: _StubSearchClient()
 

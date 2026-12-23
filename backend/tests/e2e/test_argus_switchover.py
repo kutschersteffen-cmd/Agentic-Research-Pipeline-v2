@@ -16,7 +16,7 @@ pytestmark = [
 ]
 
 STEP_1 = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a hand-over with companies opens step 1
-NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a plain new extraction opens step 1; the settings are the panel's Setup tab (spec research-workbench, slice 5)
+NEW_FLOW = re.compile(r"#/argus/([0-9a-f]{32})/1$")  # a plain new extraction opens step 1; the settings are on the Profile step
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def _lands_on_a_new_flow(page, route: str) -> str:
     before = _flow_count(page)
     page.goto(f"{URL}/#/{route}")
     page.wait_for_url(NEW_FLOW)
-    page.locator("aside.wb-list ol.dot-stepper").wait_for()
+    page.get_by_role("group", name="Extraction").locator("a[aria-current=page]", has_text="Companies").wait_for()
     # An untouched draft is reused, so a visit makes at most one flow, never one per visit (audit F2-05, PR 725).
     assert before <= _flow_count(page) <= before + 1, f"{route} must create at most one flow"
     return NEW_FLOW.search(page.url).group(1)
@@ -72,9 +72,8 @@ def test_transition_plan_opens_a_new_flow_with_the_template_preselected(page):  
     choice = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["schema_choice"]
     assert (choice["kind"], choice["schema_id"]) == ("schema", "transition_plan_indicators")
     page.goto(f"{URL}/#/argus/{fid}/3")
-    heading = page.get_by_role("heading", name=re.compile("Transition plan", re.I)).first
-    heading.wait_for()
-    assert "transition plan" in heading.inner_text().lower()
+    # the Schema part names the chosen schema in its line
+    page.locator('details[aria-label="Schema"] > summary').get_by_text(re.compile("Transition plan", re.I)).wait_for()
 
 
 def test_back_after_a_redirect_does_not_create_another_flow(page):
@@ -114,7 +113,7 @@ def _theme_run() -> str:
 
 def _shows_handed_over(page, names):
     page.wait_for_url(STEP_1)
-    page.locator("aside.wb-list ol.dot-stepper").wait_for()
+    page.get_by_role("group", name="Extraction").locator("a[aria-current=page]", has_text="Companies").wait_for()
     for name in names:
         page.get_by_text(name).first.wait_for()
         assert page.get_by_text(name).count() >= 1
@@ -127,7 +126,7 @@ def test_thematic_universe_hands_over_to_step_1(page):  # AC-65
     _shows_handed_over(page, ["Handover Alpha", "Handover Beta"])
 
 
-@pytest.mark.parametrize("sub", ["holdings", "monitoring"])  # Data Hub's holdings screen, and a Risk Monitoring tab
+@pytest.mark.parametrize("sub", ["analytics", "monitoring"])
 def test_portfolio_selection_hands_over_to_step_1(page, sub):  # AC-65
     page.goto(f"{URL}/#/portfolio-monitoring/{sub}")
     send = page.get_by_role("button", name=re.compile(r"^Extract data\s*→$"))  # ui-trim-workspaces C2
@@ -137,13 +136,13 @@ def test_portfolio_selection_hands_over_to_step_1(page, sub):  # AC-65
     fid = STEP_1.search(page.url).group(1)
     rows = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["companies"]
     assert len(rows) >= 1  # the seeded demo holdings
-    page.locator("aside.wb-list ol.dot-stepper").wait_for()
+    page.get_by_role("group", name="Extraction").locator("a[aria-current=page]", has_text="Companies").wait_for()
     page.get_by_text(rows[0]["name"]).first.wait_for()
     assert page.get_by_text(rows[0]["name"]).count() >= 1
 
 
 def test_transition_plan_hand_over_preselects_the_template(page):
-    page.goto(f"{URL}/#/portfolio-monitoring/holdings")
+    page.goto(f"{URL}/#/portfolio-monitoring/analytics")
     send = page.get_by_role("button", name=re.compile(r"Assess transition plans"))  # ui-trim-workspaces C3
     send.wait_for()
     send.click()
@@ -155,14 +154,14 @@ def test_transition_plan_hand_over_preselects_the_template(page):
 def test_a_failed_hand_over_shows_the_error_and_stays(page):
     page.route(re.compile(r".*/api/argus/flows$"), lambda r: r.fulfill(status=503, body='{"detail": "store down"}')
                if r.request.method == "POST" else r.continue_())
-    page.goto(f"{URL}/#/portfolio-monitoring/holdings")
+    page.goto(f"{URL}/#/portfolio-monitoring/analytics")
     send = page.get_by_role("button", name=re.compile(r"^Extract data\s*→$"))  # ui-trim-workspaces C2
     send.wait_for()
     send.click()
     alert = page.get_by_role("alert").filter(has_text="store down")
     alert.wait_for()
     assert alert.count() == 1
-    assert page.evaluate("location.hash") == "#/portfolio-monitoring/holdings"
+    assert page.evaluate("location.hash") == "#/portfolio-monitoring/analytics"
     assert send.is_enabled()  # the selection stays and can be sent again
 
 
@@ -207,7 +206,7 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
             page.locator("aside.ctx-panel").get_by_role("link", name=re.compile(r"\d+ to review")).click()
             if run_type in ("extraction", "transition_plan"):  # their review is the Argus Review of that run (the old Needs you list is the Inbox now)
                 page.wait_for_url(f"**/#/argus/review/{run_id}")
-                expect(page.locator("p.rv-need")).to_have_text(f"{reviews} need you")
+                expect(page.locator("span.rv-need")).to_have_text(f"{reviews} need you")
                 assert page.locator("main#main table tbody tr").count() == reviews, run_type
             else:
                 page.wait_for_url("**/#/inbox")

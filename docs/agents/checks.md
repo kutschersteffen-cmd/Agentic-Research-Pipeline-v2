@@ -33,6 +33,15 @@ Detail behind the "Checks" section of [`AGENTS.md`](../../AGENTS.md).
   `arp/transition_data/rule_book.py`, `arp/transition_barrier/data` or `tests/golden/transition_barrier` also run
   `arp transition-barrier golden`. Needs the `ARP_ANTHROPIC_API_KEY` repo secret; without it the check warns and
   passes.
+- **Tagged facts** (real model, by hand): `arp golden-set tagged --companies <file> --documents-dir <dir> --out <file>`
+  reads annual reports and compares seven key figures with the values the filers tagged in XBRL. Before a model
+  change, run it with the old and then the new model and `--baseline <old file>`: exit 1 means fewer are right.
+- **Ask golden set** (real model, demo pack): PRs touching `arp/agent`, `arp/platform/agent` or
+  `backend/tests/golden/ask*.jsonl` run `arp agent ask-golden --cases tests/golden/ask.jsonl --min-pass <n>` in the
+  golden-set workflow. It posts each question to `POST /api/agent/turns` in-process, prints calls, cost and seconds per
+  case, fails when a `must` case fails (`--budgets` also on a broken call, time or cost budget). Needs
+  `ARP_GEMINI_API_KEY` (the router is a Gemini model) and `DEMO_DATA_TOKEN` or `HOLDOUT_TOKEN`; without them it warns
+  and passes. By hand: import the demo pack into an empty database, then run the command.
 
 The Claude Stop hook (`.claude/hooks/check.sh`) runs the lint and test checks on the code you changed, plus
 `arch_guard.py --strict` when a file under `backend/arp/` changed, and blocks finishing on failure. CI runs the

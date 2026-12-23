@@ -79,7 +79,7 @@ expect(await screen.findByRole("heading", { level: 2, name: "Value chain" })).to
     renderStepper("graph");
     expect(await screen.findByText("Version 1 is ratified without a graph. Start version 2 in step 1 to add one.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start the graph" })).toBeNull();
-    expect(screen.getByRole("link", { name: "New theme" }).getAttribute("href")).toBe("#/rdLab/new");
+    expect(document.querySelector(".page-bar h1")!.textContent).toBe(document.querySelector(".page-bar")!.firstElementChild!.textContent); // the title comes first, no breadcrumb
     expect(screen.getAllByText("v1 · ratified").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("link", { name: "Next: Match companies →" }));
     expect(onUse).toHaveBeenCalledWith("tax_s");

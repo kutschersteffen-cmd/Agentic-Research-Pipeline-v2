@@ -416,7 +416,7 @@ def test_monitor_route_needs_sign_in(f1, tmp_path):  # AC-24
     assert c.get("/api/portfolio/monitor", headers={"Authorization": "Bearer ta"}).status_code == 200
 
 
-def _ask_client(tmp_path, *outputs):
+def _ask_client(pg, tmp_path, *outputs):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
@@ -426,7 +426,7 @@ def _ask_client(tmp_path, *outputs):
     from arp.config import Settings
     from arp.schemas.common import CompanyRef
     from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
-    from arp.storage.portfolio_store import PortfolioStore
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     class _LLM:
         def __init__(self, *outs):
@@ -435,11 +435,11 @@ def _ask_client(tmp_path, *outputs):
         async def complete_structured(self, **kw):
             return self.outs.pop(0), None
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     store.save_portfolio(Portfolio(portfolio_id="p1", name="P1"))
     for sid, cid, sector in (("a_eq", "a", "Utilities"), ("b_eq", "b", "Materials")):
-        store.save_security(SecurityRef(security_id=sid, name=sid, asset_class="equity", currency="EUR", company_id=cid))
         store.save_company(CompanyRef(company_id=cid, name=cid.upper(), sector=sector))
+        store.save_security(SecurityRef(security_id=sid, name=sid, asset_class="equity", currency="EUR", company_id=cid))
     for day in ("2026-06-30", "2026-09-30"):
         store.save_snapshot("p1", day, [Holding(portfolio_id="p1", security_id=s, as_of_date=day, quantity=1, price=mv,
                                                 market_value=mv, fx_rate_to_eur=1.0, market_value_eur=mv)
@@ -454,15 +454,15 @@ def _ask_client(tmp_path, *outputs):
     return TestClient(app), store, settings
 
 
-def test_ask_attaches_bar_chart_and_keeps_answer(tmp_path):  # AC-36, AC-39
+def test_ask_attaches_bar_chart_and_keeps_answer(tmp_path, pg):  # AC-36, AC-39
     import asyncio
 
     from arp.portfolio import qa_agent
     from arp.portfolio.qa_agent import _ParsedQuestion
-    from arp.storage.portfolio_store import portfolio_directories
+    from arp.storage.postgres_portfolio_store import portfolio_directories
 
     parsed = _ParsedQuestion(resolvable=True, group_by="sector", metric="market_value_sum")
-    c, store, settings = _ask_client(tmp_path, parsed)
+    c, store, settings = _ask_client(pg, tmp_path, parsed)
     body = c.post("/api/portfolio/ask", json={"question": "exposure by sector"}).json()
     chart = body.pop("chart_spec")
     assert (chart["chart_type"], chart["unit"], chart["cli_command"]) == ("bar", "EUR", None)
@@ -484,15 +484,15 @@ def test_ask_attaches_bar_chart_and_keeps_answer(tmp_path):  # AC-36, AC-39
     assert len(read_jsonl(settings.portfolios_dir / "qa_audit.jsonl")) == 1
 
 
-def test_ask_trend_and_unresolvable(tmp_path):  # AC-37, AC-38
+def test_ask_trend_and_unresolvable(tmp_path, pg):  # AC-37, AC-38
     from arp.portfolio.qa_agent import _ParsedQuestion
 
     trend = _ParsedQuestion(resolvable=True, group_by="sector", metric="market_value_sum")
-    c, _, _ = _ask_client(tmp_path / "t", trend)
+    c, _, _ = _ask_client(pg, tmp_path / "t", trend)
     body = c.post("/api/portfolio/ask", json={"question": "t", "date_range": ["2026-01-01", "2026-12-31"]}).json()
     assert body["chart_spec"]["chart_type"] == "trend"
     assert [(r["label"], r["value"]) for r in body["chart_spec"]["data"]] == [("2026-06-30", 100.0), ("2026-09-30", 100.0)]
-    c2, _, _ = _ask_client(tmp_path / "u", _ParsedQuestion(resolvable=False, clarification_needed="which?"))
+    c2, _, _ = _ask_client(pg, tmp_path / "u", _ParsedQuestion(resolvable=False, clarification_needed="which?"))
     none = c2.post("/api/portfolio/ask", json={"question": "u"}).json()
     assert none["resolvable"] is False and none["chart_spec"] is None
 

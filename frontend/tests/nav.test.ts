@@ -36,11 +36,13 @@ test("redirectHash moves every #/argusWalkthrough address into #/argus/inspector
 
 test("redirectHash sends the company addresses to the company page (research-workbench AC-25, AC-30)", () => {
   assert.equal(redirectHash("#/companies/RWE"), "#/companies/RWE/overview");
-  assert.equal(redirectHash("#/companies/RWE?tab=trends"), "#/companies/RWE/data?tab=trends"); // an old ledger link keeps its tab
-  assert.equal(redirectHash("#/companies/RWE/facts"), "#/companies/RWE/data");
-  assert.equal(redirectHash("#/argus/ledger/RWE"), "#/companies/RWE/data");
+  assert.equal(redirectHash("#/companies/RWE?tab=trends"), "#/companies/RWE/ledger?tab=trends"); // an old ledger link keeps its tab
+  assert.equal(redirectHash("#/companies/RWE/facts"), "#/companies/RWE/ledger");
+  assert.equal(redirectHash("#/argus/ledger/RWE"), "#/companies/RWE/ledger");
+  assert.equal(redirectHash("#/companies/RWE/data?tab=holdings"), "#/companies/RWE/ledger?tab=holdings");
+  assert.equal(redirectHash("#/companies/RWE/data"), "#/companies/RWE/ledger");
   assert.equal(redirectHash("#/argus/ledger"), "#/companies");
-  for (const stays of ["#/companies", "#/companies/RWE/overview", "#/companies/RWE/data", "#/companies/RWE/transition", "#/argus/ledgers", "#/argus/ledger/RWE/x"]) assert.equal(redirectHash(stays), null, stays);
+  for (const stays of ["#/companies", "#/companies/RWE/overview", "#/companies/RWE/ledger", "#/companies/RWE/transition", "#/argus/ledgers", "#/argus/ledger/RWE/x"]) assert.equal(redirectHash(stays), null, stays);
 });
 
 test("redirectHash leaves every other hash alone", () => {
@@ -56,6 +58,9 @@ test("redirectHash leaves every other hash alone", () => {
 test("redirectHash moves the old Argus run screens to their new pages (research-workbench AC-43)", () => {
   assert.equal(redirectHash("#/argus/monitor/rA"), "#/argus/run/rA");
   assert.equal(redirectHash("#/argus/monitor"), "#/argus");
+  assert.equal(redirectHash("#/argus/ratings/r1"), "#/argus");
+  assert.equal(redirectHash("#/argus/settings"), "#/argus"); // the settings are part of the Extraction Profile step
+  assert.equal(redirectHash("#/argus/settings?flow=F1"), "#/argus/F1/3");
   assert.equal(redirectHash("#/history"), "#/argus/runs");
   assert.equal(redirectHash("#/history/rA"), "#/argus/runs?run=rA");
   assert.equal(redirectHash("#/argus/walkthrough/rA"), "#/argus/inspector/rA");

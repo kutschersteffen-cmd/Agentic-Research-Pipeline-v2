@@ -7,9 +7,10 @@ import { SourcePanel } from "../components/SourcePanel";
 import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
+import { reasonSentence } from "../lib/routeReasons";
 import { valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
-import { STAGES, STAGE_LABEL, companyStatus, isActive, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
+import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import type { ExtractedField, ExtractionRecord } from "../types";
@@ -19,6 +20,8 @@ type Filter = "review" | "missing" | "running";
 const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "Not found"], ["running", "Running"]];
 /** Companies a page shows: a run page asks for these rows only, never the whole run. */
 const PAGE_SIZE = 50;
+/** What a reviewer's decision on a value is called next to it. */
+const REVIEW_MARK: Record<string, string> = { approve: "approved", correct: "corrected", edit: "corrected", reject: "rejected" };
 const SUMMARY_MS = 20_000;
 
 /** Where a company without a stored result stands: the stage it is in (with its field count), failed, or queued. */
@@ -40,7 +43,7 @@ function storedLines(f: ExtractedField): [string, string][] {
     ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", f.fx_rate_ref ?? f.fx_rate],
     ["Confidence", f.confidence.toFixed(2)], ["Extractor", f.extractor_confidence?.toFixed(2)], ["Verifier", f.verifier_confidence?.toFixed(2)],
     ["Grounded in the source", f.grounded ? "yes" : "no"], ["Sources disagree", f.conflicting_sources ? "yes" : null],
-    ["Route", f.route], ["Review reasons", f.review_reasons?.join("; ")],
+    ["Route", f.route], ["Review reasons", f.review_reasons?.map(reasonSentence).join(" ")],
     ["Checks failed", f.checks?.filter((c) => c.outcome === "fail").map((c) => `${c.check_id}: ${c.detail}`).join("; ")],
     ["Verifier notes", f.verifier_notes], ["Field id", f.field_id],
   ];
@@ -174,14 +177,15 @@ export function ArgusRunPage({ runId }: { runId: string }) {
 
   return (
     <section className="scr run-page">
-      <ScreenHead screen="Argus View" crumbs={<span className="mono scr-run">{runId}</span>}>
-        <a className="button-link secondary" href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Walkthrough and inspector</a>
+      <ScreenHead title="Results" what={<span className="mono scr-run">{runId}</span>}>
+        <a className="button-link" href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Continue to inspector</a>
         <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
         {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
         <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>
         {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} onClick={() => void stop()}>Stop run</button>}
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
+      {manifest && runEndLine(manifest) && <p className="muted" role="status">{runEndLine(manifest)}</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
       {results.isPending && <p className="muted" role="status">Loading…</p>}
       {results.isSuccess && (
@@ -208,7 +212,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                         <td key={id}>
                           {f ? (
                             <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${f.field_name}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
-                              {hasValue(f) ? valueLabel(f) : "—"}
+                              {hasValue(f) ? valueLabel(f) : "—"}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
                             </button>
                           ) : "—"}
                         </td>
@@ -258,7 +262,7 @@ function RunLog({ runId, live, names, fieldNames }: { runId: string; live: boole
           </li>
         ))}
       </ol>
-      {rows.length === 0 && <p className="muted ctx-empty">No model calls{needle ? " match" : " yet"}.</p>}
+      {rows.length === 0 && <p className="muted ctx-empty">No model calls{needle ? " match" : live ? " yet" : " in this run; answers reused from an earlier run need none"}.</p>}
     </div>
   );
 }

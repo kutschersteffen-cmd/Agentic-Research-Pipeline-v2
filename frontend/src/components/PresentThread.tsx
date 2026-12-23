@@ -217,7 +217,7 @@ export function PresentStream({ p, canEdit }: { p: Present; canEdit: boolean }) 
       {m.status === "failed" && <p className="error-text">{m.error ?? "The deck could not be made."}</p>}
       {m.status === "storyline_ready" && canEdit && (
         <div className="card present-bar">
-          <p>Review the storyline in the stage, ask for changes below, then build the deck.</p>
+          <p>Review the storyline beside this chat, ask for changes below, then build the deck.</p>
           <button type="button" disabled={working !== null || p.running} onClick={() => void p.approve()}>
             {working === "approve" ? "Building…" : "Approve & Build"}
           </button>
@@ -404,9 +404,35 @@ export const EMPTY_DRAFT: PresentDraft = {};
 const PROFILES = ["executive", "client_pitch", "committee", "workshop"] as const;
 const PURPOSES = ["recommendation", "review", "process", "briefing"] as const;
 
-/** The controls above the composer in `Present` mode: Profile, Purpose, Theme, Template (only if templates exist) and
+/** The controls behind one line in the composer: they open over the page, and Escape or a press outside folds them again. The
+ * line counts the attachments, so they are known while it is folded. */
+export function PresentOptions(props: { draft: PresentDraft; onChange: (d: PresentDraft) => void; disabled: boolean }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = () => { if (box.current) box.current.open = false; };
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) close(); };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (box.current?.contains(document.activeElement)) box.current.querySelector("summary")?.focus(); // not lost with the folded field
+      close();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, []);
+  const { run_refs, datasets, images } = props.draft;
+  const attached = (run_refs?.length ?? 0) + (datasets?.length ?? 0) + (images?.length ?? 0);
+  return (
+    <details ref={box} className="present-options">
+      <summary>Options{attached > 0 && ` (${attached})`}</summary>
+      <PresentControls {...props} />
+    </details>
+  );
+}
+
+/** The settings of a new deck in `Present` mode: Profile, Purpose, Theme, Template (only if templates exist) and
  * `+ Attach` (runs, CSV/XLSX, images). */
-export function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; onChange: (d: PresentDraft) => void; disabled: boolean }) {
+function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; onChange: (d: PresentDraft) => void; disabled: boolean }) {
   const [templates, setTemplates] = useState<TemplateStyleProfile[]>([]);
   const [runs, setRuns] = useState<RunManifest[]>([]);
   const [attaching, setAttaching] = useState(false);

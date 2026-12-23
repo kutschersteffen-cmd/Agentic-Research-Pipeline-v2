@@ -2,19 +2,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stewardActivityWord } from "../src/lib/workspaceCard.ts";
 import { dateText, when } from "../src/lib/runs.ts";
 import { docTypeLabel } from "../src/lib/argusFlow.ts";
 
 const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
-
-test("F9: StewardIQ's status counts its votes to decide and engagements", () => {
-  assert.equal(stewardActivityWord(4, 3), "4 votes to decide · 3 engagements");
-  assert.equal(stewardActivityWord(1, 1), "1 vote to decide · 1 engagement");
-  assert.equal(stewardActivityWord(0, 2), "2 engagements");
-  assert.equal(stewardActivityWord(null, null), null);
-  assert.equal(stewardActivityWord(0, 0), null);
-});
 
 test("F11: one date format", () => {
   assert.equal(dateText(new Date(2026, 10, 29, 21, 59)), "29 Nov 2026");
@@ -22,20 +13,16 @@ test("F11: one date format", () => {
   assert.equal(dateText("not a date"), "not a date");
 });
 
-test("F12: a 10-K code reads as an annual report", () => assert.equal(docTypeLabel("10-K"), "Annual report"));
+test("F12: a 10-K code reads as an annual report, named for its SEC form", () => assert.equal(docTypeLabel("10-K"), "Annual report (SEC 10-K)"));
 
 test("F6: the panel border is lighter than the ground (graphite, 2026-11-30)", () => assert.match(css, /--panel-border: var\(--arp-cardEdge\);/));
 
-test("F7: a press dips the control, and hover lifts wait for a pointer that hovers", () => {
+test("F7: a press dips the control", () => {
   assert.match(css, /button:active:not\(:disabled\), a\.button-link:active \{ scale: 0\.97; \}/);
-  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{ \.hub-card:hover \{ transform: translateY\(-3px\); \} \}/);
-  assert.match(css, /transform var\(--dur\) var\(--ease-out\)/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ button, a\.button-link \{ transition-property: background, border-color, color; \}/);
 });
 
 test("F2: no amber wash on a waiting Argus row", () => assert.doesNotMatch(css, /\.argus-row-await > \*/));
-
-test("F5: the start page's orb is capped at 320px", () => assert.match(css, /min\(100cqw, 100cqh, 320px\)/));
 
 test("F2/F13: the new status dots are square markers, as the design system says", () => {
   for (const sel of [".review-controls .proposed-tag::before", ".status-dot::before"]) {

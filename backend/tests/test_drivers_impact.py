@@ -276,7 +276,7 @@ def test_the_sandbox_serves_it_and_the_catalog_lists_it(world):  # AC-28c, AC-28
     caps = world.client.get("/api/capabilities").json()
     cap = next(c for c in caps if c["id"] == "driver_impact")
     assert (cap["lane"], cap["effect"], cap["domain"]) == ("sandbox", "read", "platform")
-    assert sum(c["lane"] == "sandbox" for c in caps) == 19
+    assert sum(c["lane"] == "sandbox" for c in caps) == 17
 
 
 def test_no_skill_lists_it_and_traverse_relations_is_unchanged(world):  # AC-48

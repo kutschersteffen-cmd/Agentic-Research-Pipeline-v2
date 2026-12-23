@@ -22,7 +22,6 @@ from arp.db.postgres_models import ThemeGraphModel, ThemeGraphNodeModel
 from arp.db.session import transaction
 from arp.db.to_observations import to_observations
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.run_events import read_events
 from arp.platform import hooks
 from arp.research import theme_exposures
 from arp.schemas.common import CompanyRef, RunManifest
@@ -253,7 +252,6 @@ def test_a_run_that_finished_before_the_graph_is_synced_when_it_starts(finishing
     add_graph()
     assert theme_exposures.sync_after_graph_init(store, "T", 1) == 1
     assert len(stored()) == 2
-    assert any("synced after the theme graph" in e["text"] for e in read_events(store, "R")[0])
 
 
 def test_graph_start_leaves_other_taxonomies_and_trials_alone(finishing, store):
@@ -289,26 +287,26 @@ def test_starting_the_graph_over_the_api_syncs_the_runs_that_finished_first(fini
     assert len(stored()) == 2
 
 
-def test_one_failing_run_does_not_stop_the_graph_sync(finishing, store, monkeypatch):
+def test_one_failing_run_does_not_stop_the_graph_sync(finishing, store, monkeypatch, caplog):
     finishing.finish_run("R")
     add_graph()
     monkeypatch.setattr(theme_exposures, "sync_run_exposures", lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
     assert theme_exposures.sync_after_graph_init(store, "T", 1) == 0
-    assert any("exposures not synced: boom" in e["text"] for e in read_events(store, "R")[0])
+    assert "exposures not synced: boom" in caplog.text
 
 
-def test_finishing_without_a_graph_is_silent(finishing, store):  # AC-16b
+def test_finishing_without_a_graph_is_silent(finishing, store, caplog):  # AC-16b
     manifest = finishing.finish_run("R")
     assert manifest.status.value == "completed"
-    assert not any("exposures not synced" in e["text"] for e in read_events(store, "R")[0])
+    assert "exposures not synced" not in caplog.text
 
 
-def test_a_failing_sync_only_goes_to_the_live_log(finishing, store, monkeypatch):  # AC-17
+def test_a_failing_sync_is_only_logged(finishing, store, monkeypatch, caplog):  # AC-17
     add_graph()
     monkeypatch.setattr(SYNC_ONE, lambda *a: (_ for _ in ()).throw(RuntimeError("boom")))
     manifest = finishing.finish_run("R")
     assert manifest.status.value == "completed"
-    assert "exposures not synced: boom" in [e["text"] for e in read_events(store, "R")[0]]
+    assert "exposures not synced: boom" in caplog.text
 
 
 def test_other_run_types_and_failed_runs_are_not_synced(store, monkeypatch):

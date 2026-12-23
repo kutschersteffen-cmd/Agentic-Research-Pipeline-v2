@@ -23,14 +23,6 @@ ci-hardening-hygiene AC-1
 ci-hardening-hygiene AC-16
 ci-hardening-hygiene AC-18
 classification-backbone AC-30
-design-studio-linear AC-10
-design-studio-linear AC-11
-design-studio-linear AC-11b
-design-studio-linear AC-12
-design-studio-linear AC-14
-design-studio-linear AC-15
-design-studio-linear AC-25
-design-studio-linear AC-34
 expressive-ui-orb AC-23
 expressive-ui-orb AC-63
 expressive-ui-orb AC-64

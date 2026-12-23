@@ -1,14 +1,13 @@
 // The Agent screen's rules, kept out of the page so they are testable without rendering it
 // (spec 2026-11-21-agent-panel-code-mode, Phase 3).
-import type { AgentAsk, AskThread, Exploration, InboxRow, PresentationRow, RefineHistoryItem, RefineThread, RefineTurn } from "../types";
-import { askErrorText } from "./askError.ts";
+import type { AskThread, Exploration, InboxRow, PresentationRow, RefineHistoryItem, RefineThread, RefineTurn, TurnThread } from "../types";
 import type { Plan } from "./plans";
 
 /** A chip: a plan or step status as a person reads it (`awaiting_review` reads `awaiting review`). */
 export const chipLabel = (status: string): string => status.replace(/_/g, " ");
 
 /** A thread's title: the brief's first 60 characters. */
-export const threadTitle = (brief: string): string => brief.slice(0, 60);
+export const threadTitle = (brief: string): string => (brief.length > 60 ? `${brief.slice(0, 59).trimEnd()}…` : brief);
 
 /** The script's lines for the Script tab, numbered from 1; a final newline adds no empty line. */
 export function scriptLines(script: string): { n: number; text: string }[] {
@@ -78,78 +77,57 @@ export const budgetLine = (spent: number, budget: number | null | undefined): st
   budget == null ? `spent ${usd(spent)}, no budget set` : `spent ${usd(spent)} of ${usd(budget)}`;
 
 /** What an inbox row asks of the person. */
-export const INBOX_KIND: Record<InboxRow["kind"], string> = { plan_approval: "Approve plan", step_review: "Review step", exploration: "Exploration", storyline_review: "Review storyline" };
+export const INBOX_KIND: Record<InboxRow["kind"], string> = { plan_approval: "Approve the plan", step_review: "Review a step", exploration: "Accept the calculation", storyline_review: "Approve the storyline" };
 
-/** The inbox footer: what else waits outside the agent lanes (`total` of `GET /api/waiting`). */
-export const needsYouLine = (n: number): string => `${n} more in Needs you`;
+/** What the chat box makes: an answer, a research plan to approve, or a presentation. */
+export type Mode = "Ask" | "Plan" | "Present";
+export const MODES: Mode[] = ["Ask", "Plan", "Present"];
 
-// Phase 7: ask threads (spec agent-panel-code-mode, D10 to D13).
-
-export type Mode = "Ask" | "Plan" | "Explore" | "Present";
-
-/** The selected thread: a plan, an ask thread, an exploration, a Refine thread or a Present thread (its report id).
- * A Refine selection's id is `<kind>/<doc_id>` (see `refineDoc`), or "" for the picker. */
-export type Selection = { kind: "plan" | "ask" | "exploration" | "refine" | "presentation"; id: string } | null;
+/** The selected thread: a chat, a plan, an old ask thread (readable only), an exploration, a Refine thread or a Present thread (its
+ * report id). A Refine selection's id is `<kind>/<doc_id>` (see `refineDoc`), or "" for the picker. */
+export type Selection = { kind: "chat" | "plan" | "ask" | "exploration" | "refine" | "presentation"; id: string } | null;
 
 /** Whether two selections name the same thread: both none, or the same kind and id. Never compares the objects:
  * App builds a new selection on every render. */
 export const sameThread = (a: Selection, b: Selection): boolean =>
   a === null || b === null ? a === null && b === null : a.kind === b.kind && a.id === b.id;
 
-/** The composer's modes as the Notes & reports segment names them (spec research-workbench, slice 8). */
-export const MODE_LABEL: Record<Mode, string> = { Ask: "Ask", Plan: "Research", Explore: "Explore", Present: "Presentation" };
+export const MODE_LABEL: Record<Mode, string> = { Ask: "Answer", Plan: "Research plan", Present: "Presentation" };
 
-/** `?mode=` of `#/agent`: the composer's four modes, and the RFP answers page. */
-const MODE_PARAM: Record<string, Mode | "rfp"> = { ask: "Ask", research: "Plan", explore: "Explore", presentation: "Present", rfp: "rfp" };
-export const paramOfMode = (m: Mode | "rfp"): string => Object.entries(MODE_PARAM).find(([, v]) => v === m)![0];
+/** `?mode=` of `#/agent`: a mode of the chat box, or the RFP answers page. An old `explore` link asks: ARP writes code itself when a
+ * question needs it. */
+const MODE_PARAM: Record<string, Mode | "rfp"> = { ask: "Ask", research: "Plan", explore: "Ask", presentation: "Present", rfp: "rfp" };
 
 /** The query's mode of an `#/agent` address (`?mode=research&id=…`), null when it has none or an unknown one. */
 export const modeOfSearch = (search: string): Mode | "rfp" | null => MODE_PARAM[new URLSearchParams(search).get("mode") ?? ""] ?? null;
 
-/** The mode an address puts the composer in: the thread's own (an ask thread asks, a plan thread plans), else the query's, else the
- * first one the person has. A viewer cannot ask or make a deck: those fall back to the first mode. */
-export function addressMode(selected: Selection, search: string, canAsk: boolean): Mode {
-  const byThread = { ask: "Ask", plan: "Plan", exploration: "Explore", presentation: "Present", refine: null } as const;
-  const asked = selected ? byThread[selected.kind] : null;
+/** The mode an address puts the chat box in: a plan thread plans, a presentation presents, any other thread asks; without a thread
+ * the query's, else `Ask`. */
+export function addressMode(selected: Selection, search: string): Mode {
+  if (selected) return selected.kind === "plan" ? "Plan" : selected.kind === "presentation" ? "Present" : "Ask";
   const param = modeOfSearch(search);
-  const mode = asked ?? (param && param !== "rfp" ? param : null);
-  const { modes, initial } = composerModes(canAsk);
-  return mode && modes.includes(mode) ? mode : initial;
+  return param && param !== "rfp" ? param : "Ask";
 }
 
-/** The composer's mode buttons, and the one pressed when it opens: a viewer cannot ask or make a deck. */
-export const composerModes = (canAsk: boolean): { modes: Mode[]; initial: Mode } =>
-  canAsk ? { modes: ["Ask", "Plan", "Explore", "Present"], initial: "Ask" } : { modes: ["Plan", "Explore"], initial: "Plan" };
-
-/** The composer's label, submit button (and its text while sending) and help line per mode. */
+/** The chat box per mode: its label, placeholder, submit button (and its text while sending) and the one line of help. */
 export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; sending: string; help: string; placeholder: string }> = {
-  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "Enter asks ARP; Shift+Enter adds a line.",
-    placeholder: "What is our portfolio exposure to Germany?" },
-  Plan: { label: "Research brief", submit: "Draft plan", sending: "Drafting…",
-    help: "Enter drafts a plan; Shift+Enter adds a line. Name a saved universe in the brief.",
-    placeholder: 'Grid-storage companies in the saved universe "eu listed": extract green capex, score, report' },
-  Explore: { label: "Question", submit: "Explore", sending: "Exploring…", help: "Enter runs an exploration; Shift+Enter adds a line.",
-    placeholder: "Which holdings lack a reviewed transition plan, by sector weight?" },
-  Present: { label: "Deck brief", submit: "Draft storyline", sending: "Starting…",
-    help: "Enter drafts a storyline for a deck; Shift+Enter adds a line. Nothing is built until you approve it.",
-    placeholder: "Q3 climate update for the investment committee" },
+  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "Every figure links to its source.",
+    placeholder: "Ask about holdings, companies, reports, votes or engagements" },
+  Plan: { label: "Research brief", submit: "Draft plan", sending: "Drafting…", help: "Nothing runs until you approve the steps.",
+    placeholder: "Describe what to find out, for which companies and from which documents" },
+  Present: { label: "Presentation brief", submit: "Draft storyline", sending: "Starting…", help: "Slides wait for your approval.",
+    placeholder: "Describe the topic, the audience and the decision the slides should support" },
 };
 
-/** What the composer sends on Enter: an ask (a follow-up when an ask thread is selected), a plan brief or an
- * exploration's question. `Plan` and `Explore` never send `source_ask_id`. */
-export function composerRequest(mode: Mode, text: string, selected: Selection): { path: string; body: Record<string, string> } {
-  if (mode === "Present") return { path: "/api/agent/presentations", body: { prompt: text } };
-  if (mode === "Plan") return { path: "/api/plans", body: { brief: text } };
-  if (mode === "Explore") return { path: "/api/agent/explorations", body: { question: text } };
-  return { path: "/api/agent/asks", body: selected?.kind === "ask" ? { question: text, thread_id: selected.id } : { question: text } };
-}
+/** What the box says to a person whose role only reads. */
+export const READ_ONLY_PLACEHOLDER = "You can read this chat. Asking needs the analyst role.";
 
-/** `#/agent/<plan_id>` selects a plan, `#/agent/ask/<thread_id>` an ask thread, `#/agent/exploration/<id>` an exploration,
+/** `#/agent/<plan_id>` selects a plan, `#/agent/chat/<thread_id>` a chat, `#/agent/ask/<thread_id>` an old ask thread, `#/agent/exploration/<id>` an exploration,
  * `#/agent/presentation/<report_id>` a Present thread, `#/agent/refine/<kind>/<doc_id>` a Refine thread and `#/agent/refine`
  * the Refine picker. */
 export function agentSelection(params: string[]): Selection {
   if (params[0] === "refine") return { kind: "refine", id: params[1] && params[2] ? `${params[1]}/${params[2]}` : "" };
-  if (params[0] === "ask" || params[0] === "exploration" || params[0] === "presentation") return params[1] ? { kind: params[0], id: params[1] } : null;
+  if (params[0] === "chat" || params[0] === "ask" || params[0] === "exploration" || params[0] === "presentation") return params[1] ? { kind: params[0], id: params[1] } : null;
   return params[0] ? { kind: "plan", id: params[0] } : null;
 }
 
@@ -166,60 +144,17 @@ export const agentHref = (s: NonNullable<Selection>): string => `#/agent/${agent
 /** Where Ctrl/⌘J goes: the Agent screen with no thread selected, or nowhere for a viewer. */
 export const ctrlJTarget = (canAsk: boolean): string | null => (canAsk ? "#/agent" : null);
 
-/** The buttons under an answered ask. */
-export const answerActions = (canAsk: boolean): string[] => (canAsk ? ["Draft a plan", "Explore"] : []);
+/** How a row of the list reads: blue while ARP works, amber while it waits for a person, red after a failure. */
+export type RowState = "done" | "wait" | "run" | "stopped" | "failed";
 
-/** `Draft a plan`: a plan from the ask's standalone question, linked to the ask. Any failure resolves to its detail. */
-export async function draftPlanFromAsk(
-  ask: Pick<AgentAsk, "id" | "standalone_question">, request: (path: string, body: unknown) => Promise<Plan>,
-): Promise<{ ok: true; plan: Plan } | { ok: false; error: string }> {
-  try {
-    return { ok: true, plan: await request("/api/plans", { brief: ask.standalone_question, source_ask_id: ask.id }) };
-  } catch (e) {
-    return { ok: false, error: askErrorText(e) };
-  }
-}
+/** One row of the list of chats. `created_at` is the time the list sorts by: the newest turn of a chat or a Refine thread. */
+export type ThreadRow = { kind: NonNullable<Selection>["kind"]; id: string; title: string; status: string; state: RowState; created_at: string };
 
-/** `Explore`: an exploration of the ask's standalone question, linked to the ask. Any failure resolves to its detail. */
-export async function exploreFromAsk(
-  ask: Pick<AgentAsk, "id" | "standalone_question">, request: (path: string, body: unknown) => Promise<Exploration>,
-): Promise<{ ok: true; exploration: Exploration } | { ok: false; error: string }> {
-  try {
-    return { ok: true, exploration: await request("/api/agent/explorations", { question: ask.standalone_question, source_ask_id: ask.id }) };
-  } catch (e) {
-    return { ok: false, error: askErrorText(e) };
-  }
-}
-
-/** Where focus goes once `Draft a plan` or `Explore` under an answer finishes: the new link card's link on success,
- * else back to the pressed button (which was disabled while the request ran, so focus had dropped to <body>). */
-export function focusAfterFromAsk(
-  kind: "plan" | "exploration",
-  out: { ok: true; plan: Plan } | { ok: true; exploration: Exploration } | { ok: false; error: string },
-): { href: string } | { button: "Draft a plan" | "Explore" } {
-  if (!out.ok) return { button: kind === "plan" ? "Draft a plan" : "Explore" };
-  if ("plan" in out) return { href: `#/agent/${encodeURIComponent(out.plan.id)}` };
-  return { href: `#/agent/exploration/${encodeURIComponent(out.exploration.id)}` };
-}
-
-/** The ask in flight: its question and the thread it was sent in (`null` starts a new thread). */
-export type Asking = { question: string; threadId: string | null } | null;
-
-/** The in-flight question to show in the ask thread on screen (`askId`, `null` for none): only the thread it was sent from. */
-export const askingIn = (asking: Asking, askId: string | null): string | null =>
-  asking !== null && asking.threadId === askId ? asking.question : null;
-
-/** Hands `load`'s result to `onValue` (or its error to `onError`) unless the returned cancel ran first,
- * so a response for a thread no longer on screen is dropped. */
-export function untilCancelled<T>(load: Promise<T>, onValue: (v: T) => void, onError: (e: Error) => void): () => void {
-  let live = true;
-  load.then((v) => { if (live) onValue(v); }, (e: Error) => { if (live) onError(e); });
-  return () => { live = false; };
-}
-
-/** One row of the thread list: a plan, an ask thread, an exploration or a Refine thread (its chip is its label).
- * `created_at` is the time the list sorts by: a Refine thread's newest turn. */
-export type ThreadRow = { kind: "plan" | "ask" | "exploration" | "refine" | "presentation"; id: string; title: string; status: string; created_at: string };
+const ROW_STATE: Record<string, RowState> = {
+  running: "run", approved: "wait", draft: "wait", awaiting_review: "wait", failed: "failed", timeout: "failed", cancelled: "stopped", stopped: "stopped",
+  gathering: "run", building: "run", storyline_ready: "wait",
+};
+const rowState = (status: string): RowState => ROW_STATE[status] ?? "done";
 
 /** A Present thread's chip, from its report's status (spec presentation-agent, slice 5). */
 export function presentChip(status: string): string {
@@ -229,43 +164,41 @@ export function presentChip(status: string): string {
   return status; // storyline_ready reads `storyline ready`; failed
 }
 
-/** Plans, ask threads, explorations, Refine threads and Present threads in one list, newest first by `created_at` (a
- * Refine thread by `last_turn_at`, a Present thread by `updated_at`). */
-export function threadRows(plans: Plan[], asks: AskThread[], explorations: Exploration[] = [], refines: RefineThread[] = [],
-  presentations: PresentationRow[] = []): ThreadRow[] {
+/** Chats, old ask threads, plans, explorations, Refine threads and presentations in one list, newest first. An exploration
+ * a chat started is part of that chat, so it has no row of its own. */
+export function threadRows(lists: {
+  chats?: TurnThread[]; asks?: AskThread[]; plans?: Plan[]; explorations?: Exploration[]; refines?: RefineThread[]; presentations?: PresentationRow[];
+}): ThreadRow[] {
+  const { chats = [], asks = [], plans = [], explorations = [], refines = [], presentations = [] } = lists;
+  const owned = new Set(chats.flatMap((c) => c.exploration_ids));
+  const row = (kind: ThreadRow["kind"], id: string, title: string, status: string, created_at: string): ThreadRow =>
+    ({ kind, id, title, status, state: rowState(status), created_at });
   return [
-    ...plans.map((p) => ({ kind: "plan" as const, id: p.id, title: threadTitle(p.brief), status: p.status, created_at: p.created_at })),
-    ...asks.map((a) => ({ kind: "ask" as const, id: a.thread_id, title: a.title, status: a.status, created_at: a.created_at })),
-    ...explorations.map((e) => ({ kind: "exploration" as const, id: e.id, title: threadTitle(e.question), status: e.label, created_at: e.created_at })),
-    ...refines.map((r) => ({ kind: "refine" as const, id: `${r.kind}/${r.doc_id}`, title: r.title, status: r.status, created_at: r.last_turn_at })),
-    ...presentations.map((p) => ({ kind: "presentation" as const, id: p.report_id, title: p.title, status: presentChip(p.status), created_at: p.updated_at })),
+    ...chats.map((c) => row("chat", c.thread_id, c.title, c.status, c.updated_at)),
+    ...asks.map((a) => row("ask", a.thread_id, a.title, a.status, a.created_at)),
+    ...plans.map((p) => row("plan", p.id, threadTitle(p.brief), p.status, p.created_at)),
+    ...explorations.filter((e) => !owned.has(e.id)).map((e) => row("exploration", e.id, threadTitle(e.question), e.status, e.created_at)),
+    ...refines.map((r) => row("refine", `${r.kind}/${r.doc_id}`, r.title, r.status, r.last_turn_at)),
+    ...presentations.map((p) => row("presentation", p.report_id, p.title, presentChip(p.status), p.updated_at)),
   ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
-/** The badge an exploration's card shows until a person accepts it (AC-49); none once accepted. */
-export const explorationBadge = (e: Pick<Exploration, "label">): string | null => (e.label === "accepted" ? null : "Exploratory: not reviewed");
+/** What waits for the person, one row per thread. An exploration of a chat opens in its chat. */
+export function waitingRows(inbox: InboxRow[], chats: TurnThread[] = []): { key: string; title: string; what: string; sel: NonNullable<Selection> | null; href: string }[] {
+  const chatOf = new Map(chats.flatMap((c) => c.exploration_ids.map((id) => [id, c] as const)));
+  const rows = inbox.map((r) => {
+    const chat = r.exploration_id ? chatOf.get(r.exploration_id) : undefined;
+    const sel: NonNullable<Selection> | null = chat ? { kind: "chat", id: chat.thread_id }
+      : r.plan_id ? { kind: "plan", id: r.plan_id }
+      : r.exploration_id ? { kind: "exploration", id: r.exploration_id }
+      : r.report_id ? { kind: "presentation", id: r.report_id } : null;
+    return { key: sel ? `${sel.kind}:${sel.id}` : r.href, title: chat?.title ?? r.title, what: INBOX_KIND[r.kind], sel, href: sel ? agentHref(sel) : r.href };
+  });
+  return [...new Map(rows.reverse().map((r) => [r.key, r])).values()].reverse();
+}
 
 /** Accept is offered only on a done exploration nobody accepted yet: a failed or timed-out one has no result to accept. */
 export const canAccept = (e: Pick<Exploration, "status" | "accepted_at">): boolean => e.status === "done" && e.accepted_at === null;
-
-/** Only a done exploration a person accepted shows `Turn into a plan…` (Phase 6). */
-export const canTurnIntoPlan = (e: Pick<Exploration, "status" | "accepted_at">): boolean => e.status === "done" && e.accepted_at !== null;
-
-/** `Draft plan`: a draft plan from the exploration, with the brief typed in the field. Any failure resolves to its detail. */
-export async function draftPlanFromExploration(
-  e: Pick<Exploration, "id">, brief: string, request: (path: string, body: unknown) => Promise<Plan>,
-): Promise<{ ok: true; plan: Plan } | { ok: false; error: string }> {
-  try {
-    return { ok: true, plan: await request(`/api/agent/explorations/${encodeURIComponent(e.id)}/plan`, { brief }) };
-  } catch (err) {
-    return { ok: false, error: askErrorText(err) };
-  }
-}
-
-/** Where focus goes in the exploration card after `Draft plan` or `Cancel`: `open` the "Turn into a plan…" button,
- * `error` the refusal under the field, `null` nowhere in the card (a drafted plan's brief takes it). */
-export type FocusAfter = "open" | "error" | null;
-export const focusAfterDraft = (out: { ok: boolean }): FocusAfter => (out.ok ? null : "error");
 
 type Cell = string | number | boolean | null;
 
@@ -281,7 +214,7 @@ export function resultTable(result: unknown): { columns: string[]; rows: Cell[][
 }
 
 /** How close to the end of the stream, in px, still counts as reading the newest turn. */
-export const NEAR_END_PX = 80;
+const NEAR_END_PX = 80;
 
 /** Whether the stream is scrolled to within `NEAR_END_PX` of its end. */
 export const nearEnd = (m: { scrollTop: number; scrollHeight: number; clientHeight: number }): boolean =>
@@ -332,10 +265,15 @@ export const refineControls = (canAsk: boolean): { composer: boolean; undo: bool
 
 /** The composer on a Refine thread: no mode buttons, one label, button and help line. */
 export const REFINE_COPY = { label: "Instruction", submit: "Refine", sending: "Refining…",
-  help: "Enter sends the instruction; Shift+Enter adds a line.", placeholder: "" };
+  help: "Enter sends, Shift+Enter adds a line.", placeholder: "" };
 /** The composer on a Present thread: the instruction goes to the storyline while it waits for review, then to the deck. */
 export const PRESENT_TURN_COPY = { label: "Instruction", submit: "Send", sending: "Sending…",
-  help: "Enter sends the instruction to the storyline or the deck; Shift+Enter adds a line.", placeholder: "Make slide 2 a line chart" };
+  help: "Enter sends, Shift+Enter adds a line.", placeholder: "Make slide 2 a line chart" };
+/** The composer while a draft plan's steps are changed: the person says what should be different. */
+export const PLAN_CHANGE_COPY = { label: "Change to the plan", submit: "Change plan", sending: "Changing…",
+  help: "ARP updates the steps. Nothing runs yet.", placeholder: "Describe the change, for example: also include BASF" };
+/** The composer while the stored steps are edited by hand: it waits, so that saving them undoes no change made in words. */
+export const PLAN_EDIT_COPY = { ...PLAN_CHANGE_COPY, help: "Save or cancel the steps above first.", placeholder: "The stored steps are open above" };
 /** The example in a Refine thread's empty text box, by document kind. */
 export const REFINE_PLACEHOLDER: Record<RefineKind, string> = { rfp: "Make every ESG answer shorter", deck: "Make slide 3 a bar chart" };
 

@@ -13,9 +13,10 @@ from typer.testing import CliRunner
 from arp.api.main import app
 from arp.cli.db import db_app
 from arp.cli.theme import theme_app
+from arp.core.nace import nace_title
 from arp.db import models as m
 from arp.db.companies import resolve
-from arp.db.company_ledger import ledger
+from arp.db.company_ledger import _class_title, ledger
 from arp.db.company_list import Point, metrics_of, top_segment
 from arp.db.observations import ObservationIn, record
 from arp.db.session import transaction
@@ -155,6 +156,7 @@ def test_finances_tab_has_a_null_per_year_without_values(ledger_fixture):
 def test_activities_tab(ledger_fixture):  # AC-100
     classes = {c["scheme"]: c for c in _tab(ledger_fixture, ALPHA, "activities")["classifications"]}
     assert classes["NACE2.1"]["marks"] == ["mapped"] and classes["GICS"]["marks"] == []
+    assert classes["NACE2.1"]["title"] == nace_title(classes["NACE2.1"]["code"], "2.1") and classes["GICS"]["title"]
     assert _tab(ledger_fixture, ALPHA, "activities")["themes"] == []
 
 
@@ -233,10 +235,23 @@ def test_sources_tab(ledger_fixture, pg):  # AC-104
         s.add_all([m.RunCompany(run_id=r, company_id=alpha, ordinal=0, ref={"company_id": "AAA-uni"}) for r in ("r1", "r2")])
     content = _tab(ledger_fixture, ALPHA, "sources")
     assert [(d["doc_id"], d["doc_type"]) for d in content["documents"]] == [("doc_a", "10-K")]
-    assert content["provider_loads"] == [{"source_label": "STRATA SEC XBRL", "as_of": "2026-12-05"}]
-    assert content["argus_ledger"] == "AAA-uni" and [r["run_id"] for r in content["runs"]] == ["r2", "r1"]
+    assert content["provider_loads"] == [{"source_label": "SEC XBRL filings", "as_of": "2026-12-05"}]
+    assert [r["run_id"] for r in content["runs"]] == ["r2", "r1"]
     assert [t["run_id"] for t in _tab(ledger_fixture, ALPHA, "activities")["themes"]] == ["r2"]
-    assert _tab(ledger_fixture, DELTA, "sources")["argus_ledger"] is None
+
+
+def test_no_source_label_says_strata(ledger_fixture, pg):
+    """Also in a database whose sources were named before the word was dropped from the app."""
+    with transaction(pg) as s:
+        s.execute(text("UPDATE data_sources SET name = 'STRATA SEC XBRL' WHERE slug = 'strata_sec_xbrl'"))
+        s.execute(text("UPDATE company_relations SET source = 'strata'"))
+    assert _tab(ledger_fixture, ALPHA, "sources")["provider_loads"] == [{"source_label": "SEC XBRL filings", "as_of": "2026-12-05"}]
+    assert {c["source"] for c in _tab(ledger_fixture, ALPHA, "activities")["classifications"]} == {"MSCI World company list"}
+    assert [r["source"] for r in _tab(ledger_fixture, ALPHA, "relations")["out"]] == ["Company filings"]
+    facts = _get(ledger_fixture, f"/api/companies/{ALPHA}/facts").json()
+    assert facts and all(f["source_label"].startswith("SEC XBRL filings · ") for f in facts)
+    trail = _get(ledger_fixture, f"/api/facts/{facts[0]['fact_id']}/trail").json()
+    assert {v["load"]["source_name"] for v in trail["versions"]} == {"SEC XBRL filings"}
 
 
 def test_parent_shows_in_the_head(ledger_fixture, pg):
@@ -294,3 +309,10 @@ def test_a_revenue_that_is_not_a_number_does_not_break_the_list(ledger_fixture, 
                        " AND company_id = (SELECT company_id FROM company_identifiers WHERE value = 'FR0000000005')"))
     r = _get(ledger_fixture, "/api/company-list")
     assert r.status_code == 200 and r.json()["total"] == 3
+
+
+def test_class_titles_use_the_2023_gics_names():  # company-page AC-61
+    assert _class_title("GICS", "255030") == "Broadline Retail"
+    assert _class_title("GICS", "15") == "Materials"
+    assert _class_title("NACE2.1", "20.14") == nace_title("20.14", "2.1")
+    assert _class_title("SIC", "2800") is None

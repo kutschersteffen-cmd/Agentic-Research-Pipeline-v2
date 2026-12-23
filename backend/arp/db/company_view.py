@@ -10,12 +10,13 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from arp.db import models as m
 from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import not_merged_away
+from arp.db.strata_dataset import shown_source
 
 
 class IdentifierOut(BaseModel):
@@ -192,6 +193,12 @@ def search(session: Session, q: str, limit: int = 20) -> list[CompanySearchHit]:
             m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value.ilike(f"%{normalise_identifier('', q)}%")
         )
         query = query.where(or_(m.Company.name.ilike(f"%{q}%"), m.Company.id.in_(alias)))
+        # best match first, so the limit never cuts it off: "RWE" finds RWE AG before NoRWEgian Cruise Line
+        exact = select(m.CompanyIdentifier.company_id).where(
+            m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value == normalise_identifier("", q))
+        rank = case((func.lower(m.Company.name) == q.lower(), 0), (m.Company.id.in_(exact), 0),
+                    (m.Company.name.ilike(f"{q}%"), 1), (m.Company.name.ilike(f"% {q}%"), 2), else_=3)
+        query = query.order_by(None).order_by(rank, m.Company.name)
     companies = session.scalars(query).all()
     ids = _identifiers(session, [c.id for c in companies])
     return [CompanySearchHit(id=c.id, name=c.name, country=c.country, sector=c.sector,
@@ -330,7 +337,9 @@ def facts(
     for fact, fkind, obs, source, fetched_at in rows:
         doc_id = page = None
         if obs.source_kind == m.SourceKind.PROVIDER and source is not None:
-            label = f"{source.name} · {fetched_at.date().isoformat()}" if fetched_at else source.name
+            label = shown_source(source.slug, source.name)
+            if fetched_at:
+                label = f"{label} · {fetched_at.date().isoformat()}"
         elif obs.id in cites:
             c, title = cites[obs.id]
             doc_id, page = c.doc_id, c.page
@@ -374,10 +383,10 @@ def trail(session: Session, fact_id: int) -> FactTrail:
         load = None
         if obs.load_id is not None:
             row = session.execute(
-                select(m.DataSource.name, m.SourceLoad.fetched_at, m.SourceLoad.payload_uri)
+                select(m.DataSource.slug, m.DataSource.name, m.SourceLoad.fetched_at, m.SourceLoad.payload_uri)
                 .join(m.SourceLoad, m.SourceLoad.source_id == m.DataSource.source_id)
                 .where(m.SourceLoad.load_id == obs.load_id)).one()
-            load = LoadOut(source_name=row[0], fetched_at=row[1], payload_uri=row[2])
+            load = LoadOut(source_name=shown_source(row[0], row[1]), fetched_at=row[2], payload_uri=row[3])
         decisions = [
             DecisionOut(decision=d.decision, reviewer=d.reviewer, decided_at=d.decided_at, comment=d.comment)
             for d in session.scalars(

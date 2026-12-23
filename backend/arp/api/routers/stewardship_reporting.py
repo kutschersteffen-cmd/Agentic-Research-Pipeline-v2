@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_stream_store, settings_dep
+from arp.api.report_inputs import real_holdings_only
 from arp.config import Settings, get_settings
 from arp.core.auth import ROLE_RANK
 from arp.db.session import require_dsn
@@ -41,7 +42,7 @@ def _deck_response(build, data, filename: str, background: BackgroundTasks) -> F
     )
 
 
-@router.get("/report")
+@router.get("/report", dependencies=[Depends(real_holdings_only)])
 def get_house_report(
     streams: StreamStore = Depends(get_stream_store),
     engagements: EngagementStore = Depends(get_engagement_store),
@@ -49,7 +50,7 @@ def get_house_report(
     return client_report(streams.root, "House programme", engagements.list_all())
 
 
-@router.get("/report.pptx")
+@router.get("/report.pptx", dependencies=[Depends(real_holdings_only)])
 def get_house_report_pptx(
     background: BackgroundTasks,
     streams: StreamStore = Depends(get_stream_store),

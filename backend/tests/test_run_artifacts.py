@@ -11,7 +11,6 @@ from arp.cli import runs as runs_cli
 from arp.db.run_files_import import import_run_files
 from arp.db.session import transaction
 from arp.db.trace_models import RunLog
-from arp.job_runtime.run_events import log_event, read_events
 from arp.research.stock_inference.run import dump
 from arp.research.stock_inference.schemas import InferRun, Selection
 from arp.research.theme_trend import find_run
@@ -22,17 +21,6 @@ from arp.schemas.common import RunManifest
 def _infer(run_id: str, taxonomy_id: str) -> dict:
     return dump(InferRun(run_id=run_id, stage="drafted", name="f", extractor_model="m", verifier_model="v",
                          taxonomy_id=taxonomy_id, mapping=[], selection=Selection(method="sample", cutoff_reason="all")))
-
-
-def test_live_log_rows_are_counted_per_stream(run_store):
-    log_event(run_store, "r1", "c1", "one")
-    log_event(run_store, "r1", "c1", "two")
-    run_store.append_event("r1", {"type": "run_failed"})  # another stream: not in the live log
-    events, count = read_events(run_store, "r1")
-    assert [e["text"] for e in events] == ["one", "two"] and count == 2
-    after, count = read_events(run_store, "r1", after=1)
-    assert [e["text"] for e in after] == ["two"] and count == 2
-    assert read_events(run_store, "nobody") == ([], 0)
 
 
 def test_restatements_events_and_snapshots_round_trip(run_store):
@@ -77,7 +65,7 @@ def test_import_copies_the_files_once_and_leaves_them(run_store, tmp_path):  # A
     counts = import_run_files(run_store.dsn, root)
     assert counts.summary() == "imported 1 runs: 6 log rows, 1 snapshots, 1 traces, 0 run inputs, 0 screening rows"
     assert (root / "r_old" / "events.jsonl").is_file()
-    assert read_events(run_store, "r_old")[0][1] == {"at": "", "company": "", "text": ""}  # keeps the line numbering
+    assert run_store.read_log("r_old", "live_log")[0][1] == {"at": "", "company": "", "text": ""}  # keeps the line numbering
     assert run_store.read_trace("r_old", "c1") == {"fields": {}} and run_store.read_snapshot("r_old", "state") == {"a": 1}
     assert import_run_files(run_store.dsn, root).summary() == "imported 0 runs: 0 log rows, 0 snapshots, 0 traces, 0 run inputs, 0 screening rows"
     with transaction(run_store.dsn) as s:

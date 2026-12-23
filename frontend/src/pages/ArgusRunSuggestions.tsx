@@ -33,7 +33,7 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
 
   return (
     <section className="scr rs">
-      <ScreenHead screen="Run review" crumbs={<span className="mono scr-run">{runId}{run ? ` · ${label(run)}` : ""}</span>}>
+      <ScreenHead title="Run review" what={<span className="mono scr-run">{runId}{run ? ` · ${label(run)}` : ""}</span>}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Back to the run</a>
         {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} onClick={() => start.mutate()}>Review again</button>}
       </ScreenHead>
@@ -129,7 +129,7 @@ function Card({ runId, s, canAct }: { runId: string; s: ReviewSuggestion; canAct
       )}
       {error && <p className="decision-error" role="alert">{errorDetail(new Error(error))}</p>}
       {error && isConflict(error) && <p className="muted">Use Review again for fresh suggestions.</p>}
-      {s.state === "applied" && <p className="rs-state">Applied by {s.state_by}{s.kind === "settings" && <> · <a href="#/argus/settings">Open Settings</a></>}</p>}
+      {s.state === "applied" && <p className="rs-state">Applied by {s.state_by}{s.kind === "settings" && <> · choose it as the settings template on Extraction Profile</>}</p>}
       {s.state === "dismissed" && <p className="rs-state">Dismissed by {s.state_by}</p>}
     </article>
   );

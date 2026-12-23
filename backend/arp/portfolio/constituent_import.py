@@ -34,7 +34,7 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.source_loads import LoadRecord, record_load_once
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 NOTIONAL_EUR = 100_000_000  # assumed fund size when none is given
@@ -179,8 +179,12 @@ def _read_sheet(path: Path) -> tuple[str, list[str], list[tuple]]:
     return as_of, header, rows[1:]
 
 
+_IMPORT_TAGS = ("source:", "sizing:", "fund_isin:", "project:")
+_NAME_NOTE = " (public ETF holdings, "  # and the sheet date, so the name an import writes changes from file to file
+
+
 def _import_rows(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     path: Path,
     sheet: tuple[str, list[str], list[tuple]],
     portfolio: Portfolio,
@@ -190,6 +194,10 @@ def _import_rows(
 ) -> dict:
     as_of, header, rows = sheet
     portfolio_id = portfolio.portfolio_id
+    if old := store.get_portfolio(portfolio_id):  # a re-import replaces its own tags and name, not what others set
+        kept = [t for t in old.tags if not t.startswith(_IMPORT_TAGS)]
+        renamed = old.name.split(_NAME_NOTE)[0] != portfolio.name.split(_NAME_NOTE)[0]
+        portfolio = portfolio.model_copy(update={"tags": [*portfolio.tags, *kept], "name": old.name if renamed else portfolio.name})
     store.save_portfolio(portfolio)
     holdings: list[Holding] = []
     skipped: list[dict] = []
@@ -266,7 +274,7 @@ def _import_rows(
 
 
 def import_constituent_file(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     path: Path,
     notional_eur: float,
     untranslated: set[str],
@@ -289,7 +297,7 @@ def import_constituent_file(
 
 
 def import_holdings_file(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     path: Path,
     portfolio_id: str,
     name: str,
@@ -307,8 +315,6 @@ def import_holdings_file(
         tags.append(f"fund_isin:{fund_isin}")
     if project_id is not None:
         tags.append(f"project:{project_id}")
-    old = store.get_portfolio(portfolio_id)  # a re-import must not unlabel simulated history (arp showcase load)
-    tags += [t for t in (old.tags if old else []) if t.startswith("history:")]
     portfolio = Portfolio(portfolio_id=portfolio_id, name=name, tags=tags)
     return _import_rows(
         store, path, sheet, portfolio, notional_eur,
@@ -328,7 +334,7 @@ def _check_project_id(project_id: str | None) -> None:
 
 
 def import_constituent_files(
-    store: PortfolioStore, paths: list[Path], notional_eur: float, project_id: str | None = None
+    store: PostgresPortfolioStore, paths: list[Path], notional_eur: float, project_id: str | None = None
 ) -> dict:
     _check_project_id(project_id)
     untranslated: set[str] = set()
@@ -343,7 +349,7 @@ def import_constituent_files(
 
 
 def import_holdings_files(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     paths: list[Path],
     notional_eur: float = NOTIONAL_EUR,
     fund_isin: str | None = None,
@@ -363,7 +369,7 @@ def import_holdings_files(
             continue
         stem = re.sub(r"[^a-z0-9]", "_", path.stem.lower())
         portfolio_id = f"portfolio_{stem}" if project_id is None else f"{project_id}-portfolio-{stem}"
-        name = f"{path.stem.replace('_', ' ')} (public ETF holdings, {_read_sheet(path)[0]})"
+        name = f"{path.stem.replace('_', ' ')}{_NAME_NOTE}{_read_sheet(path)[0]})"
         portfolios.append(
             import_holdings_file(store, path, portfolio_id, name, notional_eur, fund_isin, project_id,
                                  untranslated=untranslated, other_asset_classes=other)

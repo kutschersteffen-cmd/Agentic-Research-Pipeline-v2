@@ -314,8 +314,8 @@ def test_start_scheduled_run_writes_what_a_restart_reads(run_store, tmp_path, pg
     req = StartRequest.model_validate(row.start_request)
     run_id = scheduled_start.start_scheduled_run(req, row, settings, run_store)
 
-    [job] = jobs(pg)  # the run's job is queued, with the review after it (AC-37e)
-    assert (job["kind"], job["status"], job["run_id"], job["params"]["review_after"]) == ("run", "queued", run_id, True)
+    [job] = jobs(pg)  # the run's job is queued (AC-37e)
+    assert (job["kind"], job["status"], job["run_id"]) == ("run", "queued", run_id)
     manifest = run_store.load_manifest(run_id)
     assert manifest.params["started_by"] == "schedule:sch_1"
     saved = StartRequest.model_validate(run_store.get_input(run_id, "start_request"))

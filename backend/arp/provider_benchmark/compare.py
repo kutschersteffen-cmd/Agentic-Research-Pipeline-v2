@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import csv
 import io
-import math
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -13,6 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from arp.core.stats import wilson
 from arp.db.models import ValueState
 from arp.provider_benchmark.mapping import MappingRow
 from arp.provider_benchmark.store import ErrorClass, Stage
@@ -22,7 +22,6 @@ NOT_CLASSIFIABLE = {"equal", "both_empty"}  # only a difference can carry a clas
 NUMBER_TYPES = {"number", "currency_amount", "percentage"}
 _TRUE, _FALSE = {"yes", "true", "1", "y"}, {"no", "false", "0", "n"}
 _HAS_VALUE = {ValueState.FOUND, ValueState.ZERO}
-_Z = 1.96
 
 
 @dataclass(frozen=True)
@@ -167,14 +166,6 @@ class FieldResult(BaseModel):
     coverage: float | None
     passed: bool | None = Field(alias="pass")
     classes: ClassCounts
-
-
-def wilson(equal: int, total: int) -> tuple[float, float]:
-    """The 95 % Wilson interval of `equal` out of `total` (one value per issuer, so the trials are issuers)."""
-    p = equal / total
-    centre = (p + _Z**2 / (2 * total)) / (1 + _Z**2 / total)
-    half = _Z * math.sqrt(p * (1 - p) / total + _Z**2 / (4 * total**2)) / (1 + _Z**2 / total)
-    return max(0.0, centre - half), min(1.0, centre + half)
 
 
 def field_result(m: MappingRow, rows: list[ComparisonRow], pass_agreement: float, pass_coverage: float) -> FieldResult:

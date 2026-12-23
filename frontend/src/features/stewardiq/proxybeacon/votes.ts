@@ -29,6 +29,9 @@ export const voteKeys = {
   readiness: ["stewardiq", "vote", "readiness"] as const,
   significant: ["stewardiq", "vote", "significant"] as const,
   providers: ["stewardiq", "vote", "providers"] as const,
+  gaps: (id: string) => ["stewardiq", "vote", "gaps", id] as const,
+  backtests: (version: number) => ["stewardiq", "vote", "backtests", version] as const,
+  backtest: (id: string) => ["stewardiq", "vote", "backtest", id] as const,
   npx: ["stewardiq", "vote", "npx"] as const,
   audit: ["stewardiq", "vote", "audit"] as const,
   policy: ["stewardiq", "vote", "policy"] as const,
@@ -42,7 +45,21 @@ const POLICY = { params: { path: { policy_id: "voting_guidelines" } } };
 
 /** One position of the guidelines, as the policy routes store it. */
 export type Position = { issue_id: string; action: string; vote_target: string; parameters: Record<string, unknown>; rationale: string };
-export type Guidelines = { positions: Position[] };
+export type Guidelines = { positions: Position[]; rules?: Rule[]; tests?: RuleTest[] };
+export type Leaf = { fact: string; op: string; value?: unknown };
+export type Condition = Leaf | { all: Condition[] } | { any: Condition[] };
+/** One rule of a version's `rules`; the engine's rule format (arp/stewardship/voting_rules_check.py). */
+export type Rule = {
+  rule_id: string; issue_id: string; level: string; kinds: string[]; roles?: string[]; markets?: string[]; sectors?: string[];
+  valid_from?: string | null; valid_to?: string | null; when?: Condition | null; fires_if?: Condition | null;
+  result?: string | null; on_missing?: string; overrides?: string[]; rationale?: string;
+};
+export type RuleTest = { rule_id: string; name: string; facts: Record<string, unknown>; market?: string; sector?: string; roles?: string[]; expect: string };
+export type RulesCheck = S["RulesCheck"];
+export type Backtest = S["Backtest"];
+export type BacktestBlock = S["BacktestBlock"];
+export type BacktestChange = S["BacktestChange"];
+export type FactEntry = S["FactEntry"];
 export type PolicyState = {
   active_version: number;
   active: Guidelines;
@@ -50,12 +67,17 @@ export type PolicyState = {
   activations: { version: number; approved_by: string; approved_at: string }[];
 };
 
+const policyVersion = (version: number) =>
+  typedApi.GET("/api/stewardship/policies/{policy_id}/versions/{version}", { params: { path: { policy_id: "voting_guidelines", version } } }).then((r) => unwrap(r) as unknown as Guidelines);
+
 export const votesApi = {
   meetings: () => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "open" } } }).then((r) => unwrap(r)),
   meeting: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}", meetingPath(id)).then((r) => unwrap(r)),
   freeze: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/freeze", meetingPath(id)).then((r) => unwrap(r)),
   document: (id: string) => typedApi.GET("/api/stewardship/voting/documents/{document_id}", { params: { path: { document_id: id } } }).then((r) => unwrap(r)),
   evaluate: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/evaluate", meetingPath(id)).then((r) => unwrap(r)),
+  gaps: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/gaps", meetingPath(id)).then((r) => unwrap(r)),
+  findGaps: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/gaps", meetingPath(id)).then((r) => unwrap(r)),
   lab: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/lab", meetingPath(id)).then((r) => unwrap(r)),
   freezeMeeting: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/freeze", meetingPath(id)).then((r) => unwrap(r)),
   setDates: (id: string, body: { record_date: string | null; cutoff_at: string | null; market_tz: string | null }) =>
@@ -85,6 +107,22 @@ export const votesApi = {
     typedApi.POST("/api/stewardship/policies/{policy_id}/versions", { ...POLICY, body: { content, note: "" } }).then((r) => unwrap(r) as { version: number }),
   activate: (version: number) =>
     typedApi.POST("/api/stewardship/policies/{policy_id}/activate", { ...POLICY, body: { version } }).then((r) => unwrap(r)),
+  rulesStarter: () => typedApi.GET("/api/stewardship/voting/rules/starter").then((r) => unwrap(r) as unknown as Guidelines),
+  rulesFacts: () => typedApi.GET("/api/stewardship/voting/rules/facts").then((r) => unwrap(r)),
+  rulesCheck: (content: Guidelines) => typedApi.POST("/api/stewardship/voting/rules/check", { body: { content } }).then((r) => unwrap(r)),
+  backtests: (version: number) => typedApi.GET("/api/stewardship/voting/backtests", { params: { query: { version } } }).then((r) => unwrap(r)),
+  backtest: (id: string) => typedApi.GET("/api/stewardship/voting/backtests/{backtest_id}", { params: { path: { backtest_id: id } } }).then((r) => unwrap(r)),
+  startBacktest: (body: { version: number; baseline_version: number | null; seasons: number[]; vote_source: "npx" | "provider"; provider: string | null }) =>
+    typedApi.POST("/api/stewardship/voting/backtests", { body }).then((r) => unwrap(r) as unknown as { backtest_id: string }),
+  version: policyVersion,
+  /** The newest saved version that has rules (the policy route has no response model), or null. */
+  newestWithRules: async (versions: number[]): Promise<{ version: number; content: Guidelines } | null> => {
+    for (const version of [...versions].sort((a, b) => b - a)) {
+      const content = await policyVersion(version);
+      if (content.rules) return { version, content };
+    }
+    return null;
+  },
   split: (id: string) => typedApi.GET("/api/stewardship/voting/meetings/{meeting_id}/split", meetingPath(id)).then((r) => unwrap(r)),
   splitSummary: () => typedApi.GET("/api/stewardship/voting/split-summary").then((r) => unwrap(r)),
   /** The client mandates' ids and labels (no holdings are read for them). */
@@ -203,11 +241,20 @@ export function inTab(i: MeetingItem, tab: ItemTab, significant: ReadonlySet<str
   return true;
 }
 
-/** The pilot's own entry, not a position of the guidelines: never shown. */
+/** The engine's own entries, not positions of the guidelines: the pilot's scope and the closing decision of a version with rules. */
 const PILOT = "pilot.scope";
-export const positions = (r: Recommendation): TraceEntry[] => r.trace.filter((t) => t.issue_id !== PILOT);
+const DECISION = "engine.decision";
+export const positions = (r: Recommendation): TraceEntry[] => r.trace.filter((t) => t.issue_id !== PILOT && t.issue_id !== DECISION);
+/** Why the engine reached the direction (a version with rules only). */
+export const decisionReason = (r: Recommendation): string | null => r.trace.find((t) => t.issue_id === DECISION)?.reason ?? null;
+/** The rule behind an entry, else its position. */
+export const entryKey = (t: TraceEntry): string => t.rule_id ?? t.issue_id;
 export const outsidePilot = (r: Recommendation): boolean => r.trace.some((t) => t.issue_id === PILOT);
-export const firedIds = (r: Recommendation): string[] => r.trace.filter((t) => t.outcome === "fired").map((t) => t.issue_id);
+/** The positions behind the direction, as `deciding_issue_ids` in the CSV: live entries that are not defaults and gave the policy direction. */
+export const firedIds = (r: Recommendation): string[] => {
+  const decides = (t: TraceEntry) => (t.level == null ? t.outcome === "fired" : (t.outcome === "fired" || t.outcome === "undisclosed") && t.level !== "default" && t.result === r.policy_direction);
+  return [...new Set(r.trace.filter(decides).map((t) => t.issue_id))];
+};
 export const notChecked = (r: Recommendation): string[] => r.trace.filter((t) => t.outcome === "not_checked").map((t) => t.issue_id);
 
 export type Actions = { approve: boolean; reject: boolean; override: boolean; note: string | null };

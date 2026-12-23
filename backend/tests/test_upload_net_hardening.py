@@ -130,7 +130,7 @@ def test_check_zip_rejects_a_total_over_the_cap():
 # ---- intake -------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name, data", [("a.xlsx", _bomb(_xlsx())), ("a.docx", _bomb(_docx())), ("a.zip", _only_bomb())])
+@pytest.mark.parametrize("name, data", [("a.xlsx", _bomb(_xlsx())), ("a.docx", _bomb(_docx())), ("a.zip", _only_bomb())], ids=["xlsx", "docx", "zip"])
 def test_intake_quarantines_a_bomb(tmp_path, name, data):  # AC-4, AC-5, AC-47
     path = tmp_path / name
     path.write_bytes(data)
@@ -138,7 +138,7 @@ def test_intake_quarantines_a_bomb(tmp_path, name, data):  # AC-4, AC-5, AC-47
     assert (result.state, result.reason) == (IntakeState.QUARANTINED, MSG)
 
 
-@pytest.mark.parametrize("name, data", [("a.xlsx", _xlsx()), ("a.docx", _docx())])
+@pytest.mark.parametrize("name, data", [("a.xlsx", _xlsx()), ("a.docx", _docx())], ids=["xlsx", "docx"])
 def test_intake_accepts_valid_office_files(tmp_path, name, data):  # AC-6
     path = tmp_path / name
     path.write_bytes(data)
@@ -203,12 +203,6 @@ def test_template_upload_refuses_a_bomb(client, tmp_path):  # AC-11
     r = client.post("/api/reports/templates", files=[("file", ("t.pptx", _bomb(_pptx(tmp_path))))])
     assert (r.status_code, r.json()["detail"]) == (400, MSG)
     assert client.get("/api/reports/templates").json() == {"templates": []}
-
-
-def test_stewardship_intake_route_returns_the_rejection(pg, client):  # AC-8
-    r = client.post("/api/stewardship/intake/engagements.xlsx", files={"file": ("e.xlsx", _bomb(_xlsx()))})
-    assert r.status_code == 422, r.text
-    assert r.json()["rejected"] == [{"sheet": "", "row": 0, "field": "", "reason": MSG}]
 
 
 def test_rfp_routes_refuse_a_bomb(pg, client, monkeypatch):  # AC-14, AC-15, AC-16

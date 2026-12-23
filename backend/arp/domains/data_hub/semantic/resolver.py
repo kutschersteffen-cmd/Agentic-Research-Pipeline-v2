@@ -143,7 +143,7 @@ class PostgresEntityResolver:
 
 
 def legacy_keys(session, company_uuids: list[str]) -> dict[str, set[str]]:
-    """company UUID -> the legacy (universe, PortfolioStore) company ids that name it, original case kept: the
+    """company UUID -> the legacy (universe, PostgresPortfolioStore) company ids that name it, original case kept: the
     `UNIVERSE` aliases matched case-insensitively against `legacy_companies` (and as stored and lower-cased), plus
     the securities' universe ids."""
     ids = [u for c in company_uuids if (u := _uuid(c)) is not None]

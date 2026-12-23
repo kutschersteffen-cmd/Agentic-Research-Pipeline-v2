@@ -25,6 +25,7 @@ vi.mock("../src/api/client", () => ({
     getThemeReviewQueue: vi.fn().mockResolvedValue({ pending: [], decided: [] }),
     listDocuments: vi.fn().mockResolvedValue({ documents: [], registered: [] }),
     uploadDocument: vi.fn(),
+    promoteEmergingThemeCandidate: vi.fn().mockResolvedValue({}),
   },
 }));
 vi.mock("../src/api/typedClient", () => ({
@@ -107,28 +108,41 @@ async function save() {
 }
 
 describe("the address", () => {
+  it("keeps the graph and the schema apart: Theme Graph always opens the graph, and Back from the schema returns to it", async () => {
+    renderLab("/rdLab?theme=tax_a&screen=builder&step=1");
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Theme Graph" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
+    expect(address()).toContain("view=schema");
+    fireEvent.click(screen.getByRole("button", { name: "history back" }));
+    expect(await screen.findByRole("button", { name: "Next: Schema" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next: Schema" }));
+    fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_b" } });
+    expect(await screen.findByRole("button", { name: "Next: Schema" })).toBeTruthy();
+    expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=2");
+  });
+
   it("holds the theme, screen and step, and Back goes to the step before", async () => {
     renderLab();
-    fireEvent.click((await screen.findAllByRole("button", { name: "Builder →" }))[1]);
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Theme [A-C]$/ }))[1]);
     await waitFor(() => expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=1"));
-    fireEvent.click(await screen.findByRole("button", { name: /Next: ThemeGraph/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Next: Theme Graph/ }));
     await waitFor(() => expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=2"));
     fireEvent.click(screen.getAllByRole("button", { name: /Issuer Scope/ })[0]);
     await waitFor(() => expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=3"));
-    expect(screen.getByRole("heading", { name: /3\. Issuer Scope/, level: 1 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^Issuer Scope/, level: 1 })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "history back" }));
     await waitFor(() => expect(address()).toBe("/rdLab?theme=tax_b&screen=builder&step=2"));
   });
 
   it("opens the screen and step it names, for the theme it names", async () => {
     renderLab("/rdLab?theme=tax_b&screen=research&step=2");
-    expect(await screen.findByRole("heading", { name: "2. Design & Method", level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Design & Method", level: 1 })).toBeTruthy();
     await waitFor(() => expect((screen.getByLabelText("Active theme") as HTMLSelectElement).value).toBe("tax_b"));
   });
 
   it("still opens an older address that names the screen in the path", async () => {
     renderLab("/rdLab/research/2");
-    expect(await screen.findByRole("heading", { name: "2. Design & Method", level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Design & Method", level: 1 })).toBeTruthy();
   });
 });
 
@@ -173,7 +187,7 @@ describe("Save Draft and a theme's stored values", () => {
     await screen.findByRole("option", { name: "Theme B (v1)" });
     fireEvent.change(screen.getByLabelText("Active theme"), { target: { value: "tax_b" } });
     await waitFor(() => expect(address()).toContain("theme=tax_b"));
-    await waitFor(() => expect((screen.getByLabelText("Market cap min ($M)") as HTMLInputElement).value).toBe(""));
+    await waitFor(() => expect((screen.getByLabelText("Market cap from (USD bn)") as HTMLInputElement).value).toBe(""));
     const { params, body } = await save();
     expect(params.path.taxonomy_id).toBe("tax_b");
     expect(body.regions_excluded).toEqual([]);
@@ -185,7 +199,7 @@ describe("Save Draft and a theme's stored values", () => {
 describe("a theme without a graph", () => {
   it("says so in Step 2 and asks for no 404", async () => {
     renderLab("/rdLab?theme=tax_a&screen=builder&step=2");
-    expect(await screen.findByText("No graph yet. Synthesize one from Step 1.")).toBeTruthy();
+    expect(await screen.findByText("No graph yet.", { exact: false })).toBeTruthy();
   });
 
   it("reads an empty answer as no graph for the pages that tell the two apart", async () => {
@@ -253,5 +267,73 @@ describe("stored data rules", () => {
   it("writes nothing for a theme with no rules and the Granular rule untouched", () => {
     expect(storedDataRules([], { raw: null, active: true }, [])).toEqual([]);
     expect(storedDataRules([], { raw: null, active: false }, [])).toHaveLength(1);
+  });
+});
+
+describe("buttons that must not claim what did not happen", () => {
+  const radarSignal = { radar_id: "r1", label: "Digital-asset regulation", flag: "new", burst: 2, share: 0.1, baseline_share: 0.01, first_period: "2026-01", last_period: "2026-02", status: "candidate", candidate: { run_id: "run_1", theme_id: "th_1" }, source_mix: {}, company_count: 3, labels: [], history: [] };
+
+  async function startGraph() {
+    await screen.findByRole("option", { name: "Theme A (v1)" }); // the themes have loaded, so the button knows its theme
+    const button = await screen.findByRole("button", { name: "Start graph" });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(button);
+  }
+
+  it("Start graph starts the theme's graph, and says so only after the server answered", async () => {
+    renderLab("/rdLab?theme=tax_a&screen=builder&step=2");
+    await startGraph();
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/api/theme-graph/{taxonomy_id}/{version}/init", { params: { path: { taxonomy_id: "tax_a", version: 1 } } }));
+    expect(await screen.findByText("Started the ThemeGraph.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Synthesize/ })).toBeNull(); // the synthesize route created nothing
+  });
+
+  it("Start graph names the refusal", async () => {
+    mockPost.mockRejectedValue(new Error("no such version"));
+    renderLab("/rdLab?theme=tax_a&screen=builder&step=2");
+    await startGraph();
+    expect(await screen.findByText("Start graph failed: no such version")).toBeTruthy();
+  });
+
+  it("Run Risk Analysis sends the issuers in scope, not only a topic", async () => {
+    workspaces.tax_a = workspace({ universe_source_id: "u1" });
+    mockGet.mockImplementation(async (path: string, init?: { params?: { path?: { taxonomy_id?: string } } }) => {
+      if (path === "/api/rd-lab/universe-sources") return { data: { sources: [{ source_id: "u1", name: "Universe 1", company_count: null }] } };
+      if (path === "/api/rd-lab/universe-sources/{source_id}/companies") return { data: [{ company_id: "c1", name: "Nel ASA", region: "Europe", sector: "Industrials" }] };
+      if (path.startsWith("/api/theme-graph/")) return { data: { taxonomy_id: "tax_a", version: 1, taxonomy_status: "draft", nodes: [], edges: [], entries: [] } };
+      if (path.startsWith("/api/boms/")) return { data: [] };
+      return { data: workspaces[init?.params?.path?.taxonomy_id ?? "tax_a"] };
+    });
+    mockPost.mockImplementation(async (path: string) => (path === "/api/themes/risk-runs" ? { data: { run_id: "run_r", company_count: 1, theme_id: "th" } } : { data: { remaining_company_ids: ["c1"], steps: [], summary: null } }));
+    renderLab("/rdLab?theme=tax_a&screen=builder&step=1");
+    expect(await screen.findByRole("option", { name: "Universe 1" })).toBeTruthy(); // a null issuer count is not shown as "(0 issuers)"
+    fireEvent.click(screen.getByRole("tab", { name: "Risk" }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Issuer Scope/ })[0]);
+    await screen.findByText("Nel ASA"); // the scoped issuers have loaded
+    fireEvent.click(await screen.findByRole("button", { name: /Run Risk Analysis/ }));
+    await waitFor(() => expect(mockPost.mock.calls.some((c) => c[0] === "/api/themes/risk-runs")).toBe(true));
+    const body = mockPost.mock.calls.find((c) => c[0] === "/api/themes/risk-runs")![1].body;
+    expect(body.companies).toEqual([{ company_id: "c1", name: "Nel ASA", nace_rev: "2" }]);
+  });
+
+  it("Promote on a radar signal sends no theme, so it cannot merge into the selected one", async () => {
+    vi.mocked(api.getEmergingThemesRadar).mockResolvedValue({ themes: [radarSignal] } as never);
+    renderLab("/rdLab?theme=tax_a&screen=overview");
+    fireEvent.click(await screen.findByRole("button", { name: "Promote" }));
+    await waitFor(() => expect(api.promoteEmergingThemeCandidate).toHaveBeenCalledWith("run_1", "th_1", "Promoted from Theme Lab Radar", null));
+  });
+
+  it("opens Step 2's Schema tab for a stored schema that lacks its KPI and preset lists", async () => {
+    workspaces.tax_a = workspace({ schema_config: { status: "released", stdFields: [], funnelParams: { k1: 40 } } });
+    renderLab("/rdLab?theme=tax_a&screen=builder&step=2");
+    fireEvent.click(await screen.findByRole("tab", { name: /Schema/ }));
+    expect(await screen.findByText("Schema: Released")).toBeTruthy();
+    expect(screen.getByText(/This list is your working copy/)).toBeTruthy();
+  });
+
+  it("a region toast promises no cost", async () => {
+    renderLab("/rdLab?theme=tax_a&screen=builder&step=1");
+    fireEvent.click(await screen.findByRole("button", { name: "Europe" }));
+    expect(await screen.findByText("Excluded region Europe.")).toBeTruthy();
   });
 });

@@ -5,7 +5,7 @@ import { api } from "../api/client";
 import { ConfidenceBadge } from "../components/ConfidenceBadge";
 import { ExtractionResultsTable, FieldDetail } from "../components/ExtractionResults";
 import { useSourcePanel } from "../components/SourceSplit";
-import { isTrialRun } from "../lib/runs";
+import { isTrialRun, when } from "../lib/runs";
 import type {
   CachedDocumentDetail,
   CachedDocumentRow,
@@ -36,7 +36,7 @@ export function DataLibrary({ initialTab = "results" }: { initialTab?: (typeof S
 
   return (
     <div className="page scr-page scr-flat">
-      <DataHubHead title={initialTab === "parsed" ? "Docs page" : "Data Library"} lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
+      <DataHubHead title={initialTab === "parsed" ? "Documents" : "Data Library"} lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
       <nav className="sub-nav">
         {SUB_TABS.map((t) => (
           <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} aria-pressed={t.id === sub} onClick={() => setSub(t.id)}>
@@ -105,7 +105,7 @@ function RunResultsView() {
             <option value="">Select a run...</option>
             {runs.map((r) => (
               <option key={r.run_id} value={r.run_id}>
-                {r.run_id} — {new Date(r.created_at).toLocaleString()} ({r.completed_count}/{r.company_count} companies){isTrialRun(r) ? " · trial" : ""}
+                {r.run_id} — {when(r.created_at)} ({r.completed_count}/{r.company_count} companies){isTrialRun(r) ? " · trial" : ""}
               </option>
             ))}
           </select>
@@ -241,7 +241,7 @@ function CompanyResultsView() {
             const names = recordFieldNames(r);
             return (
               <section className="card" key={r.run_id}>
-                <h2>Run {r.run_id} — {new Date(r.generated_at).toLocaleString()}</h2>
+                <h2>Run {r.run_id} — {when(r.generated_at)}</h2>
                 <p>
                   <ConfidenceBadge value={r.overall_confidence} /> {r.needs_review && <span className="badge badge-low">needs review</span>}
                 </p>
@@ -368,7 +368,7 @@ function ParsedDocumentsView() {
                     <td>{row.title ?? "—"}</td>
                     <td>{row.char_len.toLocaleString()} chars</td>
                     <td>{row.parser_version}</td>
-                    <td>{new Date(row.created_at).toLocaleString()}</td>
+                    <td>{when(row.created_at)}</td>
                   </tr>
                   {expandedId === row.id && (
                     <tr>
@@ -416,13 +416,13 @@ function ParsedDocumentsView() {
         </div>
         {rows.length === 0 && <p className="muted">No cached documents yet.</p>}
         <div className="toolbar">
-          <button onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} disabled={offset === 0}>
+          <button className="secondary" onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} disabled={offset === 0}>
             Prev
           </button>
           <span className="muted">
             {offset + 1}-{Math.min(offset + PAGE_SIZE, total)} of {total}
           </span>
-          <button onClick={() => setOffset(offset + PAGE_SIZE)} disabled={offset + PAGE_SIZE >= total}>
+          <button className="secondary" onClick={() => setOffset(offset + PAGE_SIZE)} disabled={offset + PAGE_SIZE >= total}>
             Next
           </button>
         </div>

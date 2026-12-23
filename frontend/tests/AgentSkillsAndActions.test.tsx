@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
 import { AskTab } from "../src/components/AskTab";
@@ -35,6 +36,10 @@ function AskHarness() {
   return <AskTab canAsk chat={chat} />;
 }
 
+function InboxAt() {
+  return <Inbox search={useLocation().search} />;
+}
+
 function InboxHarness({ search = "" }: { search?: string }) {
   const [sel, setSel] = useState<PanelSelection | null>(null);
   const [queries] = useState(createQueryClient);
@@ -42,7 +47,7 @@ function InboxHarness({ search = "" }: { search?: string }) {
     <QueryClientProvider client={queries}>
       <PanelSelectionContext.Provider value={setSel}>
         <PanelShowContext.Provider value={() => {}}>
-          <Inbox search={search} />
+          <MemoryRouter initialEntries={[`/inbox${search}`]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
         <aside className="ctx-panel">
           {sel?.tabs?.source}
@@ -110,7 +115,7 @@ describe("Agent Skills & Kinetic Actions UI", () => {
         proposed_at: "2026-12-16T09:00:00Z",
       },
     ];
-    const rows = inboxRows([], [], [], actions);
+    const rows = inboxRows([], [], actions);
     expect(rows).toHaveLength(1);
     expect(rows[0].kind).toBe("Action");
     expect(rows[0].key).toBe("action/act_1");
@@ -185,7 +190,6 @@ describe("Agent Skills & Kinetic Actions UI", () => {
         called.push({ url: url.pathname + url.search, method: init?.method, body: init?.body ? String(init.body) : undefined });
         if (url.pathname === "/api/runs") return json({ runs: [] });
         if (url.pathname === "/api/review/items") return json({ items: [] });
-        if (url.pathname === "/api/ratings") return json([]);
         if (url.pathname === "/api/semantic/actions") return json([SAMPLE_ACTION, secondAction]);
         if (url.pathname === "/api/semantic/actions/act_1/approve") return json({ ...SAMPLE_ACTION, status: "EXECUTED" });
         if (url.pathname === "/api/semantic/actions/act_2/reject") return json({ ...secondAction, status: "REJECTED" });
@@ -225,19 +229,5 @@ describe("Agent Skills & Kinetic Actions UI", () => {
     expect(calls[1].url).toBe("/api/semantic/actions?status=PENDING_APPROVAL");
     expect(calls[2]).toEqual({ url: "/api/semantic/actions/act_1/approve", body: JSON.stringify({ note: "Verified against 10-K" }) });
     expect(calls[3]).toEqual({ url: "/api/semantic/actions/act_1/reject", body: JSON.stringify({ note: "Duplicate" }) });
-  });
-
-  it("approveOverride posts the letter the approver was shown (rating override, H2 AC-27b)", async () => {
-    const calls: { url: string; body?: string }[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
-        calls.push({ url: url.pathname, body: init?.body ? String(init.body) : undefined });
-        return json({});
-      }),
-    );
-    await api.approveOverride("rt_1", 2, "isin_DE000A", "BBB");
-    expect(calls).toEqual([{ url: "/api/ratings/rt_1/versions/2/overrides/isin_DE000A/approve", body: JSON.stringify({ letter: "BBB" }) }]);
   });
 });

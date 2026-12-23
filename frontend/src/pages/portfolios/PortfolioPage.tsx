@@ -4,7 +4,9 @@ import { useWindowedRows } from "../../lib/useWindowedRows";
 import { KeyFigures } from "../../components/workbench/KeyFigures";
 import { ChartSpecView } from "../portfolio-monitoring/monitor/ChartSpecView";
 import { formatEmissions, formatEur, formatNum, formatPct, type Issuer } from "../portfolio-monitoring/monitor/format";
-import { alertsQuery, monitorQuery, portfoliosQuery } from "./portfolioQueries";
+import { rememberPortfolio } from "../../features/data_hub/portfolios/lastPortfolio";
+import { portfoliosQuery } from "../../features/data_hub/portfolios/queries";
+import { alertsQuery, monitorQuery } from "./portfolioQueries";
 import type { components } from "../../api/schema.gen";
 
 type Breakdown = components["schemas"]["Breakdown"];
@@ -23,6 +25,7 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
   useEffect(() => {
     if (!isTab(tab)) window.location.replace(`#/portfolios/${encodeURIComponent(portfolioId)}/holdings`);
   }, [tab, portfolioId]);
+  useEffect(() => rememberPortfolio(portfolioId), [portfolioId]);
   const current: TabId = isTab(tab) ? tab : "holdings";
   const data = monitor.data;
   const name = list.data?.find((p) => p.portfolio_id === portfolioId)?.name ?? data?.portfolios.find((p) => p.portfolio_id === portfolioId)?.name ?? portfolioId;
@@ -30,11 +33,11 @@ export function PortfolioPage({ portfolioId, tab }: { portfolioId: string; tab: 
   const own = (alerts.data ?? []).filter((a) => a.portfolio_id === portfolioId);
 
   return (
-    <div className="page wb-page">
-      <header className="wb-head">
+    <div className="page wb-page pf-page">
+      <header className="page-bar">
         <h1>{name}</h1>
-        {data?.as_of_date && <span className="muted">As of {data.as_of_date}</span>}
       </header>
+      <p className="page-what">{data?.as_of_date ? `As of ${data.as_of_date}` : "\u00a0"}</p>
       {k && (
         <KeyFigures figures={[
           { label: "Exposure", value: formatEur(k.exposure_eur) },

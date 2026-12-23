@@ -1,4 +1,4 @@
-"""Argus projects (spec argus-projects): four projects on the standard Argus process, each with its own schema copy."""
+"""Argus projects (spec argus-projects): the four first projects and those people add, on the standard Argus process, each with its own schema copy."""
 
 from __future__ import annotations
 
@@ -7,20 +7,19 @@ import uuid
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from starlette.responses import Response
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_flow_store, get_run_store, settings_dep
-from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice, safe_key
+from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice
 from arp.argus.profiles import ProfileStore
 from arp.config import Settings
-from arp.db.companies import universe_keys
-from arp.db.models import Company
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
+from arp.domains.argus.companies import register_refs
+from arp.domains.argus.projects import addons, calibration, readiness, rules, store
 from arp.domains.argus.projects import results as project_results
-from arp.domains.argus.projects import rules, store
-from arp.domains.argus.projects.model import Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import Name, NewProject, Project, ProjectPatch, ReviewRules
 from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import SchemaRef
@@ -47,6 +46,11 @@ async def list_projects(
         return ProjectList(projects=[project_results.summary(p, run_store, flows, principal) for p in store.list_projects()])
 
     return await asyncio.to_thread(build)
+
+
+@router.post("", status_code=201)
+async def create_project(body: NewProject, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    return await asyncio.to_thread(store.create_project, body.name, principal.user_id)
 
 
 @router.get("/{project_id}", dependencies=[Depends(current_user)])
@@ -85,39 +89,82 @@ async def save_review_rules(
     return await asyncio.to_thread(rules.save_review_rules, project_id, principal.user_id, review)
 
 
+class AddAddon(CopySchema):
+    label: Name
+
+
+class FlowStart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    addon_id: str | None = None
+
+
+@router.get("/{project_id}/readiness", dependencies=[Depends(current_user)])
+async def get_readiness(project_id: str, addon: str | None = None, run_store: RunStore = Depends(get_run_store)) -> readiness.ProjectReadiness:
+    """Per field of the project's schema (or an add-on's): how many values people decided, how many were right, and whether
+    the field may be accepted without a person."""
+    return await asyncio.to_thread(lambda: readiness.readiness(store.get_project(project_id), run_store, addon or None))
+
+
 @router.get("/{project_id}/results", dependencies=[Depends(current_user)])
 async def get_results(
-    project_id: str, run_store: RunStore = Depends(get_run_store), flows: FlowStore = Depends(get_flow_store),
+    project_id: str, addon: str | None = None, sector: str | None = None, run_store: RunStore = Depends(get_run_store),
+    flows: FlowStore = Depends(get_flow_store),
 ) -> project_results.ProjectResults:
-    return await asyncio.to_thread(lambda: project_results.results(store.get_project(project_id), run_store, flows))
+    return await asyncio.to_thread(lambda: project_results.results(store.get_project(project_id), run_store, flows, addon or None, sector or None))
+
+
+@router.get("/{project_id}/results.csv", dependencies=[Depends(current_user)], response_class=Response)
+async def get_results_csv(
+    project_id: str, addon: str | None = None, sector: str | None = None, run_store: RunStore = Depends(get_run_store),
+    flows: FlowStore = Depends(get_flow_store),
+) -> Response:
+    text = await asyncio.to_thread(lambda: project_results.results_csv(store.get_project(project_id), run_store, flows, addon or None, sector or None))
+    name = f"{project_id}-{addon + '-' if addon else ''}results.csv"  # an empty `addon` means the main schema
+    return Response(text, media_type="text/csv; charset=utf-8", headers={"content-disposition": f'attachment; filename="{name}"'})
+
+
+@router.post("/{project_id}/addons")
+async def add_addon(project_id: str, body: AddAddon, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    """Copies a released schema version into the project as an add-on schema (at most 5)."""
+    return await asyncio.to_thread(lambda: addons.add_addon(project_id, body.label, body.from_, principal.user_id))
+
+
+@router.put("/{project_id}/addons/{addon_id}/rules")
+async def save_addon_rules(
+    project_id: str, addon_id: str, body: rules.RulesBody, principal: Principal = Depends(require_role("analyst")),
+) -> Project:
+    return await asyncio.to_thread(lambda: addons.save_addon_rules(project_id, addon_id, principal.user_id, body))
+
+
+@router.delete("/{project_id}/addons/{addon_id}")
+async def remove_addon(project_id: str, addon_id: str, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    return await asyncio.to_thread(lambda: addons.remove_addon(project_id, addon_id, principal.user_id))
 
 
 def _company_refs(project: Project) -> list[CompanyRef]:
-    keys = [uuid.UUID(i) for i in project.universe]
     with transaction() as session:
-        by_id = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(keys)))}
-        filed = universe_keys(session, [k for k in keys if k in by_id])
-        return [
-            CompanyRef(
-                company_id=safe_key(filed[k]), entity_id=k, name=by_id[k].name, country=by_id[k].country,
-                sector=by_id[k].sector, isic_code=by_id[k].isic_code, fiscal_year_end=by_id[k].fiscal_year_end,
-                regimes=list(by_id[k].regimes or []))
-            for k in keys if k in by_id]
+        return register_refs(session, [uuid.UUID(i) for i in project.universe])
 
 
-def _make_flow(project: Project, flows: FlowStore, settings: Settings, principal: Principal) -> ArgusFlow:
+def _make_flow(project: Project, flows: FlowStore, settings: Settings, principal: Principal, addon_id: str | None) -> ArgusFlow:
     if project.schema_ref is None:
         raise store.Conflict("Copy a schema first.")
     if not project.universe:
         raise store.Conflict("Choose companies first.")
+    addon = project.addon(addon_id) if addon_id else None
+    if addon_id and addon is None:
+        raise store.Invalid("Unknown add-on.")
+    ref = addon.schema_ref if addon else project.schema_ref
     companies = _company_refs(project)
     profile = ProfileStore(require_dsn(settings)).default().name
-    choice = SchemaChoice(schema_id=project.schema_ref.schema_id, version=project.schema_ref.version, pinned=True)
+    choice = SchemaChoice(schema_id=ref.schema_id, version=ref.version, pinned=True)
 
     def fill(f: ArgusFlow) -> None:
         f.companies, f.started_from, f.step = companies, "Saved universe", 2
         f.schema_choice, f.settings = choice, FlowSettings(profile=profile, overrides=project.settings)
         f.project_id, f.project_rev, f.project_review = project.project_id, project.rev, project.review.model_dump()
+        f.project_addon = addon_id
         f.doc_types = list(project.document_kinds)
 
     flow = flows.update(flows.create(principal).flow_id, fill)
@@ -127,8 +174,28 @@ def _make_flow(project: Project, flows: FlowStore, settings: Settings, principal
 
 @router.post("/{project_id}/flows", status_code=201)
 async def create_project_flow(
-    project_id: str, flows: FlowStore = Depends(get_flow_store), settings: Settings = Depends(settings_dep),
-    principal: Principal = Depends(require_role("analyst")),
+    project_id: str, body: FlowStart | None = None, flows: FlowStore = Depends(get_flow_store),
+    settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst")),
 ) -> ArgusFlow:
-    """An Argus flow prefilled from the project: its companies, schema, settings and document kinds."""
-    return await asyncio.to_thread(lambda: _make_flow(store.get_project(project_id), flows, settings, principal))
+    """An Argus flow prefilled from the project: its companies, schema (the main one, or an add-on's), settings and
+    document kinds."""
+    addon_id = (body.addon_id if body else None) or None
+    return await asyncio.to_thread(lambda: _make_flow(store.get_project(project_id), flows, settings, principal, addon_id))
+
+
+@router.post("/{project_id}/calibration", status_code=202)
+async def start_calibration(
+    project_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
+) -> calibration.CalibrationStarted:
+    """Reads the project's reviewed runs and proposes rule changes (no model call); poll `GET .../calibration/{id}`."""
+    return await asyncio.to_thread(calibration.start, project_id, settings)
+
+
+@router.get("/{project_id}/calibration/latest", dependencies=[Depends(current_user)])
+async def latest_calibration(project_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
+    return await asyncio.to_thread(calibration.latest, project_id, settings)
+
+
+@router.get("/{project_id}/calibration/{calibration_id}", dependencies=[Depends(current_user)])
+async def get_calibration(project_id: str, calibration_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
+    return await asyncio.to_thread(calibration.get, project_id, calibration_id, settings)

@@ -30,19 +30,19 @@ export function sidebarGroups(w: Workspace): SidebarGroup[] {
   return groups;
 }
 
-/** Argus View: the eight core screens in order (Settings & Background Agents are linked in-page; Ratings lives in Design Studio). */
+/** Argus View: the eight core screens in order. */
 export const ARGUS_GROUPS: SidebarGroup[] = [
   {
     title: "Argus View",
     links: [
       ["#/argus", "Overview"],
-      ["#/argus/new", "Extraction"],
-      ["#/argus/glasbox", "Glasbox"],
-      ["#/argus/review", "Review"],
+      ["#/argus/new", "New extraction"],
+      ["#/argus/glasbox", "Progress"],
+      ["#/argus/review", "Open reviews"],
       ["#/argus/runs", "Run history"],
       ["#/argus/inspector", "Inspector"],
       ["#/argus/desk", "Research Desk"],
-      ["#/argus/docs", "Docs page"],
+      ["#/argus/docs", "Documents"],
     ],
   },
 ];
@@ -59,34 +59,25 @@ export const RD_LAB_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Portfolios: consolidated portfolio workbench + Alerts & Rules (Holdings Intake, Emissions, Profiles & Ask live as in-page tabs). */
-export const PORTFOLIO_GROUPS: SidebarGroup[] = [
-  {
-    title: "Portfolios",
-    links: [
-      ["#/portfolios", "All portfolios"],
-      ["#/portfolio-monitoring/monitoring", "Alerts & Rules"],
-    ],
-  },
-];
-
-/** Notes & reports: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
+/** Agent ARP: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
 export const NOTES_GROUPS: SidebarGroup[] = [
   {
-    title: "Notes & reports",
-    links: [["#/agent", "Notes & reports"]],
+    title: "Agent ARP",
+    links: [["#/agent", "Agent ARP"]],
   },
 ];
 
-/** Design Studio: four consolidated methodology workbenches. */
+/** Design Studio: its methodology workbenches. */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   {
     title: "Design Studio",
     links: [
       ["#/transition/reference", "Reference Library"],
       ["#/transition/frameworks", "Frameworks"],
+      ["#/transition/workbench", "Schema Workbench (new)"],
       ["#/definitions/extraction", "Schemas & Indicators"],
-      ["#/transition/plans", "Plans & Barriers"],
+      ["#/transitionBarrier", "Transition Barriers"],
+      ["#/transition/plans", "Plan Assessments"],
       ["#/transition/scorecard", "Rules & Scoring"],
     ],
   },
@@ -134,13 +125,14 @@ export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
             : sidebarGroups(w);
 
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
-export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "settings", "run", "runs", "inspector", "review", "run-review", "ratings"]);
+export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "run", "runs", "inspector", "review", "run-review", "projects"]);
 
 /** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
 export function currentHref(hash: string, hrefs: string[]): string | null {
   const [, tab, second] = hash.split("/");
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
-  if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents is reached from Run History
+  if (tab === "transition" && second === "company") return "#/transition/plans"; // a company is opened from Plan Assessments
+  if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents, reached by search, stands with Run history
   if (tab === "definitions" && second === "benchmarks" && hrefs.includes("#/definitions/extraction")) return "#/definitions/extraction"; // a tab of Definitions, no link of its own
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);
 }

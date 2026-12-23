@@ -1,11 +1,9 @@
 """The ledger grid (spec desk-uploads-ledger, slice 4): one year of extracted values for many companies, each cell with a
-status. Owns which run's value wins a cell and what its status is; the one-company ledger (`ledger.py`) keeps its own rule.
+status. Owns which run's value wins a cell and what its status is.
 Computed on every read, never stored; only the scan of a run is kept, until one of its rows changes."""
 
 from __future__ import annotations
 
-import csv
-import io
 import json
 from collections import Counter
 from datetime import UTC, datetime
@@ -15,7 +13,6 @@ from weakref import WeakKeyDictionary
 from pydantic import BaseModel
 
 from arp.argus.ledger import accepted_field
-from arp.core.csv_safe import csv_row
 from arp.db.runs import RunStore
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import FINAL_STATES, ItemState, item_states
@@ -24,7 +21,6 @@ from arp.schemas.review import LIST_ITEM_BASES, results_field_key
 
 MAX_GRID_COMPANIES = 200
 Status = Literal["approved", "needs_you", "calculated", "not_disclosed", "unreviewed"]
-CSV_HEADER = ["company", "company_id", "field", "field_id", "year", "value", "unit", "status", "run_id", "item_key"]
 
 
 class GridCompany(BaseModel):
@@ -103,7 +99,7 @@ def _run_candidates(run_store: RunStore, m: RunManifest, flow_year: int | None) 
     states = item_states(run_store, m.run_id)
     queued = {r["item_key"] for r in run_store.read_review_queue(m.run_id) if r.get("item_key")}
     schema = load_run_schema(run_store, m.run_id)
-    derived = {f.field_id for f in schema.fields if f.derived_rule} if schema else set()
+    derived = {f.field_id for f in schema.fields if f.derived_rule or f.computed_from} if schema else set()
     best: dict[tuple[str, str, int], tuple[str, _Candidate]] = {}
     for full in run_store.read_results(m.run_id):
         company_id = str(full.get("company_id") or "")
@@ -215,16 +211,3 @@ def build_grid(run_store: RunStore, flow_years: dict[str, int], *, year: int | N
         companies=[GridCompany(company_id=spelling[k], name=names[k]) for k in by_name[:limit]],
         fields=[GridField(field_id=i, name=field_names[i]) for i in cell_fields], cells=cells,
     )
-
-
-def grid_csv(grid: LedgerGrid) -> str:
-    """The grid as CSV, one line per cell sorted by company name, then field name."""
-    company = {c.company_id.lower(): c.name for c in grid.companies}
-    field = {f.field_id: f.name for f in grid.fields}
-    out = io.StringIO()
-    w = csv.writer(out, lineterminator="\n")
-    w.writerow(CSV_HEADER)
-    for c in sorted(grid.cells, key=lambda c: (company[c.company_id.lower()].lower(), field[c.field_id].lower())):
-        w.writerow(csv_row([company[c.company_id.lower()], c.company_id, field[c.field_id], c.field_id, c.year,
-                            "" if c.value is None else c.value, c.unit or "", c.status, c.run_id, c.item_key]))
-    return out.getvalue()

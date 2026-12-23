@@ -36,6 +36,10 @@ export function Issuer360({ params }: { params: string[] }) {
     if (!cuuid && ready && rows.length > 0) window.location.replace(`#/issuer360/${encodeURIComponent(rows[0].uuid)}`);
   }, [cuuid, ready, rows]);
 
+  // The vote store groups meetings under the registry name, which can differ from the dossier row's (NUCOR CORPORATION vs Nucor Corporation).
+  const registry = useQuery({ queryKey: ["company", cuuid], queryFn: () => api.getCompany(cuuid), enabled: Boolean(cuuid), staleTime: Infinity, retry: false });
+  const open = registry.data?.name ?? rows.find((r) => r.uuid === cuuid)?.name;
+  const analyticsHref = `#/proxybeacon/analytics?view=company${open ? `&company=${encodeURIComponent(open)}` : ""}`;
   const tiles: [string, string | number, boolean][] = [
     ["issuers", rows.length, false],
     ["engaged", engaged, false],
@@ -43,8 +47,8 @@ export function Issuer360({ params }: { params: string[] }) {
   ];
   return (
     <section className="page scr scr-page i360 st-meridian">
-      <ArgusScreenHead screen="StewardIQ" crumbs="Issuer 360">
-        <a className="st-ghost" href="#/proxybeacon/analytics?dashboard=preset-company-analytics">ProxyDesk Company Analysis</a>
+      <ArgusScreenHead title="Issuer 360">
+        <a className="st-ghost" href={analyticsHref}>ProxyDesk Company Analysis</a>
       </ArgusScreenHead>
       <div className="stat-tile-grid">
         {tiles.map(([label, value, amber]) => (

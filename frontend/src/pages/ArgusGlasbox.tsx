@@ -2,6 +2,7 @@ import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
+import { reviewHref } from "../lib/argusFlow";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { queryKeys } from "../lib/queryClient";
@@ -318,7 +319,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       };
     }
     return {
-      title: "Glasbox",
+      title: "Progress",
       detail: `${buckets.done.length} done · ${activeCompanies.length} running · ${failedCompanies.length} failed`,
       tabs: {},
       panes: [
@@ -332,7 +333,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
   return (
     <section className="scr gb-page" data-testid="argus-glasbox">
-      <ScreenHead screen="Argus View" crumbs="Glasbox" />
+      <ScreenHead title="Progress" />
 
       <div className="gb-toolbar">
         <div className="gb-run-pick">
@@ -355,13 +356,13 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           </select>
         </div>
 
-        <div className="gb-mode" role="group" aria-label="Glasbox view mode">
-          <button type="button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow</button>
-          <button type="button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
+        <div className="wb-chips" role="group" aria-label="Glasbox view mode">
+          <button type="button" className="wb-chip-button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow</button>
+          <button type="button" className="wb-chip-button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
         </div>
 
         <div className="gb-summary mono muted">
-          <span>{companies.length} companies</span>
+          <span>{companies.length} {companies.length === 1 ? "company" : "companies"}</span>
           <span>· {buckets.done.length} done</span>
           {activeCompanies.length > 0 && <span className="gb-st-running">· {activeCompanies.length} running</span>}
           {failedCompanies.length > 0 && <span className="gb-st-failed">· {failedCompanies.length} failed</span>}
@@ -373,8 +374,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
               {busyId === currentRunId ? "Restarting…" : "Restart run"}
             </button>
           )}
-          {currentRunId && <a className="btn-ghost" href={`#/argus/run/${encodeURIComponent(currentRunId)}`}>Run results</a>}
-          <a className="btn-ghost" href="#/argus/new">New extraction</a>
+          {currentRunId && <a className="button-link" href={reviewHref(currentRunId)}>Continue to review</a>}
         </div>
       </div>
 
@@ -465,7 +465,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
               <button key={id} type="button" className="wb-chip-button" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>{text}</button>
             ))}
           </div>
-          <div className="wb-scroll">
+          <div className="wb-scroll wb-fixed" role="region" aria-label="Companies" tabIndex={0}>
             <table className="plain-table gb-matrix-table">
               <thead>
                 <tr>
@@ -509,13 +509,13 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
       )}
 
-      <section className="gb-stream ag-eng-drawer" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
-        <button type="button" className="gb-stream-toggle ag-eng-head" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
-          <span>ENGINE ROOM LOG</span>
-          <span className="mono muted">{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
+      <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
+        <button type="button" className="gb-stream-toggle" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
+          <span>Engine room log</span>
+          <span>{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
         </button>
         {streamOpen && (
-          <ul className="gb-stream-list ag-eng-log mono">
+          <ul className="gb-stream-list">
             {streamEntries.length === 0 ? (
               <li className="muted">
                 {currentRunId

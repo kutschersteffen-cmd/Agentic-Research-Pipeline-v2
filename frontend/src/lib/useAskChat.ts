@@ -1,7 +1,7 @@
 import { createContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
-import type { AgentTurn, TurnContext } from "../types";
+import type { AgentTurn, EarlierRead, TurnContext } from "../types";
 import { askContext, formatQuestion, type AskPage, type OutputFormatId } from "./askContext";
 import { askErrorText } from "./askError";
 import type { PanelTab } from "./contextPanel";
@@ -41,10 +41,12 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   const [outputFormat, setOutputFormat] = useState<OutputFormatId>("auto");
   const [asking, setAsking] = useState<string | null>(null);
   const [streamStatus, setStreamStatus] = useState<string | null>(null);
+  const [streamReads, setStreamReads] = useState<EarlierRead[]>([]); // the data that is there while the text is written
   const [streamText, setStreamText] = useState("");
-  const [error, setError] = useState<{ question: string; text: string } | null>(null);
+  const [error, setError] = useState<{ question: string; text: string; stopped?: boolean } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0); // bumped to put the cursor in the composer
+  const running = useRef<{ abort: AbortController; jobId?: string } | null>(null); // the question in flight, for Stop
   const chat = useRef(0); // bumped when the chat is replaced, so an answer to the old one is dropped
 
   // A code or plan turn runs as a job: one the stream did not wait for (the API restarted, the chat was reloaded) is read
@@ -79,11 +81,18 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   async function send(question: string): Promise<boolean> {
     const q = question.trim();
     if (!q || asking !== null || !canAsk) return false;
-    const formatted = formatQuestion(q, outputFormat);
+    return sendFormatted(formatQuestion(q, outputFormat));
+  }
+
+  async function sendFormatted(formatted: string): Promise<boolean> {
+    if (asking !== null || !canAsk) return false;
     const mine = chat.current;
+    const job: NonNullable<typeof running.current> = { abort: new AbortController() };
+    running.current = job;
     setPinned(page);
     setAsking(formatted);
     setStreamStatus(null);
+    setStreamReads([]);
     setStreamText("");
     setError(null);
     const reqBody = {
@@ -99,37 +108,69 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
       const turn = !postIsMocked && typeof api.streamAgentTurn === "function"
         ? await api.streamAgentTurn(reqBody, {
             onStatus: (ev) => {
+              if (ev.turn_id) job.jobId = ev.turn_id;
               if (mine === chat.current && ev.label) setStreamStatus(ev.label);
+            },
+            onRead: (read) => {
+              if (mine === chat.current) setStreamReads((prev) => [...prev, read]);
             },
             onDelta: (chunk) => {
               if (mine === chat.current) setStreamText((prev) => prev + chunk);
             },
-          })
+          }, job.abort.signal)
         : await api.postAgentTurn(reqBody);
       if (mine !== chat.current) return false;
       setTurns((xs) => [...xs, turn]);
       setThreadId(turn.thread_id);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.turnThreads });
       return true;
     } catch (e) {
-      if (mine === chat.current) setError({ question: formatted, text: askErrorText(e) });
+      const stopped = job.abort.signal.aborted;
+      if (mine === chat.current) setError({ question: formatted, text: stopped ? "You stopped this answer." : askErrorText(e), stopped });
       return false;
     } finally {
+      if (running.current === job) running.current = null;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.agentLists }); // also when the person moved on: the chat is in the list
       if (mine === chat.current) {
         setAsking(null);
         setStreamStatus(null);
+        setStreamReads([]);
         setStreamText("");
       }
     }
   }
+
+  /** Stops the question in flight, or the job of an opened chat's running turn. */
+  async function stop() {
+    const job = running.current;
+    const jobId = job?.jobId ?? pendingId;
+    job?.abort.abort();
+    if (!jobId) return;
+    const mine = chat.current;
+    try {
+      const stopped = await api.stopAgentTurn(jobId);
+      if (mine !== chat.current) return;
+      setTurns((xs) => (xs.some((t) => t.turn_id === jobId) ? xs.map((t) => (t.turn_id === jobId ? stopped : t)) : [...xs, stopped]));
+      setThreadId(stopped.thread_id);
+      setError(null); // the stored turn says it was stopped
+    } catch (e) {
+      if (mine === chat.current) setLoadError(askErrorText(e));
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.agentLists });
+    }
+  }
+
+  /** The question as it was sent, once more. */
+  const retry = (question: string) => sendFormatted(question);
 
   function newChat() {
     chat.current += 1;
     setTurns([]);
     setThreadId(undefined);
     setError(null);
+    setLoadError(null);
     setAsking(null);
     setStreamStatus(null);
+    setStreamReads([]);
     setStreamText("");
     setPinned(null);
     setView("chat");
@@ -139,6 +180,10 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   async function openThread(id: string) {
     const mine = ++chat.current;
     setLoadError(null);
+    setAsking(null); // a question in flight belongs to the chat that is left
+    setStreamStatus(null);
+    setStreamReads([]);
+    setStreamText("");
     try {
       const loaded = await api.getTurnThread(id);
       if (mine !== chat.current) return;
@@ -146,13 +191,10 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
       setThreadId(id);
       setPinned(page);
       setError(null);
-      setAsking(null);
-      setStreamStatus(null);
-      setStreamText("");
       setView("chat");
       setFocusTick((n) => n + 1);
     } catch (e) {
-      setLoadError(askErrorText(e));
+      if (mine === chat.current) setLoadError(askErrorText(e));
     }
   }
 
@@ -175,10 +217,10 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   }
 
   return {
-    view, setView, page, turns, asking, streamStatus, streamText, error, loadError, canAsk, draft, setDraft, focusTick,
+    view, setView, page, threadId, turns, asking, working: asking !== null || pendingId !== undefined, streamStatus, streamReads, streamText, error, loadError, canAsk, draft, setDraft, focusTick,
     skillId, setSkillId, maxTurns, setMaxTurns, thinkingLevel, setThinkingLevel, outputFormat, setOutputFormat,
     show, newChat, openThread, about, askNow,
     adoptPage: () => setPinned(turns.length > 0 ? here : null),
-    ask: send,
+    ask: send, retry, stop,
   };
 }

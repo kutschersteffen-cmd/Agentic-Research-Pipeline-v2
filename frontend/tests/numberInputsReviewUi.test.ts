@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { listText, multipliersText, parseList, parseMultipliers, parseNumberList } from "../src/lib/draftInput.ts";
 import { excerptView } from "../src/lib/sourceText.ts";
-import { earlierFailedLine, flowReviewHref, readEach } from "../src/lib/argusFlow.ts";
 import { waiting } from "../src/lib/argusStart.ts";
 import { refineDoc, rfpId } from "../src/lib/agent.ts";
 
@@ -47,14 +46,6 @@ test("waiting counts conflicts", () => {
   assert.deepEqual(waiting([R], [I("value"), I("conflict"), I("conflict"), I("quarantined_document")]),
     { total: 4, groups: [{ label: "Conflicts", count: 2 }, { label: "Values to review", count: 1 }, { label: "Documents to check", count: 1 }] });
   assert.deepEqual(waiting([R], [I("value"), I("value")]), { total: 2, groups: [{ label: "Values to review", count: 2 }] });
-});
-
-test("flowReviewHref, readEach, earlierFailedLine", async () => {
-  assert.equal(flowReviewHref({ kind: "schema" }, "run_1"), "#/review/extraction/run_1");
-  assert.equal(flowReviewHref(null, "run_1"), "#/review/extraction/run_1");
-  assert.deepEqual(await readEach(["a", "b", "c"], (id) => (id === "b" ? Promise.reject(new Error("x")) : Promise.resolve(id + "!"))),
-    { loaded: [{ runId: "a", value: "a!" }, { runId: "c", value: "c!" }], failed: ["b"] });
-  assert.equal(earlierFailedLine("run_7"), "Earlier results of run_7 could not be loaded.");
 });
 
 test("rfpId and refineDoc", () => {

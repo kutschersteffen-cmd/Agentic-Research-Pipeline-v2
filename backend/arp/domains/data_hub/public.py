@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
+from arp.domains.data_hub.portfolios import documents as portfolio_documents
+from arp.domains.data_hub.portfolios import facts as portfolio_facts
+from arp.domains.data_hub.portfolios import labels as portfolio_labels
+from arp.domains.data_hub.portfolios import summary as portfolio_summary
+from arp.domains.data_hub.portfolios.labels import UnknownPortfolio
 from arp.domains.data_hub.semantic.action_executors import register_default_action_executors
 from arp.domains.data_hub.semantic.actions import PostgresActionStore
 from arp.domains.data_hub.semantic.facts import PostgresFactSource
@@ -17,8 +23,8 @@ from arp.publish.facts import PublishStore
 from arp.publish.reader import facts_as_of
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.issuer_sectors import IssuerSectorStore
-from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.portfolio_store_factory import build_portfolio_store
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 DOMAIN_NAME = "data_hub"
 
@@ -32,18 +38,25 @@ __all__ = [
     "IssuerSectorStore",
     "MissingFile",
     "PortfolioHoldingsSource",
-    "PortfolioStore",
+    "PostgresPortfolioStore",
     "PostgresActionStore",
     "PostgresEntityResolver",
     "PostgresFactSource",
     "PostgresMetricSource",
     "PublishStore",
+    "UnknownPortfolio",
     "build_portfolio_store",
     "climate_factors",
+    "copies_of",
     "facts_as_of",
     "import_backbone",
     "legacy_keys",
     "lookup_backbone_code",
+    "origin_facts",
+    "portfolio_documents",
+    "portfolio_facts",
+    "portfolio_labels",
+    "portfolio_summary",
     "register_default_action_executors",
     "security_master",
     "stw_company_uuid",

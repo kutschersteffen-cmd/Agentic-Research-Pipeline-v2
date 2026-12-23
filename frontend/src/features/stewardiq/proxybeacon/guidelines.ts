@@ -1,4 +1,4 @@
-import type { Guidelines, Position } from "./votes";
+import type { Condition, Guidelines, Leaf, Position, Rule } from "./votes";
 
 /** The positions the engine checks automatically (`CHECK_IDS` in arp/stewardship/voting.py). */
 export const CHECKED = new Set([
@@ -22,3 +22,53 @@ export function withParameters(content: Guidelines, changes: Record<string, Reco
 }
 
 export const actionText = (action: string): string => action.replaceAll("_", " ");
+
+/** Kinds, roles, levels and operators a rule may name (arp/stewardship/voting_kinds.py, voting_rules_check.py). */
+export const KINDS = [
+  "director_election", "say_on_pay", "say_on_pay_frequency", "auditor_ratification", "shareholder_proposal_environmental",
+  "shareholder_proposal_social", "shareholder_proposal_governance", "other", "share_issuance", "equity_plan", "share_buyback",
+  "related_party_transaction", "takeover_defence", "merger_acquisition", "non_executive_fees", "remuneration_policy", "say_on_climate",
+  "financial_statements", "discharge", "dividend_allocation", "capital_structure", "articles_amendment",
+];
+export const ROLES = ["board_chair", "nomination_committee_chair", "compensation_committee_chair", "audit_committee_member"];
+export const LEVELS = ["constraint", "exception", "house", "default"];
+export const RESULTS = ["for", "against", "abstain", "withhold", "refer"];
+export const ON_MISSING = ["refer", "against", "pass"];
+export const OPS: Record<string, string> = {
+  "<": "is below", "<=": "is at most", ">": "is above", ">=": "is at least", "==": "is", "!=": "is not", contains_any: "contains any of", is_not_true: "is not true",
+};
+
+const isGroup = (c: Condition): c is { all: Condition[] } | { any: Condition[] } => "all" in c || "any" in c;
+
+/** A condition as a sentence: `attendance_pct is below parameter min_attendance_pct`. */
+export function conditionText(c: Condition | null | undefined): string {
+  if (!c) return "always";
+  if (isGroup(c)) {
+    const all = "all" in c;
+    const parts = (all ? c.all : c.any).map((x) => (isGroup(x) ? `(${conditionText(x)})` : conditionText(x)));
+    return parts.join(all ? " and " : " or ");
+  }
+  const v = c.value;
+  const value = v === undefined || v === null ? "" : typeof v === "object" && !Array.isArray(v) ? ` parameter ${(v as { param: string }).param}` : ` ${Array.isArray(v) ? v.join(", ") : String(v)}`;
+  return `${c.fact} ${OPS[c.op] ?? c.op}${value}`;
+}
+
+/** The leaves of a condition. */
+function leaves(c: Condition | null | undefined): Leaf[] {
+  if (!c) return [];
+  return isGroup(c) ? (("all" in c ? c.all : c.any).flatMap(leaves)) : [c];
+}
+
+/** `issue_id.parameter` of every parameter a rule reads. */
+export function usedParameters(rules: Rule[]): Set<string> {
+  const used = new Set<string>();
+  for (const r of rules) for (const l of [...leaves(r.when), ...leaves(r.fires_if)])
+    if (l.value && typeof l.value === "object" && !Array.isArray(l.value)) used.add(`${r.issue_id}.${(l.value as { param: string }).param}`);
+  return used;
+}
+
+/** Positions with a rule that checks them (level house or default). */
+export const checkedByRules = (rules: Rule[]): Set<string> => new Set(rules.filter((r) => r.level === "house" || r.level === "default").map((r) => r.issue_id));
+
+/** Asked before the Rules view is left with changes that are not saved as a version. */
+export const LEAVE = "Leave the Rules view? The changes are not saved as a version.";

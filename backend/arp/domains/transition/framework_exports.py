@@ -8,15 +8,13 @@ from typing import Any
 
 def render_framework_spec_md(framework: dict[str, Any]) -> str:
     scoring = framework.get("scoring") or {}
-    scale = scoring.get("scale_config") or {"min": 0.0, "max": 100.0, "unit": "%"}
     esma = framework.get("esma_disclosures") or {}
     lines = [
         f"# {framework.get('name', 'Methodology Specification')} (v{framework.get('version', 1)})",
         "",
         f"- **Framework ID:** `{framework.get('framework_id', '')}`",
         f"- **Status:** `{framework.get('status', 'draft')}`",
-        f"- **Architecture:** `{scoring.get('architecture', 'pillar')}`",
-        f"- **Rating Scale:** `{scale.get('min', 0)}` to `{scale.get('max', 100)}` {scale.get('unit', '%')}",
+        "- **Rating Scale:** `0` to `100` %",
         f"- **Standards:** {', '.join(framework.get('standards') or []) or '—'}",
         f"- **Sectors:** {', '.join(framework.get('sectors') or []) or '—'}",
         "",

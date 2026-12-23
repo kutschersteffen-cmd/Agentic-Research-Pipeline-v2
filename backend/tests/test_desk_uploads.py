@@ -107,7 +107,7 @@ def env(pg, tmp_path, monkeypatch):
     (folder / "model" / "DeskAnswer.json").write_text(json.dumps(ANSWER))
     for name, value in {"STANDINS_DIR": folder, "DOCUMENTS_DIR": tmp_path / "documents", "DESK_UPLOADS_DIR": tmp_path / "uploads",
                         "RUNS_DIR": tmp_path / "runs", "DOCUMENT_STORE_DIR": tmp_path / "store", "XBRL_DIR": tmp_path / "xbrl",
-                        "HYBRID_RETRIEVAL_ENABLED": "false", "RERANK_ENABLED": "false", "MAX_UPLOAD_BYTES": "1000000"}.items():
+                        "HYBRID_RETRIEVAL_ENABLED": "false", "RERANK_ENABLED": "false", "MAX_UPLOAD_BYTES": "1000000", "PDF_PARSER": "text"}.items():
         monkeypatch.setenv(f"ARP_{name}", str(value))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
@@ -136,6 +136,23 @@ def test_a_valid_pdf_is_read_and_added_to_the_chat_scope(env):
     assert {"kind": "upload", "ref": str(r.json()["id"]), "label": "Q3 report (final).pdf"} in env.client.get(f"/api/desk/chats/{cid}").json()["scope"]
     stored = env.tmp_path / "uploads" / str(cid) / str(r.json()["id"]) / "Q3_report__final_.pdf"
     assert stored.is_file() and r.json()["filename"] == "Q3 report (final).pdf"
+
+
+def test_a_question_waits_while_an_upload_is_still_being_read(env):  # S2-04: it was answered "no reports" and stored
+    cid = env.chat()
+    row = env.settled(cid, env.upload(cid, "a.pdf", pdf("Annual report")).json()["id"])
+
+    def set_status(status):
+        with transaction() as s:
+            s.execute(update(m.DeskUpload).where(m.DeskUpload.id == row["id"]).values(status=status))
+
+    ask = {"question": "capex", "mode": "quick"}
+    set_status("reading")
+    r = env.client.post(f"/api/desk/chats/{cid}/turns", json=ask)
+    assert r.status_code == 409 and r.json()["detail"] == "Still reading a.pdf. Ask again when it is ready."
+    assert env.client.get(f"/api/desk/chats/{cid}").json()["turns"] == []
+    set_status("ready")
+    assert env.client.post(f"/api/desk/chats/{cid}/turns", json=ask).status_code == 202
 
 
 @pytest.mark.parametrize(("name", "data", "status", "detail"), [

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import lru_cache
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Query, Request
 from starlette.datastructures import UploadFile
 
 from arp.config import Settings, get_settings
@@ -23,6 +23,11 @@ from arp.storage.postgres_engagement_store import PostgresEngagementStore
 if TYPE_CHECKING:
     from arp.schemas.common import CompanyRef
     from arp.schemas.datapoints import DataPointSchema
+
+
+# Paging parameters shared by the list routes: a negative or huge value is a 422, not a database error.
+Offset = Annotated[int, Query(ge=0, le=10_000_000)]
+Limit = Annotated[int, Query(ge=0, le=10_000)]
 
 
 def settings_dep() -> Settings:

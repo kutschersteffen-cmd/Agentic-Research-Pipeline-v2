@@ -10,6 +10,7 @@ import { InputPicker } from "../components/InputPicker";
 import { ConfidenceBadge, VerdictBadge } from "../components/ConfidenceBadge";
 import { CompanyDetail, type DetailTab } from "../components/CompanyDetail";
 import { RdLabHead } from "../components/RdLabHead";
+import { KeyFigures } from "../components/workbench/KeyFigures";
 import { ThemeStepBar } from "../components/ThemeStepBar";
 import { chipCount, chipRows, countsText, resultCounts, stepStates, type ChipKey } from "../lib/themeSteps";
 import { useSourcePanel } from "../components/SourceSplit";
@@ -600,19 +601,12 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
             {quality === "missing" && <p className="muted">Not measured on a golden set yet.</p>}
             {quality === "error" && <p className="error-text">Run quality could not be loaded.</p>}
             {quality && typeof quality === "object" && (
-              <div className="metric-grid">
-                {([
-                  ["Precision", quality.precision?.toFixed(2)],
-                  ["Recall, core", quality.recall_core?.toFixed(2)],
-                  ["Quotes found in source", quality.quotes_found == null ? null : `${Math.round(quality.quotes_found * 100)}%`],
-                  ["Checked on", `${quality.holdout_companies} holdout companies`],
-                ] as const).map(([label, value]) => (
-                  <div key={label} className="metric-tile">
-                    <span className="metric-tile-label">{label}</span>
-                    <span className="metric-tile-value">{value ?? "n/a"}</span>
-                  </div>
-                ))}
-              </div>
+              <KeyFigures figures={[
+                { label: "Precision", value: quality.precision?.toFixed(2) ?? "n/a" },
+                { label: "Recall, core", value: quality.recall_core?.toFixed(2) ?? "n/a" },
+                { label: "Quotes found in source", value: quality.quotes_found == null ? "n/a" : `${Math.round(quality.quotes_found * 100)}%` },
+                { label: "Checked on", value: `${quality.holdout_companies} holdout companies` },
+              ]} />
             )}
           </section>
           <h2 className="theme-run-title">{3 + Number(Boolean(theme))}. Run progress</h2>

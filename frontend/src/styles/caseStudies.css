@@ -1,0 +1,42 @@
+/* Engagement case studies (spec engagement-case-studies, slice 3): the page keeps the order and columns of the file. Colours only through
+   --arp-* tokens; amber only where a person must act (a gap, a problem, a changed record). */
+.cs { min-width: 0; }
+.cs h3 { margin: 0 0 6px; font: 600 14px/1.3 var(--font-display); color: var(--arp-ink); }
+.cs-scroll { overflow-x: auto; max-width: 100%; }
+.cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.eng-form label.cs-check, .cs-check { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-height: 32px; }
+.cs-check input { width: auto; margin: 0; }
+.scr-page.st-meridian .cs-mode.st-seg { margin: 20px 0 16px; }
+.cs-table { min-width: 640px; }
+.cs-hint { flex-basis: 100%; margin: 0; font-size: 13px; }
+.eng-page .cs-head h2 { margin: 0 0 4px; font: 600 24px/1.2 var(--font-display); text-transform: none; letter-spacing: 0; }
+.cs-filters, .cs-collection { margin-top: 16px; }
+.cs-reason { flex-basis: 100%; margin: 0; font-size: 13px; }
+
+.cs-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 8px; }
+@media (min-width: 1100px) { .cs-layout { grid-template-columns: minmax(0, 1fr) 280px; } }
+.cs-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 32px; align-content: start; }
+@media (min-width: 720px) { .cs-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.cs-col { display: grid; gap: 20px; align-content: start; min-width: 0; }
+.cs-figure { grid-column: 1 / -1; border-top: 1px solid var(--arp-line); padding-top: 14px; }
+.cs-part { min-width: 0; }
+.cs-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-part textarea { width: 100%; }
+.cs-count { display: block; font-size: 12px; }
+.cs-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cs-timeline { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.cs-timeline li { overflow-wrap: anywhere; }
+.cs-gap { margin: 0; padding: 8px 10px; border: 1px solid var(--arp-amber); border-radius: 4px; color: var(--arp-amber); overflow-wrap: anywhere; }
+.cs-gap a { color: inherit; text-decoration: underline; }
+
+.cs-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 12px; margin: 0; }
+.cs-figures dt { color: var(--arp-ink3); font-size: 13px; }
+.cs-figures dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.cs-figures dd .muted { display: block; font-weight: 400; font-size: 12px; }
+
+.cs-aside { display: grid; gap: 20px; align-content: start; min-width: 0; }
+.cs-side { border-top: 1px solid var(--arp-line); padding-top: 12px; display: grid; gap: 8px; align-content: start; }
+.cs-side ul { margin: 0; padding-left: 18px; }
+.cs-side p { margin: 0; overflow-wrap: anywhere; }
+
+.cs-table input[type="checkbox"], .cs-check input { width: 18px; height: 18px; }

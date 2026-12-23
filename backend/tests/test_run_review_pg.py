@@ -180,7 +180,7 @@ def test_drafts_that_fail_a_check_are_dropped_and_counted(env):  # AC-14..18, AC
     cases = [
         ([settings_draft(evidence=["nope"]), settings_draft(evidence=[]), settings_draft()], 1, 2),  # AC-14
         ([settings_draft(), other], 1, 1),  # AC-15
-        ([settings_draft(settings={"run_review": False})], 0, 1),  # AC-16
+        ([settings_draft(settings={"run_review": False, "mode": "max"})], 0, 1),  # AC-16: an unknown key drops the draft though "mode" is a real change
         ([settings_draft(settings={"passages_per_field": 999})], 0, 1),  # AC-17
         ([settings_draft(settings=standard_settings().model_dump(exclude={"run_review"}))], 0, 1),  # AC-18
         ([{"kind": "definition", "title": "t", "why": "w", "evidence": ["run:values"], "expected_effect": "e", "field_id": "zz",
@@ -326,14 +326,6 @@ def test_only_the_three_newest_earlier_runs_of_the_schema_are_facts(env):  # AC-
     prompt = prompt_of(env.folder)
     assert all(f"earlier:E{n}:f2" in prompt for n in (4, 3, 2)) and "earlier:E1:" not in prompt
     assert env.client.get(URL).json()["looked_at"][5] == {"label": "Earlier runs with the same schema", "count": 3}
-
-
-def test_the_agent_is_in_the_register(env):  # AC-41
-    agents = env.client.get("/api/agents").json()
-    assert [a["id"] for a in agents] == ["ask_arp", "explore", "plan_drafter", "present", "quant_loop", "research_desk", "run_review", "turn_router"]
-    row = next(a for a in agents if a["id"] == "run_review")
-    assert (row["name"], row["routes"], row["output_models"], row["capabilities"], row["human_gate"]) == (
-        "Run review", ["POST /api/runs/{run_id}/review-suggestions"], ["RunReviewDrafts"], [], "accept")
 
 
 def test_the_prompt_is_bounded_and_a_left_out_fact_cannot_be_cited(env):  # AC-40

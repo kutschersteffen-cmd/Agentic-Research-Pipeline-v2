@@ -1,0 +1,6 @@
+/* Standard reports (spec fast-rfp-and-reports, slice 3): four cards, hairlines only, one column on a phone. */
+.stdrep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--s-6); align-items: start; }
+.stdrep-card { min-width: 0; margin-bottom: 0; }
+.stdrep-card:not([data-box]), .stdrep-card:not([data-box]):first-of-type { border-top: 1px solid var(--arp-line); padding-top: var(--s-4); }
+.stdrep-formats { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
+.stdrep-misses { margin: var(--s-2) 0 0; padding-left: var(--s-4); overflow-wrap: anywhere; }

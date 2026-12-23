@@ -99,7 +99,7 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
       ["IRA", "policy", "EU", "adopted", "2 approved", "—"],
     ]);
     expect(within(table).getByRole("link", { name: "CBAM" }).getAttribute("href")).toBe("#/drivers/drv_cbam");
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("Theme LabDrivers");
+    expect(document.querySelector(".page-bar")!.textContent).toMatch(/^Drivers/); // the title only, no breadcrumb
   });
 
   it("filters by kind through the API", async () => {
@@ -163,7 +163,7 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
       ["Steel input T v1", "negative", "cost", "strong", "approved"],
       ["Scrap trade T v1", "positive", "cost", "strong", "proposed"],
     ]);
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("Theme LabDriversCBAM");
+    expect(document.querySelector(".page-bar")!.textContent).toBe("CBAM");
     const impactSection = screen.getByRole("heading", { name: "Impact" }).parentElement!;
     await within(impactSection).findByRole("heading", { name: "Companies" });
     const [nodes, companies] = within(impactSection).getAllByRole("table");

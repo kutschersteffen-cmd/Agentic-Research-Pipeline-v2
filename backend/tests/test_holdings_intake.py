@@ -14,7 +14,7 @@ from arp.holdings.validate import RowError, Validated, validate
 from arp.schemas.issuer import IdentifierMap
 from arp.schemas.portfolio import HolderConfig
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.conftest import PRINCIPAL
 
 ISIN, ISIN2 = "US0378331005", "DE0007164600"
@@ -25,7 +25,7 @@ BOB = Principal(user_id="u_bob", name="Bob", role="analyst")
 
 @pytest.fixture
 def env(tmp_path, pg):
-    yield PortfolioStore(tmp_path / "pf"), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(pg)
+    yield PostgresPortfolioStore(pg), RunStore(pg, tmp_path / "runs"), IdentifierMapStore(pg)
     app.dependency_overrides.pop(get_run_store, None)
     app.dependency_overrides.pop(current_user, None)
 
@@ -98,10 +98,10 @@ def test_override_without_reason_refused(env):
     assert e.value.status == 409
     assert store.list_revisions("index", "IX1", "2026-10-31") == [1]
     assert [h.weight_pct for h in store.load_snapshot("IX1", "2026-10-31", kind="index")] == [60, 40]
-    assert len(store._read_jsonl(store.holdings_audit_path())) == 1
+    assert len(store._lines("holdings_audit")) == 1
     result = run(env, rows(weights=(50, 50)), reason="provider correction")
     assert result.revision == 2
-    audit = store._read_jsonl(store.holdings_audit_path())[-1]
+    audit = store._lines("holdings_audit")[-1]
     assert audit["user_id"] == "u_test" and audit["override_reason"] == "provider correction"
     assert [h.weight_pct for h in store.load_revision("index", "IX1", "2026-10-31", 1)] == [60, 40]
 
@@ -180,14 +180,14 @@ def test_rejected_file_writes_nothing(env):
     assert e.value.status == 422 and e.value.errors[0].column == "isin"
     assert store.list_revisions("index", "IX1", "2026-10-31") == []
     assert store.list_snapshot_dates("IX1", kind="index") == []
-    assert store._read_jsonl(store.holdings_audit_path()) == []
+    assert store._lines("holdings_audit") == []
 
 
 def test_an_uploaded_holding_is_analysed_under_its_issuer(env):
     """Seen live: ten uploaded holdings, eight of them mapped by the security master, came back from
     "market value by company" as one row "(unresolved)". The holding knew its issuer; the security did not."""
     from arp.portfolio.aggregation import aggregate
-    from arp.storage.portfolio_store import portfolio_directories
+    from arp.storage.postgres_portfolio_store import portfolio_directories
 
     env[2].add(IdentifierMap(issuer_key="ISS-1", scheme="ISIN", value=ISIN))
     run(env, kind="portfolio", holder="P1")
@@ -202,7 +202,7 @@ def test_an_uploaded_holding_is_analysed_under_its_issuer(env):
 
 
 def test_a_master_fix_reaches_analytics_on_the_next_load(env):
-    from arp.storage.portfolio_store import portfolio_directories
+    from arp.storage.postgres_portfolio_store import portfolio_directories
 
     run(env, kind="portfolio", holder="P1")
     assert portfolio_directories(env[0])[0][ISIN].company_id is None

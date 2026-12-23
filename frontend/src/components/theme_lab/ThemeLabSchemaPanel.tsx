@@ -71,8 +71,8 @@ export function ThemeLabSchemaPanel({
       <section className="tl-pd-sec" style={{ paddingBottom: 16 }}>
         <div className="tl-pd-sec-head">
           <div>
-            <h3>2A. Embedding, Reranker &amp; Role-NLI Parameters</h3>
-            <p className="tl-pd-sec-sub">Editable Funnel retrieval &amp; verification settings (calibrated defaults pre-filled).</p>
+            <h3>Search settings</h3>
+            <p className="tl-pd-sec-sub">How ARP finds and checks passages in a filing. The defaults are calibrated; you normally leave them as they are.</p>
           </div>
           <div style={{ display: "flex", gap: 10, fontSize: 12 }}>
             <label style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -161,13 +161,13 @@ export function ThemeLabSchemaPanel({
         <div className="tl-pd-sec-head">
           <div>
             <h3>
-              2B. Standard Activity Metrics ({stats.enabledStdCount}/16 × {stats.approvedActs} Approved Activities)
+              Standard Activity Metrics ({stats.enabledStdCount}/16 × {stats.approvedActs} Approved Activities)
             </h3>
             <p className="tl-pd-sec-sub">Derived per approved ThemeGraph activity. Edit inline or click any row to inspect.</p>
           </div>
           <span className="tl-pd-pill">{stats.enabledStdCount * stats.approvedActs} derived fields</span>
         </div>
-        <div style={{ overflowX: "auto" }}>
+        <div className="scroll-box">
           <table className="tl-pd-table" aria-label="Standard Activity Metrics">
             <thead>
               <tr>
@@ -275,7 +275,7 @@ export function ThemeLabSchemaPanel({
       <section className="tl-pd-sec" style={{ paddingBottom: 16 }}>
         <div className="tl-pd-sec-head">
           <div>
-            <h3>2C. Custom Theme KPIs</h3>
+            <h3>Custom Theme KPIs</h3>
             <p className="tl-pd-sec-sub">Extra theme-specific datapoints beyond the 16 standard activity fields.</p>
           </div>
           <button
@@ -331,71 +331,73 @@ export function ThemeLabSchemaPanel({
             </button>
           </form>
         )}
-        <table className="tl-pd-table" aria-label="Custom Theme KPIs">
-          <thead>
-            <tr>
-              <th style={{ width: 34 }}>On</th>
-              <th>KPI Name</th>
-              <th style={{ width: 110 }}>Type</th>
-              <th style={{ width: 64 }}>Unit</th>
-              <th>Search Queries</th>
-              <th style={{ width: 36 }} />
-            </tr>
-          </thead>
-          <tbody>
-            {config.customKpis.length === 0 ? (
+        <div className="scroll-box">
+          <table className="tl-pd-table" aria-label="Custom Theme KPIs">
+            <thead>
               <tr>
-                <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 12 }}>
-                  No custom KPIs yet — click &ldquo;+ Add Custom KPI&rdquo; to define theme-specific metrics.
-                </td>
+                <th style={{ width: 34 }}>On</th>
+                <th>KPI Name</th>
+                <th style={{ width: 110 }}>Type</th>
+                <th style={{ width: 64 }}>Unit</th>
+                <th>Search Queries</th>
+                <th style={{ width: 36 }} />
               </tr>
-            ) : (
-              config.customKpis.map((k) => (
-                <tr key={k.id} onClick={() => onSelectField(k.id)}>
-                  <td onClick={(e) => e.stopPropagation()}>
-                    <input
-                      type="checkbox"
-                      aria-label={`Enable ${k.name}`}
-                      checked={k.enabled}
-                      disabled={readOnly}
-                      onChange={(e) => onUpdateCustomKpi(k.id, "enabled", e.target.checked)}
-                    />
-                  </td>
-                  <td onClick={(e) => e.stopPropagation()}>
-                    <input
-                      aria-label={`${k.name} KPI name`}
-                      className="tl-pd-input"
-                      value={k.name}
-                      disabled={readOnly}
-                      onChange={(e) => onUpdateCustomKpi(k.id, "name", e.target.value)}
-                    />
-                  </td>
-                  <td>{k.dataType}</td>
-                  <td>{k.unit}</td>
-                  <td>{k.searchQueries || "—"}</td>
-                  <td onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      className="tl-pd-btn"
-                      aria-label={`Remove ${k.name}`}
-                      disabled={readOnly}
-                      onClick={() => onRemoveCustomKpi(k.id)}
-                    >
-                      ×
-                    </button>
+            </thead>
+            <tbody>
+              {config.customKpis.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="muted" style={{ textAlign: "center", padding: 12 }}>
+                    No custom KPIs yet — click &ldquo;+ Add Custom KPI&rdquo; to define theme-specific metrics.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                config.customKpis.map((k) => (
+                  <tr key={k.id} onClick={() => onSelectField(k.id)}>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Enable ${k.name}`}
+                        checked={k.enabled}
+                        disabled={readOnly}
+                        onChange={(e) => onUpdateCustomKpi(k.id, "enabled", e.target.checked)}
+                      />
+                    </td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <input
+                        aria-label={`${k.name} KPI name`}
+                        className="tl-pd-input"
+                        value={k.name}
+                        disabled={readOnly}
+                        onChange={(e) => onUpdateCustomKpi(k.id, "name", e.target.value)}
+                      />
+                    </td>
+                    <td>{k.dataType}</td>
+                    <td>{k.unit}</td>
+                    <td>{k.searchQueries || "—"}</td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="tl-pd-btn"
+                        aria-label={`Remove ${k.name}`}
+                        disabled={readOnly}
+                        onClick={() => onRemoveCustomKpi(k.id)}
+                      >
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {/* 2D: Add-on Presets */}
       <section className="tl-pd-sec" style={{ borderBottom: "none", paddingBottom: 0 }}>
         <div className="tl-pd-sec-head">
           <div>
-            <h3>2D. Add-on Presets (SchemaRegistry)</h3>
+            <h3>Add-on Presets (SchemaRegistry)</h3>
             <p className="tl-pd-sec-sub">Optional released preset schemas to attach alongside the theme schema.</p>
           </div>
           <span className="tl-pd-pill">{stats.presetFieldCount} preset fields</span>

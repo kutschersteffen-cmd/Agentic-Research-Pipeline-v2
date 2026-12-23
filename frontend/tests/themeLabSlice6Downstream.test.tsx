@@ -108,7 +108,7 @@ describe("Slice 6: StewardIQ verified cohort & downstream handoffs (AC-24)", () 
       "#/agent?q=",
     );
     expect(screen.getByRole("link", { name: "Open StewardIQ" }).getAttribute("href")).toBe(
-      "#/steward?taxonomy_id=clean-hydrogen&version=2",
+      "#/stewardiq",
     );
   });
 
@@ -142,7 +142,7 @@ describe("Slice 6: StewardIQ verified cohort & downstream handoffs (AC-24)", () 
         redacted_count: 1,
         csv: "ISIN,LEI,taxonomy_id,version,ratified_at,exposure,role,provenance,quote,filing_url\n",
         handoff_links: {
-          steward_url: "#/steward?taxonomy_id=clean-hydrogen&version=2",
+          steward_url: "#/stewardiq",
           drivers_url: "#/drivers?taxonomy_id=clean-hydrogen",
           agent_memo_url: "#/agent?q=Draft%20IC%20memo",
         },

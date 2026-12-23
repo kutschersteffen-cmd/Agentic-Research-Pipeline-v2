@@ -24,7 +24,7 @@ interface Props {
 
 const BUILDER_STEPS: Array<[BuilderStep, string]> = [
   [1, "Define & Pre-Screen"],
-  [2, "ThemeGraph"],
+  [2, "Theme Graph"],
   [3, "Issuer Scope & Filings"],
   [4, "Analytics & Ratify"],
 ];
@@ -116,7 +116,6 @@ export function ThemeLabLeftPane({
                       onClick={() => onBuilderStep(n)}
                     >
                       <span className={`tl-pd-dot ${stepDots[n]}`} aria-hidden="true" />
-                      <span className="tl-pd-sub-num">{n}</span>
                       <span>{label}</span>
                     </button>
                   );
@@ -159,7 +158,6 @@ export function ThemeLabLeftPane({
                       onClick={() => onResearchStep(n)}
                     >
                       <span className={`tl-pd-dot ${researchDots[n]}`} aria-hidden="true" />
-                      <span className="tl-pd-sub-num">{n}</span>
                       <span>{label}</span>
                     </button>
                   );

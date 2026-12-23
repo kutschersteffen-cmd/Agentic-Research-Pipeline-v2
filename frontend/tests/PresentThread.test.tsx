@@ -1,14 +1,11 @@
 // Present threads on the Agent screen (spec presentation-agent, slice 5): the Present composer mode, a Present
 // thread's stream and stage, and Turn into a deck… from an ask, an exploration and a plan.
-import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
-import { Agent } from "../src/pages/Agent";
-import { PanelHost } from "./PanelHost";
+import { AgentScreen as Screen } from "./AgentScreen";
+import { useNeedsYouCount } from "../src/lib/useInbox";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
-import type { Selection } from "../src/lib/agent";
-import { SlotListPane } from "../src/components/workbench/ListSlot";
 
 type Handler = (body: unknown) => unknown;
 type Call = { key: string; body: unknown };
@@ -64,6 +61,7 @@ const row = (status: string) => ({
 function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handler> {
   return {
     "GET /api/plans": () => [],
+    "GET /api/agent/turn-threads": () => [],
     "GET /api/agent/ask-threads": () => [],
     "GET /api/agent/explorations": () => [],
     "GET /api/agent/inbox": () => [],
@@ -77,19 +75,6 @@ function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handle
     "GET /api/runs": () => ({ runs: [{ run_id: "run_9", run_type: "extraction", status: "completed", updated_at: "2026-11-29T00:00:00Z" }] }),
     ...extra,
   };
-}
-
-/** The Agent screen with its selection held here, as App holds it. */
-function Screen({ initial, canAsk = true }: { initial: Selection; canAsk?: boolean }) {
-  const [selected, setSelected] = useState<Selection>(initial);
-  const [search, setSearch] = useState("");
-  return (
-    <PanelHost>
-      <p data-testid="sel">{selected ? `${selected.kind}:${selected.id}` : "none"}</p>
-      <SlotListPane name="Notes & reports" onPick={() => undefined} />
-      <Agent selected={selected} onSelect={setSelected} canAsk={canAsk} focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} search={search} onSearch={setSearch} />
-    </PanelHost>
-  );
 }
 
 beforeEach(() => {
@@ -109,10 +94,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The stage is the Thread tab of the context panel (PanelHost shows every published tab). */
-const stage = () => screen.getByRole("tabpanel", { name: "thread" });
+/** The document is the first pane of the side panel (PanelHost shows every published pane). */
+const stage = () => screen.getByRole("tabpanel", { name: "Document" });
 /** The composer's form: the Presentation page's report builder has fields of the same names above it. */
-const composer = () => within(screen.getByRole("form", { name: "Composer" }));
+const composer = () => within(screen.getByRole("form", { name: "Chat box" }));
 const tab = (name: string) => fireEvent.click(within(stage()).getByRole("tab", { name }));
 
 describe("Present mode", () => {
@@ -136,7 +121,7 @@ describe("Present mode", () => {
     await screen.findByText("My-logo".toLowerCase());
     fireEvent.change(files, { target: { files: [new File(["x"], "notes.txt")] } });
     expect(await screen.findByText("notes.txt: attach a CSV, XLSX, PNG or JPEG file.")).toBeTruthy();
-    fireEvent.change(composer().getByLabelText("Deck brief"), { target: { value: "Q3 climate update" } });
+    fireEvent.change(composer().getByLabelText("Presentation brief"), { target: { value: "Q3 climate update" } });
     fireEvent.click(composer().getByRole("button", { name: "Draft storyline" }));
     await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
     const post = calls.find((c) => c.key === "POST /api/agent/presentations")!;
@@ -148,7 +133,7 @@ describe("Present mode", () => {
     expect(await screen.findByText("Gathering sources and drafting the storyline…")).toBeTruthy();
   });
 
-  it("clears attachments, and a viewer has no Ask button or deck composer", async () => {
+  it("clears attachments, and a viewer gets the chat box switched off", async () => {
     routeFetch(agentRoutes());
     const { unmount } = render(<Screen initial={null} />);
     fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
@@ -158,10 +143,9 @@ describe("Present mode", () => {
     expect(screen.queryByText("Run run_9")).toBeNull();
     unmount();
     render(<Screen initial={null} canAsk={false} />);
-    await screen.findByRole("button", { name: "Research" });
-    expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Presentation" })); // the builder page is open to a viewer, without the composer
-    expect(screen.queryByRole("form", { name: "Composer" })).toBeNull();
+    await screen.findByPlaceholderText("You can read this chat. Asking needs the analyst role."); // the box stays where it is, but takes nothing
+    for (const b of composer().getAllByRole("button")) expect((b as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("list", { name: "Example questions" })).toBeNull();
   });
 });
 
@@ -180,7 +164,8 @@ describe("a Present thread", () => {
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
     expect(await screen.findByText("1,320 tokens")).toBeTruthy();
-    expect(within(screen.getByRole("complementary", { name: "Notes & reports" }) ?? document.body).getAllByText("storyline ready").length).toBeGreaterThan(0);
+    const inList = within(screen.getByRole("complementary", { name: "Agent ARP" })).getByRole("link", { name: /Q3 climate update/ });
+    expect(within(inList).getByRole("img", { name: "Waiting for you" })).toBeTruthy();
     expect(await within(stage()).findByText("A and B compared")).toBeTruthy();
     expect(within(stage()).getByText("How it works")).toBeTruthy();
     expect(within(stage()).getByText("B leads A.")).toBeTruthy();
@@ -261,7 +246,7 @@ describe("a Present thread", () => {
     expect(await screen.findByText("Gathering failed")).toBeTruthy();
     const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement; // closed, not "Sending…"
     expect(send.disabled).toBe(true);
-    expect(await screen.findByText(/Present threads could not be loaded/)).toBeTruthy();
+    expect(await screen.findByText(/Some chats could not be loaded/)).toBeTruthy();
     expect(within(stage()).getByText("The storyline shows here once the sources are gathered.")).toBeTruthy();
   });
 
@@ -283,89 +268,57 @@ describe("a Present thread", () => {
   });
 });
 
-describe("Turn into a deck…", () => {
+describe("Make a presentation", () => {
   const started = { "POST /api/agent/presentations": () => json({ report_id: R }, 202), [`GET /api/reports/${R}`]: () => manifest({ status: "pending" }), "GET /api/refine/*": () => [] };
-
-  it("on an answered ask sends the ask thread as the source (AC-21b)", async () => {
-    const calls = routeFetch(agentRoutes({
-      ...started,
-      "GET /api/agent/asks?thread_id=a1": () => [{
-        id: "k1", thread_id: "a1", question: "How did scope 1 move?", standalone_question: "How did scope 1 move?", error: null,
-        response: { kind: "text", text: "Scope 1 fell 12%" }, plans: [], explorations: [], created_at: "2026-11-29T00:00:00Z",
-      }],
-    }));
-    render(<Screen initial={{ kind: "ask", id: "a1" }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Turn into a deck…" }));
-    await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
-    expect(calls.find((c) => c.key === "POST /api/agent/presentations")!.body).toEqual({ prompt: "How did scope 1 move?", source: { kind: "ask", id: "a1" } });
-  });
-
-  it("on an accepted exploration and on a done plan (AC-21)", async () => {
-    const calls = routeFetch(agentRoutes({
-      ...started,
-      "GET /api/agent/explorations/e1": () => ({
-        id: "e1", question: "Which holdings lack a plan?", status: "done", label: "accepted", accepted_at: "2026-11-29T00:00:00Z",
-        accepted_by: "alice", code: "", result: [], tool_calls: [], created_at: "2026-11-29T00:00:00Z", source_ask: null, miniapp_html: null,
-      }),
-      "GET /api/plans/p1": () => ({
-        id: "p1", brief: "Board pack", status: "done", version: 1, script: "", dry_run: [], calls: [], previous_scripts: [],
-        approved_by: null, approved_at: null, created_at: "2026-11-29T00:00:00Z", source_ask: null, source_exploration_id: null,
-      }),
-      "GET /api/agent/boards/exploration/e1": () => ({ thread_kind: "exploration", thread_id: "e1", blocks: [] }),
-      "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
-    }));
-    const { unmount } = render(<Screen initial={{ kind: "exploration", id: "e1" }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Turn into a deck…" }));
-    await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
-    expect(calls.find((c) => c.key === "POST /api/agent/presentations")!.body).toEqual({ prompt: "Which holdings lack a plan?", source: { kind: "exploration", id: "e1" } });
-    unmount();
-    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Turn into a deck…" }));
-    await waitFor(() => expect(calls.filter((c) => c.key === "POST /api/agent/presentations").length).toBe(2));
-    expect(calls.filter((c) => c.key === "POST /api/agent/presentations")[1].body).toEqual({ prompt: "Board pack", source: { kind: "plan", id: "p1" } });
-  });
-});
-
-describe("Steps tab (declarative-plans slice 2)", () => {
-  const plan = {
-    id: "p1", brief: "Board pack", status: "draft", version: 1, script: '{"steps": [\n{"id": "u", "kind": "universe_build", "args": {}}]}\n',
-    dry_run: [], calls: [], previous_scripts: [], approved_by: null, approved_at: null, created_at: "2026-11-29T00:00:00Z",
-    source_ask: null, source_exploration_id: null,
+  const exploration = {
+    id: "e1", question: "Which holdings lack a plan?", status: "done", label: "accepted", accepted_at: "2026-11-29T00:00:00Z", accepted_by: "alice", code: "x = 1", result: [],
+    tool_calls: [], narrative: null, narrative_unverified: [], created_at: "2026-11-29T00:00:00Z", source_ask: null, miniapp_html: null,
   };
-  const routes = () => agentRoutes({
-    "GET /api/plans/p1": () => plan,
-    "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
-    "GET /api/agent/explorations/e1": () => ({
-      id: "e1", question: "Which holdings lack a plan?", status: "done", label: "accepted", accepted_at: "2026-11-29T00:00:00Z",
-      accepted_by: "alice", code: "", result: [], tool_calls: [], created_at: "2026-11-29T00:00:00Z", source_ask: null, miniapp_html: null,
-    }),
-    "GET /api/agent/boards/exploration/e1": () => ({ thread_kind: "exploration", thread_id: "e1", blocks: [] }),
+  const plan = {
+    id: "p1", brief: "Board pack", status: "done", version: 1, script: '{"steps": [\n{"id": "u", "kind": "universe_build", "args": {}}]}\n', dry_run: [], calls: [], previous_scripts: [],
+    approved_by: null, approved_at: null, created_at: "2026-11-29T00:00:00Z", source_ask: null, source_exploration_id: null,
+  };
+  const routes = () => agentRoutes({ ...started, "GET /api/agent/explorations/e1": () => exploration, "GET /api/plans/p1": () => plan });
+
+  it("fills the chat box from an accepted calculation and from a done plan, and sends where it came from (AC-21)", async () => {
+    const calls = routeFetch(routes());
+    const posts = () => calls.filter((c) => c.key === "POST /api/agent/presentations").map((c) => c.body);
+    for (const [initial, prompt] of [[{ kind: "exploration", id: "e1" }, "Slides on: Which holdings lack a plan?"], [{ kind: "plan", id: "p1" }, "Slides on: Board pack"]] as const) {
+      const { unmount } = render(<Screen initial={initial} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Make a presentation" }));
+      expect((screen.getByLabelText("Presentation brief") as HTMLTextAreaElement).value).toBe(prompt); // to read and change before it is sent
+      expect(posts().at(-1)).not.toMatchObject({ prompt });
+      fireEvent.click(composer().getByRole("button", { name: "Draft storyline" }));
+      await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
+      expect(posts().at(-1)).toMatchObject({ prompt, source: initial });
+      unmount();
+    }
   });
 
-  it("shows the plan's steps read-only on the Steps tab, one numbered line each (AC-20)", async () => {
+  it("a brief typed by hand names no source", async () => {
+    const calls = routeFetch(routes());
+    render(<Screen search="?mode=presentation" />);
+    fireEvent.change(await screen.findByLabelText("Presentation brief"), { target: { value: "Q3" } });
+    fireEvent.click(composer().getByRole("button", { name: "Draft storyline" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/agent/presentations")).toBe(true));
+    expect(calls.find((c) => c.key === "POST /api/agent/presentations")!.body).not.toHaveProperty("source");
+  });
+
+  it("keeps the stored steps of a plan one click away, read-only and numbered, and the change only after a re-plan (AC-20, AC-21)", async () => {
     routeFetch(routes());
     render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    await waitFor(() => expect(within(stage()).getByRole("tab", { name: "Steps" })).toBeTruthy());
-    tab("Steps");
+    const pane = () => within(screen.getByRole("tabpanel", { name: "Steps" }));
+    fireEvent.click(await pane().findByText("Steps as ARP stores them"));
     const pre = await screen.findByLabelText("Plan steps, read-only");
     expect(pre.textContent).toContain('"kind": "universe_build"');
-    expect(within(stage()).queryByRole("tab", { name: "Script" })).toBeNull();
+    expect(pre.querySelectorAll(".agent-ln")).toHaveLength(2);
+    expect(pane().queryByText("What the new steps changed")).toBeNull();
   });
 
-  it("the Diff tab of a plan without a re-plan says there are no earlier steps (AC-21)", async () => {
-    routeFetch(routes());
-    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    await waitFor(() => expect(within(stage()).getByRole("tab", { name: "Diff" })).toBeTruthy());
-    tab("Diff");
-    expect(await screen.findByText("No re-plan yet, so there are no earlier steps to compare.")).toBeTruthy();
-  });
-
-  it("says an exploration has no steps (AC-20)", async () => {
+  it("shows a calculation's code in the Steps pane", async () => {
     routeFetch(routes());
     render(<Screen initial={{ kind: "exploration", id: "e1" }} />);
-    await screen.findByRole("button", { name: "Turn into a deck…" });
-    tab("Steps");
-    expect(screen.getByText("An exploration has no steps, changes or audit trail: its code and tool calls are in the stream.")).toBeTruthy();
+    expect((await screen.findByLabelText("The code of the calculation")).textContent).toBe("x = 1");
   });
 });
 
@@ -383,23 +336,32 @@ it("Report Builder opens the report named in the address", async () => {
 });
 
 describe("Agent screen polling (spec frontend-polling)", () => {
-  it("re-reads the Needs you count (the slim review summary) once per 3 s beat while a plan runs, through the shared query (AC-22)", async () => {
-    const plan = {
-      id: "p1", brief: "Board pack", status: "running", version: 1, script: "{}", dry_run: [], calls: [], previous_scripts: [],
+  it("re-reads the Inbox count when a running plan moves on, not on every poll (AC-22)", async () => {
+    const call = (status: string) => ({ seq: 1, kind: "extraction", params: {}, status, run_id: "r1", result_ref: null });
+    let plan = {
+      id: "p1", brief: "Board pack", status: "running", version: 1, script: "{}", dry_run: [{ seq: 1, kind: "extraction", params: {}, depends_on: null }], calls: [call("running")], previous_scripts: [],
       approved_by: "alice", approved_at: "2026-11-29T00:00:00Z", created_at: "2026-11-29T00:00:00Z", source_ask: null, source_exploration_id: null,
     };
-    const calls = routeFetch(agentRoutes({
-      "GET /api/plans/p1": () => plan,
-      "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
-    }));
-    const waiting = () => calls.filter((c) => c.key === "GET /api/review/items/summary").length;
-    const timers = vi.spyOn(window, "setInterval");
-    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    await waitFor(() => expect(waiting()).toBe(1));
-    // The running plan's 3 s timer: run it three times, as 9 s would.
-    await waitFor(() => expect(timers.mock.calls.some(([, ms]) => ms === 3000)).toBe(true));
-    const beat = timers.mock.calls.find(([, ms]) => ms === 3000)![0] as () => void;
-    for (let i = 0; i < 3; i++) await act(async () => beat());
-    await waitFor(() => expect(waiting()).toBe(4));
+    const calls = routeFetch(agentRoutes({ "GET /api/plans/p1": () => plan }));
+    const count = (key: string) => calls.filter((c) => c.key === key).length;
+    const Badge = () => <span>{useNeedsYouCount()}</span>; // the rail's badge
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<><Badge /><Screen initial={{ kind: "plan", id: "p1" }} /></>);
+      await screen.findByText("Running");
+      await waitFor(() => expect(count("GET /api/review/items/summary")).toBeGreaterThan(0));
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      const before = count("GET /api/review/items/summary");
+      const polls = count("GET /api/plans/p1");
+      await act(() => vi.advanceTimersByTimeAsync(3100));
+      expect(count("GET /api/plans/p1")).toBeGreaterThan(polls);
+      expect(count("GET /api/review/items/summary")).toBe(before);
+      plan = { ...plan, status: "awaiting_review", calls: [call("awaiting_review")] };
+      await act(() => vi.advanceTimersByTimeAsync(3100));
+      expect(await screen.findByText("Your review")).toBeTruthy();
+      expect(count("GET /api/review/items/summary")).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

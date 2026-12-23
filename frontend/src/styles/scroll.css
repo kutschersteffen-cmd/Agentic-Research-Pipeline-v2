@@ -1,0 +1,29 @@
+/* Scrollbars, once for the whole app: the same thin bar wherever something scrolls, in the theme's own colours (`--arp-scroll`,
+   3:1 on the ground in dark and light), so it is seen without hovering.
+   The page's own bar is always there, so nothing shifts when a page gets longer. */
+html { overflow-y: scroll; }
+/* Argus and Theme Lab scroll beside the right panel: there the bar stands at the content, not a second one at the window's edge. */
+@media (min-width: 760px) {
+  html:has(.ag-pd-main, .tl-pd-center-body) { overflow-y: auto; }
+  html :is(.ag-pd-main, .tl-pd-center-body) { overflow-y: scroll; }
+}
+* { scrollbar-width: thin; scrollbar-color: var(--arp-scroll) transparent; }
+
+/* A long table or list has a fixed place on the page and scrolls inside it; its head stays in view. On a phone the page
+   itself scrolls, since one list inside another is hard to use with a finger. `.scroll-page` fills the window. */
+.scroll-box { max-width: 100%; overflow-x: auto; }
+@media (min-width: 760px) {
+  #main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .i360-timeline, .defs-fields, .rdl-dossier .plain-list) {
+    max-height: var(--scroll-h, 560px);
+    overflow: auto;
+  }
+  :is(.rv-table, .rl-list) { --scroll-h: max(360px, calc(100dvh - 180px)); }
+  .scroll-page { --scroll-h: max(360px, calc(100dvh - 190px)); } /* the filter row above it is taller: with 180px the page scrolls too */
+  @media (max-width: 1199px) { .scroll-page { --scroll-h: max(360px, calc(100dvh - 270px)); } } /* there the filter row breaks into up to three lines */
+  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap) > table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--arp-ground);
+  }
+}

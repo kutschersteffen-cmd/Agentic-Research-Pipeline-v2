@@ -1,35 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { savedApi, savedProfilesQuery } from "../lib/argusSaved";
 import { api } from "../api/client";
-import { ruleMarkers, RulesList } from "../components/RulesList";
-import { SchemaAsk } from "../components/argus/SchemaAsk";
-import { SchemaFieldsEditor } from "../components/SchemaFieldsEditor";
+import { FlowSetup } from "../components/argus/FlowSetup";
+import { FlowRules, type UnsavedRules } from "../components/argus/FlowRules";
+import { rulesLine } from "../lib/argusFlowRules";
 import { errorDetail } from "../lib/barrier";
-import { NO_OVERRIDES, pickedProfile } from "../lib/argusProfiles";
-import { ruleInputs, sameRule } from "../lib/ruleSentence";
-import { bumpChangedFields, newDocsLine, newFieldId, newSchemaId, newestVersions, presetCountText, releaseQuestion } from "../lib/argusFlow";
-import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, DataPointSchema, FieldDefinition, RuleSuggestion } from "../types";
+import { docTypeLabel, newestVersions } from "../lib/argusFlow";
+import { ruleSentence } from "../lib/ruleSentence";
+import { isicName } from "../lib/isicNames";
+import type { ArgusFlow as Flow, DataPointSchema, FieldDefinition } from "../types";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
-type Preset = { preset_id: string; name: string; field_count: number };
 type Choice = NonNullable<Flow["schema_choice"]>;
 
 const asChoice = (c: Partial<Choice> & Pick<Choice, "kind">): Choice => ({ schema_id: null, version: null, profile: null, pinned: false, ...c });
-
-const blankField = (): FieldDefinition => ({
-  field_id: newFieldId(), name: "", description: "", data_type: "number", unit: null, extraction_instructions: "", required: false,
-  source_doc_types: [], seed_keywords: [],
-});
-
-/** The unsaved fields and the typed description of one flow, kept in this tab so a reload does not lose them. */
-type StoredDraft = { editing: DataPointSchema; words: string };
-const draftKey = (flowId: string) => `argus-draft:${flowId}`;
-function storedDraft(flowId: string): StoredDraft | null {
-  try {
-    return JSON.parse(sessionStorage.getItem(draftKey(flowId)) ?? "null");
-  } catch {
-    return null; // storage blocked or not JSON: start without a draft
-  }
-}
+const WORKBENCH = "#/definitions/extraction";
 
 /** A long "Look in" text shows three lines and Show more; a text that fits shows no button. */
 function Clamped({ text }: { text: string }) {
@@ -57,47 +43,124 @@ function Clamped({ text }: { text: string }) {
   );
 }
 
-/** The Profile step of an Argus flow: what to extract, its fields and the repeat warning. The settings and the start are in the panel. */
-export function ArgusSchema({ flow, busy, act, onReleased }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void; onReleased: (s: DataPointSchema) => void }) {
+/** What a value of this field must meet: its limits and its rules, one sentence each. */
+function fieldChecks(f: FieldDefinition, fields: FieldDefinition[]): string[] {
+  const c = f.check_config;
+  const named = (ids: string[]) => ids.map((id) => fields.find((x) => x.field_id === id)?.name ?? id).join(", ");
+  return [
+    c?.non_negative && "Not negative.",
+    c?.min_value != null && `At least ${c.min_value}.`,
+    c?.max_value != null && `At most ${c.max_value}.`,
+    c?.part_of && `Part of ${named([c.part_of])}.`,
+    c?.sum_of?.length && `The sum of ${named(c.sum_of)}.`,
+    c?.le_of?.length && `Not more than ${named(c.le_of)}.`,
+    ...(f.rules ?? []).map((r) => ruleSentence(r, f.field_id, fields)),
+  ].filter((x): x is string => !!x);
+}
+
+/** One labelled entry of a field, `—` when the schema leaves it empty. */
+function Entry({ label, children }: { label: string; children?: ReactNode }) {
+  return <div><dt>{label}</dt><dd>{children || "—"}</dd></div>;
+}
+
+/** One field of the chosen schema with everything the extraction reads from it, as the Schema Workbench defines it. */
+function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldDefinition[] }) {
+  const docs = f.document_routing?.doc_types?.length ? f.document_routing.doc_types : f.source_doc_types;
+  const only = f.applicability_rules;
+  const applies = [...(only?.sector_codes ?? []).map(isicName), ...(only?.countries ?? []), ...(only?.regimes ?? [])];
+  const checks = fieldChecks(f, fields);
+  return (
+    <tr>
+      <td data-label="Field">
+        <div>
+          <span className="xbrl-name">{f.name}</span>
+          <span className="xbrl-sub">{[f.data_type.replaceAll("_", " "), f.unit, f.required ? "required" : null].filter(Boolean).join(" · ")}</span>
+          {!!f.allowed_values?.length && <span className="xbrl-sub">{f.allowed_values.join(", ")}</span>}
+        </div>
+      </td>
+      <td data-label="Definition and instructions">
+        <dl>
+          <Entry label="What it means">{f.description}</Entry>
+          <Entry label="Extraction instructions">{f.extraction_instructions && <Clamped text={f.extraction_instructions} />}</Entry>
+        </dl>
+      </td>
+      <td data-label="Search terms">
+        <dl>
+          <Entry label="Keywords">{f.seed_keywords?.join(", ")}</Entry>
+          <Entry label="Search queries">{f.search_queries?.join(" · ")}</Entry>
+        </dl>
+      </td>
+      <td data-label="Where to look">
+        <dl>
+          <Entry label="Document types">{docs?.length ? docs.map((d) => docTypeLabel(String(d))).join(", ") : "All"}</Entry>
+          <Entry label="Sections">{f.document_routing?.sections?.join(", ") || "All"}</Entry>
+          <Entry label="Only for">{applies.length ? <Clamped text={applies.join("; ")} /> : "All companies"}</Entry>
+        </dl>
+      </td>
+      <td data-label="Checks">{checks.length ? <ul>{checks.map((x) => <li key={x}>{x}</li>)}</ul> : "—"}</td>
+    </tr>
+  );
+}
+
+/** One of the three parts of the Extraction Profile: closed it says in one line what is chosen, open it shows the details. */
+function Part({ n, title, line, startOpen = false, children }: { n: number; title: string; line: string; startOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <details className="argus-part" aria-label={title} open={open} onToggle={(e) => e.target === e.currentTarget && setOpen(e.currentTarget.open)}>
+      <summary><h2><i>{n}</i>{title}</h2><span>{line}</span></summary>
+      <div className="argus-part-body">{children}</div>
+    </details>
+  );
+}
+
+/** A profile saved on the Check step, put on this extraction: its schema, settings and rules replace the ones below. */
+function SavedProfiles({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
+  const saved = useQuery(savedProfilesQuery).data ?? [];
+  const [pick, setPick] = useState("");
+  if (!saved.length || flow.run_id || flow.project_id) return null;
+  return (
+    <div className="argus-saved-profile">
+      <label htmlFor="argus-saved-profile">Saved profile</label>
+      <select id="argus-saved-profile" value={pick} disabled={busy} onChange={(e) => setPick(e.target.value)}>
+        <option value="">Choose one…</option>
+        {saved.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+      </select>
+      <button type="button" className="secondary" disabled={busy || !pick} onClick={() => act(() => savedApi.useProfile(flow.flow_id, pick))}>Use profile</button>
+      <span className="muted">Replaces the schema, settings and rules below.</span>
+    </div>
+  );
+}
+
+/** The closed Settings part in one line. */
+function settingsLine({ settings }: Flow): string {
+  const n = Object.values(settings.overrides ?? {}).filter((v) => v !== null && v !== undefined).length;
+  return `${settings.profile ?? "Standard"}${n ? ` · ${n} ${n === 1 ? "setting" : "settings"} changed for this extraction` : ""}`;
+}
+
+/** The Profile step of an Argus flow in three parts: the schema to extract with (chosen here, made and changed in the Schema
+ * Workbench) with everything its fields say, the settings of the run, and the rules its values must meet. */
+export function ArgusSchema({ flow, busy, act, unsavedRules }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void; unsavedRules?: UnsavedRules }) {
   const [saved, setSaved] = useState<SavedSchema[]>([]);
-  const [presets, setPresets] = useState<Preset[]>([]);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const id = flow.flow_id;
-  const [stored] = useState(() => storedDraft(id));
-  const [editing, setEditing] = useState<DataPointSchema | null>(stored?.editing ?? null); // unsaved fields: drafted, added or being edited
-  // Rule suggestions for the unsaved fields: waiting ones block saving; dropped ones are not suggested again.
-  const [waiting, setWaiting] = useState<RuleSuggestion[]>([]);
-  const [dropped, setDropped] = useState<RuleSuggestion[]>([]);
-  const [suggesting, setSuggesting] = useState(false);
-  const [drafting, setDrafting] = useState(false);
-  const [ruleError, setRuleError] = useState("");
-  const latest = useRef(editing); // patches after an await apply to the fields as they are then
-  latest.current = editing;
-  const [words, setWords] = useState(stored?.words ?? "");
-  useEffect(() => {
-    try {
-      if (editing) sessionStorage.setItem(draftKey(id), JSON.stringify({ editing, words } satisfies StoredDraft));
-      else sessionStorage.removeItem(draftKey(id)); // saved, cancelled or replaced by another choice
-    } catch {
-      /* storage blocked or full: the draft then lives in the page only, as before */
-    }
-  }, [id, editing, words]);
   const [gone, setGone] = useState(false); // the chosen schema no longer exists
-  const [role, setRole] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null); // null: not loaded (or not readable)
-  const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
-  const [indicatorCount, setIndicatorCount] = useState<number | null>(null);
+  const [unsaved, setUnsaved] = useState(false); // rules changed and not saved
+  const [lost, setLost] = useState(0); // fields whose rules went with the last change of schema
+  const ownRef = useRef<UnsavedRules["current"]>(null);
+  const pending = unsavedRules ?? ownRef;
   const choice = flow.schema_choice ?? null;
+
+  // Leaving the page saves the rules typed on it, as every setting saves itself.
+  useEffect(() => () => {
+    const save = pending.current;
+    pending.current = null;
+    if (save) void act(save);
+  }, [pending, act]);
 
   useEffect(() => {
     api.listSchemas().then((s) => setSaved(newestVersions(s)), (e: Error) => setLoadError(errorDetail(e)));
-    api.listPresets().then(setPresets, (e: Error) => setLoadError(errorDetail(e)));
-    api.getMe().then((m) => setRole(m.role), () => setRole(null));
-    api.listArgusProfiles().then(setProfiles, () => setProfiles(null));
-    api.getTransitionPlanIndicators().then((i) => setIndicatorCount(i.length), () => setIndicatorCount(null));
   }, []);
-  const runType = "extraction";
   useEffect(() => {
     setSchema(null);
     if (choice?.kind) setGone(false);
@@ -116,87 +179,19 @@ export function ArgusSchema({ flow, busy, act, onReleased }: { flow: Flow; busy:
 
   const choose = (c: Partial<Choice> & Pick<Choice, "kind">) =>
     act(async () => {
-      edit(null);
-      return api.patchArgusFlow(id, { schema_choice: asChoice(c), repeat: {} });
+      const before = (await pending.current?.().catch(() => null)) ?? flow; // rules typed for a field the next schema has too move on with it
+      pending.current = null;
+      const after = await api.patchArgusFlow(id, { schema_choice: asChoice(c), repeat: {} });
+      setLost(Object.keys(before.field_rules ?? {}).filter((f) => !after.field_rules?.[f]).length);
+      return after;
     });
-  const saveEditing = () =>
-    act(async () => {
-      if (!editing) return;
-      const kept = { ...editing, fields: editing.fields.filter((f) => f.name.trim()) };
-      const s = await api.registerSchema(bumpChangedFields(schema?.schema_id === editing.schema_id ? schema : null, kept));
-      edit(null);
-      setSaved(newestVersions(await api.listSchemas()));
-      return api.patchArgusFlow(id, { schema_choice: asChoice({ kind: "schema", schema_id: s.schema_id, version: s.version ?? 1 }), repeat: {} });
-    });
-  const edit = (s: DataPointSchema | null) => {
-    setEditing(s);
-    setWaiting([]);
-    setDropped([]);
-    setRuleError("");
-  };
-  /** New suggestions replace the waiting ones, minus any matching an accepted rule or one dropped this session. */
-  async function suggest(s: DataPointSchema) {
-    setSuggesting(true);
-    setRuleError("");
-    try {
-      const res = await api.suggestRules(s);
-      const now = latest.current;
-      if (now?.schema_id !== s.schema_id) return; // a new draft replaced the fields these rules name
-      const known = [
-        ...now.fields.flatMap((f) => (f.rules ?? []).map((rule) => ({ fieldId: f.field_id, rule }))),
-        ...dropped.map((d) => ({ fieldId: d.field_id, rule: d.rule })),
-      ];
-      const helpers = res.helper_fields ?? [];
-      setWaiting(
-        (res.rules ?? [])
-          .filter((r) => !known.some((k) => sameRule(k, { fieldId: r.field_id, rule: r.rule })))
-          .map((r) => ({ ...r, helper_fields: helpers.filter((h) => h.field_id === r.field_id || ruleInputs(r.rule).includes(h.field_id)) })),
-      );
-    } catch (err) {
-      setRuleError(`Rule suggestions failed: ${errorDetail(err as Error)}`);
-    } finally {
-      setSuggesting(false);
-    }
-  }
-  /** A field marker's target: the field's first rule, else the first rule that reads it. */
-  function showRules(fieldId: string) {
-    const list = document.getElementById("argus-rules");
-    const fid = CSS.escape(fieldId);
-    const el = list?.querySelector<HTMLElement>(`[data-field="${fid}"]`) ?? list?.querySelector<HTMLElement>(`[data-reads~="${fid}"]`);
-    el?.scrollIntoView({ block: "center" });
-    el?.focus({ preventScroll: true });
-  }
-
-  const profileChoice = (name: string, o: ArgusProfileOverrides) => ({ ...flow.settings, profile: name, overrides: o });
-  /** Picks a profile for this run, dropping the run's overrides (Ask ARP's Use button). */
-  const pickProfile = (name: string) => {
-    act(() => api.patchArgusFlow(id, { settings: profileChoice(name, NO_OVERRIDES) }));
-  };
-  /** Ask ARP's + Add: the fields join the unsaved draft, started from the shown schema or, with none, a new one named after
-   *  the ask. A rule comes along only when every field it reads is in the draft, so Save never meets an unknown field. */
-  const addAskedFields = (added: FieldDefinition[], asked: string) =>
-    setEditing((now) => {
-      const base = now ?? schema ?? { schema_id: newSchemaId(), name: asked.slice(0, 60) || "New schema", description: "", fields: [], created_at: new Date().toISOString(), version: 1, release_flag: false };
-      const fields = [...base.fields, ...added.map((f) => ({ ...f, rules: [] }))];
-      const ids = new Set(fields.map((f) => f.field_id));
-      const rules = new Map(added.map((f) => [f.field_id, (f.rules ?? []).filter((r) => ruleInputs(r).every((i) => ids.has(i)))]));
-      return { ...base, fields: fields.map((f) => (rules.has(f.field_id) ? { ...f, rules: rules.get(f.field_id) ?? [] } : f)) };
-    });
-  const shown = editing ?? schema;
-  const keptBy = new Map<string, number>();
-  // as the run counts them: kept files with a content key (every stored file has one)
-  for (const f of flow.files) if (f.state === "kept" && f.content_key) keptBy.set(f.company_id, (keptBy.get(f.company_id) ?? 0) + 1);
-  const same = flow.repeat_rows.filter((r) => r.kind === "same");
-  const skipped = (cid: string) => flow.repeat[cid] === "skip" && same.some((r) => r.company_id === cid); // a stale Skip counts for nothing
-  const companies = flow.companies.filter((c) => keptBy.has(c.company_id) && !skipped(c.company_id));
-  const added = new Map(flow.repeat_rows.filter((r) => r.kind === "added").map((r) => [r.company_id, r.added]));
-  const nameOf = (cid: string) => flow.companies.find((c) => c.company_id === cid)?.name ?? cid;
   const isChosen = (s: SavedSchema) => choice?.kind === "schema" && choice.schema_id === s.schema_id && choice.version === s.version;
 
   return (
     <div className="argus-schema">
       {loadError && <p className="error-text" role="alert">{loadError}</p>}
       {gone && <p className="error-text" role="alert">The schema chosen earlier no longer exists. Choose another.</p>}
+      {lost > 0 && <p className="muted" role="status">The rules you changed for {lost} {lost === 1 ? "field" : "fields"} belong to the earlier schema and were removed.</p>}
       {flow.desk_chat && (
         <section className="banner argus-desk-banner" aria-label="From Research Desk">
           <span className="argus-kicker">FROM RESEARCH DESK</span>
@@ -206,231 +201,80 @@ export function ArgusSchema({ flow, busy, act, onReleased }: { flow: Flow; busy:
           </p>
         </section>
       )}
-      <SchemaAsk flowId={id} profile={picked?.name ?? "Standard"} disabled={busy} have={(editing ?? schema)?.fields.map((f) => f.name) ?? []} onAddFields={addAskedFields} onUseProfile={pickProfile} />
-      <div className="argus-schema-cols">
-        <section className="card argus-schema-pick" aria-label="What to extract">
-          <h2>Saved schemas</h2>
-          {saved.length === 0 ? (
-            <p className="muted">None saved yet.</p>
-          ) : (
-            <label className="field-label">
-              Saved schema
-              <select
-                id="argus-saved-schema"
-                value={String(saved.findIndex(isChosen))}
-                disabled={busy}
-                onChange={(e) => {
-                  const s = saved[Number(e.target.value)];
-                  if (s) choose({ kind: "schema", schema_id: s.schema_id, version: s.version });
-                }}
-              >
-                <option value="-1" disabled>Choose one…</option>
-                {[true, false].map((rel) => (
-                  <optgroup key={String(rel)} label={rel ? "Released" : "Draft"}>
-                    {saved.map((s, i) => !!s.release_flag === rel && (
-                      <option key={`${s.schema_id}:${s.version}`} value={i}>
-                        {s.name} v{s.version} · {s.field_count} {s.field_count === 1 ? "field" : "fields"}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-          )}
-          {choice?.kind === "schema" && choice.schema_id && (
-            <p><a href={`#/definitions/extraction/${encodeURIComponent(choice.schema_id)}`}>Edit in Definitions</a></p>
-          )}
-          <h2>Templates</h2>
-          <label className="field-label">
-            Template
-            <select
-              id="argus-template"
-              value=""
-              disabled={busy}
-              onChange={(e) => {
-                const [kind, key] = [e.target.value.slice(0, 1), e.target.value.slice(2)];
-                if (kind === "p")
-                  act(async () => {
-                    const s = await api.installPreset(key);
-                    edit(null);
-                    setSaved(newestVersions(await api.listSchemas()));
-                    return api.patchArgusFlow(id, { schema_choice: asChoice({ kind: "schema", schema_id: s.schema_id, version: s.version }), repeat: {} });
-                  });
-              }}
-            >
-              <option value="" disabled>Choose one…</option>
-              <optgroup label="Schema templates">
-                {presets.map((p) => <option key={p.preset_id} value={`p:${p.preset_id}`}>{p.name} · {presetCountText(p, indicatorCount)}</option>)}
-              </optgroup>
-            </select>
-          </label>
-          <h2>Describe it in words</h2>
-          <label className="field-label">
-            What should be extracted?
-            <textarea id="argus-describe" rows={3} value={words} onChange={(e) => setWords(e.target.value)} placeholder="e.g. green capex and its share of total capex" />
-          </label>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy || suggesting || !words.trim()}
-            onClick={() =>
-              act(async () => {
-                setDrafting(true);
-                try {
-                  const drafted = (await api.draftSchema(words)) as DataPointSchema;
-                  edit(drafted);
-                  latest.current = drafted;
-                  void suggest(drafted);
-                } finally {
-                  setDrafting(false);
-                }
-              })
-            }
-          >
-            Draft fields
-          </button>
-          {drafting && <span className="muted" role="status"> Drafting fields…</span>}
-        </section>
-
-        <section className="argus-schema-fields" aria-label="Fields">
-          {!shown ? (
-            <p className="muted">Choose a saved schema or a template, or describe what to extract.</p>
-          ) : (
-            <>
-              <h2>
-                {shown.name}
-                {!editing && schema && <span className="muted"> v{schema.version} · {schema.release_flag ? "released" : "draft"}</span>}
-                {editing && <span className="muted"> · not saved</span>}
-              </h2>
-              {editing ? (
-                <>
-                  <SchemaFieldsEditor
-                    fields={editing.fields}
-                    onChange={(fields) => setEditing({ ...editing, fields })}
-                    markers={ruleMarkers(editing, waiting)}
-                    onMarkerClick={showRules}
-                  />
-                  <div id="argus-rules">
-                    <RulesList
-                      schema={editing}
-                      waiting={waiting}
-                      busy={busy || suggesting}
-                      onSuggestAgain={() => suggest(editing)}
-                      onChange={(n) => {
-                        setEditing(n.schema);
-                        setWaiting(n.waiting);
-                        setDropped([...dropped, ...n.dropped]);
-                      }}
-                    />
-                  </div>
-                  {suggesting && <p className="muted" role="status">Suggesting rules…</p>}
-                  {ruleError && <p className="error-text" role="alert">{ruleError}</p>}
-                </>
-              ) : (
-                <div className="table-wrap">
-                  <table className="data-table stack-on-phone" aria-label="Fields to extract">
-                    <thead>
-                      <tr>
-                        <th scope="col">Field</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Unit</th>
-                        <th scope="col">What it means</th>
-                        <th scope="col">Look in</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {shown.fields.map((f) => (
-                        <tr key={f.field_id}>
-                          <td data-label="Field">{f.name}</td>
-                          <td data-label="Type" className="mono">{f.data_type}</td>
-                          <td data-label="Unit">{f.unit || "—"}</td>
-                          <td data-label="What it means">{f.description || "—"}</td>
-                          <td data-label="Look in">{f.extraction_instructions ? <Clamped text={f.extraction_instructions} /> : "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <div className="row-actions">
-                <button type="button" className="secondary" disabled={busy} onClick={() => setEditing({ ...(editing ?? shown), fields: [...(editing ?? shown).fields, blankField()] })}>
-                  Add field
-                </button>
-                {editing ? (
-                  <>
-                    <button type="button" disabled={busy || suggesting || waiting.length > 0 || !editing.fields.some((f) => f.name.trim())} onClick={saveEditing}>
-                      {waiting.length
-                        ? `${waiting.length} rule ${waiting.length === 1 ? "suggestion" : "suggestions"} waiting`
-                        : schema && editing.schema_id === schema.schema_id ? `Save as v${(schema.version ?? 0) + 1}` : "Save as a draft schema"}
-                    </button>
-                    <button type="button" className="link-button" onClick={() => edit(null)}>Cancel</button>
-                  </>
+      <SavedProfiles flow={flow} busy={busy} act={act} />
+      <div className="argus-profile">
+        <Part n={1} title="Schema" line={schema ? `${schema.name} v${schema.version} · ${schema.release_flag ? "released" : "draft"} · ${schema.fields.length} ${schema.fields.length === 1 ? "field" : "fields"}` : "Not chosen yet"} startOpen>
+          <div className="argus-schema-cols">
+            <section className="card argus-schema-pick" aria-label="What to extract">
+              <div className="argus-schema-way">
+                {saved.length === 0 ? (
+                  <p className="muted">No schema yet. Create the first one in the Schema Workbench.</p>
                 ) : (
-                  schema && (
-                    <>
-                      <button type="button" className="secondary" disabled={busy} onClick={() => edit(schema)}>
-                        Edit as v{(schema.version ?? 0) + 1}
-                      </button>
-                      {!schema.release_flag && role === "approver" && (
-                        <button type="button" className="secondary" disabled={busy} onClick={() => {
-                          if (!window.confirm(releaseQuestion(schema.name, schema.version ?? 1, companies.length))) return;
-                          act(async () => {
-                            const released = await api.releaseSchema(schema.schema_id, schema.version ?? 1);
-                            setSchema(released);
-                            onReleased(released); // the panel's summary reads the schema too
-                            setSaved(newestVersions(await api.listSchemas()));
-                          });
-                        }}>
-                          Release
-                        </button>
-                      )}
-                    </>
-                  )
+                  <label className="field-label">
+                    <span>Saved schema</span>
+                    <select
+                      id="argus-saved-schema"
+                      value={String(saved.findIndex(isChosen))}
+                      disabled={busy}
+                      onChange={(e) => {
+                        const s = saved[Number(e.target.value)];
+                        if (s) choose({ kind: "schema", schema_id: s.schema_id, version: s.version });
+                      }}
+                    >
+                      {/* the study keeps the version it was set up with, also when a newer one exists */}
+                      <option value="-1" disabled>{schema && !saved.some(isChosen) ? `${schema.name} v${schema.version} · not the newest version` : "Choose one…"}</option>
+                      {[true, false].map((rel) => (
+                        <optgroup key={String(rel)} label={rel ? "Released" : "Draft"}>
+                          {saved.map((s, i) => !!s.release_flag === rel && (
+                            <option key={`${s.schema_id}:${s.version}`} value={i}>
+                              {s.name} v{s.version} · {s.field_count} {s.field_count === 1 ? "field" : "fields"}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                  </label>
                 )}
               </div>
-            </>
-          )}
-        </section>
+              <p className="argus-schema-links">
+                {schema && <a href={`${WORKBENCH}/${encodeURIComponent(schema.schema_id)}`}>Open this schema in Schema Workbench</a>}
+                <a href={WORKBENCH}>Create a new schema</a>
+              </p>
+            </section>
+
+            <section className="argus-schema-fields" aria-label="Fields">
+              {!schema ? (
+                <p className="muted">Choose a schema. Its fields are listed here.</p>
+              ) : (
+                <>
+                  <div className="table-wrap" tabIndex={0} role="region" aria-label="Fields of the schema">
+                    <table className="data-table stack-on-phone" aria-label="Fields to extract">
+                      <thead>
+                        <tr>
+                          <th scope="col">Field</th>
+                          <th scope="col">Definition and instructions</th>
+                          <th scope="col">Search terms</th>
+                          <th scope="col">Where to look</th>
+                          <th scope="col">Checks</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {schema.fields.map((f) => <FieldRow key={f.field_id} field={f} fields={schema.fields} />)}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </section>
+          </div>
+        </Part>
+        <Part n={2} title="Settings" line={settingsLine(flow)}>
+          <FlowSetup flow={flow} busy={busy} act={act} />
+        </Part>
+        <Part n={3} title="Rules" line={schema ? `${rulesLine(flow)}${unsaved ? " · not saved yet" : ""}` : "Choose a schema first"}>
+          {schema ? <FlowRules flow={flow} schema={schema} busy={busy} act={act} onDirty={setUnsaved} unsaved={pending} /> : <p className="muted">Choose a schema first. Its rules are listed here.</p>}
+        </Part>
       </div>
-
-      {same.length > 0 && (
-        <section className="banner banner-warning argus-repeat" aria-label="Extracted before from the same files">
-          <p>These companies were extracted before with this version from the same files. Choose for each one:</p>
-          <ul>
-            {same.map((r) => (
-              <li key={r.company_id}>
-                <span>
-                  <strong>{nameOf(r.company_id)}</strong> · {r.date} · {r.approved} approved · {r.waiting} waiting
-                </span>
-                <span className="argus-repeat-choices">
-                  <button type="button" className="secondary" aria-pressed={flow.repeat[r.company_id] === "skip"} disabled={busy}
-                    onClick={() => act(() => api.patchArgusFlow(id, { repeat: { ...flow.repeat, [r.company_id]: "skip" } }))}>
-                    Skip, keep earlier results
-                  </button>
-                  <button type="button" className="secondary" aria-pressed={flow.repeat[r.company_id] === "run"} disabled={busy}
-                    onClick={() => act(() => api.patchArgusFlow(id, { repeat: { ...flow.repeat, [r.company_id]: "run" } }))}>
-                    Run again
-                  </button>
-                  <a href={`#/review/${runType}/${encodeURIComponent(r.run_id)}`}>See earlier results</a>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-label="Companies in this run" className="argus-run-list">
-        <h2>Companies</h2>
-        <ul>
-          {flow.companies.filter((c) => keptBy.has(c.company_id)).map((c) => (
-            <li key={c.company_id}>
-              {c.name} · {keptBy.get(c.company_id)} {keptBy.get(c.company_id) === 1 ? "file" : "files"}
-              {skipped(c.company_id) && <span className="muted"> · skipped</span>}
-              {newDocsLine(added.get(c.company_id) ?? 0) && <span className="muted"> · {newDocsLine(added.get(c.company_id) ?? 0)}</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

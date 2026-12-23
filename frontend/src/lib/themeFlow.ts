@@ -32,7 +32,7 @@ export function themeFlowSteps(taxonomyId: string, shown: FlowStep, input: Steps
 export const describeSteps = (): DotStep[] => FLOW_STEPS.map((s, i) => ({ label: s.label, state: i === 0 ? "now" : "wait" }));
 
 /** What Theme Lab's page shows in the panel, named by the address: `#/rdLab?theme=<taxonomy id>` or `?candidate=<radar id>`. */
-export type LabSelection = { kind: "theme" | "candidate"; id: string } | null;
+type LabSelection = { kind: "theme" | "candidate"; id: string } | null;
 
 export function labSelection(search: string): LabSelection {
   const q = new URLSearchParams(search);

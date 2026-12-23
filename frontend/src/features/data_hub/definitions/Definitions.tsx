@@ -12,6 +12,7 @@ import { NewSchemaDialog } from "./NewSchemaDialog";
 import { DraftPane, DraftsSection } from "./SchemaDrafts";
 import { SchemaWorkbench } from "./SchemaWorkbench";
 import { draftHref, returnAddress, taxonomyOfSchemaId } from "./schemaEdit";
+import { schemaDraftsQuery } from "./useSchemaDraft";
 
 const WORKSPACES = ["Argus", "R&D Lab", "Transition"] as const;
 /** The API keeps the old workspace names; the screen shows the current ones. */
@@ -66,8 +67,6 @@ export function Definitions({ schemaId, search = "", benchmarks }: { schemaId?: 
   return (
     <div className="page scr-page scr-flat defs-page">
       <ScreenHead
-        workspace={["Design Studio", "#/transitionIntel"]}
-        crumbs={[["Definitions"]]}
         title="Definitions"
         lead="Create and verify extraction schemas for Argus View, Theme Lab and Design Studio."
       />
@@ -102,10 +101,7 @@ function ExtractionTab({ schemaId, search, canCreate }: { schemaId?: string; sea
     if (themeName && canCreate && !schemaId && !draftId && !themeOffered) { setThemeOffered(true); setCreating(true); }
   }, [themeName, canCreate, schemaId, draftId, themeOffered]);
   const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
-  const drafts = useQuery({
-    queryKey: ["schema-drafts"], queryFn: () => api.listSchemaDrafts(), retry: false,
-    refetchInterval: (q) => (q.state.data?.drafts.some((d) => d.status === "running") ? 3000 : false),
-  });
+  const drafts = useQuery(schemaDraftsQuery);
   const rows = overview.data ?? [];
   const row = rows.find((r) => r.schema_id === schemaId);
   const generated = row?.workspace === "R&D Lab" && schemaId ? taxonomyOfSchemaId(schemaId) : null;

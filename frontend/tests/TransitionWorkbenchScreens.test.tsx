@@ -65,12 +65,13 @@ const FW_DETAIL = {
 let role = "analyst";
 let cell: Record<string, unknown>;
 let pathway: Record<string, unknown>;
+let analysisRows = ROWS;
 const calls: string[] = [];
 
-function renderAt(path: string) {
+function renderAt(path: string, client = createQueryClient()) {
   setToken(`t_${role}_${Math.random()}`);
   return render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <AppEntry />
       </MemoryRouter>
@@ -80,6 +81,7 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   role = "analyst";
+  analysisRows = ROWS;
   calls.length = 0;
   cell = { code: "PWR-T1", region: "European Union", rating: "H", confidence: "high", evidence: "LCOE below gas", status: "bundled", proposed: null };
   pathway = { sector: "Power & Utilities", low_carbon_capex_pct: 95, rd_tests: [{ id: "rd1", label: "R&D", value: 50 }], redlines: [{ id: "r1", label: "No coal", fact: "f" }], delivery_kpis: [{ id: "k1", label: "Ren", field_id: "x", points: [{ value: 50, year: null }] }], scenario_prices: [], status: "bundled", proposed: null };
@@ -105,6 +107,7 @@ beforeEach(() => {
     if (u.endsWith("/research/draft-benchmark")) return json({ value: {}, ungrounded: ["low_carbon_capex_pct"], proposal: null });
     if (u.includes("/research/documents/")) return new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200 });
     if (u.includes("/api/design-studio/frameworks/") && u.includes("/companies/")) return json(FW_DETAIL);
+    if (u.endsWith("/analysis")) return json({ tiles: { in_scope: analysisRows.length, avg_walk_pct: analysisRows.length ? 40 : null, avg_talk_pct: 60, redline_breaches: 1, avg_coverage_pct: 70 }, sectors: ["Power & Utilities", "Steel"], companies: analysisRows });
     if (u.endsWith("/detail")) return u.includes("missing") ? json({ detail: "no inputs for company missing" }, 404) : json(DETAIL);
     if (u.includes("/barriers/cells/") && u.endsWith("/ratify")) {
       cell = { ...cell, rating: (cell.proposed as { rating: string }).rating, status: "ratified", proposed: null };
@@ -142,9 +145,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("Plan Assessments", () => {
+  it("filters by sector, breach, talk-heavy gap and search", async () => {
+    renderAt("/transition/plans");
+    await screen.findByText("Volt Power AG");
+    expect(screen.getByText("Avg walk · talk %")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Steel" } });
+    expect(screen.queryByText("Volt Power AG")).toBeNull();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
+    fireEvent.click(screen.getByLabelText("Redline breached"));
+    expect(screen.queryByText("Upside Co")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Redline breached"));
+    fireEvent.click(screen.getByLabelText("Talk-heavy gap"));
+    expect(screen.getByText("Nordstahl AG")).toBeTruthy();
+    expect(screen.queryByText("Volt Power AG")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Talk-heavy gap"));
+    fireEvent.change(screen.getByLabelText("Search issuers"), { target: { value: "zzz" } });
+    expect(screen.getByText("No issuer matches these filters.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search issuers"), { target: { value: "iss_up" } });
+    expect(screen.getByText("Upside Co")).toBeTruthy();
+    expect(screen.getByText("+4 pp")).toBeTruthy();
+  });
+
+  it("explains an empty project", async () => {
+    analysisRows = [];
+    renderAt("/transition/plans");
+    expect(await screen.findByText("No issuers in scope yet")).toBeTruthy();
+  });
+});
+
 describe("Company page", () => {
   it("shows all five tabs and switches between them and companies", async () => {
-    renderAt("/transition/company/iss_volt?tab=walk-talk");
+    renderAt("/transition/company/iss_volt");
     expect(await screen.findByText("Net-zero target?")).toBeTruthy();
     expect(screen.getByText("1.5C aligned").closest("details")?.open).toBe(false);
     expect(screen.getByText("Partly")).toBeTruthy();
@@ -155,13 +187,36 @@ describe("Company page", () => {
     expect(await screen.findByText("BREACHED")).toBeTruthy();
     expect(screen.getByText("No data")).toBeTruthy();
     expect(screen.getByTestId("exposure-PWR-T1-European Union").textContent).toContain("L");
-    fireEvent.click(screen.getByRole("tab", { name: "Actions and barriers" }));
-    expect(await screen.findByText("No plan actions recorded.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Actions × Tech Barriers" }));
+    expect(await screen.findByText("Credible")).toBeTruthy();
+    expect(screen.getByText("No barrier match")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Coverage & Extraction" }));
     expect((await screen.findAllByText("Extract Missing in Argus →")).length).toBe(2);
     expect(screen.getByRole("heading", { name: "Transition capex" }).getAttribute("title")).toBe("sch_transition_capex");
     fireEvent.change(screen.getByLabelText("Company"), { target: { value: "iss_steel" } });
     await waitFor(() => expect(calls.some((c) => c.includes("/companies/iss_steel/detail"))).toBe(true));
+  });
+
+  it("keeps the shown company and the tab until the next one has loaded", async () => {
+    let answer = () => {};
+    const stub = globalThis.fetch;
+    const steel = { ...DETAIL, issuer_ref: "iss_steel", company: "Nordstahl AG" };
+    vi.stubGlobal("fetch", (i: RequestInfo | URL, init?: RequestInit) => (urlOf(i).includes("iss_steel") ? new Promise<Response>((done) => { answer = () => done(json(steel)); }) : stub(i, init)));
+    renderAt("/transition/company/iss_volt?tab=capex");
+    fireEvent.change(await screen.findByLabelText("Company"), { target: { value: "iss_steel" } });
+    await waitFor(() => expect((screen.getByLabelText("Company") as HTMLSelectElement).value).toBe("iss_steel"));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Volt Power AG");
+    expect(screen.queryByText("Loading…")).toBeNull();
+    answer();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nordstahl AG"));
+    expect(screen.getByRole("tab", { name: "Capex & Pathway" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("opens after the Transition tab under Companies has cached the same company", async () => {
+    const client = createQueryClient();
+    client.setQueryData(["transition", "company", "iss_volt"], { project: "tp_1", detail: DETAIL });
+    renderAt("/transition/company/iss_volt", client);
+    expect(await screen.findByText("Net-zero target?")).toBeTruthy();
   });
 
   it("shows an unknown company's error", async () => {
@@ -256,10 +311,7 @@ describe("Policies & Pathways", () => {
 });
 
 describe("Later screens and helpers", () => {
-  it("shows the next-in-plan card and a not-found card", async () => {
-    renderAt("/transition/scorecard?tab=builder");
-    expect(await screen.findByRole("heading", { name: "Scorecard" })).toBeTruthy();
-    cleanup();
+  it("shows a not-found card", async () => {
     renderAt("/transition/nope");
     expect(await screen.findByText("This Design Studio screen does not exist.")).toBeTruthy();
   });

@@ -14,7 +14,7 @@ from arp.db.session import transaction
 from arp.domains.argus.projects import store
 from arp.domains.argus.projects.model import Project, ReviewRules
 from arp.domains.argus.projects.store import Conflict, Invalid
-from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldStatus
+from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldStatus, SchemaRef
 from arp.schemas.rules import FieldRule
 
 CHANGEABLE = ("check_config", "auto_accept_min", "rules")
@@ -110,10 +110,26 @@ def changed_fields(before: DataPointSchema, after: DataPointSchema) -> list[str]
 def carry_first_audits(registry: SchemaRegistry, before: DataPointSchema, after: DataPointSchema, audited_by: str) -> None:
     """A changed field keeps the first audit its previous version passed: the rules are the project's own."""
     old = {f.field_id: f for f in before.fields}
-    for field_id in changed_fields(before, after):
+    changed = changed_fields(before, after)
+    qualities = registry.qualities({(i, old[i].version) for i in changed})
+    for field_id in changed:
         prev = old[field_id]
-        if registry.quality(field_id, prev.version).first_audit_passed:
+        if qualities[(field_id, prev.version)].first_audit_passed:
             registry.record_first_audit(field_id, next(f.version for f in after.fields if f.field_id == field_id), audited_by)
+
+
+def release_rules(ref: SchemaRef, body: RulesBody, by: str) -> SchemaRef | None:
+    """The next version of the schema `ref` names, with the changes, released with the audits carried over; its ref, or
+    None when nothing changed."""
+    registry = SchemaRegistry()
+    base = registry.get(ref.schema_id, ref.version)
+    changed = apply_rules(base, body.fields)
+    if not changed_fields(base, changed):
+        return None
+    saved = registry.save(changed)
+    released = registry.release(saved.schema_id, saved.version, released_by=by)
+    carry_first_audits(registry, base, released, f"{by} (rules edit)")
+    return ref.model_copy(update={"version": released.version})
 
 
 def save_rules(project_id: str, by: str, body: RulesBody) -> Project:
@@ -122,15 +138,9 @@ def save_rules(project_id: str, by: str, body: RulesBody) -> Project:
     project = store.get_project(project_id)
     if project.schema_ref is None:
         raise Conflict("Copy a schema first.")
-    registry = SchemaRegistry()
-    base = registry.get(project.schema_ref.schema_id, project.schema_ref.version)
-    changed = apply_rules(base, body.fields)
-    if not changed_fields(base, changed):
+    ref = release_rules(project.schema_ref, body, by)
+    if ref is None:
         return project
-    saved = registry.save(changed)
-    released = registry.release(saved.schema_id, saved.version, released_by=by)
-    carry_first_audits(registry, base, released, f"{by} (rules edit)")
-    ref = project.schema_ref.model_copy(update={"version": released.version})
 
     def still_based_on_base(current: Project) -> None:  # a concurrent save moved the schema: refuse, do not overwrite
         if current.schema_ref != project.schema_ref:

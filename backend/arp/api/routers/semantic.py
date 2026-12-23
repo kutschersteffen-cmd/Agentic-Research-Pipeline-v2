@@ -164,22 +164,6 @@ def query_votes(
     return _run(qe.query_votes, req, user)
 
 
-@query_router.post("/vds-voting", operation_id="query_vds_voting", response_model=qe.QueryVdsVotingResponse)
-def query_vds_voting(
-    req: qe.QueryVdsVotingRequest, user: Principal = Depends(current_user),
-) -> qe.QueryVdsVotingResponse:
-    """ProxyDesk ISS VDS voting analytics: overview, multi-column aggregations, proposals, repeat offenders."""
-    return _run(qe.query_vds_voting, req, user)
-
-
-@query_router.post("/vds-benchmarks", operation_id="query_vds_benchmarks", response_model=qe.QueryVdsBenchmarksResponse)
-def query_vds_benchmarks(
-    req: qe.QueryVdsBenchmarksRequest, user: Principal = Depends(current_user),
-) -> qe.QueryVdsBenchmarksResponse:
-    """ProxyDesk ISS VDS company timeline & equity holdings, peer governance benchmark, and regional/sector emerging topics."""
-    return _run(qe.query_vds_benchmarks, req, user)
-
-
 @query_router.post("/voice-ledger", operation_id="query_voice_ledger", response_model=qe.QueryVoiceLedgerResponse)
 def query_voice_ledger(
     req: qe.QueryVoiceLedgerRequest, user: Principal = Depends(current_user),

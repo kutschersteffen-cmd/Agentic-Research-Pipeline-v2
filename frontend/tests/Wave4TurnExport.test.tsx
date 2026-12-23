@@ -6,8 +6,7 @@ import {
   buildTurnHtmlDocument,
   buildTurnMarkdown,
   copyTurnToClipboard,
-  downloadTurnDocx,
-  printTurnBrief,
+  downloadTurnFile,
   tableColumns,
 } from "../src/lib/turnExport";
 import { turn } from "./agentTurn";
@@ -36,7 +35,7 @@ const SAMPLE_TURN = turn({
   },
 });
 
-describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Print/PDF, Deck)", () => {
+describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Deck)", () => {
   it("builds clean executive Markdown and HTML documents with KPIs, narrative, tables, and VOICE footnotes", () => {
     const md = buildTurnMarkdown(SAMPLE_TURN);
     expect(md).toContain("# What is our stance on Big Tech governance?");
@@ -63,19 +62,9 @@ describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Print/
     expect(writeText.mock.calls[0][0]).toContain("# What is our stance on Big Tech governance?");
   });
 
-  it("opens a clean print window for Print / PDF and downloads .docx via POST /api/agent/turns/export-docx", async () => {
-    const fakeWin = {
-      document: { open: vi.fn(), write: vi.fn(), close: vi.fn() },
-      focus: vi.fn(),
-      print: vi.fn(),
-    };
-    vi.spyOn(window, "open").mockReturnValue(fakeWin as unknown as Window);
-    expect(printTurnBrief(SAMPLE_TURN)).toBe(true);
-    expect(fakeWin.document.write).toHaveBeenCalledTimes(1);
-    expect(fakeWin.print).toHaveBeenCalledTimes(1);
-
+  it("downloads .docx via POST /api/agent/turns/export/docx", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input)).toBe(`${API_BASE}/api/agent/turns/export-docx`);
+      expect(String(input)).toBe(`${API_BASE}/api/agent/turns/export/docx`);
       expect(init?.method).toBe("POST");
       return new Response("PK\x03\x04", { status: 200 });
     });
@@ -85,7 +74,7 @@ describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Print/
     URL.createObjectURL = () => "blob:docx";
     URL.revokeObjectURL = () => {};
     try {
-      await downloadTurnDocx(SAMPLE_TURN);
+      await downloadTurnFile(SAMPLE_TURN, "docx");
       expect(fetchMock).toHaveBeenCalledTimes(1);
     } finally {
       URL.createObjectURL = createUrl;
@@ -93,7 +82,7 @@ describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Print/
     }
   });
 
-  it("renders Copy brief, Word (.docx), Print / PDF, and Deck links inside TurnCard ShareBar", async () => {
+  it("renders Copy brief, Word (.docx), and Deck links inside TurnCard ShareBar", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(<TurnCard turn={SAMPLE_TURN} />);
@@ -101,8 +90,34 @@ describe("Wave 4 — Shareable Executive Brief exports (Copy, Word .docx, Print/
     fireEvent.click(screen.getByRole("button", { name: "Copy brief" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Copied!" })).toBeTruthy());
     expect(screen.getByRole("button", { name: "Word (.docx)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Print / PDF" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Deck ↗" }).getAttribute("href")).toBe("#/agent?mode=presentation");
+  });
+});
+
+describe("a turn with earlier reads", () => {
+  const TWO = turn({
+    route: "read", capability: "query_stewardship", result: { rows: [{ company_name: "RWE AG" }] }, narrative: "Both read.",
+    earlier_reads: [{ capability: "query_facts", result: { rows: [{ field_id: "scope1", value: 1 }] } }],
+  });
+
+  it("copies both tables, each under its capability", () => {
+    const md = buildTurnMarkdown(TWO);
+    expect(md.indexOf("## Query Facts")).toBeGreaterThan(-1);
+    expect(md.indexOf("## Query Facts")).toBeLessThan(md.indexOf("## Query Stewardship"));
+    expect(md).toContain("RWE AG");
+    expect(buildTurnHtmlDocument(TWO)).toContain("Query Facts");
+  });
+
+  it("sends the earlier reads with the export", async () => {
+    let body = "";
+    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      body = String(init?.body);
+      return new Response("PK\x03\x04", { status: 200 });
+    }));
+    URL.createObjectURL = () => "blob:x";
+    URL.revokeObjectURL = () => {};
+    await downloadTurnFile(TWO, "xlsx");
+    expect(JSON.parse(body).earlier_reads).toEqual(TWO.earlier_reads);
   });
 });
 

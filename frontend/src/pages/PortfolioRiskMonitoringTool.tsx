@@ -7,7 +7,6 @@ import { MonitoringAlerts } from "./portfolio-monitoring/MonitoringAlerts";
 import { FinancedEmissions } from "./portfolio-monitoring/FinancedEmissions";
 import { CompanyProfiles } from "./portfolio-monitoring/CompanyProfiles";
 import { AskThePortfolio } from "./portfolio-monitoring/AskThePortfolio";
-import { HoldingsIntake } from "./portfolio-monitoring/HoldingsIntake";
 import { openingSubTab, SHOWN_SUB_TABS, SUB_TABS } from "../lib/subTabs";
 
 /** One top-level tool (spec §9): a persistent portfolio/date selection
@@ -29,8 +28,8 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
   const [sub, setSub] = useState<SubId>(() => openingSubTab(initialSub));
 
   return (
-    <div className="page scr-page ds-page">
-      <ScreenHead reportTitle crumbs={[["Portfolio analytics"]]} title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
+    <div className="page scr-page ds-page pf-page">
+      <ScreenHead reportTitle title="Portfolio analytics" lead="Pick portfolios and a date above; every tab uses them." />
       <PersistentSelectionPane onSendUniverse={onSendUniverse} />
 
       <nav className="sub-nav">
@@ -46,7 +45,6 @@ function Inner({ initialSub, onSendUniverse }: { initialSub?: string; onSendUniv
       {sub === "monitoring" && <MonitoringAlerts />}
       {sub === "profiles" && <CompanyProfiles />}
       {sub === "ask" && <AskThePortfolio />}
-      {sub === "holdings" && <HoldingsIntake />}
     </div>
   );
 }
