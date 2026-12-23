@@ -73,10 +73,14 @@ class _Run:
     """The figures of one run: a year is read once."""
 
     def __init__(self, today: date, holdings: bool) -> None:
-        self.today, self.holdings, self.dsn = today, holdings, require_dsn(get_settings())
+        self.today, self.holdings = today, holdings
         self._lock = threading.Lock()
         self._years: dict[int, EngagementFigures] = {}
         self._made: dict[Key, Figure | None] = {}
+
+    @property
+    def dsn(self) -> str:
+        return require_dsn(get_settings())
 
     def figure(self, key: Key) -> Figure | None:
         with self._lock:
