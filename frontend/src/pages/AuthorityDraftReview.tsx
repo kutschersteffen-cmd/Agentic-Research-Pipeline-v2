@@ -127,13 +127,13 @@ export function AuthorityDraftReview({ run, onRun }: { run: AuthorityRunState; o
     <div>
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="inline-block">
-        <button disabled={busy || !dirty} onClick={() => guarded(save)}>Save</button>
-        <button disabled={busy} onClick={() => guarded(async () => {
+        <button disabled={busy || !dirty} aria-busy={busy} onClick={() => guarded(save)}>Save</button>
+        <button disabled={busy} aria-busy={busy} onClick={() => guarded(async () => {
           await saveThenAccept(dirty, save, () => api.acceptAuthorityRun(id));
           setDirty(false);
           onRun(await api.getAuthorityRun(id));
         })}>Accept</button>
-        <button disabled={busy} onClick={() => { if (window.confirm("Cancel this run? The draft is discarded.")) guarded(async () => { await api.cancelAuthorityRun(id); setDirty(false); onRun(await api.getAuthorityRun(id)); }); }}>Cancel</button>
+        <button disabled={busy} aria-busy={busy} onClick={() => { if (window.confirm("Cancel this run? The draft is discarded.")) guarded(async () => { await api.cancelAuthorityRun(id); setDirty(false); onRun(await api.getAuthorityRun(id)); }); }}>Cancel</button>
       </div>
 
       <section><h3>Theme description</h3>

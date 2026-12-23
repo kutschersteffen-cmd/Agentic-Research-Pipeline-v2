@@ -30,8 +30,8 @@ export function GapSearch({ meeting, canWrite, label, unread }: { meeting: Meeti
   const counts = lines.flatMap(([s, label]) => (keys(s).length ? [`${keys(s).length} ${label.toLowerCase()}`] : []));
   return (
     <div className="pb-bar2" aria-label="Missing facts">
-      {canWrite && !frozen && <button type="button" className="secondary" disabled={going || start.isPending} onClick={() => start.mutate()}>Find missing facts</button>}
-      {going && <span role="status" className="muted">Searching the other filings …</span>}
+      {canWrite && !frozen && <button type="button" className="secondary" disabled={going || start.isPending} aria-busy={going || start.isPending} onClick={() => start.mutate()}>Find missing facts</button>}
+      {going && <span role="status" className="muted loading">Searching the other filings …</span>}
       {status === "failed" && <span role="alert" className="error-text">Search failed: {log.data?.error ?? "unknown reason"}</span>}
       {status === "done" && (
         <details>

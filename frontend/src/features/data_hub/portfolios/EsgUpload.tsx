@@ -38,7 +38,7 @@ export function EsgUpload() {
         <label className="pf-field">Month<input type="month" value={month} onChange={(e) => setMonth(e.target.value)} required /></label>
         <label className="pf-field">Provider<input value={provider} onChange={(e) => setProvider(e.target.value)} /></label>
       </div>
-      <button type="submit" disabled={upload.isPending || !file || !month}>{upload.isPending ? "Uploading…" : "Upload ESG data"}</button>
+      <button type="submit" disabled={upload.isPending || !file || !month} aria-busy={upload.isPending}>Upload ESG data</button>
       {upload.data && <p role="status">{upload.data}</p>}
       {upload.error && <IntakeFailure error={upload.error} />}
     </form>

@@ -26,7 +26,7 @@ function RouteList({ target, from, exposure }: { target: string; from: string; e
         </p>
       )}
       {q.loading && !q.data && (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading…
         </p>
       )}
@@ -62,7 +62,7 @@ export function ExposureView({ target, from, onTitle }: { target: string; from?:
         </p>
       )}
       {q.loading && !body && (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading…
         </p>
       )}

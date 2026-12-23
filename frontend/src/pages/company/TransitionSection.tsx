@@ -176,7 +176,7 @@ export function TransitionSection({ data, error, onOpenFact, heading }: { data: 
     <section className="page-body transition-check" aria-labelledby="transition-heading">
       {heading ? <h3 id="transition-heading">{heading}</h3> : <h2 id="transition-heading">Transition</h2>}
       {error && <p className="error-text" role="alert">{error}</p>}
-      {!data && !error && <p className="muted" role="status">Loading…</p>}
+      {!data && !error && <p className="muted loading" role="status">Loading…</p>}
       {data && !data.in_scope && <p>Not in scope: {data.reason}</p>}
       {data && c && (
         <>

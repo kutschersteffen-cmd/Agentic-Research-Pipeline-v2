@@ -36,7 +36,7 @@ export function TrackedThemeDetail({ candidateId }: { candidateId: string }) {
     queryKey: ["theme-tracking", "theme", candidateId],
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-tracking/themes/{candidate_id}", { params: { path: { candidate_id: candidateId } } })),
   });
-  if (detail.isPending) return <p className="muted" role="status">Loading the details…</p>;
+  if (detail.isPending) return <p className="muted loading" role="status">Loading the details…</p>;
   if (detail.isError) return <p className="error-text" role="alert">The details could not be loaded: {errorDetail(detail.error)}</p>;
   const d = detail.data;
   return (

@@ -148,7 +148,7 @@ export function Dossier({ cuuid }: { cuuid: string }) {
     queryKey: ["stewardiq", "warroom-history", cuuid], retry: false, enabled: room.isSuccess,
     queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/history", path)),
   });
-  if (room.isPending) return <p className="muted" role="status">Loading…</p>;
+  if (room.isPending) return <p className="muted loading" role="status">Loading…</p>;
   if (room.isError) return <p className="error-text" role="alert">{plain(room.error)}</p>;
   const w = room.data;
   const timeline = [...(history.data?.items ?? [])].sort((a, b) => (b.occurred_at ?? "").localeCompare(a.occurred_at ?? ""));

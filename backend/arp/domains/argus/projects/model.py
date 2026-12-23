@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,6 +37,51 @@ class Addon(BaseModel):
     source_schema_ref: SchemaRef
 
 
+OWN_LIST = "Own list"  # the label of single companies nobody named
+
+
+class ThemeRating(BaseModel):
+    """One company's rating in a theme, as Theme Lab sent it; a later run there does not change it."""
+
+    company_id: str
+    rating: str
+    rated_at: str
+    source: dict[str, Any] | None = Field(default=None, description="The passage behind the rating: quote, title, page, url.")
+
+
+class Source(BaseModel):
+    """Where companies of a project come from (spec argus-project-screens, decision 1)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["list", "theme", "companies"]
+    id: str | None = Field(default=None, description="`list`: its id in `/api/argus/company-lists`; `theme`: `<taxonomy_id>:<version>`.")
+    label: str = ""
+    company_ids: list[str] = Field(default_factory=list, description="Registry company ids; empty for a `list`, whose companies are looked up.")
+    ratings: list[ThemeRating] = Field(default_factory=list, description="`theme` only.")
+
+
+class SetupPatch(BaseModel):
+    """`PUT /api/argus/projects/{id}/setup`: only the given keys change. `themes_taken` and `reports_accepted` have their own routes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sources: list[Source] = Field(default_factory=list)
+    auto_run: bool = Field(default=False, description="The worker reads new reports by itself; off by default, because a run costs money.")
+    prior_years: int = Field(default=2, ge=1, le=4)
+    report_due_months: int = Field(default=9, ge=1, le=24)
+    evidence_months: int = Field(default=12, ge=1, le=60)
+    revenue_share_field: str | None = None
+    bonds: list[str] = Field(default_factory=list, description="Security ids; their issuers join the project's companies.")
+
+
+class ProjectSetup(SetupPatch):
+    model_config = ConfigDict(extra="ignore")  # a stored key this version does not know is not an error
+
+    themes_taken: list[str] = Field(default_factory=list, description="Ids of the theme sources that count in the project `themes`.")
+    reports_accepted: dict[str, int] = Field(default_factory=dict, description="Security id -> the fiscal year accepted without a report.")
+
+
 class Project(BaseModel):
     project_id: str
     name: str
@@ -47,6 +92,7 @@ class Project(BaseModel):
     source_schema_ref: SchemaRef | None = Field(default=None, description="What the schema was copied from.")
     review: ReviewRules = Field(default_factory=ReviewRules)
     addons: list[Addon] = Field(default_factory=list, description="Up to 3 more schema copies; they never change `rev`.")
+    setup: ProjectSetup = Field(default_factory=ProjectSetup, description="Company sources, run and page settings; they never change `rev`.")
     rev: int = Field(default=1, ge=1, description="Rises by 1 whenever settings, schema_ref or review change.")
 
     def addon(self, addon_id: str) -> Addon | None:

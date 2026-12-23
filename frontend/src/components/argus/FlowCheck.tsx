@@ -37,10 +37,6 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
     if (!choice?.schema_id || choice.pinned) return;
     api.listSchemas().then((all) => setNewest(newestVersions(all).find((s) => s.schema_id === choice.schema_id)?.version ?? null), () => undefined);
   }, [choice?.schema_id, choice?.pinned]);
-  const [clicked, setClicked] = useState(false); // Start was pressed: the button says so until the page answers
-  useEffect(() => {
-    if (!busy) setClicked(false);
-  }, [busy]);
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
   const settings = picked && effectiveSettings(picked.settings, flow.settings.overrides ?? NO_OVERRIDES);
   const appSettings = useAppSettings(settings);
@@ -90,7 +86,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
                           {!started && (
                             <>
                               {" · "}
-                              <button type="button" className="link-button" disabled={busy} aria-label={`${r.skipped ? "Run again" : "Skip"} ${r.name}`} onClick={() => onRepeat(r.id, r.skipped ? "run" : "skip")}>
+                              <button type="button" className="link-button" disabled={busy} aria-busy={busy} aria-label={`${r.skipped ? "Run again" : "Skip"} ${r.name}`} onClick={() => onRepeat(r.id, r.skipped ? "run" : "skip")}>
                                 {r.skipped ? "Run again" : "Skip"}
                               </button>
                             </>
@@ -120,7 +116,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
           </dl>
         </div>
       </div>
-      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" className="flow-start-go" disabled={busy || missing.length > 0} onClick={() => { setClicked(true); onStart(); }}>{busy && clicked ? "Starting…" : "Start"}</button>
+      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" className="flow-start-go" disabled={busy || missing.length > 0} aria-busy={busy} onClick={onStart}>Start</button>
         : flow.run_id && <a className="button-link secondary" href={`#/argus/glasbox/${encodeURIComponent(flow.run_id)}`}>Open progress</a>}>
           {started ? (
             <>

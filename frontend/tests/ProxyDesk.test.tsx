@@ -47,9 +47,9 @@ function Where() {
   const l = useLocation();
   return <output aria-label="address">{l.pathname + l.search}</output>;
 }
-function mount({ sub, search = "", as = ANALYST as typeof ANALYST | typeof VIEWER, reviews = {} as Partial<Reviews> }: { sub?: string; search?: string; as?: typeof ANALYST | typeof VIEWER; reviews?: Partial<Reviews> } = {}) {
+function mount({ sub, search = "", as = ANALYST as typeof ANALYST | typeof VIEWER, reviews = {} as Partial<Reviews>, meeting = MEETING }: { sub?: string; search?: string; as?: typeof ANALYST | typeof VIEWER; reviews?: Partial<Reviews>; meeting?: MeetingDetail } = {}) {
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
-  vi.spyOn(votesApi, "meeting").mockResolvedValue(MEETING);
+  vi.spyOn(votesApi, "meeting").mockResolvedValue(meeting);
   vi.spyOn(votesApi, "gaps").mockResolvedValue({ meeting_id: "M1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, results: [], documents: [] });
   if (!vi.isMockFunction(votesApi.analysis)) vi.spyOn(votesApi, "analysis").mockResolvedValue({ item_id: "M1-1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, model: null, answers: [] });
   vi.spyOn(votesApi, "document").mockResolvedValue({ document_id: "D1", title: "Test Corp proxy statement", form: "DEF 14A", filed_at: null, source_url: "https://sec.test/d1", text: "" });
@@ -106,6 +106,14 @@ describe("Meetings", () => {
     expect(await middle()).toBeTruthy();
     click("All meetings");
     expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon");
+  });
+
+  it("searches a long list of meetings", async () => {
+    vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: Array.from({ length: 11 }, (_, n) => ({ ...M, meeting_id: `M${n}`, company_name: `Company ${n}` })), total_meetings: 11 });
+    mount();
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Search meetings" }), { target: { value: "company 10" } });
+    expect(screen.getByText("1 of 11")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Check Company/ })).toHaveLength(1);
   });
 
   it("explains an empty desk and offers to load again after an error", async () => {
@@ -181,6 +189,17 @@ describe("Verify research", () => {
     expect(shown()).toBe(0);
     fireEvent.click(within(screen.getByRole("region", { name: "Agenda" })).getByRole("button", { name: /Advisory vote on pay/ }));
     await waitFor(() => expect(shown()).toBe(1));
+  });
+
+  it("searches a long agenda, and Next still goes to the next item of the whole agenda", async () => {
+    const items = Array.from({ length: 11 }, (_, n) => item(n + 1, n === 10 ? "Report on lobbying" : `Elect person ${n + 1}`, rec(n + 1)));
+    mount({ search: OPEN, meeting: { ...MEETING, items }, reviews: { ratings: { "M1-1": rating() } } });
+    const agenda = within(await screen.findByRole("region", { name: "Agenda" }));
+    fireEvent.change(agenda.getByRole("searchbox", { name: "Search agenda" }), { target: { value: "lobbying" } });
+    expect(agenda.getAllByRole("listitem")).toHaveLength(1);
+    expect(agenda.getByText("1 of 11")).toBeTruthy();
+    click("Next item");
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon?meeting=M1&item=M1-2"));
   });
 
   it("loads the voting provider's file and shows its recommendation", async () => { // AC-61b
@@ -364,6 +383,14 @@ describe("Corrections", () => {
     expect(send).toHaveBeenCalledWith("M1-1");
   });
 
+  it("searches a long list by item, company and cause", async () => {
+    vi.spyOn(reviewsApi, "corrections").mockResolvedValue(Array.from({ length: 11 }, (_, n) => correction({ item_id: `M1-${n}`, description: `Elect person ${n}` })));
+    mount({ sub: "corrections" });
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Search corrections" }), { target: { value: "test corp person 10 wrong" } });
+    expect(screen.getByText("1 of 11")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Elect person 10" })).toBeTruthy();
+  });
+
   it("says what appears here when there are none, and when they could not be loaded", async () => {
     mount({ sub: "corrections" });
     expect(await screen.findByText("No corrections yet.")).toBeTruthy();
@@ -396,7 +423,7 @@ describe("Analysis", () => {
     const button = await screen.findByRole("button", { name: "Write the analysis" });
     read.mockResolvedValue(analysis({ status: "running" }));
     fireEvent.click(button);
-    expect((await screen.findByRole("button", { name: "Writing the analysis…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((await screen.findByRole("button", { name: "Write the analysis", busy: true }) as HTMLButtonElement).disabled).toBe(true);
     expect(write).toHaveBeenCalledWith("M1-1");
     read.mockResolvedValue(analysis({ status: "done", finished_at: "2025-05-02T00:00:00Z", model: "a-model", answers: [answer(), answer({ question_id: "q2", question: "Were there one-off awards?", status: "not_found", text: "", quote: null, document: null })] }));
     expect(await screen.findByText("Yes, to two targets.", undefined, { timeout: 5000 })).toBeTruthy();

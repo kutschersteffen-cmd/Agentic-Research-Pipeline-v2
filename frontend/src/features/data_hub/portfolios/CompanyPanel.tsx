@@ -53,7 +53,7 @@ function HeldIn({ position }: { position: Position }) {
     <section aria-label="Held in">
       <h3>Held in</h3>
       <dl className="pf-facts">{holders.map((h) => <Fact key={h.id} label={h.name} value={formatSmallShare(h.weight)} />)}</dl>
-      {reads.some((r) => r.isPending) && <p className="muted" role="status">Looking through the portfolios…</p>}
+      {reads.some((r) => r.isPending) && <p className="muted loading" role="status">Looking through the portfolios…</p>}
       {reads.some((r) => r.isError) && <p className="error-text" role="alert">Not every portfolio could be read.</p>}
     </section>
   );

@@ -59,7 +59,7 @@ export function Issuer360({ params }: { params: string[] }) {
         ))}
       </div>
       {issuers.isError && <p className="error-text" role="alert">{(issuers.error as Error).message}</p>}
-      {issuers.isPending && <p className="muted" role="status">Loading…</p>}
+      {issuers.isPending && <p className="muted loading" role="status">Loading…</p>}
       {ready && rows.length === 0 && !cuuid && <p className="muted">None yet.</p>}
       {/* A dossier in the address opens even for a company the list does not know (no engagement, no open meeting). */}
       {(rows.length > 0 || cuuid) && (

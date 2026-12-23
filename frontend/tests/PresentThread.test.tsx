@@ -210,7 +210,7 @@ describe("a presentation", () => {
     expect(await screen.findByText("ARP is building the slides. You can change them after that.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "shorter" } });
     expect(screen.getByRole("button", { name: "Change slides" })).toHaveProperty("disabled", true);
-    expect(screen.queryByText("Changing…")).toBeNull();
+    expect(screen.getByRole("button", { name: "Change slides" }).getAttribute("aria-busy")).toBe("false");
     built();
     unmount();
     routeFetch(agentRoutes({ [`GET /api/reports/${R}`]: () => json({ detail: "Report not found" }, 404),
@@ -218,6 +218,42 @@ describe("a presentation", () => {
     render(<Screen initial={{ kind: "presentation", id: R }} />);
     expect(await screen.findByText(/Report not found/)).toBeTruthy();
     expect(screen.queryByText("ARP is drafting the storyline.")).toBeNull();
+  });
+
+  it("a discarded draft stays away when its answer arrives late, and the address lets go of it", async () => {
+    const draft = manifest({ output_format: "pptx", status: "plan_ready", title: "My draft" });
+    let reports = [draft];
+    let arrive = () => {};
+    vi.stubGlobal("confirm", () => true);
+    const opened = vi.fn();
+    routeFetch(agentRoutes({
+      "GET /api/agent/presentations": () => [],
+      "GET /api/reports": () => ({ reports }),
+      [`GET /api/reports/${R}`]: () => new Promise((r) => { arrive = () => r(draft); }),
+      [`GET /api/reports/${R}/plan`]: () => ({ title: "My draft", subtitle: "", sections: [], executive_summary: "" }),
+      [`DELETE /api/reports/${R}`]: () => { reports = []; return new Response(null, { status: 204 }); },
+    }));
+    render(<ReportBuilder openId={R} onOpen={opened} onSelection={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(opened).toHaveBeenCalledWith(null));
+    await act(async () => { arrive(); await new Promise((r) => setTimeout(r, 30)); });
+    expect(screen.queryByRole("heading", { name: "3. Review & render" })).toBeNull();
+  });
+
+  it("the left pane lists an RFP with undecided answers under Waiting for you; a viewer has nothing to decide", async () => {
+    routeFetch(agentRoutes({ "GET /api/rfp/projects": () => [{ id: 7, investor: "Nordic Fund", run_status: "done", question_count: 14, decided_count: 9 }] }));
+    const { unmount } = render(<Screen initial={null} />);
+    const link = await screen.findByRole("link", { name: /Nordic Fund/ });
+    expect(link.getAttribute("href")).toBe("#/agent?mode=rfp&project=7");
+    expect(link.getAttribute("title")).toBe("Decide 5 RFP answers: Nordic Fund");
+    unmount();
+    const open = render(<Screen initial={null} search="?mode=rfp&project=7" />);
+    expect((await screen.findByRole("link", { name: /Nordic Fund/ })).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "RFP answers" }).getAttribute("aria-current")).toBeNull(); // one row is the open one
+    open.unmount();
+    render(<Screen initial={null} canAsk={false} />);
+    await screen.findByRole("link", { name: /Q3/ });
+    expect(screen.queryByRole("link", { name: /Nordic Fund/ })).toBeNull();
   });
 
   it("a storyline that gets ready while the person watches is at once among what waits for them", async () => {

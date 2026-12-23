@@ -237,6 +237,13 @@ def has_active_job(dsn: str, kind: str, key: str, value: str) -> bool:
             {"kind": kind, "key": key, "value": value}))
 
 
+def runs_with_active_job(dsn: str, run_ids: list[str]) -> set[str]:
+    """Those of `run_ids` with a `queued` or `running` job: a resumed run is only marked running once a worker takes it."""
+    with get_engine(dsn).connect() as conn:
+        rows = conn.execute(text("SELECT DISTINCT run_id FROM jobs WHERE run_id = ANY(:ids) AND status IN ('queued', 'running')"), {"ids": run_ids})
+        return {row.run_id for row in rows}
+
+
 def job_runs(dsn: str, job_ids: list[int]) -> dict[int, str | None]:
     """Job id -> its run id (None for a job without one)."""
     with get_engine(dsn).connect() as conn:

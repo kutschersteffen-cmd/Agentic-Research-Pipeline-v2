@@ -66,14 +66,14 @@ export function RatingDock({ meetingId, item, facts, missing, rating, blind, can
           <>
             <VoteWord direction={rating.direction} />
             <span className="pd-quiet">{rating.confirmed ? `Confirmed by ${rating.by}` : `Corrected by ${rating.by}, ${CAUSE[rating.cause!].toLowerCase()}`}</span>
-            <button type="button" className="secondary" disabled={busy} onClick={() => withdraw.mutate()}>Change</button>
+            <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => withdraw.mutate()}>Change</button>
             <button type="button" className="pd-end" onClick={onNext ?? onClose}>{onNext ? "Next item" : "Finish meeting"}</button>
           </>
         )}
         {!rating && blind && <button type="button" aria-expanded={draft != null} onClick={toggle}>Rate this item</button>}
         {!rating && !blind && (
           <>
-            <button type="button" disabled={busy} onClick={() => rate.mutate({ direction })}>Confirm “{DIRECTION[direction]}”</button>
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => rate.mutate({ direction })}>Confirm “{DIRECTION[direction]}”</button>
             <button type="button" className="secondary" aria-expanded={draft != null} onClick={toggle}>Correct</button>
             {!draft && <span className="pd-quiet">{NO_VOTE}</span>}
           </>
@@ -107,7 +107,7 @@ function CorrectionForm({ draft, options, busy, onDraft, onSave }: {
       </label>
       {draft.cause && <Why draft={draft} cause={draft.cause} subject={subject} options={options} set={set} />}
       <div className="pd-dockrow pd-wide">
-        <button type="submit" disabled={busy}>{draft.cause ? "Save correction" : "Save rating"}</button>
+        <button type="submit" disabled={busy} aria-busy={busy}>{draft.cause ? "Save correction" : "Save rating"}</button>
         <button type="button" className="secondary" onClick={() => onDraft(null)}>Cancel</button>
         <span className="pd-quiet">{NO_VOTE}</span>
       </div>

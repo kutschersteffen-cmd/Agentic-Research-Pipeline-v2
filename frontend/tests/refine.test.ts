@@ -44,8 +44,8 @@ test("a turn that changed nothing has no lines", () => {
 });
 
 test("the composer on a Refine thread", () => {
-  assert.deepEqual([REFINE_COPY.label, REFINE_COPY.submit, REFINE_COPY.sending, REFINE_COPY.help],
-    ["Instruction", "Refine", "Refining…", "Enter sends, Shift+Enter adds a line."]);
+  assert.deepEqual([REFINE_COPY.label, REFINE_COPY.submit, REFINE_COPY.help],
+    ["Instruction", "Refine", "Enter sends, Shift+Enter adds a line."]);
 });
 
 test("a Refine selection names its document as <kind>/<doc_id>; the picker and unknown kinds name none", () => {

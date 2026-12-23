@@ -133,7 +133,7 @@ export function BarrierFactForm({ code, region, facts, sources, onAdded }: {
         </div>
       )}
       <div className="toolbar">
-        <button type="submit" disabled={busy || !fact}>{busy ? "Saving…" : "Save fact"}</button>
+        <button type="submit" disabled={busy || !fact} aria-busy={busy}>Save fact</button>
       </div>
       {notice && <p role="status">{notice}</p>}
       {error && <p className="error-text" role="alert">{error}</p>}

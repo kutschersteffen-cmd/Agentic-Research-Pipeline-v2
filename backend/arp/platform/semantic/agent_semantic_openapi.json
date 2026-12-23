@@ -2191,7 +2191,7 @@
     "properties": {
      "sources": {
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "type": "array",
       "title": "Sources"
@@ -2359,7 +2359,7 @@
     "properties": {
      "sources": {
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "type": "array",
       "title": "Sources"
@@ -5106,58 +5106,6 @@
     ],
     "title": "SectionHit"
    },
-   "Source": {
-    "properties": {
-     "title": {
-      "type": "string",
-      "title": "Title"
-     },
-     "url": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Url"
-     },
-     "doc_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Doc Id"
-     },
-     "page": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Page"
-     },
-     "quote": {
-      "type": "string",
-      "title": "Quote"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "title",
-     "quote"
-    ],
-    "title": "Source"
-   },
    "TaxonomySummary": {
     "properties": {
      "taxonomy_id": {
@@ -5347,7 +5295,7 @@
     "properties": {
      "sources": {
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "type": "array",
       "title": "Sources"
@@ -6162,6 +6110,58 @@
     },
     "type": "object",
     "title": "VoteSummary"
+   },
+   "arp__domains__rd_lab__theme_graph_models__Source": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "type": "string",
+      "title": "Quote"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "title",
+     "quote"
+    ],
+    "title": "Source"
    }
   }
  }

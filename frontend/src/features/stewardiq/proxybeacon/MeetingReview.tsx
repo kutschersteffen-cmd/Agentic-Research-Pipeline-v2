@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../../lib/reviewer";
+import { useListSearch } from "../../../lib/useListSearch";
 import { Analysis } from "./Analysis";
 import { GapSearch } from "./GapSearch";
 import { policiesApi } from "./policies";
@@ -26,7 +27,7 @@ export function MeetingReview({ meetingId, itemId, onItem, onClose }: { meetingI
   if (failed) {
     return <Unavailable onClose={onClose}><p role="alert">The meeting could not be loaded: {errorDetail(failed)}</p></Unavailable>;
   }
-  if (!meeting.data || !reviews.data) return <Unavailable onClose={onClose}><p>Loading the meeting…</p></Unavailable>;
+  if (!meeting.data || !reviews.data) return <Unavailable onClose={onClose}><p className="loading">Loading the meeting…</p></Unavailable>;
   const { items } = meeting.data;
   const item = items.find((i) => i.item_id === itemId) ?? items[0];
   if (!item) return <Unavailable onClose={onClose}><p>This meeting has no agenda items.</p></Unavailable>;
@@ -61,12 +62,14 @@ function Unavailable({ children, onClose }: { children: ReactNode; onClose: () =
 }
 
 function Agenda({ items, reviews, open, blind, onItem }: { items: MeetingItem[]; reviews: Reviews; open: string; blind: boolean; onItem: (id: string) => void }) {
+  const { shown, search } = useListSearch(items, (i) => `${i.item_number} ${i.description}`, "Search agenda");
   return (
     <section className="pd-side" aria-label="Agenda">
       <h2>Agenda</h2>
       <p className="pd-note">{nItems(items.length)}</p>
+      {search}
       <ul className="pd-agenda">
-        {items.map((i) => {
+        {shown.map((i) => {
           const rating = reviews.ratings[i.item_id];
           return (
             <li key={i.item_id}>
@@ -159,8 +162,8 @@ function FactTable({ meetingId, facts, missing, checked, picked, canWrite, onPic
               <td className="pd-n">{f.page ?? "–"}</td>
               {canWrite && (
                 <td className="pd-verdict" onClick={(e) => e.stopPropagation()}>
-                  <button type="button" className="secondary" aria-pressed={checked[f.fact_id]?.verdict === "right"} disabled={check.isPending} onClick={() => judge(f, "right")}>Right</button>
-                  <button type="button" className="secondary" aria-pressed={checked[f.fact_id]?.verdict === "wrong"} disabled={check.isPending} onClick={() => judge(f, "wrong")}>Wrong</button>
+                  <button type="button" className="secondary" aria-pressed={checked[f.fact_id]?.verdict === "right"} disabled={check.isPending} aria-busy={check.isPending} onClick={() => judge(f, "right")}>Right</button>
+                  <button type="button" className="secondary" aria-pressed={checked[f.fact_id]?.verdict === "wrong"} disabled={check.isPending} aria-busy={check.isPending} onClick={() => judge(f, "wrong")}>Wrong</button>
                 </td>
               )}
             </tr>
@@ -217,7 +220,7 @@ function LoadProvider() {
         ref={input} type="file" accept=".csv" className="visually-hidden" aria-label="Provider file" tabIndex={-1}
         onChange={(e) => { const file = e.target.files?.[0]; if (file) load.mutate(file); e.target.value = ""; }}
       />
-      <button type="button" className="secondary" disabled={load.isPending} onClick={() => input.current?.click()}>{load.isPending ? "Loading…" : "Load provider file"}</button>
+      <button type="button" className="secondary" disabled={load.isPending} aria-busy={load.isPending} onClick={() => input.current?.click()}>Load provider file</button>
       {load.isSuccess && <span className="pd-quiet pd-line" role="status">{load.data}. This item is not in the file.</span>}
       {load.isError && <span className="error-text pd-line" role="alert">{errorDetail(load.error)}</span>}
     </>
@@ -246,7 +249,7 @@ function NotEvaluated({ meetingId, canWrite }: { meetingId: string; canWrite: bo
   return (
     <>
       <p className="pd-note">The house policy has not looked at this meeting yet.</p>
-      {canWrite && <button type="button" className="secondary" disabled={evaluate.isPending} onClick={() => evaluate.mutate()}>Evaluate the meeting</button>}
+      {canWrite && <button type="button" className="secondary" disabled={evaluate.isPending} aria-busy={evaluate.isPending} onClick={() => evaluate.mutate()}>Evaluate the meeting</button>}
       {evaluate.isError && <p className="error-text" role="alert">{errorDetail(evaluate.error)}</p>}
     </>
   );

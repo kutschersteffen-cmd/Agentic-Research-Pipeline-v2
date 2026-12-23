@@ -44,7 +44,10 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
   const draftKey = `${useMe()?.name}:${companyId}:${start.kind ?? ""}`;
   const [form, setForm] = useState(drafts.get(draftKey)?.form ?? emptyForm(engagements[0].engagement_id, start.kind, start.date));
   const [points, setPoints] = useState(drafts.get(draftKey)?.points ?? [NO_POINT]);
-  useEffect(() => { drafts.set(draftKey, { form, points }); }, [draftKey, form, points]);
+  const [opened] = useState({ form, points });
+  useEffect(() => {
+    if (form !== opened.form || points !== opened.points) drafts.set(draftKey, { form, points }); // only once something was typed
+  }, [draftKey, form, points, opened]);
   const close = () => { drafts.delete(draftKey); onClose(); };
   const changed = useStewardshipChanged(companyId);
   const sentLabel = SENT_TEXT[form.kind]; // a letter, an e-mail or a shareholder meeting: we sent or read out a text, and may have no answer
@@ -89,7 +92,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       </details>
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
         <button type="button" className="secondary" onClick={close}>Cancel</button>
       </div>
     </form>
@@ -100,7 +103,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
 export function LogContact(props: Props) {
   const { page } = useStewardshipPage(props.companyId);
   if (page.error) return <p className="error-text" role="alert">{page.error.message}</p>;
-  if (!page.data) return <p className="muted" role="status">Loading…</p>;
+  if (!page.data) return <p className="muted loading" role="status">Loading…</p>;
   const open = byNewestContact(page.data).filter((e) => e.open);
   if (!open.length) return <p className="muted">Start an engagement first.</p>;
   return <ContactForm {...props} engagements={open} />;

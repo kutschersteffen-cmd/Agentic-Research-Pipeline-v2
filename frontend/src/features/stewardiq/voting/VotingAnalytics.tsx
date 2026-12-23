@@ -55,7 +55,7 @@ function Loaded({ page, onOpenPage }: { page: Page; onOpenPage: OpenPage }) {
       </div>
     );
   }
-  if (!votes || !names) return <p className="va-wait" role="status">Loading votes…</p>;
+  if (!votes || !names) return <p className="va-wait loading" role="status">Loading votes…</p>;
   if (!votes.meetings.length) return <p className="wg-note">No voting data is loaded.</p>;
   return <WidgetPage page={page} votes={votes} names={names} style={style} onStyle={setStyle} onOpenPage={onOpenPage} />;
 }

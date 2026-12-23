@@ -63,7 +63,7 @@ export function FootprintView({ id, onTitle }: { id: string; onTitle: (title: st
         </p>
       )}
       {valid && !error && !(node && fp) && (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading…
         </p>
       )}

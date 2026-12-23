@@ -143,7 +143,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
           <button
             type="button"
             className="secondary"
-            disabled={busy}
+            disabled={busy} aria-busy={busy}
             onClick={() =>
               act(async () => {
                 if (flow.source !== source) await api.patchArgusFlow(id, { source });
@@ -201,10 +201,10 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
         />
         {flow.files.length > 0 && (
           <div className="row-actions">
-            <button type="button" className="secondary" disabled={busy} onClick={() => act(() => api.decideFlowFiles(id, { all_that_pass: true }))}>
+            <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => act(() => api.decideFlowFiles(id, { all_that_pass: true }))}>
               Keep all that pass
             </button>
-            <button type="button" className="secondary" disabled={busy || real.length === 0} onClick={() => act(() => api.decideFlowFiles(id, { all: true, state: "removed" }))}>
+            <button type="button" className="secondary" disabled={busy || real.length === 0} aria-busy={busy} onClick={() => act(() => api.decideFlowFiles(id, { all: true, state: "removed" }))}>
               Remove all
             </button>
           </div>
@@ -229,6 +229,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
                       <button
                         type="button"
                         disabled={busy || assigned.length === 0}
+                        aria-busy={busy}
                         onClick={() => {
                           setWaiting(waiting.filter((w) => !w.company_id));
                           send(assigned.map(({ file, company_id }) => ({ file, company_id })));
@@ -338,12 +339,12 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
                           <span className="argus-keep">
                             <span className={`argus-state argus-state-${f.state ?? "undecided"}`}>{f.state === "kept" ? "Kept" : f.state === "removed" ? "Removed" : "Not decided"}</span>
                             {f.state !== "kept" && (
-                              <button type="button" className="link-button" disabled={busy} onClick={() => act(() => api.decideFlowFiles(id, { keys: [f.key], state: "kept" }))}>
+                              <button type="button" className="link-button" disabled={busy} aria-busy={busy} onClick={() => act(() => api.decideFlowFiles(id, { keys: [f.key], state: "kept" }))}>
                                 Keep
                               </button>
                             )}
                             {f.state !== "removed" && (
-                              <button type="button" className="link-button" disabled={busy} onClick={() => act(() => api.decideFlowFiles(id, { keys: [f.key], state: "removed" }))}>
+                              <button type="button" className="link-button" disabled={busy} aria-busy={busy} onClick={() => act(() => api.decideFlowFiles(id, { keys: [f.key], state: "removed" }))}>
                                 Remove
                               </button>
                             )}

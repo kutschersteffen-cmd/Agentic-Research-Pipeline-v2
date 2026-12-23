@@ -228,7 +228,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           )}
         </form>
         <p className="muted" role="status">
-          {rowsError ? "" : rows == null ? "Loading…" : `${rows.length}${rows.length === LIMIT ? "+" : ""} ${rows.length === 1 ? "fact" : "facts"}${filters.asOf ? ` as they stood on ${filters.asOf}` : ", current values"}`}
+          {rowsError ? "" : rows == null ? <span className="loading">Loading…</span> : `${rows.length}${rows.length === LIMIT ? "+" : ""} ${rows.length === 1 ? "fact" : "facts"}${filters.asOf ? ` as they stood on ${filters.asOf}` : ", current values"}`}
         </p>
         {rowsError && <p className="error-text" role="alert">{rowsError}</p>}
         {rows && rows.length > 0 && (

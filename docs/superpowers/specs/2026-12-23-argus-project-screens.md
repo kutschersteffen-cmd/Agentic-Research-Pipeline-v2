@@ -102,9 +102,9 @@ data, the provider's recommendation before a file is loaded, revenue shares with
 10. **Schema comparison.** `GET .../schema/compare` returns `{"source_schema_id", "taken_version", "newest_version", "same": int, "fields":
     [{"source_field_id","name","change": "changed"|"added"|"removed","project_text","source_text"}]}` against the newest released
     version of the schema the copy came from. A field is `changed` when name, description, extraction instructions, seed keywords,
-    unit or data type differ; its texts are `extraction_instructions` or, when these are equal, the first differing part.
+    excluded keywords, unit or data type differ; its texts are `extraction_instructions` or, when these are equal, the first differing part.
     `POST .../schema/take` (analyst) with `{"version": int, "source_field_ids": str[]}` writes the chosen changes as the next released
-    version of the project's schema: a changed field takes those six parts and keeps the project's checks, rules and thresholds; an
+    version of the project's schema: a changed field takes those parts and keeps the project's checks, rules and thresholds; an
     added one comes with its checks; a removed one leaves. `source_schema_ref.version` becomes `version`. A `version` that is not
     the newest is 409 `Design Studio has a newer version.`; an id that is not in the comparison is 422 `Unknown field.`; a result in
     which a check, rule or computed field names a field that is not in the schema is 422 `Take <field> too.` (or, for a removed one, `<field> is still used

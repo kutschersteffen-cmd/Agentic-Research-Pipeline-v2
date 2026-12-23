@@ -60,7 +60,7 @@ export function RfpLibrary() {
           <div className="inline-fields">
             <form className="inline-fields" onSubmit={importFiles}>
               <input id="rfp-library-files" name="files" type="file" accept=".docx,.xlsx" multiple required aria-label="Past RFP responses" />
-              <button disabled={busy}>Import past responses</button>
+              <button disabled={busy} aria-busy={busy}>Import past responses</button>
             </form>
           </div>
         )}
@@ -80,7 +80,7 @@ export function RfpLibrary() {
                   <td>{e.status}</td>
                   <td>
                     {approver && e.status === "active" && (
-                      <button className="secondary" disabled={busy} onClick={() => void act(() => api.retireRfpEntry(e.id))}>Retire</button>
+                      <button className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => api.retireRfpEntry(e.id))}>Retire</button>
                     )}
                   </td>
                 </tr>

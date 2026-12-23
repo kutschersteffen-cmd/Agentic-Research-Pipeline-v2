@@ -51,7 +51,7 @@ export function StartBar({ flow, busy, children, start, onSaved }: { flow: Flow;
             {what === "study" ? "Name of the study" : "Name of the profile"}
             <input autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <button type="submit" disabled={saving || !clean}>{taken ? "Replace" : "Save"}</button>
+          <button type="submit" disabled={saving || !clean} aria-busy={saving}>{taken ? "Replace" : "Save"}</button>
           <button type="button" className="secondary" onClick={() => setWhat(null)}>Cancel</button>
           <span role={error ? "alert" : undefined} className={error ? "error-text" : "muted"}>
             {error || (taken ? "A profile has this name." : what === "study" ? "Companies, documents, schema, settings and rules" : "Schema, settings and rules")}

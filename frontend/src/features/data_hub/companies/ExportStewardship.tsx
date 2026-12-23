@@ -41,7 +41,7 @@ export function ExportStewardship({ companyId, name, contact, onCancel }: Props)
       </fieldset>
       {download.isError && <p className="error-text" role="alert">{download.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={download.isPending || !chosen.some((p) => p !== "names")}>{download.isPending ? "Building…" : "Download"}</button>
+        <button type="submit" disabled={download.isPending || !chosen.some((p) => p !== "names")} aria-busy={download.isPending}>Download</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </div>
     </form>

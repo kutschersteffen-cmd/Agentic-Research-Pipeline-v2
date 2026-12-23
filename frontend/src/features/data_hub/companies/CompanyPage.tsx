@@ -34,7 +34,7 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
   }
   return (
     <div>
-      {files.isPending && <p className="muted" role="status">Loading…</p>}
+      {files.isPending && <p className="muted loading" role="status">Loading…</p>}
       {files.isSuccess && <p className="muted">The filing is not stored as a file.</p>}
       {url && <p><a href={url} target="_blank" rel="noopener noreferrer">Open the filing ↗</a></p>}
     </div>
@@ -94,7 +94,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       </div>
     );
   }
-  if (!head) return <div className="page wb-page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
+  if (!head) return <div className="page wb-page"><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></div>;
 
   const mayAct = !!me && me.role !== "viewer";
   const onExtract = mayAct ? (gap: GapId) => openAction("extract", gap) : undefined;
