@@ -34,7 +34,7 @@ export function useSchemaWork(latest: DataPointSchema, firstNote: string | null 
     setError(null);
     try {
       const saved = await saveDraft(latest, { ...shown, fields });
-      keepLatest(client, saved);
+      void keepLatest(client, saved);
       setWork(null);
       setNote(said ?? ((saved.version ?? 1) > 1 ? "Saved. Changed fields are marked." : "Saved."));
       return saved;
