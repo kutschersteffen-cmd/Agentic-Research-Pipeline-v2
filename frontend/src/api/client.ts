@@ -930,7 +930,6 @@ export const api = {
   /** Marks a finished draft as saved once its schema is registered. */
   markSchemaDraftSaved: (draftId: string, schemaId: string) =>
     request<{ draft_id: string; status: "saved" }>(`/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/saved`, { method: "POST", body: JSON.stringify({ schema_id: schemaId }) }),
-  schemaDraftDocumentUrl: (draftId: string) => `${API_BASE}/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/document`,
   /** The proposed trial sample of a schema version: up to 10 indexed companies, or with `q` the ones whose name contains it. */
   trialSample: (schemaId: string, version: number, q?: string) =>
     request<{ companies: TrialCompany[] }>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/trial-sample${q ? `?q=${encodeURIComponent(q)}` : ""}`),

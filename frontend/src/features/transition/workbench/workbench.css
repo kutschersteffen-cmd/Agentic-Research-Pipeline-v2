@@ -133,9 +133,10 @@
 .swb .swb-results button.swb-cell:is(:hover, [aria-pressed="true"]) { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
 
 /* `Preview hits` is a link under the keywords; its heading says nothing the label above does not. */
-.swb-form .defs-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 6px; padding-top: 0; border-top: 0; font-size: 13px; }
+.swb-form .defs-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 6px; font-size: 13px; }
 .swb-form .defs-preview h4 { display: none; }
 .swb-form .defs-preview :is(p, ul) { margin: 4px 0; padding: 0; overflow-wrap: anywhere; list-style: none; }
+.swb-form .defs-samples { color: var(--arp-ink2); }
 .swb .swb-form .defs-preview button { height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--arp-teal); font-size: 13px; font-weight: 400; }
 .swb .swb-form .defs-preview button:disabled { color: var(--arp-ink3); }
 .swb .swb-form button.swb-delete { color: var(--arp-red); font-size: 13px; font-weight: 400; }

@@ -52,7 +52,7 @@ test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDE
 
 test("sidebar_workspace_of_a_route", () => {
   for (const [hash, id] of [["#/home", "argus"], ["#/review", "argus"], ["#/argus/desk", "argus"], ["#/argus/new/transition_plan", "transitionIntel"], ["#/theme", "rdLab"], ["#/rdLab", "rdLab"],
-    ["#/transition/company/iss_1", "transitionIntel"], ["#/companies/abc", "argus"], ["#/history", "argus"], ["#/definitions/extraction/sch_a", "argus"]]) assert.equal(sidebarWorkspace(hash).id, id, hash);
+    ["#/transition/company/iss_1", "transitionIntel"], ["#/companies/abc", "argus"], ["#/history", "argus"], ["#/transition/workbench/sch_a", "transitionIntel"]]) assert.equal(sidebarWorkspace(hash).id, id, hash);
 });
 
 const ARGUS = ARGUS_GROUPS.flatMap((g) => g.links.map(([h]) => h));

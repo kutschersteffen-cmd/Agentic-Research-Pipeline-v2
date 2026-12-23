@@ -3,12 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
+import { WORKBENCH, schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow } from "../../../types";
 import { copySchema, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import { LibraryPicker } from "./LibraryPicker";
 import { NOTHING_PICKED, type Picked, type StartWith, type Way } from "./schemaStart";
 import { activitySchema, describeSchema, indicatorSchema, useVersions } from "./queries";
-import { HOME, keepOrigin, schemaPath } from "./tables";
+import { keepOrigin } from "./tables";
 
 const WAYS: [Way, string, string][] = [
   ["describe", "Describe it", "ARP writes the fields from your own words."],
@@ -60,7 +61,7 @@ export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverv
       ? await describeSchema({ name, text, framework_id })
       : await api.startSchemaDraft({ file: file!, name, kind, focus: focus.trim() || undefined, framework_id });
     void client.invalidateQueries({ queryKey: ["schema-drafts"] });
-    return keepOrigin(`${HOME}/new`, search, { draft: draft.draft_id });
+    return keepOrigin(`${WORKBENCH}/new`, search, { draft: draft.draft_id });
   }
 
   /** The picked or copied fields as a schema that is not saved yet. */
@@ -139,7 +140,7 @@ export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverv
           <div className="toolbar">
             {error && <p className="error-text" role="alert">{error}</p>}
             <button type="submit" disabled={busy}>Create draft</button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => void navigate(HOME)}>Cancel</button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => void navigate(WORKBENCH)}>Cancel</button>
           </div>
         </form>
       </section>

@@ -61,8 +61,8 @@ describe("the Profile step", () => {
     expect(screen.queryByLabelText("Template")).toBeNull();
     expect(screen.queryByLabelText("What should be extracted?")).toBeNull();
     for (const name of ["Add field", "Edit as v2", "Release", "Draft fields"]) expect(screen.queryByRole("button", { name })).toBeNull();
-    expect(screen.getByRole("link", { name: "Create a new schema" }).getAttribute("href")).toBe("#/definitions/extraction");
-    expect(screen.getByRole("link", { name: "Open this schema in Schema Workbench" }).getAttribute("href")).toBe("#/definitions/extraction/sch1");
+    expect(screen.getByRole("link", { name: "New schema" }).getAttribute("href")).toBe("#/transition/workbench/new");
+    expect(screen.getByRole("link", { name: "Open this schema in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch1");
   });
 
   it("shows each field as the Schema Workbench defines it: instructions, keywords, queries, where to look, checks", async () => {

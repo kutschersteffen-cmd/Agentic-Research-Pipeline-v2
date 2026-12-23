@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
+import { WORKBENCH, schemaPath } from "../../../lib/schemaAddress";
 import type { SchemaDraft } from "../../../types";
 import { returnAddress } from "../../data_hub/definitions/schemaEdit";
 import { useSchemaDraft } from "../../data_hub/definitions/useSchemaDraft";
 import { draftSteps, type StartWith } from "./schemaStart";
 import { openDraft, stopDraft } from "./queries";
-import { HOME, keepOrigin, schemaPath } from "./tables";
+import { keepOrigin } from "./tables";
 
 /** `#/transition/workbench/new?draft=<id>`: a draft while ARP writes it, when it is ready to open, and when it failed. */
 export function DraftScreen({ draftId, mayEdit }: { draftId: string; mayEdit: boolean }) {
@@ -78,7 +79,7 @@ function FailedDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean 
   const { search } = useLocation();
   const again = (way: StartWith["way"]) => {
     const state: StartWith = { way, name: draft.name, text: draft.text ?? "", frameworkId: draft.framework_id };
-    void navigate(keepOrigin(`${HOME}/new`, search), { state });
+    void navigate(keepOrigin(`${WORKBENCH}/new`, search), { state });
   };
   return (
     <div className="swb-split swb-split-wide">

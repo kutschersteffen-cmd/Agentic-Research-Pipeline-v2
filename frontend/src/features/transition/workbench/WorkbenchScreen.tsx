@@ -4,12 +4,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { apiMessage } from "../../../lib/apiError";
+import { WORKBENCH } from "../../../lib/schemaAddress";
 import { DraftScreen } from "./DraftScreen";
 import { NewSchema } from "./NewSchema";
 import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
-import { draftKey, draftRow, HOME, matching, schemaRow } from "./tables";
+import { draftKey, draftRow, matching, schemaRow } from "./tables";
 import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
 
@@ -31,7 +32,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const rows = [...matching(drafts, search).map(draftRow), ...matching(all, search).map(schemaRow)];
   const noMatch = !!search.trim() && overview.isSuccess && !rows.length;
   const mayEdit = useMayEdit();
-  const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${HOME}/new`)}>New schema</button>;
+  const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${WORKBENCH}/new`)}>New schema</button>;
   return (
     <div className="page ti-page scr-page ds-page swb">
       <ScreenHead reportTitle title="Schema Workbench" />

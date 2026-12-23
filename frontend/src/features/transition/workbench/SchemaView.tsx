@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
+import { WORKBENCH, schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { PreviewHitsButton } from "../../data_hub/definitions/PreviewHitsButton";
 import { fieldTags, schemaChanges } from "../../data_hub/definitions/schemaEdit";
@@ -13,7 +14,7 @@ import { NextSteps, SchemaHead } from "./SchemaHead";
 import { SchemaRelease } from "./SchemaRelease";
 import { SchemaRules } from "./SchemaRules";
 import { SchemaTest } from "./SchemaTest";
-import { countOf, HOME, schemaPath } from "./tables";
+import { countOf } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
 import { useArrival } from "./useArrival";
 import { useLeaveQuestion } from "./useLeaveQuestion";
@@ -39,7 +40,7 @@ export function SchemaView({ schemaId, part, row }: { schemaId: string; part: st
   if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
   if (!isNotFound(latest.error)) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
-  return <p>No schema {schemaId}. <a href={`#${HOME}`}>Show all schemas</a></p>;
+  return <p>No schema {schemaId}. <a href={`#${WORKBENCH}`}>Show all schemas</a></p>;
 }
 
 function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {

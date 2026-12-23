@@ -161,7 +161,7 @@ describe("Draft from a document in framework step 2", () => {
     open("/transition/frameworks/fw_000000000001");
     fireEvent.click(await screen.findByRole("button", { name: "Next: Schema" }));
     const link = await screen.findByRole("link", { name: "Review in Schema Workbench" });
-    expect(link.getAttribute("href")).toBe(`#/definitions/extraction?draft=sdr_aaaaaaaaaaaa&return=${encodeURIComponent("/transition/frameworks/fw_000000000001")}`);
+    expect(link.getAttribute("href")).toBe(`#/transition/workbench/new?draft=sdr_aaaaaaaaaaaa&return=${encodeURIComponent("/transition/frameworks/fw_000000000001")}`);
   });
 
   it("says when the newest draft failed", async () => {

@@ -1,5 +1,6 @@
 import { FrameworkSchemaDraft } from "../../../features/data_hub";
 import type { SchemaChoice } from "../../../lib/frameworks";
+import { WORKBENCH } from "../../../lib/schemaAddress";
 import type { StepProps } from "./ThemeStep";
 
 /** Step 2: the schema ARP reads reports with; it is picked, never copied. */
@@ -16,7 +17,7 @@ export function SchemaStep({ fields, set, locked, choices, draftFrom }: StepProp
           {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>
       </label>
-      <p className="help-text">The framework points at this schema by id; the indicators stay in the Schema Workbench. <a href="#/definitions/extraction">Open in Schema Workbench</a></p>
+      <p className="help-text">The framework points at this schema by id; the indicators stay in the Schema Workbench. <a href={`#${WORKBENCH}`}>Open in Schema Workbench</a></p>
       {draftFrom && <FrameworkSchemaDraft frameworkId={draftFrom.frameworkId} name={draftFrom.name} returnTo={`/transition/frameworks/${draftFrom.frameworkId}`} />}
     </div>
   );

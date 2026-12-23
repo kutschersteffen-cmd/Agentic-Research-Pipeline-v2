@@ -23,18 +23,17 @@ describe("Design Studio sidebar", () => {
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/reference → Reference Library",
       "#/transition/frameworks → Frameworks",
-      "#/transition/workbench → Schema Workbench (new)",
-      "#/definitions/extraction → Schemas & Indicators",
+      "#/transition/workbench → Schema Workbench",
       "#/transitionBarrier → Transition Barriers",
       "#/transition/plans → Plan Assessments",
+      "#/transition/benchmarks → Benchmarks",
       "#/transition/scorecard → Rules & Scoring",
     ]);
   });
 
-  it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's group (AC-3, AC-4)", () => {
-    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/rules", "#/argus/new/transition_plan"])
+  it("every Design Studio route shows it (AC-3)", () => {
+    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/workbench/sch_a", "#/transition/benchmarks", "#/transition/rules", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
-    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]);
   });
 
   it("marks exactly one link as the current page (AC-5)", () => {
@@ -53,7 +52,7 @@ describe("Design Studio workspace entry", () => {
   it("lists the slice 1 screens, row, more and purpose (AC-6)", () => {
     expect(studio.purpose).toBe("Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.");
     expect(studio.screens).toEqual([
-      ["#/transition/frameworks", "Frameworks"], ["#/portfolio-monitoring", "Portfolio analytics"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/frameworks", "Frameworks"], ["#/portfolio-monitoring", "Portfolio analytics"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
@@ -68,7 +67,7 @@ describe("Design Studio workspace entry", () => {
       id: "framework", title: "Implement a theme", cadence: "When a theme is ready in Theme Lab", outcome: "A ratified framework that ARP can assess companies with.",
       steps: [
         { tab: "transition", sub: "frameworks", label: "Frameworks", does: "Pick a Theme Lab theme or start blank, set standards, sectors and unit.", handsOn: "Framework draft" },
-        { tab: "transition", sub: "schemas", label: "Extraction Schemas", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
+        { tab: "transition", sub: "workbench", label: "Schema Workbench", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
         { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
       ],
     });

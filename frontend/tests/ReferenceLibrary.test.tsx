@@ -179,7 +179,7 @@ describe("Design Studio ReferenceLibrary", () => {
     fireEvent.click(panel.getByRole("button", { name: "Create schema" }));
     const link = await panel.findByRole("link", { name: "Open the schema" });
     expect(referenceLibraryApi.installEuTaxSchema).toHaveBeenCalledWith(516);
-    expect(link.getAttribute("href")).toBe("#/definitions/extraction/sch_eutax_ccm_516_solar");
+    expect(link.getAttribute("href")).toBe("#/transition/workbench/sch_eutax_ccm_516_solar");
     expect(panel.queryByRole("button", { name: /schema/i })).toBeNull();
   });
 });

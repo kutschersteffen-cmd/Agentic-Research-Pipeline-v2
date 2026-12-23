@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
+import { schemaHref } from "../lib/schemaAddress";
 import { errorDetail } from "../lib/themeLayers";
 import { ThemeSchemaProposal } from "./ThemeSchemaProposal";
 
@@ -65,7 +66,7 @@ export function ThemeGraphSchema({ taxonomyId, version }: Props) {
         )}
         <p className="tg-workbench">
           {schema.data ? (
-            <a href={`#/definitions/extraction/${encodeURIComponent(schema.data.schema_id)}`}>Open in Schema Workbench</a>
+            <a href={schemaHref(schema.data.schema_id)}>Open in Schema Workbench</a>
           ) : (
             <>
               <button type="button" disabled aria-describedby="tg-workbench-note">Create in Schema Workbench</button>

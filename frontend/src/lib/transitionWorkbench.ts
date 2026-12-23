@@ -217,15 +217,6 @@ export const workbench = {
   /** The indicators of any project (a framework reads its own project's). */
   indicatorsOf: (project_id: string) =>
     typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: { project_id } } }).then((r) => unwrap(r) as unknown as Indicator[]),
-  addIndicator: (body: Partial<IndicatorFields> & { id: string }) =>
-    typedApi.POST("/api/transition-projects/{project_id}/indicators", { params: { path: pid }, body: body as never })
-      .then((r) => unwrap(r) as unknown as Indicator),
-  proposeIndicator: (id: string, body: Partial<IndicatorFields>) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/indicators/{indicator_id}", { params: { path: { ...pid, indicator_id: id } }, body: body as never })
-      .then((r) => unwrap(r) as unknown as Indicator),
-  ratifyIndicator: (id: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/indicators/{indicator_id}/ratify", { params: { path: { ...pid, indicator_id: id } } })
-      .then((r) => unwrap(r) as unknown as Indicator),
   evidenceAudit: (ref: string) =>
     typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/evidence-audit", { params: { path: { ...pid, ref } } })
       .then((r) => unwrap(r) as unknown as EvidenceAudit),

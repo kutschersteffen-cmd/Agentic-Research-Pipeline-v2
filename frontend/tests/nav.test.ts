@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { redirectHash } from "../src/lib/nav.ts";
 
 test("redirectHash sends each removed screen, and any path under it, to its replacement", () => {
@@ -64,4 +65,22 @@ test("redirectHash moves the old Argus run screens to their new pages (research-
   assert.equal(redirectHash("#/argus/walkthrough"), "#/argus/inspector");
   assert.equal(redirectHash("#/argus/run/rA"), null);
   assert.equal(redirectHash("#/argus/runs?run=rA"), null);
+});
+
+test("the old schema and benchmark addresses open the Schema Workbench and the Benchmarks page (schema-workbench-a AC-81)", () => {
+  for (const [old, now] of [
+    ["definitions", "workbench"], ["definitions/extraction", "workbench"], ["definitions/extraction/sch_a%20b", "workbench/sch_a%20b"], ["definitions/extraction/sch_a?theme=t1", "workbench/sch_a?theme=t1"],
+    ["definitions/extraction?theme=t1", "workbench/new?theme=t1"], ["definitions/extraction?draft=d1&return=%23%2Fx", "workbench/new?draft=d1&return=%23%2Fx"], ["definitions/extraction?x=1", "workbench?x=1"],
+    ["definitions/benchmarks", "benchmarks"], ["definitions/benchmarks/bm_1/2?schema=s&draft=d", "benchmarks/bm_1/2?schema=s&draft=d"],
+    ["transition/schemas?theme=t1", "workbench/new?theme=t1"], ["transition/indicators", "workbench"], ["transition/indicators/tp_1?x=1", "workbench?x=1"],
+  ]) assert.equal(redirectHash(`#/${old}`), `#/transition/${now}`, old);
+  for (const now of ["#/transition/workbench/new?theme=t1", "#/transition/benchmarks/bm_1", "#/transition/plans"]) assert.equal(redirectHash(now), null, now);
+});
+
+test("only the redirect table names the old schema addresses (schema-workbench-a AC-83)", () => {
+  const src = new URL("../src/", import.meta.url);
+  const naming = readdirSync(src, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.(ts|tsx|css)$/.test(f) && !f.startsWith("api/schema.gen"))
+    .filter((f) => /["'`#]\/(definitions\/(extraction|benchmarks)|transition\/(schemas|indicators))\b/.test(readFileSync(new URL(f, src), "utf8").replace(/\/api\/transition\/\w+/g, "")));
+  assert.deepEqual(naming, []); // the table in lib/nav.ts names their parts
 });

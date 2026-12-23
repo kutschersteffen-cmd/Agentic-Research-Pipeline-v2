@@ -8,7 +8,7 @@ html { overflow-y: scroll; }
    itself scrolls, since one list inside another is hard to use with a finger. `.scroll-page` fills the window. */
 .scroll-box { max-width: 100%; overflow-x: auto; }
 @media (min-width: 760px) {
-  #main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .i360-timeline, .defs-fields, .rdl-dossier .plain-list) {
+  #main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .i360-timeline, .rdl-dossier .plain-list) {
     max-height: var(--scroll-h, 560px);
     overflow: auto;
   }

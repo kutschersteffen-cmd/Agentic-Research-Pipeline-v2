@@ -1,6 +1,6 @@
 """Every route of the app opens on the demo pack without a crash screen, a page error or an API answer >= 500 (B6-11).
 
-The routes are the 99 the audit walked (F2): the tabs and every page with a demo-pack id. Before this, no E2E test opened
+The routes are the ones the audit walked (F2) and the Schema Workbench's: the tabs and every page with a demo-pack id. Before this, no E2E test opened
 `#/transition`, `#/drivers`, `#/definitions`, `#/proxybeacon` or `#/whatif`, and the old screen list checked diagrams only.
 """
 
@@ -23,8 +23,8 @@ ROUTES = (
     f"rdLab rdLab/new rdLab/research rdLab/match rdLab/match/{THEME} rdLab/match/{THEME}/review rdLab/match/{THEME}/results "
     f"review review/extraction/{RUN} review/theme/{THEME} search securityMaster smartSearch stewardiq stewardship "
     "stewardship/reporting stewardship/review taxonomy taxonomy/catalog taxonomy/new theme themes transition "
-    "transition/company/isin_DE0007037129 transition/frameworks transition/frameworks/fw_climate_transition transition/plans "
-    "transition/rules transition/scorecard transitionBarrier transitionIntel whatif welcome "
+    "transition/benchmarks transition/company/isin_DE0007037129 transition/frameworks transition/frameworks/fw_climate_transition transition/plans "
+    "transition/rules transition/scorecard transition/workbench transition/workbench/new transition/workbench/sch_transition_capex transitionBarrier transitionIntel whatif welcome "
     "taxonomy/graph/tax_electrolyser_makers/1 taxonomy/theme/tax_8456b34426f3"
 ).split()
 

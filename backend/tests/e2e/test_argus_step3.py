@@ -58,7 +58,7 @@ def _open_step_3(page, tmp_path):
     page.goto(f"{URL}/#/argus/{fid}/3")
     pick = page.get_by_role("region", name="What to extract")  # a schema is only chosen here; it is made in the Schema Workbench
     pick.get_by_role("heading", name="Schema").wait_for()
-    assert pick.get_by_role("link", name="Create a new schema").get_attribute("href") == "#/definitions/extraction"
+    assert pick.get_by_role("link", name="New schema").get_attribute("href") == "#/transition/workbench/new"
     saved = page.locator("#argus-saved-schema")
     saved.select_option(label=saved.locator("option").filter(has_text=SCHEMA).first.inner_text())
     table = page.get_by_role("table", name="Fields to extract")

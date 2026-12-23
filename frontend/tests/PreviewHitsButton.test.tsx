@@ -5,8 +5,6 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { PreviewHitsButton } from "../src/features/data_hub/definitions/PreviewHitsButton";
-import { searchTerms, termKey } from "../src/features/data_hub/definitions/schemaEdit";
-import type { FieldDefinition } from "../src/types";
 
 const render = (ui: ReactElement) => plainRender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -79,13 +77,5 @@ describe("Preview hits, edge cases", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "Preview hits" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Preview hits" }));
     await waitFor(() => expect(preview).toHaveBeenCalledWith(many.slice(0, 40), ["id-e1"], []));
-  });
-});
-
-describe("searchTerms", () => {
-  it("joins seed and graph keywords once and leaves out the graph terms the editor struck", () => {
-    const field = { field_id: "f1", seed_keywords: ["PEM stack", "electrolyser"], graph_keywords: ["electrolyser", "membrane"] } as FieldDefinition;
-    expect(searchTerms(field, new Set())).toEqual(["PEM stack", "electrolyser", "membrane"]);
-    expect(searchTerms(field, new Set([termKey("f1", "membrane"), termKey("f2", "PEM stack")]))).toEqual(["PEM stack", "electrolyser"]);
   });
 });

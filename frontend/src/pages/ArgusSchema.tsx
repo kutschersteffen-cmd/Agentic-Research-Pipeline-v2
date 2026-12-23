@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { FlowSetup } from "../components/argus/FlowSetup";
 import { errorDetail } from "../lib/barrier";
 import { docTypeLabel, newestVersions } from "../lib/argusFlow";
+import { newSchemaHref, schemaHref } from "../lib/schemaAddress";
 import { ruleSentence } from "../lib/ruleSentence";
 import type { ArgusFlow as Flow, DataPointSchema, FieldDefinition } from "../types";
 
@@ -10,7 +11,6 @@ type SavedSchema = { schema_id: string; version: number; name: string; release_f
 type Choice = NonNullable<Flow["schema_choice"]>;
 
 const asChoice = (c: Partial<Choice> & Pick<Choice, "kind">): Choice => ({ schema_id: null, version: null, profile: null, pinned: false, ...c });
-const WORKBENCH = "#/definitions/extraction";
 
 /** A long "Look in" text shows three lines and Show more; a text that fits shows no button. */
 function Clamped({ text }: { text: string }) {
@@ -179,8 +179,8 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
                 )}
               </div>
               <p className="argus-schema-links">
-                {schema && <a href={`${WORKBENCH}/${encodeURIComponent(schema.schema_id)}`}>Open this schema in Schema Workbench</a>}
-                <a href={WORKBENCH}>Create a new schema</a>
+                {schema && <a href={schemaHref(schema.schema_id)}>Open this schema in Schema Workbench</a>}
+                <a href={newSchemaHref()}>New schema</a>
               </p>
             </section>
 

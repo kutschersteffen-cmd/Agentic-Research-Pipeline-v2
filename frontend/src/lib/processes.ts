@@ -141,8 +141,8 @@ export const WORKSPACES: Workspace[] = [
     screens: [
       ["#/transition/frameworks", "Frameworks"],
       ["#/portfolio-monitoring", "Portfolio analytics"],
-      ["#/transition/schemas", "Extraction Schemas"],
-      ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/workbench", "Schema Workbench"],
+      ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/pathways", "Policies & Pathways"],
@@ -151,7 +151,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/transition/rules", "Rules"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules"],
+    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules"],
     more: ["#/argus/new/transition_plan"],
     processes: [
       {
@@ -161,7 +161,7 @@ export const WORKSPACES: Workspace[] = [
         outcome: "A ratified framework that ARP can assess companies with.",
         steps: [
           { tab: "transition", sub: "frameworks", label: "Frameworks", does: "Pick a Theme Lab theme or start blank, set standards, sectors and unit.", handsOn: "Framework draft" },
-          { tab: "transition", sub: "schemas", label: "Extraction Schemas", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
+          { tab: "transition", sub: "workbench", label: "Schema Workbench", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
           { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
         ],
       },

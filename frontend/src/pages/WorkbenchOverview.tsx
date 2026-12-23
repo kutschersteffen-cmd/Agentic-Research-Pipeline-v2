@@ -34,7 +34,7 @@ const KINDS: Record<"transitionIntel" | "dataHub", { lead: string; columns: Colu
       { id: "rules", label: "Rules", Body: Rules },
       { id: "taxonomies", label: "Taxonomies", Body: Taxonomies },
     ],
-    note: "Benchmarks are listed under Definitions.",
+    note: "Benchmarks have their own page.",
   },
   dataHub: {
     lead: "Everything every page reads.",

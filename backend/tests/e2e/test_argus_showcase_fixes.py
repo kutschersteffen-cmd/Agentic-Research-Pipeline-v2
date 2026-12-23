@@ -349,29 +349,22 @@ def test_added_fields_get_ids_no_other_schema_or_field_has(page):
     for key, name in keys.items():
         _schema(api, key, name, _fields(key, 2))
 
-    def edit(key):
-        page.goto(f"{URL}/#/definitions/extraction/sch_{key}_{TAG}")
-        page.get_by_role("button", name="Edit fields").click()
-
-    def add(name):
+    def add(name, version):
         page.get_by_role("button", name="Add field").click()
-        page.get_by_label("Field 1 name").fill(name)  # the editor shows the field just added
-
-    def save(version):
-        page.get_by_role("button", name="Save new draft version").click()
-        page.locator(".defs-bench-head", has_text=f"schema v{version}").wait_for()
+        page.get_by_label("Field name").fill(name)
+        page.get_by_role("combobox", name="Type", exact=True).select_option(label="Number")
+        page.get_by_label("What it asks").fill("Meaning")
+        page.get_by_label("Extraction instructions").fill("Annual report")
+        page.get_by_role("region", name="Field").get_by_role("button", name="Add field").click()
+        page.get_by_label("Field name").wait_for(state="detached")
         assert page.locator("#main").get_by_role("alert").count() == 0
+        page.get_by_text(f"v{version} · draft").first.wait_for()
 
-    edit("a")  # AC-91, AC-92
-    add("Revenue")
-    save(2)
-    edit("g")  # AC-94: two added, the first left blank
-    page.get_by_role("button", name="Add field").click()
-    add("Second")
-    save(2)
-    page.get_by_role("button", name="Edit fields").click()
-    add("X")
-    save(3)
+    page.goto(f"{URL}/#/transition/workbench/sch_a_{TAG}")  # AC-91, AC-92
+    add("Revenue", 1)
+    page.goto(f"{URL}/#/transition/workbench/sch_g_{TAG}")  # AC-94: one field is typed at a time
+    add("Second", 1)
+    add("X", 1)
     stored = {key: _ok(api.get(f"{API}/api/extraction/schemas/sch_{key}_{TAG}"))["fields"] for key in keys}
     assert [f["name"] for f in stored["a"]] == ["a field 0", "a field 1", "Revenue"]
     assert [f["name"] for f in stored["g"]] == ["g field 0", "g field 1", "Second", "X"]
@@ -395,16 +388,17 @@ def test_release_asks_first(page, tmp_path):
     page.get_by_role("button", name="Continue to check").click()  # the Check step names what the Start will do
     trial = page.get_by_role("group", name="Start the run").get_by_text("A draft runs on one company only")
     trial.wait_for()
-    page.goto(f"{URL}/#/definitions/extraction/sch_rel_{TAG}")  # a schema is released in the Schema Workbench
-    page.get_by_role("tab", name="Release").click()
-    page.get_by_role("button", name="Release schema").click()
-    asked = page.get_by_role("dialog", name=f"Release schema sch_rel_{TAG}?")  # AC-95
-    assert "A released version never changes." in asked.inner_text()
-    asked.get_by_role("button", name="Cancel").click()
-    assert page.get_by_role("button", name="Release schema").count() == 1  # AC-96
-    page.get_by_role("button", name="Release schema").click()
-    asked.get_by_role("button", name="Release schema").click()
-    page.get_by_text("This version is released and never changes.").wait_for()
+    page.goto(f"{URL}/#/transition/workbench/sch_rel_{TAG}")  # a schema is released in the Schema Workbench
+    release = page.get_by_role("button", name="Release", exact=True)
+    release.click()
+    page.get_by_role("heading", name=f"Release {s}").wait_for()  # AC-95: a page of its own says what is released first
+    assert "never changes" in page.locator("#main").inner_text()
+    page.get_by_role("button", name="Back to the draft").click()
+    page.get_by_text("v1 · draft").first.wait_for()  # AC-96
+    release.click()
+    page.get_by_role("heading", name=f"Release {s}").wait_for()
+    release.click()
+    page.get_by_text("Released. You can now choose it in Argus View.").wait_for()
     page.goto(f"{URL}/#/argus/{fid}/check")
     page.get_by_role("region", name="Check").get_by_text(f"{s} v1", exact=True).wait_for()  # AC-97: the released version runs on all 3 companies, so the one-company note is gone
     expect(trial).to_have_count(0)

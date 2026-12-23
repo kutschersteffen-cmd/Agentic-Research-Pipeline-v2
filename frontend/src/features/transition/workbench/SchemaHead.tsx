@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
-import { schemaPath, WORKSPACE_NAMES } from "./tables";
+import { WORKSPACE_NAMES } from "./tables";
 
 /** `v2 · draft · 3 fields`, for a released or read-only schema also where it is used. */
 function headLine(schema: DataPointSchema, row: SchemaOverviewRow | undefined, holds: string): string {

@@ -2,9 +2,9 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { DataPointSchema } from "../../../types";
 import { ruleIdOf } from "../../../lib/fieldRules";
+import { schemaPath } from "../../../lib/schemaAddress";
 import { Entry } from "./FieldDetails";
 import { ResultTable, type Cell, type ResultRow } from "./ResultTable";
-import { schemaPath } from "./tables";
 import { adviceFor, answerState, brokenCount, brokenText, outcomeState, readingText, searchedText, type Answer, type Answers, type Outcome } from "./testTexts";
 import type { Arrival } from "./useArrival";
 

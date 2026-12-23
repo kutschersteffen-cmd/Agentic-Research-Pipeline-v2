@@ -6,8 +6,9 @@ import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaRun } from "../../../types";
 import { schemaRules } from "../../../lib/fieldRules";
+import { schemaPath } from "../../../lib/schemaAddress";
 import { answersQuery, release } from "./queries";
-import { countOf, schemaPath } from "./tables";
+import { countOf } from "./tables";
 import { brokenCount, type Answers } from "./testTexts";
 import type { Arrival } from "./useArrival";
 

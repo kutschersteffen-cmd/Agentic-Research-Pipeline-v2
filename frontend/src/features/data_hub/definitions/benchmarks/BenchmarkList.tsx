@@ -5,7 +5,7 @@ import { createBenchmark, listBenchmarks } from "./api";
 import { benchmarkHref } from "./format";
 import { Labeled } from "./Labeled";
 
-/** `#/definitions/benchmarks`: every benchmark, and a name field to start a new one. */
+/** `#/transition/benchmarks`: every benchmark, and a name field to start a new one. */
 export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
   const client = useQueryClient();
   const list = useQuery({ queryKey: ["benchmarks"], queryFn: listBenchmarks });

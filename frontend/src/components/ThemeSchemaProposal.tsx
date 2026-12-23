@@ -1,6 +1,10 @@
 import { useState } from "react";
-import type { DataPointSchema, FieldDefinition } from "../types";
-import { SchemaWorkbench } from "../features/data_hub/definitions/SchemaWorkbench";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { api } from "../api/client";
+import { apiMessage } from "../lib/apiError";
+import { schemaPath } from "../lib/schemaAddress";
+import type { FieldDefinition } from "../types";
 
 const METRICS = {
   revenue_amount: "Revenue",
@@ -20,12 +24,13 @@ interface Props {
   words: string[];
 }
 
-/** Prepares an unsaved Extraction Schema Workbench proposal from a ThemeGraph activity's terms (AC-8). */
+/** Makes a schema draft from a ThemeGraph activity's terms and opens it in the Schema Workbench. */
 export function ThemeSchemaProposal({ activity, origin, words }: Props) {
   const [selected, setSelected] = useState<Metric[]>([]);
   const [terms, setTerms] = useState(words.join("\n"));
-  const [draft, setDraft] = useState<DataPointSchema>();
-  const [saved, setSaved] = useState(false);
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const draft = useMutation({ mutationFn: prepare });
 
   const seeds = [
     ...new Set([
@@ -37,7 +42,7 @@ export function ThemeSchemaProposal({ activity, origin, words }: Props) {
     ]),
   ];
 
-  function prepare() {
+  async function prepare() {
     const id = "sch_graph_" + crypto.randomUUID().replaceAll("-", "");
     const fields = selected.map(
       (key): FieldDefinition => ({
@@ -60,7 +65,7 @@ export function ThemeSchemaProposal({ activity, origin, words }: Props) {
           "Separate actual and planned figures. Do not assign corporate totals to an activity. Leave missing values null.",
       }),
     );
-    setDraft({
+    await api.registerSchema({
       schema_id: id,
       fields,
       name: activity,
@@ -69,21 +74,15 @@ export function ThemeSchemaProposal({ activity, origin, words }: Props) {
       version: 1,
       release_flag: false,
     });
-  }
-
-  if (draft) {
-    return saved ? (
-      <a href={`#/definitions/extraction/${encodeURIComponent(draft.schema_id)}`}>Open saved schema</a>
-    ) : (
-      <SchemaWorkbench schemaId={draft.schema_id} unsaved={draft} onChange={() => setSaved(true)} />
-    );
+    void client.invalidateQueries({ queryKey: ["schema-overview"] });
+    void navigate(schemaPath(id));
   }
 
   return (
     <details className="tg-proposal">
       <summary>Prepare Workbench proposal · {activity}</summary>
       <p className="muted">
-        {origin} · No automatic save or release. Review broad terms before creating a draft.
+        {origin} · Nothing is released. Review broad terms before you open the draft.
       </p>
       <label className="field-label">
         Additional search terms, one per line
@@ -103,8 +102,9 @@ export function ThemeSchemaProposal({ activity, origin, words }: Props) {
           </label>
         ))}
       </div>
-      <button type="button" disabled={!selected.length} onClick={prepare}>
-        Open unsaved draft in Schema Workbench
+      {draft.isError && <p className="error-text" role="alert">{apiMessage(draft.error)}</p>}
+      <button type="button" disabled={!selected.length || draft.isPending} onClick={() => draft.mutate()}>
+        Open draft in Schema Workbench
       </button>
     </details>
   );

@@ -21,6 +21,7 @@ import {
   type StandardizedDataRule,
   type Step2SchemaConfig,
 } from "./themeLabModel";
+import { schemaHref, WORKBENCH } from "../../lib/schemaAddress";
 import { handoffRows } from "../../lib/themeLab";
 import type { ThemeExposure, ThemeScope } from "../../lib/useThemeLabData";
 import type { Taxonomy } from "../../types";
@@ -808,7 +809,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
                     </button>
                   )}
                   <a
-                    href={activeTheme?.status === "ratified" ? `#/definitions/extraction/${encodeURIComponent(`sch_${activeTheme.taxonomy_id}_v${activeTheme.version}`)}` : "#/definitions/extraction"}
+                    href={activeTheme?.status === "ratified" ? schemaHref(`sch_${activeTheme.taxonomy_id}_v${activeTheme.version}`) : `#${WORKBENCH}`}
                     className="tl-pd-btn"
                   >
                     Open in Schema Workbench

@@ -1,4 +1,5 @@
 import { STATUS_LABEL, type FrameworkSummary } from "./frameworks";
+import { schemaHref } from "./schemaAddress.ts";
 import { alertCondition, screenCondition, type ScreenRule } from "./screenRules";
 import type { AlertRule, DataIssue, FeedRow, OutputItem, SchemaOverviewRow, SecurityMasterStatus, Taxonomy } from "../types";
 
@@ -9,7 +10,7 @@ export type InventoryRow = { key: string; name: string; detail: string; status: 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export const schemaRows = (rows: SchemaOverviewRow[]): InventoryRow[] =>
-  rows.map((r) => ({ key: r.schema_id, name: r.name, detail: plural(r.field_count, "field"), status: `v${r.latest_version} · ${r.state}`, href: `#/definitions/extraction/${encodeURIComponent(r.schema_id)}` }));
+  rows.map((r) => ({ key: r.schema_id, name: r.name, detail: plural(r.field_count, "field"), status: `v${r.latest_version} · ${r.state}`, href: schemaHref(r.schema_id) }));
 
 export const frameworkRows = (rows: FrameworkSummary[]): InventoryRow[] =>
   rows.map((f) => ({ key: f.framework_id, name: f.name, detail: f.sectors.join(", "), status: `v${f.version} · ${STATUS_LABEL[f.status]}`, href: `#/transition/frameworks/${encodeURIComponent(f.framework_id)}` }));

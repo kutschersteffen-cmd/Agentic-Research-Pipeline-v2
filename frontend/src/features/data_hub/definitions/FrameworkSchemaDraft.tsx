@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Modal } from "../../../components/Modal";
+import { newSchemaHref } from "../../../lib/schemaAddress";
 import { DraftProgress } from "./SchemaDrafts";
 import { SchemaDraftForm } from "./SchemaDraftForm";
-import { draftHref } from "./schemaEdit";
 import { schemaDraftsQuery } from "./useSchemaDraft";
 
 /** The caller's newest draft that was started from this framework and is not saved yet. */
@@ -36,7 +36,7 @@ export function FrameworkSchemaDraft({ frameworkId, name, returnTo }: { framewor
     <div className="fw-draft">
       <button type="button" className="secondary" onClick={() => setOpen(true)}>Draft from a document</button>
       {draft?.status === "running" && <p className="muted" role="status">Drafting…</p>}
-      {draft?.status === "done" && <p><a href={`${draftHref(draft.draft_id)}&return=${encodeURIComponent(returnTo)}`}>Review in Schema Workbench</a></p>}
+      {draft?.status === "done" && <p><a href={newSchemaHref({ draft: draft.draft_id, return: returnTo })}>Review in Schema Workbench</a></p>}
       {draft?.status === "failed" && <p className="error-text">Drafting failed. {draft.message}</p>}
       {open && <DraftDialog name={name} frameworkId={frameworkId} onClose={() => setOpen(false)} />}
     </div>
