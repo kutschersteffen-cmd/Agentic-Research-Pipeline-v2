@@ -47,8 +47,12 @@ def reset_postgres_tables(dsn: str) -> None:
         names = [t.name for t in Base.metadata.sorted_tables if t.name in existing]
         if not names:
             return
+        # A write another connection still has open (a thread the test started) would be missed by the row check below;
+        # TRUNCATE used to wait for it. SHARE MODE waits the same way and lets this connection read.
+        conn.execute(text(f"LOCK TABLE {', '.join(names)} IN SHARE MODE"))
         has_rows = " UNION ALL ".join(f"SELECT '{n}' WHERE EXISTS (SELECT 1 FROM {n})" for n in names)
         dirty = {row[0] for row in conn.execute(text(has_rows))} | {row[0] for row in conn.execute(text(_USED_SEQUENCE_TABLES))}
+        dirty &= set(names)
         if dirty:
             conn.execute(text(f"TRUNCATE {', '.join(n for n in names if n in dirty)} RESTART IDENTITY CASCADE"))
 
