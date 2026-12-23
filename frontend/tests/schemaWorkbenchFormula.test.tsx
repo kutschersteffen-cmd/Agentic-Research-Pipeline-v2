@@ -1,14 +1,14 @@
 // The tab `Formula` of the rule editor (spec rule-formulas, slice 2): the form without React, then the screens. The server that reads the
 // formula is a stand-in here; backend/tests/fixtures/rule_formulas.json holds what the real one answers.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../backend/tests/fixtures/rule_formulas.json";
 import { api } from "../src/api/client";
 import { FieldDetail } from "../src/components/ExtractionResults";
 import {
-  holders, inFormula, inputOfRule, inputProblem, matching, NEW_FORMULA, piecesOf, releaseProblem, ruleOf, valueOf, withField, withReady, type Checked, type Problem,
+  holders, inFormula, listName, inputOfRule, inputProblem, matching, NEW_FORMULA, piecesOf, releaseProblem, ruleOf, valueOf, withField, withReady, type Checked, type Problem,
 } from "../src/features/transition/workbench/formulaForm";
 import { READY_RULES } from "../src/features/transition/workbench/readyRules";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
@@ -73,6 +73,7 @@ describe("the formula form", () => {
   it("names a field by its id when its name is not enough", () => {
     const fields = [field("x1", "Capex"), field("x2", "capex"), field("x3", "Capex [net]"), field("x4", "Debt")];
     expect(fields.map((f) => inFormula(f, fields))).toEqual(["[x1]", "[x2]", "[x3]", "[Debt]"]);
+    expect(fields.map((f) => listName(f, fields))).toEqual(["Capex · x1", "capex · x2", "Capex [net] · x3", "Debt"]);
     // Only the place the message is about: the other one may mean the other field. The server counts 🌍 as one character.
     const input = { ...NEW_FORMULA, only_if: '"🌍" = "🌍" and [Capex] > [Capex]' };
     expect(withField(input, { part: "only_if", message: "", start: 14, end: 21, unknown: "Capex" }, fields[1], fields).only_if).toBe('"🌍" = "🌍" and [x2] > [Capex]');
@@ -141,7 +142,7 @@ const SENTENCE = "Green capex is not larger than 3 × Taxonomy-aligned capex";
 const TREE = fixture.cases.find((c) => c.formula === GREEN)!.rule.test as FormulaTree;
 const [B, T] = [id("Green capex"), id("Taxonomy-aligned capex")];
 let stored: DataPointSchema;
-let drafted: Response;
+let drafted: Response | Promise<Response>;
 let sent: { url: string; body: Record<string, unknown> }[];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const withFormula = (rule: Partial<FormulaRule> = {}): DataPointSchema =>
@@ -283,6 +284,35 @@ describe("Schema Workbench: a formula rule", () => {
     click("Write the formula");
     await screen.findByText("ARP could not write a formula for this. Write it yourself or describe it differently.");
     expect(label(FORMULA).value).toBe(GREEN);
+  });
+
+  it("does nothing with a model's answer that comes after the form was left", async () => {
+    stored = withFormula();
+    await newFormula();
+    let answer = () => {};
+    const ask = () => { drafted = new Promise((resolve) => { answer = () => resolve(json({ formula: "[Late] > 1", only_if: null, sectors: [] })); }); click("Write the formula"); };
+    const settled = () => act(async () => { await Promise.resolve(); answer(); await new Promise((r) => setTimeout(r, 20)); });
+    ask();
+    fireEvent.click(screen.getByRole("tab", { name: "Value in a range" }));
+    await settled();
+    expect(screen.getByRole("tab", { name: "Value in a range" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "Formula" }));
+    ask();
+    click("Cancel");
+    click("Edit rule");
+    await waitFor(() => expect(label(FORMULA).value).toBe(GREEN));
+    await settled();
+    expect(label(FORMULA).value).toBe(GREEN);
+  });
+
+  it("does not say that a formula with a mistake can be saved", async () => {
+    await newFormula();
+    set(FORMULA, GREEN);
+    await screen.findByText(/^You can save now\./);
+    set(FORMULA, "[Scope 9] > 1");
+    await screen.findByText("No field “Scope 9” in this schema.");
+    expect(screen.queryByText(/^You can save now\./)).toBeNull();
+    screen.getByRole("group", { name: "Try it" }); // the values of the last complete formula stay
   });
 
   it("keeps a version from being released until its examples fit", async () => { // AC-58, AC-59
