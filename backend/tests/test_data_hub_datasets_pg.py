@@ -4,13 +4,16 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from uuid import UUID
 
 import pytest
 from sqlalchemy import text
 
 from arp.api.auth import current_user
 from arp.api.main import app
+from arp.db.models import Company
 from arp.db.session import transaction
+from arp.domains.data_hub.changes import merge_companies
 from arp.domains.data_hub.states import released_values
 from arp.domains.data_hub.states.store import Refused
 from tests.data_hub_helpers import ALONE, ANALYST, Hub
@@ -69,6 +72,18 @@ def test_a_version_counts_from_its_release_until_going_back(client, settings, ru
     client.post(f"{HUB}/states/{second}/go-back", json={"reason": "No"})
     assert client.post(f"{HUB}/states/{second}/go-back/approve").status_code == 200
     assert [v["value"] for v in values(client, company=approved)] == [10]
+
+
+def test_released_values_follow_their_company_through_a_merge(client, settings, approved):
+    client.post(f"{ESG}/datasets", json={})
+    release(client, settings)
+    with transaction(settings.postgres_dsn) as s:
+        kept = Company(name="Kept")
+        s.add(kept)
+        s.flush()
+        kept_id, dropped_id = kept.id, UUID(values(client, company=approved)[0]["company_id"])
+        merge_companies(s, kept_id, dropped_id, ALONE)
+    assert [v["company_id"] for v in values(client, company=str(kept_id))] == [str(kept_id)]
 
 
 def test_the_inbox_names_a_dataset_that_waits(client, settings, approved, monkeypatch):

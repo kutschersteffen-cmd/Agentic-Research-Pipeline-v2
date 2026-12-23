@@ -20,7 +20,7 @@ from arp.db.company_merge import merged_into
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.db.postgres_models import CompanyModel, HoldingModel, SecurityModel, SecurityResolutionModel
 from arp.db.session import transaction
-from arp.domains.data_hub.states.store import documents
+from arp.domains.data_hub.states.store import documents, refuse_while_writing
 from arp.domains.data_hub.states.twins import Pair
 from arp.holdings.intake import KnownCompany
 from arp.schemas.common import now_iso
@@ -59,6 +59,7 @@ def read_matches(session: Session) -> Matches:
 def match(session: Session, security_id: str, company_id: UUID, by: str) -> None:
     """`security_id` belongs to `company_id`, in every holding stored and in every later file. A security that only a load of
     the new state names has no row yet: its decision waits here for the release."""
+    refuse_while_writing(session)
     company_id = merged_into(session, company_id) or company_id
     if session.get(Company, company_id) is None:
         raise UnknownCompany("Unknown company.")
@@ -69,6 +70,7 @@ def match(session: Session, security_id: str, company_id: UUID, by: str) -> None
 
 def set_aside(session: Session, security_ids: list[str], by: str) -> None:
     """These securities need no company: cash, funds and the like."""
+    refuse_while_writing(session)
     for security_id in security_ids:
         documents(session, MATCHES).put(security_id, {"company_id": None, "by": by, "at": now_iso()})
 
