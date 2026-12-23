@@ -1,0 +1,25 @@
+/* The Portfolios workspace (spec portfolios-workspace). Sizes of controls come from `.pf-page` in workbench.css. */
+.pf-field { display: grid; gap: 4px; min-width: 0; color: var(--arp-ink2); font-size: 13px; }
+.pf-field > :is(input, select) { width: 100%; }
+.page.pf-page a.button-link { display: inline-flex; align-items: center; margin: 0; }
+
+.pf-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 12px 0 16px; }
+.pf-filters .pf-field { flex: 1 1 108px; max-width: 160px; }
+.page.pf-page .pf-filters > a.button-link { margin-left: auto; }
+
+/* Long names wrap, so that the figures of a row fit beside them. */
+.wb-page .pf-figures { font-size: 13px; }
+.wb-page .pf-figures :is(th, td:first-child) { white-space: normal; }
+.wb-page .pf-figures th { vertical-align: bottom; }
+.pf-figures td:first-child { min-width: 150px; }
+.pf-figures .r { font-variant-numeric: tabular-nums; }
+
+/* The two halves of the switch share one frame. */
+.page.pf-page .wg-switch button { border: 0; border-radius: 0; }
+.page.pf-page .wg-switch button + button { border-left: 1px solid var(--arp-ghostEdge); }
+
+.pf-load { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px 32px; }
+.pf-load form > h2 { margin-top: 0; }
+.pf-load section { margin-top: 20px; }
+.pf-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px 12px; margin-bottom: 12px; }
+.pf-templates { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }

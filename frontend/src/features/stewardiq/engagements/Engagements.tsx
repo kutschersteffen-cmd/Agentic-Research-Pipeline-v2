@@ -29,7 +29,7 @@ export function Engagements({ sub, rest = [], search = "" }: { sub: string | und
   return (
     <section className="page scr scr-page eng-page st-meridian">
       <ArgusScreenHead title="Engagements">
-        <a className="st-ghost" href="#/proxybeacon/analytics">ProxyDesk</a>
+        <a className="st-ghost" href="#/proxybeacon/analytics">Proxy Desk</a>
       </ArgusScreenHead>
       <nav className="eng-tabs st-seg" aria-label="Engagements">
         {tabs.map((t) => (

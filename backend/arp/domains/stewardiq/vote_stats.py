@@ -14,11 +14,13 @@ from sqlalchemy import (
     ColumnElement,
     Integer,
     Numeric,
+    Result,
     Text,
     and_,
     any_,
     case,
     cast,
+    distinct,
     exists,
     func,
     literal,
@@ -28,7 +30,7 @@ from sqlalchemy import (
     union_all,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, array, distinct_on
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from arp.db.models import Company
 from arp.db.postgres_models import (
@@ -43,6 +45,7 @@ from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_labels import FILING_SOURCE, issue, label
 
 UNKNOWN = "Unknown"
+ALL_SOURCES = "all"  # the value of the source filter that reads our own votes and the filed ones
 REGIONS = {
     "Europe (ex-UK)": ("DE", "FR", "IT", "CH", "NL", "ES", "SE", "FI", "DK", "NO", "BE", "AT", "IE", "PL", "PT", "LU"),
     "United Kingdom": ("GB", "JE", "GG"),
@@ -52,7 +55,7 @@ REGIONS = {
 GROUPS = ("year", "category", "country", "region", "sector", "company", "source", "proponent")
 OTHER = "Other"  # the second groups a split leaves out
 MIN_VOTED_FOR_RANKING = 5
-EXPORT_LIMIT = 100_000
+EXPORT_LIMIT = 250_000
 LINE_FIELDS = (
     "meeting_id", "meeting_date", "company", "isin", "country", "meeting_type", "item_id", "item_number", "description", "categories",
     "proponent", "management_recommendation", "vote", "against_management", "rationale", "source",
@@ -65,7 +68,19 @@ _FACTS = (
     .group_by(_D.item_id)
     .subquery("facts")
 )
+# the vote and reason of the decision with the greatest decision_id
+_LATEST = select(_D.item_id, _D.vote, _D.rationale).ext(distinct_on(_D.item_id)).order_by(_D.item_id, _D.decision_id.desc()).subquery("latest")
 _company = func.coalesce(func.nullif(_C.name, ""), func.nullif(_M.issuer_name, ""), UNKNOWN)
+_isin = func.nullif(_M.isin, "")
+_C2, _M2 = aliased(Company), aliased(VoteMeetingModel)
+_name = func.coalesce(func.nullif(_C2.name, ""), _M2.issuer_name)
+# the ISIN of a company name, for its meetings that were stored without one; a name with two ISINs is left out
+_ISIN_OF = (
+    select(_name.label("name"), func.min(_M2.isin).label("isin"))
+    .select_from(_M2).outerjoin(_C2, _C2.id == _M2.company_uuid)
+    .where(_M2.isin != "").group_by(_name).having(func.count(distinct(_M2.isin)) == 1)
+    .subquery("isin_of")
+)  # fmt: skip
 _country = func.coalesce(func.nullif(_M.country, ""), func.nullif(func.upper(func.substr(_M.isin, 1, 2)), ""), UNKNOWN)
 _sector = func.coalesce(func.nullif(_C.sector, ""), func.nullif(_S.sector, ""), UNKNOWN)
 _proponent = func.coalesce(func.nullif(_I.proponent, ""), UNKNOWN)
@@ -115,7 +130,8 @@ class VoteFilter:
             if values
         ]  # fmt: skip
         if self.company:
-            out.append(or_(_company.in_(self.company), _M.isin.in_(self.company)))
+            other_names = _company.in_(select(_ISIN_OF.c.name).where(_ISIN_OF.c.isin.in_(self.company)))
+            out.append(or_(_company.in_(self.company), _M.isin.in_(self.company), and_(_isin.is_(None), other_names)))
         if self.without_filing:
             out.append(_M.source != FILING_SOURCE)
         if self.item_ids is not None:  # one array, because an IN list ends at 65,535 values
@@ -249,22 +265,31 @@ def _agenda_order() -> tuple[ColumnElement, ...]:
 
 
 def _line_query(flt: VoteFilter, sort: str, desc: bool):
-    # the vote and rationale of the decision with the greatest decision_id
-    latest = (
-        select(_D.item_id, _D.vote, _D.rationale).ext(distinct_on(_D.item_id)).order_by(_D.item_id, _D.decision_id.desc()).subquery("latest")
-    )
-    by = {"date": _M.meeting_date, "company": _company, "item": _I.description, "category": func.array_to_string(_categories, ";"), "vote": latest.c.vote}[sort]
+    by = {"date": _M.meeting_date, "company": _company, "item": _I.description, "category": func.array_to_string(_categories, ";"), "vote": _LATEST.c.vote}[sort]
     first = (by.desc() if desc else by.asc()).nulls_last()
     return (
         _items(
             _M.meeting_id, func.date(func.timezone("UTC", _M.meeting_date)).label("meeting_date"), _company.label("company"), _M.isin,
             _country.label("country"), _M.meeting_type, _I.item_id, _I.item_number, _I.description, _I.categories, _proponent.label("proponent"),
-            _I.management_recommendation, latest.c.vote, _against.label("against_management"), latest.c.rationale, _M.source,
+            _I.management_recommendation, _LATEST.c.vote, _against.label("against_management"), _LATEST.c.rationale, _M.source,
             flt=flt,
         )  # fmt: skip
-        .outerjoin(latest, latest.c.item_id == _I.item_id)
+        .outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id)
         .order_by(first, _company, _M.meeting_date.desc().nulls_last(), _M.meeting_id, *_agenda_order())
     )
+
+
+def facts(session: Session) -> Result:
+    """Every stored item with what the fact file of the screen (`vote_cube`) folds."""
+    return session.execute(
+        _items(
+            _I.item_id, _M.meeting_id, _M.source, func.date(func.timezone("UTC", _M.meeting_date)).label("date"), _company.label("company"),
+            func.coalesce(_isin, _ISIN_OF.c.isin).label("isin"), _country.label("country"), _region.label("region"), _sector.label("sector"),
+            _M.meeting_type, _I.description, _categories.label("categories"), _proponent.label("proponent"), _LATEST.c.vote,
+            _against.label("against"), func.coalesce(_LATEST.c.rationale, "").op("!=")("").label("reason"),
+            flt=VoteFilter(),
+        ).outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id).outerjoin(_ISIN_OF, _ISIN_OF.c.name == _company)
+    )  # fmt: skip
 
 
 def count_items(session: Session, flt: VoteFilter) -> int:
@@ -289,4 +314,4 @@ def lines(
     return [_with_labels(dict(zip(LINE_FIELDS, row, strict=True))) for row in session.execute(query)]
 
 
-__all__ = ["EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "lines", "stats"]
+__all__ = ["ALL_SOURCES", "EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "facts", "lines", "stats"]

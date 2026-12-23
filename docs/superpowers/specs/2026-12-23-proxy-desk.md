@@ -86,7 +86,7 @@ New module `arp/domains/stewardiq/vote_reviews.py`, router `arp/api/routers/stew
 `?meeting=<id>&item=<id>`), Corrections (`/corrections`), Policies (`/policy`), Voting Analytics (`/analytics`, unchanged).
 Until slice 4 Policies shows today's Policy screen. The old screens stay unchanged behind a menu "More" at the end of the
 tabs: Ballots (`/ballots`, with its number strip), SEC lab (`/lab`), Shadow (`/shadow`). Deleting them is a separate change
-once the owner has decided. The links "Open ballot in ProxyBeacon" of the cockpit, the Review queue and the waiting
+once the owner has decided. The links "Open ballot in Proxy Desk" of the cockpit, the Review queue and the waiting
 counter go to `/ballots`, because people sign off there; every other `#/proxybeacon` link opens Verify research.
 
 - **Meetings:** screens `list`, `load`, `err`, `none` of the prototype.

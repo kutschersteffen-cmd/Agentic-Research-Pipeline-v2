@@ -111,14 +111,6 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/design-studio/framework-templates": {
-    "flat": true,
-    "max_sql": 0
-  },
-  "GET /api/design-studio/frameworks": {
-    "flat": true,
-    "max_sql": 3
-  },
   "GET /api/design-studio/reference-library": {
     "flat": true,
     "max_sql": 0
@@ -130,10 +122,6 @@
   "GET /api/design-studio/reference-library/eu-taxonomy": {
     "flat": true,
     "max_sql": 0
-  },
-  "GET /api/design-studio/screen-rules": {
-    "flat": true,
-    "max_sql": 1
   },
   "GET /api/desk/chats": {
     "flat": true,
@@ -593,6 +581,10 @@
     "flat": true,
     "max_sql": 3
   },
+  "GET /api/stewardship/voting/votes/cube": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/votes/dashboards": {
     "flat": true,
     "max_sql": 1
@@ -617,6 +609,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/stewardship/voting/votes/repeats": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/votes/report": {
     "class": "export",
     "flat": true,
@@ -635,7 +631,7 @@
   "GET /api/stewardship/worklist": {
     "class": "page",
     "flat": true,
-    "max_sql": 14
+    "max_sql": 13
   },
   "GET /api/taxonomies": {
     "flat": true,

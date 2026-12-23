@@ -4,37 +4,12 @@ import { typedApi, unwrap } from "../../api/typedClient";
 import { Modal } from "../../components/Modal";
 import { errorDetail } from "../../lib/themeLayers";
 import type { Analytics } from "../../lib/portfolioAnalytics";
-import type { ScreenRule } from "../../lib/screenRules";
 
 export type Destination = "argus" | "transitionPlan";
 type Send = (to: Destination, path: string, count: number) => Promise<void> | void;
-type Match = "any" | "all";
 
 const NEW_PROGRAMME = "__new__";
 const UNRESOLVED = "(unresolved)";
-
-/** Ratified screen rules as toggle chips, the Any/All switch and a link to the Rules page (spec design-studio-redesign, slice 6). */
-export function RuleFilter({ rules, pressed, onToggle, match, onMatch }: {
-  rules: ScreenRule[]; pressed: string[]; onToggle: (id: string) => void; match: Match; onMatch: (m: Match) => void;
-}) {
-  return (
-    <div className="rule-filter" role="group" aria-label="Filter by rules">
-      <span className="field-label">Filter by rules</span>
-      {rules.length === 0 && <span className="muted">No ratified screen rule yet.</span>}
-      {rules.map((r) => (
-        <button key={r.rule_id} type="button" className="analytics-chip" aria-pressed={pressed.includes(r.rule_id)} onClick={() => onToggle(r.rule_id)}>{r.name}</button>
-      ))}
-      {rules.length > 0 && (
-        <span className="rule-switch" role="group" aria-label="Match">
-          {(["any", "all"] as const).map((m) => (
-            <button key={m} type="button" className="analytics-chip" aria-pressed={match === m} onClick={() => onMatch(m)}>{m === "any" ? "Any rule" : "All rules"}</button>
-          ))}
-        </span>
-      )}
-      <a href="#/transition/rules">Rules</a>
-    </div>
-  );
-}
 
 /** A dialog with one `Name` field and a submit button; a refusal stays in the dialog. */
 export function NameDialog({ title, initial = "", submit, onClose, onSave }: {
@@ -102,9 +77,9 @@ function ProgrammeDialog({ onClose, onSend }: { onClose: () => void; onSend: (ta
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The bar under a company table: how many companies, then save them as a universe or send them on. `scopeKey` changes
- * with the chips, the switch, the pane and the grouping; the last result line goes away with it. */
-export function SendBar({ rows, filtering, scopeKey, defaultName, onSendUniverse }: {
-  rows: Analytics["rows"]; filtering: boolean; scopeKey: string; defaultName: string; onSendUniverse?: Send;
+ * with the pane and the grouping; the last result line goes away with it. */
+export function SendBar({ rows, scopeKey, defaultName, onSendUniverse }: {
+  rows: Analytics["rows"]; scopeKey: string; defaultName: string; onSendUniverse?: Send;
 }) {
   const [dialog, setDialog] = useState<"universe" | "programme" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -138,7 +113,7 @@ export function SendBar({ rows, filtering, scopeKey, defaultName, onSendUniverse
   const off = ids.length === 0 || busy;
   return (
     <div className="analytics-bar">
-      <p className="analytics-count" role="status">{ids.length === 1 && filtering ? `${count} matches` : `${count} ${filtering ? "match" : "in scope"}`}</p>
+      <p className="analytics-count" role="status">{count} in scope</p>
       <button type="button" className="secondary" disabled={off} onClick={() => setDialog("universe")}>Save as universe</button>
       <span className="muted">Send to</span>
       <button type="button" disabled={off} onClick={() => setDialog("programme")}>StewardIQ programme</button>
