@@ -24085,6 +24085,11 @@ export interface components {
         };
         /** Principal */
         Principal: {
+            /**
+             * Approves Own
+             * @default false
+             */
+            approves_own: boolean;
             /** Entitled Sources */
             entitled_sources?: string[] | null;
             /** Name */

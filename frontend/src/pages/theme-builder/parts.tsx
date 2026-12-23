@@ -113,12 +113,12 @@ export function FileDrop({ label, busy, onFile }: { label: string; busy: boolean
   );
 }
 
-/** What the signed-in person may do: analysts work on a theme, an approver who did not submit it approves it. */
+/** What the signed-in person may do: analysts work on a theme, an approver who did not submit it approves it; in the dev sign-in one person does both. */
 export function useRights() {
   const me = useMe();
   return {
     canEdit: me !== null && me.role !== "viewer",
-    mayApprove: (submittedBy: string | null | undefined) => me?.role === "approver" && submittedBy !== me.user_id,
+    mayApprove: (submittedBy: string | null | undefined) => me?.role === "approver" && (submittedBy !== me.user_id || me.approves_own === true),
     submitted: (submittedBy: string | null | undefined) => me !== null && submittedBy === me.user_id,
   };
 }

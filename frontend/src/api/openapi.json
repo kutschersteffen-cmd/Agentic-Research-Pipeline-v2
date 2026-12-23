@@ -33422,6 +33422,11 @@
    },
    "Principal": {
     "properties": {
+     "approves_own": {
+      "default": false,
+      "title": "Approves Own",
+      "type": "boolean"
+     },
      "entitled_sources": {
       "anyOf": [
        {
