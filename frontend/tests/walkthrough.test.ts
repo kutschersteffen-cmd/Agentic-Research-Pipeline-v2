@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rowWalkthroughHref, steps, unitOf } from "../src/lib/walkthrough.ts";
+import { rowWalkthroughHref, steps, unitOf, walkthroughHref } from "../src/lib/walkthrough.ts";
 import type { Walkthrough } from "../src/types.ts";
 
 /** What App's parseHash hands the page: the hash after the tab, split on "/", each part decoded. */
@@ -139,4 +139,13 @@ test("unitOf keeps a number's unit and drops it from a yes/no answer", () => {
   assert.equal(unitOf(12.5, "%"), "%");
   assert.equal(unitOf(true, "%"), undefined);
   assert.equal(unitOf(false, "€ million"), undefined);
+});
+
+test("walkthroughHref encodes each path part, writes unspecified for a null period and keeps ':' in the basis", () => {
+  assert.equal(walkthroughHref("r", "c", "f", "2025-12-31"), "#/argus/walkthrough/r/c/f/2025-12-31");
+  assert.equal(walkthroughHref("r", "c", "f", null), "#/argus/walkthrough/r/c/f/unspecified");
+  assert.equal(walkthroughHref("r", "c", "f"), "#/argus/walkthrough/r/c/f");
+  assert.equal(walkthroughHref("r", "c", "f", "2030-12-31", "action:3"), "#/argus/walkthrough/r/c/f/2030-12-31?basis=action:3");
+  assert.equal(walkthroughHref("run_1", "co/1", "tc_capex_total", "2025-12-31"), "#/argus/walkthrough/run_1/co%2F1/tc_capex_total/2025-12-31");
+  assert.equal(walkthroughHref("run_1", "co 1", "tc_capex_total", null), "#/argus/walkthrough/run_1/co%201/tc_capex_total/unspecified");
 });
