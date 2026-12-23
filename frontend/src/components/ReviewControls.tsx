@@ -18,6 +18,7 @@ import { rowWalkthroughHref } from "../lib/walkthrough";
 import { when } from "../lib/runs";
 import { docTypeLabel } from "../lib/argusFlow";
 import { decodeEntities } from "../lib/entities";
+import { WorkButton } from "./WorkButton";
 
 function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
@@ -182,7 +183,7 @@ export function ReviewControls({
               onChange={(e) => setOverrideValue(e.target.value)}
             />
           )}
-          <button onClick={() => submit("edit")} disabled={busy || !overrideValue}>
+          <button onClick={() => submit("edit")} disabled={busy || !overrideValue} aria-busy={busy}>
             Submit override
           </button>
         </div>
@@ -444,7 +445,7 @@ function ItemDecision({
       {!compact && <ItemStatus item={item} first={first} alone={me?.approves_own} />}
       <div className="toolbar decision-bar">
         {agree && (
-          <button onClick={() => void submit(agree)} disabled={busy}>
+          <button onClick={() => void submit(agree)} disabled={busy} aria-busy={busy}>
             Agree
           </button>
         )}
@@ -456,7 +457,7 @@ function ItemDecision({
             className={d === "approve" ? undefined : d === "reject" ? "danger-outline" : "secondary"}
             data-decision={d}
             onClick={() => choose(d)}
-            disabled={!!block || busy}
+            disabled={!!block || busy} aria-busy={busy}
             aria-pressed={decision === d}
           >
             {agree && d === "approve" ? "Accept original value" : labels?.[d] ?? DECISION_BUTTON[d]}
@@ -618,9 +619,9 @@ function ItemDecision({
             ) : (
               input("value", "Corrected value")
             ))}
-          <button onClick={() => void submit()} disabled={!canSubmit}>
+          <WorkButton onClick={() => submit()} disabled={!canSubmit}>
             Submit
-          </button>
+          </WorkButton>
         </div>
       )}
       {decision === "correct" && needsCitation(kind) && (
@@ -646,9 +647,9 @@ function ItemDecision({
       {stale && (
         <p className="error-text" role="alert">
           {stale}{" "}
-          <button className="secondary" onClick={() => void loadContext()}>
+          <WorkButton className="secondary" onClick={() => loadContext()}>
             Reload
-          </button>
+          </WorkButton>
         </p>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}

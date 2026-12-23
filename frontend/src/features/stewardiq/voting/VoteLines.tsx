@@ -30,7 +30,7 @@ export function VoteLines({ widget, filters, names, againstOnly }: { widget: Wid
   const asked = { ...filters, against_only: filters.against_only || againstOnly || undefined };
   const lines = useQuery({ queryKey: votingKeys.lines(asked, { limit }), queryFn: () => votingApi.lines(asked, { limit }), placeholderData: keepPreviousData });
   if (lines.isError) return <p className="error-text" role="alert">{apiMessage(lines.error)}</p>;
-  if (!lines.data) return <p className="wg-note va-lines-wait" role="status">Loading votes…</p>;
+  if (!lines.data) return <p className="wg-note va-lines-wait loading" role="status">Loading votes…</p>;
   const { items, total } = lines.data;
   if (!items.length) return <p className="wg-note">No vote in this selection.</p>;
   const rows = items.map((line) => ({

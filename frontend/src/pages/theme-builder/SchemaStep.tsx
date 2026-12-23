@@ -58,7 +58,7 @@ function ReadSchema({ theme }: { theme: ThemeState }) {
       <Failure of={schema.error ?? build.error} />
       {schema.isPending && <Loading />}
       {schema.data === null && (
-        <Note action={canEdit && <button type="button" disabled={build.isPending} onClick={() => build.mutate(undefined)}>Build the schema</button>}>This theme was approved before ARP built schemas by itself.</Note>
+        <Note action={canEdit && <button type="button" disabled={build.isPending} aria-busy={build.isPending} onClick={() => build.mutate(undefined)}>Build the schema</button>}>This theme was approved before ARP built schemas by itself.</Note>
       )}
       {(schema.data?.version ?? 1) > 1 && <Note>Changed in the Schema Workbench: schema version {schema.data?.version} is released. New runs use it.</Note>}
       {byActivity(fields).map(([activity, values]) => (

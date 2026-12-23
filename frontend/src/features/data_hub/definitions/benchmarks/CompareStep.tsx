@@ -8,6 +8,7 @@ import {
   type ErrorClass, type FilterName, type Row, type Stage,
 } from "./format";
 import { Labeled } from "./Labeled";
+import { WorkButton } from "../../../../components/WorkButton";
 
 type View = components["schemas"]["BenchmarkView"];
 const NOT_A_DIFFERENCE = ["equal", "both_empty"];
@@ -30,7 +31,7 @@ export function CompareStep({ bm, canEdit, schemaName }: { bm: View; canEdit: bo
 
   if (started.length === 0) return <p>Run the benchmark first. <a href={benchmarkHref(bm.benchmark_id, 3)}>Go to step 3</a></p>;
   const data = found.data;
-  if (!data) return found.isError ? <p className="error-text" role="alert">{apiMessage(found.error)}</p> : <p className="muted" role="status">Loading…</p>;
+  if (!data) return found.isError ? <p className="error-text" role="alert">{apiMessage(found.error)}</p> : <p className="muted loading" role="status">Loading…</p>;
 
   const fieldOf = (code: string) => data.fields.find((f) => f.provider_code === code)?.field_name ?? code;
   const classify = (r: Row, error_class: ErrorClass | null, stage: Stage | null) => {
@@ -56,9 +57,9 @@ export function CompareStep({ bm, canEdit, schemaName }: { bm: View; canEdit: bo
             </select>
           )}
         </Labeled>
-        <button type="button" className="secondary" onClick={() => void downloadComparison(bm.benchmark_id, data.run.run_id as string, data.period_end).catch((e: Error) => setError(e.message))}>
+        <WorkButton className="secondary" onClick={() => downloadComparison(bm.benchmark_id, data.run.run_id as string, data.period_end).catch((e: Error) => setError(e.message))}>
           Export CSV
-        </button>
+        </WorkButton>
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="table-wrap">

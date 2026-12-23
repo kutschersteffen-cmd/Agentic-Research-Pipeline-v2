@@ -202,7 +202,7 @@ BUGS: list[dict] = [
     {"id": "F3-6", "file": RFP_STORE, "find": "ranges = [(r[\"first\"], r[\"last\"]) for r in notes.get().get(\"not_checked\", [])] or None", "replace": "ranges = None", "test": RFP_TEST},
     {"id": "E1-1", "file": CONTACT_LOG, "find": "return max(current, reached, key=MILESTONE_ORDER.index)", "replace": "return reached", "test": STEPS_TEST},
     {"id": "E2-1", "file": CONTACT_LOG, "find": "MilestoneStage.RESPONSE_RECEIVED if answered else MilestoneStage.CONTACTED", "replace": "MilestoneStage.RESPONSE_RECEIVED", "test": STEPS_TEST},
-    {"id": "E3-1", "file": CONTACT_LOG, "find": "if issue.status.value not in OPEN_ENGAGEMENT:", "replace": "if False:", "test": STEPS_TEST},
+    {"id": "E3-1", "file": CONTACT_LOG, "find": "if not store.is_open(company_id, engagement_id):", "replace": "if False:", "test": STEPS_TEST},
     {"id": "E4-1", "file": CONTACT_LOG, "find": "    with store.lock(company_id):\n        before =", "replace": "    store.set_next_step(company_id, engagement_id, body.title, None) if body.next_step else None\n    with store.lock(company_id):\n        before =", "test": STEPS_TEST},
 ]
 # fmt: on

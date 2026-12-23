@@ -175,12 +175,12 @@ export function ArgusRunPage({ runId }: { runId: string }) {
         <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
         {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
         <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>
-        {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} onClick={() => void stop()}>{stopping ? "Stopping…" : "Stop run"}</button>}
+        {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}>Stop run</button>}
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {manifest && runEndLine(manifest) && <p className="muted" role="status">{runEndLine(manifest)}</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
-      {results.isPending && <p className="muted" role="status">Loading…</p>}
+      {results.isPending && <p className="muted loading" role="status">Loading…</p>}
       {results.isSuccess && (
         <>
           <h2 className="run-progress">
@@ -241,7 +241,7 @@ function RunLog({ runId, live, names, fieldNames }: { runId: string; live: boole
   const [text, setText] = useState("");
   const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: live ? POLL_MS : false });
   if (calls.isError) return <p className="error-text ctx-empty" role="alert">The model calls could not be loaded.</p>;
-  if (!calls.data) return <p className="muted ctx-empty" role="status">Loading…</p>;
+  if (!calls.data) return <p className="muted ctx-empty loading" role="status">Loading…</p>;
   const line = (c: CallSummary) => [timeText(c.created_at), STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, (c.field_id && fieldNames.get(c.field_id)) || c.field_id || "", c.model].filter(Boolean).join(" · ");
   const needle = text.trim().toLowerCase();
   const rows = [...calls.data].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "")).filter((c) => !needle || line(c).toLowerCase().includes(needle));

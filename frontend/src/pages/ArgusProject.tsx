@@ -18,6 +18,7 @@ import { ArgusProjectRules } from "./ArgusProjectRules";
 import { ArgusProjectSettings } from "./ArgusProjectSettings";
 import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
 import { RunHistory } from "./RunHistory";
+import { markPressed } from "../lib/pressedButton";
 
 /** The head of a project's pages: its name, then the links between its pages. */
 function ProjectHead({ project, tab }: { project: Pick<Project, "project_id" | "name">; tab: string }) {
@@ -64,11 +65,15 @@ function StartButton({ project }: { project: Project }) {
   });
   const why = !project.schema_ref ? <a href={projectHref(project.project_id, "rules")}>Copy a schema first.</a> : project.universe.length === 0 ? <a href={projectHref(project.project_id, "settings")}>Choose companies first.</a> : null;
   const hasAddons = project.addons.length > 0;
-  const choose = (addonId?: string) => { setOpen(false); start.mutate(addonId); };
+  const choose = (addonId?: string) => {
+    setOpen(false);
+    markPressed(wrap.current!.querySelector("button")!); // also when the choice was made in the menu, which is closed now
+    start.mutate(addonId);
+  };
   return (
     <div className="aprj-start">
       <div className="aprj-menu" ref={wrap}>
-        <button type="button" className="primary-button" disabled={!!why || start.isPending} aria-haspopup={hasAddons ? "menu" : undefined} aria-expanded={hasAddons ? open : undefined}
+        <button type="button" className="primary-button" disabled={!!why || start.isPending} aria-busy={start.isPending} aria-haspopup={hasAddons ? "menu" : undefined} aria-expanded={hasAddons ? open : undefined}
           onClick={() => (hasAddons ? setOpen((v) => !v) : choose())}>Start extraction</button>
         {open && (
           <div className="aprj-menu-list" role="menu" aria-label="Start extraction with">
@@ -159,7 +164,7 @@ function NewProject() {
         </label>
         <p className="muted">You choose its companies, settings and schema on the project's own pages.</p>
         {create.isError && <p className="error-text" role="alert">{errorDetail(create.error)}</p>}
-        <button type="submit" disabled={!name.trim() || create.isPending}>Create project</button>
+        <button type="submit" disabled={!name.trim() || create.isPending} aria-busy={create.isPending}>Create project</button>
       </form>
     </section>
   );
@@ -175,7 +180,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
   const project = useQuery({ ...projectQuery(id ?? ""), enabled: !!id && !isNew });
   const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === id);
 
-  if (!id) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
+  if (!id) return <><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></>;
   if (isNew) return <NewProject />;
   if (project.error?.message.startsWith("404")) {
     return <section className="scr"><ScreenHead title="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;
@@ -184,7 +189,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
     return <section className="scr"><ScreenHead title="Projects" /><p className="error-text" role="alert">The project could not be loaded: {project.error.message}.</p></section>;
   }
   const p = project.data;
-  if (!p) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
+  if (!p) return <><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></>;
 
   return (
     <section className="scr aprj" aria-label={p.name}>

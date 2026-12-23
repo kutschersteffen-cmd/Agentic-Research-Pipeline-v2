@@ -66,6 +66,14 @@ describe("Review pills and rows", () => {
     expect(screen.getByText("4 need you")).toBeTruthy();
   });
 
+  it("shows no counts while the items load", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
+    mount();
+    expect(await screen.findByText("Loading…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Needs you" })).toBeTruthy();
+    expect(screen.queryByText(/need you$/)).toBeNull();
+  });
+
   it("a run's review leads on to its results; the list of all open reviews has no such button", async () => {
     mount();
     expect((await screen.findByRole("link", { name: "Continue to results" })).getAttribute("href")).toBe("#/argus/run/R");

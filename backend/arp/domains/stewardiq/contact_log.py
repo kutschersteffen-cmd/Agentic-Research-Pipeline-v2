@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from arp.domains.stewardiq.company_stewardship import OPEN_ENGAGEMENT, STEP_OF_STAGE
+from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
     MILESTONE_ORDER,
@@ -93,10 +93,9 @@ def stage_after(current: MilestoneStage, kind: LoggedKind, answered: bool, promi
 
 
 def _open_issue(store: PostgresEngagementStore, company_id: str, engagement_id: str) -> EngagementIssue:
-    issue = next(i for i in store.get(company_id).issues if i.issue_id == engagement_id)
-    if issue.status.value not in OPEN_ENGAGEMENT:
+    if not store.is_open(company_id, engagement_id):
         raise EngagementClosed("This engagement is closed.")
-    return issue
+    return next(i for i in store.get(company_id).issues if i.issue_id == engagement_id)
 
 
 def add_objective(store: PostgresEngagementStore, company_id: str, engagement_id: str, body: ObjectiveIn) -> str:

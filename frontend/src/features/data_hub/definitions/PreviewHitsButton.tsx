@@ -40,7 +40,7 @@ export function PreviewHitsButton({ schemaId, version, keywords, docTypes, exclu
   const shown = hits?.terms === terms ? hits : null; // a result belongs to the terms it was run with
   return (
     <section className="defs-preview" aria-label="Search-term preview">
-      <button type="button" className="link-button" disabled={busy || none !== null || !sample.isSuccess} onClick={() => void run()}>Preview hits</button>
+      <button type="button" className="link-button" disabled={busy || none !== null || !sample.isSuccess} aria-busy={busy} onClick={() => void run()}>Preview hits</button>
       {none && <span className="muted">{none}</span>}
       {keywords.length > MAX_TERMS && <span className="muted">Previewing the first {MAX_TERMS} of {keywords.length} search terms.</span>}
       {error && <p className="error-text" role="alert">{error}</p>}

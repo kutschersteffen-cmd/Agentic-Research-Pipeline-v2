@@ -31,7 +31,7 @@ export function DetailsPanel({ portfolio, onClose }: { portfolio: S["PortfolioPo
             {STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </label>
-        <button type="submit" className="wg-done" disabled={save.isPending || !name.trim()}>Save</button>
+        <button type="submit" className="wg-done" disabled={save.isPending || !name.trim()} aria-busy={save.isPending}>Save</button>
         {save.isSuccess && <p role="status">Saved.</p>}
         {save.isError && <p className="error-text" role="alert">{`The details were not saved. ${detailOf(save.error)}`}</p>}
       </form>

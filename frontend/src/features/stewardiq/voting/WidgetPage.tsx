@@ -102,7 +102,7 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
     );
   }
   if (page === "benchmark" && !votes.hasOwn) return <p className="wg-note">The comparison needs our own votes. None are loaded.</p>;
-  if (!draft) return layout.error ? <p className="error-text" role="alert">{apiMessage(layout.error)}</p> : <p className="wg-note" role="status">Loading the layout…</p>;
+  if (!draft) return layout.error ? <p className="error-text" role="alert">{apiMessage(layout.error)}</p> : <p className="wg-note loading" role="status">Loading the layout…</p>;
 
   const { widgets } = draft;
   const free = page === "overview" || page === "proposals"; // the pages with every filter

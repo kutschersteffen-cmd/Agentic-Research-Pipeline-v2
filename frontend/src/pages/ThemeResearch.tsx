@@ -74,7 +74,7 @@ export function ThemeResearch({ id }: { id: string }) {
   );
 
   if (error) return <div className="page scr-page rdl-research"><p className="error-text" role="alert">The research could not be loaded: {error}.</p><a href={dossierHref(id)}>Back to the dossier</a></div>;
-  if (!view) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
+  if (!view) return <><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></>;
   const earlier = view.rounds.slice(0, -1).reverse();
   return (
     <div className="page scr-page rdl-research">
@@ -83,7 +83,7 @@ export function ThemeResearch({ id }: { id: string }) {
       <p className="help-text">Sources come only from intergovernmental agencies, official statistics, central banks or regulators, and academic research. Every statement in the note quotes one of the approved sources.</p>
       {actionError && <p className="error-text" role="alert">{actionError}</p>}
       {canPropose(latest) && (
-        <button type="button" disabled={busy} onClick={() => act(() => api.proposeSources(id))}>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => act(() => api.proposeSources(id))}>
           Propose sources
         </button>
       )}
@@ -117,7 +117,7 @@ function LatestRound({ id, round, busy, act }: { id: string; round: ResearchRoun
     <>
       <section className="card" aria-label="Sources">
         <h2>Sources · round {round.round}</h2>
-        {round.plan_status === "proposing" && <p className="muted" role="status">Proposing sources…</p>}
+        {round.plan_status === "proposing" && <p className="muted loading" role="status">Proposing sources…</p>}
         {round.plan_status === "proposal_failed" && <p className="error-text" role="alert">{proposalFailedText(round)}</p>}
         {round.plan_status === "approved" && <p className="muted">Approved by {round.plan_approved_by} on {round.plan_approved_at?.slice(0, 10)}.</p>}
         {round.plan_status !== "proposing" && (
@@ -129,24 +129,24 @@ function LatestRound({ id, round, busy, act }: { id: string; round: ResearchRoun
         )}
         {canAddSource(round) && <AddSource busy={busy} onAdd={(body) => act(() => api.addResearchSource(id, body))} />}
         {open && (
-          <button type="button" disabled={busy} onClick={() => act(() => api.approveSourcePlan(id))}>
+          <button type="button" disabled={busy} aria-busy={busy} onClick={() => act(() => api.approveSourcePlan(id))}>
             Approve sources
           </button>
         )}
       </section>
       {canWriteNote(round) && (
-        <button type="button" disabled={busy} onClick={() => act(() => api.writeNote(id))}>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => act(() => api.writeNote(id))}>
           Write note
         </button>
       )}
-      {note?.status === "writing" && <p className="muted" role="status">Writing the note…</p>}
+      {note?.status === "writing" && <p className="muted loading" role="status">Writing the note…</p>}
       {note?.status === "write_failed" && <p className="error-text" role="alert">The note could not be written: {note.error}.</p>}
       {note && note.status !== "writing" && note.status !== "write_failed" && (
         <section className="card" aria-label="Note">
           <Note round={round} note={note} />
           {note.status === "written" && (
             <div className="inline-fields">
-              <button type="button" disabled={busy} onClick={() => act(() => api.approveNote(id))}>
+              <button type="button" disabled={busy} aria-busy={busy} onClick={() => act(() => api.approveNote(id))}>
                 Approve note
               </button>
               <form
@@ -158,7 +158,7 @@ function LatestRound({ id, round, busy, act }: { id: string; round: ResearchRoun
               >
                 <label htmlFor="note-reason">Reason</label>
                 <input id="note-reason" value={reason} onChange={(e) => setReason(e.target.value)} required />
-                <button type="submit" className="secondary" disabled={busy || !reason.trim()}>
+                <button type="submit" className="secondary" disabled={busy || !reason.trim()} aria-busy={busy}>
                   Reject note
                 </button>
               </form>
@@ -261,7 +261,7 @@ function AddSource({ busy, onAdd }: { busy: boolean; onAdd: (body: Omit<typeof E
       </div>
       {field("why", "Why")}
       {field("how", "How")}
-      <button type="submit" disabled={busy || !complete}>
+      <button type="submit" disabled={busy || !complete} aria-busy={busy}>
         Add source
       </button>
       </div>

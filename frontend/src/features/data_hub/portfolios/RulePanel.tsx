@@ -73,7 +73,7 @@ export function RulePanel({ rule, condition, portfolios, holdingsAccess, onClose
           </select>
         </label>
         {perCompany && <p className="muted">Checks every company, also those that no portfolio holds.</p>}
-        <button type="submit" className="wg-done" disabled={save.isPending || !name.trim() || !threshold}>{rule ? "Save rule" : "Add rule"}</button>
+        <button type="submit" className="wg-done" disabled={save.isPending || !name.trim() || !threshold} aria-busy={save.isPending}>{rule ? "Save rule" : "Add rule"}</button>
         {save.isError && <p className="error-text" role="alert">{`The rule was not saved. ${detailOf(save.error)}`}</p>}
       </form>
     </SidePanel>

@@ -117,7 +117,7 @@ export function NodeView({ id, onTitle }: { id: string; onTitle: (title: string)
         </p>
       )}
       {q.loading && !q.data && (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading…
         </p>
       )}

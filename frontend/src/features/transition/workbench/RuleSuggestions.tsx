@@ -42,8 +42,8 @@ export function Suggestions({ fields, found, busy, onAdd }: {
             <tr key={s.rule.rule_id}>
               <td>{ruleSentence(s.rule, s.field_id, [...fields, ...s.helper_fields])}</td>
               <td>
-                <button type="button" className="link-button" disabled={busy} onClick={() => onAdd(s)}>Add</button>
-                <button type="button" className="link-button" disabled={busy} onClick={() => drop(s)}>Drop</button>
+                <button type="button" className="link-button" disabled={busy} aria-busy={busy} onClick={() => onAdd(s)}>Add</button>
+                <button type="button" className="link-button" disabled={busy} aria-busy={busy} onClick={() => drop(s)}>Drop</button>
               </td>
             </tr>
           ))}

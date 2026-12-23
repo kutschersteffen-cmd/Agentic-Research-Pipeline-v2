@@ -61,7 +61,7 @@ export function StewardReviewQueue() {
             <div data-box="decision">
               <div className="rq-actions">
                 {verbs.map((v, i) => (
-                  <button key={v} type="button" className={i === 0 ? undefined : "secondary"} disabled={busy !== null} onClick={() => void press(item, v)}>{v}</button>
+                  <button key={v} type="button" className={i === 0 ? undefined : "secondary"} disabled={busy !== null} aria-busy={busy !== null} onClick={() => void press(item, v)}>{v}</button>
                 ))}
                 {note && <span className="muted">{note}</span>}
               </div>
@@ -80,7 +80,7 @@ export function StewardReviewQueue() {
     <section className="page scr scr-page rq st-meridian">
       <ArgusScreenHead title="Review Queue" />
       {q.isError && <p className="error-text" role="alert">{errorDetail(q.error)}</p>}
-      {q.isPending && <p className="muted" role="status">Loading…</p>}
+      {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {q.data && (
         <>
           <h2>Awaiting review ({items.length})</h2>

@@ -77,11 +77,11 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   return (
     <StepPage title="Results" theme={theme} question={QUESTION} intro={introOf(theme, complete, mine, approvesOwn)} actions={<>
       {editable && <a className="button-link secondary" href={stepHref("companies", ref)}>Back</a>}
-      {editable && <button type="button" disabled={!complete || unrated.length > 0 || step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
-      {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
+      {editable && <button type="button" disabled={!complete || unrated.length > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
+      {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
       {state === "in_review" && mayApprove(submitted_by) && <>
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
-        <button type="button" disabled={accept.isPending || old} onClick={() => accept.mutate(undefined)}>Approve ratings</button>
+        <button type="button" disabled={accept.isPending || old} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}>Approve ratings</button>
       </>}
       {state === "approved" && !sent_at && canEdit && <button type="button" onClick={() => pick({ kind: "send" })}>Send to project Themes</button>}
       {sent_at && <a className="button-link" href="#/rdLab">All themes</a>}
@@ -92,7 +92,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
-        <Note action={<button type="button" className="secondary" disabled={correct.isPending} onClick={() => correct.mutate({ id: just.company_id, rating: just.correction!.before, reason: UNDONE, non_public: false })}>Undo</button>}>
+        <Note action={<button type="button" className="secondary" disabled={correct.isPending} aria-busy={correct.isPending} onClick={() => correct.mutate({ id: just.company_id, rating: just.correction!.before, reason: UNDONE, non_public: false })}>Undo</button>}>
           Saved: {just.name} is now {EXPOSURE[just.rating]}, before it was {EXPOSURE[just.correction.before]}. The reason is kept.
         </Note>
       )}
@@ -134,7 +134,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
           </dl>
           <Failure of={step.error} />
           <div className="tb-actions">
-            <button type="button" disabled={step.isPending} onClick={() => step.mutate("send")}>{step.isPending ? "Sending…" : "Send"}</button>
+            <button type="button" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("send")}>Send</button>
             <button type="button" className="secondary" onClick={close}>Cancel</button>
           </div>
         </SidePanel>
@@ -168,7 +168,7 @@ function CorrectPanel({ row, busy, error, onSave, onClose }: { row: CompanyRatin
       <label className="tb-check"><input type="checkbox" checked={nonPublic} onChange={(e) => setNonPublic(e.target.checked)} />This rests on non-public information. Leave it out of public exports.</label>
       <Failure of={error} />
       <div className="tb-actions">
-        <button type="button" disabled={busy || rating === row.rating || !reason.trim()} onClick={() => onSave({ rating, reason: reason.trim(), non_public: nonPublic })}>Save correction</button>
+        <button type="button" disabled={busy || rating === row.rating || !reason.trim()} aria-busy={busy} onClick={() => onSave({ rating, reason: reason.trim(), non_public: nonPublic })}>Save correction</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </SidePanel>
@@ -185,7 +185,7 @@ function Export({ theme }: { theme: ThemeState }) {
     <>
       <div className="tb-fields">
         <Field label="Export for"><select value={audience} onChange={(e) => { setAudience(e.target.value as "public" | "internal"); save.reset(); }}><option value="public">Clients (public)</option><option value="internal">Internal use</option></select></Field>
-        <button type="button" className="secondary" disabled={save.isPending} onClick={() => save.mutate()}>Export CSV</button>
+        <button type="button" className="secondary" disabled={save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Export CSV</button>
       </div>
       <Failure of={save.error} />
       {save.data

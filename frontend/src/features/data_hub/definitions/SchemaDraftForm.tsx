@@ -44,7 +44,7 @@ export function SchemaDraftForm({ name, onStarted, onCancel }: {
       <DocumentFields value={input} onChange={setInput} />
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="toolbar">
-        <button type="submit" disabled={busy || !input.file || !schemaName.trim()}>Draft</button>
+        <button type="submit" disabled={busy || !input.file || !schemaName.trim()} aria-busy={busy}>Draft</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </div>
     </form>

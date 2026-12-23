@@ -20,6 +20,7 @@ import {
 import { LoadingFigures } from "./LoadingFigures";
 import { StylePanel } from "./StylePanel";
 import { NO_HOLDINGS_ACCESS, lacksHoldingsAccess, portfoliosQuery, summaryQuery } from "./queries";
+import { WorkButton } from "../../../components/WorkButton";
 
 /** `#/portfolios` (spec portfolios-workspace): every portfolio with its legal entity, style and figures, as a table or a chart. */
 export function PortfolioListPage() {
@@ -34,7 +35,7 @@ export function PortfolioListPage() {
       {summary.isError && (lacksHoldingsAccess(summary.error) ? <NamesOnly /> : (
         <>
           <p className="error-text" role="alert">The figures could not be loaded.</p>
-          <button type="button" onClick={() => void summary.refetch()}>Try again</button>
+          <WorkButton onClick={() => summary.refetch()}>Try again</WorkButton>
         </>
       ))}
     </div>

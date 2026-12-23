@@ -17,7 +17,7 @@ function runState(run: SchemaRun): string {
 
 function Runs({ schemaId }: { schemaId: string }) {
   const runs = useRuns(schemaId);
-  if (runs.isPending) return <p className="muted" role="status">Loading…</p>;
+  if (runs.isPending) return <p className="muted loading" role="status">Loading…</p>;
   if (runs.isError) return <p className="error-text" role="alert">{apiMessage(runs.error)}</p>;
   if (!runs.data.length) return <p className="muted">No runs yet.</p>;
   return (
@@ -70,14 +70,14 @@ export function SchemaVersions({ latest, mayEdit, generated, onEdit, onBack, onR
         {regenerate.isError && <p className="error-text" role="alert">{apiMessage(regenerate.error)}</p>}
         <div className="toolbar">
           {mayEdit && <button type="button" className="secondary" disabled={!shown} onClick={() => shown && onEdit(shown)}>Edit as a new version</button>}
-          {mayEdit && theme && <button type="button" className="secondary" disabled={regenerate.isPending} onClick={() => regenerate.mutate()}>New version from the theme</button>}
+          {mayEdit && theme && <button type="button" className="secondary" disabled={regenerate.isPending} aria-busy={regenerate.isPending} onClick={() => regenerate.mutate()}>New version from the theme</button>}
           <button type="button" className="secondary" onClick={onBack}>Back</button>
         </div>
       </section>
       <section className="swb-right" aria-label="Fields of the version">
         {picked === null
           ? <><h2>What happens next</h2><p className="muted">Every version stays readable. Editing always creates a new draft. Click a version to read its fields.</p></>
-          : <><h2>Fields of v{picked}</h2>{shown ? <FieldTable fields={shown.fields} /> : <p className="muted" role="status">Loading…</p>}</>}
+          : <><h2>Fields of v{picked}</h2>{shown ? <FieldTable fields={shown.fields} /> : <p className="muted loading" role="status">Loading…</p>}</>}
       </section>
     </div>
   );

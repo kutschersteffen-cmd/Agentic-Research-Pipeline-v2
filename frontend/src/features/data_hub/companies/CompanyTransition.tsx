@@ -74,7 +74,7 @@ function Barriers({ project, sector }: { project: string; sector: string | null 
   const matrix = useQuery({ queryKey: ["transition", "matrix", project], queryFn: () => workbench.matrix(project), staleTime: 60_000 });
   const rows = (matrix.data?.criteria ?? []).filter((c) => c.sector === sector);
   if (matrix.isError) return <p className="error-text" role="alert">{matrix.error.message}</p>;
-  if (!matrix.data || rows.length === 0) return <p className="muted">{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
+  if (!matrix.data || rows.length === 0) return <p className={matrix.isPending ? "muted loading" : "muted"}>{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
   const regions = matrix.data.regions;
   return (
     <div className="co-scroll"><table className="co-table">
@@ -112,7 +112,7 @@ export function CompanyTransition({ head, openSource }: { head: S["LedgerHead"];
       <section className="wb-section">
         <h2>Indicators</h2>
         {found.isError && <p className="error-text" role="alert">{found.error.message}</p>}
-        {found.isPending && <p className="muted" role="status">Loading…</p>}
+        {found.isPending && <p className="muted loading" role="status">Loading…</p>}
         {none && <p className="muted">No transition assessment yet.</p>}
         {detail && <Indicators rows={detail.walk_talk_indicators} evidence={evidence} openSource={openSource} />}
       </section>

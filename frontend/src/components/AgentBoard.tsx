@@ -104,7 +104,7 @@ export function AgentBoard({ planId, planStatus, idPrefix, kind = "plan" }: { pl
     <div className="board">
       {error && <p className="error-text" role="alert">{error}</p>}
       {blocks === null ? (
-        <p className="muted">Loading the board…</p>
+        <p className="muted loading">Loading the board…</p>
       ) : list.length === 0 && !drawing ? (
         <p className="muted board-empty">{EMPTY_BOARD}</p>
       ) : (
@@ -232,7 +232,7 @@ function BlockCard(p: {
           <input id={`${base}-ask`} type="text" value={asking} disabled={askBusy} maxLength={2000} autoFocus
             placeholder="Say what to change…" onChange={(e) => setAsking(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Escape") setAsking(null); }} aria-describedby={askError ? `${base}-ask-err` : undefined} />
-          {askBusy && <p className="muted board-field-error" role="status">Drawing…</p>}
+          {askBusy && <p className="muted board-field-error loading" role="status">Drawing…</p>}
           {askError && <p id={`${base}-ask-err`} className="error-text board-field-error">{askError}</p>}
         </form>
       )}

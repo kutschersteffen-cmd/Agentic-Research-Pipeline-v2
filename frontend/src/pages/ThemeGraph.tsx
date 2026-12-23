@@ -42,7 +42,7 @@ export function ThemeGraph({ taxonomyId, version, nodeId }: Props) {
     <div className="page tg-page">
       <RdLabHead title="Theme graph" purpose="What a theme is made of: activities, technologies, materials and applications, and how they feed into each other." />
       <p className="tg-crumb"><a href="#/taxonomy/library">Taxonomies</a> / {taxonomy?.name ?? taxonomyId} v{version}</p>
-      {graph.isPending && <p className="muted" role="status">Loading the graph…</p>}
+      {graph.isPending && <p className="muted loading" role="status">Loading the graph…</p>}
       {graph.isError && !noGraph && <p className="error-text" role="alert">The graph could not be loaded: {errorDetail(graph.error)}</p>}
       {noGraph && <NoGraph taxonomyId={taxonomyId} version={version} draft={taxonomy?.status === "draft"} />}
       {graph.data && <GraphTabs graph={graph.data} taxonomyId={taxonomyId} version={version} nodeId={nodeId} />}
@@ -91,7 +91,7 @@ export function NoGraph({ taxonomyId, version, draft }: { taxonomyId: string; ve
   return (
     <section className="card">
       <p>No graph yet for this taxonomy version</p>
-      {canStart && <button type="button" onClick={() => start.mutate()} disabled={start.isPending}>Start the graph</button>}
+      {canStart && <button type="button" onClick={() => start.mutate()} disabled={start.isPending} aria-busy={start.isPending}>Start the graph</button>}
       {start.isError && <p className="error-text" role="alert">{errorDetail(start.error)}</p>}
     </section>
   );
