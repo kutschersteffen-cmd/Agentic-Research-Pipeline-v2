@@ -10,6 +10,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from arp.core.gics import sector_name
+from arp.core.regions import country_name
 from arp.db import models as m
 from arp.db.postgres_models import SecurityModel
 from arp.db.session import transaction
@@ -104,13 +105,14 @@ class PortfolioHoldingsSource:
             # the older company list first, as the portfolio pages and the monitor read them: the registry calls Alphabet "Tech"
             listed = companies.get(sec.company_id) if sec and sec.company_id else None
             sector = (listed and listed.sector) or (company and company.sector)
+            country = (listed and listed.country) or (company and company.country)
             rows.append(HoldingRow(
                 portfolio_id=h.portfolio_id, security_id=h.security_id, as_of_date=h.as_of_date,
                 market_value_eur=h.market_value_eur or 0.0, company_uuid=cid,
                 dimensions={
                     "portfolio_id": h.portfolio_id, "company_id": cid,
                     "sector": sector_name(sector) if sector else None,
-                    "country": (listed and listed.country) or (company and company.country) or None,
+                    "country": country_name(country) if country else None,
                     "currency": sec.currency if sec else h.currency, "asset_class": sec.asset_class if sec else None,
                 },
             ))

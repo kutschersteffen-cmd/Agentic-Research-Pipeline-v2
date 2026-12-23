@@ -603,6 +603,10 @@ def test_sectors_are_named_as_the_portfolio_pages_name_them(pg, client, engine, 
 
     assert {"Communication Services", "Information Technology"} <= groups("sector") and "Tech" not in groups("sector")
     assert "Germany" in groups("country") and "DE" not in groups("country")
+    for by, stored, shown in (("country", "DE", "Germany"), ("sector", "Tech", "Information Technology")):  # a filter takes both names
+        values = {_post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "filters": {by: v}}).json()["value"]
+                  for v in (stored, shown)}
+        assert len(values) == 1 and None not in values
     found = _post(client, "resolve-entities", {"query": "Information Technology", "kind": "sector"}).json()
     assert "Information Technology" in str(found)
 

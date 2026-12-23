@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from arp.core.auth import Principal
 from arp.core.gics import sector_name
+from arp.core.regions import country_name
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import (
     AggregationPolicy,
@@ -988,6 +989,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     wanted = {k: {v} if isinstance(v, str) else set(v) for k, v in req.filters.items()}
     if "sector" in wanted:
         wanted["sector"] = {sector_name(v) for v in wanted["sector"]}  # as the holdings name it: "Tech" is Information Technology
+    if "country" in wanted:
+        wanted["country"] = {country_name(v) for v in wanted["country"]}  # "US" is United States
     holdings = [h for h in everything if all(h.dimensions.get(k) in values for k, values in wanted.items())]
     # A portfolio_id filter narrows the total the way group_by portfolio_id does.
     in_scope = wanted.get("portfolio_id", set(totals))
