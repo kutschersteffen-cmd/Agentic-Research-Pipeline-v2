@@ -1,8 +1,10 @@
 # 2026 proxy statements (DEF 14A) of Kinder Morgan and Nucor
 
 Demo data of the voting recommendations (spec `stewardiq-stewardos`, slice 2). Both companies' 2026 annual meetings have
-filed votes in `../npx_urth/urth_npx_2026-06-30.csv`. `arp voting load-demo data/voting/proxy_2026/` loads the files
-below (after `arp stewardship load-npx data/voting/npx_urth/`); `backend/scripts/e2e_stack.sh up` does both.
+our own votes in `own_votes/` (files for `backend/scripts/ingest_vds.py --years 2026 --customer-id 1`: two meetings, 23
+items, no reasons), and the votes of an index fund in `../npx_urth/urth_npx_2026-06-30.csv`. `arp voting load-demo
+data/voting/proxy_2026/` attaches the facts below to our own meetings, or to the index fund's in a database without them;
+`backend/scripts/e2e_stack.sh up` loads all three.
 
 | File in `documents/` | Company, meeting | EDGAR URL | SHA-256 |
 |---|---|---|---|

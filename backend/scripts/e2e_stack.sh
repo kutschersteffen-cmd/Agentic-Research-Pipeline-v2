@@ -107,7 +107,8 @@ case "${1:-up}" in
     cd "$root/backend"
     arp db init-postgres >/dev/null
     arp portfolio seed-demo >/dev/null
-    arp stewardship load-npx "$root/data/voting/npx_urth/" >/dev/null  # the filed N-PX votes the voting recommendations are checked against
+    arp stewardship load-npx "$root/data/voting/npx_urth/" >/dev/null  # the filed votes of an index fund, a benchmark for our own votes
+    python3 scripts/ingest_vds.py --data-dir "$root/data/voting/proxy_2026/own_votes" --years 2026 --customer-id 1 >/dev/null  # our own votes at the two meetings below
     arp voting load-demo "$root/data/voting/proxy_2026/" >/dev/null  # the 2026 proxy statements of Kinder Morgan and Nucor with their facts
     start_api
     start_worker

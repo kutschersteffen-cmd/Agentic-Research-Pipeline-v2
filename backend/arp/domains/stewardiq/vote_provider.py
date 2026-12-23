@@ -62,9 +62,7 @@ def _classify(rows: list[dict], s) -> list[dict]:
                                                     .where(VoteMeetingModel.isin.in_({r["isin"].strip() for r in rows}))):  # fmt: skip
         if when is not None:
             (own if source == vds_load.SOURCE else meetings)[(isin, when.astimezone(UTC).date())].append(meeting_id)
-    for key, found in own.items():
-        if not meetings.get(key):  # the meeting of this day is only ours: the file's rows go there
-            meetings[key] = found
+    meetings.update(own)  # the research is on our own meeting, so the file's rows go there; another source's only when we have none
     items: dict[str, dict[str, list[str]]] = {}
     out = []
     for r in rows:

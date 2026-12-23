@@ -433,7 +433,7 @@ def test_provider_rows_with_several_meetings_or_items(db, tmp_path):  # AC-211
     assert [r[0] for r in db.connect().execute(text("SELECT reason FROM vote_provider_recommendations ORDER BY line")).all()] == ["several_meetings", "several_items"]
 
 
-def test_a_provider_row_goes_to_the_meeting_that_is_not_our_own_vote(db, tmp_path):
+def test_a_provider_row_goes_to_our_own_meeting(db, tmp_path):
     """Our own votes are stored as a meeting of their own (source vds) with the same ISIN and day: it does not make the row ambiguous."""
     with db.begin() as conn:
         conn.execute(text("UPDATE vote_meetings SET isin = 'US0000000T05' WHERE meeting_id = 'M1'"))
@@ -445,7 +445,7 @@ def test_a_provider_row_goes_to_the_meeting_that_is_not_our_own_vote(db, tmp_pat
     out = run_provider(provider_file(tmp_path, rows))
     assert (out.exit_code, out.output.strip()) == (0, "provider ISS: rows 2: accepted 2, quarantined 0")
     got = db.connect().execute(text("SELECT item_id FROM vote_provider_recommendations ORDER BY line")).all()
-    assert [r[0] for r in got] == ["M1-1", "Mown-1"]  # the other meeting where there is one, ours where it is the only one
+    assert [r[0] for r in got] == ["M1own-1", "Mown-1"]
 
 
 # --- Demo loader -------------------------------------------------------------------------------------------------
