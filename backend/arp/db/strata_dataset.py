@@ -9,6 +9,7 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from datetime import date
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -133,13 +134,23 @@ def _normalise_label(label: str) -> str:
     return re.sub(r"[^a-z0-9]", "", re.sub(r"\band\b", "", label.lower().replace("&", " ")))
 
 
+def _gics_2023_names() -> list[tuple[str, str]]:
+    with (_SAMPLE_DIR / "gics_2023_aliases.csv").open(newline="") as f:
+        return [(r["code"], r["label"]) for r in csv.DictReader(f)]
+
+
 def gics_codes() -> dict[str, str]:
     """Normalised GICS industry label -> 6-digit code: the reference list plus the 2023 names it lacks."""
     codes = {_normalise_label(e.label): e.code for e in load_gics_reference(_SAMPLE_DIR / "gics_reference_sample.csv")
              if e.level == "industry"}
-    with (_SAMPLE_DIR / "gics_2023_aliases.csv").open(newline="") as f:
-        codes.update({_normalise_label(r["label"]): r["code"] for r in csv.DictReader(f)})
+    codes.update({_normalise_label(label): code for code, label in _gics_2023_names()})
     return codes
+
+
+@cache
+def gics_titles() -> dict[str, str]:
+    """GICS code of any level -> its name; a code renamed in 2023 has the new one."""
+    return {e.code: e.label for e in load_gics_reference(_SAMPLE_DIR / "gics_reference_sample.csv")} | dict(_gics_2023_names())
 
 
 def gics_code(codes: dict[str, str], industry: str | None) -> str | None:

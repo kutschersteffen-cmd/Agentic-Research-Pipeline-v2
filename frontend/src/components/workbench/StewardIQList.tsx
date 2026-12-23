@@ -5,11 +5,10 @@ import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { screenMeta, type ScreenDotState } from "../../lib/workbenchGuidance";
 
 const PROXYBEACON_SUBS = [
-  { href: "#/proxybeacon", label: "Ballots & grounding" },
+  { href: "#/proxybeacon", label: "Verify research" },
+  { href: "#/proxybeacon/corrections", label: "Corrections" },
+  { href: "#/proxybeacon/policy", label: "Policies" },
   { href: "#/proxybeacon/analytics", label: "Voting Analytics" },
-  { href: "#/proxybeacon/lab", label: "SEC lab" },
-  { href: "#/proxybeacon/policy", label: "Policy & backtest" },
-  { href: "#/proxybeacon/shadow", label: "Shadow & audit" },
 ] as const;
 
 /** StewardIQ's left navigation panel (Meridian × Argus Flow):
