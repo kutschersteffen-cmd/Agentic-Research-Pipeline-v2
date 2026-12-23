@@ -9,12 +9,13 @@ from datetime import datetime
 
 import pytest
 from docx import Document
+from docx.shared import Inches
 from openpyxl import load_workbook
 from PIL import Image
 from pptx import Presentation
 from pypdf import PdfReader
 
-from arp.domains.stewardiq.vote_dashboard_files import ExportBody, to_pdf_html
+from arp.domains.stewardiq.vote_dashboard_files import ExportBody, _column_widths, to_docx, to_pdf_html, to_pptx
 from arp.reporting.browser import BrowserUnavailable
 from tests.test_vote_funds_pg import BASE, client  # noqa: F401  (fixture)
 
@@ -273,3 +274,53 @@ def test_crafted_bodies_are_refused_not_a_server_error(client):  # review of PR 
 def test_sheet_names_differ_whatever_the_case_and_avoid_the_reserved_one(client):  # review of PR 871
     names = load_workbook(io.BytesIO(_export(client, "xlsx", _body("a" * 31, "A" * 31, "History", "'quoted'")).content)).sheetnames
     assert len({n.casefold() for n in names}) == 4 and "History" not in names and not any(n.startswith("'") or n.endswith("'") for n in names)
+
+
+# --- review of slice K ------------------------------------------------------------------------------------------------
+
+def _linked_votes(rows: int = 40) -> dict:
+    """The table of `Votes against, linked across meetings`: a date, then four long texts."""
+    reason = "Against - 1.1.9. The nominee holds more seats than we accept, which leaves too little time for the work of the board. " * 3
+    return {
+        "title": "Votes against, linked across meetings", "subtitle": "Every item we voted against, with its reason", "png": _png(),
+        "columns": ["Date", "Item no.", "Item", "Our vote", "Guideline", "Published reason", "Our guideline expects"],
+        "rows": [["30 Apr 2026", "4.2", "Elect Ann Lee to the supervisory board", "Against", "Overboarding", reason, "Enough time for the work of the board"]] * rows,
+    }
+
+
+def test_pptx_gives_a_wide_table_the_next_slide_and_cuts_no_short_column():
+    slides = list(Presentation(io.BytesIO(to_pptx(ExportBody(title="T", widgets=[_linked_votes()]), title_slide=False))).slides)
+    assert [[s.has_table for s in slide.shapes if s.has_table or s.shape_type == 13] for slide in slides] == [[False], [True]]
+    table = next(s for s in slides[1].shapes if s.has_table)
+    first = [cell.text_frame.text for cell in table.table.rows[1].cells]
+    assert first[:5] == ["30 Apr 2026", "4.2", "Elect Ann Lee to the supervisory board", "Against", "Overboarding"]
+    assert first[5].startswith("Against - 1.1.9. The nominee") and first[5].endswith("…")
+    assert table.top + sum(r.height for r in table.table.rows) <= Inches(6.9)
+    assert f"Showing the first {len(table.table.rows) - 1} of 40 rows." in " ".join(s.text_frame.text for s in slides[1].shapes if s.has_text_frame)
+
+
+def test_pptx_cuts_a_tall_chart_between_its_rows_so_that_it_stays_readable():
+    chart = Image.new("RGB", (1600, 2000), "white")
+    for y in range(0, 2000, 80):
+        chart.paste("black", (0, y, 1600, y + 40))  # rows of text, 40 pixels apart
+    out = io.BytesIO()
+    chart.save(out, "PNG")
+    widget = {**_linked_votes(), "png": base64.b64encode(out.getvalue()).decode()}
+    slides = list(Presentation(io.BytesIO(to_pptx(ExportBody(title="T", widgets=[widget]), title_slide=False))).slides)
+    parts = [Image.open(io.BytesIO(s.image.blob)) for slide in slides for s in slide.shapes if s.shape_type == 13]
+    assert len(slides) == 3 and sum(p.height for p in parts) == 2000
+    assert parts[1].getpixel((0, 0)) == (255, 255, 255) and parts[0].getpixel((0, parts[0].height - 1)) == (255, 255, 255)
+
+
+def test_short_columns_get_what_they_need_and_long_ones_share_the_rest():
+    assert _column_widths([1, 9, 2, 5], 11) == [1, 4, 2, 4]
+    assert _column_widths([1, 3], 8) == [2, 6]  # room to spare is shared out
+
+
+def test_docx_repeats_the_header_keeps_rows_whole_and_headings_with_their_chart():
+    doc = Document(io.BytesIO(to_docx(ExportBody(title="T", widgets=[_linked_votes(3)]))))
+    table = doc.tables[0]
+    assert [len(row._tr.xpath("./w:trPr/w:tblHeader")) for row in table.rows] == [1, 0, 0, 0]
+    assert all(row._tr.xpath("./w:trPr/w:cantSplit") for row in table.rows)
+    assert table.columns[0].width >= Inches(0.9)  # `30 Apr 2026` on one line
+    assert [p.paragraph_format.keep_with_next for p in doc.paragraphs[2:4]] == [True, True]  # heading, subtitle; the picture follows

@@ -33,7 +33,7 @@ export function FileStage({ widgets, lookOf, palette, format, aboutOf, onDrawn, 
       for (const [i, part] of Array.from(stage.children).entries()) {
         const [title, chart, table] = ["h2", ".va-file-chart", ".va-file-table"].map((s) => part.querySelector<HTMLElement>(s));
         const png = chart?.querySelector("svg, .va-cards") ? await elementPng(chart, CHART_RULES) : null;
-        sheets.push(sheetOf(title!.textContent!, [fileSubtitle(widgets[i], drawn.company !== undefined), aboutOf(widgets[i])], tableIn(table!), png, format));
+        sheets.push(sheetOf(title!.textContent!, [fileSubtitle(widgets[i], drawn.company !== undefined), aboutOf(widgets[i])], tableIn(table!), png, format, widgets.length === 1));
       }
       return sheets;
     };

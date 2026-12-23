@@ -62,8 +62,8 @@ export function useProposalHeading(filters: Filters, selected: Selected, enabled
 }
 
 const COLUMNS: (Column & { by?: LineSort })[] = [
-  { name: "Date", width: 9, by: "date" }, { name: "Company", long: true, width: 14, by: "company" }, { name: "Item", long: true, width: 18, by: "item" }, { name: "Category", long: true, width: 12, by: "category" },
-  { name: "E, S or G", width: 9, extra: true }, { name: "Proposed by", width: 10, extra: true }, { name: "Market", long: true, width: 9 }, { name: "Vote", width: 9, by: "vote" }, { name: "Against mgmt.", width: 10 },
+  { name: "Date", width: 9, by: "date" }, { name: "Company", long: true, width: 14, by: "company" }, { name: "Item", long: true, width: 22, by: "item" }, { name: "Category", long: true, width: 13, by: "category" },
+  { name: "E, S or G", width: 8, extra: true }, { name: "Proposed by", width: 9, extra: true }, { name: "Market", long: true, width: 8 }, { name: "Vote", width: 8, by: "vote" }, { name: "Against mgmt.", width: 9, extra: true },
 ];
 
 /** Every item of the selection, sorted by the server. A click on a row opens its details. */

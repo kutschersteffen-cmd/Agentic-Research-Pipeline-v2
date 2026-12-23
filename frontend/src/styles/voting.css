@@ -16,7 +16,7 @@
 :root:root .va-button.va-main:hover:not(:disabled) { background: var(--arp-btn); filter: brightness(1.08); }
 :root:root .va-button:disabled { opacity: 0.45; }
 :root:root .va-button.va-wide { width: 100%; }
-.va-pop:has(> .va-wide) { flex: 100 1 170px; max-width: 300px; }
+.va-pop:has(> .va-wide) { flex: 100 1 170px; max-width: 360px; }
 .va-wide b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; line-height: 1.4; }
 .va-wide small { color: var(--arp-ink3); font-size: 13px; }
 .va-caret { flex: none; margin-left: auto; color: var(--arp-ink3); }
@@ -95,13 +95,14 @@
   .va-bar .va-pop { position: static; } /* a box as wide as its content would leave the screen on the left */
   .va-bar .va-menu { top: 100%; right: 0; left: 0; }
   .va-space { display: none; }
+  .va .wg-head:has(> .wg-switch) > div { flex-basis: calc(100% - 44px); } /* the buttons share the line below the title */
   .va-pop:has(> .va-wide) { flex-basis: 100%; max-width: none; }
   .va-menu { max-width: calc(100vw - 32px); }
   .va-menu small { white-space: normal; }
 }
 
 /* The company page: search, head, timeline, details. */
-.va-search { position: relative; flex: 100 1 130px; max-width: 380px; }
+.va-search { position: relative; flex: 60 1 130px; max-width: 380px; }
 .va-search + .va-pop:has(> .va-wide) { flex-basis: 110px; }
 .va-search input { width: 100%; height: 34px; margin: 0; padding: 0 12px; font-size: 14px; }
 .va-search .va-menu { width: 100%; max-height: 330px; }
@@ -135,7 +136,7 @@
 .va-cards section > p { margin: 0 0 4px; color: var(--arp-ink2); font-size: 14px; }
 :root:root .va-cards section > .va-link { justify-self: start; padding: 0; color: var(--arp-ink); font-weight: 500; }
 .va-cards-list { display: grid; grid-auto-rows: max-content; gap: 8px; max-height: 440px; overflow: auto; }
-:root:root .va-card { display: grid; gap: 4px; height: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: transparent; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; }
+:root:root .va-card { display: grid; justify-content: stretch; gap: 4px; height: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: transparent; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; }
 :root:root .va-card:hover { background: var(--arp-hover); }
 .va-card b { font-weight: 500; }
 .va-card :is(small, span) { color: var(--arp-ink2); font-size: 13px; }

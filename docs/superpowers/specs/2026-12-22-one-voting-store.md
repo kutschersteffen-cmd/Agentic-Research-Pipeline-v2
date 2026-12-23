@@ -216,7 +216,7 @@ Rows about F pass `source=vds`, so other votes in the database do not count. No 
 | AC-20 | F loaded | Same with `format=xlsx` | 200; a workbook with one sheet `Votes`, a header and 6 rows; that cell is the string `'=HYPERLINK(1)`, not a formula | holdout |
 | AC-21 | Any | `GET /votes/export?format=pptx` | 422 | holdout |
 | AC-22 | No signed-in user | Each of the three routes | 401 | unit |
-| AC-23 | 100,001 matching items | `GET /votes/export?format=csv` | 422 with `Too many rows to export; narrow the filters.` | unit |
+| AC-23 | 250,001 matching items | `GET /votes/export?format=csv` | 422 with `Too many rows to export; narrow the filters.` | unit |
 | AC-24 | An item with decisions `for` (`decision_id` `a`, not against) and `against` (`b`, against) | stats and `GET /votes` | 1 item, 1 voted, 1 against management; `vote` `against` | unit |
 | AC-25 | F and any other votes stored | `GET /votes/stats?group_by=year` and `POST /api/semantic/query/votes` `{"summary_only":true}` | `totals.items` = `summary.total_items`; `totals.against_management` = `summary.against_management_count` | holdout |
 | ~~AC-26~~ | ~~App started by `e2e_stack.sh up` (N-PX votes loaded), no `vds` rows~~ | ~~Open each of the four views~~ | Retired with the new Voting Analytics: replaced by AC-61 of `voting-dashboards` | evaluator |

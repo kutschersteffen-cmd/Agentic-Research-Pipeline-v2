@@ -277,13 +277,16 @@ describe("widgets", () => {
     vi.mocked(votingApi.lines).mockResolvedValue({ total: 300, items: [
       line({ rationale: "Lack of independence" }), line({ item_id: "i2", guidelines: [{ id: "board", expects: "Independence" }] as never }),
       line({ item_id: "i3", vote: null, against_management: false, meeting_date: null, description: null, categories: [] }),
+      line({ item_id: "i4", rationale: "Against - 1.1.9. Too many seats.", guidelines: [{ id: "audit", section: "1.1.9", expects: "Time" }] as never }),
     ] } as never);
     await open();
     const lines = within(region("Vote lines"));
     expect((await lines.findByText("Lack of independence")).tagName).toBe("SPAN");
     const derived = lines.getByText("Board composition");
+    const named = lines.getByTitle("Against - 1.1.9. Too many seats."); // the guideline by its name, the reason on hover
+    expect([named.tagName, named.textContent]).toEqual(["SPAN", "audit"]);
     expect([derived.tagName, derived.title]).toEqual(["EM", "Derived from the type of item. Our guideline expects: Independence"]);
-    expect(lines.getByText(/^The newest 3 of 300 vote lines/)).toBeTruthy();
+    expect(lines.getByText(/^The newest 4 of 300 vote lines/)).toBeTruthy();
     fireEvent.click(lines.getByRole("button", { name: "Against management" }));
     await waitFor(() => expect(vi.mocked(votingApi.lines).mock.lastCall![0]).toMatchObject({ against_only: true }));
   });

@@ -12,6 +12,7 @@ import binascii
 import html
 import io
 import re
+import textwrap
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
@@ -38,7 +39,10 @@ MEDIA = {
 }
 # the light tokens of DESIGN.md (Schneeweiß): ink, ink 3 (table headers), hairline, header wash
 INK, INK2, INK3, LINE, WASH = "071426", "455B6E", "526577", "E6E8EB", "F6F6F8"
-_SLIDE_ROWS = 16  # 0.3 in a row under the title and above the footnote
+_CHAR, _CELL_SIDES = 0.068, 0.22  # inches: a character of 9 pt, and the space left and right of a cell's text
+_SLIDE_TOP, _SLIDE_HEIGHT, _SLIDE_WIDTH = 1.5, 5.3, 12.1  # inches: what a slide leaves under the title and above the footnote
+_READABLE = 1 / 200  # inches a pixel of a chart needs; the browser draws at twice the size, so 14 px become 10 pt
+_GAP, _ROW_HEIGHT, _LINE_HEIGHT = 0.3, 0.3, 0.15
 MAX_PICTURE_PIXELS = 16_000_000
 MAX_PICTURE_SIDE = 6000
 _SHEET_RESERVED = {"history"}  # Excel keeps this sheet name
@@ -71,6 +75,11 @@ class ExportBody(BaseModel):
     widgets: Annotated[list[ExportWidget], Field(min_length=1, max_length=MAX_WIDGETS)]
     layout: Literal["plain", "report"] = "plain"  # of the Excel file
     color: Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")] | None = None  # of the header of a report
+
+
+def _scope_line(body: ExportBody) -> str:
+    """Under the title of a file: the selection and today's date."""
+    return " · ".join(x for x in (body.scope_text, datetime.now(UTC).date().isoformat()) if x)
 
 
 def _png(widget: ExportWidget) -> tuple[bytes, tuple[int, int]] | None:
@@ -119,13 +128,19 @@ def _sheet_name(title: str, taken: set[str]) -> str:
     return name
 
 
-def _column_widths(widget: ExportWidget, total: float, longest: int = 24) -> list[float]:
-    """Column widths that add up to `total` (inches), each in proportion to its longest text (header or cell, at most `longest` characters)."""
-    need = [
-        min(longest, max([len(h)] + [len(_text(r[j])) for r in widget.rows[:_SLIDE_ROWS * 4]])) + 2 for j, h in enumerate(widget.columns)
-    ]
-    scale = total / sum(need)
-    return [n * scale for n in need]
+def _needed_widths(widget: ExportWidget, longest: int) -> list[float]:
+    """The inches each column takes on one line, header included; text beyond `longest` characters is not counted."""
+    lengths = [max([len(h), *(len(_text(row[j])) for row in widget.rows)]) for j, h in enumerate(widget.columns)]
+    return [min(longest, n) * _CHAR + _CELL_SIDES for n in lengths]
+
+
+def _column_widths(needed: list[float], total: float) -> list[float]:
+    """Widths that add up to `total`: short columns get what they need, the long ones share the rest."""
+    widths, left = [0.0] * len(needed), total
+    for done, j in enumerate(sorted(range(len(needed)), key=needed.__getitem__)):
+        widths[j] = min(needed[j], left / (len(needed) - done))
+        left -= widths[j]
+    return [w * total / sum(widths) for w in widths]
 
 
 _PERCENT = re.compile(r"-?\d+(\.\d+)?%")
@@ -244,8 +259,65 @@ def _pptx_border(cell) -> None:
     etree.SubElement(etree.SubElement(line, qn("a:solidFill")), qn("a:srgbClr"), val=LINE)
 
 
+def _slide_rows(widget: ExportWidget, widths: list[float], cell_lines: int) -> tuple[list[list[str]], list[float]]:
+    """The header and as many rows as a slide holds, with their heights in inches; a cell is cut after `cell_lines` lines."""
+    fits = [max(4, int((w - _CELL_SIDES) / _CHAR)) for w in widths]  # characters on a line
+    rows: list[list[str]] = []
+    heights: list[float] = []
+    for line in [widget.columns, *widget.rows]:
+        texts = [" ".join(_text(v).split()) for v in line]
+        texts = [t if len(t) <= n * cell_lines else t[: n * cell_lines - 1] + "…" for t, n in zip(texts, fits, strict=True)]
+        lines = max(len(textwrap.wrap(t, n)) for t, n in zip(texts, fits, strict=True))
+        height = _ROW_HEIGHT + _LINE_HEIGHT * max(0, lines - 1)
+        if sum(heights) + height > _SLIDE_HEIGHT:
+            break
+        rows.append(texts)
+        heights.append(height)
+    return rows, heights
+
+
+def _slide_pictures(data: bytes, size: tuple[int, int]) -> list[tuple[bytes, float]]:
+    """A chart that has whole slides for itself, as one picture and its width in inches per slide: a tall one is cut, so that its text
+    stays readable."""
+    w, h = size
+    scale = min(_SLIDE_WIDTH / w, max(_SLIDE_HEIGHT / h, _READABLE))
+    room = int(_SLIDE_HEIGHT / scale)  # pixels a slide holds from top to bottom
+    if h <= room + 1:
+        return [(data, w * scale)]
+    pictures, top = [], 0
+    with Image.open(io.BytesIO(data)) as opened:
+        picture = opened.convert("RGB")
+    light = picture.convert("L").resize((1, h), Image.Resampling.BOX).tobytes()  # how light each line of pixels is
+    while top < h:
+        end = min(top + room, h)
+        if end < h:
+            end = max(range(end - room // 8, end), key=lambda y: (light[y], y))  # between two rows of text
+        out = io.BytesIO()
+        picture.crop((0, top, w, end)).save(out, "PNG")
+        pictures.append((out.getvalue(), w * scale))
+        top = end
+    return pictures
+
+
+def _slides_of(widget: ExportWidget) -> list[tuple[bytes | None, float, list[float] | None, int]]:
+    """Per slide the picture and its width, the widths of the table's columns, and the lines a cell may take. The table stands beside the
+    chart, or on a slide of its own when it is too wide to be read there."""
+    table_alone = (None, 0.0, _column_widths(_needed_widths(widget, longest=60), _SLIDE_WIDTH), 3)
+    picture = _png(widget)
+    if not picture:
+        return [table_alone]
+    data, (w, h) = picture
+    needed = _needed_widths(widget, longest=24)
+    for share in (6.4, 4.8):  # inches for the chart; a wider table leaves it less
+        if sum(needed) <= _SLIDE_WIDTH - share - _GAP:
+            width = min(share, _SLIDE_HEIGHT * w / h)  # both sides scale together: a tall chart is not squashed
+            return [(data, width, _column_widths(needed, _SLIDE_WIDTH - width - _GAP), 1)]
+    return [*((part, width, None, 0) for part, width in _slide_pictures(data, (w, h))), table_alone]
+
+
 def to_pptx(body: ExportBody, *, title_slide: bool = True) -> bytes:
-    """16:9, white: a title slide (dashboard only), then per widget its title, the chart picture left and the table right."""
+    """16:9, white: a title slide (dashboard only), then per widget its title, the chart picture left and the table right.
+    A table too wide for that gets a slide of its own after the chart."""
     try:
         from pptx import Presentation
         from pptx.dml.color import RGBColor
@@ -253,13 +325,10 @@ def to_pptx(body: ExportBody, *, title_slide: bool = True) -> bytes:
     except ImportError as exc:
         raise NotConfigured(_PPTX_MISSING) from exc
 
-    def rgb(hex_: str):
-        return RGBColor.from_string(hex_)
-
     def write(paragraph, text: str, size, color: str, bold: bool = False) -> None:
         run = paragraph.add_run()
         run.text = ILLEGAL_CHARACTERS_RE.sub("", text)
-        run.font.size, run.font.bold, run.font.color.rgb = size, bold, rgb(color)
+        run.font.size, run.font.bold, run.font.color.rgb = size, bold, RGBColor.from_string(color)
 
     prs = Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)
@@ -271,44 +340,40 @@ def to_pptx(body: ExportBody, *, title_slide: bool = True) -> bytes:
         for i, (text, size, color, bold) in enumerate(lines):
             write(frame.paragraphs[0] if i == 0 else frame.add_paragraph(), text, size, color, bold)
 
-    if title_slide:
-        slide = prs.slides.add_slide(blank)
-        stamp = datetime.now(UTC).date().isoformat()
-        textbox(slide, Inches(0.8), Inches(2.4), Inches(11.7), Inches(2.6),
-                [(body.title, Pt(36), INK, True), (" · ".join(x for x in (body.scope_text, stamp) if x), Pt(16), INK3, False)])  # fmt: skip
-    for widget in body.widgets:
-        slide = prs.slides.add_slide(blank)
-        lines = [(widget.title, Pt(24), INK, True)] + ([(widget.subtitle, Pt(12), INK3, False)] if widget.subtitle else [])
-        textbox(slide, Inches(0.6), Inches(0.35), Inches(12.1), Inches(0.9), lines)
-        picture = _png(widget)
-        left_table = Inches(0.6)
-        if picture:
-            data, (w, h) = picture
-            room = 4.8 if len(widget.columns) > 5 else 6.4  # a table of many columns needs the larger share of the slide
-            fit = min(Inches(room) / w, Inches(5.4) / h)  # both sides scale together: a tall chart is not squashed
-            slide.shapes.add_picture(io.BytesIO(data), Inches(0.6), Inches(1.5), width=round(w * fit), height=round(h * fit))
-            left_table = Inches(0.9) + round(w * fit)
-        shown = widget.rows[:_SLIDE_ROWS]
-        cols = len(widget.columns)
-        width = Inches(12.7) - left_table
-        frame = slide.shapes.add_table(len(shown) + 1, cols, left_table, Inches(1.5), width, Inches(0.3) * (len(shown) + 1))
-        table = frame.table
+    def add_table(slide, widget: ExportWidget, widths: list[float], cell_lines: int) -> None:
+        rows, heights = _slide_rows(widget, widths, cell_lines)
+        left = Inches(0.6 + _SLIDE_WIDTH - sum(widths))
+        table = slide.shapes.add_table(len(rows), len(widths), left, Inches(_SLIDE_TOP), Inches(sum(widths)), Inches(sum(heights))).table
         table.horz_banding = False
-        inches = _column_widths(widget, width / 914400)  # in proportion to what each column holds, so nothing wraps
-        fits = [max(4, int((w - 0.2) / 0.065)) for w in inches]  # characters of 9 pt that fit a column
-        for j in range(cols):
-            table.columns[j].width = Inches(inches[j])
-        for i, line in enumerate([widget.columns] + [[_text(v) for v in r] for r in shown]):
-            table.rows[i].height = Inches(0.3)
-            for j, text in enumerate(line):
+        for j, w in enumerate(widths):
+            table.columns[j].width = Inches(w)
+        for i, texts in enumerate(rows):
+            table.rows[i].height = Inches(heights[i])
+            for j, text in enumerate(texts):
                 cell = table.cell(i, j)
                 _pptx_border(cell)
                 cell.fill.solid()
-                cell.fill.fore_color.rgb = rgb(WASH if i == 0 else "FFFFFF")
-                text = text or "\u00a0"  # an empty cell would get the default 18 pt and a taller row
-                write(cell.text_frame.paragraphs[0], text if len(text) <= fits[j] else text[: fits[j] - 1] + "…", Pt(9), INK3 if i == 0 else INK, bold=i == 0)
-        if len(widget.rows) > _SLIDE_ROWS:
-            textbox(slide, Inches(0.6), Inches(6.9), Inches(12.1), Inches(0.4), [(f"Showing the first {_SLIDE_ROWS} of {len(widget.rows)} rows.", Pt(10), INK3, False)])
+                cell.fill.fore_color.rgb = RGBColor.from_string(WASH if i == 0 else "FFFFFF")
+                cell.text_frame.word_wrap = True
+                # an empty cell would get the default 18 pt and a taller row
+                write(cell.text_frame.paragraphs[0], text or "\u00a0", Pt(9), INK3 if i == 0 else INK, bold=i == 0)
+        shown = len(rows) - 1
+        if len(widget.rows) > shown:
+            textbox(slide, Inches(0.6), Inches(6.9), Inches(12.1), Inches(0.4), [(f"Showing the first {shown} of {len(widget.rows)} rows.", Pt(10), INK3, False)])
+
+    if title_slide:
+        slide = prs.slides.add_slide(blank)
+        textbox(slide, Inches(0.8), Inches(2.4), Inches(11.7), Inches(2.6),
+                [(body.title, Pt(36), INK, True), (_scope_line(body), Pt(16), INK3, False)])  # fmt: skip
+    for widget in body.widgets:
+        for data, width, columns, cell_lines in _slides_of(widget):
+            slide = prs.slides.add_slide(blank)
+            lines = [(widget.title, Pt(24), INK, True), (widget.subtitle or "", Pt(12), INK3, False)]
+            textbox(slide, Inches(0.6), Inches(0.35), Inches(12.1), Inches(0.9), lines)
+            if data:
+                slide.shapes.add_picture(io.BytesIO(data), Inches(0.6), Inches(_SLIDE_TOP), width=Inches(width))
+            if columns:
+                add_table(slide, widget, columns, cell_lines)
     out = io.BytesIO()
     prs.save(out)
     return out.getvalue()
@@ -320,7 +385,7 @@ def _docx_table(doc, widget: ExportWidget) -> None:
     from docx.shared import Inches, Pt, RGBColor
 
     cols = len(widget.columns)
-    widths = [Inches(w) for w in _column_widths(widget, DOCX_TEXT_WIDTH)]  # in proportion to what each column holds
+    widths = [Inches(w) for w in _column_widths(_needed_widths(widget, longest=60), DOCX_TEXT_WIDTH)]
     table = doc.add_table(rows=1, cols=cols)
     table.autofit = False
     for j, column in enumerate(table.columns):
@@ -334,7 +399,11 @@ def _docx_table(doc, widget: ExportWidget) -> None:
         borders.append(element)
     properties.append(borders)
     for i, line in enumerate([widget.columns] + [[_text(v) for v in r] for r in widget.rows]):
-        cells = table.rows[0].cells if i == 0 else table.add_row().cells
+        row = table.rows[0] if i == 0 else table.add_row()
+        # a row stays on one page, and every page starts with the header
+        for tag in ("w:cantSplit", "w:tblHeader") if i == 0 else ("w:cantSplit",):
+            row._tr.get_or_add_trPr().append(OxmlElement(tag))
+        cells = row.cells
         for j, (text, cell) in enumerate(zip(line, cells, strict=True)):
             cell.width = widths[j]
             run = cell.paragraphs[0].add_run(text)
@@ -361,15 +430,17 @@ def to_docx(body: ExportBody, *, title_heading: bool = True) -> bytes:
         style.font.name = "Calibri"
     if title_heading:
         doc.add_heading(body.title, level=1)
-        stamp = datetime.now(UTC).date().isoformat()
-        doc.add_paragraph(" · ".join(x for x in (body.scope_text, stamp) if x)).runs[0].font.size = Pt(10)
+        doc.add_paragraph(_scope_line(body)).runs[0].font.size = Pt(10)
     for widget in body.widgets:
-        doc.add_heading(widget.title, level=2 if title_heading else 1)
+        above = [doc.add_heading(widget.title, level=2 if title_heading else 1)]
         if widget.subtitle:
-            doc.add_paragraph(widget.subtitle).runs[0].font.size = Pt(10)
+            above.append(doc.add_paragraph(widget.subtitle))
+            above[-1].runs[0].font.size = Pt(10)
         if picture := _png(widget):
             data, (w, h) = picture
-            doc.add_picture(io.BytesIO(data), width=Inches(min(6.2, 9 * w / h)))  # a tall chart fits one page
+            doc.add_picture(io.BytesIO(data), width=Inches(min(6.2, 7.8 * w / h)))  # a tall chart fits one page with its heading
+        for paragraph in above:
+            paragraph.paragraph_format.keep_with_next = True
         _docx_table(doc, widget)
     out = io.BytesIO()
     doc.save(out)
@@ -397,8 +468,7 @@ def to_pdf_html(body: ExportBody, *, title_heading: bool = True) -> str:
     e = html.escape
     parts = ["<!doctype html><html><head><meta charset=\"utf-8\"><title>", e(body.title), f"</title><style>{_CSS}</style></head><body>"]
     if title_heading:
-        stamp = datetime.now(UTC).date().isoformat()
-        parts.append(f"<h1>{e(body.title)}</h1><p class=\"meta\">{e(' · '.join(x for x in (body.scope_text, stamp) if x))}</p>")
+        parts.append(f"<h1>{e(body.title)}</h1><p class=\"meta\">{e(_scope_line(body))}</p>")
     for widget in body.widgets:
         tag = "h2" if title_heading else "h1"
         parts.append(f"<section><{tag}>{e(widget.title)}</{tag}>")

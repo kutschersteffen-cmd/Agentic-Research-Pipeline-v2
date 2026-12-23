@@ -14,6 +14,8 @@ export type Sheet = Table & { title: string; subtitle: string; png: string | nul
 
 /** The most the export takes per widget. */
 const MOST: Record<FileFormat, { rows: number; columns: number }> = { xlsx: { rows: 5000, columns: 24 }, pptx: { rows: 1000, columns: 12 }, pdf: { rows: 1000, columns: 12 }, docx: { rows: 1000, columns: 12 } };
+/** Of a file with several widgets, unless it is a workbook: nobody leafs through 60 pages of rows. */
+const MOST_ROWS_ON_PAPER = 100;
 const MOST_SUBTITLE = 500;
 
 /** The text of an element without what only the screen needs (arrows, dots, hints on where to click). */
@@ -50,8 +52,8 @@ export function tableIn(place: Element): Table & { notes: string[] } {
 }
 
 /** One sheet of the file, cut to what the format takes. */
-export function sheetOf(title: string, about: string[], { columns, rows, notes }: ReturnType<typeof tableIn>, png: string | null, format: FileFormat): Sheet {
-  const most = MOST[format];
+export function sheetOf(title: string, about: string[], { columns, rows, notes }: ReturnType<typeof tableIn>, png: string | null, format: FileFormat, alone = true): Sheet {
+  const most = { ...MOST[format], ...(!alone && format !== "xlsx" && { rows: MOST_ROWS_ON_PAPER }) };
   const cut = rows.length > most.rows ? [`The first ${most.rows.toLocaleString("en-US")} of ${rows.length.toLocaleString("en-US")} rows.`] : [];
   const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
   return {

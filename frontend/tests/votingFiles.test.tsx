@@ -115,6 +115,7 @@ describe("reading a widget", () => {
     expect(sheetOf("T", ["About"], table, null, "xlsx").rows).toHaveLength(1200);
     const sheet = sheetOf("T", ["About", ""], table, null, "pdf");
     expect([sheet.rows.length, sheet.subtitle]).toEqual([1000, "About. The first 1,000 of 1,200 rows."]);
+    expect(["pdf", "docx", "xlsx"].map((format) => sheetOf("T", [], table, null, format as "pdf", false).rows.length)).toEqual([100, 100, 1200]); // one of several widgets
   });
 
   it("puts the selection into words", () => {

@@ -7,9 +7,14 @@ import type { Widget } from "./layouts";
 import { categoriesText, count, dayText, type NameOf } from "./names";
 import { useDetails, useInFile } from "./openDetails";
 
-/** The published reason as it stands; without one the guideline that follows from the type of item, in italics. */
+/** The guideline that the published reason names, with the reason on hover; a file holds the reason itself. Without a published reason
+ * the guideline that follows from the type of item, in italics. */
 export function Reason({ line, names }: { line: Line; names: NameOf }) {
-  if (line.rationale) return <span title={line.rationale}>{line.rationale}</span>;
+  const inFile = useInFile();
+  if (line.rationale) {
+    const named = line.guidelines.filter((g) => g.section).map((g) => names("guideline", g.id));
+    return <span title={line.rationale}>{inFile || !named.length ? line.rationale : named.join(", ")}</span>;
+  }
   const [derived] = line.guidelines;
   return derived ? <em title={`Derived from the type of item. Our guideline expects: ${derived.expects}`}>{names("guideline", derived.id)}</em> : <>–</>;
 }
@@ -38,7 +43,7 @@ export function VoteLines({ widget, filters, names, againstOnly }: { widget: Wid
   return (
     <>
       <DataTable label={widget.title} columns={COLUMNS} rows={rows} />
-      <p className="wg-note">{total > items.length ? `The newest ${count(items.length)} of ${count(total)} vote lines. “Vote lines” under Export holds all of them.` : `${count(total)} vote lines.`}<span data-screen> A filled dot is a vote against management. A reason in italics is derived from the type of item, all others are published.</span></p>
+      <p className="wg-note">{total > items.length ? `The newest ${count(items.length)} of ${count(total)} vote lines. “Vote lines” under Export holds all of them.` : `${count(total)} vote lines.`}<span data-screen> A filled dot is a vote against management. The reason is the guideline that our published reason names; in italics it is derived from the type of item.</span></p>
     </>
   );
 }

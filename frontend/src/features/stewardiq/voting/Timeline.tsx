@@ -254,11 +254,17 @@ function ItemTable({ title, meetings, names }: Pick<Props, "title" | "meetings" 
       key: issue, onOpen: () => open({ kind: "vote", line }),
       cells: [
         issue, ...years.map((y) => (own.some((m) => m.date.startsWith(y)) ? <VoteDot key={y} against name="Against" /> : "–")),
-        line.guidelines.map((g) => names("guideline", g.id)).join(", ") || "–", line.rationale ?? "–", line.guidelines.map((g) => g.expects).join(" ") || "–",
+        <Guidelines key="guideline" line={line} names={names} />, line.rationale ?? "–", line.guidelines.map((g) => g.expects).join(" ") || "–",
       ],
     };
   });
   return <><DataTable label={title} columns={columns} rows={rows} /><p className="wg-note">A dot is a year in which we voted against the item. Reason and guideline are those of the newest vote against it.</p></>;
+}
+
+/** In italics when they follow from the type of item. */
+function Guidelines({ line, names }: { line: Line; names: NameOf }) {
+  const text = line.guidelines.map((g) => names("guideline", g.id)).join(", ") || "–";
+  return line.guidelines.some((g) => !g.section) ? <em>{text}</em> : <>{text}</>;
 }
 
 /** For a file: every vote against management in a row of its own, the newest meeting first. */
@@ -266,12 +272,11 @@ function VoteTable({ title, meetings, names }: Pick<Props, "title" | "meetings" 
   const columns = ["Date", "Item no.", "Item", "Our vote", "Guideline", "Published reason", "Our guideline expects"].map((name) => ({ name }));
   const against = [...meetings].reverse().flatMap((m) => m.lines.filter((l) => l.against_management).map((line) => ({ date: m.date, line })));
   if (!against.length) return <p className="wg-note">No vote against management.</p>;
-  const guidelines = (line: Line) => { const text = line.guidelines.map((g) => names("guideline", g.id)).join(", "); return !text ? "–" : line.rationale ? text : <em>{text}</em>; };
   const rows = against.map(({ date, line }) => ({
     key: line.item_id,
     cells: [
       dateText(date), line.item_number ?? "–", line.description || line.issue, line.vote ? names("vote", line.vote) : "–",
-      guidelines(line), line.rationale ?? "–", line.guidelines.map((g) => g.expects).join(" ") || "–",
+      <Guidelines key="guideline" line={line} names={names} />, line.rationale ?? "–", line.guidelines.map((g) => g.expects).join(" ") || "–",
     ],
   }));
   return <DataTable label={title} columns={columns} rows={rows} />;

@@ -30,7 +30,7 @@ export function BreachesView({ widget, votes, filters, names, values }: Props) {
   if (!breaches.length) return <p className="wg-note">No company was voted against under the same guideline in two or more years in this selection.</p>;
   const years = yearsOfSource(votes, OWN);
   const companies = breachesByCompany(breaches);
-  const note = <p className="wg-note">The guideline is the one our published reason names; without one it follows from the type of item. Items judged case by case are left out. All years.</p>;
+  const note = <p className="wg-note">The guideline is the one our published reason names; without one it follows from the type of item. Items judged case by case are left out.<span data-screen> All years.</span></p>;
   if (widget.measure === "meetings" && !widget.table) {
     const rows = tally(breaches, (b) => b.area).slice(0, 9).map(([area, n]): [string, string, number] => [area, names("area", area), n]);
     return <><WidgetChart type="ranking" figure={ranking(widget.title, "Companies", rows)} values={values} />{note}</>;
@@ -54,22 +54,26 @@ export function BreachesView({ widget, votes, filters, names, values }: Props) {
 
 const ROW = 38;
 const HEAD = 50;
+const MORE = 64;
 
 /** A row per company, a column per subject, and in each field one dot per year: filled when we voted against. */
 function DotMatrix({ title, width, companies, breaches, years, names }: {
   title: string; width: number; companies: ReturnType<typeof breachesByCompany>; breaches: Breach[]; years: string[]; names: NameOf;
 }) {
   const left = Math.max(labelWidth(width, companies.map((c) => names("company", c.company))), Math.min(260, width * 0.3));
-  let areas = tally(breaches, (b) => b.area).slice(0, 7).map(([area]) => area);
-  const fits = () => areas.every((area) => !isCut(names("area", area), (width - left) / areas.length - 10));
-  while (areas.length > 2 && !fits()) areas = areas.slice(0, -1);
-  const column = (width - left) / areas.length;
+  const every = tally(breaches, (b) => b.area).map(([area]) => area);
+  let areas = every.slice(0, 7);
+  const columnOf = () => (width - left - (areas.length < every.length ? MORE : 0)) / areas.length;
+  while (areas.length > 2 && areas.some((area) => isCut(names("area", area), columnOf() - 10))) areas = areas.slice(0, -1);
+  const column = columnOf();
   const step = Math.min(18, (column - 12) / years.length);
   return (
     <Svg title={title} width={width} height={HEAD + companies.length * ROW}>
       {areas.map((area, i) => <Label key={area} x={left + column * (i + 0.5)} y={HEAD / 2 - 6} text={names("area", area)} max={column - 10} anchor="middle" />)}
+      {areas.length < every.length && <Label x={width - MORE / 2} y={HEAD / 2 - 6} text="Others" max={MORE} anchor="middle" />}
       {companies.map(({ company, breaches: own }, row) => {
         const y = HEAD + (row + 0.5) * ROW;
+        const others = own.filter((b) => !areas.includes(b.area)).map((b) => names("area", b.area));
         return (
           <g key={company}>
             <Label x={left - 12} y={y} text={names("company", company)} max={left - 14} anchor="end" />
@@ -88,6 +92,7 @@ function DotMatrix({ title, width, companies, breaches, years, names }: {
                 </g>
               );
             })}
+            {others.length > 0 && <text x={width - MORE / 2} y={y + 5} textAnchor="middle" data-tip={[names("company", company), ...others].join("\n")}>{`+${others.length}`}</text>}
           </g>
         );
       })}
