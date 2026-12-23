@@ -72,3 +72,17 @@ def test_without_the_onnx_package_the_model_still_runs(tmp_path, monkeypatch, ca
         compute_in_float32(embedding)
     assert embedding.model.model is before
     assert "arp[embeddings]" in caplog.text
+
+
+def test_when_the_conversion_fails_the_model_still_runs_and_the_log_says_why(tmp_path, monkeypatch, caplog):
+    embedding = _embedding(tmp_path, np.float16)
+    before = embedding.model.model
+
+    def full(*args, **kwargs):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(onnx, "save", full)
+    with caplog.at_level(logging.WARNING):
+        compute_in_float32(embedding)
+    assert embedding.model.model is before
+    assert "No space left on device" in caplog.text

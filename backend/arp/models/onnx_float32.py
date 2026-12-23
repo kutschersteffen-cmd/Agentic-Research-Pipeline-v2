@@ -10,17 +10,22 @@ log = logging.getLogger(__name__)
 def compute_in_float32(embedding) -> None:
     """Swaps the onnxruntime session of a half-precision model for one with the same weights as 32-bit floats. A CPU has
     no fast half-precision kernels: MiniLM embeds 5 passages a second as shipped and about 70 this way (4 cores), and
-    no number of a vector moves by more than 0.001. Without the `onnx` package the slow session stays."""
+    no number of a vector moves by more than 0.001. When that fails, the slow session stays and the log says why."""
     model = getattr(embedding, "model", None)
     if model is None:  # a test's stand-in
         return
     try:
-        import onnx
-        from onnx import numpy_helper
+        _swap_session(model)
     except ImportError:
         log.warning("Embedding runs about 15 times slower without the onnx package: pip install 'arp[embeddings]'.")
-        return
+    except Exception:
+        log.warning("Embedding runs about 15 times slower: the model could not be converted to 32-bit floats.", exc_info=True)
+
+
+def _swap_session(model) -> None:
+    import onnx
     import onnxruntime
+    from onnx import numpy_helper
 
     half, single = onnx.TensorProto.FLOAT16, onnx.TensorProto.FLOAT
     proto = onnx.load(Path(model._model_dir) / model.model_description.model_file, load_external_data=False)
