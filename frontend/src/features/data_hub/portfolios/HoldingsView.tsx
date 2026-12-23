@@ -10,8 +10,7 @@ import { FigureTable, inFile, type FileColumn } from "./FigureTable";
 import type { Measure } from "./figures";
 import { formatCount, formatShare } from "./format";
 import { FIRST_ROWS, MORE_ROWS, PLACES, listed, ordersFor, overlap, type HeldIn, type Holdings } from "./holdings";
-import { COMPARED_BY } from "./WidgetBoard";
-import { comparedColumns, figureOf, joinedRows, largestFirst, measureColumns, measureText, offerOf, subtitleOf, type OpenRow, type PortfolioWidget, type Side, type WidgetRow } from "./widgets";
+import { COMPARED_BY, comparedColumns, figureOf, joinedRows, largestFirst, measureColumns, measureText, offerOf, subtitleOf, type OpenRow, type PortfolioWidget, type Side, type WidgetRow } from "./widgets";
 
 const MEASURES: Measure[] = ["weight", "market_value", "financed_emissions", "esg", "waci"];
 const COMPARED_MEASURES = MEASURES.slice(0, 3);

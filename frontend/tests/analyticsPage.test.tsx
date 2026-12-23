@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Portfolio Analytics (spec portfolios-workspace, slices 4 and 5), on the answers of the API for Fixture P.
+// Portfolio Analytics (spec portfolios-workspace, slices 4 to 6), on the answers of the API for Fixture P.
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -29,11 +29,16 @@ Element.prototype.scrollIntoView = () => {}; // jsdom has none
 type Saved = { id: string; name: string; widgets: { title: string }[]; columns?: string[] };
 let saved: Saved[] = [];
 let positions: Record<string, unknown> = {};
+const month = (as_of: string, financed_emissions_tco2e: number) => ({ as_of, financed_emissions_tco2e });
+const histories: Record<string, unknown> = {
+  P1: { portfolio_id: "P1", name: "Fund One", points: [month("2026-08-31", 6000), month("2026-09-30", 12500)] },
+  P2: { portfolio_id: "P2", name: "Fund Two", points: [month("2026-09-30", 2000)] },
+};
 beforeEach(() => {
   saved = [];
   positions = { P0: { data: P0 }, P1: { data: P1 }, P2: { data: P2 } };
   typed.GET.mockImplementation(async (path: string, options: { params: { query: { portfolio_id: string } } }) =>
-    path.includes("workspace") ? { data: saved } : path.includes("programmes") ? { data: { programmes: [] } } : positions[options.params.query.portfolio_id]);
+    path.includes("workspace") ? { data: saved } : path.includes("history") ? { data: [histories[options.params.query.portfolio_id]] } : path.includes("programmes") ? { data: { programmes: [] } } : positions[options.params.query.portfolio_id]);
   typed.POST.mockImplementation(async (_: string, { body }: { body: { company_ids: string[] } }) => ({ data: { path: "u.json", company_count: body.company_ids.length, skipped: [] } }));
   typed.PUT.mockImplementation(async (_: string, { params, body }: { params: { path: { document_id: string } }; body: Omit<Saved, "id"> }) => {
     saved = [{ ...body, id: params.path.document_id }];
@@ -397,6 +402,151 @@ describe("the buttons of the page", () => {
     press("Style");
     expect(panel().getByRole("button", { name: "Forest Ochre" }).getAttribute("aria-pressed")).toBe("true");
     expect((panel().getByLabelText("Show values on charts") as HTMLInputElement).checked).toBe(false);
+  });
+});
+
+const region = (name: string | RegExp) => within(screen.getByRole("region", { name }));
+const cells = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
+const asTable = (name: string) => {
+  press("Table", region(name));
+  return cells(region(name).getByRole("table"));
+};
+const text = () => document.querySelector(".wb-page")!.textContent!;
+
+describe("the ESG view", () => {
+  it("shows the scores, the criteria, the grades and the lowest scores (AC-58)", async () => {
+    show("P1", "esg");
+    await loaded();
+    expect(asTable("Scores, weighted")[0]).toEqual(["ESG score", "4.00"]);
+    expect(asTable("Exposure to ESG criteria")).toContainEqual(["Norms violations", "33.33%", "1"]);
+    expect(asTable("Transition grade").map((r) => r[0])).toEqual(["Grade B", "Grade D"]);
+    expect(asTable("Lowest ESG scores")).toEqual([["Alpha Power", "Utilities", "62.5%", "3.00"], ["Beta Steel", "Materials", "31.3%", "6.00"]]);
+  });
+
+  it("compares two portfolios, and gets its own titles back afterwards (AC-92)", async () => {
+    const queryClient = client();
+    const page = (compare: string | null) => <QueryClientProvider client={queryClient}><Shown id="P1" view="esg" compare={compare} /></QueryClientProvider>;
+    const { rerender } = render(page("P2"));
+    await screen.findByRole("region", { name: "Weight of the companies with the lowest ESG scores" });
+    expect(asTable("Scores, weighted")[0]).toEqual(["ESG score", "4.00", "6.00", "−2.00"]);
+    // small weights differ in the second decimal
+    expect(within(screen.getByRole("region", { name: "Weight of the companies with the lowest ESG scores" })).getByText("62.50%")).toBeTruthy();
+    expect(asTable("Weight of the companies with the lowest ESG scores")[0]).toEqual(["Alpha Power", "Utilities", "3.00", "62.5%", "40.0%", "+22.5 pp"]);
+    rerender(page(null));
+    expect(titles()).toEqual(["Scores, weighted", "Exposure to ESG criteria", "Transition grade", "Lowest ESG scores"]);
+  });
+});
+
+describe("the Financed emissions view", () => {
+  it("says what the figures are made of, with or without Scope 3 (AC-55)", async () => {
+    show("P1", "emissions");
+    await loaded();
+    expect(text()).toContain("12,500 tCO2e in total, 83.3 tCO2e per EUR m invested. Holdings without data are left out, not counted as zero (1).");
+    choose("Scopes", "123");
+    expect(text()).toContain("45,000 tCO2e in total");
+    expect(text()).toContain("Financed emissions include Scope 3");
+    expect(cells(region("By company").getByRole("table"))[0]).toEqual(["Alpha Power", "Utilities", "EUR 100.0m", "400.0", "40,000 t", "88.89%"]);
+  });
+
+  it("shows the months, or why there is no line yet (AC-56, AC-57)", async () => {
+    const { unmount } = show("P1", "emissions");
+    await loaded();
+    await waitFor(() => expect(region("Over time").getByRole("button", { name: "Table" })).toBeTruthy());
+    expect(asTable("Over time")).toEqual([["Fund One", "6,000", "12,500"]]);
+    expect(region("Over time").getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Portfolio", "2026-08", "2026-09"]);
+    press("Edit", region("Over time"));
+    expect(["Bars", "Donut"].map((name) => (panel().getByRole("button", { name }) as HTMLButtonElement).disabled)).toEqual([false, true]);
+    unmount();
+    show("P2", "emissions");
+    await screen.findByText("Only one month is loaded. The line appears from the second month on.");
+  });
+
+  it("names the portfolio without a line in a comparison", async () => {
+    show("P1", "emissions", "P2");
+    await screen.findByText("Only one month is loaded for Fund Two.");
+    expect(titles().at(-1)).toBe("Which companies make the difference");
+    expect(text()).toContain("83.3 against 100.0 tCO2e per EUR m invested.");
+  });
+});
+
+describe("the Exclusions view", () => {
+  const exclusions = async (id = "P1", compare: string | null = null) => {
+    const page = show(id, "exclusions", compare);
+    await screen.findByRole("heading", { name: "Exclusion rules" });
+    if (compare) await screen.findByText(/^Third line/);
+    return page;
+  };
+  const effect = () => cells(region(/of the portfolio$/).getByRole("table"));
+  const excluded = () => cells(region("Excluded companies").getByRole("table")).map((r) => r.slice(0, 2));
+  const add = (criterion: string, value?: string) => {
+    choose("Exclude by", criterion);
+    if (value !== undefined) choose("Value", value);
+    press("Add rule");
+  };
+
+  it("starts with the standard rules (AC-88)", async () => {
+    await exclusions();
+    expect((screen.getByLabelText("Rule set") as HTMLSelectElement).value).toBe("Standard exclusions");
+    expect(excluded()).toEqual([["Alpha Power", "Coal revenue above 5%, ESG score below 4"], ["Beta Steel", "Norms violation"]]);
+  });
+
+  it("shows what a rule does to the figures, beside an unchanged second portfolio (AC-59, AC-90)", async () => {
+    await exclusions("P1", "P2");
+    choose("Rule set", "No rules");
+    add("coal_above", "5");
+    expect(screen.getByRole("heading", { name: "1 companies out, 62.50% of the portfolio" })).toBeTruthy();
+    expect(effect().slice(0, 4)).toEqual([
+      ["Holdings", "3", "2", "−33.3%", "2"],
+      ["ESG score", "4.00", "6.00", "+50.0%", "6.00"],
+      ["WACI (tCO2e/EUR m)", "333.3", "200.0", "−40.0%", "166.0"],
+      ["Financed emissions (tCO2e)", "12,500", "6,667", "−46.7%", "2,000"],
+    ]);
+    expect(text()).toContain("(active share): 62.50%. Volume stays at EUR 160.0m. The rules apply to Fund One only, Fund Two stays as it is.");
+    expect(asTable("Sector weights before and after")[0]).toEqual(["Materials", "31.3%", "83.3%", "0.0%"]);
+  });
+
+  it("says when nothing is left (AC-63)", async () => {
+    await exclusions();
+    choose("Rule set", "No rules");
+    add("region", "Europe ex UK");
+    add("region", "Not linked");
+    expect(text()).toContain("Nothing is left. Turn off a rule to see the effect.");
+    expect(text()).not.toMatch(/NaN|Infinity/);
+    fireEvent.click(screen.getByLabelText(/^Region: Not linked/));
+    expect(text()).toContain("2 companies out, 93.75% of the portfolio");
+  });
+
+  it("saves the active rules, and they stay in this tab (AC-64)", async () => {
+    const { unmount } = await exclusions();
+    add("country", "France");
+    fireEvent.click(screen.getByLabelText(/^Norms violation/));
+    press("Save rule set");
+    choose("Name", "R 1", panel());
+    press("Save", panel());
+    await panel().findByText('Saved as "R 1". You can pick it under Rule set.');
+    expect(saved[0]).toMatchObject({ name: "R 1", redistribute: "all", rules: [{ criterion: "coal_above", value: 5 }, { criterion: "esg_below", value: 4 }, { criterion: "country", value: "France" }] });
+    unmount();
+    await exclusions();
+    await waitFor(() => expect((screen.getByLabelText("Rule set") as HTMLSelectElement).value).toBe("R 1"));
+    expect(excluded().map((r) => r[0])).toEqual(["Alpha Power", "Beta Steel"]);
+  });
+
+  it("does not take the name of a ready-made set", async () => {
+    await exclusions();
+    press("Save rule set");
+    choose("Name", "Fossil fuels", panel());
+    expect(panel().getByRole("alert").textContent).toContain("A ready-made rule set has this name.");
+    expect((panel().getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("takes a company from the panel (AC-89)", async () => {
+    const { unmount } = show("P1", "holdings");
+    fireEvent.click(await screen.findByRole("button", { name: "Alpha Power" }));
+    press("Exclude in simulation", panel());
+    expect(window.location.hash).toBe("#/portfolios/P1/exclusions");
+    unmount();
+    await exclusions();
+    expect(excluded()[0]).toEqual(["Alpha Power", "Coal revenue above 5%, ESG score below 4, Alpha Power"]);
   });
 });
 

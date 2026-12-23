@@ -66,4 +66,5 @@
   .wg-grid .wg-head .wg-grip { width: 40px; height: 40px; margin: -5px -4px 0 -12px; }
 }
 /* On a phone the buttons of a widget stand together below its title. */
+@container widgets (max-width: 480px) { .wg-head > div { flex-basis: calc(100% - 60px); } }
 @media (max-width: 480px) { .wg-head > div { flex-basis: calc(100% - 60px); } }

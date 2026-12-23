@@ -58,7 +58,8 @@ function measured(positions: Position[], portfolioVolume: number): GroupRow["fig
   };
 }
 
-const NO_FIGURES: GroupRow["figures"] = { weight: null, market_value: null, financed_emissions: null, per_eur_m: null, esg: null, waci: null, holdings: null };
+/** The figures of a row that has none of its own. */
+export const NO_FIGURES: GroupRow["figures"] = { weight: null, market_value: null, financed_emissions: null, per_eur_m: null, esg: null, waci: null, holdings: null };
 
 const above = (share: number | null | undefined, limit: number) => (share ?? 0) > limit;
 const ESG_CRITERIA: { label: string; meets: (p: Position) => boolean }[] = [
@@ -114,4 +115,56 @@ export function groupRows(positions: Position[], group: Group): GroupRow[] {
     default:
       return rowsBy(positions, (p) => p[group]);
   }
+}
+
+/** The positions with Scope 3 in every emission figure. */
+export const withScope3 = (positions: Position[]): Position[] =>
+  positions.map((p) => (p.financed_12 == null ? p : { ...p, financed_12: p.financed_12 + (p.financed_3 ?? 0) }));
+
+export type Rule = S["ExclusionRule"];
+export type Redistribute = S["ExclusionRuleSet"]["redistribute"];
+
+const toSixDecimals = (value: number) => Math.round(value * 1e6) / 1e6;
+
+/** Whether the rule takes the position out. A missing fact never does. */
+export function excludes({ criterion, value }: Rule, position: Position): boolean {
+  const compare = (fact: number | null | undefined, meets: (fact: number, limit: number) => boolean) => fact != null && meets(toSixDecimals(fact), Number(value));
+  const percentAbove = (share: number | null | undefined) => share != null && compare(share * 100, (percent, limit) => percent > limit);
+  switch (criterion) {
+    case "company": return position.key === value;
+    case "esg_below": return compare(position.esg, (score, limit) => score < limit);
+    case "controversy_from": return compare(position.controversy, (level, limit) => level >= limit);
+    case "intensity_above": return compare(position.intensity, (intensity, limit) => intensity > limit);
+    case "coal_above": return percentAbove(position.coal);
+    case "oil_gas_above": return percentAbove(position.oil_gas);
+    case "tobacco_above": return percentAbove(position.tobacco);
+    case "weapons_above": return percentAbove(position.weapons);
+    case "norms_violation":
+    case "controversial_weapons": return position[criterion] === true;
+    default: return position[criterion] === value;
+  }
+}
+
+/** The portfolio without the companies that a rule takes out, at the same volume. The freed weight goes to all others pro rata, or
+ * first to the others of the same sector; what has no such neighbour then goes to all. */
+export function simulate(positions: Position[], rules: Rule[], redistribute: Redistribute): { out: Position[]; after: Position[] } {
+  const isOut = (p: Position) => rules.some((rule) => excludes(rule, p));
+  const kept = positions.filter((p) => !isOut(p));
+  const bySector = [...groupedBy(kept, (p) => p.sector)].flatMap(([sector, members]) => scaledTo(volume(positions.filter((p) => p.sector === sector)), members));
+  return { out: positions.filter(isOut), after: scaledTo(volume(positions), redistribute === "sector" ? bySector : kept) };
+}
+
+function scaledTo(total: number, positions: Position[]): Position[] {
+  const factor = ratio(total, volume(positions)) ?? 1;
+  return positions.map((p) => ({ ...p, market_value_eur: p.market_value_eur * factor }));
+}
+
+/** Half of all changes in weight: 0 when nothing moved, 1 when nothing is left in place. */
+export function activeShare(before: Position[], after: Position[]): number {
+  const weights = (positions: Position[]) => {
+    const whole = volume(positions);
+    return new Map(positions.map((p) => [p.key, p.market_value_eur / whole]));
+  };
+  const [old, now] = [weights(before), weights(after)];
+  return sum([...new Set([...old.keys(), ...now.keys()])].map((key) => Math.abs((old.get(key) ?? 0) - (now.get(key) ?? 0)))) / 2;
 }

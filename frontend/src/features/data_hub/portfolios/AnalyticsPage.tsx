@@ -1,38 +1,51 @@
 import "../../../styles/portfolios.css";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { paletteStyle } from "../../../components/charts/palettes";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { PanelHideContext } from "../../../lib/contextPanel";
 import type { S } from "../../../types";
-import { ALL, AnalyticsHead, addressOf } from "./AnalyticsHead";
+import { AllocationView } from "./AllocationView";
+import { ALL, AnalyticsHead, addressOf, type Shown } from "./AnalyticsHead";
 import { useChartStyle } from "./chartStyle";
 import { ColumnsPanel } from "./ColumnsPanel";
 import { CompanyPanel } from "./CompanyPanel";
-import { ComparedFigures, DifferenceMap, differenceInExport } from "./Compared";
+import { ComparedFigures, differenceInExport, isDifference } from "./Compared";
 import { DashboardBar } from "./DashboardBar";
-import { useOpenDashboard, useViewWidgets } from "./dashboards";
+import { useOpenDashboard, useViewWidgets, type ViewWidgets } from "./dashboards";
 import { DetailsPanel } from "./DetailsPanel";
+import { EmissionsView, joinedHistories } from "./EmissionsView";
+import { activeRules, fromSet, useExclusions, withRule } from "./exclusions";
+import { ExclusionsView } from "./ExclusionsView";
 import { ExportPanel, type ExportChoice } from "./ExportPanel";
-import { totals, type Group } from "./figures";
+import { simulate, totals, withScope3 } from "./figures";
 import { formatCount, formatIntensity, formatScore, formatShare, formatVolume } from "./format";
 import { ALL_HOLDINGS, type Holdings } from "./holdings";
 import { HoldingsView, holdingsInExport, holdingsShown, sendable } from "./HoldingsView";
 import { rememberPortfolio } from "./lastPortfolio";
 import { LoadingFigures } from "./LoadingFigures";
-import { NO_HOLDINGS_ACCESS, lacksHoldingsAccess, portfoliosQuery, positionsQuery } from "./queries";
+import { NO_HOLDINGS_ACCESS, emissionsHistoryQuery, lacksHoldingsAccess, portfoliosQuery, positionsQuery } from "./queries";
+import { RuleSetPanel } from "./RuleSetPanel";
 import { SaveDashboardPanel } from "./SaveDashboardPanel";
 import { SendPanel, type SendUniverse } from "./SendPanel";
 import { StylePanel } from "./StylePanel";
-import { WidgetBoard, inExport } from "./WidgetBoard";
-import { GROUPS, lower, type OpenRow, type PortfolioWidget, type Side } from "./widgets";
+import { ownContentOf } from "./viewWidgets";
+import { WidgetBoard, inExport, type OwnContent } from "./WidgetBoard";
+import type { OpenRow, PortfolioWidget, Side } from "./widgets";
 
-const VIEWS = [{ id: "overview", label: "Overview" }, { id: "holdings", label: "Holdings" }, { id: "allocation", label: "Sectors & regions" }] as const;
+const VIEWS = [
+  { id: "overview", label: "Overview" },
+  { id: "holdings", label: "Holdings" },
+  { id: "allocation", label: "Sectors & regions" },
+  { id: "esg", label: "ESG" },
+  { id: "emissions", label: "Financed emissions" },
+  { id: "exclusions", label: "Exclusions" },
+] as const;
 type View = (typeof VIEWS)[number]["id"];
 
 /** What the right panel shows. `widget` is the id of a widget, on the Holdings view `h`. */
 type Panel =
-  | { kind: "style" | "save" | "details" | "columns" | "send" }
+  | { kind: "style" | "save" | "details" | "columns" | "send" | "rules" }
   | { kind: "edit"; widget: string }
   | { kind: "export"; widget?: string }
   | { kind: "company"; key: string };
@@ -56,10 +69,11 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
   useEffect(() => rememberPortfolio(portfolioId), [portfolioId]);
 
   const query = useQuery(positionsQuery(portfolioId));
-  const portfolio = query.data;
+  const [scope3, setScope3] = useState(false);
+  const portfolio = useMemo(() => inScopes(query.data, scope3), [query.data, scope3]);
   // While another second portfolio loads, the former one stays, dimmed, so that nothing moves.
   const second = useQuery({ ...positionsQuery(compare ?? ""), enabled: compare !== null, placeholderData: keepPreviousData });
-  const compared = compare !== null && second.data?.positions.length ? second.data : undefined;
+  const compared = useMemo(() => (compare !== null && second.data?.positions.length ? inScopes(second.data, scope3) : undefined), [compare, second.data, scope3]);
   const sides = useMemo<Side[]>(() => [portfolio, compared].flatMap((p) => p ?? []), [portfolio, compared]);
 
   const [style, setStyle] = useChartStyle();
@@ -68,7 +82,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
   const close = () => { setPanel(null); hidePanel(); };
   const edit = (widget: string | null) => (widget ? setPanel({ kind: "edit", widget }) : close());
   const [dashboard, setDashboard] = useOpenDashboard();
-  const [allocation, setAllocation] = useViewWidgets("allocation");
+  const [widgets, setWidgets] = useViewWidgets(compared !== undefined);
   const [holdings, setHoldings] = useState(ALL_HOLDINGS);
 
   const openRow = useCallback<OpenRow>((group, row) => {
@@ -76,8 +90,25 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
     setHoldings((h) => ({ ...ALL_HOLDINGS, columns: h.columns, [group]: row.label }));
     window.location.hash = addressOf({ portfolioId, view: "holdings", compare });
   }, [portfolioId, compare]);
+
+  const [exclusions, setExclusions] = useExclusions();
+  const simulation = useMemo(() => {
+    const rules = activeRules(exclusions);
+    return { rules, ...simulate(sides[0]?.positions ?? [], rules, exclusions.redistribute) };
+  }, [sides, exclusions]);
+  const exclude = (company: string) => {
+    setExclusions(withRule(exclusions, { criterion: "company", value: company }));
+    window.location.hash = addressOf({ portfolioId, view: "exclusions", compare });
+  };
+
+  const history = useQueries({
+    queries: [portfolioId, ...(compared ? [compared.portfolio_id] : [])].map((id) => ({ ...emissionsHistoryQuery(id), enabled: view === "emissions" || panel?.kind === "export" })),
+    combine: joinedHistories,
+  });
+  const own = useMemo(() => ownContentOf(sides, history.data, simulation), [sides, history.data, simulation]);
   const board = {
     sides,
+    own,
     values: style.values,
     editing: panel?.kind === "edit" ? panel.widget : null,
     onEdit: edit,
@@ -106,9 +137,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
         <>
           {compare && !compared && <NoComparison id={compare} alone={portfolio.name} failed={second.isError} loading={second.isFetching} onRetry={() => void second.refetch()} />}
           {compared ? <ComparedFigures sides={sides} /> : <KeyFigures figures={keyFigures(portfolio)} />}
-          <nav className="wb-tabs" aria-label="Views">
-            {VIEWS.map((v) => <a key={v.id} href={addressOf({ ...shown, view: v.id })} aria-current={v.id === view ? "page" : undefined}>{v.label}</a>)}
-          </nav>
+          <ViewTabs shown={shown} />
           {view === "overview" && (
             <>
               <DashboardBar
@@ -133,24 +162,32 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
               onSend={() => setPanel({ kind: "send" })}
             />
           )}
-          {view === "allocation" && (
-            <>
-              <GroupBy widgets={allocation} onChange={setAllocation} />
-              <WidgetBoard
-                {...board}
-                widgets={allocation}
-                onChange={setAllocation}
-                drawn={(widget, grip) => (isDifference(widget, sides) ? <DifferenceMap sides={sides} grip={grip} onExport={() => board.onExport(widget.id)} /> : null)}
-              />
-            </>
+          {view === "allocation" && <AllocationView board={board} widgets={widgets.allocation} onChange={(next) => setWidgets("allocation", next)} />}
+          {view === "esg" && <WidgetBoard {...board} widgets={widgets.esg} onChange={(next) => setWidgets("esg", next)} />}
+          {view === "emissions" && (
+            <EmissionsView board={board} widgets={widgets.emissions} onChange={(next) => setWidgets("emissions", next)} scope3={scope3} onScope3={setScope3} history={history} />
           )}
+          {view === "exclusions" && (
+            <ExclusionsView sides={sides} simulation={simulation} inUse={exclusions} onChange={setExclusions} onSave={() => setPanel({ kind: "rules" })}>
+              <WidgetBoard {...board} widgets={widgets.exclusions} onChange={(next) => setWidgets("exclusions", next)} />
+            </ExclusionsView>
+          )}
+          {scope3 && <p className="wg-note">Financed emissions include Scope 3, except over time.</p>}
           {simulated(portfolio, compared) && <p className="wg-note">ESG and climate values are simulated.</p>}
         </>
       )}
       {panel?.kind === "style" && <StylePanel style={style} onChange={setStyle} onClose={close} />}
       {panel?.kind === "save" && <SaveDashboardPanel dashboard={dashboard} onOpen={setDashboard} onClose={close} />}
       {panel?.kind === "details" && portfolio && <DetailsPanel key={portfolioId} portfolio={portfolio} onClose={close} />}
-      {panel?.kind === "company" && portfolio && <CompanyPanel companyKey={panel.key} sides={sides} simulated={simulated(portfolio, compared)} onClose={close} />}
+      {panel?.kind === "company" && portfolio && <CompanyPanel companyKey={panel.key} sides={sides} simulated={simulated(portfolio, compared)} onExclude={() => exclude(panel.key)} onClose={close} />}
+      {panel?.kind === "rules" && portfolio && (
+        <RuleSetPanel
+          inUse={exclusions}
+          positions={portfolio.positions}
+          onSaved={(name) => setExclusions(fromSet({ name, rules: simulation.rules, redistribute: exclusions.redistribute }))}
+          onClose={close}
+        />
+      )}
       {panel?.kind === "columns" && <ColumnsPanel columns={holdings.columns} onChange={(columns) => setHoldings({ ...holdings, columns })} onClose={close} />}
       {panel?.kind === "send" && portfolio && (
         <SendPanel companyIds={sendable(holdingsShown(sides, holdings).rows)} name={universeName(portfolio.name, holdings)} onSendUniverse={onSendUniverse} onClose={close} />
@@ -158,7 +195,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
       {panel?.kind === "export" && portfolio && (
         <ExportPanel
           key={panel.widget}
-          choices={exportChoices(sides, view === "overview" ? dashboard.name : VIEWS.find((v) => v.id === view)!.label, view, { overview: dashboard.widgets, allocation }, holdings, panel.widget)}
+          choices={exportChoices(sides, view === "overview" ? dashboard.name : VIEWS.find((v) => v.id === view)!.label, view, { ...widgets, overview: dashboard.widgets }, holdings, own, panel.widget)}
           palette={style.palette}
           onClose={close}
         />
@@ -167,18 +204,18 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
   );
 }
 
-const simulated = (...portfolios: (S["PortfolioPositions"] | undefined)[]) => portfolios.some((p) => p?.simulated);
+const inScopes = <P extends S["PortfolioPositions"]>(portfolio: P | undefined, scope3: boolean) =>
+  (portfolio && scope3 ? { ...portfolio, positions: withScope3(portfolio.positions) } : portfolio);
 
-/** With two portfolios the second widget of `Sectors & regions` shows where they differ. */
-const isDifference = (widget: PortfolioWidget, sides: Side[]) => widget.id === "a2" && sides.length > 1;
+const simulated = (...portfolios: (S["PortfolioPositions"] | undefined)[]) => portfolios.some((p) => p?.simulated);
 
 const universeName = (portfolio: string, { sector, region, country }: Holdings) => [portfolio, sector, region, country].filter(Boolean).join(", ");
 
 /** What can be exported: the widget whose `Export` was pressed, the open view, or every view. */
-function exportChoices(sides: Side[], shownAs: string, view: View, boards: Record<Exclude<View, "holdings">, PortfolioWidget[]>, holdings: Holdings, pressed?: string): ExportChoice[] {
+function exportChoices(sides: Side[], shownAs: string, view: View, boards: ViewWidgets & { overview: PortfolioWidget[] }, holdings: Holdings, ownContent: OwnContent, pressed?: string): ExportChoice[] {
   const name = sides.map((side) => side.name).join(" and ");
-  const exported = (w: PortfolioWidget) => (isDifference(w, sides) ? differenceInExport(sides) : inExport(w, sides));
-  const widgetsOf = (v: View) => (v === "holdings" ? [holdingsInExport(sides, holdings)] : boards[v].map(exported));
+  const exported = (w: PortfolioWidget) => (isDifference(w, sides) ? differenceInExport(sides) : inExport(w, sides, ownContent));
+  const widgetsOf = (v: View) => (v === "holdings" ? [holdingsInExport(sides, holdings)] : boards[v].map(exported).filter((w) => w.rows.length > 0));
   const own = view === "holdings" ? undefined : boards[view].find((w) => w.id === pressed);
   const one = own ? exported(own) : pressed === "h" ? holdingsInExport(sides, holdings) : null;
   return [
@@ -186,6 +223,19 @@ function exportChoices(sides: Side[], shownAs: string, view: View, boards: Recor
     ...(view === "holdings" || boards[view].length ? [{ label: "The widgets of this view", title: `${name}, ${shownAs}`, widgets: () => widgetsOf(view) }] : []),
     { label: sides.length > 1 ? "All views of both portfolios" : "All views of this portfolio", title: name, widgets: () => VIEWS.flatMap((v) => widgetsOf(v.id)) },
   ];
+}
+
+function ViewTabs({ shown }: { shown: Shown }) {
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => { // where the row is wider than the page, the open view is brought into sight
+    const [row, open] = [tabs.current!, tabs.current!.querySelector<HTMLElement>("[aria-current]")!];
+    row.scrollLeft = open.offsetLeft - row.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
+  }, [shown.view]);
+  return (
+    <nav className="wb-tabs" aria-label="Views" ref={tabs}>
+      {VIEWS.map((v) => <a key={v.id} href={addressOf({ ...shown, view: v.id })} aria-current={v.id === shown.view ? "page" : undefined}>{v.label}</a>)}
+    </nav>
+  );
 }
 
 /** Why the page shows the first portfolio alone although a second one is chosen. */
@@ -212,19 +262,4 @@ function keyFigures({ positions }: S["PortfolioPositions"]) {
     { label: "Financed emissions", value: formatCount(t.financed_emissions_tco2e), unit: "tCO2e" },
     { label: "Emissions coverage", value: formatShare(t.coverage) },
   ].map((figure) => (figure.value === "–" ? { ...figure, unit: undefined } : figure));
-}
-
-/** What the first widget of `Sectors & regions` groups by. */
-function GroupBy({ widgets, onChange }: { widgets: PortfolioWidget[]; onChange: (widgets: PortfolioWidget[]) => void }) {
-  const choices: Group[] = ["sector", "region", "country"];
-  const pick = (group: Group) => onChange(widgets.map((w) => (w.id === "a" ? { ...w, group, split_by: null, title: `By ${lower(GROUPS[group].label)}` } : w)));
-  return (
-    <div className="pf-filters">
-      <label className="pf-field">Group by
-        <select value={widgets.find((w) => w.id === "a")!.group} onChange={(e) => pick(e.target.value as Group)}>
-          {choices.map((group) => <option key={group} value={group}>{GROUPS[group].label}</option>)}
-        </select>
-      </label>
-    </div>
-  );
 }

@@ -24,3 +24,5 @@ export function formatDifference(a: Figure, b: Figure, write: (value: number) =>
 }
 /** A share that is often below 1 %: `0.73%`. */
 export const formatSmallShare = orDash((share) => `${TWO.format(share * 100)}%`);
+/** How far `a` is from `b`, in percent of `b`: `−46.7%`. */
+export const formatRelative = (a: Figure, b: Figure) => (a == null || !b ? "–" : formatDifference(a / b, 1, formatShare));

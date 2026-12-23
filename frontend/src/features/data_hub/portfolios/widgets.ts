@@ -7,7 +7,7 @@ import { formatCount, formatDifference, formatIntensity, formatPoints, formatSco
 
 export type PortfolioWidget = S["PortfolioWidget"];
 /** A portfolio on the page: the chosen one, or the one it is compared with. */
-export type Side = { name: string; positions: Position[] };
+export type Side = { name: string; positions: Position[]; /** The palette colour, when it is not the usual one of its place. */ color?: number };
 /** A row over one or two portfolios. `sides` has its figures in each of them, the chosen one first. */
 export type WidgetRow = GroupRow & { sides: GroupRow["figures"][] };
 /** Opens what stands behind a row: the holdings of a group, or a company. */
@@ -100,6 +100,7 @@ export function changed(widget: PortfolioWidget, change: Partial<PortfolioWidget
 export function subtitleOf(widget: PortfolioWidget, compared = 1): string {
   const group = lower(GROUPS[widget.group].label);
   if (widget.show === "table") return compared > 1 ? titleFor(widget.group, widget.measure) : `Key figures by ${group}`;
+  if (widget.group === "esg_score") return "ESG score and its three pillars";
   if (widget.chart === "scatter") return "ESG score against carbon intensity";
   const split = splitOf(widget, compared);
   return `${titleFor(widget.group, widget.measure)}${split ? ` and ${lower(GROUPS[split].label)}` : ""}`;
@@ -132,6 +133,7 @@ export function rowsOf(sides: Side[], { group, measure }: PortfolioWidget): Widg
 
 /** The colours of the two portfolios in every chart, and of the marks beside their names. */
 export const SIDE_COLORS = [0, 3];
+const colorOf = (side: Side, place: number) => side.color ?? SIDE_COLORS[place];
 /** Groups whose rows open something: their holdings, or the company. */
 export const OPENS: Group[] = ["sector", "region", "country", "company"];
 
@@ -153,7 +155,7 @@ export function figureOf(sides: Side[], widget: PortfolioWidget, onOpen?: OpenRo
     })),
     ordered: GROUPS[group].ordered,
     series: parts ? parts.names.map((name, i) => ({ name, color: i }))
-      : sides.map((side, i) => ({ name: compared ? side.name : label, color: SIDE_COLORS[i] })),
+      : sides.map((side, i) => ({ name: compared ? side.name : label, color: colorOf(side, i) })),
     compared,
     format,
     additive: additive && !GROUPS[group].noParts,
@@ -180,28 +182,35 @@ function splitParts(rows: GroupRow[], split: Group, measure: Measure, positions:
   return splitSeries(by((r) => (measure === "weight" ? size(r) / whole : r.figures[measure])));
 }
 
+/** The measure in each of the portfolios. */
+export function sideColumns(group: Group, measure: Measure, sides: Side[]): FileColumn<WidgetRow>[] {
+  const { format, fileLabel, percent } = measureText(group, measure);
+  return sides.map((side, i) => {
+    const value = (row: WidgetRow) => row.sides[i][measure];
+    return {
+      label: side.name, mark: colorOf(side, i), fileLabel: `${side.name}, ${fileLabel}`, figure: true,
+      text: (row) => format(value(row)), value: (row) => (percent ? inPercent(value(row)) : value(row)),
+    };
+  });
+}
+
 /** The measure in each of two portfolios, and the first minus the second. */
 export function comparedColumns(group: Group, measure: Measure, sides: Side[]): FileColumn<WidgetRow>[] {
   const { format, fileLabel, percent } = measureText(group, measure);
-  const inUnit = (value: number | null) => (percent ? inPercent(value) : value);
-  const ofSide = (i: number) => (row: WidgetRow) => row.sides[i][measure];
-  const [a, b] = [ofSide(0), ofSide(1)];
-  const difference = (row: WidgetRow) => {
-    const [x, y] = [a(row), b(row)];
-    return x === null || y === null ? null : inUnit(x - y);
+  const difference = ({ sides: [a, b] }: WidgetRow) => {
+    const [x, y] = [a[measure], b[measure]];
+    return x === null || y === null ? null : percent ? inPercent(x - y) : x - y;
   };
   return [
-    ...sides.map((side, i): FileColumn<WidgetRow> => ({
-      label: side.name, mark: SIDE_COLORS[i], fileLabel: `${side.name}, ${fileLabel}`, figure: true, text: (row) => format(ofSide(i)(row)), value: (row) => inUnit(ofSide(i)(row)),
-    })),
+    ...sideColumns(group, measure, sides),
     {
       label: "Difference", fileLabel: percent ? "Difference (percentage points)" : `Difference, ${fileLabel}`, figure: true,
-      text: (row) => formatDifference(a(row), b(row), percent ? formatPoints : format), value: difference,
+      text: ({ sides: [a, b] }) => formatDifference(a[measure], b[measure], percent ? formatPoints : format), value: difference,
     },
   ];
 }
 
-const SECTOR: FileColumn<WidgetRow> = { label: "Sector", fileLabel: "Sector", text: (row) => row.positions[0].sector, value: (row) => row.positions[0].sector };
+export const SECTOR: FileColumn<WidgetRow> = { label: "Sector", fileLabel: "Sector", text: (row) => row.positions[0].sector, value: (row) => row.positions[0].sector };
 
 export function columnsOf({ group, measure, width }: PortfolioWidget, sides: Side[]): FileColumn<WidgetRow>[] {
   if (sides.length > 1) return [...(group === "company" ? [SECTOR] : []), ...comparedColumns(group, measure, sides)];
@@ -232,3 +241,36 @@ export function measureColumns(group: Group, measures: Measure[]): FileColumn<Wi
 
 /** 0.07 as 7, without the noise of binary fractions. */
 export const inPercent = (share: number | null) => (share === null ? null : Number((share * 100).toFixed(6)));
+
+/** What a widget shows, on the screen and in a file. */
+export type Content = {
+  subtitle: string;
+  figure: Figure;
+  /** What a row is; the head of the first column. */
+  name: string;
+  rows: WidgetRow[];
+  columns: FileColumn<WidgetRow>[];
+  /** What its settings offer. */
+  offer: Offer;
+  measures: Measure[];
+  /** What the series are when things are compared; it takes the place of a split. */
+  comparedBy?: string;
+  onOpen?: (row: WidgetRow) => void;
+  note?: string;
+};
+export const COMPARED_BY = "The two portfolios";
+
+export function contentOf(sides: Side[], widget: PortfolioWidget, onOpen?: OpenRow, rows = rowsOf(sides, widget)): Content {
+  const { group } = widget;
+  return {
+    subtitle: subtitleOf(widget, sides.length),
+    figure: figureOf(sides, widget, onOpen, rows),
+    name: GROUPS[group].label,
+    rows,
+    columns: columnsOf(widget, sides),
+    offer: offerOf(group, sides.length),
+    measures: measuresFor(widget),
+    comparedBy: sides.length > 1 ? COMPARED_BY : undefined,
+    onOpen: onOpen && OPENS.includes(group) ? (row) => onOpen(group, row) : undefined,
+  };
+}

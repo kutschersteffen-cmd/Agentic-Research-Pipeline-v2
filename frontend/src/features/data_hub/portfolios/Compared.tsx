@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { SideMark } from "./FigureTable";
 import type { ExportWidget } from "./exportFile";
 import { groupRows, totals } from "./figures";
-import { formatCount, formatDifference, formatIntensity, formatPoints, formatScore, formatShare, formatVolume } from "./format";
-import { SIDE_COLORS, inPercent, joinedRows, type Side } from "./widgets";
+import { formatCount, formatDifference, formatIntensity, formatPoints, formatRelative, formatScore, formatShare, formatVolume } from "./format";
+import { SIDE_COLORS, inPercent, joinedRows, type PortfolioWidget, type Side } from "./widgets";
 
 type Totals = ReturnType<typeof totals>;
 /** `difference` is left out where only the relative distance says something. */
@@ -24,8 +24,7 @@ export function ComparedFigures({ sides }: { sides: Side[] }) {
   const [a, b] = sides.map((side) => totals(side.positions));
   const distance = ({ of, difference }: Compared) => {
     const [x, y] = [of(a), of(b)];
-    if (difference) return formatDifference(x, y, difference);
-    return x === null || !y ? "–" : formatDifference(x / y, 1, formatShare);
+    return difference ? formatDifference(x, y, difference) : formatRelative(x, y);
   };
   return (
     <>
@@ -67,6 +66,9 @@ function differencesOf(sides: Side[]) {
 }
 
 const MAP_TITLE = "Sector by region, difference in weight";
+
+/** With two portfolios the second widget of `Sectors & regions` shows where they differ. */
+export const isDifference = (widget: PortfolioWidget, sides: Side[]) => widget.id === "a2" && sides.length > 1;
 
 export function differenceInExport(sides: Side[]): ExportWidget {
   const { sectors, regions, differences } = differencesOf(sides);

@@ -13,6 +13,11 @@ export const positionsQuery = (portfolioId: string) => ({
   queryKey: ["portfolios", "positions", portfolioId] as const,
   queryFn: () => typedApi.GET("/api/portfolio/positions", { params: { query: { portfolio_id: portfolioId } } }).then((r) => unwrap(r)),
 });
+/** Financed emissions, Scope 1 + 2, of the newest 12 months; for `all` one series per portfolio. */
+export const emissionsHistoryQuery = (portfolioId: string) => ({
+  queryKey: ["portfolios", "emissions-history", portfolioId] as const,
+  queryFn: () => typedApi.GET("/api/portfolio/emissions-history", { params: { query: { portfolio_id: portfolioId } } }).then((r) => unwrap(r)),
+});
 const HOLDINGS_VIEWS = { kind: "holdings-views" } as const;
 /** Saved sets of extra columns, shared by everybody. Not under "portfolios": a new holdings file changes none. */
 export const holdingsViewsQuery = {
