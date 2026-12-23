@@ -12,7 +12,7 @@ export const STATES: Record<State, string> = {
 };
 export const NONE: Record<State, string> = {
   missing: "Every engagement meeting has its entry.", to_check: "Every meeting is recognised.", upcoming: "No meeting is planned for the next 90 days.",
-  in_tracker: "No meeting of the last 90 days has an entry.", dismissed: "Nothing was left out.",
+  in_tracker: "No meeting of the last 60 days has an entry.", dismissed: "Nothing was left out.",
 };
 export const ORDER = Object.keys(STATES) as State[];
 /** What stands on the page before a count is picked; what is settled is only counted. */

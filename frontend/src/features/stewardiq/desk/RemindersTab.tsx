@@ -31,7 +31,7 @@ function Form({ settings, leads }: { settings: S["ControlSettings"]; leads: stri
         <div className="dk-choice"><div><label><input type="checkbox" checked={on} disabled={!mayChange} onChange={(e) => setOn(e.target.checked)} />Send e-mails</label>{!mayChange && <small>An approver can change this.</small>}</div></div>
       </div>
       <div className="dk-row"><span>To the lead</span><p>7, 14 and 21 days after a meeting without an entry in Aladdin</p></div>
-      <Field label="To the line manager after, days" note="The lead gets a copy. Each e-mail comes at least a week after the one before."><input type="number" className="dk-days" required min={22} max={90} disabled={!mayChange} value={after} onChange={(e) => setAfter(e.target.value)} /></Field>
+      <Field label="Days until the line manager" note="Counted from the meeting. The lead gets a copy. Each e-mail comes at least a week after the one before."><input type="number" className="dk-days" required min={22} max={90} disabled={!mayChange} value={after} onChange={(e) => setAfter(e.target.value)} /></Field>
       <section>
         <h2>Who gets them</h2>
         <div className={team.length > 10 ? "scroll-box" : undefined}>

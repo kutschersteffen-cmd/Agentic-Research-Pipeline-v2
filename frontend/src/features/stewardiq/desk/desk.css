@@ -206,8 +206,10 @@
 .dk-today td { overflow-wrap: anywhere; }
 /* Outlook & Tracker */
 .dk-states { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.dk-tracker .dk-led { width: 120px; }
+.dk-tracker .dk-company { width: 18%; }
+.dk-tracker .dk-led { width: 110px; }
 .dk-tracker .dk-act { width: 150px; }
+:root:root .dk-tracker a.wg-button { height: 28px; border-radius: var(--r-sm); font: 500 12px/1.2 var(--font-sans); }
 .dk-tracker .dk-act .link-button { display: block; margin: 6px 0 0 auto; }
 .wb-page.pf-page .dk-tracker small .link-button { color: var(--arp-teal); font-size: 13px; }
 .dk-connections { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; font-size: 14px; }
@@ -218,6 +220,7 @@
 .dk-connections [data-wrong] dd { color: var(--arp-amber); }
 .dk-connections dd a { color: var(--arp-teal); }
 .dk-mails td { padding-block: 4px; }
+.dk-reminders section > p { margin: 8px 0; }
 .dk-setup { width: 100%; margin: 0; padding: 0; list-style: none; }
 .dk-setup li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--arp-line); }
 .dk-setup i { box-sizing: border-box; width: 11px; height: 11px; border: 1.5px solid var(--arp-ink3); border-radius: 50%; }

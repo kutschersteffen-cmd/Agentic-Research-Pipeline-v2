@@ -45,7 +45,7 @@ function Link({ meeting, onDone }: Props) {
           </div>
         </div>
       )}
-      <Field label="Id in Aladdin" note="Pick an entry above or type its id."><input required value={id} onChange={(e) => setId(e.target.value)} /></Field>
+      <Field label="Id in Aladdin" note={meeting.free_entries.length > 0 ? "Pick an entry above or type its id." : "It stands on the entry in Aladdin."}><input required value={id} onChange={(e) => setId(e.target.value)} /></Field>
     </DeskForm>
   );
 }
