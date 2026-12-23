@@ -1,6 +1,5 @@
 import type { OverlayStatus, Rating } from "../../lib/transitionWorkbench";
 import { statusLabel } from "../../lib/transitionWorkbench";
-import { pillarLabel, ratingWord, type PillarRating } from "../../lib/frameworkAssess";
 
 const RATING_WORD: Record<Rating, string> = { H: "high feasibility", M: "moderate", L: "low feasibility" };
 
@@ -24,19 +23,6 @@ export function SegBar({ lit, tone = "ink" }: { lit: number; tone?: "ink" | "ris
   return (
     <span className={`ti-seg ti-seg-${tone}`} aria-hidden="true">
       {Array.from({ length: 10 }, (_, i) => <span key={i} className={i < lit ? "on" : undefined} />)}
-    </span>
-  );
-}
-
-const PILLAR_KEYS = ["regulation", "technology", "demand", "economics"] as const;
-
-/** The four barrier pillars as R T D E dots: hollow supports, half partly, full blocks, faint ring not rated. */
-export function PillarDots({ pillars }: { pillars: Record<(typeof PILLAR_KEYS)[number], PillarRating | null> }) {
-  return (
-    <span className="pd-row">
-      {PILLAR_KEYS.map((key) => (
-        <span key={key} role="img" className="pd" data-rating={pillars[key] ?? "none"} aria-label={`${pillarLabel(key)}: ${ratingWord(pillars[key])}`} />
-      ))}
     </span>
   );
 }

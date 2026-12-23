@@ -117,6 +117,7 @@ class ProfileContent(BaseModel):
 class ClassificationRow(BaseModel):
     scheme: str
     code: str
+    title: str | None = None  # the code's name, for GICS and NACE
     share_pct: float | None
     basis: str
     source: str

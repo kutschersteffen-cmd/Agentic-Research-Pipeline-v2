@@ -15444,6 +15444,8 @@ export interface components {
             share_pct: number | null;
             /** Source */
             source: string;
+            /** Title */
+            title?: string | null;
         };
         /** ClearAlertsRequest */
         ClearAlertsRequest: {
@@ -22557,6 +22559,19 @@ export interface components {
             source_detail: string;
             /** Theme */
             theme: string;
+        };
+        /** OtherVotes */
+        OtherVotes: {
+            /** Earlier */
+            earlier: {
+                [key: string]: string;
+            };
+            /** Own */
+            own: string | null;
+            /** Providers */
+            providers: {
+                [key: string]: string;
+            };
         };
         /** OutcomeCounts */
         OutcomeCounts: {
@@ -30642,6 +30657,10 @@ export interface components {
             /** Fact Checks */
             fact_checks: {
                 [key: string]: components["schemas"]["FactCheck"];
+            };
+            /** Others */
+            others: {
+                [key: string]: components["schemas"]["OtherVotes"];
             };
             /** Ratings */
             ratings: {
