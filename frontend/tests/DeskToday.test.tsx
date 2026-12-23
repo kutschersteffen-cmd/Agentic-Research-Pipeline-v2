@@ -46,6 +46,7 @@ beforeEach(() => {
       return key ? json(answer[key], 201) : json({}, 404);
     }
     if (pathname.endsWith("/desk/today")) return json({ ...today, scope: searchParams.get("scope") });
+    if (pathname.endsWith("/versions")) return json([{ version: 1, at: "2026-01-02", cause: "Goal set" }, { version: 2, at: "2026-05-01", cause: pathname.includes("/e2/") ? "Shareholder meeting" : "Call" }]);
     if (pathname.endsWith("/desk/model")) return json({ ready });
     if (pathname.endsWith("/desk/search")) return json({ companies: [], people: [{ name: "R. Lind", company_uuid: "c-a", company: "Alpha Steel" }], contacts: [{ contact_id: "c1", company_uuid: "c-a", company: "Alpha Steel", title: "Call", date: "2026-05-01" }] });
     if (pathname.includes("/desk/lists/")) return json({ year: YEAR, version: 1, holdings_as_of: null, held_companies: null, history: [], companies: [{ company_uuid: "c-a", themes: ["ai", ...sent.flatMap((s) => (s.body.add_to_list as { themes: string[] } | null)?.themes ?? [])], individual_theme: null, lead: "Ben" }] });
@@ -157,6 +158,7 @@ describe("Log contact", () => {
     await press("Save");
     expect(await screen.findByText(`Counts as engaged in ${YEAR}`)).toBeTruthy();
     expect(screen.getByText("Contacted, now Promised")).toBeTruthy();
+    expect(await screen.findByText("Version 2, Call")).toBeTruthy();
     expect(lastBody()).toMatchObject({ engagement_id: "e1", kind: "call", summary: "They will publish a plan.", notes: "They named the budget.", promise: { text: "Publish the plan", due: null }, next_step: null, answered: false });
     fireEvent.click(screen.getByRole("link", { name: "Log another contact" }));
     expect((await screen.findByLabelText("Notes") as HTMLTextAreaElement).value).toBe("");
@@ -249,6 +251,7 @@ describe("a shareholder meeting", () => {
     type("Reason", "Raised at the meeting");
     await press("Save");
     expect(await screen.findByRole("heading", { name: "Saved" })).toBeTruthy();
+    expect((await screen.findByText("Version 2, Shareholder meeting")).previousSibling?.textContent).toBe("Case study, Nature");
     await waitFor(() => expect(screen.getByText("Added to the list").nextSibling?.textContent).toBe("Nature"));
     expect(lastBody()).toMatchObject({
       themes: ["nature", "ai"], add_to_list: { themes: ["nature"], reason: "Raised at the meeting" }, next_step: null,

@@ -25,7 +25,7 @@ export function PriorYear({ project, matrix, field, year: asked, go, companyHref
   const newest = yearShown(matrix, held, asked);
   const years = held.filter((y) => newest !== undefined && y <= newest).slice(0, project.setup.prior_years + 1);
   const rows: Row[] = matrix.companies
-    .map((company) => ({ company, change: newest ? changeOf(at(company.company_id, field.field_id, newest), at(company.company_id, field.field_id, newest - 1)) : null }))
+    .map((company) => ({ company, change: newest ? changeOf(matrix, at(company.company_id, field.field_id, newest), at(company.company_id, field.field_id, newest - 1)) : null }))
     .sort(byChange);
   const changes = rows.flatMap((r) => (r.change ? [r.change.by] : []));
   const least = Math.min(0, ...changes), most = Math.max(0, ...changes);
