@@ -11,6 +11,8 @@ export const WORKSPACE_NAMES: Record<SchemaOverviewRow["workspace"], string> = {
 const STATE_NAMES: Record<SchemaOverviewRow["state"], string> = { draft: "Draft", released: "Released", "read-only": "Read-only" };
 
 export const HOME = "/transition/workbench";
+/** The navigation state of a schema that was made just now: its page takes the focus from the button that is gone. */
+export const MADE = "made";
 export const schemaPath = (schemaId: string) => `${HOME}/${encodeURIComponent(schemaId)}`;
 
 /** The address `path` with what `search` says about where the person came from (`theme`, `return`) and `more`. */

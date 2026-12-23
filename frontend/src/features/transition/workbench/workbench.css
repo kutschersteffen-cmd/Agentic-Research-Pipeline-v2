@@ -38,7 +38,7 @@
 .swb-below > p, .swb-chosen > p { margin: 14px 0; }
 .swb-split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .swb-split-wide { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
-.swb-left { min-width: 0; padding: 14px 22px 14px 0; }
+.swb-left { min-width: 0; padding: 14px 22px 14px 0; outline: none; }
 .swb-right { min-width: 0; padding: 14px 0 14px 22px; outline: none; }
 .swb-line { margin: 0; color: var(--arp-ink2); font-size: 13px; line-height: 20px; }
 /* The description and the message about it share one place, so the list below stays where it is. */
@@ -129,7 +129,6 @@
   .swb-fields :is(th, td):nth-child(3) { width: 72px; }
 }
 @media (max-width: 759px) {
-  .swb-window :is(th, td):nth-child(4) { width: 96px; }
   .swb-window table > thead > tr > th { position: sticky; top: 0; background: var(--arp-ground); }
   .swb-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .swb-form-row > :first-child { grid-column: 1 / -1; }

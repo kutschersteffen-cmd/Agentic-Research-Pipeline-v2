@@ -69406,19 +69406,21 @@
     "operationId": "register_schema_api_extraction_schemas_post",
     "parameters": [
      {
+      "description": "The version the content was made from; 0 for a new schema, which must not exist yet.",
       "in": "query",
       "name": "base_version",
       "required": false,
       "schema": {
        "anyOf": [
         {
-         "minimum": 1,
+         "minimum": 0,
          "type": "integer"
         },
         {
          "type": "null"
         }
        ],
+       "description": "The version the content was made from; 0 for a new schema, which must not exist yet.",
        "title": "Base Version"
       }
      }

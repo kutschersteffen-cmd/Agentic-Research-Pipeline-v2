@@ -7,7 +7,8 @@ import { returnAddress } from "../../data_hub/definitions/schemaEdit";
 import { useSchemaDraft } from "../../data_hub/definitions/useSchemaDraft";
 import { draftSteps, type StartWith } from "./schemaStart";
 import { openDraft, stopDraft } from "./queries";
-import { HOME, keepOrigin, schemaPath } from "./tables";
+import { HOME, keepOrigin, MADE, schemaPath } from "./tables";
+import { useKeepFocus } from "./useKeepFocus";
 
 /** `#/transition/workbench/new?draft=<id>`: a draft while ARP writes it, when it is ready to open, and when it failed. */
 export function DraftScreen({ draftId, mayEdit }: { draftId: string; mayEdit: boolean }) {
@@ -25,6 +26,7 @@ function WrittenDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = draft.status === "done";
+  const pane = useKeepFocus(ready);
 
   async function act(what: () => Promise<unknown>) {
     setBusy(true);
@@ -41,12 +43,12 @@ function WrittenDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean
   const open = () => act(async () => {
     await openDraft(draft);
     const back = returnAddress(new URLSearchParams(search).get("return"), draft.schema_id, draft.draft_id);
-    void navigate(back ?? keepOrigin(schemaPath(draft.schema_id), search));
+    void navigate(back ?? keepOrigin(schemaPath(draft.schema_id), search), { state: MADE });
   });
 
   return (
     <div className="swb-split swb-split-wide">
-      <section className="swb-left" aria-label="Draft">
+      <section className="swb-left" aria-label="Draft" ref={pane} tabIndex={-1}>
         <h2>{draft.name}</h2>
         <p className="swb-line" role="status">{ready ? "The draft is ready." : "ARP is writing the draft. You can leave this page; the draft appears in the list."}</p>
         <div className="swb-steps">
@@ -74,6 +76,7 @@ function WrittenDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean
 }
 
 function FailedDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean }) {
+  const pane = useKeepFocus(true);
   const navigate = useNavigate();
   const { search } = useLocation();
   const again = (way: StartWith["way"]) => {
@@ -82,7 +85,7 @@ function FailedDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean 
   };
   return (
     <div className="swb-split swb-split-wide">
-      <section className="swb-left" aria-label="Draft">
+      <section className="swb-left" aria-label="Draft" ref={pane} tabIndex={-1}>
         <h2>The draft could not be written</h2>
         <p className="swb-line">{draft.document ? draft.document.title + draft.document.suffix : "Your description"}</p>
         <p className="error-text" role="alert">{draft.message}</p>

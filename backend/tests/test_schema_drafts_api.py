@@ -309,6 +309,34 @@ def test_a_bad_description_is_refused(env, body, status, detail):  # AC-44, AC-4
     assert env.client.get("/api/extraction/schema-drafts").json() == {"drafts": []}
 
 
+def test_doubles_in_a_described_draft_become_one_field(env):
+    total, green = DESCRIBED["fields"]
+    env.stand_in("_SchemaDraft", {"output": {**DESCRIBED, "fields": [total, {**total, "name": "total  Capex"}, green, total]}})
+    d = env.wait(describe(env).json()["draft_id"])
+    assert [f["name"] for f in d["schema"]["fields"]] == ["Total capex", "Green capex"]
+
+
+@pytest.mark.parametrize("start", [describe, lambda env: env.upload(name="Capex plan")])
+def test_a_draft_without_fields_fails(env, start):
+    env.stand_in("_SchemaDraft", {"output": {**DESCRIBED, "fields": []}})
+    env.stand_in("WindowFields", {"output": {"fields": []}})
+    d = env.wait(start(env).json()["draft_id"])
+    assert (d["status"], d["message"], d["schema"]) == ("failed", "No fields were found.", None)
+    assert env.client.get(f"/api/runs/{d['run_id']}").json()["status"] == "failed"
+
+
+def test_a_new_schema_never_becomes_the_next_version_of_another(env):
+    def post(name, field, base=0):
+        body = DataPointSchema(schema_id="sch_mine", name=name, fields=[FieldDefinition(field_id=field, name=field, description="", data_type="string", extraction_instructions="")])
+        return env.as_("alice").post(f"/api/extraction/schemas?base_version={base}", json=body.model_dump(mode="json"))
+
+    assert (post("Mine", "a").status_code, post("Mine", "a").json()["version"]) == (200, 1)  # the same content again changes nothing
+    r = post("Copy", "b")
+    assert (r.status_code, r.json()["detail"]) == (409, "A schema with id sch_mine exists. Choose another name.")
+    assert env.client.get("/api/extraction/schemas/sch_mine").json()["name"] == "Mine"
+    assert post("Mine", "b", base=1).json()["version"] == 2
+
+
 def test_a_running_draft_can_be_stopped(env, monkeypatch):  # AC-41, AC-47c
     asked, gate = threading.Event(), threading.Event()
 

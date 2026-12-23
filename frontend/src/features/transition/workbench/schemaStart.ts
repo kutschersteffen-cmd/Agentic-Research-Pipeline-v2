@@ -10,6 +10,8 @@ export interface StartWith { way: Way; name: string; text: string; frameworkId: 
 /** What is picked: indicators of any standard, or exactly one activity of the EU Taxonomy. */
 export interface Picked { keys: string[]; activity: number | null }
 export const NOTHING_PICKED: Picked = { keys: [], activity: null };
+/** The most indicators the server takes for one schema. */
+export const MAX_PICKED = 100;
 
 type StepState = "Done" | "Waiting" | `Working${string}`;
 

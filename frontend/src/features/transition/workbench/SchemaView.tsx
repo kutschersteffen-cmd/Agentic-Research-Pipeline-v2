@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
@@ -11,8 +11,9 @@ import { deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField,
 import { FieldTable } from "./FieldTable";
 import { useEarlier, useLatest } from "./queries";
 import { SchemaHead } from "./SchemaHead";
-import { HOME, schemaPath } from "./tables";
+import { HOME, MADE, schemaPath } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
+import { useKeepFocus } from "./useKeepFocus";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
@@ -46,6 +47,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const [form, setForm] = useState<FieldForm>(EMPTY_FORM);
   const [missing, setMissing] = useState<string | null>(null);
   const { pane, moved } = useSidePane(error);
+  const left = useKeepFocus(null, useLocation().state === MADE);
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
   if (stored !== latest && side === "read" && !work) setLatest(stored);
 
@@ -108,7 +110,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const savable = side !== "delete" && (unsaved || shown.version !== latest.version);
   return (
     <div className="swb-split">
-      <section className="swb-left" aria-label="Schema">
+      <section className="swb-left" aria-label="Schema" ref={left} tabIndex={-1}>
         <SchemaHead
           latest={latest} row={row} message={message} mayEdit={mayEdit} busy={busy}
           work={work && { savable, onSave: () => void saveWork(), onCancel: () => (unsaved ? ask(dropWork) : dropWork()) }}

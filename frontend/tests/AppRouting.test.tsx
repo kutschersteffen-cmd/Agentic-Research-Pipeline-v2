@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, useNavigate } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import Root, { AppEntry } from "../src/App";
 import { api } from "../src/api/client";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
@@ -190,6 +190,17 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
     expect(document.title).toContain("Start");
     expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("puts a refused address back with its query", async () => {
+    const At = () => { const { pathname, search } = useLocation(); return <output data-testid="at">{pathname + search}</output>; };
+    renderEntry(["/transition/workbench/new?theme=t1"], <><NavButton to="/home" label="Go home" /><At /></>);
+    await waitFor(() => expect(document.title).toContain("Schema Workbench"));
+    const guard = vi.fn(() => false);
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Go home"));
+    await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("at").textContent).toBe("/transition/workbench/new?theme=t1");
   });
 
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {
