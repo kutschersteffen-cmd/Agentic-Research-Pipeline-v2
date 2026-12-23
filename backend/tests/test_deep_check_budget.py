@@ -6,6 +6,7 @@ import pytest
 
 from arp.config import Settings
 from arp.db.companies import resolve
+from arp.db.company_universe import with_registry_ids
 from arp.db.models import IdScheme
 from arp.db.runs import RunStore
 from arp.db.session import transaction
@@ -253,3 +254,31 @@ def test_a_run_from_index_holdings_gets_the_registry_identifiers(tmp_path, pg):
     assert (bloom.cik, bloom.isin) == ("1664703", "US0937121079")
     assert cummins.cik == "999"  # the list's own value stays
     assert (unknown.cik, unknown.isin) == (None, None)
+
+
+def test_a_short_id_that_is_another_companys_brings_no_identifiers(pg):
+    with transaction(pg) as s:
+        resolve(s, [(IdScheme.UNIVERSE, "SAN"), (IdScheme.ISIN, "FR0000120578"), (IdScheme.CIK, "1121404")],
+                name="Sanofi SA", allow_create=True)
+        named, by_cik, own, share_class = with_registry_ids(s, [
+            CompanyRef(company_id="san", name="Banco Santander"),
+            CompanyRef(company_id="san", name="Sanofi", cik="891478"),
+            CompanyRef(company_id="san", name="SANOFI"),
+            CompanyRef(company_id="san", name="Sanofi ADR", isin="US80105N1054"),
+        ])
+    assert (named.cik, named.isin) == (None, None)
+    assert (by_cik.cik, by_cik.isin) == ("891478", None)
+    assert own.cik == "1121404"
+    assert (share_class.cik, share_class.isin) == ("1121404", "US80105N1054")
+
+
+def test_a_second_run_does_not_confirm_a_strangers_company_by_the_isin_the_first_run_stored(tmp_path, pg):
+    with transaction(pg) as s:
+        resolve(s, [(IdScheme.UNIVERSE, "SAN"), (IdScheme.CIK, "1121404")], name="Sanofi SA", allow_create=True)
+    settings = _settings(tmp_path, funnel=False)
+    store = RunStore(pg, settings.runs_dir)
+    santander = CompanyRef(company_id="san", name="Banco Santander", isin="ES0113900J37")
+    schema = registered_schema(_ACTIVITY)
+    for _ in range(2):  # saving the first run puts Santander's ISIN on the company registered as SAN
+        run_id = create_theme_run(_THEME, [santander], settings, store, extraction_schema=schema)
+        assert store.load_companies(run_id)[0].cik is None
