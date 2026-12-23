@@ -58,6 +58,33 @@ export const Section = ({ title, actions, children }: { title: string; actions?:
 
 export const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="tb-field"><span>{label}</span>{children}</label>;
 
+/** From this many rows on, a list gets a search field and scrolls in a window of fixed size. */
+export const isLong = (rows: number) => rows > 10;
+
+/** A table over `rows`. A long one can be searched by `name` and keeps its size, whatever the search or a filter (`of`: the rows without it) leaves. */
+export function ListWindow<T>({ rows, of = rows.length, name, find, head, children }: {
+  rows: T[]; of?: number; name: (row: T) => string; find: string; head?: ReactNode; children: (shown: T[]) => ReactNode;
+}) {
+  const [text, setText] = useState("");
+  const long = isLong(of);
+  const words = text.trim().toLowerCase();
+  const shown = long && words ? rows.filter((r) => name(r).toLowerCase().includes(words)) : rows;
+  return (
+    <>
+      {(head || long) && (
+        <div className="tb-list-head">
+          {head}
+          {long && <input type="search" aria-label={find} placeholder={find} value={text} onChange={(e) => setText(e.target.value)} />}
+        </div>
+      )}
+      <div className="tb-table-wrap" data-long={long}>
+        {children(shown)}
+        {long && shown.length === 0 && <p className="muted">{words ? `Nothing found for “${text.trim()}”.` : "Nothing here."}</p>}
+      </div>
+    </>
+  );
+}
+
 export const Progress = ({ done, of, label }: { done: number; of: number; label: string }) => <progress className="tb-progress" value={done} max={of} aria-label={label} />;
 
 const PANE = "theme-builder";

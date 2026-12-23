@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
-import { Failure, Field, FileDrop, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { Failure, Field, FileDrop, ListWindow, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RunProgress } from "./RunProgress";
 import { chooseCompanies, refOf, startRun, useCompanyList, useCompanySources, useRunView, useThemeAction, type ThemeCompanies, type CompanyScope, type ThemeState } from "./themeApi";
 
@@ -77,11 +77,11 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       {list.data && !choose.isPending && !scope?.source_id && <Note>Choose an index or portfolio to see its companies.</Note>}
       {list.data && !choose.isPending && scope?.source_id && <Note>{summary(list.data)}</Note>}
       {!!list.data?.rows.length && !choose.isPending && (
-        <div className="tb-table-wrap tb-long">
+        <ListWindow rows={list.data.rows} name={(r) => r.name} find="Find a company">{(shown) => (
           <table className="tb-table" aria-label="Companies">
             <thead><tr><th>Company</th><th className="tb-w-filing">Filing</th><th className="tb-w-next">What happens</th></tr></thead>
             <tbody>
-              {list.data.rows.map((r) => (
+              {shown.map((r) => (
                 <tr key={r.company_id} aria-selected={picked?.company_id === r.company_id}>
                   <td>{r.name}</td>
                   <td>{r.filing ?? <span className="tb-warn">Missing</span>}</td>
@@ -95,7 +95,7 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
               ))}
             </tbody>
           </table>
-        </div>
+        )}</ListWindow>
       )}
       {picked && <UploadReport row={picked} onClose={close} />}
     </StepPage>

@@ -153,7 +153,7 @@ export function StewardCockpit() {
       <section aria-labelledby="sc-votes">
         <h2 id="sc-votes">Upcoming votes</h2>
         {meetings.isSuccess && votes.length === 0 ? <p className="muted">No meeting in the next 30 days.</p> : (
-          <table className="data-table">
+          <div className="scroll-box"><table className="data-table">
             <thead><tr><th>Company</th><th>Meeting</th><th>Items</th><th>Open</th><th>Against</th></tr></thead>
             <tbody>
               {votes.map((m) => (
@@ -163,14 +163,14 @@ export function StewardCockpit() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
 
       <section aria-labelledby="sc-eng">
         <h2 id="sc-eng">Upcoming engagements</h2>
         {records.isSuccess && actions.length === 0 ? <p className="muted">No next action due in the next 30 days.</p> : (
-          <table className="data-table">
+          <div className="scroll-box"><table className="data-table">
             <thead><tr><th>Company</th><th>Theme</th><th>Next action</th><th>Due</th></tr></thead>
             <tbody>
               {actions.map((a) => (
@@ -179,7 +179,7 @@ export function StewardCockpit() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
 

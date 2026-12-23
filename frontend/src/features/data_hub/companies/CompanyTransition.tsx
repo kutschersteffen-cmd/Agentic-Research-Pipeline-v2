@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SourcePanel } from "../../../components/SourcePanel";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { factCitation, workbench, type CompanyDetail, type EvidenceAudit } from "../../../lib/transitionWorkbench";
+import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
 import type { OpenSource } from "./CompanyPage";
 import { issuerRefOf } from "./companyQueries";
@@ -36,17 +37,19 @@ function IndicatorSource({ evidence, onClose }: { evidence: EvidenceAudit["indic
 }
 
 function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidence: Map<string, EvidenceAudit["indicators"][number]["evidence"]>; openSource: OpenSource }) {
-  const pillars = [...new Set(rows.map((r) => r.category))].sort((a, b) => (PILLARS.indexOf(a) + 1 || 99) - (PILLARS.indexOf(b) + 1 || 99));
+  const { shown, search } = useListSearch(rows, (r) => `${r.question ?? ""} ${r.identifier ?? ""} ${r.category} ${r.classification ?? ""} ${answerText(r.answer)}`, "Search indicators");
+  const pillars = [...new Set(shown.map((r) => r.category))].sort((a, b) => (PILLARS.indexOf(a) + 1 || 99) - (PILLARS.indexOf(b) + 1 || 99));
   return (
     <>
-      {pillars.map((p) => (
+      {search}
+      <div className="scroll-box scroll-groups">{pillars.map((p) => (
         <div key={p}>
           <h3>{title(p)}</h3>
-          <div className="co-scroll"><table className="co-table">
+          <table className="co-table">
             <caption className="visually-hidden">{title(p)} indicators</caption>
             <thead><tr><th scope="col">Indicator</th><th scope="col">Value</th><th scope="col">Walk/talk</th><th scope="col">Score</th><th scope="col">Source</th></tr></thead>
             <tbody>
-              {rows.filter((r) => r.category === p).map((r) => {
+              {shown.filter((r) => r.category === p).map((r) => {
                 const cited = evidence.get(r.id);
                 const open = () => openSource({ title: r.question || r.identifier || r.id, detail: r.identifier ?? undefined, node: (close) => <IndicatorSource evidence={cited} onClose={close} /> });
                 return (
@@ -60,9 +63,9 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
                 );
               })}
             </tbody>
-          </table></div>
+          </table>
         </div>
-      ))}
+      ))}</div>
     </>
   );
 }
