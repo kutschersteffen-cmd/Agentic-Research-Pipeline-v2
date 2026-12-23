@@ -86,7 +86,8 @@ def _refuse_bad_date(upload: Upload) -> None:
 
 def _check_positions(session: Session, upload: Upload, sheet: Sheet, state_loads: list[Load], today: date) -> Checked:
     raw = [mapped_row(n, rec, sheet.mapping) for n, rec in sheet.rows]
-    names = _holder_names(session, upload.feed)
+    waiting = {load.source_id: load.name for load in state_loads if load.feed == upload.feed}
+    names = {**waiting, **_holder_names(session, upload.feed)}
     parts, errors = _split(raw, upload, names)
     loads = []
     for holder_id, rows in parts.items():
@@ -130,7 +131,10 @@ def _chosen_id(chosen: str, names: dict[str, str], ids: dict[str, str]) -> str:
     """The id of the portfolio or index a person chose, or of a new one: made from its name, which goes into `names`."""
     if chosen in names or chosen.casefold() in ids:
         return chosen if chosen in names else ids[chosen.casefold()]
-    holder_id = _usable_id(re.sub(r"[^A-Za-z0-9._-]+", "_", chosen).strip("._-")[:128])
+    holder_id = re.sub(r"[^A-Za-z0-9._-]+", "_", chosen).strip("._-")[:128]
+    if not holder_id:
+        raise Invalid("The name needs at least one letter from A to Z or a digit.")
+    _usable_id(holder_id)
     if holder_id in names:
         raise Invalid(f"'{chosen}' is too close to '{names[holder_id]}', which ARP has already. Choose another name.")
     names[holder_id] = chosen

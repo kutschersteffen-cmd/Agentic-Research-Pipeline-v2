@@ -99,6 +99,8 @@ def test_a_new_one_gets_its_id_from_its_name_and_keeps_the_name(hub, feed):
     data = f"ISIN,Weight (%),Market value (local),Currency\n{SIEMENS},70,70000,EUR\n{SAP},30,30000,EUR\n".encode()
     load = hub.load(data, feed, source_id="Zeta Fund (A)")[0]
     assert (load["source_id"], load["name"]) == ("Zeta_Fund_A", "Zeta Fund (A)")
+    assert hub.upload("/loads/check", data, feed, source_id="Zeta Fund A").status_code == 422  # not a file for the one that waits
+    assert "at least one letter" in hub.upload("/loads/check", data, feed, source_id="基金").json()["detail"]
     hub.release()
     again = hub.upload("/loads/check", data, feed, source_id="zeta fund (a)").json()["parts"][0]
     assert (again["source_id"], again["name"]) == ("Zeta_Fund_A", "Zeta Fund (A)")

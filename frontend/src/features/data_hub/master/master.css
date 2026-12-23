@@ -1,7 +1,7 @@
 /* The Security Master (spec data-hub, slice 3). Controls and tables come from `.pf-page` in workbench.css and portfolios.css. */
 .sm-page { --scroll-h: max(300px, calc(100dvh - 310px)); }
 .sm-page:has(.pf-filters) { --scroll-h: max(300px, calc(100dvh - 376px)); } /* All companies: the filters stand above the list */
-@media (max-width: 1200px) { .sm-page:has(.pf-filters) { --scroll-h: max(300px, calc(100dvh - 476px)); } } /* there they stand in two or three rows */
+@media (max-width: 1239px) { .sm-page:has(.pf-filters) { --scroll-h: max(300px, calc(100dvh - 476px)); } } /* there they stand in two or three rows */
 .sm-page .pf-scroll { max-height: var(--scroll-h); }
 .sm-page :is(.sm-aside, h2 ~ *) .pf-scroll, .sm-page h2 ~ .pf-scroll { --scroll-h: 300px; } /* several stand under one another */
 /* What was just done, always at the same place and height, so nothing below moves. */
