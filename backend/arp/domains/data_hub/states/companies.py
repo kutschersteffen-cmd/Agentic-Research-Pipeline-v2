@@ -3,6 +3,7 @@ then the company the security has today. Two answers at one level count as none.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import NamedTuple, Protocol
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from arp.db.companies import normalise_identifier
 from arp.db.models import Company, CompanyIdentifier, IdScheme
+from arp.db.postgres_models import CompanyModel
 from arp.domains.data_hub.states.matching import Matches, read_matches
 from arp.schemas.issuer import IdentifierMap
 from arp.storage.identifier_map import IdentifierIndex, IdentifierMapStore
@@ -47,11 +49,12 @@ class SecurityToday(NamedTuple):
 
 @dataclass
 class Registry:
-    """The active identifiers of the companies, by normalised value."""
+    """The active identifiers of the companies, by normalised value. `text_names`: companies known by their older text id."""
 
     names: dict[UUID, str] = field(default_factory=dict)
     countries: dict[UUID, str | None] = field(default_factory=dict)
     by_scheme: dict[str, dict[str, UUID]] = field(default_factory=dict)
+    text_names: dict[str, str] = field(default_factory=dict)
 
     def find(self, scheme: str, value: str | None) -> UUID | None:
         return self.by_scheme.get(scheme, {}).get(normalise_identifier(scheme, value)) if value else None
@@ -69,11 +72,11 @@ class Registry:
 
     def name_of(self, owner: Owner) -> str:
         known = self.names.get(owner.company_id) if owner.company_id else None
-        return known or owner.issuer_id or ""
+        return known or self.text_names.get(owner.issuer_id or "") or owner.issuer_id or ""
 
 
 def read_registry(session: Session) -> Registry:
-    registry = Registry()
+    registry = Registry(text_names={text_id: name for text_id, name in session.execute(select(CompanyModel.company_id, CompanyModel.name))})
     for company_id, name, country in session.execute(select(Company.id, Company.name, Company.country)):
         registry.names[company_id], registry.countries[company_id] = name, country
     active = select(CompanyIdentifier.scheme, CompanyIdentifier.value, CompanyIdentifier.company_id).where(CompanyIdentifier.valid_to.is_(None))
@@ -100,6 +103,8 @@ class CompanyFinder:
         today = self.today.get(line.security_id)
         if today is None or not (today.company_id or today.text_id):
             return None
+        if today.company_id is None and today.text_id == f"isin_{line.isin}" and self.registry.of_text_id(today.text_id).company_id is None:
+            return None  # the import's stand-in for "no company found"
         return Owner(today.company_id) if today.company_id else self.registry.of_text_id(today.text_id or "")
 
     def issuer(self, line: Listed, on: str) -> str | None:
@@ -127,8 +132,17 @@ def read_finder(session: Session, security_ids: Iterable[str], master: list[Iden
 
 
 def _securities_today(session: Session, security_ids: set[str]) -> dict[str, SecurityToday]:
+    """By the ids asked for: ARP's own id of a security, or the ISIN a file names it by where ARP has it under another id."""
     rows = session.execute(text("""
-        SELECT s.security_id, s.name, s.asset_class, COALESCE(s.company_uuid, r.company_uuid), COALESCE(s.company_id, r.company_id)
+        SELECT s.isin, s.security_id, s.name, s.asset_class, COALESCE(s.company_uuid, r.company_uuid), COALESCE(s.company_id, r.company_id)
         FROM securities s LEFT JOIN security_resolutions r ON r.security_id = s.security_id AND NOT r.needs_review
-        WHERE s.security_id = ANY(:ids)"""), {"ids": sorted(security_ids)})
-    return {row[0]: SecurityToday(*row) for row in rows}
+        WHERE s.security_id = ANY(:ids) OR s.isin = ANY(:ids) ORDER BY s.security_id"""), {"ids": sorted(security_ids)})
+    found, by_isin = {}, defaultdict(list)
+    for isin, *row in rows:
+        security = SecurityToday(*row)
+        found[security.security_id] = security
+        by_isin[isin].append(security)
+    for isin, securities in by_isin.items():
+        if isin and isin not in found and len({(s.company_id, s.text_id) for s in securities}) == 1:
+            found[isin] = securities[0]
+    return found

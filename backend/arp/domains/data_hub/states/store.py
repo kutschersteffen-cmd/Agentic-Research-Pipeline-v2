@@ -26,6 +26,9 @@ START = "start"  # the data stored before the first release, no document
 SENT = ("waiting", "scheduled", "applying", "failed")  # one of these at most, next to one collecting and one in use
 
 
+LOAD_IT_IN_THE_HUB = "Data counts only after a release now. Load the file in the Data Hub under Feeds, then send it for release."
+
+
 class Refused(ClientInputError):
     """The step does not fit the state it meets."""
 
@@ -120,6 +123,9 @@ class State(BaseModel):
     going_back_by: Person | None = None
     error: str | None = None
     accepted: list[Acceptance] = []
+    applying_since: str | None = None
+    refused: views.ReturnNote | None = None  # going back was asked for and refused; goes with the next request
+    refused_to: Person | None = None
     before: str | None = None  # the state in use when this one was released
     change_id: str | None = None  # the release in the change journal
     counts: views.StateCounts | None = None  # as released; the other figures of the release are a document of their own
@@ -227,6 +233,7 @@ def collect_again(session: Session, state: State) -> None:
     """`state` was sent or released and collects again. The state that collected meanwhile goes into it: its loads win."""
     newer = state_with(session, "collecting")
     state.status, state.effective_on, state.released_by, state.released_at, state.error = "collecting", None, None, None, None
+    state.before, state.change_id, state.counts, state.going_back, state.going_back_by = None, None, None, None, None
     newer_accepted = newer.accepted if newer else accepted_between(session)
     state.accepted = merge_accepted(state.accepted, newer_accepted)
     save_accepted_between(session, [])
@@ -252,6 +259,20 @@ def save_accepted_between(session: Session, accepted: list[Acceptance]) -> None:
 
 def merge_accepted(old: list[Acceptance], new: list[Acceptance]) -> list[Acceptance]:
     return list({a.point_id: a for a in [*old, *new]}.values())
+
+
+# --- the old ways in ---
+
+
+def refuse_after_release(dsn: str) -> None:
+    """The uploads and commands from before the Data Hub kept states end with the first release (decision 15)."""
+    if is_released(dsn):
+        raise Refused(LOAD_IT_IN_THE_HUB)
+
+
+def is_released(dsn: str) -> bool:
+    with transaction(dsn) as session:
+        return state_with(session, "in_use") is not None
 
 
 # --- names and dates ---

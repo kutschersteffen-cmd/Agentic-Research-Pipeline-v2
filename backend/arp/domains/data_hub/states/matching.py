@@ -20,7 +20,9 @@ from arp.db.company_merge import merged_into
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.db.postgres_models import CompanyModel, HoldingModel, SecurityModel, SecurityResolutionModel
+from arp.db.session import transaction
 from arp.domains.data_hub.states.twins import Pair
+from arp.holdings.intake import KnownCompany
 from arp.schemas.common import now_iso
 
 MATCHES, APART = "data_hub_matches", "data_hub_kept_apart"
@@ -95,6 +97,14 @@ def text_key(session: Session, company_id: UUID) -> str:
     session.add(CompanyIdentifier(company_id=company_id, scheme=str(IdScheme.UNIVERSE), value=normalise_identifier(IdScheme.UNIVERSE, key)))
     session.flush()
     return key
+
+
+def decided_companies(dsn: str) -> dict[str, KnownCompany | None]:
+    """What people decided, by security id, as the intake takes it; None: set aside."""
+    with transaction(dsn) as session:
+        found = read_matches(session)
+        known = {security_id: KnownCompany(text_key(session, company_id), company_id) for security_id, company_id in found.companies.items()}
+        return {**known, **dict.fromkeys(found.set_aside)}
 
 
 def keep_apart(session: Session, company_ids: list[UUID], by: str) -> None:
