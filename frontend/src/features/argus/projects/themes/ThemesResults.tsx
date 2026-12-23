@@ -108,7 +108,7 @@ export function ThemesResults({ project, page, search }: { project: Project; pag
         </div>
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
-      {!theme.revenue_share && canEdit && <p className="muted">{project.setup.revenue_share_field ? "The project shows the revenue share of one theme at a time, and another theme is chosen." : "Results has no revenue share for this theme yet."} <a href={projectHref(project.project_id, "setup")}>Choose its field in Setup</a>.</p>}
+      {!theme.revenue_share && canEdit && <p className="muted">Results has no revenue share for this theme yet. <a href={projectHref(project.project_id, "setup")}>Choose its field in Setup</a>.</p>}
       <ThemeResults project={project} theme={theme} />
     </div>
   );
