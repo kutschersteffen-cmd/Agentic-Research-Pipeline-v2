@@ -113,6 +113,11 @@ class DraftSaved(BaseModel):
     schema_id: str
 
 
+class SchemaSource(BaseModel):
+    draft_id: str
+    file_name: str
+
+
 class DraftSavedAnswer(BaseModel):
     draft_id: str
     status: Literal["saved"]
@@ -128,6 +133,11 @@ def _draft(drafts: DraftStore, draft_id: str) -> dict:
     if record is None:
         raise HTTPException(404, "Draft not found.")
     return record
+
+
+def _file_name(document: dict) -> str:
+    """The name of the file as it was uploaded."""
+    return document["title"] + document["suffix"]
 
 
 def _page_count(data: bytes) -> int:
@@ -246,16 +256,30 @@ def get_draft(draft_id: str, drafts: DraftStore = Depends(_drafts)) -> Draft:
 
 @router.get("/schema-drafts/{draft_id}/document")
 def get_draft_document(draft_id: str, settings: Settings = Depends(settings_dep), drafts: DraftStore = Depends(_drafts)) -> Response:
-    document = _draft(drafts, draft_id)["document"]
+    try:
+        document = drafts.document_of(draft_id)
+    except KeyError:
+        raise HTTPException(404, "Draft not found.") from None
     if document is None:
         raise HTTPException(404, "This draft was written from a description.")
-    name = document["title"] + document["suffix"]
+    name = _file_name(document)
     fallback = name.encode("ascii", "replace").decode().replace("?", "_").replace('"', "")  # headers are latin-1
     return Response(
         read_document(settings, document), media_type=_CONTENT_TYPES[document["suffix"]],
         headers=inline_headers(
             _CONTENT_TYPES[document["suffix"]], f"inline; filename=\"{fallback}\"; filename*=UTF-8''{quote(name)}"),
     )
+
+
+@router.get("/schemas/{schema_id}/source", response_model=SchemaSource | None)
+def get_schema_source(
+    schema_id: str, settings: Settings = Depends(settings_dep), drafts: DraftStore = Depends(_drafts),
+) -> SchemaSource | None:
+    """The uploaded file the schema was drafted from, null for a schema made another way."""
+    if not _registered(settings, schema_id):
+        raise HTTPException(404, "Schema not found")
+    draft = drafts.source_of(schema_id)
+    return SchemaSource(draft_id=draft["draft_id"], file_name=_file_name(draft["document"])) if draft else None
 
 
 @router.post("/schema-drafts/{draft_id}/cancel", response_model=Draft)
