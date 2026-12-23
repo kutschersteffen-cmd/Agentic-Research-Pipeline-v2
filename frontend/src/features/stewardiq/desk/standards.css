@@ -1,0 +1,47 @@
+/* Standards and Settings of the Engagement Desk (spec engagement-desk, slice 4), on top of desk.css. */
+.wb-page.pf-page .dk-guidelines .link-button { background: none; text-align: left; white-space: normal; }
+.dk-guidelines td:first-child { min-width: 130px; }
+.dk-guidelines td:nth-child(3), .dk-guidelines td:nth-child(4) { min-width: 110px; }
+.page.dk-page .dk-below { margin-top: 14px; }
+.dk-steps td:first-child { width: 56px; }
+.co-table.dk-table:is(.dk-steps, .dk-people, .dk-sources) { max-width: 900px; }
+.co-table.dk-table.dk-people { max-width: 620px; }
+.dk-theme .dk-back { margin: 0 0 10px; }
+.dk-theme section > .scroll-box { width: 100%; }
+.dk-theme .dk-check-with { width: 220px; }
+.dk-sources .wg-button { white-space: nowrap; }
+.dk-guideline section > button.dk-link-data { margin-top: 12px; }
+.page.dk-page .dk-add input.dk-days[type="number"][min] { width: 110px; }
+
+/* The right panel */
+.dk-guideline .row-actions { flex-wrap: wrap; }
+.dk-guideline a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
+.dk-guideline section > p + p { margin-top: 8px; }
+.dk-guideline .dk-pairs + p { margin-top: 10px; }
+.dk-pairs { display: grid; gap: 8px; margin: 0; font-size: 14px; }
+.dk-pairs > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; }
+.dk-pairs dt { color: var(--arp-ink2); }
+.dk-pairs dd { margin: 0; overflow-wrap: anywhere; }
+.dk-guideline section > .dk-pairs { margin-top: 8px; }
+.dk-counts > div { grid-template-columns: minmax(0, 1fr) auto; }
+.dk-counts dd { text-align: right; font-variant-numeric: tabular-nums; }
+.dk-guideline .dk-find ul { margin: 6px 0 0; padding: 0; border-top: 1px solid var(--arp-line); list-style: none; }
+.dk-guideline .dk-find li > button { display: block; width: 100%; height: auto; min-height: 0; padding: 8px 0; border: 0; border-radius: 0; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; text-align: left; white-space: normal; }
+.dk-guideline .dk-find li > button:is(:hover, :focus-visible) { background: var(--arp-sel); }
+.dk-picked-fact { display: grid; justify-items: start; gap: 2px; }
+.dk-picked-fact b { font-weight: 500; }
+.dk-condition { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.dk-condition :is(input, select, label) { margin-bottom: 0; }
+.dk-condition > .dk-unit { grid-column: 1 / -1; }
+.dk-condition > span { padding-bottom: 8px; }
+.dk-remove { flex-basis: 100%; }
+@media (max-width: 720px) {
+  .dk-count:not(:empty)::before { content: "Not met "; color: var(--arp-ink2); }
+  .dk-theme .dk-check-with { width: auto; }
+  .dk-theme tr:has(.dk-check-with) > td:first-child { grid-column: 1 / -1; }
+  .co-table.dk-table.dk-people td:is(.dk-n-open, .dk-n-listed) { grid-column: 1 / -1; text-align: left; }
+  .dk-n-open::after { content: " open engagements"; }
+  .dk-n-listed::after { content: " companies on the list"; }
+  .co-table.dk-table.dk-versions tr { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0 8px; }
+  .co-table.dk-table.dk-steps tr { grid-template-columns: 24px minmax(0, 1fr) auto; }
+}

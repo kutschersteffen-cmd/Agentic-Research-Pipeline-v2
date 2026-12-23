@@ -33,6 +33,9 @@ Detail behind the "Checks" section of [`AGENTS.md`](../../AGENTS.md).
   `arp/transition_data/rule_book.py`, `arp/transition_barrier/data` or `tests/golden/transition_barrier` also run
   `arp transition-barrier golden`. Needs the `ARP_ANTHROPIC_API_KEY` repo secret; without it the check warns and
   passes.
+- **Questions of formula rules** (real model): `arp golden-set rule-questions --cases
+  tests/golden/rule_questions/cases.jsonl --min-correct 0.9`, in the same workflow, also when
+  `arp/core/rule_formula` or the cases change. A `no` answered with `yes` always fails.
 - **Tagged facts** (real model, by hand): `arp golden-set tagged --companies <file> --documents-dir <dir> --out <file>`
   reads annual reports and compares seven key figures with the values the filers tagged in XBRL. Before a model
   change, run it with the old and then the new model and `--baseline <old file>`: exit 1 means fewer are right.

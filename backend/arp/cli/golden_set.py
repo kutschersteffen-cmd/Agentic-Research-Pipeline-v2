@@ -4,6 +4,7 @@ import asyncio
 import json
 import statistics
 from enum import StrEnum
+from itertools import chain
 from pathlib import Path
 
 import typer
@@ -24,6 +25,7 @@ from arp.golden_set.role_runner import run_role_golden_set
 from arp.golden_set.runner import load_cases as load_golden_set_cases
 from arp.golden_set.runner import run_golden_set
 from arp.golden_set.tagged import DEFAULT_SCHEMA, run_tagged, worse_than
+from arp.job_runtime.review_queue import live_decisions
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.presets.registry import PRESETS
 from arp.review.items import list_open_items
@@ -258,6 +260,26 @@ def golden_set_refine(
     accuracy = passed / total if total else 0.0
     typer.echo(f"accuracy {accuracy:.3f} ({passed}/{total})")
     if accuracy < min_accuracy:
+        raise typer.Exit(1)
+
+
+@golden_set_app.command("rule-questions")
+def golden_set_rule_questions(
+    cases: Path = typer.Option(..., exists=True, dir_okay=False, help="One JSON object per line: document, company, question, answer (yes, no or unclear)."),
+    min_correct: float = typer.Option(..., "--min-correct", help="Exit 1 below this share of right answers."),
+) -> None:
+    """Asks the real model the questions formula rules ask the report. A `no` answered with `yes` always fails: it would keep a broken rule."""
+    from arp.golden_set.rule_questions import run_rule_questions
+
+    settings = get_settings()
+    results = asyncio.run(run_rule_questions(cases, build_llm_client(settings), settings))
+    for case, got in results:
+        if got != case.answer:
+            typer.echo(f"[FAIL] {case.company}: {case.question} expected {case.answer}, got {got}")
+    correct = sum(got == case.answer for case, got in results)
+    wrong_yes = sum((case.answer, got) == ("no", "yes") for case, got in results)
+    typer.echo(f"correct {correct}/{len(results)}, no answered with yes {wrong_yes}")
+    if not results or correct / len(results) < min_correct or wrong_yes:
         raise typer.Exit(1)
 
 
@@ -502,7 +524,7 @@ def golden_set_fact_sample(
 
 def _decisions(run_store, run_id: str) -> list[ReviewDecision]:
     decisions, legacy = [], 0
-    for r in run_store.read_decisions(run_id):
+    for r in chain.from_iterable(live_decisions(run_store, run_id).values()):
         try:
             decisions.append(ReviewDecision.model_validate(r))
         except ValidationError:  # a pre-step row (e.g. decision "edit", no user_id): no final-state info to export

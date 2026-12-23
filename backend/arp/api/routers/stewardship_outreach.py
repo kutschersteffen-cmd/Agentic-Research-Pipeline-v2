@@ -88,6 +88,7 @@ def update_draft(
 
 class ApproveDraftRequest(BaseModel):
     note: str = ""
+    seen_text: str | None = None  # the text the approver read; 409 when the draft has another one by now
 
 
 @router.post("/drafts/{draft_id}/approve", responses={403: {"description": "Not allowed to approve"}})
@@ -108,9 +109,11 @@ def approve_draft(
     except ApprovalRefused as exc:
         raise HTTPException(403, str(exc)) from exc
     try:
-        return drafting.approve(_drafts(streams), draft_id, principal.user_id, body.note, principal.approves_own)
+        return drafting.approve(_drafts(streams), draft_id, principal.user_id, body.note, principal.approves_own, body.seen_text)
     except KeyError as exc:
         raise HTTPException(404, "Unknown draft") from exc
+    except drafting.DraftChanged as exc:
+        raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

@@ -88,6 +88,7 @@ def _item(cat: _Category, row) -> dict:
         "issuer_name": row["issuer_name"],
         "engagement_id": row["engagement_id"],
         "proposed_by": row["proposed_by"],
+        "declared_by": row.get("declared_by"),  # they may not ratify it either
         "ratified_by": None if row["pending"] else row["ratified_by"],
     }
 

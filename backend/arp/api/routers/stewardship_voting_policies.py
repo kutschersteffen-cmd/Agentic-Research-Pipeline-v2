@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import settings_dep
+from arp.api.inbox.records import end_send_back
 from arp.api.routers.stewardship_voting import POLICY, BacktestIn, _run, start_backtest
 from arp.api.routers.stewardship_voting_reviews import PastVoteRating
 from arp.config import Settings
@@ -198,10 +199,12 @@ def post_release(version: int, settings: Settings = Depends(settings_dep), princ
     except voting_policies.AlreadyReleased:
         raise HTTPException(409, "Already sent for release") from None
     try:
-        return start_backtest(BacktestIn(version=version, baseline_version=store.active_version(POLICY), seasons=seasons), settings, principal)
+        backtest = start_backtest(BacktestIn(version=version, baseline_version=store.active_version(POLICY), seasons=seasons), settings, principal)
     except Exception:
         voting_policies.take_back(dsn, version)
         raise
+    end_send_back(dsn, f"steward:guideline_version:{version}")
+    return backtest
 
 
 @router.post("/corrections/{item_id}/draft", response_model=PastVoteRating)

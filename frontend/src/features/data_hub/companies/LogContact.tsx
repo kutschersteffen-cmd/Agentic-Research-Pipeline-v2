@@ -12,7 +12,13 @@ type Point = S["PointIn"];
 const KINDS: Kind[] = ["call", "meeting", "email", "letter", "shareholder_meeting"];
 const NO_POINT: Point = { question: "", answer: "" };
 
-type Props = { companyRef: string; companyId: string; kind?: Kind; date?: string; onClose: () => void };
+type Props = {
+  companyRef: string; companyId: string; kind?: Kind; date?: string; onClose: () => void;
+  /** The engagement the form starts on, else the one with the newest contact. */
+  engagementId?: string;
+  /** Stays on the page it was opened from; else the stored contact's page opens. */
+  stay?: boolean;
+};
 
 const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => ({
   engagement, kind, date, title: "", with: "", summary: "", notes: "",
@@ -41,8 +47,8 @@ function Points({ points, onChange }: { points: Point[]; onChange: (points: Poin
 }
 
 function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: Props & { engagements: Engagement[] }) {
-  const draftKey = `${useMe()?.name}:${companyId}:${start.kind ?? ""}`;
-  const [form, setForm] = useState(drafts.get(draftKey)?.form ?? emptyForm(engagements[0].engagement_id, start.kind, start.date));
+  const draftKey = `${useMe()?.name}:${companyId}:${start.engagementId ?? ""}:${start.kind ?? ""}`;
+  const [form, setForm] = useState(drafts.get(draftKey)?.form ?? emptyForm(start.engagementId ?? engagements[0].engagement_id, start.kind, start.date));
   const [points, setPoints] = useState(drafts.get(draftKey)?.points ?? [NO_POINT]);
   const [opened] = useState({ form, points });
   useEffect(() => {
@@ -59,7 +65,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue),
       place: form.place || null, minutes: form.minutes ? Number(form.minutes) : null, our_side: form.ourSide || null,
     }),
-    onSuccess: async ({ contact_id }) => { await changed(); close(); window.location.hash = contactPath(companyRef, contact_id); },
+    onSuccess: async ({ contact_id }) => { await changed(); close(); if (!start.stay) window.location.hash = contactPath(companyRef, contact_id); },
   });
 
   type Text = Exclude<keyof typeof form, "answered">;

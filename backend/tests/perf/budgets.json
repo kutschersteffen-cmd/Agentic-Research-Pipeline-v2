@@ -175,9 +175,33 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/engagement/desk/dashboards": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/engagements": {
+    "flat": true,
+    "max_sql": 3
+  },
+  "GET /api/engagement/desk/facts": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/guidelines": {
+    "flat": true,
+    "max_sql": 7
+  },
   "GET /api/engagement/desk/lists": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/engagement/desk/settings": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/themes": {
+    "flat": true,
+    "max_sql": 4
   },
   "GET /api/engagement/records": {
     "flat": true,
@@ -228,6 +252,29 @@
   "GET /api/holdings/template": {
     "flat": true,
     "max_sql": 0
+  },
+  "GET /api/inbox": {
+    "flat": true,
+    "max_sql": 26
+  },
+  "GET /api/inbox/done": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/inbox/part": {
+    "flat": true,
+    "max_sql": 82,
+    "query": {
+      "key": "k050",
+      "task": "values:perf-run-01"
+    }
+  },
+  "GET /api/inbox/task": {
+    "flat": true,
+    "max_sql": 11,
+    "query": {
+      "id": "values:perf-run-01"
+    }
   },
   "GET /api/issues": {
     "flat": true,

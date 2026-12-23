@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 from arp.checks.numeric import parse_number
 from arp.db.runs import RunStore
-from arp.job_runtime.review_queue import effective_decisions
+from arp.job_runtime.review_queue import effective_decisions, latest_decisions
 from arp.schemas.review import results_field_key
 
 
@@ -22,7 +22,7 @@ def review_state(run_store: RunStore, run_id: str) -> ReviewState:
     return ReviewState(
         effective_decisions(run_store, run_id),
         {r["item_key"] for r in run_store.read_review_queue(run_id) if r.get("item_key")},
-        {d["item_key"] for d in run_store.read_decisions(run_id)},
+        set(latest_decisions(run_store, run_id)),
     )
 
 

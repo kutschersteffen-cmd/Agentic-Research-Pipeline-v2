@@ -370,7 +370,6 @@ a.nav-tab { text-decoration: none; }
 @media (min-width: 761px) {
   :where(.page, .page-body) > h1 + :is(.help-text, .muted):not(.meta) { font-size: 1.0625rem; line-height: 1.5; max-width: 62ch; text-wrap: pretty; }
 }
-:where(.page, .page-body) > h1 + :is(.help-text, .muted) .hub-step-handoff-key { white-space: nowrap; }
 :where(.page, .page-body) > h1 + :is(.help-text, .muted):has(+ :is(.sub-nav, .view-toggle)) {
   margin-bottom: var(--s-4);
 }
@@ -922,21 +921,11 @@ dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .stat-tile .stat-value { order: 1; margin: 0; font-size: 2rem; font-weight: 500; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; display: block; }
 .stat-tile .stat-label { order: 2; color: var(--muted); font-family: var(--font-mono); font-size: var(--text-xs); }
 
-.activity-row {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) 0;
-  border-bottom: 1px solid var(--panel-border);
-}
-.activity-row:last-child { border-bottom: none; }
-.activity-row .activity-main { flex: 1; min-width: 0; }
-.activity-row .progress-bar { margin: var(--s-1_5) 0 0; }
-.activity-meta { color: var(--muted); font-size: var(--text-xs); display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: baseline; margin-top: var(--s-0_5); }
 /* A pending answer from Argus under a watch item: set off from the item, quote in the reading voice. */
 .suggestion { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); display: grid; gap: var(--s-1); }
 .suggestion blockquote { margin: 0; font-style: italic; }
-.activity-meta .link-button { padding: 0; font-size: inherit; font-weight: 600; }
+.report-answers { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.report-answers :is(q, .muted) { display: block; margin-top: 4px; }
 
 .section-heading {
   display: flex;
@@ -945,38 +934,6 @@ dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
   margin-bottom: var(--s-1);
 }
 .section-heading h2 { margin: 0; letter-spacing: var(--track-title); }
-
-/* --- Engagement --- */
-
-.stage-pill {
-  padding: var(--s-0_5) 9px;
-  border-radius: var(--r-pill);
-  font-size: var(--text-xs);
-  border: 1px solid var(--panel-border);
-  color: var(--text);
-  white-space: nowrap;
-}
-.stage-pill.escalation-low { border-color: var(--panel-border); color: var(--muted); }
-.stage-pill.escalation-mid { border-color: var(--mid); color: var(--mid); }
-.stage-pill.escalation-high { border-color: var(--low); color: var(--low); }
-
-.timeline { list-style: none; padding: 0; margin: var(--s-1_5) 0 0; font-size: var(--text-sm); }
-.timeline li { padding: var(--s-1_5) 0 var(--s-1_5) var(--s-3); border-left: 1px solid var(--panel-border); position: relative; }
-.timeline li:focus { outline: 2px solid var(--accent); outline-offset: 2px; } /* a note focused by "Show the note" */
-.timeline li::before {
-  content: "";
-  position: absolute;
-  left: -5px;
-  top: 12px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.timeline .timeline-meta { color: var(--muted); font-size: var(--text-xs); }
-
-.panel-section { border-top: 1px solid var(--panel-border); padding-top: var(--s-3); margin-top: var(--s-3); }
-.panel-section h3 { margin: 0 0 var(--s-2); }
 
 .banner {
   border-radius: var(--r-md);
@@ -1004,7 +961,6 @@ h2 .chip-not-built { margin-left: var(--s-2); }
 /* A routine proposal as one row: number, resolution, the policy's vote, the decision. */
 /* On a phone there is no hover to read a clipped resolution: show it whole. */
 /* On a phone the bar's two actions share one row instead of two full-width ones. */
-
 
 
 .view-toggle { display: flex; gap: 0; margin: var(--s-2) 0; }
@@ -1205,22 +1161,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 
 /* Reviewer level overrides (levels mode). */
 
-/* Process progress: which step of a Processes workflow this screen is. */
-.process-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-2) var(--s-4);
-  max-width: none;
-  margin-bottom: var(--s-4);
-  padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--r-sm);
-  background: var(--well);
-}
-.process-bar-title { color: var(--muted); }
-.process-bar-next { margin-left: auto; font-weight: 600; color: var(--accent); }
-.process-bar .link-button { text-decoration: none; min-width: 24px; }
 
 /* Steward Workflow stages as a numbered stepper, house stages then client. */
 .stepper { align-items: center; }
@@ -1245,8 +1185,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .palette-keys { margin: var(--s-3) 0 0; padding-top: var(--s-2); border-top: 1px solid var(--arp-line); color: var(--arp-ink3); font: 12px var(--font-mono); }
 .palette-keys kbd { padding: 0 5px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; font: inherit; }
 
-/* Start page and process overview pages (pages/ProcessHub.tsx). Peach marks
-   only what waits on a person, as everywhere else. */
 /* Start page: the four processes lead as large cards; runs are one line. */
 /* Start page: the four processes are the page. One status line above,
    one row of run chips below; the highlight colour (--hi) only ever marks
@@ -1259,26 +1197,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* Each card spans four rows of this grid (figure, name, purpose, status) through subgrid, so the parts of one row
    of cards start at the same y. */
 /* Glows are status light: blue while a workspace runs, amber (with the waiting edge) while it waits on you. */
-/* The status: the word, the detail to its right in mono, then the rail. */
-/* The status rail (DESIGN.md, Status Rail): one 10px segment per process, 3px apart. Running flows, waiting
-   breathes; nothing else moves. */
-.hub-rail { display: flex; gap: 3px; height: 10px; }
-.hub-rail [data-seg] { flex: 1; position: relative; overflow: hidden; border-radius: 1px; }
-.hub-rail [data-seg="done"] { background: color-mix(in srgb, var(--text) 78%, transparent); }
-.hub-rail [data-seg="idle"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent); }
-.hub-rail [data-seg="unknown"] { outline: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); outline-offset: -1px; }
-.hub-rail [data-seg="failed"] { background: var(--low); }
-.hub-rail [data-seg="now"] { background: color-mix(in srgb, var(--run) 18%, transparent); box-shadow: 0 0 12px -2px var(--run); }
-.hub-rail [data-seg="now"]::before { content: ""; position: absolute; inset: 0 -10px 0 -10px; background: repeating-linear-gradient(90deg, var(--run) 0 6px, transparent 6px 10px); opacity: 0.9; animation: rail-flow 0.9s linear infinite; }
-.hub-rail [data-seg="now"]::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.9), transparent); animation: rail-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-.hub-rail [data-seg="wait"] { background: var(--hi); animation: rail-breathe 1.8s ease-in-out infinite; }
-.hub-rail [data-seg="wait"]::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 6px, rgb(0 0 0 / 0.35) 6px 8px); }
-@keyframes rail-flow { from { transform: translateX(-10px); } to { transform: translateX(0); } }
-@keyframes rail-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-@keyframes rail-breathe { 50% { box-shadow: 0 0 14px 1px var(--hi); filter: brightness(1.25); } }
-@media (prefers-reduced-motion: reduce) {
-  .hub-rail [data-seg], .hub-rail [data-seg]::before, .hub-rail [data-seg]::after { animation: none; }
-}
 /* A status square per process (top bar menu, process headers). */
 .hub-mark { display: inline-block; width: 8px; height: 8px; }
 .hub-mark-done { background: var(--text); }
@@ -1287,104 +1205,14 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .hub-mark-failed { background: var(--low); }
 .hub-mark-idle { box-shadow: inset 0 0 0 1px var(--muted); }
 .hub-mark-unknown { outline: 1px dashed var(--muted); outline-offset: -1px; }
-.hub-status-wait { color: var(--hi-ink); }
-.hub-status-now { color: var(--run); }
-.hub-status-failed { color: var(--low); }
-.hub-status-done { color: var(--muted); }
-.hub-status-idle { color: var(--muted); }
-.hub-status-unknown { color: var(--muted); }
-.hub-status-detail { font-weight: 400; color: var(--muted); }
 
 /* The cockpit's way in under the cards: built from the card's parts, drawn sideways so it reads as one screen,
    not a sixth workspace. */ /* the 212 × 190 viewBox at the old 0.76 scale */
 
 
-.hub-run { margin: 0 0 var(--s-3); }
-/* On a phone the note goes under the button instead of wrapping around it. */
-@media (max-width: 640px) { .hub-run > .muted { display: block; margin-top: var(--s-2); } }
-.hub-run ul { margin: var(--s-1) 0; }
-/* The flow is its own scroll window (process-flow-viewer): one row of steps, 180px each at 100% (--fz 1), growing by
-   equal shares when the window is wider. Each step is zoomed as a whole (text, paddings, number, connector) by --fz;
-   a grid, not flex, so a flow taller than the window keeps its cards' full height and scrolls up and down. */
-.hub-flow { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(180px * var(--fz, 1)), 1fr); column-gap: calc(18px * var(--fz, 1)); margin: var(--s-4) 0 0; padding: 14px; max-height: 70vh; overflow: auto; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--well); overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-behavior: auto; }
-.hub-flow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* Where the flow runs on past the window, that edge fades out, so a cut card reads as "more this way". */
-.hub-flow[data-more-end] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-.hub-flow[data-more-start] { mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
-.hub-flow[data-more-start][data-more-end] { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-.hub-flow:is([data-more-start], [data-more-end]):focus-visible { outline-offset: -2px; } /* the fade mask would clip a ring drawn outside the box */
-.hub-flow[data-dragging], .hub-flow[data-dragging] * { cursor: grabbing; user-select: none; }
-.hub-flow-item { min-width: 0; position: relative; display: flex; zoom: var(--fz, 1); }
-/* The arrow into each step after the first, as on the extraction pipeline. */
-.hub-flow-item + .hub-flow-item::before { content: ""; position: absolute; left: -18px; top: 50%; width: 14px; height: 2px; background: var(--panel-border); }
-/* The track: ink after a reached (done) step, the running colour into the step being run. */
-.hub-flow-item.reached + .hub-flow-item::before { background: var(--text); }
-.hub-flow-item + .hub-flow-item.run-into::before { background: var(--run); }
-.hub-step { flex: 1; display: flex; flex-direction: column; gap: var(--s-1_5); padding: var(--s-2) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-md); background: var(--panel); color: inherit; text-decoration: none; font-size: var(--text-xs); }
-/* A step is a button that opens its details panel: undo the global button look. */
-button.hub-step { width: 100%; margin: 0; text-align: left; font-family: inherit; font-weight: 400; letter-spacing: inherit; cursor: pointer; }
-button.hub-step:hover:not(:disabled) { background: var(--panel); }
-.hub-step:hover { border-color: var(--text); }
-.hub-step-planned { border-style: dashed; background: transparent; opacity: 0.7; }
-.hub-step-planned .chip { margin-left: auto; }
-.hub-process-meta { display: inline-flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
-/* On a phone the heading takes its own line; the state and cadence chips sit below it. */
-@media (max-width: 760px) { .hub-process .section-heading { flex-wrap: wrap; } .hub-process .section-heading h2 { flex-basis: 100%; } }
-.hub-process-state { display: inline-flex; align-items: center; gap: var(--s-1_5); font-size: var(--text-xs); color: var(--muted); }
-.hub-step-handoff-key { border-bottom: 2px dashed var(--panel-border); color: var(--mid); white-space: nowrap; }
-.hub-step[aria-expanded="true"] { outline: 1px solid var(--text); outline-offset: 3px; }
-.hub-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.hub-step-now, .hub-step-now:hover { border-color: var(--run); }
-.hub-step-wait, .hub-step:has(.hub-step-banner), .hub-step-wait:hover, .hub-step:has(.hub-step-banner):hover { border-color: var(--await-edge); }
-.hub-step-failed { border-color: var(--low); }
-.hub-step-head { display: flex; align-items: center; gap: var(--s-2); }
-.hub-step-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--well); color: var(--muted); font-family: var(--font-mono); font-weight: 600; }
-.hub-step-done .hub-step-num { background: var(--text); color: var(--panel); }
-.hub-step-title { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.25; }
-.hub-step-banner { padding: var(--s-1) var(--s-2); border-radius: var(--r-sm); background: var(--await); border: 1px solid var(--await-edge); font-weight: 600; text-align: center; }
-.hub-step-rows { display: flex; flex-direction: column; gap: var(--s-0_5); padding: var(--s-1_5) var(--s-2); border-radius: var(--r-sm); background: var(--well); color: var(--muted); }
-.hub-step-rows > span { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--s-2); }
-.hub-step-rows b { color: var(--text); font-weight: 600; white-space: nowrap; }
-.hub-step-about { color: var(--muted); line-height: 1.35; }
-.hub-step-foot { margin-top: auto; color: var(--muted); }
-/* What the step passes to the next one; dashed when a person re-enters it by hand. */
-.hub-step-handoff { margin-top: auto; padding-top: var(--s-1_5); border-top: 2px solid var(--panel-border); color: var(--muted); }
-.hub-step-handoff.manual { border-top-style: dashed; color: var(--mid); }
-.hub-process { margin-top: var(--s-4); }
-.hub-process-fold > summary { cursor: pointer; width: fit-content; min-height: 24px; margin-top: var(--s-2); color: var(--accent); font-size: var(--text-sm); }
-.hub-process-fold[open] > summary { margin-bottom: var(--s-1); }
-.hub-process .help-text { margin: 0; color: var(--text-2); }
-.hub-step-panel { margin-top: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--panel-border); border-radius: var(--r-md); background: var(--panel); }
-.hub-step-panel h3 { margin: var(--s-1) 0; }
-.hub-step-panel p { margin: 0 0 var(--s-2); }
-.hub-step-panel dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-4); margin: 0 0 var(--s-3); }
-.hub-step-panel dt { color: var(--muted); }
-.hub-step-panel dd { margin: 0; display: flex; align-items: center; gap: var(--s-1_5); min-width: 0; overflow-wrap: anywhere; }
-
-@media (max-width: 760px) { .hub-step-panel .button-link { min-height: 44px; display: inline-flex; align-items: center; } }
-
-/* Inside a workspace (final layouts): caption, pixel title, purpose and status
-   line; below them the process panels with Ask ARP pinned beside them (the same two-column layout as Argus Start).
-   Each process is a panel with a rail of one segment per step. */
 /* The title follows its column, not the viewport: at the column's width over 5.6 the longest single word
    ("Intelligence", 12 glyphs) fits, so a long name wraps between words only. */
 /* The Orb stage of the Research Desk's chat (components/argus/OrbChat.tsx) */
-/* A process panel: a section with a top hairline; a step that waits on a person is the one box (data-box="decision"). */
-.hub-process { padding: 20px 0 22px; border-top: 1px solid var(--arp-line); container: hub-process / inline-size; }
-@media (max-width: 760px) { .hub-process { padding: 16px 0; } }
-.hub-step-rail { margin-top: var(--s-4); }
-.hub-rail [data-seg="planned"] { outline: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); outline-offset: -1px; }
-.hub-step-count { font-family: var(--font-mono); color: var(--muted); }
-/* A narrow step stacks its "Last run / Updated" labels over their values instead of letting them overlap. */
-.hub-flow-item { container-type: inline-size; }
-@container (max-width: 140px) { .hub-step-rows > span { grid-template-columns: minmax(0, 1fr); } }
-/* The zoom bar above a flow's rail: mono, hairline buttons; neither the amber signal nor the running blue. */
-.hub-flow-zoom { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: var(--s-3); font-family: var(--font-mono); font-size: var(--text-xs); }
-.hub-flow-zoom button { height: 28px; min-width: 28px; margin: 0; padding: 0 10px; border: 1px solid var(--panel-border); border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; letter-spacing: 0.04em; }
-.hub-flow-zoom button:hover:not(:disabled) { background: var(--accent-tint); border-color: var(--panel-border-strong); }
-.hub-flow-zoom button:disabled { background: transparent; color: var(--muted); border-style: dashed; }
-.hub-flow-zoom output { min-width: 5ch; text-align: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
-@media (max-width: 760px) { .hub-flow-zoom button { min-width: 44px; min-height: 44px; } }
 /* Argus's start page keeps its own head; its title takes the workspace title's pixel type. */
 /* The flat Orb mark (DESIGN.md, The agent mark): the inner ring turns once per 2.4 s while an agent works. */
 .arp-mark.work .turn, .agent-mark.work .turn { transform-origin: 12px 12px; animation: arp-mark-turn 2.4s linear infinite; }
@@ -1683,19 +1511,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .board-undo { display: flex; align-items: center; gap: var(--s-1_5); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--text); color: var(--panel); font-size: var(--text-sm); }
 .board-undo .link-button { margin: 0; padding: 0; color: var(--panel); font-weight: 600; text-decoration: underline; }
 
-/* Night Desk release 2: one status line per step, one dot per workspace in the sidebar.
-   Amber stays for waiting on a person; running is --run. */
-.hub-step-status { display: flex; align-items: center; gap: var(--s-1_5); font-weight: 600; }
-.hub-step-status::before { content: ""; width: 8px; height: 8px; border-radius: 0; background: currentColor; flex: none; }
-/* The running step's square pulses; it holds still under reduced motion. */
-@keyframes hub-pulse { 50% { opacity: 0.3; } }
-.hub-step-now .hub-step-status::before { animation: hub-pulse 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .hub-step-now .hub-step-status::before { animation: none; } }
-.hub-step-status.hub-step-banner { justify-content: center; }
-.hub-step-status-now { color: var(--run); }
-.hub-step-status-failed { color: var(--low); }
-.hub-step-status-done { color: var(--muted); }
-.hub-step-status-idle { color: var(--muted); }
 
 /* Night Desk release 3: the cited source as a page excerpt. Amber marks only the cited span. */
 .source-excerpt { margin: var(--s-2) 0; display: grid; gap: var(--s-1_5); }
@@ -2051,11 +1866,6 @@ button.ti-ver .ti-status.proposed-tag { margin: 0; }
 .argus-run-filters :is(select, input) { margin: 0; height: 2.25rem; box-sizing: border-box; }
 
 /* Light theme, the rules that cannot be a token. */
-/* Workspace cards: white with a soft edge; the status lights are a ring, not a glow. */
-:root[data-theme="light"] .hub-rail [data-seg="wait"]::after { background: repeating-linear-gradient(90deg, transparent 0 6px, rgb(255 255 255 / 0.5) 6px 8px); }
-/* Light: waiting is a ring and a flat amber, not a glow; the rail still breathes, without the light. */
-@keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
-:root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }
 /* The Ask ARP dot: a light ring, not a dark ball. */
 
 

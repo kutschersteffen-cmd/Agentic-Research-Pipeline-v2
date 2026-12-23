@@ -62,6 +62,7 @@ CASE_STUDY, CASE_DOC = "tests/state_models/test_case_study.py", "arp/domains/ste
 RFP_DETECT = "arp/rfp/detect.py"
 LIST_TEST, LISTS = "tests/state_models/test_engagement_list.py", "arp/domains/stewardiq/desk/lists.py"
 STEPS_TEST, CONTACT_LOG = "tests/state_models/test_engagement_steps.py", "arp/domains/stewardiq/contact_log.py"
+DESK_ACTIONS, DESK_RESULTS = "arp/domains/stewardiq/desk/engagement_actions.py", "arp/domains/stewardiq/desk/engagement_results.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -89,6 +90,7 @@ BUGS: list[dict] = [
     {"id": "R5-1", "file": DECIDE, "find": "if not approver:", "replace": "if False:", "test": REVIEW},
     {"id": "R6-1", "file": DECIDE, "find": 'if s.state == "pending" and s.escalated and not approver:', "replace": "if False:", "test": REVIEW},
     {"id": "R7-1", "file": DECIDE, "find": 'return "second"', "replace": 's.second = {}; return "second"', "test": REVIEW},
+    {"id": "R8-1", "file": REVIEW_STATE, "find": "            live.pop()", "replace": "            live.pop(0)", "test": REVIEW},
     {"id": "P1-1", "file": EXECUTOR, "find": 'store.set_status(plan_id, "done")', "replace": 'store.set_status(plan_id, "finished")', "test": PLAN},
     {"id": "P2-1", "file": EXECUTOR, "find": 'if same and old["status"] == "done":', "replace": "if False:", "test": PLAN},
     {"id": "P3-1", "file": EXECUTOR, "find": 'if same and old["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
@@ -117,6 +119,8 @@ BUGS: list[dict] = [
     {"id": "V4-1", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "override_requested":', "replace": "if False:", "test": VOTE},
     {"id": "V5-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "refer":\n        raise VoteRefused(409, "A refer recommendation needs an override first")\n', "replace": "", "test": VOTE},
     {"id": "V6-1", "file": VOTE_FLOW, "find": 'if existing and all(existing[k] == v for k, v in fresh.items()):', "replace": "if False:", "test": VOTE},
+    {"id": "V7-1", "file": VOTE_FLOW, "find": 'for k in ("status", "final_direction", "override_by", "override_reason")', "replace": 'for k in ("status", "override_by", "override_reason")', "test": VOTE},
+    {"id": "V7-2", "file": VOTE_FLOW, "find": 'or rec["override_by"] != actor:', "replace": ":", "test": VOTE},
     {"id": "F1-1", "file": VOTE_SEASON, "find": '    if is_frozen(latest):\n        raise VoteRefused(409, "Meeting is frozen")', "replace": '    if False:\n        raise VoteRefused(409, "Meeting is frozen")', "test": SHADOW},
     {"id": "F1-2", "file": VOTE_SEASON, "find": '"sha256": snapshot_sha256(snapshot),', "replace": '"sha256": snapshot_sha256(snapshot[:-1]),', "test": SHADOW},
     {"id": "F1-3", "file": VOTE_SEASON, "find": 'return {**latest, "reopened_at": now,', "replace": 'return {**latest, "snapshot": [], "reopened_at": now,', "test": SHADOW},
@@ -208,6 +212,10 @@ BUGS: list[dict] = [
     {"id": "E2-1", "file": CONTACT_LOG, "find": "MilestoneStage.RESPONSE_RECEIVED if answered else MilestoneStage.CONTACTED", "replace": "MilestoneStage.RESPONSE_RECEIVED", "test": STEPS_TEST},
     {"id": "E3-1", "file": CONTACT_LOG, "find": "if not store.is_open(company_id, engagement_id):", "replace": "if False:", "test": STEPS_TEST},
     {"id": "E4-1", "file": CONTACT_LOG, "find": "    with store.lock(company_id):\n        before =", "replace": "    store.set_next_step(company_id, engagement_id, body.title, None) if body.next_step else None\n    with store.lock(company_id):\n        before =", "test": STEPS_TEST},
+    {"id": "E5-1", "file": DESK_ACTIONS, "find": "if taken and _LADDER.index(body.step) <=", "replace": "if False and _LADDER.index(body.step) <=", "test": STEPS_TEST},
+    {"id": "E6-1", "file": DESK_ACTIONS, "find": "if (engagement.row.status in OPEN_ENGAGEMENT) == closed:", "replace": "if False:", "test": STEPS_TEST},
+    {"id": "E7-1", "file": DESK_ACTIONS, "find": '"state": "waiting", "check": None}', "replace": '"state": (e.details.get("joint") or {}).get("state", "waiting"), "check": None}', "test": STEPS_TEST},
+    {"id": "E8-1", "file": DESK_RESULTS, "find": 'if promise["status"] not in OPEN_COMMITMENT:', "replace": "if False:", "test": STEPS_TEST},
     {"id": "L1-1", "file": LISTS, "find": "    if not entry.individual_theme:", "replace": "    if False:", "test": LIST_TEST},
     {"id": "L2-1", "file": LISTS, "find": "    elif also:", "replace": "    elif False:", "test": LIST_TEST},
     {"id": "L2-2", "file": LISTS, "find": "    if entry.not_engaged_reason == change.reason:", "replace": "    if False:", "test": LIST_TEST},

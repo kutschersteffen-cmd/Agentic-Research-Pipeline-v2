@@ -1,4 +1,4 @@
-"""Review decision on one item (spec state-model-tests R1..R7): the first, second and resolution rounds of a `value`
+"""Review decision on one item (spec state-model-tests R1..R7, home-inbox-tasks R8): the first, second and resolution rounds of a `value`
 item, decided by two analysts and two approvers. Pure functions, no database: the rows are folded by `item_state`
 and each request goes through `_step`, which names the round or refuses with a DecisionError."""
 
@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
 
 from arp.api.auth import Principal
-from arp.core.review_state import agrees, item_state
+from arp.core.review_state import REOPEN, agrees, item_state
 from arp.review.decide import DecisionError, _step
 from arp.schemas.review import ItemDecisionRequest
 
@@ -22,7 +22,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/core/review_state.py", "arp/review/decide.py")
-SYNC = "c1b79eb"
+SYNC = "972682d5"
 
 A = Principal(user_id="A", name="A", role="analyst")
 B = Principal(user_id="B", name="B", role="analyst")
@@ -31,10 +31,15 @@ D = Principal(user_id="D", name="D", role="approver")
 STATES = {"pending", "first_done", "second_done", "disagreed", "final"}
 
 
+def _summary(s) -> tuple:
+    return copy.deepcopy((s.state, s.escalated, s.first, s.second, s.effective, s.rows))
+
+
 class ReviewItemMachine(RuleBasedStateMachine):
     def __init__(self) -> None:
         super().__init__()
         self.rows: list[dict] = []
+        self.before: list[tuple] = []  # the state before each decision that was not taken back
 
     def folded(self):
         return item_state(self.rows, cosigned_at=set(), cosign_required=set())
@@ -64,10 +69,20 @@ class ReviewItemMachine(RuleBasedStateMachine):
         if step == "resolution":
             reviewers = {state.first["user_id"], state.second["user_id"]}
             assert person.role == "approver" and person.user_id not in reviewers or "R5" in KNOWN_BROKEN, f"R5: {person.user_id} resolved the disagreement"
+        self.before.append(_summary(before))
         self.rows.append({
             "step": step, "user_id": person.user_id, "decision": decision, "corrected_value": corrected,
             "second_required": second_required if step == "first" else False,
         })
+
+    @rule()
+    def reopen(self):
+        if not self.before:
+            return
+        rows = copy.deepcopy(self.rows)
+        self.rows.append({"step": REOPEN, "user_id": self.folded().rows[-1]["user_id"], "decision": "escalate"})
+        assert _summary(self.folded()) == self.before.pop() or "R8" in KNOWN_BROKEN, "R8: a reopen did not restore the state before the decision"
+        assert self.rows[:-1] == rows or "R8" in KNOWN_BROKEN, "R8: a reopen changed or removed a row"
 
     @invariant()
     def r1_state_is_one_of_five(self):
