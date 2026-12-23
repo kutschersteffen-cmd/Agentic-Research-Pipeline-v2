@@ -377,9 +377,22 @@ def test_typed_ids_resolve_and_unresolved_ones_are_reported(pg, client):
     a = _company(pg, "comp_a", "A", isin="DE000000000A")
     _fact(pg, a, 100, kind="extraction", status="approved")
     body = _post(client, "facts", {"company_ids": ["ISIN:DE000000000A", "ISIN:XX0000000000"],
-                                   "field_ids": ["t_capex"], "include_citations": True}).json()
-    assert [r["company_id"] for r in body["rows"]] == [a]
+                                   "field_ids": ["t_capex"], "include_citations": True, "include_names": True}).json()
+    assert [(r["company_id"], r["company_name"]) for r in body["rows"]] == [(a, "A")]
     assert body["provenance"]["unmapped_keys"] == ["ISIN:XX0000000000"] and body["provenance"]["missing_count"] == 1
+    b = _company(pg, "comp_b", "B")
+    body = _post(client, "facts", {"company_ids": [a, b, "ISIN:XX0000000000"], "field_ids": ["t_capex"], "include_names": True}).json()
+    assert body["companies_without_value"] == ["B", "ISIN:XX0000000000"]
+
+
+def test_a_company_whose_rows_the_limit_cut_is_not_without_a_value(pg, client):
+    _seed_fields(pg)
+    ids = [_company(pg, f"comp_{n.lower()}", n) for n in "ABC"]
+    for company in ids[:2]:
+        _fact(pg, company, 100, kind="extraction", status="approved")
+    _fact(pg, ids[2], 100, kind="extraction", status="pending_review")
+    body = _post(client, "facts", {"company_ids": ids, "field_ids": ["t_capex"], "include_names": True, "limit": 1}).json()
+    assert len(body["rows"]) == 1 and body["companies_without_value"] == ["C"]
 
 
 # --- aggregate_holdings (AC-7 to AC-10, AC-39, AC-56, AC-57, AC-68) -------------------------------------------
@@ -464,6 +477,19 @@ def test_group_by_and_holdings_metrics(pg, client, p1):
     assert {g["key"]: g["value"] for g in body["groups"]} == {a: 60.0, b: 30.0, "(unresolved)": 10.0}
     count = _post(client, "aggregate-holdings", {"metric_id": "holding_count", "portfolio_ids": ["p1"]}).json()
     assert count["value"] == 3.0
+
+
+def test_top_n_answers_the_largest_named_groups_first(pg, client, p1):
+    """Agent ARP shows the ten largest holdings: by name, largest first, with their total. The unresolved rest is no holding."""
+    body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "portfolio_weight_pct",
+                                                "group_by": "company_id", "top_n": 1, "include_names": True}).json()
+    a, _b = p1
+    assert [(g["key"], g["label"], g["value"]) for g in body["groups"]] == [(a, "Company A", 60.0)]
+    assert (body["group_count"], body["top_value"], body["value"], body["unit"]) == (3, 60.0, 100.0, "%")
+    whole = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "portfolio_weight_pct",
+                                                 "group_by": "company_id", "include_names": True}).json()
+    assert (len(whole["groups"]), whole["top_value"]) == (3, None)
+    assert next(g["label"] for g in whole["groups"] if g["key"] == "(unresolved)") is None
 
 
 def test_simulated_values_stay_out_of_waci_by_default(pg, client, engine):
@@ -892,6 +918,20 @@ def test_a_filter_takes_a_list_of_values(pg, client, weights):
     assert [(g["key"], g["value"]) for g in body["groups"]] == [(weights, pytest.approx(400 / 11))]
     assert _weight(client, filters={"portfolio_id": ["P", "Q"], "company_id": weights})["value"] == pytest.approx(400 / 11)
     assert _weight(client, filters={"portfolio_id": ["P"], "company_id": weights})["value"] == 30.0
+
+
+def test_two_names_of_one_sector_are_one_group(pg, client, weights):
+    from sqlalchemy import select
+
+    from arp.db import models as m
+    from arp.db.session import transaction
+
+    with transaction(pg) as session:
+        for name, sector in {"A": "Tech", "B": "Information Technology"}.items():
+            session.scalars(select(m.Company).where(m.Company.name == name)).one().sector = sector
+    body = _weight(client, portfolio_ids=["P"], group_by="sector")
+    assert {g["key"]: g["value"] for g in body["groups"]} == {"Information Technology": 100.0}
+    assert _weight(client, portfolio_ids=["P"], filters={"sector": "Tech"})["value"] == 100.0
 
 
 @pytest.mark.parametrize("empty", [[], ""])

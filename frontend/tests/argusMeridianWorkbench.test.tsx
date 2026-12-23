@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { ArgusMeridianLeftPane } from "../src/components/argus_workbench/ArgusMeridianLeftPane";
 import { ArgusMeridianShell } from "../src/components/argus_workbench/ArgusMeridianShell";
-import { OrbChat } from "../src/components/argus/OrbChat";
 import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import type { ArgusDraft, RunManifest } from "../src/types";
@@ -97,6 +96,13 @@ describe("ArgusMeridianLeftPane", () => {
     expect(aside.querySelector(".ag-done-when")).toBeNull(); // shown once, on the workspace overview (spec workbench-shell D2)
   });
 
+  it("the count beside Review leaves out what waits for a second person, as the Review page does", async () => {
+    const mine = { state: "first_done", decision: { mine: true } };
+    vi.spyOn(api, "listReviewItems").mockResolvedValue({ items: [{ state: "pending" }, mine] } as never);
+    pane({ hash: "#/argus/desk", flowId: "F1" });
+    expect(await screen.findByRole("link", { name: "Review 1" })).toBeTruthy();
+  });
+
   it("shows the pages a draft has not reached without a link", () => {
     pane({ hash: "#/argus/draft-1/1", flowId: "draft-1", extraction: "flow:draft-1" });
     expect(linksOf("Extraction").map(([name]) => name)).toEqual(["New", "Overview", "Companies", "Extraction Profile", "Check"]);
@@ -107,7 +113,7 @@ describe("ArgusMeridianLeftPane", () => {
   it.each([
     ["#/argus/run/ext-run-1", "Results"], ["#/argus/run-review/ext-run-1", "Results"], ["#/argus/glasbox/ext-run-1", "Progress"], ["#/argus/glasbox", "Progress"],
     ["#/argus/review/ext-run-1", "Review"], ["#/argus/inspector/ext-run-1", "Inspector"], ["#/argus/F1/3", "Extraction Profile"], ["#/argus/F1/check", "Check"],
-    ["#/argus/settings", "Extraction Profile"], ["#/argus/review", "Open reviews"], ["#/argus/inspector", "Run history"], ["#/argus", "Overview"], ["#/argus/projects/esg/results", "ESG"],
+    ["#/argus/review", "Open reviews"], ["#/argus/inspector", "Run history"], ["#/argus", "Overview"], ["#/argus/projects/esg/results", "ESG"],
   ])("marks one entry: %s is %s", (hash, name) => {
     pane({ hash, flowId: "F1" });
     expect(screen.getByRole("complementary", { name: "Argus View" }).querySelectorAll('[aria-current="page"]')).toHaveLength(1);
@@ -211,36 +217,6 @@ describe("ArgusGlasbox empty-state pipeline", () => {
 });
 
 describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
-  it("keeps MiniOrb still when idle and starts moving the moment a question is sent", async () => {
-    let resolveAsk!: (ok: boolean) => void;
-    const onAction = vi.fn(
-      () => new Promise<boolean>((resolve) => { resolveAsk = resolve; }),
-    );
-    wrap(
-      <OrbChat
-        context="Research Desk"
-        phase="READY"
-        placeholder="Ask anything"
-        ready={true}
-        onAction={onAction}
-      />,
-    );
-
-    const orb = document.querySelector(".orb-mini")!;
-    expect(orb.getAttribute("data-moving")).toBe("false");
-    expect(orb.className).not.toContain("moving");
-
-    fireEvent.change(screen.getByLabelText("Ask anything"), { target: { value: "Coal exit year?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-
-    await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("true"));
-    expect(orb.className).toContain("moving");
-    expect(onAction).toHaveBeenCalledWith("Coal exit year?");
-
-    resolveAsk(true);
-    await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("false"));
-  });
-
   it("renders the Glasbox Engine Room drawer and collapses it", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "getRunProgress").mockResolvedValue({

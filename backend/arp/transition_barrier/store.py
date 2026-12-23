@@ -16,7 +16,7 @@ from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.transition_barrier import PrimarySource
 from arp.transition_barrier import clock
 from arp.transition_barrier.engine import Value, _show, fact_confidence
-from arp.transition_barrier.extraction import Answer, check, fingerprint
+from arp.transition_barrier.extraction import Answer, check, fingerprint, writes_plain_space
 from arp.transition_barrier.facts import FactRefused
 from arp.transition_data.data_files import data_dir
 from arp.transition_data.rule_book import CriterionRules, load_rule_book
@@ -232,13 +232,14 @@ def _values(code: str, region: str, rules: CriterionRules, registry: list[Primar
         ))] if sources else []  # fmt: skip
     conversions = load_rule_book(data_dir())[0].conversions if rows else []
     tiers = {s.key: s.tier.value for s in registry if s.key and s.tier}
+    spaced = {i: writes_plain_space(sources[i]) for i in {x["source_document_id"] for x in rows}}
     for x in rows:
         if prints.get(x["fact"]) != x["fingerprint"]:
             continue  # extracted under an older fact definition or prompt
         d = sources[x["source_document_id"]]
         tier = tiers.get(d["source_key"], d["tier"])  # the stored tier for a source no longer registered
         answer = Answer(**{k: x[k] for k in ("value", "unit", "quote", "grounded", "page", "locator", "as_of")})
-        e = check(defs[x["fact"]], answer, tier, d["as_of"], conversions)
+        e = check(defs[x["fact"]], answer, tier, d["as_of"], conversions, plain_space=spaced[d["id"]])
         keyed.append(((0, order[d["source_key"]][0], x["page"] or 0, 1, x["id"]), Value(
             id=f"x{x['id']}", fact=x["fact"], value=e.value, unit=e.unit, document=d["title"], page=x["page"],
             locator=x["locator"],

@@ -42,7 +42,7 @@ export function reviewRow(item: ReviewItem): ReviewRow {
   const field = (p.field ?? {}) as Partial<ExtractedField>;
   const codes = reasonCodes(item);
   const verifier = codes.includes("extraction_failed") ? "failed" : codes.includes("verifier_disagrees") ? "disagrees" : typeof field.verifier_confidence === "number" ? "agrees" : "—";
-  const value = valueLabel(field as Pick<ExtractedField, "value" | "value_state" | "unit">);
+  const value = valueLabel(field as Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">);
   return {
     key: `${item.run_id}/${item.item_key}`,
     item,
@@ -52,12 +52,17 @@ export function reviewRow(item: ReviewItem): ReviewRow {
     value,
     confidence: typeof field.confidence === "number" ? field.confidence.toFixed(2) : "—",
     verifier,
-    reason: codes[0] ? reasonSentence(codes[0]).replace(/\.$/, "") : item.kind,
+    reason: codes[0] ? reasonSentence(codes[0]).replace(/\.$/, "") : item.kind === "value" ? "Waits for a person" : item.kind,
   };
 }
 
 /** Approved once by the signed-in person: the second decision has to come from someone else. */
 export const waitsForSecond = (i: ReviewItem) => i.state === "first_done" && !!i.decision?.mine;
+
+const DECIDED = { approve: "You approved it", correct: "You overrode it", reject: "You rejected it", escalate: "You escalated it" };
+export type DecidedAs = { decision: keyof typeof DECIDED; state: ReviewItem["state"] };
+/** What the table says of an item its viewer just decided, and whether somebody else still has to confirm it. */
+export const decidedText = ({ decision, state }: DecidedAs) => `${DECIDED[decision]}${state === "first_done" ? ", a second person confirms" : state === "disagreed" ? ", the reviewers disagree" : ""}`;
 
 /** The panel head of a value: `<company> · <field>` over `<period> · <value> · <reason>`. */
 export const valueHead = (r: ReviewRow) => ({ title: `${r.company} · ${r.field}`, detail: `${r.period === "—" ? "" : `${r.period} · `}${r.value} · ${r.reason}` });

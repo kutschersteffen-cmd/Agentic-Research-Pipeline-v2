@@ -42,7 +42,8 @@ ANNUAL_FORMS = ("10-K", "20-F", "40-F")
 _US_COUNTRIES = {"us", "usa", "united states"}
 
 # Bump whenever ingestion/html_text.py::extract_html_text's logic changes.
-_EDGAR_PARSER_LOGIC_VERSION = 3  # 2: full-text fallback for filings trafilatura cuts to the cover page; 3: iXBRL via parse_ixbrl
+# 2: full-text fallback for filings trafilatura cuts to the cover page; 3: iXBRL via parse_ixbrl; 4: footnote marks apart
+_EDGAR_PARSER_LOGIC_VERSION = 4
 
 
 @functools.lru_cache(maxsize=1)
@@ -134,7 +135,8 @@ class EdgarDocumentSource(DocumentSource):
     def _stored_filings(
         self, company: CompanyRef, doc_types: list[DocType] | None, filed_by: str | None = None
     ) -> list[SourceDocument]:
-        """The newest registered SEC filing per form whose parsed text is still in the content store."""
+        """The newest registered SEC filing per form whose parsed text is still in the content store, also a text an
+        older parser version made: SEC gives no answer here, so there is nothing to parse again."""
         if self._content_store is None:
             return []
         wanted = {dt.value for dt in _FORM_TO_DOCTYPE.values() if not doc_types or dt in doc_types}
@@ -143,16 +145,16 @@ class EdgarDocumentSource(DocumentSource):
             if ref.company_id == company.company_id and ref.doc_type in wanted and (ref.source_url or "").startswith(ARCHIVES_PREFIX):
                 if filed_by and (ref.published_at or "")[:10] > filed_by:
                     continue
-                parsed = self._content_store.lookup(ref.content_key, _edgar_parser_version())
+                version, parsed = self._content_store.latest(ref.content_key) or ("", None)
                 if parsed is not None and parsed.full_text.strip():
-                    parsed_by_key[ref.doc_type] = (ref, parsed)  # the last one with text per form wins
+                    parsed_by_key[ref.doc_type] = (ref, version, parsed)  # the last one with text per form wins
         return [
             SourceDocument(
                 doc_id=ref.doc_id, company_id=company.company_id, doc_type=DocType(ref.doc_type), title=ref.title,
                 source_url=ref.source_url, published_at=ref.published_at, full_text=parsed.full_text,
                 sha256=parsed.text_sha256, language="en", decimal="point", content_key=ref.content_key,
-                parser_version=_edgar_parser_version())
-            for ref, parsed in parsed_by_key.values()
+                parser_version=version)
+            for ref, version, parsed in parsed_by_key.values()
         ]
 
     async def _fetch_live(
@@ -199,6 +201,8 @@ class EdgarDocumentSource(DocumentSource):
                 if not text or not text.strip():
                     if strict:
                         raise httpx.HTTPError(f"The {forms[idx]} filed {filing_date} is listed but could not be loaded")
+                    # the text an older parser version made is better than no filing
+                    docs += [d for d in self._stored_filings(company, [_FORM_TO_DOCTYPE[form]], filed_by) if d.content_key == content_key]
                     continue
 
                 doc_type = _FORM_TO_DOCTYPE[form]

@@ -57,15 +57,14 @@ async def export_file(fmt: Literal["xlsx", "pptx", "docx", "pdf"], request: Requ
 
 @router.get("/{dashboard_id}", response_model=Dashboard)
 def get_dashboard(dashboard_id: str, settings: Settings = Depends(settings_dep)) -> dict:
-    doc = vote_dashboards.repo(require_dsn(settings)).get(_id(dashboard_id))
-    if doc is None:
+    if (found := vote_dashboards.read(require_dsn(settings), _id(dashboard_id))) is None:
         raise HTTPException(404, "No such dashboard")
-    return {"id": dashboard_id, **doc}
+    return found
 
 
 @router.put("/{dashboard_id}", response_model=Dashboard)
 def put_dashboard(dashboard_id: str, body: DashboardIn, settings: Settings = Depends(settings_dep)) -> dict:
-    vote_dashboards.repo(require_dsn(settings)).put(_id(dashboard_id), body.model_dump(mode="json"))
+    vote_dashboards.save(require_dsn(settings), _id(dashboard_id), body)
     return {"id": dashboard_id, **body.model_dump(mode="json")}
 
 

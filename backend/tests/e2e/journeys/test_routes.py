@@ -12,19 +12,19 @@ THEME = "theme_8990bf15d12a"  # electrolyser run of the pack
 ROUTES = (
     "home inbox agent agent/refine agent?mode=presentation agent?mode=rfp "
     f"argus argus/new argus/desk argus/docs argus/glasbox argus/inspector argus/inspector/{RUN} argus/ledger/RWE argus/review "
-    f"argus/review/{RUN} argus/run-review/{RUN} argus/run/{RUN} argus/runs argus/settings "
+    f"argus/review/{RUN} argus/run-review/{RUN} argus/run/{RUN} argus/runs "
     f"backgroundAgents companies companies/{KM} companies/{KM}/ledger companies/{KM}/stewardship companies/{KM}/transition "
     f"companies/{OTHER} dataHub definitions definitions/extraction/sch_transition_capex definitions/benchmarks designStrategy "
     "drivers drivers/drv_eu_cbam emergingThemes engagements engagements/universes feeds "
     f"issuer360 issuer360/{OTHER} issues library outputs portfolio-monitoring portfolio-monitoring/analytics "
     "portfolio-monitoring/emissions portfolio-monitoring/holdings portfolio-monitoring/monitoring portfolio-monitoring/profiles "
-    "portfolios portfolios/portfolio_msci_world portfolios/portfolio_ai_big_data/holdings "
+    "portfolios portfolios/load portfolios/portfolio_msci_world portfolios/portfolio_ai_big_data/holdings "
     "proxybeacon proxybeacon/analytics proxybeacon/ballots proxybeacon/corrections proxybeacon/lab proxybeacon/policy proxybeacon/shadow "
     f"rdLab rdLab/new rdLab/research rdLab/match rdLab/match/{THEME} rdLab/match/{THEME}/review rdLab/match/{THEME}/results "
     f"review review/extraction/{RUN} review/theme/{THEME} search securityMaster smartSearch stewardiq stewardship "
     "stewardship/reporting stewardship/review taxonomy taxonomy/catalog taxonomy/new theme themes transition "
-    "transition/company/isin_DE0007037129 transition/frameworks transition/frameworks/fw_climate_transition transition/plans "
-    "transition/rules transition/scorecard transitionBarrier transitionIntel whatif welcome "
+    "transition/company/isin_DE0007037129 transition/plans transition/reference "
+    "transitionBarrier transitionIntel whatif welcome "
     "taxonomy/graph/tax_electrolyser_makers/1 taxonomy/theme/tax_8456b34426f3"
 ).split()
 

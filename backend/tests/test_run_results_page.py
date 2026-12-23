@@ -48,6 +48,13 @@ def test_a_page_is_cut_in_sql_and_total_counts_every_row(run_store):
     assert _get("results", offset=9).json()["results"] == []
 
 
+def test_a_slim_page_says_why_a_value_is_missing(run_store):
+    run_store.save_manifest(RunManifest(run_id=RUN, run_type="extraction"))
+    missing = _field("f1", None) | {"value_state": "not_found", "not_found_reason": "some_excluded"}
+    run_store.append_result(RUN, {"_key": "c", "company_id": "c", "name": "C", "run_id": RUN, "needs_review": True, "fields": [missing]})
+    assert _get("results", slim=True).json()["results"][0]["fields"][0]["not_found_reason"] == "some_excluded"
+
+
 def test_a_slim_page_keeps_the_values_and_the_best_citation_only(run_store):
     _seed(run_store)
     full = _get("results").json()["results"][0]["fields"][0]

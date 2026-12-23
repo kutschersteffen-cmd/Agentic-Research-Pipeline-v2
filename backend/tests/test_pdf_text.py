@@ -2,20 +2,24 @@
 from __future__ import annotations
 
 import io
+from datetime import date
 from pathlib import Path
 
+import pymupdf
 import pytest
 from pypdf import PageObject, PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from reportlab.pdfgen import canvas
 
-from arp.core.pdf_text import page_text
+from arp.core.pdf_text import page_text, pymupdf_page_text
+from arp.core.whole_numbers import spaced_thousands
 from arp.discovery.doc_check import check_document
 from arp.ingestion.local_files import _pypdf_pages
 from arp.research.taxonomy_sources.fetch import extract_pdf_pages
 from arp.schemas.common import CompanyRef
 from arp.themes.research import _pdf_document
-from arp.transition_barrier.facts import pdf_pages
+from arp.transition_barrier.facts import FactRefused, UploadMeta, check_fact, pdf_pages
+from arp.transition_data.rule_book import FactDef
 
 TESTS = Path(__file__).parent
 REPORTS = TESTS / "golden" / "transition_barrier" / "documents"
@@ -46,11 +50,18 @@ def text_of(pdf: bytes) -> str:
     return page_text(PdfReader(io.BytesIO(pdf)).pages[0])
 
 
+def pymupdf_text_of(pdf: bytes) -> str:
+    with pymupdf.open(stream=pdf) as doc:
+        return pymupdf_page_text(doc[0])
+
+
 @pytest.mark.parametrize("raise_with", ["position", "Ts"])
 @pytest.mark.parametrize("turned", [0, 90, 180, 270])
 def test_a_raised_digit_is_kept_apart_from_the_number(turned, raise_with):
     assert text_of(pdf_line(MARK_AFTER, turned=turned, raise_with=raise_with)) == "reach 592  18 GW"
     assert text_of(pdf_line(MARK_BEFORE, turned=turned, raise_with=raise_with)) == "reach 7  3,700 GW"
+    assert pymupdf_text_of(pdf_line(MARK_AFTER, turned=turned, raise_with=raise_with)) == "reach 592  18 GW\n"
+    assert pymupdf_text_of(pdf_line(MARK_BEFORE, turned=turned, raise_with=raise_with)) == "reach 7  3,700 GW\n"
 
 
 @pytest.mark.parametrize("pieces", [
@@ -61,6 +72,7 @@ def test_a_raised_digit_is_kept_apart_from_the_number(turned, raise_with):
 ])
 def test_digits_that_are_not_raised_stay_one_number(pieces):
     assert text_of(pdf_line(pieces)) == "59218"
+    assert pymupdf_text_of(pdf_line(pieces)) == "59218\n"
 
 
 @pytest.mark.parametrize("report,expected", [  # AC-8: marks that pypdf joined to the number in real reports
@@ -90,6 +102,17 @@ def _without_gaps(text: str, original: str) -> str:
         out.append(text[i])
         i += 1
     return "".join(out)
+
+
+def test_pymupdf_text_changes_only_where_a_mark_stood_against_a_number():  # AC-18
+    joined = 0
+    for path in sorted(TESTS.rglob("*.pdf")):
+        with pymupdf.open(path) as doc:
+            for page in doc:
+                before, text = page.get_text("text"), pymupdf_page_text(page)
+                assert _without_gaps(text, before) == before
+                joined += (len(text) - len(before)) // 2
+    assert joined == 22  # the marks after a number that the glyph positions of these files show
 
 
 def page_drawn_by(operators: str, to_unicode: str = "") -> PageObject:
@@ -150,3 +173,30 @@ def test_the_reporting_year_is_found_next_to_a_footnote_mark(tmp_path):  # AC-15
     path = tmp_path / "r.pdf"
     path.write_bytes(pdf_line([("Annual Report 2024", 12, 0), ("2", 8, 4)]))
     assert check_document(path, CompanyRef(company_id="c", name="Co")).reporting_year == 2024
+
+
+def test_a_mark_typed_with_one_space_is_still_not_part_of_the_number():  # AC-19
+    pdf = pdf_line([("The penalty for each missing allowance is EUR 100", 12, 0), ("114", 8, 4), (" per tonne", 12, 0)])
+    fact = FactDef(id="penalty", label="Penalty", type="number", unit="EUR")
+    typed = {"unit": "EUR", "quote": "The penalty for each missing allowance is EUR 100 114 per tonne", "page": 1,
+             "upload": UploadMeta("T", "P", date(2026, 1, 1), "primary"), "pdf": pdf}
+    assert check_fact(fact, value="100", **typed).machine_checked
+    with pytest.raises(FactRefused, match="Number not in quote"):
+        check_fact(fact, value="100114", **typed)
+
+
+def test_a_quote_that_stops_inside_the_reports_number_is_refused():  # AC-21
+    fact = FactDef(id="storage", label="Storage", type="number", unit="GW")
+    typed = {"unit": "GW", "quote": "Storage capacity will reach 59", "page": 1,
+             "upload": UploadMeta("T", "P", date(2026, 1, 1), "primary"),
+             "pdf": pdf_line([("Storage capacity will reach 592 GW", 12, 0)])}
+    with pytest.raises(FactRefused, match="Number not in quote"):
+        check_fact(fact, value="59", **typed)
+
+
+@pytest.mark.parametrize("read", ["pypdf", "pymupdf"])
+def test_the_fueleu_regulation_writes_thousands_with_a_space(read):  # AC-25
+    path = REPORTS / "eu-reg-2023-1805-fueleu-maritime.pdf"
+    pages = PdfReader(path).pages if read == "pypdf" else pymupdf.open(path)
+    text = "\n".join((page_text if read == "pypdf" else pymupdf_page_text)(p) for p in pages)
+    assert "200 000" in text and spaced_thousands(text)

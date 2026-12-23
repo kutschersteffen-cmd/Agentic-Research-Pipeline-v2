@@ -15,7 +15,7 @@ import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
 import { useItemDecision } from "../lib/useItemDecision";
 import { ITEM_KIND_LABEL } from "../lib/reviewKeys";
-import { itemsFor, reviewRow, valueHead, waitsForSecond, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
+import { decidedText, itemsFor, reviewRow, valueHead, waitsForSecond, type DecidedAs, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
@@ -74,7 +74,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const [pill, setPill] = useState<ReviewPill>("needs");
   const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
-  const [done, setDone] = useState<Set<string>>(new Set());
+  const [done, setDone] = useState<Map<string, DecidedAs | null>>(new Map());
   const [overriding, setOverriding] = useState(false);
   const [bulk, setBulk] = useState<BulkResult | null>(null);
   const [quickOnly, setQuickOnly] = useState(false);
@@ -111,7 +111,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const rows: ReviewRow[] = useMemo(
     () => itemsFor(pill === "all" ? shownAll : shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map((i) => {
       const r = rowOf(i);
-      return done.has(r.key) ? { ...r, reason: "Decided" } : r;
+      return done.has(r.key) ? { ...r, reason: ((d) => (d ? decidedText(d) : "Decided"))(done.get(r.key)) } : r;
     }),
     [shownAll, shown, pill, quickKeys, done],
   );
@@ -140,10 +140,10 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   }
 
   /** The chosen item is decided: it leaves the table and the next row is chosen. */
-  function finish() {
+  function finish(as?: DecidedAs) {
     if (!chosen) return;
     const next = neighbour(rows, at);
-    setDone((d) => new Set(d).add(chosen.key));
+    setDone((d) => new Map(d).set(chosen.key, as ?? null));
     setPicked(next?.key ?? null);
     setOverriding(false);
     focusChosen.current = !!next;
@@ -215,7 +215,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       tabs: itemTabs(item, ctx, context.isError, argusValue),
       actionsAtFoot: argusValue, // the decision stays in view below the excerpt, under a line
       actions: argusValue ? (
-        <ItemHead key={chosen.key} overriding={overriding && canDecide} ready={canDecide} error={error} loadFailed={context.isError}
+        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} ready={canDecide} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
       ) : (
         <div className="rv-head-controls" key={chosen.key}>
@@ -224,7 +224,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
         </div>
       ),
     };
-  }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, error, card, quickOnly, runId, reviewer, act]);
+  }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, busy, error, card, quickOnly, runId, reviewer, act]);
   useContextSelection(selection);
 
   return (
@@ -232,10 +232,13 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
       <div className="rv-body">
         <div className="rv-main">
-          <p className="page-what rv-what">
-            <span className={shown.length > 0 ? "rv-need" : undefined}>{shown.length} need you</span>
-            {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
-          </p>
+          <div className="page-sub">
+            <p className="page-what rv-what">
+              <span className={count("needs") > 0 ? "rv-need" : undefined}>{count("needs")} need you</span>
+              {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
+            </p>
+            {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
+          </div>
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>
@@ -279,7 +282,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                 {rows.map((r, i) => (
                   <tr key={r.key} className="rv-row" tabIndex={0} aria-current={i === at} onClick={() => choose(i)}
                     onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), choose(i))}>
-                    <td>{r.company}{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
+                    <td data-under={[r.field, r.period].filter((x) => x !== "—").join(" · ")}>{r.company}{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
                     <td className="rv-dim">{r.field}</td>
                     <td className="rv-dim">{r.period}</td>
                     <td className="rv-num">{r.value}</td>

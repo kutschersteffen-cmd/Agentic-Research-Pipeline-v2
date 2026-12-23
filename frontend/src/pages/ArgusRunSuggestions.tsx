@@ -129,7 +129,7 @@ function Card({ runId, s, canAct }: { runId: string; s: ReviewSuggestion; canAct
       )}
       {error && <p className="decision-error" role="alert">{errorDetail(new Error(error))}</p>}
       {error && isConflict(error) && <p className="muted">Use Review again for fresh suggestions.</p>}
-      {s.state === "applied" && <p className="rs-state">Applied by {s.state_by}{s.kind === "settings" && <> · <a href="#/argus/settings">Open Settings</a></>}</p>}
+      {s.state === "applied" && <p className="rs-state">Applied by {s.state_by}{s.kind === "settings" && <> · choose it as the settings template on Extraction Profile</>}</p>}
       {s.state === "dismissed" && <p className="rs-state">Dismissed by {s.state_by}</p>}
     </article>
   );

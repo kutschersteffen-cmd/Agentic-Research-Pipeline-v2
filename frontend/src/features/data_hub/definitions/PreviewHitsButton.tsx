@@ -9,25 +9,25 @@ const SAMPLE_CHARS = 300; // what the endpoint cuts a sample to
 
 /** `Preview hits` next to a field's search terms: how many indexed passages of the version's proposed trial sample
  * those terms (as typed, unsaved) hit. `version` is undefined for a draft that is not saved yet. */
-export function PreviewHitsButton({ schemaId, version, keywords, docTypes }: {
-  schemaId: string; version: number | undefined; keywords: string[]; docTypes: string[];
+export function PreviewHitsButton({ schemaId, version, keywords, docTypes, exclude = [] }: {
+  schemaId: string; version: number | undefined; keywords: string[]; docTypes: string[]; exclude?: string[];
 }) {
   const [hits, setHits] = useState<{ result: PreviewHits; of: number; terms: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const sample = useQuery({ queryKey: ["schema-trial-sample", schemaId, version], queryFn: () => api.trialSample(schemaId, version ?? 1), enabled: version !== undefined });
+  const sample = useQuery({ queryKey: ["schema-trial-sample", schemaId, version], queryFn: () => api.trialSample(schemaId, version ?? 1), enabled: version !== undefined, staleTime: 300_000 });
   const ids = (sample.data?.companies ?? []).map((c) => c.company_id);
   const names = new Map((sample.data?.companies ?? []).map((c) => [c.company_id, c.name]));
 
   const sent = keywords.slice(0, MAX_TERMS);
-  const terms = JSON.stringify([sent, docTypes]);
+  const terms = JSON.stringify([sent, docTypes, exclude]);
 
   async function run() {
     setBusy(true);
     setError(null);
     setHits(null);
     try {
-      setHits({ result: await api.previewHits(sent, ids, docTypes), of: ids.length, terms });
+      setHits({ result: await (exclude.length ? api.previewHits(sent, ids, docTypes, exclude.slice(0, MAX_TERMS)) : api.previewHits(sent, ids, docTypes)), of: ids.length, terms });
     } catch (err) {
       setError(apiMessage(err));
     } finally {
@@ -49,6 +49,7 @@ export function PreviewHitsButton({ schemaId, version, keywords, docTypes }: {
       {shown && (
         <div role="status">
           <p>{shown.result.chunks} passages in {shown.result.companies_with_hits} of {shown.of} companies</p>
+          {shown.result.excluded > 0 && <p className="muted">{shown.result.excluded} more left out by the excluded keywords</p>}
           {shown.result.companies_without_hits.length > 0 && (
             <p className="muted">Without hits: {shown.result.companies_without_hits.map((id) => names.get(id) ?? id).join(", ")}</p>
           )}

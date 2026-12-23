@@ -41,12 +41,12 @@ const drafted = (): DataPointSchema => ({
 });
 const draft = (over: Partial<SchemaDraft> = {}): SchemaDraft => ({
   draft_id: "sdr_aaaaaaaaaaaa", run_id: "run_1", name: "Alpha", schema_id: "sch_alpha", status: "done", message: null,
-  progress: { windows_done: 1, windows_total: 1 }, document: { document_id: "srcdoc_1", title: "fixture", pages: 3 },
-  kind: "disclosures", focus: null, framework_id: null,
+  progress: { windows_done: 1, windows_total: 1 }, document: { document_id: "srcdoc_1", title: "fixture", suffix: ".pdf", pages: 3 },
+  kind: "disclosures", focus: null,
   report: { windows: 1, proposed: 2, dropped_unverified: 0, merged: 0, cut: 0, truncated: false, fields: 2 }, schema: drafted(), ...over,
 });
 const row = (over: Partial<SchemaDraftRow>): SchemaDraftRow => ({
-  draft_id: "sdr_a", name: "Alpha", schema_id: "sch_alpha", status: "done", message: null, created_at: "2026-12-13T00:00:00Z", framework_id: null, ...over,
+  draft_id: "sdr_a", name: "Alpha", schema_id: "sch_alpha", status: "done", message: null, created_at: "2026-12-13T00:00:00Z", ...over,
 });
 const overviewRow: SchemaOverviewRow = {
   schema_id: "sch_x", name: "Existing", workspace: "Argus", latest_version: 1, latest_released_version: null, state: "draft", field_count: 1, read_only: false,

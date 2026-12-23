@@ -140,6 +140,6 @@ def test_small_card_title_keeps_600(page):
     # Final review: `.card h2` went to 500, but 16px card titles keep 600.
     fid = page.request.post(f"{API}/api/argus/flows").json()["flow_id"]
     _open(page, f"/#/argus/{fid}/3")
-    h2 = page.locator(".argus-schema-pick h2").first
+    h2 = page.locator(".argus-part h2").first
     h2.wait_for()
     assert float(_style(h2, "fontSize")[:-2]) < 20 and _style(h2, "fontWeight") == "600"

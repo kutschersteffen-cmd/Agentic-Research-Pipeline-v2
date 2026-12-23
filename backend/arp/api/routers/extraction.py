@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -30,6 +31,7 @@ from arp.db.trace_models import RUN_INPUT_NAMES
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.run_outputs import RunOutput, page_field
+from arp.extraction.run_rules import RunRules
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
 from arp.ingestion.registry import KEPT_NAMES, ONLY_DOCUMENTS
@@ -60,7 +62,7 @@ router = APIRouter(prefix="/api/extraction", tags=["extraction"])
 RULEBOOK_READ_ONLY = "The rule book schema is read-only; change rule_book.json and sign it."
 
 
-def _refuse_rulebook_body(schema: DataPointSchema | None) -> None:
+def refuse_rulebook_body(schema: DataPointSchema | None) -> None:
     if schema is not None and schema.schema_id == RULEBOOK_SCHEMA_ID:
         raise HTTPException(409, RULEBOOK_READ_ONLY)
 
@@ -97,9 +99,9 @@ def _registry_for(settings: Settings = Depends(settings_dep)) -> SchemaRegistry:
 def register_schema(
     schema: DataPointSchema, registry: SchemaRegistry = Depends(_registry_for),
     principal: Principal = Depends(require_role("analyst")),
-    base_version: Annotated[int | None, Query(ge=1)] = None,
+    base_version: Annotated[int | None, Query(ge=0, description="The version the content was made from; 0 for a new schema, which must not exist yet.")] = None,
 ) -> DataPointSchema:
-    _refuse_rulebook_body(schema)
+    refuse_rulebook_body(schema)
     try:
         return registry.save(schema, base_version=base_version)
     except SchemaVersionConflict as exc:
@@ -126,9 +128,21 @@ def _workspace(schema_id: str, store: TaxonomyStore) -> str:
     return "R&D Lab" if generated and store.get(generated[1], int(generated[2])) is not None else "Argus"
 
 
-@router.get("/schemas/overview")
+class SchemaOverviewRow(BaseModel):
+    schema_id: str
+    name: str
+    workspace: Literal["Argus", "R&D Lab", "Transition"]
+    latest_version: int
+    latest_released_version: int | None
+    state: Literal["draft", "released", "read-only"]
+    field_count: int
+    field_names: list[str]
+    read_only: bool
+
+
+@router.get("/schemas/overview", response_model=list[SchemaOverviewRow])
 def schemas_overview(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
-    """One row per schema id for the Definitions page: workspace, latest and latest released version, state."""
+    """One row per schema id for the lists of schemas: workspace, latest and latest released version, state, field names."""
     rows = []
     for row in registry.overview():
         read_only = row["schema_id"] == RULEBOOK_SCHEMA_ID
@@ -211,6 +225,7 @@ class RunRequest(BaseModel):
     companies: list[CompanyRef] | None = None
     universe_path: str | None = None
     profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
+    run_rules: RunRules | None = Field(default=None, description="Argus: rules this run uses instead of the schema's own.")
     outputs: list[RunOutput] = Field(
         default=["database"], description="What the run writes: facts to the database, an Excel file, a CSV file.",
     )
@@ -224,7 +239,7 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
 
     schema = req.datapoint_schema
-    _refuse_rulebook_body(schema)
+    refuse_rulebook_body(schema)
     if req.schema_ref is not None:
         if schema is not None:
             raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
@@ -239,7 +254,7 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
     params["outputs"] = req.outputs
     build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: a missing key answers 503 before any run exists
     run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
-                                   already_registered=req.schema_ref is not None, extra_params=params)
+                                   already_registered=req.schema_ref is not None, extra_params=params, run_rules=req.run_rules)
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     return run_id, companies
 
@@ -346,6 +361,12 @@ def _write_run_files(run_store: RunStore, run_id: str, req: StartRequest, compan
 
 
 async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, principal, files: dict[str, str] | None = None) -> dict:
+    """In a thread, because the first run after a start loads the model client, seconds of work. All of it, so that a
+    request cancelled meanwhile leaves no run without a job."""
+    return await asyncio.to_thread(_create_and_enqueue, req, settings, run_store, principal, files)
+
+
+def _create_and_enqueue(req: StartRequest, settings: Settings, run_store: RunStore, principal, files: dict[str, str] | None) -> dict:
     companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
     if not companies:
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
@@ -358,7 +379,7 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
         raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
     run_id, companies = _create_run(
         RunRequest(datapoint_schema=schema, schema_ref=req.schema_ref, trial=req.trial, profile_params=req.profile_params,
-                   outputs=req.outputs, companies=companies, batch=req.batch),
+                   run_rules=req.run_rules, outputs=req.outputs, companies=companies, batch=req.batch),
         settings, run_store, principal)
     try:  # what the handler reads goes in before the job: if a file cannot be written no job will ever end the run
         _write_run_files(run_store, run_id, req, companies, settings, files)
@@ -488,6 +509,7 @@ async def restart_run(
 SLIM_FIELD_KEYS = (
     "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "confidence", "grounded",
     "conflicting_sources", "route", "corrections", "review_status",
+    "not_found_reason",
 )  # what a list of values shows; a field's checks, alternatives, notes and all but one citation are left out
 SLIM_CITATION_KEYS = ("doc_id", "page", "grounded")  # the kept citation says where the value stands, not its quote (hundreds of kB over a page)
 

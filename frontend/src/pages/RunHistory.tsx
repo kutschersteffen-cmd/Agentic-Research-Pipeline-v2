@@ -32,11 +32,7 @@ export function RunHistory({ search, project }: { search: string; project?: Proj
 
   return (
     <section className="scr">
-      {!project && (
-        <ScreenHead title="Run history">
-          <a className="button-link secondary" href="#/backgroundAgents">Background Agents</a>
-        </ScreenHead>
-      )}
+      {!project && <ScreenHead title="Run history" />}
       <div className="toolbar">
         <label className="field-label inline-label">
           Run type

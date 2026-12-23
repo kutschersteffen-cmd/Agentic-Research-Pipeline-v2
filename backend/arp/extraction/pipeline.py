@@ -26,6 +26,7 @@ from arp.extraction.pre_steps import prepare_company
 from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.routing import route
 from arp.extraction.run_outputs import write_documents, write_outputs
+from arp.extraction.run_rules import RunRules
 from arp.extraction.segment_extraction import extract_segments
 from arp.extraction.steps import StepSettings
 from arp.ingestion.esef import esef_fact_sources
@@ -281,7 +282,10 @@ async def _extract_field_group(
 ) -> list[LLMUsage]:
     """One extract call for the group over its fields' merged evidence; each field is then verified,
     adjudicated and grounded on its own. A field the group call left out, or a failed group call,
-    falls back to the field's own extract call."""
+    falls back to the field's own extract call. A field with excluded keywords always gets its own call: the merged
+    evidence may hold a passage it must not read."""
+    own = [i for i in items if i[0].exclusion_keywords]
+    items = [i for i in items if not i[0].exclusion_keywords]
     explains = [None if traces is None else {} for _ in items]  # recorded only for the walkthrough trace
     evidence = await asyncio.gather(*(asyncio.to_thread(field_evidence, f, kept, settings, None, ex)
                                       for (f, _, _), ex in zip(items, explains, strict=True)))
@@ -304,6 +308,7 @@ async def _extract_field_group(
         record_call_cost(estimate_cost_usd(usage.model or settings.llm_model, usage))
     calls = [extract_field(f, h, slot, (drafts[f.field_id], shared, usage), shared_explain) if f.field_id in drafts
              else extract_field(f, h, slot) for f, h, slot in items]
+    calls += [extract_field(f, h, slot) for f, h, slot in own]
     return [*([usage] if usage else []), *(u for us in await _gather_all(*calls) for u in us)]
 
 
@@ -691,11 +696,11 @@ async def _extract_company(
 
 def create_extraction_run(
     schema: DataPointSchema, companies: list[CompanyRef], settings: Settings, run_store: RunStore, *, trial: bool = False,
-    extra_params: dict | None = None, already_registered: bool = False,
+    extra_params: dict | None = None, already_registered: bool = False, run_rules: RunRules | None = None,
 ) -> str:
     """Registers the schema, then refuses to start unless it is released
     (every field `released`) or the run is a `trial`. The registered copy
-    is the run's `schema` input (a snapshot); its `step_settings` input is what it runs with."""
+    is the run's `schema` input (a snapshot, with `run_rules` in place of the fields' own rules); its `step_settings` input is what it runs with."""
     registered = schema if already_registered else SchemaRegistry(settings.postgres_dsn).save(schema)
     if not trial:
         bad = [f.field_id for f in registered.fields if f.status != FieldStatus.RELEASED]
@@ -715,6 +720,7 @@ def create_extraction_run(
             "trial": trial,
             **({"batch": True} if settings.llm_batch else {}),
             **(extra_params or {}),
+            **(run_rules.manifest_params() if run_rules else {}),
         },
         len(companies),
         model=settings.llm_model,
@@ -722,7 +728,8 @@ def create_extraction_run(
         companies=companies,
         models=effective_models(settings),
     )
-    run_store.put_input(manifest.run_id, "schema", registered.model_dump(mode="json"))
+    used = run_rules.apply(registered) if run_rules else registered
+    run_store.put_input(manifest.run_id, "schema", used.model_dump(mode="json"))
     # What the run executes with, whoever created it: a resume keeps these settings (arp.orchestration.resume).
     run_store.put_input(manifest.run_id, "step_settings", StepSettings.effective(settings).model_dump(mode="json"))
     return manifest.run_id

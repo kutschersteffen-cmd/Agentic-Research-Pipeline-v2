@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
-import { portfoliosQuery } from "../../../pages/portfolios/portfolioQueries";
+import { portfoliosQuery } from "../portfolios/queries";
 import type { S } from "../../../types";
 import { commonCurrency, financialLines, financialsOf, keyFigures, type Cell, type FinancialLine } from "./companyFinancials";
-import { useCompanyRatings, useLedgerTab, useRiskFactors } from "./companyQueries";
+import { useCompanyRatings, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";
+import { dateText, engagementRows, lastActivity, lastAgm, sourceNote, voteSummary } from "./companyStewardship";
 import { AXIS_LABEL, SEGMENT_UNIT, filingText, inBillions, pctText, segmentName, storedText, valueText } from "./ledgerFormat";
 import { useFactTrail } from "./useFactTrail";
 import "./companyOverview.css";
@@ -16,12 +17,10 @@ const OVERVIEW_AXES = ["segment", "operating_segment", "geography", "product_com
 const LINES_PER_AXIS = 8;
 const THEMES_SHOWN = 5;
 
-const dayText = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
 function Section({ title, link, children }: { title: string; link?: [text: string, href: string]; children: ReactNode }) {
   return (
     <section className="wb-section">
-      <div className="ov-title"><h2>{title}</h2>{link && <a href={link[1]}>{link[0]}</a>}</div>
+      <div className="wb-title"><h2>{title}</h2>{link && <a href={link[1]}>{link[0]}</a>}</div>
       {children}
     </section>
   );
@@ -90,6 +89,22 @@ function industryOf(content: Partial<S["ActivitiesContent"]> | undefined): strin
   return (titled.find((c) => c.scheme === "GICS") ?? titled.find((c) => c.scheme.startsWith("NACE")))?.title ?? undefined;
 }
 
+function StewardshipFacts({ companyId, href }: { companyId: string; href: string }) {
+  const { room, dialogue, meetings } = useStewardship(companyId);
+  const engaged = { isPending: room.isPending || dialogue.isPending, isError: room.isError || dialogue.isError };
+  const activity = room.data && dialogue.data && lastActivity(engagementRows(room.data.engagements, dialogue.data));
+  const agm = lastAgm(meetings.data ?? []);
+  return (
+    <Section title="Stewardship" link={["Open", href]}>
+      <Facts rows={[
+        ["Last engagement", answered(engaged, activity ? dateText(activity.date) : "none yet")],
+        ["Last AGM", answered(meetings, agm ? dateText(agm.meeting_date) : "none yet")],
+        [agm && sourceNote(agm) ? "Votes there" : "Our votes there", agm && voteSummary(agm) + sourceNote(agm)],
+      ]} />
+    </Section>
+  );
+}
+
 function MainRisks({ company, ledgerHref }: { company: string; ledgerHref: string }) {
   const query = useRiskFactors(company);
   const risks = query.data?.risks ?? [];
@@ -120,7 +135,6 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
   const finances = useLedgerTab(head.id, "finances");
   const segments = useLedgerTab(head.id, "segments");
   const activities = useLedgerTab(head.id, "activities");
-  const stewardship = useLedgerTab(head.id, "stewardship");
   const transition = useLedgerTab(head.id, "transition");
   const ratings = useCompanyRatings(head);
   const { selected, trailError, openFact, viewer } = useFactTrail();
@@ -135,8 +149,6 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
   const rating = ratings.data?.[0];
   const planRating = ratings.data?.find((r) => /transition/i.test(r.name));
   const indicators = (transition.data?.content as Partial<S["TransitionContent"]> | undefined)?.rows?.length ?? 0;
-  const now = new Date().toISOString();
-  const lastMeeting = (stewardship.data?.content as Partial<S["StewardshipContent"]> | undefined)?.votes?.find((v) => v.meeting_date && v.meeting_date <= now);
   return (
     <div className="ov-page">
       <KeyFigures figures={[
@@ -160,9 +172,7 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
               ["Latest report", head.latest_filing && <button type="button" className="link-button" onClick={onFiling}>{filingText(head.latest_filing)}</button>],
             ]} />
           </Section>
-          <Section title="Stewardship" link={["Open", `${page}/stewardship`]}>
-            <Facts rows={[["Last meeting", answered(stewardship, lastMeeting?.meeting_date ? dayText(lastMeeting.meeting_date) : "none yet")]]} />
-          </Section>
+          <StewardshipFacts companyId={head.id} href={`${page}/stewardship`} />
           {indicators > 0 && (
             <Section title="Transition" link={["Open", `${page}/transition`]}>
               <Facts rows={[["Plan rating", answered(ratings, planRating?.letter)], ["Stored indicators", indicators]]} />

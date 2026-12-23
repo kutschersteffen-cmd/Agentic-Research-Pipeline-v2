@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { errorDetail } from "../lib/barrier";
+import { effectiveSettings } from "../lib/argusProfiles";
+import { useAppSettings, type AppSettings } from "../lib/appSettings";
 import { DOC_KINDS, SETTING_ROWS, deviates, projectApi, projectKeys, settingText, withSetting, type SettingRow } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
 import type { ArgusProfileOverrides, ArgusProfileSettings, Project } from "../types";
 
 /** The cell of one setting in the project's column: a control, empty meaning "as the default profile". */
-export function SettingControl({ row, value, profile, disabled, onChange, label = `${row.label} for this project`, blank }: { row: SettingRow; value: unknown; profile: ArgusProfileSettings; disabled: boolean; onChange: (v: unknown) => void; label?: string; blank?: string }) {
-  const same = blank ?? `Standard: ${settingText(row, profile[row.key])}`;
+export function SettingControl({ row, value, profile, app, disabled, onChange, label = `${row.label} for this project`, blank }: { app?: AppSettings; row: SettingRow; value: unknown; profile: ArgusProfileSettings; disabled: boolean; onChange: (v: unknown) => void; label?: string; blank?: string }) {
+  const same = blank ?? `Standard: ${settingText(row, profile[row.key], app)}`;
   if (row.kind === "choice" || row.kind === "flag") {
     const options: readonly (readonly [string, string])[] = row.kind === "flag" ? [["true", "Yes"], ["false", "No"]] : row.choices!;
     const current = value === null || value === undefined ? "" : String(value);
@@ -92,6 +94,7 @@ export function ArgusProjectSettings({ project }: { project: Project }) {
   const [universe, setUniverse] = useState(project.universe);
   const [kinds, setKinds] = useState(project.document_kinds);
   const [settings, setSettings] = useState<ArgusProfileOverrides>(project.settings);
+  const appSettings = useAppSettings(profile && effectiveSettings(profile.settings, settings));
   const [saved, setSaved] = useState(false);
 
   const dirty = JSON.stringify([universe, kinds, settings]) !== JSON.stringify([project.universe, project.document_kinds, project.settings]);
@@ -132,9 +135,9 @@ export function ArgusProjectSettings({ project }: { project: Project }) {
                   return (
                     <tr key={row.key}>
                       <th scope="row">{row.label}</th>
-                      <td className="aprj-dim mono">{settingText(row, profile.settings[row.key])}</td>
+                      <td className="aprj-dim mono">{settingText(row, profile.settings[row.key], appSettings)}</td>
                       <td>
-                        <SettingControl row={row} value={settings[row.key]} profile={profile.settings} disabled={!canEdit}
+                        <SettingControl row={row} value={settings[row.key]} app={appSettings} profile={profile.settings} disabled={!canEdit}
                           onChange={(v) => edit(setSettings)(withSetting(settings, profile.settings, row.key, v))} />
                         {differs && <span className="aprj-deviates">Deviates</span>}
                       </td>

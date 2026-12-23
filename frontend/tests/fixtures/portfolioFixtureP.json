@@ -144,6 +144,8 @@
    "financed_emissions_tco2e": 12500.0,
    "financed_per_eur_m": 83.33333333333333,
    "coverage": 0.9375,
+   "esg_coverage": 0.9375,
+   "waci_coverage": 0.9375,
    "by_sector": {
     "Utilities": 100000000.0,
     "Materials": 50000000.0,
@@ -168,6 +170,8 @@
    "financed_emissions_tco2e": 2000.0,
    "financed_per_eur_m": 100.0,
    "coverage": 0.4,
+   "esg_coverage": 1.0,
+   "waci_coverage": 1.0,
    "by_sector": {
     "Information Technology": 30000000.0,
     "Utilities": 20000000.0
@@ -191,6 +195,8 @@
    "financed_emissions_tco2e": null,
    "financed_per_eur_m": null,
    "coverage": null,
+   "esg_coverage": null,
+   "waci_coverage": null,
    "by_sector": {},
    "by_region": {},
    "simulated": false

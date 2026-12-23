@@ -26,6 +26,7 @@ from arp.api.routers import (
     argus_profiles,
     argus_project_workbench,
     argus_projects,
+    argus_saved,
     argus_schedules,
     ask,
     audit_package,
@@ -40,7 +41,6 @@ from arp.api.routers import (
     company_ledger,
     design_studio,
     design_studio_analytics,
-    design_studio_assess,
     design_studio_send,
     desk,
     discovery,
@@ -74,6 +74,7 @@ from arp.api.routers import (
     schema_cases,
     schema_drafts,
     schema_trials,
+    schema_versions,
     search,
     security_master,
     semantic,
@@ -190,6 +191,7 @@ app.include_router(schema_drafts.router, dependencies=[Depends(authorize)])
 app.include_router(schema_trials.router, dependencies=[Depends(authorize)])
 app.include_router(preview_hits.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
+app.include_router(schema_versions.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])
@@ -209,13 +211,13 @@ app.include_router(audit_package.router, dependencies=[Depends(authorize)])
 app.include_router(run_review.router, dependencies=[Depends(authorize)])
 app.include_router(argus_schedules.router, dependencies=[Depends(authorize)])
 app.include_router(design_studio.router, dependencies=[Depends(authorize)])
-app.include_router(design_studio_assess.router, dependencies=[Depends(authorize)])
 app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
+app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])

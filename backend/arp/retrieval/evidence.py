@@ -12,7 +12,7 @@ import os
 import re
 from bisect import bisect_left
 from collections import Counter, OrderedDict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import accumulate
@@ -34,6 +34,7 @@ from arp.retrieval.financial_tokens import (
     financial_tokenize,
     normalize_token,
     sanitize_tsquery_phrase,
+    uk_us_variants,
 )
 from arp.retrieval.sections import CHUNKER_VERSION, extract_esrs_refs
 from arp.schemas.common import DocType, DocumentChunk
@@ -72,6 +73,7 @@ class EvidenceRequest(BaseModel):
     queries: list[str] = []  # additional declarative queries fused via RRF
     decompose_long_query: bool = True  # split >14-word multi-clause survey questions into atomic sub-queries
     keywords: list[str] = []
+    exclude: list[str] = []  # a chunk that contains one of these words or phrases is no candidate
     esrs_refs: list[str] = []  # statutory ESRS / EU Taxonomy tags receiving +0.015 additive RRF boost
     synonyms: dict[str, list[str]] = {}  # caller-supplied phrase synonym map (e.g. from topic pack)
     language: str | None = None  # optional document language hint for rerank_model='auto'
@@ -173,15 +175,16 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
         passages=passages[: len(picked)], near_misses=passages[len(picked):], candidates=len(found))
 
 
-def first_passages(parser_versions: dict[str, str], n: int, settings: Settings) -> list[Passage]:
+def first_passages(parser_versions: dict[str, str], n: int, settings: Settings, exclude: Sequence[str] = ()) -> list[Passage]:
     """The first `n` chunks of the documents (doc_id -> parser version), in the order given: what a field that must be read
-    gets when nothing matched."""
+    gets when nothing matched. `exclude` leaves chunks out as in `find_evidence`."""
     c, dsn = DocumentChunkModel, require_dsn(settings)
     chunk_ids: list[str] = []
     with transaction(dsn) as session:
         for doc_id, version in parser_versions.items():
             stmt = select(c.chunk_id).where(
-                c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == version).order_by(c.char_start)
+                c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == version,
+                *without(exclude)).order_by(c.char_start)
             chunk_ids += session.scalars(stmt.limit(n - len(chunk_ids)))
     return _passages(dsn, CONTEXT_CHARS, [_Match(chunk_id, "", "") for chunk_id in chunk_ids])
 
@@ -208,7 +211,35 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
         where.append(current_parser(c))
     if req.doc_types:
         where.append(c.doc_type.in_(req.doc_types))
-    return where
+    return [*where, *without(req.exclude)]
+
+
+def _phrase_pattern(phrases: Sequence[str]) -> str | None:
+    """One regular expression, for Postgres and Python alike, that finds any of these words or phrases: whole words in UK or
+    US spelling with anything but a word between them (`net zero` finds `net-zero`), without stems. `5` is not found in
+    `3.5`, and an entry with no word in it (`%`) is found as it is. None: nothing to find."""
+    found = []
+    for phrase in phrases:
+        words = ["|".join(dict.fromkeys(r"\W+".join(sanitize_tsquery_phrase(v)) for v in [w, *sorted(uk_us_variants(w))]))
+                 for w in sanitize_tsquery_phrase(phrase)]
+        if words:
+            found.append(r"(?<!\w)(?<!\d[.,])" + r"\W+".join(f"(?:{w})" for w in words)
+                         + (r"\s*%" if phrase.rstrip().endswith("%") else r"(?!\w)(?![.,]\d)"))
+        elif phrase.strip():
+            found.append(re.escape(phrase.strip()))
+    return "|".join(found) or None
+
+
+def without(exclude: Sequence[str]) -> list[ColumnElement[bool]]:
+    """The filter that leaves out every chunk containing one of these words or phrases; empty when there is none."""
+    pattern = _phrase_pattern(exclude)
+    return [DocumentChunkModel.text.op("!~*")(pattern)] if pattern else []
+
+
+def contains_phrase(text: str, phrases: Sequence[str]) -> bool:
+    """Whether one of the phrases stands in the text, matched as `without` matches a stored chunk."""
+    pattern = _phrase_pattern(phrases)
+    return bool(pattern and re.search(pattern, text, re.IGNORECASE))
 
 
 def _words(text: str) -> list[str]:
@@ -313,17 +344,18 @@ def keyword_tsquery(keywords: list[str]) -> str | None:
 
 
 def _term_weights(req: EvidenceRequest) -> dict[str, float]:
-    """Weighted normalized financial tokens: keywords and matched synonyms at full weight, query words at trickle."""
+    """Weighted normalized financial tokens: keywords and matched synonyms at full weight, query words at trickle. Each in
+    its UK and US spelling, as the search fetches both: else a chunk that says `electrolyzer` scores 0 for `electrolyser`."""
     syn_phrases = _matched_synonym_phrases(req)
-    keyword_tokens = {t for k in (*req.keywords, *syn_phrases) for t in _fin_content_tokens(k)}
-    query_tokens = {t for q in (req.query, *req.queries) for t in _fin_content_tokens(q)}
+    keyword_tokens = {v for k in (*req.keywords, *syn_phrases) for t in _fin_content_tokens(k) for v in uk_us_variants(t)}
+    query_tokens = {v for q in (req.query, *req.queries) for t in _fin_content_tokens(q) for v in uk_us_variants(t)}
     query_weight = QUERY_ONLY_WEIGHT if keyword_tokens else 1.0
     all_tokens = sorted(keyword_tokens | query_tokens)
     return {t: 1.0 if t in keyword_tokens else query_weight for t in all_tokens}
 
 
 def _matches(tsquery: str) -> ColumnElement[bool]:
-    return DocumentChunkModel.tsv.op("@@")(func.to_tsquery("simple", tsquery))
+    return DocumentChunkModel.tsv.bool_op("@@")(func.to_tsquery("simple", tsquery))
 
 
 def keywords_match(keywords: list[str]) -> ColumnElement[bool] | None:

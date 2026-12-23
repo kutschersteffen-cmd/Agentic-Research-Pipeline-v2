@@ -7,18 +7,31 @@ items through `selected_items`, so the same filters give the same items in the s
 
 from __future__ import annotations
 
-import csv
-import io
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from openpyxl import Workbook
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from sqlalchemy import Integer, Numeric, Text, case, cast, exists, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Integer,
+    Numeric,
+    Result,
+    Text,
+    and_,
+    any_,
+    case,
+    cast,
+    distinct,
+    exists,
+    func,
+    literal,
+    null,
+    or_,
+    select,
+    union_all,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, array, distinct_on
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from arp.core.csv_safe import csv_text
 from arp.db.models import Company
 from arp.db.postgres_models import (
     StwCompanyModel,
@@ -28,8 +41,11 @@ from arp.db.postgres_models import (
     VoteMeetingFundModel,
     VoteMeetingModel,
 )
+from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
+from arp.domains.stewardiq.vote_labels import FILING_SOURCE, issue, label
 
 UNKNOWN = "Unknown"
+ALL_SOURCES = "all"  # the value of the source filter that reads our own votes and the filed ones
 REGIONS = {
     "Europe (ex-UK)": ("DE", "FR", "IT", "CH", "NL", "ES", "SE", "FI", "DK", "NO", "BE", "AT", "IE", "PL", "PT", "LU"),
     "United Kingdom": ("GB", "JE", "GG"),
@@ -39,9 +55,9 @@ REGIONS = {
 GROUPS = ("year", "category", "country", "region", "sector", "company", "source", "proponent")
 OTHER = "Other"  # the second groups a split leaves out
 MIN_VOTED_FOR_RANKING = 5
-EXPORT_LIMIT = 100_000
+EXPORT_LIMIT = 250_000
 LINE_FIELDS = (
-    "meeting_id", "meeting_date", "company", "country", "item_id", "item_number", "description", "categories",
+    "meeting_id", "meeting_date", "company", "isin", "country", "meeting_type", "item_id", "item_number", "description", "categories",
     "proponent", "management_recommendation", "vote", "against_management", "rationale", "source",
 )  # fmt: skip
 
@@ -52,11 +68,25 @@ _FACTS = (
     .group_by(_D.item_id)
     .subquery("facts")
 )
+# the vote and reason of the decision with the greatest decision_id
+_LATEST = select(_D.item_id, _D.vote, _D.rationale).ext(distinct_on(_D.item_id)).order_by(_D.item_id, _D.decision_id.desc()).subquery("latest")
 _company = func.coalesce(func.nullif(_C.name, ""), func.nullif(_M.issuer_name, ""), UNKNOWN)
+_isin = func.nullif(_M.isin, "")
+_C2, _M2 = aliased(Company), aliased(VoteMeetingModel)
+_name = func.coalesce(func.nullif(_C2.name, ""), _M2.issuer_name)
+# the ISIN of a company name, for its meetings that were stored without one; a name with two ISINs is left out
+_ISIN_OF = (
+    select(_name.label("name"), func.min(_M2.isin).label("isin"))
+    .select_from(_M2).outerjoin(_C2, _C2.id == _M2.company_uuid)
+    .where(_M2.isin != "").group_by(_name).having(func.count(distinct(_M2.isin)) == 1)
+    .subquery("isin_of")
+)  # fmt: skip
 _country = func.coalesce(func.nullif(_M.country, ""), func.nullif(func.upper(func.substr(_M.isin, 1, 2)), ""), UNKNOWN)
 _sector = func.coalesce(func.nullif(_C.sector, ""), func.nullif(_S.sector, ""), UNKNOWN)
 _proponent = func.coalesce(func.nullif(_I.proponent, ""), UNKNOWN)
 _year = cast(func.extract("year", func.timezone("UTC", _M.meeting_date)), Integer)
+_month = cast(func.extract("month", func.timezone("UTC", _M.meeting_date)), Integer)
+_vote = select(_D.vote).where(_D.item_id == _I.item_id).order_by(_D.decision_id.desc()).limit(1).scalar_subquery()  # as `_line_query` reads it
 _region = case(
     *[(_country.in_(codes), name) for name, codes in REGIONS.items()],
     (_country == UNKNOWN, UNKNOWN),
@@ -69,7 +99,7 @@ _KEYS = {"year": _year, "country": _country, "region": _region, "sector": _secto
 
 @dataclass
 class VoteFilter:
-    """Values of one filter are OR-ed, different filters AND-ed."""
+    """Values of one filter are OR-ed, different filters AND-ed. `company` takes names and ISINs."""
 
     year: list[int] = field(default_factory=list)
     company: list[str] = field(default_factory=list)
@@ -84,16 +114,28 @@ class VoteFilter:
     against_only: bool = False
     q: str | None = None
     name: str | None = None  # company picker: companies whose name contains it
+    month: list[int] = field(default_factory=list)
+    vote: list[str] = field(default_factory=list)
+    meeting_type: list[str] = field(default_factory=list)
+    item_ids: list[str] | None = None  # the items with the labels asked for (`vote_index.matching_items`); None: every item
+    without_filing: bool = False  # leave out the filed votes of the index fund (`both_sources_stored`)
 
     def conditions(self) -> list:
         out = [
             expr.in_(values)
             for expr, values in (
-                (_year, self.year), (_company, self.company), (_country, self.country), (_region, self.region),
-                (_sector, self.sector), (_M.source, self.source), (_proponent, self.proponent),
+                (_year, self.year), (_month, self.month), (_country, self.country), (_region, self.region), (_sector, self.sector),
+                (_M.source, self.source), (_proponent, self.proponent), (_M.meeting_type, self.meeting_type), (_vote, self.vote),
             )
             if values
         ]  # fmt: skip
+        if self.company:
+            other_names = _company.in_(select(_ISIN_OF.c.name).where(_ISIN_OF.c.isin.in_(self.company)))
+            out.append(or_(_company.in_(self.company), _M.isin.in_(self.company), and_(_isin.is_(None), other_names)))
+        if self.without_filing:
+            out.append(_M.source != FILING_SOURCE)
+        if self.item_ids is not None:  # one array, because an IN list ends at 65,535 values
+            out.append(_I.item_id == any_(cast(self.item_ids, ARRAY(Text))))
         if self.category:
             out.append(_categories.overlap(cast(array(self.category), ARRAY(Text))))
         if self.fund or self.legal_entity:  # a meeting passes when a selected fund, or a fund of a selected entity, held it
@@ -114,6 +156,11 @@ class VoteFilter:
                     _I.description.icontains(self.q, autoescape=True), rationale)  # fmt: skip
             )
         return out
+
+
+def both_sources_stored(session: Session) -> bool:
+    """Our own votes and the filed votes of the index fund: added together they would count many meetings twice."""
+    return bool(session.scalar(select(and_(*(exists().where(_M.source == s) for s in (HOUSE_SOURCE, FILING_SOURCE))))))
 
 
 def _items(*columns, flt: VoteFilter):
@@ -137,39 +184,50 @@ def _figures(rows) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def _figure_columns(sub):
+def _figure_columns(part):
+    def total(name: str):
+        return cast(func.coalesce(func.sum(part.c[name]), 0), Integer)
+
     return (
-        func.count(func.distinct(sub.c.meeting_id)).label("meetings"), func.count().label("items"),
-        func.count().filter(sub.c.voted).label("voted"), func.count().filter(sub.c.against).label("against_management"),
+        func.count(func.distinct(part.c.meeting_id)).label("meetings"), total("items").label("items"),
+        total("voted").label("voted"), total("against").label("against_management"),
     )  # fmt: skip
 
 
-def _key(group_by: str):
-    return func.unnest(_categories) if group_by == "category" else _KEYS[group_by]
+def _facts(flt: VoteFilter, groups: list[str]):
+    """The items that pass `flt`, counted per meeting and per value of `groups` (`by0`, `by1`); each item is in one row.
+
+    `stats` reads the store once, here, and adds up these rows for the totals, the groups and the split."""
+    by = [(_categories if g == "category" else _KEYS[g]).label(f"by{i}") for i, g in enumerate(groups)]
+    items = _items(_I.meeting_id, *by, _FACTS.c.item_id.label("decided"), _against.label("against"), flt=flt).subquery("picked")
+    rows = [items.c.meeting_id, *[items.c[c.name] for c in by]]
+    counts = (
+        func.count().label("items"), func.count(items.c.decided).label("voted"), func.count().filter(items.c.against).label("against"),
+    )  # fmt: skip
+    return select(*rows, *counts).group_by(*rows).cte("facts")
 
 
-def _group_rows(
-    flt: VoteFilter, group_by: str, then_by: str | None, sort: str, limit: int, keys: list[str] | None = None, keys2: list[str] | None = None,
-    other: bool = False,
-):
-    facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
-    columns = [cast(_key(group_by), Text).label("key"), *([cast(_key(then_by), Text).label("key2")] if then_by else []), *facts]
-    sub = _items(*columns, flt=flt).subquery("grouped")
-    group = [sub.c.key, *([sub.c.key2] if then_by and not other else [])]
-    pct = func.round(cast(100.0 * func.count().filter(sub.c.against) / func.count(), Numeric), 2)
-    query = select(*group, *_figure_columns(sub)).where(*[c.is_not(None) for c in group]).group_by(*group)
-    if keys is not None:  # the second dimension: only the groups the first query picked
-        query = query.where(sub.c.key.in_(keys))
-        if keys2 is not None:
-            query = query.where(sub.c.key2.not_in(keys2) if other else sub.c.key2.in_(keys2))
-        return query.order_by(*group)
-    if group_by == "year":
-        return query.order_by(sub.c.key)
-    if sort == "against_pct":
-        query = query.having(func.count().filter(sub.c.voted) >= MIN_VOTED_FOR_RANKING).order_by(pct.desc(), sub.c.key)
-    else:
-        query = query.order_by(func.count().desc(), sub.c.key)
-    return query.limit(limit)
+def _keyed(facts, groups: dict[int, str]):
+    """`facts` with the names of `groups` as text; a row with two categories is there once for each."""
+    keys = [cast(func.unnest(facts.c[f"by{i}"]) if g == "category" else facts.c[f"by{i}"], Text).label(f"key{i}") for i, g in groups.items()]
+    return select(*[facts.c[n] for n in ("meeting_id", "items", "voted", "against")], *keys).subquery()
+
+
+def _top(facts, i: int, group_by: str, sort: str, limit: int):
+    """The groups of one dimension with their figures and their place: every year, else the first `limit`."""
+    keyed = _keyed(facts, {i: group_by})
+    key = keyed.c[f"key{i}"]
+    figures = _figure_columns(keyed)
+    _, items, voted, against = (f.element for f in figures)
+    order = [key]
+    if group_by != "year":
+        order = [func.round(100 * cast(against, Numeric) / items, 2).desc() if sort == "against_pct" else items.desc(), key]
+    query = select(key.label("key"), func.row_number().over(order_by=order).label("place"), *figures).where(key.is_not(None)).group_by(key)
+    if group_by != "year":
+        query = query.order_by(*order).limit(limit)
+        if sort == "against_pct":
+            query = query.having(voted >= MIN_VOTED_FOR_RANKING)
+    return query.cte(f"top{i}")
 
 
 def stats(
@@ -179,80 +237,81 @@ def stats(
     """{"totals": figures, "rows": [{"key", figures}]}. An item with two categories counts in both rows, once in the totals.
 
     With `then_by` each row also has `key2`: the rows are the cross of the top `limit` groups and the top `then_limit` groups of the second dimension (all years when it is the year), in the order of the first; the second groups left out are one `Other` row per group, so each group adds up."""
-    facts = (_I.meeting_id.label("meeting_id"), (_FACTS.c.item_id.is_not(None)).label("voted"), _against.label("against"))
-    plain = _items(*facts, flt=flt).subquery("plain")
-    totals = session.execute(select(*_figure_columns(plain))).one()
-    first = session.execute(_group_rows(flt, group_by, None, sort, limit)).all()
-    if not then_by:
-        return {"totals": _figures(totals), "rows": [{"key": str(r.key), **_figures(r)} for r in first]}
-    keys = [str(r.key) for r in first]
-    second = [str(r.key) for r in session.execute(_group_rows(flt, then_by, None, "items", then_limit))]
-    cells = [(str(r.key), str(r.key2), r) for r in session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, second))]
-    rest = session.execute(_group_rows(flt, group_by, then_by, sort, limit, keys, second, other=True))  # the groups left out, so a group adds up
-    cells += [(str(r.key), OTHER, r) for r in rest]
-    rank = {key: i for i, key in enumerate(keys)}  # the order of the first query (largest, or highest against %, first)
-    cells.sort(key=lambda c: (rank[c[0]], c[1] == OTHER, c[1]))
-    return {"totals": _figures(totals), "rows": [{"key": k, "key2": k2, **_figures(r)} for k, k2, r in cells]}
+    facts = _facts(flt, [group_by, *([then_by] if then_by else [])])
+    first = _top(facts, 0, group_by, sort, limit)
+    names = [f.name for f in _figure_columns(facts)]
+    if then_by:
+        second = _top(facts, 1, then_by, "items", then_limit)
+        keyed = _keyed(facts, {0: group_by, 1: then_by})
+        rows = (
+            select(first.c.place, first.c.key, second.c.key.label("key2"), *_figure_columns(keyed))  # no key2: the groups left out
+            .select_from(keyed).join(first, first.c.key == keyed.c.key0).outerjoin(second, second.c.key == keyed.c.key1)
+            .where(keyed.c.key1.is_not(None)).group_by(first.c.place, first.c.key, second.c.key)
+        )  # fmt: skip
+    else:
+        rows = select(first.c.place, first.c.key, null().label("key2"), *[first.c[n] for n in names])
+    totals = select(literal(0).label("place"), null().label("key"), null().label("key2"), *_figure_columns(facts))
+    total, *found = sorted(session.execute(union_all(totals, rows)), key=lambda r: (r.place, r.key2 is None, r.key2))
+    split = (lambda r: {"key2": OTHER if r.key2 is None else r.key2}) if then_by else (lambda r: {})
+    return {"totals": _figures(total), "rows": [{"key": r.key, **split(r), **_figures(r)} for r in found]}
 
 
-def _line_query(flt: VoteFilter):
-    # the vote and rationale of the decision with the greatest decision_id
-    latest = (
-        select(_D.item_id, _D.vote, _D.rationale).ext(distinct_on(_D.item_id)).order_by(_D.item_id, _D.decision_id.desc()).subquery("latest")
-    )
+def _agenda_order() -> tuple[ColumnElement, ...]:
+    """Item numbers by the value of their parts (2 before 10, 4.2 before 4.10); without a number, the order of the file."""
+    digits = func.btrim(func.regexp_replace(_I.item_number, r"\D+", " ", "g"))
+    numbers = cast(func.string_to_array(func.nullif(digits, ""), " "), ARRAY(Numeric))
+    last_of_file_id = cast(func.substring(_I.external_id, r"(\d+)$"), Numeric)
+    return (numbers.nulls_last(), _I.item_number, last_of_file_id.nulls_last(), _I.item_id)
+
+
+def _line_query(flt: VoteFilter, sort: str, desc: bool):
+    by = {"date": _M.meeting_date, "company": _company, "item": _I.description, "category": func.array_to_string(_categories, ";"), "vote": _LATEST.c.vote}[sort]
+    first = (by.desc() if desc else by.asc()).nulls_last()
     return (
         _items(
-            _M.meeting_id, func.date(func.timezone("UTC", _M.meeting_date)).label("meeting_date"), _company.label("company"),
-            _country.label("country"), _I.item_id, _I.item_number, _I.description, _I.categories, _proponent.label("proponent"),
-            _I.management_recommendation, latest.c.vote, _against.label("against_management"), latest.c.rationale, _M.source,
+            _M.meeting_id, func.date(func.timezone("UTC", _M.meeting_date)).label("meeting_date"), _company.label("company"), _M.isin,
+            _country.label("country"), _M.meeting_type, _I.item_id, _I.item_number, _I.description, _I.categories, _proponent.label("proponent"),
+            _I.management_recommendation, _LATEST.c.vote, _against.label("against_management"), _LATEST.c.rationale, _M.source,
             flt=flt,
         )  # fmt: skip
-        .outerjoin(latest, latest.c.item_id == _I.item_id)
-        .order_by(_M.meeting_date.desc().nulls_last(), _company, _I.item_id)
+        .outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id)
+        .order_by(first, _company, _M.meeting_date.desc().nulls_last(), _M.meeting_id, *_agenda_order())
     )
+
+
+def facts(session: Session) -> Result:
+    """Every stored item with what the fact file of the screen (`vote_cube`) folds."""
+    return session.execute(
+        _items(
+            _I.item_id, _M.meeting_id, _M.source, func.date(func.timezone("UTC", _M.meeting_date)).label("date"), _company.label("company"),
+            func.coalesce(_isin, _ISIN_OF.c.isin).label("isin"), _country.label("country"), _region.label("region"), _sector.label("sector"),
+            _M.meeting_type, _I.description, _categories.label("categories"), _proponent.label("proponent"), _LATEST.c.vote,
+            _against.label("against"), func.coalesce(_LATEST.c.rationale, "").op("!=")("").label("reason"),
+            flt=VoteFilter(),
+        ).outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id).outerjoin(_ISIN_OF, _ISIN_OF.c.name == _company)
+    )  # fmt: skip
 
 
 def count_items(session: Session, flt: VoteFilter) -> int:
     return session.scalar(_items(func.count(), flt=flt)) or 0
 
 
-def lines(session: Session, flt: VoteFilter, *, limit: int | None = None, offset: int = 0) -> list[dict[str, Any]]:
-    query = _line_query(flt).offset(offset)
+def _with_labels(line: dict[str, Any]) -> dict[str, Any]:
+    found = label(
+        line["description"], line["categories"], line["proponent"],
+        against=line["against_management"], reason=line["rationale"], source=line["source"],
+    )  # fmt: skip
+    return {**line, "issue": issue(line["description"]), **asdict(found)}
+
+
+def lines(
+    session: Session, flt: VoteFilter, *, limit: int | None = None, offset: int = 0, sort: str = "date", desc: bool = True
+) -> list[dict[str, Any]]:
+    """The vote lines with their labels; ties of `sort` end with company, newest meeting and agenda order."""
+    query = _line_query(flt, sort, desc).offset(offset)
     if limit is not None:
         query = query.limit(limit)
-    return [dict(zip(LINE_FIELDS, row, strict=True)) for row in session.execute(query)]
+    return [_with_labels(dict(zip(LINE_FIELDS, row, strict=True))) for row in session.execute(query)]
 
 
-def _cell(value: Any) -> str:
-    if value is None:
-        return ""
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, list):
-        return ";".join(value)
-    if hasattr(value, "isoformat"):
-        return value.isoformat()
-    return csv_text(ILLEGAL_CHARACTERS_RE.sub("", str(value)))
-
-
-def export_rows(session: Session, flt: VoteFilter) -> list[list[str]]:
-    return [[_cell(line[f]) for f in LINE_FIELDS] for line in lines(session, flt)]
-
-
-def to_csv(rows: list[list[str]]) -> bytes:
-    out = io.StringIO()
-    csv.writer(out).writerows([list(LINE_FIELDS), *rows])
-    return out.getvalue().encode("utf-8")
-
-
-def to_xlsx(rows: list[list[str]]) -> bytes:
-    book = Workbook(write_only=True)
-    sheet = book.create_sheet("Votes")
-    for row in [list(LINE_FIELDS), *rows]:
-        sheet.append(row)
-    out = io.BytesIO()
-    book.save(out)
-    return out.getvalue()
-
-
-__all__ = ["EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "count_items", "export_rows", "lines", "stats", "to_csv", "to_xlsx"]
+__all__ = ["ALL_SOURCES", "EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "facts", "lines", "stats"]

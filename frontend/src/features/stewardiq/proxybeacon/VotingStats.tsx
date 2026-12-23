@@ -171,10 +171,11 @@ function CompanyPicker({ scope, picked, seed, onPick }: { scope: Filters; picked
   );
 }
 
-/** `#/proxybeacon/analytics?view=overview|company|benchmark|categories`: four fixed views over the one voting store (spec one-voting-store). */
-export function VotingStats() {
+/** `#/proxybeacon/analytics?view=overview|company|benchmark|categories`: four fixed views over the one voting store (spec one-voting-store).
+ * `only`: this view without the switch, inside Voting Analytics until its page is built (spec voting-dashboards, slices I and J). */
+export function VotingStats({ only }: { only?: "company" | "benchmark" | "categories" }) {
   const [params, setParams] = useSearchParams();
-  const view = VIEWS.find((v) => v.id === params.get("view"))?.id ?? "overview";
+  const view = only ?? VIEWS.find((v) => v.id === params.get("view"))?.id ?? "overview";
   const get = (key: string) => params.get(key) ?? undefined;
   const set = (patch: Record<string, string | null>) =>
     setParams((prev) => {
@@ -254,7 +255,7 @@ export function VotingStats() {
       set({ view: "dashboards", id: d.id });
     }, (e: Error) => setError(e.message));
   };
-  const tabs = (
+  const tabs = !only && (
     <div className="st-seg" role="group" aria-label="Voting analytics views">
       {VIEWS.map((v) => (
         <button key={v.id} type="button" aria-pressed={v.id === view} onClick={() => set({ view: v.id, id: null })}>{v.label}</button>
@@ -287,7 +288,7 @@ export function VotingStats() {
         <button type="button" className="secondary" onClick={() => save("csv")}>Download CSV</button>
         <button type="button" className="secondary" onClick={() => save("xlsx")}>Download Excel</button>
         {(view === "overview" || view === "company") && <VotesReport filters={filters} onError={setError} />}
-        <button type="button" className="secondary" disabled={needsCompany} onClick={saveAsDashboard}>Save as dashboard</button>
+        {!only && <button type="button" className="secondary" disabled={needsCompany} onClick={saveAsDashboard}>Save as dashboard</button>}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       {failed && <p className="error-text" role="alert">{(failed.error as Error).message}</p>}
