@@ -3,7 +3,8 @@
 Status: Approved 2026-12-23 by the working thread under the owner's standing overnight rule (spec critic findings resolved)
 Slug: `pdf-raised-digits`
 Risk: `risk:normal`. No new dependency, no schema change, no change to auth.
-Size: `S`, two PRs. Slice 1 is AC-1 to AC-15, slice 2 (added 2026-12-23) is AC-16 to AC-20.
+Size: `S`, three PRs. Slice 1 is AC-1 to AC-15, slice 2 (added 2026-12-23) is AC-16 to AC-20, slice 3 (added 2026-12-23) is
+AC-21 to AC-27.
 
 ## Summary
 
@@ -53,13 +54,39 @@ Measured on the 21 PDFs in `backend/tests` and four larger public reports, again
    A number with spaced thousands that breaks over two lines ("3 700" and "000") is therefore refused. This is accepted: a
    refused right number is checked by a person, a wrong one that passes is not.
 
+### Slice 3: whole numbers only
+
+8. **A quote never cuts a number.** When a quote is found in the document, the stored passage is widened to the whole
+   number at each end (`arp/core/whole_numbers.py`, called in `ground_citations`). The quote "will reach 59" for a report
+   that says 592 is stored as "will reach 592", so value 59 is refused.
+9. **A number counts only whole.** `candidates` no longer offers the parts of "3 700 000" (3, 700, 3 700).
+10. **The report says what a plain space means.** If it sets thousands apart by plain spaces more often than by comma,
+    point or apostrophe, "7 950 000" is one number. If not, digits beside each other are separate: "EUR 100 114" is 100 and
+    a mark. No-break and thin spaces always join. A comma or point that mostly sets decimals in the same report does not
+    count as a thousands mark: the FuelEU regulation writes "200 000" and "3,114". Transition-barrier extractions use the
+    stored source document, also when they are checked again later. Without the report, "100 114" counts as neither
+    number, and the value goes to a person.
+
+Measured on the demo reports: of 116 numeric values, 111 have a cited passage, and 87 of those pass today. All 87 still
+pass, so no correct value goes to review because of this slice. None of the 87 comes from a report that sets thousands
+apart by plain spaces, so the demo values do not show what happens there. Two of the 31 demo reports write that way, and
+decision 10 keeps their thousands readable. The other reports hold 88 spaced groups against 45,132 with comma or point;
+most are page references and marks, but a real "1 888 737" among them now goes to a person.
+
 ## Not in this change
 
+
 - A mark inside a form object that shrinks its text only by the text matrix is not seen. None of the PDFs has one.
-- Docling sets a mark apart by one space. "EUR 100 114" from Docling can be the number 100 with mark 114 or the number
-  100114, so the number check still accepts both. This needs a number of up to three digits and a mark of three, or a mark
-  in front of a number with spaced thousands: mark 7 before 950 000 reads "7 950 000".
-- A quote that stops inside a number still passes: value 59 with the quote "will reach 59" for a document that says 592.
+- In a report that sets thousands apart by plain spaces, a mark one plain space before or after a number can still be read
+  as part of it ("100 114" as 100114). The same goes for a label ("Scope 3 700 t" as 3700) and for table cells one plain
+  space apart ("300 400 500"). Sending every such number to a person would send every number from 1,000 up there.
+- A short text whose only number is "EUR 100 114" counts as one that writes thousands with plain spaces. This includes
+  short web pages stored as transition-barrier sources.
+- Section numbers like "2.1" count as decimals with a point. In a text with more of them than thousands like "4.210",
+  those thousands are ignored, and one plain-space group is enough to read "EUR 100 114" as 100114.
+- Web pages: `extract_html_text` drops the `<sup>` tag without a gap, so "100<sup>114</sup>" still becomes 100114.
+- In a report with comma thousands, a real "1 888 737" is refused, but its last group 737 still passes.
+- Citations stored before slice 3 keep their passage until they are grounded again.
 - The hybrid reader asks PyMuPDF for plain text only when PyMuPDF4LLM returns nothing for a page. That path stays as it is.
 - Some fonts have their own small raised digits (OpenType superiors). They are drawn at full size on the normal baseline,
   so size and position do not show them. How often reports use them is not measured.
@@ -93,6 +120,13 @@ uploaded one-page PDF (title, publisher, as-of date, `tier=primary`). `592^18` m
 | AC-18 | Every PDF under `backend/tests` | each page is read with `pymupdf_page_text` and with `get_text("text")` | the only differences are 22 added pairs of spaces, each between two digits | unit |
 | AC-19 | A PDF with `EUR 100^114 per tonne` | a fact is entered with a quote that has one space between 100 and 114 | value 100 is accepted; value 100114 is refused with `Number not in quote.` | unit |
 | AC-20 | PyMuPDF is installed and the `text` reader is in use | the parser version is read | it ends in `\|raised=1\|pdf=text` | unit |
+| AC-21 | A document that says `592`, `3,700,000`, `13,700`, `3 700 000` or `12.75` | a value is given that is only a part of it (59, 3700, 3700, 3700, 12), with a quote that stops inside the number | the check fails for the part and passes for the whole number; the transition-barrier form answers `Number not in quote.` | unit |
+| AC-22 | A report with thousands like `4,210` that says `EUR 100 114 per tonne` | the check runs for 100 and for 100114 | 100 passes, 100114 fails | unit |
+| AC-23 | A report with thousands like `4 210` that says `950 000 t` | the check runs for 950000 and for 950 | 950000 passes, 950 fails | unit |
+| AC-24 | A transition-barrier extraction with the quote `a price of USD 100 114` | it is checked for 100114 | it does not count, reason `Number not in quote` | unit |
+| AC-25 | A report that says `5 000 GT`, `200 000` and the decimals `3,114`, `13,5`; and the FuelEU regulation read with pypdf and with PyMuPDF | the check runs for 5000, 200000 and for 5, 200 | the whole numbers pass, the parts fail; the regulation counts as writing thousands with plain spaces with both readers | unit |
+| AC-26 | A text with `12 345,678`, `3 700 000,500` (no-break spaces) or `CO2 500 t` | its numbers are read | 12345.678; 3700000.5; 2 and 500 | unit |
+| AC-27 | A stored transition-barrier source that says `USD 5 000 per tonne`, alone or together with thousands like `4,210` | value 5000 is extracted from it | alone it counts; with `4,210` in the source it does not, reason `Number not in quote` | unit |
 
 Must not change: numbers without a raised mark (AC-7), all other text (AC-9, AC-18), thousands set apart by spaces
 (AC-17), the keys of the other readers (AC-11).
