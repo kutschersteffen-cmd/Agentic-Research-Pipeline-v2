@@ -1,0 +1,18 @@
+[
+ [
+  "ExtractionDraft",
+  "Company: Acme Corp\n\nField: Green capex\nDescription: d\nData type: currency_amount (EUR millions)\nExtraction instructions: e\n\nReport a value for each of these periods where disclosed (period end): 2024-12-31. Set planned_period_end to the one each value belongs to; leave it empty if none fits.\n\nEvidence:\n[doc_id=d1 | passage_id=chk_d1_none_2_0_99 | doc_type=sustainability_report]\nTotal capex was 3.9 million in fiscal 2024.\n\nGreen capex was 4.2 million, of which 2.4 million new."
+ ],
+ [
+  "ExtractionDraft",
+  "Company: Acme Corp\n\nField: Total capex\nDescription: d\nData type: currency_amount (EUR millions)\nExtraction instructions: e\n\nReport a value for each of these periods where disclosed (period end): 2024-12-31. Set planned_period_end to the one each value belongs to; leave it empty if none fits.\n\nEvidence:\n[doc_id=d1 | passage_id=chk_d1_none_2_0_99 | doc_type=sustainability_report]\nTotal capex was 3.9 million in fiscal 2024.\n\nGreen capex was 4.2 million, of which 2.4 million new."
+ ],
+ [
+  "VerifierOutput",
+  "Company: Acme Corp\n\nField: Green capex\nDescription: d\nExtraction instructions: e\n\nEvidence:\n[doc_id=d1 | passage_id=chk_d1_none_2_0_99 | doc_type=sustainability_report]\nTotal capex was 3.9 million in fiscal 2024.\n\nGreen capex was 4.2 million, of which 2.4 million new.\n\nExtracted values to verify (values[0] first):\nvalues[0]: value=4.2 state=found raw_value_text='Green capex was 4.2 million' unit_text='million' period_text='fiscal 2024' basis_text=None citations=[{'doc_id': 'd1', 'quote': 'Green capex was 4.2 million', 'passage_id': None}]\nExtractor's stated confidence: 0.95"
+ ],
+ [
+  "VerifierOutput",
+  "Company: Acme Corp\n\nField: Total capex\nDescription: d\nExtraction instructions: e\n\nEvidence:\n[doc_id=d1 | passage_id=chk_d1_none_2_0_99 | doc_type=sustainability_report]\nTotal capex was 3.9 million in fiscal 2024.\n\nGreen capex was 4.2 million, of which 2.4 million new.\n\nExtracted values to verify (values[0] first):\nvalues[0]: value=3.9 state=found raw_value_text='Total capex was 3.9 million' unit_text='million' period_text='fiscal 2024' basis_text=None citations=[{'doc_id': 'd1', 'quote': 'Total capex was 3.9 million', 'passage_id': None}]\nExtractor's stated confidence: 0.95"
+ ]
+]

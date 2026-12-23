@@ -20287,6 +20287,14 @@
        }
       ]
      },
+     "during_extraction": {
+      "description": "The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
+      "items": {
+       "type": "string"
+      },
+      "title": "During Extraction",
+      "type": "array"
+     },
      "effective_from": {
       "anyOf": [
        {
@@ -39654,8 +39662,12 @@
        },
        {
         "type": "number"
+       },
+       {
+        "type": "null"
        }
       ],
+      "description": "The value the field must have; empty = any found answer will do.",
       "title": "Equals"
      },
      "field": {
@@ -39693,8 +39705,7 @@
     "required": [
      "rule_id",
      "kind",
-     "field",
-     "equals"
+     "field"
     ],
     "title": "RequiresRule",
     "type": "object"

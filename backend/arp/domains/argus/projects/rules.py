@@ -92,6 +92,8 @@ def apply_rules(schema: DataPointSchema, fields: dict[str, Any]) -> DataPointSch
         if change.rules is not None:
             update["rules"] = change.rules
         new = f.model_copy(update=update)
+        kept = new.rule_keys()  # a rule taken away here takes its "during extraction" mark with it
+        new = new.model_copy(update={"during_extraction": [k for k in f.during_extraction if k in kept]})
         if new.model_dump(mode="json") != f.model_dump(mode="json"):
             new = new.model_copy(update={"version": _highest_registered_version(f.field_id, f.version) + 1, "status": FieldStatus.DRAFT, "effective_from": None})
         out.append(new)

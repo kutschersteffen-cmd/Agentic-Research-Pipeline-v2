@@ -8,6 +8,7 @@ import httpx
 
 from arp.checks.climate_math import ghg_values_by_year
 from arp.checks.cross_source import Reference
+from arp.checks.field_rules import SchemaRule
 from arp.checks.prior_period import open_restatement_candidates
 from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
@@ -26,6 +27,7 @@ from arp.extraction.pre_steps import prepare_company
 from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.routing import route
 from arp.extraction.run_outputs import write_documents, write_outputs
+from arp.extraction.second_reading import read_again, rules_to_keep, with_rules
 from arp.extraction.segment_extraction import extract_segments
 from arp.extraction.steps import StepSettings
 from arp.ingestion.esef import esef_fact_sources
@@ -402,6 +404,7 @@ def _schedule_field_slots(
     run_settings: dict,
     history: RunHistory | None,
     reuse: bool,
+    to_keep: dict[str, list[SchemaRule]],
 ) -> tuple[
     list[list[ExtractedField]],
     dict[str, list[ExtractedField]],
@@ -420,7 +423,9 @@ def _schedule_field_slots(
         if (schema_id == plan_preset.SCHEMA_ID and field.field_id not in plan_preset.OPERATES_FIELDS) or segment_field(field):
             slots.append(plan_slots.setdefault(field.field_id, []))  # list fields: their rows come from one call per company or document
             continue
-        h = input_hashes[field.field_id] = input_hash(field, route_documents(field, kept), planned_periods, run_settings)
+        # the question also names rules other fields hold, which this field's version does not cover
+        rules = {"rules": [r.sentence for r in to_keep[field.field_id]]} if field.field_id in to_keep else {}
+        h = input_hashes[field.field_id] = input_hash(field, route_documents(field, kept), planned_periods, {**run_settings, **rules})
         prior = history.last_rows(company_id, field.field_id) if reuse and h else []
         if prior and history.last_rejected(company_id, field.field_id):
             prior = []  # a human rejected the last answer: ask again rather than reuse it
@@ -538,6 +543,8 @@ async def _extract_company(
         )
     usages: list[LLMUsage] = []
     to_extract, fields = _plan_company_fields(schema, company, all_held=all_held, traces=traces)
+    to_keep = rules_to_keep(schema)
+    to_extract = [with_rules(f, to_keep[f.field_id]) if f.field_id in to_keep else f for f in to_extract]
     key, scheme = issuer_key(company, identifier_map)
     recorded = history.recorded_periods(key) if history else set()
     for d in kept:
@@ -552,7 +559,7 @@ async def _extract_company(
     vision_llm = _role_client("vision", settings.vision_model, settings, verifier_llm)
     limit = field_limit or asyncio.Semaphore(settings.max_concurrent_llm_calls)
 
-    async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None) -> list[LLMUsage]:
+    async def _read(field: FieldDefinition, h: str | None, **options) -> tuple[list[ExtractedField], list[LLMUsage]]:
         async with limit:
             extracted, _needs_review, field_usages = await extract_one_field(
                 company.name,
@@ -569,12 +576,14 @@ async def _extract_company(
                 schema_version=f"{schema.schema_id}:v{schema.version}",
                 fiscal_year_end=company.fiscal_year_end,
                 planned_periods=planned_periods,
-                facts=facts,
-                grouped=grouped,
-                trace_sink=None if traces is None else traces.setdefault("fields", {}),
-                grouped_explain=grouped_explain,
+                **options,
             )
-        rows = [f.model_copy(update={"input_hash": h}) for f in extracted]
+        return [f.model_copy(update={"input_hash": h}) for f in extracted], field_usages
+
+    async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None) -> list[LLMUsage]:
+        rows, field_usages = await _read(
+            field, h, facts=facts, grouped=grouped, grouped_explain=grouped_explain,
+            trace_sink=None if traces is None else traces.setdefault("fields", {}))
         slot.extend(rows)
         await run_trace.checkpoint_field(field.field_id, [r.model_dump(mode="json") for r in rows])
         return field_usages
@@ -588,6 +597,7 @@ async def _extract_company(
         run_settings=run_settings,
         history=history,
         reuse=reuse,
+        to_keep=to_keep,
     )
     to_run = await _restore_checkpoints(company.company_id, todo)
     size = settings.extraction_group_size
@@ -623,9 +633,22 @@ async def _extract_company(
         covered = {r.period_end for r in slot}
         slot.extend(_reuse_rows([r for r in rows if _moved_from(r) not in asked and r.get("period_end") not in covered], history, company.company_id))
     fields.extend(f for slot in slots for f in slot)
-    if corrections:  # reused rows already carry theirs; the rules leave a corrected row unchanged
-        fields = apply_corrections(schema, fields, documents_by_id=documents_by_id,
-                                   fiscal_year_end=company.fiscal_year_end, input_hashes=input_hashes)
+
+    def _corrected(rows: list[ExtractedField]) -> list[ExtractedField]:
+        if not corrections:
+            return rows
+        return apply_corrections(schema, rows, documents_by_id=documents_by_id, fiscal_year_end=company.fiscal_year_end, input_hashes=input_hashes)
+
+    async def _second_reading(field: FieldDefinition) -> list[ExtractedField]:
+        rows, field_usages = await _read(field, input_hashes[field.field_id])
+        usages.extend(field_usages)
+        return [r for r in _corrected(rows) if r.field_id == field.field_id]
+
+    fields = _corrected(fields)  # reused rows already carry theirs; the rules leave a corrected row unchanged
+    if to_keep:
+        fields = await read_again(
+            schema, fields, CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
+            {f.field_id: f for f, _, _ in todo if route_documents(f, kept)}, _second_reading)
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.
     published = await asyncio.to_thread(_published_values, settings, key)

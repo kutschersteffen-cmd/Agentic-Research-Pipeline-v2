@@ -195,6 +195,10 @@ class FieldDefinition(BaseModel):
         default=None, description="Boolean fields only: computed from other fields by rule, with no model call."
     )
     rules: list[FieldRule] = Field(default_factory=list, description="Typed conditions on this field's extracted value.")
+    during_extraction: list[str] = Field(
+        default_factory=list,
+        description="The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
+    )
     planned_field_id: str | None = Field(
         default=None, description="On an actual-figure field: the field_id of its planned sibling."
     )
@@ -218,7 +222,27 @@ class FieldDefinition(BaseModel):
             out.pop("computed_from", None)
         if self.source_field_id is None:
             out.pop("source_field_id", None)
+        if not self.during_extraction:
+            out.pop("during_extraction", None)
         return out
+
+    def rule_keys(self) -> list[str]:
+        """The key of each rule this field holds, unique within the field: the checks a person can set, then the typed rules."""
+        c = self.check_config
+        to_target = c.sum_target is not None or bool(c.sum_target_field)
+        checks = {
+            "sum_of": c.sum_of and not to_target, "range": c.min_value is not None or c.max_value is not None, "non_negative": c.non_negative,
+            "part_of": c.part_of, "ratio_of": len(c.ratio_of) == 2, "sum_target": c.sum_of and to_target,
+        }
+        return [*(f"le_of:{i}" for i in c.le_of), *(key for key, on in checks.items() if on), *(f"rule:{r.rule_id}" for r in self.rules)]
+
+    @model_validator(mode="after")
+    def _during_names_rules(self) -> FieldDefinition:
+        keys = self.rule_keys()
+        for key in self.during_extraction:
+            if key not in keys:
+                raise ValueError(f"during_extraction names no rule: {key}")
+        return self
 
     @model_validator(mode="after")
     def _derived_is_boolean(self) -> FieldDefinition:
@@ -385,6 +409,16 @@ class Correction(BaseModel):
     reason: str = Field(description="One sentence a reviewer can read, naming the evidence.")
 
 
+class SecondReading(BaseModel):
+    """A row broke a rule that applies during extraction, so its field was read once more."""
+
+    used: bool = Field(description="True when the second reading is the row's value now.")
+    value: str | float | bool | None = Field(default=None, description="The reading that was not kept; None when it found nothing.")
+    unit: str | None = None
+    page: int | None = None
+    rules: list[str] = Field(description="The keys of the broken rules; `<field id>/<key>` for a rule another field holds.")
+
+
 class ExtractedField(BaseModel):
     field_id: str
     field_name: str
@@ -426,6 +460,14 @@ class ExtractedField(BaseModel):
     computed_used: list[dict] = Field(
         default_factory=list, description="A computed row: the input rows it was made of (field_id, period_end, value)."
     )
+    second_reading: SecondReading | None = Field(default=None, description="Only on a row that broke a rule applying during extraction.")
+
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler):
+        out = handler(self)
+        if self.second_reading is None:
+            out.pop("second_reading", None)
+        return out
 
     @model_validator(mode="before")
     @classmethod
