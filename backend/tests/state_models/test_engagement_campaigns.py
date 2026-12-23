@@ -29,7 +29,7 @@ COVERS = (
     "arp/domains/stewardiq/desk/campaigns.py", "arp/domains/stewardiq/desk/campaign_actions.py",
     "arp/domains/stewardiq/desk/campaign_sending.py", "arp/domains/stewardiq/desk/campaign_text.py",
 )
-SYNC = "62bb1a88"
+SYNC = "95ad6d0c"
 
 ACTORS = {name: Actor(name, name, role, False, True) for name, role in (("a1", "analyst"), ("p1", "approver"), ("p2", "approver"))}
 WHO, APPROVERS = st.sampled_from(sorted(ACTORS)), st.sampled_from(["p1", "p2"])
