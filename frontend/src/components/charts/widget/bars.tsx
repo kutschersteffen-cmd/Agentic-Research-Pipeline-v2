@@ -11,7 +11,7 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
   const many = series.length > 1;
   const rowHeight = many ? 14 + series.length * 15 : rows.length > 9 ? 32 : 36;
   const barHeight = many ? 12 : rowHeight - 14;
-  const left = labelWidth(width);
+  const left = labelWidth(width, rows.map((r) => r.label));
   const max = largest(figure);
   const plot = width - left - widestValue(figure) - 16;
   return (
@@ -127,14 +127,17 @@ export function Line({ figure, width, values }: Drawing) {
         <AxisMarks figure={figure} width={width} at={at} />
         {series.map((_, j) => {
           const points = rows.flatMap((row, i) => { const v = row.values[j]; return v === null ? [] : [{ row, v, x: at.x(i), y: at.y(v) }]; });
-          const labelled = (n: number) => values && series.length < 3 && (points.length < 8 || n === points.length - 1);
+          const last = points.length - 1;
+          const peak = points.reduce((best, p, n) => (p.v > points[best].v ? n : best), 0);
+          const written = points.length < 8 ? null : [last, ...(series.length === 1 && last - peak > 2 ? [peak] : [])];
+          const labelled = (n: number) => values && series.length < 3 && (written?.includes(n) ?? true);
           return (
             <g key={j}>
               <polyline fill="none" stroke={seriesColor(figure, j)} strokeWidth={2.5} points={points.map((p) => `${p.x},${p.y}`).join(" ")} />
               {points.map((p, n) => (
                 <g key={p.row.key}>
                   <circle className="wg-dot" cx={p.x} cy={p.y} r={5} fill={seriesColor(figure, j)} data-tip={tipOf(figure, p.row, j)} />
-                  {labelled(n) && <Value x={p.x} y={p.y - 12} anchor="middle">{format(p.v)}</Value>}
+                  {labelled(n) && <Value x={p.x} y={p.y - 12} anchor={p.x + textWidth(format(p.v)) / 2 > width ? "end" : "middle"}>{format(p.v)}</Value>}
                 </g>
               ))}
             </g>
@@ -149,7 +152,7 @@ export function Line({ figure, width, values }: Drawing) {
 export function Diverging({ figure, width, values }: Drawing) {
   const { rows, format, title } = figure;
   const rowHeight = 36;
-  const left = labelWidth(width);
+  const left = labelWidth(width, rows.map((r) => r.label));
   const room = widestValue(figure) + 12;
   const least = largest(figure) * 0.1;
   const [most0, most1] = [0, 1].map((j) => Math.max(...present(rows.map((r) => r.values[j])), least));
