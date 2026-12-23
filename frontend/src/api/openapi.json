@@ -11517,6 +11517,21 @@
       "title": "Name",
       "type": "string"
      },
+     "not_read": {
+      "anyOf": [
+       {
+        "enum": [
+         "no_search_word",
+         "no_matching_chunks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Read"
+     },
      "rated_at": {
       "title": "Rated At",
       "type": "string"
@@ -31820,6 +31835,14 @@
       ],
       "title": "Transition Grade"
      },
+     "universe_keys": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Universe Keys",
+      "type": "array"
+     },
      "weapons": {
       "anyOf": [
        {
@@ -32941,6 +32964,11 @@
    },
    "PresentationSources": {
     "properties": {
+     "brief": {
+      "default": "",
+      "title": "Brief",
+      "type": "string"
+     },
      "datasets": {
       "items": {
        "$ref": "#/components/schemas/SourceDataset"
@@ -37277,6 +37305,56 @@
     "title": "ReadinessRequest",
     "type": "object"
    },
+   "Reading": {
+    "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "unit",
+     "page"
+    ],
+    "title": "Reading",
+    "type": "object"
+   },
    "ReadyCount": {
     "properties": {
      "items": {
@@ -38977,6 +39055,23 @@
      "in"
     ],
     "title": "RelationsContent",
+    "type": "object"
+   },
+   "ReleaseRequest": {
+    "properties": {
+     "expected": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DataPointSchema"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The version as the page shows it; 409 when other content is stored."
+     }
+    },
+    "title": "ReleaseRequest",
     "type": "object"
    },
    "ReopenIn": {
@@ -41868,6 +41963,64 @@
     "title": "RuleCheck",
     "type": "object"
    },
+   "RuleOutcome": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "first": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Reading"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "outcome": {
+      "enum": [
+       "kept",
+       "broken",
+       "no_answer",
+       "pending"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "read_twice": {
+      "default": false,
+      "title": "Read Twice",
+      "type": "boolean"
+     },
+     "second": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Reading"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "values": {
+      "default": [],
+      "description": "The answers the outcome was read from: the period that breaks the rule, else the latest one.",
+      "items": {
+       "$ref": "#/components/schemas/RuleValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_id",
+     "outcome"
+    ],
+    "title": "RuleOutcome",
+    "type": "object"
+   },
    "RuleSuggestion": {
     "properties": {
      "field_id": {
@@ -41965,6 +42118,66 @@
      "ok"
     ],
     "title": "RuleTestResult",
+    "type": "object"
+   },
+   "RuleValue": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "unit",
+     "page",
+     "field_id",
+     "name"
+    ],
+    "title": "RuleValue",
     "type": "object"
    },
    "RulesBody": {
@@ -42775,6 +42988,21 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "not_read": {
+      "anyOf": [
+       {
+        "enum": [
+         "no_search_word",
+         "no_matching_chunks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Read"
      },
      "rating": {
       "anyOf": [
@@ -51075,6 +51303,242 @@
     "title": "TriageRatifyRequest",
     "type": "object"
    },
+   "TrialAnswer": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The title of the document the answer is cited from.",
+      "title": "Document"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "period_end": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period End"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "No passage in the reports matches this field.",
+         "The passages found do not give an answer.",
+         "Every passage found holds an excluded keyword.",
+         "The passages without an excluded keyword do not give an answer.",
+         "The reports are held back, because they may belong to another company.",
+         "Reading failed.",
+         "Not asked for this company.",
+         "The fields it is made from were not found.",
+         "No answer found."
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Why there is no answer.",
+      "title": "Reason"
+     },
+     "state": {
+      "enum": [
+       "found",
+       "not_found",
+       "pending"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_id",
+     "state"
+    ],
+    "title": "TrialAnswer",
+    "type": "object"
+   },
+   "TrialAnswers": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/TrialCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/TrialField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "found": {
+      "title": "Found",
+      "type": "integer"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/TrialRule"
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "running",
+       "done",
+       "failed",
+       "stopped"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "trial_id": {
+      "title": "Trial Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "trial_id",
+     "run_id",
+     "state",
+     "companies",
+     "found",
+     "total",
+     "fields",
+     "rules"
+    ],
+    "title": "TrialAnswers",
+    "type": "object"
+   },
+   "TrialCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "fields_done": {
+      "title": "Fields Done",
+      "type": "integer"
+     },
+     "fields_total": {
+      "title": "Fields Total",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "waiting",
+       "reading",
+       "done",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "state",
+     "fields_done",
+     "fields_total"
+    ],
+    "title": "TrialCompany",
+    "type": "object"
+   },
+   "TrialField": {
+    "properties": {
+     "answers": {
+      "items": {
+       "$ref": "#/components/schemas/TrialAnswer"
+      },
+      "title": "Answers",
+      "type": "array"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "answers"
+    ],
+    "title": "TrialField",
+    "type": "object"
+   },
    "TrialRequest": {
     "properties": {
      "companies": {
@@ -51092,6 +51556,46 @@
      "companies"
     ],
     "title": "TrialRequest",
+    "type": "object"
+   },
+   "TrialRule": {
+    "properties": {
+     "applies": {
+      "enum": [
+       "during",
+       "after"
+      ],
+      "title": "Applies",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "outcomes": {
+      "items": {
+       "$ref": "#/components/schemas/RuleOutcome"
+      },
+      "title": "Outcomes",
+      "type": "array"
+     },
+     "sentence": {
+      "title": "Sentence",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "field_id",
+     "sentence",
+     "applies",
+     "outcomes"
+    ],
+    "title": "TrialRule",
     "type": "object"
    },
    "TriggerCounts": {
@@ -69592,6 +70096,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ReleaseRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "content": {
@@ -69615,6 +70136,58 @@
      }
     },
     "summary": "Release Schema",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/versions/{version}/trial-answers": {
+   "get": {
+    "description": "The latest trial of the version: how far each company is, every answer so far and how the schema's rules fared.",
+    "operationId": "get_trial_answers_api_extraction_schemas__schema_id__versions__version__trial_answers_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrialAnswers"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Trial Answers",
     "tags": [
      "extraction"
     ]
@@ -69750,6 +70323,58 @@
      }
     },
     "summary": "Start Trial",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop": {
+   "post": {
+    "description": "Ends the runs of the version's latest trial now, without waiting for the readings in flight; what is read stays.",
+    "operationId": "stop_latest_trial_api_extraction_schemas__schema_id__versions__version__trials_stop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrialAnswers"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop Latest Trial",
     "tags": [
      "extraction"
     ]
@@ -83376,7 +84001,7 @@
     ]
    },
    "post": {
-    "description": "Save an own policy and compare it with the active version.",
+    "description": "Save an own policy and compare it with the active version. 409 when somebody saved a newer version of it meanwhile.",
     "operationId": "post_policy_api_stewardship_voting_policies_post",
     "requestBody": {
      "content": {

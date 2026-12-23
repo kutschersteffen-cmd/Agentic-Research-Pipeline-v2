@@ -86,9 +86,10 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
                   <td>{r.name}</td>
                   <td>{r.filing ?? <span className="tb-warn">Missing</span>}</td>
                   <td>
-                    {r.action === "missing"
-                      ? canEdit ? <button type="button" className="secondary" aria-label={`Upload report for ${r.name}`} onClick={() => pick(r)}>Upload report</button> : "Left out"
-                      : r.action === "has_result" ? "Result is there, not read again" : r.new_filing ? "New filing, will be read again" : "Will be read"}
+                    <div className="tb-actions">
+                      <span>{r.action === "missing" ? !canEdit && "Left out" : r.action === "has_result" ? "Result is there, not read again" : r.new_filing ? "New filing, will be read again" : "Will be read"}</span>
+                      {canEdit && r.action !== "has_result" && <button type="button" className="secondary" aria-label={`Upload report for ${r.name}`} onClick={() => pick(r)}>Upload report</button>}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -127,10 +128,10 @@ function UploadReport({ row, onClose }: { row: Row; onClose: () => void }) {
   });
   return (
     <SidePanel title={row.name} onClose={onClose}>
-      <p>There is no filing for this company. Upload its latest annual report as a PDF.</p>
+      <p>{row.filing ? `There is already: ${row.filing}. If it is too old or the run could not read it, upload the latest annual report as a PDF. The run then reads it as well.` : "There is no filing for this company. Upload its latest annual report as a PDF."}</p>
       <FileDrop label="Choose a PDF or drop it here" busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
       <Failure of={upload.error} />
-      <div className="tb-actions"><button type="button" className="secondary" onClick={onClose}>Leave out</button></div>
+      <div className="tb-actions"><button type="button" className="secondary" onClick={onClose}>{row.filing ? "Cancel" : "Leave out"}</button></div>
     </SidePanel>
   );
 }

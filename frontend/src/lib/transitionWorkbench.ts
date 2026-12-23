@@ -124,11 +124,11 @@ export interface CompanyDetail extends CompanyRow {
   companies: { issuer_ref: string; company: string }[];
 }
 
-export type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
-export type DataType = "boolean" | "percentage" | "number" | "currency_amount" | "enum";
+type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
+type DataType = "boolean" | "percentage" | "number" | "currency_amount" | "enum";
 /** A rule of `arp/schemas/rules.py`; the editor writes `requires` rules, the others are shown as stored. */
-export type IndicatorRule = { kind: "requires"; field: string; equals: string | number | boolean } | ({ kind: "threshold" | "series" } & Record<string, unknown>);
-export interface IndicatorFields {
+type IndicatorRule = { kind: "requires"; field: string; equals: string | number | boolean } | ({ kind: "threshold" | "series" } & Record<string, unknown>);
+interface IndicatorFields {
   category: IndicatorCategory | null;
   classification: "walk" | "talk" | null;
   data_type: DataType;
@@ -214,16 +214,6 @@ export const workbench = {
   ratifyPathway: (sector: string) =>
     typedApi.POST("/api/transition-projects/{project_id}/pathways/{sector}/ratify", { params: { path: { ...pid, sector } } })
       .then((r) => unwrap(r) as unknown as Pathway),
-  indicators: () => typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Indicator[]),
-  addIndicator: (body: Partial<IndicatorFields> & { id: string }) =>
-    typedApi.POST("/api/transition-projects/{project_id}/indicators", { params: { path: pid }, body: body as never })
-      .then((r) => unwrap(r) as unknown as Indicator),
-  proposeIndicator: (id: string, body: Partial<IndicatorFields>) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/indicators/{indicator_id}", { params: { path: { ...pid, indicator_id: id } }, body: body as never })
-      .then((r) => unwrap(r) as unknown as Indicator),
-  ratifyIndicator: (id: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/indicators/{indicator_id}/ratify", { params: { path: { ...pid, indicator_id: id } } })
-      .then((r) => unwrap(r) as unknown as Indicator),
   evidenceAudit: (ref: string) =>
     typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/evidence-audit", { params: { path: { ...pid, ref } } })
       .then((r) => unwrap(r) as unknown as EvidenceAudit),

@@ -25,8 +25,8 @@ export function ThemeLabNav({ address, theme }: { address: Address; theme: Theme
   const state = dots(theme);
   return (
     <nav className="wb-list" aria-label="Theme Lab">
-      <h2>Theme Lab</h2>
       <div className="wb-list-body tb-nav">
+        <h2>Theme Lab</h2>
         <h3>Workflow</h3>
         <a href="#/rdLab" aria-current={address.screen === "start" ? "page" : undefined}>Themes &amp; Radar</a>
         <h3>Theme Builder</h3>

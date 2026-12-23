@@ -47,7 +47,7 @@ const panel = () => screen.getByRole("complementary", { name: "Context" });
 
 describe("the workspace Left Panel navigation (AC-66)", () => {
   it.each([
-    ["/transitionIntel", "Design Studio", ["Reference Library", "Schema Workbench (new)", "Schemas & Indicators", "Transition Barriers", "Plan Assessments"]],
+    ["/transitionIntel", "Design Studio", ["Reference Library", "Schema Workbench", "Transition Barriers", "Plan Assessments", "Benchmarks"]],
     ["/dataHub", "Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]],
   ])("%s holds its consolidated workbench links in the dedicated Left Panel with no redundant Overview link", async (path, name, links) => {
     mount(path);
@@ -88,7 +88,7 @@ describe("the overview", () => {
     fireEvent.change(search, { target: { value: "zzz-none" } });
     expect(screen.getByText("Nothing matches.")).toBeTruthy();
     fireEvent.change(search, { target: { value: "" } });
-    expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("href")).toBe("#/definitions/extraction/sch_a");
+    expect(screen.getByRole("link", { name: "Alpha" }).getAttribute("href")).toBe("#/transition/workbench/sch_a");
     fireEvent.click(screen.getByRole("button", { name: "Taxonomies" }));
     await waitFor(() => expect([cell("Name"), cell("Scope"), cell("Status")]).toEqual([["Grid storage"], ["2 activities"], ["v3 · ratified"]]));
   });
@@ -117,33 +117,5 @@ describe("the overview", () => {
     await screen.findByRole("heading", { level: 1, name: "Data Hub" });
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Data Hub" }).getAttribute("href")).toBe("#/dataHub");
-  });
-});
-
-describe("a schema field in the panel (AC-67)", () => {
-  it("shows the clicked field's instruction under Field, and a dash for what the schema does not hold yet", async () => {
-    mount("/definitions/extraction/sch_a");
-    fireEvent.click(await screen.findByRole("button", { name: /Capex/ }));
-    const p = within(panel());
-    expect(p.getByRole("tab", { name: "Field" }).getAttribute("aria-selected")).toBe("true");
-    const dd = (term: string) => p.getByText(term).nextElementSibling!.textContent;
-    expect([dd("Instruction"), dd("Where to look"), dd("Search terms")]).toEqual(["Read the capex table", "—", "—"]);
-    expect(p.getByRole("heading", { level: 2 }).textContent).toBe("Capex");
-  });
-
-  it("opens the panel on the Field tab from a click below 1600 px, where it starts closed", async () => {
-    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(min-width: 1280px)", media: q, addEventListener: () => {}, removeEventListener: () => {} }));
-    mount("/definitions/extraction/sch_a");
-    expect(screen.queryByRole("complementary", { name: "Context" })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: /Capex/ }));
-    expect(within(panel()).getByRole("tab", { name: "Field" }).getAttribute("aria-selected")).toBe("true");
-  });
-
-  it("is a Design Studio page without frames: the head holds its title only and no `.card` is left", async () => {
-    mount("/definitions/extraction/sch_a");
-    await screen.findByRole("button", { name: /Capex/ });
-    expect(document.querySelector(".defs-page.scr-flat")).not.toBeNull();
-    expect(main().querySelector(".card")).toBeNull();
-    expect(main().querySelector(".page-bar")!.textContent).toBe("Definitions");
   });
 });

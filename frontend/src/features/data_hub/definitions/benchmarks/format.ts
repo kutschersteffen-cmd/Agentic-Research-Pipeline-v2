@@ -6,7 +6,7 @@ export type ErrorClass = NonNullable<Row["class"]>;
 export type Stage = NonNullable<Row["stage"]>;
 
 export const benchmarkHref = (id?: string, step?: number | string) =>
-  `#/definitions/benchmarks${id ? `/${encodeURIComponent(id)}${step ? `/${step}` : ""}` : ""}`;
+  `#/transition/benchmarks${id ? `/${encodeURIComponent(id)}${step ? `/${step}` : ""}` : ""}`;
 
 export const STEPS = ["Source", "Schema", "Run", "Compare"] as const;
 

@@ -14,8 +14,9 @@ export function Heatmap({ figure, width }: Drawing) {
   const upright = series.some((s) => isCut(s.name, column - 6));
   const top = upright ? Math.max(...series.map((s) => textWidth(s.name))) + 12 : series.some((s) => twoLines(s.name, column - 6).length > 1) ? 44 : 28;
   const color = (j: number) => `var(--d${compared && series.length === 2 ? series[j].color : 0})`;
-  /** Without its unit where the field is too narrow for it. */
-  const short = (v: number) => { const text = format(v); return textWidth(text) < column - 4 ? text : text.replace(/[^\d.,−-]/g, ""); };
+  const narrow = rows.some((r) => present(r.values).some((v) => textWidth(format(v)) >= column - 4));
+  /** Without the unit in every field when one is too narrow for it. */
+  const written = (v: number) => (narrow ? format(v).replace(/[^\d.,−-]/g, "") : format(v));
   return (
     <Svg title={title} width={width} height={top + rows.length * rowHeight}>
       {series.map((s, j) => {
@@ -36,7 +37,7 @@ export function Heatmap({ figure, width }: Drawing) {
               return (
                 <g key={j}>
                   <Box x={x + 1} y={y + 1} width={column - 2} height={rowHeight - 2} fill={color(j)} opacity={strength} tip={tipOf(figure, row, j)} />
-                  <text className="wg-value" x={x + column / 2} y={y + rowHeight / 2 + 5} textAnchor="middle">{short(v)}</text>
+                  <text className="wg-value" x={x + column / 2} y={y + rowHeight / 2 + 5} textAnchor="middle">{written(v)}</text>
                 </g>
               );
             })}
