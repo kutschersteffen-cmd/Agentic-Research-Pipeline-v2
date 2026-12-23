@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { failedChecks, isZero, routeLabel, valueLabel, valueText, withEditedValue } from "../src/lib/fieldValue.ts";
+import { failedChecks, fxSource, isZero, routeLabel, valueLabel, valueText, withEditedValue } from "../src/lib/fieldValue.ts";
 import { isTrialRun } from "../src/lib/runs.ts";
 
 const f = (o: object) => ({ field_id: "x", field_name: "X", value: null, ...o }) as never;
@@ -74,4 +74,11 @@ test("valueText spells out a structured value instead of [object Object]", () =>
   assert.equal(valueText(["a", 1]), "a, 1");
   assert.equal(valueText(12.5), "12.5");
   assert.equal(valueLabel(f({ value_state: "found", value: { verdict: "include" } })), "verdict: include");
+});
+
+test("fxSource names the central bank and the year", () => {
+  assert.equal(fxSource(f({ fx_rate: 1.08, fx_rate_ref: "fx_v1:EUR->USD:2023" })), "Federal Reserve annual average 2023");
+  assert.equal(fxSource(f({ fx_rate: 1.08, fx_rate_ref: "fx_v2:EUR->USD:2024" })), "ECB annual average 2024");
+  assert.equal(fxSource(f({ fx_rate: 1.05, period_end: "2022-12-31" })), "Federal Reserve annual average 2022");
+  assert.equal(fxSource(f({})), null);
 });

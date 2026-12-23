@@ -30,7 +30,7 @@ MAX_RUN_CALLS = 5000  # about 200 MB of prompt text at 20-40 KB a call; streamin
 _OBSERVATION_COLUMNS = (
     "id", "company_id", "field_id", "field_version", "source_kind", "run_id", "load_id", "period_start", "period_end",
     "basis", "value", "value_state", "unit", "canonical_value", "canonical_unit", "scale_applied", "fx_rate",
-    "confidence", "checks", "route", "method", "created_at")
+    "fx_rate_ref", "qualifiers", "confidence", "checks", "route", "method", "created_at")
 _FACT_COLUMNS = ("id", "status", "valid_from", "valid_to", "superseded_by", "decision_id")
 _CITATION_COLUMNS = (
     "id", "doc_id", "content_key", "page", "sheet", "location", "quote", "span_text", "char_start", "char_end",

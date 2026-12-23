@@ -46,6 +46,8 @@ class ObservationIn:
     canonical_unit: str | None = None
     scale_applied: float | None = None
     fx_rate: float | None = None
+    fx_rate_ref: str | None = None
+    qualifiers: list[str] = field(default_factory=list)
     confidence: float | None = None
     checks: list | dict | None = None
     route: Route | None = None
