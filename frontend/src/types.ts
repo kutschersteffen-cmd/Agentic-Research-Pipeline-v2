@@ -350,6 +350,7 @@ export interface FieldDefinition {
   effective_from?: string | null;
   rules?: FieldRule[];
   document_routing?: S["DocumentRouting"] | null;
+  applicability_rules?: S["ApplicabilityRules"] | null;
   check_config?: S["CheckConfig"];
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;

@@ -66,7 +66,7 @@ describe("Engagements: objectives and dialogues", () => {
   it("lists the open issue, the logged call, the closed objective and who to engage next (AC-86, AC-88, AC-89b, AC-89c)", async () => {
     stub();
     show();
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/StewardIQ \/ Engagements/i);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Engagements");
     expect(await screen.findByText("Open issues (1)")).toBeTruthy();
     expect(screen.getByText("identified · private engagement · opened 13 Dec 2026")).toBeTruthy();
     expect(screen.getByText("last contact 10 Dec 2026")).toBeTruthy();

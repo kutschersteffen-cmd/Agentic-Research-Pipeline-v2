@@ -171,13 +171,11 @@ describe("Universe result card (D13)", () => {
 });
 
 describe("Themes list: R&D Lab head (D14)", () => {
-  it("shows the drawing before the h1 and keeps the title and purpose line", async () => {  // AC-65, AC-66 for #/themes
+  it("shows the title alone in the head and keeps the purpose line", async () => {  // AC-65, AC-66 for #/themes
     mockList([]);
     const { container } = render(<ThemeDossiers params={[]} onFindCompanies={() => {}} />);
-    const h1 = await screen.findByRole("heading", { level: 1, name: "Theme dossiers" });
-    const drawings = container.querySelectorAll('[data-workspace-drawing="rdLab"]');
-    expect(drawings).toHaveLength(1);
-    expect(drawings[0].compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await screen.findByRole("heading", { level: 1, name: "Theme dossiers" });
+    expect(container.querySelector(".page-bar")!.textContent).toBe("Theme dossiers");
     expect(screen.getByText(/One record per theme/)).toBeTruthy();
   });
 

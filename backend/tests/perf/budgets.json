@@ -30,6 +30,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/argus/held-companies": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/argus/model-roles": {
     "flat": true,
     "max_sql": 0
@@ -229,6 +233,14 @@
     "flat": true,
     "max_sql": 2
   },
+  "GET /api/portfolio/emissions-history": {
+    "class": "page",
+    "flat": true,
+    "max_sql": 4,
+    "query": {
+      "portfolio_id": "all"
+    }
+  },
   "GET /api/portfolio/esg/template": {
     "flat": true,
     "max_sql": 0
@@ -264,9 +276,22 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/portfolio/positions": {
+    "class": "page",
+    "flat": true,
+    "max_sql": 3,
+    "query": {
+      "portfolio_id": "all"
+    }
+  },
   "GET /api/portfolio/qa-audit": {
     "flat": true,
     "max_sql": 0
+  },
+  "GET /api/portfolio/summary": {
+    "class": "page",
+    "flat": true,
+    "max_sql": 3
   },
   "GET /api/publish/events": {
     "flat": true,

@@ -132,7 +132,7 @@ export function CompanyLedgerView({ companyRef, tab, onTab, bare }: {
 
   return (
     <>
-      <DataHubHead title={head.name} crumbs={[["Companies", "#/companies"], [head.name]]} aside={<HeadLinks head={head} />} />
+      <DataHubHead title={head.name} aside={<HeadLinks head={head} />} />
       <div className="ledger">
         <header className="ledger-head">
           <p className="muted mono">{[head.ticker, head.sector, head.country, head.latest_filing && filingText(head.latest_filing)].filter(Boolean).join(" · ")}</p>
@@ -168,7 +168,7 @@ export function CompanyLedgerView({ companyRef, tab, onTab, bare }: {
 }
 
 /** The head of a ledger page that has no company to name yet: loading, or not found. */
-const PlainHead = ({ title }: { title: string }) => <DataHubHead title={title} crumbs={[["Companies", "#/companies"], [title]]} />;
+const PlainHead = ({ title }: { title: string }) => <DataHubHead title={title} />;
 
 function HeadLinks({ head }: { head: Head }) {
   const filing = webUrl(head.latest_filing?.source_url);

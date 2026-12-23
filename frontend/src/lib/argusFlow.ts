@@ -5,7 +5,7 @@ import type { FieldDefinition, FlowFile, FlowRow, PriorRun, RepeatRow, RunManife
 export const flowHref = (flowId: string, step: number) => `#/argus/${flowId}/${step}`;
 export const checkHref = (flowId: string) => `#/argus/${flowId}/check`;
 
-/** The setup steps (spec research-workbench, slice 5): 1 Companies and documents, 3 Profile (the schema), then Check. */
+/** The setup steps (spec research-workbench, slice 5): 1 Companies, 3 Extraction Profile (the schema and the settings), then Check. */
 export type SetupStep = 1 | 3 | "check";
 
 /** Where a step's address stands in the three setup steps (the list pane's stepper): 0, 1 or 2. */
@@ -40,12 +40,6 @@ export const matchedText = (problem: string | null) => (problem ? `● ${problem
 export const readingText = (f: { pages?: number | null; scanned_pages?: number | null }) =>
   f.pages == null ? "—" : f.scanned_pages ? `scanned, ${f.scanned_pages} ${f.scanned_pages === 1 ? "page needs" : "pages need"} OCR` : "born-digital";
 
-/** The line of step 2's "Ask these documents first" box. */
-export const askFirstLine = (files: { company_id: string; duplicate_of?: string | null }[]) => {
-  const real = files.filter((f) => !f.duplicate_of);
-  return `${real.length} ${real.length === 1 ? "document" : "documents"} · ${new Set(real.map((f) => f.company_id)).size} ${new Set(real.map((f) => f.company_id)).size === 1 ? "company" : "companies"}`;
-};
-
 export const continueLabel = (n: number) => `Continue with ${n} ${n === 1 ? "company" : "companies"}`;
 
 /** What was typed into a company form, without the fields left empty. */
@@ -64,6 +58,11 @@ export function companiesLocked(
   return !!flow.run_id || (flow.starting && now - Date.parse(flow.starting_at ?? flow.updated_at) < 60_000);
 }
 
+/** Step 1: the companies table is settled and its documents can be collected. A flow from before the list was confirmed
+ * by hand counts as confirmed once it got past step 1. */
+export const companiesConfirmed = (flow: { companies_confirmed?: boolean | null; step?: number }) =>
+  flow.companies_confirmed ?? (flow.step ?? 1) >= 3;
+
 /** Step 1 reads the flow again every 4 seconds only while its identity run can still change it. */
 export const identityPolls = (status: string | null | undefined) => status === "pending" || status === "running";
 
@@ -77,6 +76,41 @@ export const DOC_TYPES: [string, string][] = [
   ["other", "Other"],
 ];
 export const docTypeLabel = (code: string) => DOC_TYPES.find(([c]) => c === code)?.[1] ?? code;
+
+/** The file types a document can have. */
+export const DOC_ACCEPT = ".pdf,.html,.htm,.txt,.xlsx";
+export const readable = (filename: string) => DOC_ACCEPT.split(",").some((x) => filename.toLowerCase().endsWith(x));
+
+const LEGAL = new Set("ag se sa nv plc inc corp corporation co company ltd limited llc group holding holdings spa asa ab oyj the kgaa gmbh".split(" "));
+const words = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/** The one company a file's name points to: its ISIN, LEI, ticker or name as whole words, the longest match first.
+ * null when none or two fit equally well; then the user says whose it is. */
+export function companyOfFile<C extends { name: string; ticker?: string | null; isin?: string | null; lei?: string | null }>(filename: string, companies: C[]): C | null {
+  const file = ` ${words(filename.replace(/\.[^.]+$/, "")).join(" ")} `;
+  let best: C | null = null;
+  let length = 0;
+  for (const c of companies) {
+    const own = words(c.name);
+    const core = own.filter((w) => !LEGAL.has(w));
+    const terms = [(core.length ? core : own).join(" "), c.isin, c.lei, (c.ticker ?? "").length > 2 ? c.ticker : null];
+    const hit = Math.max(0, ...terms.map((t) => words(t ?? "").join(" ")).filter((t) => t && file.includes(` ${t} `)).map((t) => t.length));
+    if (hit > length) [best, length] = [c, hit];
+    else if (hit > 0 && hit === length) best = null;
+  }
+  return best;
+}
+
+/** The document type a file's name says, else the SEC annual report. */
+export function docTypeOfFile(filename: string): string {
+  const name = ` ${words(filename).join(" ")} `;
+  if (/ (10 ?k) /.test(name)) return "10-K";
+  if (/ (def ?14a|proxy) /.test(name)) return "DEF-14A";
+  if (/ transition /.test(name)) return "transition_plan";
+  if (/ (sustainability|esg|csr|nachhaltigkeitsbericht) /.test(name)) return "sustainability_report";
+  if (/ (annual report|geschaftsbericht) /.test(name)) return "annual_report";
+  return "10-K";
+}
 
 /** The id of a field added by hand, shaped like the server's own (`fld_` + 12 hex). Field definitions are keyed
  * by id across all schemas, so a counter (`field_3`) clashed with another schema's third field. */

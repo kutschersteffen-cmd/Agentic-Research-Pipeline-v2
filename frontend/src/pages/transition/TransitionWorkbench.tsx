@@ -27,7 +27,7 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "reference") return <ReferenceLibrary />;
   return (
     <div className="page ti-page scr-page ds-page">
-      <ScreenHead reportTitle crumbs={[["Not found"]]} title="Not found" />
+      <ScreenHead reportTitle title="Not found" />
       <div className="card ti-empty">
         <p>This Design Studio screen does not exist.</p>
         <a href="#/transition/plans">Open Plan assessment →</a>
