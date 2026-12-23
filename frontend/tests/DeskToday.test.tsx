@@ -16,7 +16,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const LINE = { company_uuid: "c-a", company: "Alpha Steel", engagement_id: "e1", due: "2026-01-02" };
 const NOTHING = { waiting: [], planned: [], promises: [], next: [], setup: null };
 const OBJECTIVE = { objective_id: "o1", description: "Publish a plan", target_date: "2099-01-01" };
-const OPEN = { engagement_id: "e1", company_id: "isin_A", theme: "AI", open: true, step: "Contacted", steps: [], objectives: [OBJECTIVE] };
+const OPEN = { engagement_id: "e1", company_id: "isin_A", theme: "AI", open: true, step: "Contacted", steps: [], promises: [], objectives: [OBJECTIVE] };
 const CONTACT = {
   contact_id: "c1", engagement_id: "e1", theme: "AI", kind: "shareholder_meeting", title: "Shareholder meeting", date: "2026-05-01", summary: "We asked.", step_after: "Contacted",
   points: [{ question: "Who checks?", answer: "Audit" }, { question: "Which loans?", answer: null }], attachments: [], answered: true, simulated: false,
