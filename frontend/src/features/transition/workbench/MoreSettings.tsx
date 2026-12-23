@@ -158,13 +158,17 @@ function Reading({ form, set }: Part) {
   );
 }
 
-function AppliesTo({ form, set }: Part) {
+function AppliesTo({ form, set, problem }: Part) {
+  const [entered, setEntered] = useState(false);
   const [picking, setPicking] = useState(false);
   const names = useId();
   const setSectors = (sectors: string[]) => set({ sectors, ...(!sectors.length && { unknownSector: true }) });
-  const addCountry = (text: string) => {
+  // Leaving the input neither shows nor hides the message: that would move what was just clicked away from the pointer. The red border shows at once.
+  const messageShown = !!form.unknownCountry && (entered || problem?.input === "country");
+  const addCountry = (text: string, byEnter: boolean) => {
     const code = countryCode(text);
     const unknownCountry = code ? "" : text;
+    setEntered(!!unknownCountry && (byEnter || messageShown));
     if (code) set({ countries: [...new Set([...form.countries, code])], unknownCountry });
     else if (unknownCountry !== form.unknownCountry) set({ unknownCountry });
     return !unknownCountry;
@@ -180,7 +184,7 @@ function AppliesTo({ form, set }: Part) {
         <AddInput label="Add a country" list={names} wrong={!!form.unknownCountry} onAdd={addCountry} />
         <datalist id={names}>{COUNTRY_NAMES.map((name) => <option key={name} value={name} />)}</datalist>
       </TagList>
-      {form.unknownCountry && <p className="error-text" role="alert">No country named “{form.unknownCountry}”.</p>}
+      {messageShown && <p className="error-text" role="alert">No country named “{form.unknownCountry}”.</p>}
       <div role="group" aria-label="Companies that report under">
         <span className="swb-label">Companies that report under</span>
         <div className="swb-regimes">
@@ -195,16 +199,16 @@ function AppliesTo({ form, set }: Part) {
 }
 
 /** An input that adds what is typed with Enter, or when it is left; `onAdd` gets the trimmed text, also an empty one, and says whether it could. */
-function AddInput({ label, list, wrong, onAdd }: { label: string; list?: string; wrong?: boolean; onAdd: (text: string) => boolean }) {
+function AddInput({ label, list, wrong, onAdd }: { label: string; list?: string; wrong?: boolean; onAdd: (text: string, byEnter: boolean) => boolean }) {
   const [text, setText] = useState("");
-  const add = () => { if (onAdd(text.trim())) setText(""); };
+  const add = (byEnter: boolean) => { if (onAdd(text.trim(), byEnter)) setText(""); };
   return (
     <input
-      type="text" aria-label={label} aria-invalid={wrong} placeholder={`${label}, press Enter`} list={list} value={text} onChange={(e) => setText(e.target.value)} onBlur={add}
+      type="text" aria-label={label} aria-invalid={wrong} placeholder={`${label}, press Enter`} list={list} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => add(false)}
       onKeyDown={(e) => {
         if (e.key !== "Enter") return;
         e.preventDefault(); // Enter must not send the form
-        add();
+        add(true);
       }}
     />
   );
