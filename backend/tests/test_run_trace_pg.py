@@ -216,7 +216,7 @@ async def test_a_call_stores_its_retries_fallback_and_chunks(run_store, recorder
     _seed_chunks(["ch1", "ch2", "ch3"])
     usage = LLMUsage(attempts=3, fallback_from="claude-sonnet-5-5", model="gemini-3.8-flash", provider="gemini")
     client = run_trace.recording(_Stub(usage), "extractor", "claude-sonnet-5-5")
-    chunks = [type("C", (), {"chunk_id": c})() for c in ("ch1", "ch2", "ch3")]
+    chunks = [type("C", (), {"chunk_id": c, "index_ids": [c]})() for c in ("ch1", "ch2", "ch3")]
     with run_trace.attempt(run_store, run_id), on_company("c1"):
         async with run_trace.field_scope(["f1"]):
             run_trace.note_evidence(chunks[:1], chunks[1:])
@@ -227,6 +227,27 @@ async def test_a_call_stores_its_retries_fallback_and_chunks(run_store, recorder
             2, "claude-sonnet-5-5", "gemini-3.8-flash", "claude-sonnet-5-5")
         refs = {(c.chunk_id, c.rank, c.sent) for c in s.scalars(select(ModelCallChunk))}
     assert refs == {("ch1", 1, True), ("ch2", 2, False), ("ch3", 3, False)}
+
+
+async def test_a_run_that_reads_pages_stores_the_passages_on_them(recorder, run_store, settings, fake_llm, monkeypatch):
+    class _Paged:
+        name = "fake"
+
+        async def fetch(self, company, doc_types=None):
+            return [SourceDocument(company_id=company.company_id, doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG",
+                                   full_text=TEXT, page_breaks=[0])]
+
+    monkeypatch.setitem(globals(), "_Docs", _Paged)
+    draft, verdict = _answers("c1")
+    llm = fake_llm({"ExtractionDraft": [draft], "VerifierOutput": [verdict]})
+    await _run_extraction(run_store, settings.model_copy(update={"evidence_reading": "pages"}), llm, companies=("c1",))
+    assert "passage_id=page:" in llm.prompts[0]
+    with transaction() as s:
+        calls = s.scalars(select(ModelCall.call_id)).all()
+        refs = s.execute(select(ModelCallChunk.call_id, DocumentChunkModel.text).join(
+            DocumentChunkModel, DocumentChunkModel.chunk_id == ModelCallChunk.chunk_id).where(ModelCallChunk.sent)).all()
+    assert {call_id for call_id, _ in refs} == set(calls) and len(calls) == 2
+    assert all("green capex" in text for _, text in refs)
 
 
 async def test_a_failed_call_is_stored_with_its_error(run_store, recorder):  # AC-13 mechanics

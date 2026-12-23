@@ -1,4 +1,3 @@
-import { Crumbs } from "../../components/Crumbs";
 import { ScreenHead } from "../../components/ScreenHead";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -22,7 +21,7 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle title={d?.company ?? "Company"} />
       <div className="page-sub">
-        <Crumbs links={[["Design Studio", "#/transitionIntel"], ["Plan Assessments", "#/transition/plans"]]} here={d?.company ?? "Company"} />
+        <p className="page-what"><a href="#/transition/plans">Back to Plan Assessments</a></p>
         {d && d.companies.length > 1 && (
           <label className="scr-aside ti-check">
             Company

@@ -46,7 +46,7 @@ tab `Redlines, Flags & Barriers` opens the Policies & Pathways page of that rati
 - No boxes around sections, by Steffen's rule for the whole app. A thin line separates them.
 - From 760 px width the matrix and the issuer list are exactly 640 px high, and an indicator table at most 560 px; they
   scroll inside, with the column heads in view.
-- The rating page has a way back (`Design Studio / Transition Barriers / PWR-T1 — European Union`) above its first line.
+- The rating page has one way back (`Back to Transition Barriers`, then `PWR-T1 — European Union`) above its first line.
 - The menu still shows `Frameworks`, `Schemas & Indicators` and `Rules & Scoring` until the two other pull requests merge.
 
 ## What goes away on these pages
@@ -72,7 +72,7 @@ Demo stack = `backend/scripts/e2e_stack.sh up` on the demo pack, no model key, s
 | AC-3 | Demo stack | Read `The matrix` | One row per criterion of the matrix; columns `Code`, the regions, `Criterion`, `Sector`, `Pillar`; each rating links to `#/transitionBarrier/cell/<code>/<region>` (URL-encoded) | holdout |
 | AC-4 | Demo stack | Set `Pillar` to `Regulation` | As many rows as the matrix has criteria with category `Regulation`; the totals of AC-2 unchanged | holdout |
 | AC-5 | Demo stack | Press `PWR-T1`, then `Close` | A section with the `h2` `PWR-T1 — Levelised cost of renewable generation vs. new-build fossil` appears below the matrix; after `Close` it is gone | holdout |
-| AC-6 | Demo stack | Open `#/transitionBarrier/cell/PWR-T1/European%20Union` | `h1` `Transition Barriers`; `h2` `Current rating`, `Latest derivation`, `Enter a fact`, `History`; the breadcrumb link `Transition Barriers` has `href` `#/transitionBarrier` | holdout |
+| AC-6 | Demo stack | Open `#/transitionBarrier/cell/PWR-T1/European%20Union` | `h1` `Transition Barriers`; `h2` `Current rating`, `Latest derivation`, `Enter a fact`, `History`; the link `Back to Transition Barriers` has `href` `#/transitionBarrier` | holdout |
 | AC-7 | Demo stack | Open `#/transition/plans` | `h1` `Plan Assessments`; totals `In-scope issuers`, `Avg walk · talk %`, `Active redline breaches`, `Avg preset coverage` with the numbers of the analysis' `tiles`; one row per company of the analysis | holdout |
 | AC-8 | Three stubbed issuers: Volt (Power, walk 40, talk 60, 1 breach), Nordstahl (Steel, 20, 70, 0), Upside (Power, 40, 60, 0, id `iss_up`) | Each filter alone: `Sector` `Steel`; `Redline breached`; `Talk-heavy gap` (talk minus walk over 30); search `iss_up` | Nordstahl; Volt; Nordstahl; Upside | unit |
 | AC-9 | Demo stack | Type `zzz` into `Search issuers` | The column heads stay; the only row reads `No issuer matches these filters.` | holdout |
@@ -88,7 +88,7 @@ Demo stack = `backend/scripts/e2e_stack.sh up` on the demo pack, no model key, s
 | AC-16 | Demo stack, dark and light | Walk the 13 screens | Each shows the same sections, columns and texts in the same order as its picture, apart from "Where the build differs" | evaluator |
 | AC-16b | Demo stack, 390 and 1440 px | Open each address of "The screens" | `document.documentElement.scrollWidth` ≤ the viewport width; no uncaught error in the console | holdout |
 | AC-17 | Journey. Demo stack | Menu `Plan Assessments`; press the first company; tab `Redlines, Flags & Barriers`; press the first rating under `EU`; browser back; reload | The rating opens at `#/transition/pathways/cell/<code>/European%20Union`; back shows the company with `Redlines, Flags & Barriers` selected; after the reload both are the same | holdout |
-| AC-18 | Journey. Demo stack | Menu `Transition Barriers`; `Pillar` `Technology`; press `PWR-T1`; press its rating under `European Union` in the matrix; reload; breadcrumb link `Transition Barriers` | The criterion opens; the rating page shows `Current rating`; the same after the reload; then the matrix with `All pillars` | holdout |
+| AC-18 | Journey. Demo stack | Menu `Transition Barriers`; `Pillar` `Technology`; press `PWR-T1`; press its rating under `European Union` in the matrix; reload; link `Back to Transition Barriers` | The criterion opens; the rating page shows `Current rating`; the same after the reload; then the matrix with `All pillars` | holdout |
 | AC-19 | Demo stack | Press `Re-check legal sources` | `Re-checking sources is switched off on this server. Ask your administrator.` | holdout |
 | AC-20 | Analysis stubbed without a company | Open `#/transition/plans` | `No issuers in scope yet` and the link `Extract transition plans in Argus →` | unit |
 | AC-21 | The matrix answers 500 with `boom` | Open `#/transitionBarrier` | `h1` stays; an alert contains `boom` | unit |

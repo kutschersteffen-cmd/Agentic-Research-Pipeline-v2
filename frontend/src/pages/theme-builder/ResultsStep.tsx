@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { downloadCsv } from "../../lib/portfolioAnalytics";
+import { saveBlob } from "../../api/client";
 import { stepHref } from "./address";
 import { Failure, Field, Loading, Note, Pill, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RatingEvidence } from "./RatingEvidence";
@@ -84,7 +84,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
     </>}>
       <Failure of={step.error ?? accept.error} />
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
-      {state === "in_review" && mine && <Note tone="warn">Waiting for approval. Approvers find the theme under Themes &amp; Radar.</Note>}
+      {state === "in_review" && mine && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
       {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
@@ -173,7 +173,7 @@ function Export({ theme }: { theme: ThemeState }) {
   const [audience, setAudience] = useState<"public" | "internal">("public");
   const save = useMutation({
     mutationFn: () => exportRatings(refOf(theme), audience),
-    onSuccess: (file) => downloadCsv(file.csv, `${theme.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-v${theme.version}-${audience}.csv`),
+    onSuccess: (file) => saveBlob(new Blob([file.csv], { type: "text/csv;charset=utf-8" }), `${theme.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-v${theme.version}-${audience}.csv`),
   });
   return (
     <>

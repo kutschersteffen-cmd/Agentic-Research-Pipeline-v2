@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
-import { NO_OVERRIDES, OCR, PARSERS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
+import { NO_OVERRIDES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
 import { useAppSettings } from "../../lib/appSettings";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
 
 const PASSAGES = [1, 3, 5, 8, 10, 15, 20, 30, 50];
+const PAGES = [1, 3, 6, 8, 10, 15, 20];
 const CANDIDATES = [10, 20, 30, 50, 100, 200];
 const FIELDS_PER_CALL = [0, 3, 5, 10, 15, 20];
 const SCORES = [0.5, 0.6, 0.7, 0.8, 0.9];
@@ -189,6 +190,17 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
           <Row id="fs-search" label="Search">
             <select id="fs-search" value={now.search ?? ""} disabled={busy} onChange={(e) => change({ search: (e.target.value || null) as typeof now.search })}>
               <ChoiceOptions list={SEARCHES} appSetting={app("search")} app={appSettings.search} value={now.search} />
+            </select>
+          </Row>
+          <Row id="fs-reading" label="What the model reads">
+            <select id="fs-reading" value={now.reading ?? ""} disabled={busy} onChange={(e) => change({ reading: (e.target.value || null) as typeof now.reading })}>
+              <ChoiceOptions list={READINGS} appSetting={app("reading")} app={appSettings.reading} value={now.reading} />
+            </select>
+          </Row>
+          <Row id="fs-pages" label="Pages per field">
+            <select id="fs-pages" value={now.pages_per_field ?? ""} disabled={busy} onChange={(e) => change({ pages_per_field: number(e.target.value) })}>
+              {app("pages_per_field") && <option value="">{appSettings.pages_per_field ? `${appSettings.pages_per_field} (default)` : "Default"}</option>}
+              {withCurrent(PAGES, now.pages_per_field).filter((n) => !app("pages_per_field") || n !== appSettings.pages_per_field || n === now.pages_per_field).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </Row>
           <Row id="fs-passages" label="Passages per field">

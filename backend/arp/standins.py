@@ -77,7 +77,7 @@ class StandInLLMClient:
         images: list[bytes] | None = None,
     ) -> tuple[T, LLMUsage]:
         name = output_model.__name__
-        _record(self._folder, {"kind": "model", "name": name, "system": system, "prompt": prompt})
+        _record(self._folder, {"kind": "model", "name": name, "system": system, "prompt": prompt, "images": len(images or [])})
         try:
             entry = _read(self._folder / "model" / f"{name}.json")
         except ValueError:

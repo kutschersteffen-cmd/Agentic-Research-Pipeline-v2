@@ -21,7 +21,7 @@ test("stewardship decisions are counted once per stage, never for the ballot sta
 });
 
 test("a step links to its screen and sub-screen", () => {
-  assert.equal(stepHref({ tab: "portfolio-monitoring", sub: "holdings", label: "", does: "" }), "#/portfolio-monitoring/holdings");
+  assert.equal(stepHref({ tab: "portfolios", sub: "load", label: "", does: "" }), "#/portfolios/load");
   assert.equal(stepHref({ tab: "review", label: "", does: "" }), "#/review");
 });
 

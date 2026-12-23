@@ -8,7 +8,7 @@ import { FlowSetup } from "../src/components/argus/FlowSetup";
 import type { ArgusFlow, ArgusProfile, ArgusProfileSettings } from "../src/types";
 
 const base: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25,
-  parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null };
+  parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null };
 const PROFILES: ArgusProfile[] = [
   { name: "Standard", default: true, settings: base },
   { name: "Quick", default: false, settings: { ...base, mode: "cheap", passages_per_field: 3 } },
@@ -32,11 +32,12 @@ describe("Settings of an extraction", () => {
     settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, ...overrides }, ...settings },
   }) as unknown as ArgusFlow;
   const FAST = { name: "Fast (CPU)", settings: { ...base, parser: "hybrid" as const } };
+  const APP = { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30, reading: "passages", pages_per_field: 6 };
   function setup(f: ArgusFlow, profiles = PROFILES, role = "analyst") {
     vi.spyOn(api, "listArgusProfiles").mockResolvedValue(profiles);
     vi.spyOn(api, "listArgusProfileTemplates").mockResolvedValue([FAST]);
     vi.spyOn(api, "getMe").mockResolvedValue({ user_id: "a", name: "a", role } as never);
-    vi.spyOn(typedApi, "GET").mockResolvedValue({ data: { normal: { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30 } }, response: new Response() } as never);
+    vi.spyOn(typedApi, "GET").mockResolvedValue({ data: { cheap: APP, normal: APP }, response: new Response() } as never);
     pipeline();
     const act = vi.fn();
     render(<FlowSetup flow={f} busy={false} act={act} />);
@@ -70,6 +71,21 @@ describe("Settings of an extraction", () => {
     fireEvent.change(screen.getByLabelText("Passages per field"), { target: { value: "5" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Quick", overrides: expect.objectContaining({ passages_per_field: 5, mode: null }) }) });
+  });
+
+  it("what the model reads: passages are the app's default, whole pages and their number are overrides", async () => {
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
+    const act = setup(flow({ profile: "Quick" }));
+    await screen.findByLabelText("Settings template");
+    const options = (label: string) => [...(screen.getByLabelText(label) as HTMLSelectElement).options].map((o) => o.text);
+    await waitFor(() => expect(options("What the model reads")).toEqual(["Best passages (default)", "Whole pages"]));
+    expect(options("Pages per field").slice(0, 3)).toEqual(["6 (default)", "1", "3"]);
+    fireEvent.change(screen.getByLabelText("What the model reads"), { target: { value: "pages" } });
+    fireEvent.change(screen.getByLabelText("Pages per field"), { target: { value: "8" } });
+    await act.mock.calls[0][0]();
+    await act.mock.calls[1][0]();
+    expect(patch).toHaveBeenNthCalledWith(1, "f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ reading: "pages" }) }) });
+    expect(patch).toHaveBeenNthCalledWith(2, "f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ pages_per_field: 8 }) }) });
   });
 
   it("choosing the quality Max alone takes Max's evidence count and review score", async () => {

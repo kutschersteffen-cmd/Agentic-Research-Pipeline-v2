@@ -53,7 +53,7 @@ describe("the holdings file", () => {
     type("Legal entity", "AM Lux S.A.");
     type("Style", "active");
     fillAndUpload("P2");
-    expect((await screen.findByText(/Revision 4 written \(41 rows\); 1 ISINs not in the security master/)).querySelector("a")!.getAttribute("href")).toBe("#/portfolios/P2");
+    expect((await screen.findByText(/Revision 4 written \(41 rows\); 1 ISINs not in the security master/)).querySelector("a")!.getAttribute("href")).toBe("#/portfolios/P2/overview");
     expect(client.uploadHoldings).toHaveBeenCalledWith({ file, holder_id: "P2", kind: "portfolio", as_of: "2026-10-31", provider: "default", decimal: ".", weight_unit: "percent", override_reason: undefined });
     expect(typed.PATCH).toHaveBeenCalledWith("/api/portfolio/portfolios/{portfolio_id}", { params: { path: { portfolio_id: "P2" } }, body: { legal_entity: "AM Lux S.A.", style: "active" } });
     await waitFor(() => expect(client.listPortfolios).toHaveBeenCalledTimes(2)); // the lists are read again
@@ -108,7 +108,7 @@ it("stores the month's ESG file", async () => {
 
 it("lists what is loaded, with the labels and the number of holdings of a portfolio", async () => {
   show();
-  const table = within(screen.getByRole("heading", { name: "What is loaded" }).closest("section")!);
+  const table = within((await screen.findByRole("heading", { name: "What is loaded" })).closest("section")!);
   await waitFor(() => expect(table.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent))).toEqual([
     ["Fund One", "portfolio", "AM Deutschland GmbH", "Passive", "2026-09-30", "3 days", "3", "file", "–", "Current"],
     ["IDX", "index", "–", "–", "2026-09-30", "3 days", "–", "file", "–", "Stale"],
@@ -132,5 +132,5 @@ it("links the six templates and names the page Load holdings", () => {
 });
 
 it("names Portfolios as the page Ask is about", () => {
-  expect(askContext("#/portfolio-monitoring/monitoring", "Portfolios").label).toBe("Portfolios");
+  expect(askContext("#/portfolios/alerts", "Portfolios").label).toBe("Portfolios");
 });

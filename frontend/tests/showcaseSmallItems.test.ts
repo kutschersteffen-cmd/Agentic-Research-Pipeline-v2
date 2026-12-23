@@ -9,14 +9,14 @@ const step = (process: string, label: string) =>
   WORKSPACES.flatMap((w) => w.processes).find((p) => p.title === process)!.steps.find((s) => s.label === label)!;
 const MASTER = step("Map securities to issuers", "Load security master");
 const MAP = step("Map securities to issuers", "Map holdings");
-const INTAKE = step("Monthly monitoring", "Holdings Intake");
+const INTAKE = step("Monthly monitoring", "Load holdings");
 const ALERTS = step("Monthly monitoring", "Alerts");
 const load = (feed: string, status: string, at: string) => ({ feed, last_load: { status, at } });
 const line = (s: typeof MASTER, activity?: Activity | null) =>
   stepStatusLine(stepState(s, [], null, activity), 0, 0, stepActivity(s, activity)?.at ?? null, "en-GB").text;
 
 test("12a: Security Master's empty row says nothing was loaded when there is no master", () => {
-  assert.equal(unmatchedEmptyText(0), "No holdings have been loaded through Holdings Intake yet.");
+  assert.equal(unmatchedEmptyText(0), "No holdings have been loaded yet.");
   assert.equal(unmatchedEmptyText(3), "Every held security is matched.");
 });
 

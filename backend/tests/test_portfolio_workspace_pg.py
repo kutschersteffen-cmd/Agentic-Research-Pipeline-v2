@@ -71,8 +71,8 @@ def test_positions_of_a_portfolio_with_the_facts_of_each_company(client):  # AC-
     assert [(p["name"], p["market_value_eur"]) for p in (alpha, beta, cash)] == [
         ("Alpha Power", 100_000_000), ("Beta Steel", 50_000_000), ("Cash, funds and derivatives", 10_000_000)]  # fmt: skip
     assert alpha == {
-        "key": A, "company_id": A, "name": "Alpha Power", "sector": "Utilities", "country": "Germany", "region": "Europe ex UK",
-        "market_value_eur": 100_000_000, "esg": 3, "esg_e": None, "esg_s": None, "esg_g": None, "controversy": 4,
+        "key": A, "company_id": A, "universe_keys": ["alpha"], "name": "Alpha Power", "sector": "Utilities", "country": "Germany",
+        "region": "Europe ex UK", "market_value_eur": 100_000_000, "esg": 3, "esg_e": None, "esg_s": None, "esg_g": None, "controversy": 4,
         "norms_violation": False, "controversial_weapons": None, "transition_grade": "D", "coal": 0.1, "oil_gas": None,
         "tobacco": None, "weapons": None, "green": None, "intensity": 400, "financed_12": 100, "financed_3": 300}  # fmt: skip
     assert (cash["key"], cash["company_id"], cash["sector"], cash["country"], cash["region"]) == (

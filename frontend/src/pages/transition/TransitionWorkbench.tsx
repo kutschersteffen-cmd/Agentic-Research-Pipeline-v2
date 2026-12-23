@@ -21,7 +21,7 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   if (screen === "schemas") return <SchemaStudio />;
   // Frameworks and Rules & Scoring are gone: old links open the first Design Studio screen, old rule links the alert rules.
   if (screen === "frameworks" || screen === "scorecard") return <Navigate to="/transition/reference" replace />;
-  if (screen === "rules") return <Navigate to="/portfolio-monitoring/monitoring" replace />;
+  if (screen === "rules") return <Navigate to="/portfolios/alerts" replace />;
   if (screen === "workbench") return <WorkbenchScreen params={rest} />;
   if (screen === "reference") return <ReferenceLibrary />;
   return (
