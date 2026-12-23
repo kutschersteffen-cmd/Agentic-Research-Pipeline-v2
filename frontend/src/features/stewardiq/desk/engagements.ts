@@ -34,7 +34,7 @@ export const AGREES: Partial<Labels<EscalationStep>> = { vote_against_management
 /** The stages above the current one. */
 export const nextEscalations = (current: EscalationStep): EscalationStep[] => LADDER.slice(LADDER.indexOf(current) + 1);
 
-export const engagementPath = (id: string, view?: "prepare"): string => `#/engagements/${encodeURIComponent(id)}${view ? `/${view}` : ""}`;
+export const engagementPath = (id: string, view?: "prepare" | "letter"): string => `#/engagements/${encodeURIComponent(id)}${view ? `/${view}` : ""}`;
 export const newEngagementPath = (companyUuid?: string): string => `#/engagements/new${companyUuid ? `?company=${encodeURIComponent(companyUuid)}` : ""}`;
 
 /** The `Goal` column. */

@@ -218,6 +218,9 @@ class OpenEngagement(DeskEngagement):
     promises: list[Promise]
     joint: Joint | None
     planned_meeting: str | None
+    goal_due: str | None
+    last_contact: str | None
+    moved_on: str  # the day of the newest contact or step, else of the start
 
 
 def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
@@ -237,11 +240,18 @@ def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
 def open_engagements(session: Session) -> list[OpenEngagement]:
     rows = _rows(session, f"{ENGAGEMENTS} WHERE e.status IN :open ORDER BY e.engagement_id", open=OPEN_ENGAGEMENT)
     found, words = _children(session, rows), _words(session)
-    return [
-        OpenEngagement(
-            **_shown(r, found[r["engagement_id"]], words), joint=(r["more"] or {}).get("joint"), planned_meeting=_day(r["planned_meeting_date"]),
-            promises=[_promise(p, []) for p in found[r["engagement_id"]]["promises"]])
-        for r in rows]
+    return [_open(r, found[r["engagement_id"]], words) for r in rows]
+
+
+def _open(e: dict, found: dict[str, list[dict]], words: _Words) -> OpenEngagement:
+    shown = _shown(e, found, words)
+    goal = goal_of(found["objectives"], None, True)
+    contacts = [_day(c["occurred_at"]) for c in found["contacts"] if c["occurred_at"]]  # newest first
+    return OpenEngagement(
+        **shown, joint=(e["more"] or {}).get("joint"), planned_meeting=_day(e["planned_meeting_date"]),
+        promises=[_promise(p, []) for p in found["promises"]], goal_due=goal and _day(goal["target_date"]),
+        last_contact=contacts[0] if contacts else None,
+        moved_on=max(filter(None, [*contacts[:1], *(s["date"] for s in shown["steps"]), _day(e["started_at"])]), default=today().isoformat()))
 
 
 def _children(session: Session, engagements: list[dict]) -> dict[str, dict[str, list[dict]]]:

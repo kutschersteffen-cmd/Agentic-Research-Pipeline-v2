@@ -8,6 +8,27 @@ export type Scope = "mine" | "team";
 export const useToday = (scope: Scope, enabled: boolean) =>
   useQuery({ enabled, queryKey: [...DESK, "today", scope], queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/today", { params: { query: { scope } } })) });
 
+export function useLoadCalendar() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return unwrap(await typedApi.POST("/api/engagement/desk/calendar", { body: { file: "" }, bodySerializer: () => form }));
+    },
+    onSuccess: () => cache.invalidateQueries({ queryKey: [...DESK, "today"] }),
+  });
+}
+
+/** Takes a calendar entry off Today for good. */
+export function useDismiss() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (event_id: string) => unwrap(await typedApi.POST("/api/engagement/desk/calendar/events/{event_id}/dismiss", { params: { path: { event_id } } })),
+    onSuccess: () => cache.invalidateQueries({ queryKey: [...DESK, "today"] }),
+  });
+}
+
 export const useDeskSearch = (q: string) =>
   useQuery({ queryKey: [...DESK, "search", q], enabled: q.length > 1, queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/search", { params: { query: { q } } })) });
 
