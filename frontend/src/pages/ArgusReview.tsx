@@ -123,6 +123,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
   const chosenKey = chosen?.key;
+  useEffect(() => setOverriding(false), [chosenKey]); // a correction belongs to one value: the search can choose another while it is open
   const showPanel = useOpenPanel(!!chosen, undefined, true); // the decision box is in the panel: from 1101 px it opens with the first row, below it on the first pick
   const argusValue = !!chosen && isArgusValue(chosen.item);
 

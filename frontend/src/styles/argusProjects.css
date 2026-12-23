@@ -947,11 +947,20 @@
   }
 
   /* The company column leaves room for a value beside it. */
-  .ag-pd-main .aprj-results table th[scope="row"] {
+  .ag-pd-main .aprj .aprj-results table.plain-table th[scope="row"] {
     width: 40vw;
     min-width: 40vw;
     max-width: 40vw;
     white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ag-pd-main .aprj .aprj-results table.plain-table thead th {
+    min-width: 120px; /* a long field name wraps in two or three lines, not word by word */
+    white-space: normal;
+  }
+
+  .ag-pd-main .aprj table.plain-table.aprj-compared tbody th {
     overflow-wrap: anywhere;
   }
 }

@@ -115,7 +115,8 @@
   .rv-main { padding-inline: 16px; }
   .rv-grid :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5), :nth-child(6)) { display: none; }
   .rv-grid td[data-under]::after { content: attr(data-under); display: block; color: var(--arp-ink3); font-size: 13px; }
-  .ag-pd-main table.plain-table.rv-grid td { white-space: normal; overflow-wrap: break-word; }
+  .ag-pd-main table.plain-table.rv-grid td { white-space: normal; overflow-wrap: anywhere; }
+  .ag-pd-main table.plain-table.rv-grid td.rv-num { overflow-wrap: break-word; } /* a number stays whole */
   .rv-tools .list-search { flex: 1 0 100%; }
   .rv-field dl { grid-template-columns: minmax(0, 1fr); }
 }

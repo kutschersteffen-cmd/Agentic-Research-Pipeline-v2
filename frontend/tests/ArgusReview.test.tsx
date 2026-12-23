@@ -82,6 +82,12 @@ describe("Review pills and rows", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search companies and fields" }), { target: { value: "nordex" } });
     expect(rows()).toHaveLength(1);
     expect(rows()[0].getAttribute("aria-current")).toBe("true"); // the panel shows what the list shows
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Override" }));
+    expect(screen.getByLabelText(/Corrected value/)).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "company 7" } });
+    await ready();
+    expect(screen.queryByLabelText(/Corrected value/)).toBeNull(); // a correction never moves on to another value
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "nobody" } });
     expect(screen.getByText("Nothing matches.")).toBeTruthy();
     expect(screen.queryByText("Nothing is waiting here.")).toBeNull();

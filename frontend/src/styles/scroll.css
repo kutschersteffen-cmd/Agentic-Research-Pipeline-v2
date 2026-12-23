@@ -20,7 +20,7 @@ html { overflow-y: scroll; }
   #main .scroll-box { scroll-padding-top: 34px; } /* a row reached with the keyboard stops below the head, not under it */
   #main .scroll-groups { scroll-padding-top: 64px; }
   .rl-list { --scroll-h: max(360px, calc(100dvh - 180px)); }
-  .rv-table { --scroll-h: max(360px, calc(100dvh - 240px)); }
+  .rv-table { --scroll-h: max(360px, calc(100dvh - 264px)); }
   .aprj .rv-table { --scroll-h: max(360px, calc(100dvh - 334px)); } /* the project's tabs stand above it */
   .i360-dossier, .eng-page, .wb-lines, .pf-rules > ul, .wb-page [aria-labelledby^="sc-"] { --scroll-h: 380px; } /* several of these stand under one another */
   .scroll-page { --scroll-h: max(360px, calc(100dvh - 190px)); } /* the filter row above it is taller: with 180px the page scrolls too */
