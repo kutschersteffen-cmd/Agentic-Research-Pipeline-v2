@@ -84,7 +84,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
     </>}>
       <Failure of={step.error ?? accept.error} />
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
-      {state === "in_review" && mine && <Note tone="warn">Waiting for approval. Approvers find the theme under Themes &amp; Radar.</Note>}
+      {state === "in_review" && mine && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
       {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
