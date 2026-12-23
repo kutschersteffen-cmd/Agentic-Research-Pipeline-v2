@@ -4,7 +4,7 @@ import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
-import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, type Engagement } from "./stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, wasDue, type Engagement } from "./stewardshipPage";
 import "./companyPanel.css";
 
 type Kind = S["ContactIn"]["kind"];
@@ -22,7 +22,7 @@ type Props = {
 
 const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => ({
   engagement, kind, date, title: "", with: "", summary: "", notes: "",
-  answered: false, sentText: "", promise: "", promiseDue: "", nextStep: "", nextStepDue: "", place: "", minutes: "", ourSide: "",
+  answered: false, stepDone: null as boolean | null, sentText: "", promise: "", promiseDue: "", nextStep: "", nextStepDue: "", place: "", minutes: "", ourSide: "",
 });
 /** What was typed and not saved yet, per user, company and start kind. Kept outside React, because the form is gone whenever the
  * panel shows something else or a contact's page is opened. */
@@ -55,24 +55,26 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
   const close = () => { drafts.delete(draftKey); onClose(); };
   const changed = useStewardshipChanged(companyId);
   const sentLabel = SENT_TEXT[form.kind]; // a letter, an e-mail or a shareholder meeting: we sent or read out a text, and may have no answer
+  const planned = engagements.find((e) => e.engagement_id === form.engagement)?.next_step;
+  const stepDone = form.stepDone ?? wasDue(planned, form.date);
   const save = useMutation({
     mutationFn: () => logContact(companyId, {
       engagement_id: form.engagement, kind: form.kind, date: form.date, title: form.title, summary: form.summary,
       with_whom: form.with || null, notes: form.notes || null, points: points.filter((p) => p.question.trim()),
       answered: !!sentLabel && form.answered, sent_text: (sentLabel && form.sentText) || null,
-      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue), next_step_done: false,
+      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue), next_step_done: !!planned && stepDone,
       place: form.place || null, minutes: form.minutes ? Number(form.minutes) : null, our_side: form.ourSide || null,
     }),
     onSuccess: async ({ contact_id }) => { await changed(); close(); if (!start.stay) window.location.hash = contactPath(companyRef, contact_id); },
   });
 
-  type Text = Exclude<keyof typeof form, "answered">;
+  type Text = Exclude<keyof typeof form, "answered" | "stepDone">;
   const bind = (name: Text) => ({ value: form[name], onChange: (e: { target: { value: string } }) => setForm({ ...form, [name]: e.target.value }) });
   const field = (label: string, control: ReactNode) => <label className="field-label">{label}{control}</label>;
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
     <form className="co-form" onSubmit={submit}>
-      {field("Theme", <select {...bind("engagement")}>{engagements.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{e.theme}</option>)}</select>)}
+      {field("Theme", <select value={form.engagement} onChange={(e) => setForm({ ...form, engagement: e.target.value, stepDone: null })}>{engagements.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{e.theme}</option>)}</select>)}
       {field("Kind", <select {...bind("kind")}>{KINDS.map((k) => <option key={k} value={k}>{KIND_WORDS[k]}</option>)}</select>)}
       {field("Date", <input required type="date" max={today()} {...bind("date")} />)}
       {field("Title", <input required pattern=".*\S.*" {...bind("title")} />)}
@@ -84,6 +86,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       {sentLabel && <label className="co-tick"><input type="checkbox" checked={form.answered} onChange={(e) => setForm({ ...form, answered: e.target.checked })} />The company answered</label>}
       {field("Promise", <input required={!!form.promiseDue} {...bind("promise")} />)}
       {field("Due", <input type="date" aria-label="Promise due" {...bind("promiseDue")} />)}
+      {planned && !form.nextStep.trim() && <label className="co-tick"><input type="checkbox" checked={stepDone} onChange={(e) => setForm({ ...form, stepDone: e.target.checked })} />Planned step “{planned.text}” is done</label>}
       {field("Next step", <input required={!!form.nextStepDue} {...bind("nextStep")} />)}
       {field("Due", <input type="date" aria-label="Next step due" {...bind("nextStepDue")} />)}
       <details>
