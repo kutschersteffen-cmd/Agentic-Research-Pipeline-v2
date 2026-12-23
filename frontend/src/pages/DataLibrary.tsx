@@ -17,13 +17,18 @@ import type {
   ReviewStates,
   RunManifest,
 } from "../types";
+import { docTypeLabel } from "../lib/argusFlow";
 import { recordFieldNames } from "../lib/corrections";
+import { companyIdText } from "../lib/fieldNames";
 import { activatable } from "../lib/activatable";
 import { RowToggle } from "../components/RowToggle";
 import { useMe } from "../lib/reviewer";
 import { SignedInAs } from "../components/SignedInAs";
 import { rowWalkthroughHref } from "../lib/walkthrough";
 import { passageLabel, passageSummary } from "../lib/passages";
+
+/** What read the file, out of the list of tools a parser version names: "docling 2.140.0". The whole list is the cell's tooltip. */
+const parserName = (version: string) => (/\b(docling|esef|trafilatura)=([\d.]+)/.exec(version)?.slice(1, 3).join(" ")) ?? version;
 
 const SUB_TABS = [
   { id: "results", label: "Run results" },
@@ -364,11 +369,11 @@ function ParsedDocumentsView() {
               {rows.map((row) => (
                 <Fragment key={row.id}>
                   <tr className="clickable-row" {...activatable(() => toggleExpand(row))} tabIndex={-1}>
-                    <td><RowToggle open={expandedId === row.id} name={row.title ?? `document ${row.id}`} />{row.company_id ?? <span className="muted">unregistered</span>}</td>
-                    <td>{row.doc_type ?? "—"}</td>
+                    <td><RowToggle open={expandedId === row.id} name={row.title ?? `document ${row.id}`} />{row.company_id ? <span title={row.company_id}>{companyIdText(row.company_id)}</span> : <span className="muted">unregistered</span>}</td>
+                    <td>{row.doc_type ? docTypeLabel(row.doc_type) : "—"}</td>
                     <td>{row.title ?? "—"}</td>
                     <td>{row.char_len.toLocaleString()} chars</td>
-                    <td>{row.parser_version}</td>
+                    <td title={row.parser_version}>{parserName(row.parser_version)}</td>
                     <td>{when(row.created_at)}</td>
                   </tr>
                   {expandedId === row.id && (

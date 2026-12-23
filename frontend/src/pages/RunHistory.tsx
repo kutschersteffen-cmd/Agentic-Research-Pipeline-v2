@@ -4,6 +4,7 @@ import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { activatable } from "../lib/activatable";
+import { label } from "../lib/argusStart";
 import { isTrialRun, resumableFailedRuns, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
 import { dollars } from "../lib/runReview";
 import { runListQuery } from "../lib/sharedQueries";
@@ -53,14 +54,14 @@ export function RunHistory({ search }: { search: string }) {
         <table className="plain-table">
           <thead>
             <tr>
-              <th scope="col">Run ID</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th>
-              <th scope="col">Awaiting decision</th><th scope="col">Cost</th><th scope="col">Created</th>
+              <th scope="col">Run</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th>
+              <th scope="col">Awaiting decision</th><th scope="col">Cost</th><th scope="col">Created</th><th scope="col">Run ID</th>
             </tr>
           </thead>
           <tbody>
             {runs.map((r) => (
               <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
-                <td className="mono">{r.run_id}</td>
+                <td>{label(r)}</td>
                 <td>{runTypeLabel(r.run_type)}</td>
                 <td>
                   <span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span>
@@ -71,6 +72,7 @@ export function RunHistory({ search }: { search: string }) {
                 <td className="mono">{r.review_count}</td>
                 <td className="mono">{dollars(r.estimated_cost_usd)}</td>
                 <td className="mono">{when(r.created_at)}</td>
+                <td className="mono muted">{r.run_id}</td>
               </tr>
             ))}
           </tbody>

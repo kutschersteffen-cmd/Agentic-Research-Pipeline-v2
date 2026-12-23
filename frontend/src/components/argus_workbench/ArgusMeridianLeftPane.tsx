@@ -1,11 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../../api/client";
 import { flowStepOf } from "../../lib/argusFlow";
-import { waitsForSecond } from "../../lib/reviewRows";
 import { PROJECT_IDS, PROJECT_NAMES, projectHref, projectsQuery } from "../../lib/argusProjects";
-import { queryKeys } from "../../lib/queryClient";
-import { useMe } from "../../lib/reviewer";
 import { ARGUS_SCREENS, currentHref } from "../../lib/sidebar";
+import { useOpenValues } from "../../lib/useOpenValues";
 import { SETUP_PAGES, extractionPages } from "../workbench/flowSteps";
 
 interface Props {
@@ -67,12 +64,7 @@ export function ArgusMeridianLeftPane({ hash, flowId, inboxCount, extraction, on
   // The first four show at once; the ones people added come with the list.
   const projectRows = projects ?? PROJECT_IDS.map((id) => ({ project_id: id, name: PROJECT_NAMES[id], open_review: 0 }));
   // The same list the extraction's Review page shows, so both say the same number: what waits for a second person is not counted.
-  const me = useMe();
-  const open = useQuery({
-    queryKey: [...queryKeys.reviewItems, "argus", runId],
-    queryFn: () => api.listReviewItems(runId!).then((r) => r.items),
-    enabled: !!runId,
-  }).data?.filter((i) => !waitsForSecond(i, me)).length;
+  const open = useOpenValues(runId);
 
   return (
     <aside className="wb-list ag-pd-left" aria-label="Argus View" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>

@@ -1,4 +1,5 @@
 import type { ReviewItem, RunManifest } from "../types";
+import { runTypeLabel, when } from "./runs";
 
 // The Argus start page (#/argus), derived from /api/runs and /api/review/items.
 
@@ -32,17 +33,22 @@ export const ARGUS_RUN_TYPES = ["extraction", "transition_plan"];
 export const STEPS = ["Companies", "Documents", "Fields and settings", "Extract", "Review"];
 
 const LABELS: Record<string, string> = { transition_plan: "Transition Plan" };
+/** The settings that name what a run of another type is about. */
+const NAME_PARAMS = ["theme_name", "schema_name"];
 
 /** A schema's name with its version, once when the name already ends with it. */
 export const versioned = (name: string, version: number | string | null | undefined) => (version == null || name.endsWith(` v${version}`) ? name : `${name} v${version}`);
 
-/** A run's name: the schema and version of an extraction, "Transition Plan", else the start of its id. */
+/** A run's name: the schema and version of an extraction, "Transition Plan", else the theme it is about or its type. */
 export function label(r: Pick<RunManifest, "run_id" | "run_type" | "params">): string {
-  if (r.run_type !== "extraction") return LABELS[r.run_type] ?? r.run_id.slice(0, 8);
+  if (r.run_type !== "extraction") return LABELS[r.run_type] ?? NAME_PARAMS.map((k) => r.params?.[k]).find((v): v is string => typeof v === "string" && v !== "") ?? runTypeLabel(r.run_type);
   const name = typeof r.params?.schema_name === "string" ? r.params.schema_name : "Extraction";
   const version = /:v(\d+)$/.exec(String(r.params?.schema_version ?? ""))?.[1];
   return versioned(name, version);
 }
+
+/** A run's name with the time it was started, for a page about that one run: two runs of one schema differ only in it. */
+export const runHeadline = (r: Pick<RunManifest, "run_id" | "run_type" | "params" | "created_at">): string => `${label(r)} · ${when(r.created_at)}`;
 
 /** `mineOf` is the signed-in user's id when Only mine is on; runs with no recorded starter are then hidden. */
 export function filterRows(rows: ArgusRow[], f: { step: number | null; mineOf: string | null }): ArgusRow[] {
