@@ -30822,6 +30822,11 @@ export interface components {
             questions: components["schemas"]["QuestionIn"][];
             /** Statement */
             statement?: string | null;
+            /**
+             * Steps Done
+             * @default []
+             */
+            steps_done: ("corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual")[];
             /** Summary */
             summary: string;
             /** Themes */
