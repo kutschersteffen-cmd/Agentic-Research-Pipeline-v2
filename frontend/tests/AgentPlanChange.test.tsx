@@ -75,8 +75,22 @@ it("keeps the words and the steps when the change does not work", async () => {
 it("offers the stored steps for editing, and Cancel returns to the approval", async () => {
   await startChange();
   fireEvent.click(screen.getByRole("button", { name: "Edit the stored steps" }));
-  expect(screen.getByRole("textbox", { name: "Steps as ARP stores them" })).toHaveProperty("value", PLAN.script);
+  const editor = screen.getByRole("textbox", { name: "Steps as ARP stores them" });
+  expect(editor).toHaveProperty("value", PLAN.script);
+  expect(document.activeElement).toBe(editor);
+  expect(screen.getByRole("textbox", { name: "Change to the plan" })).toHaveProperty("disabled", true); // saving the steps would undo a change made in words
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Change to the plan" }));
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.getByRole("button", { name: "Approve and run" })).toBeTruthy();
+});
+
+it("says so when a change fails after the person opened a new chat", async () => {
+  refuse = true;
+  await startChange();
+  type("make it nicer");
+  fireEvent.click(screen.getByRole("button", { name: "Change plan" }));
+  fireEvent.click(screen.getByRole("link", { name: "New chat" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("The plan was not changed as “make it nicer”: The steps stayed the same.");
+  expect(screen.getByRole("textbox", { name: "Question" })).toHaveProperty("value", "");
 });

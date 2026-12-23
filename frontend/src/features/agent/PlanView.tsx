@@ -50,15 +50,20 @@ function useStepNames(): Record<string, string> {
   ]);
 }
 
-/** A research plan in the conversation: its brief, its steps in plain words, and the one decision that is open. While the steps are
- * changed (`changing`), the chat box takes the change in words; the stored steps can be edited here instead. */
+/** How a person changes the steps of a draft: in words in the chat box, or the stored steps by hand. */
+export type PlanChange = "words" | "hand";
+
+/** A research plan in the conversation: its brief, its steps in plain words, and the one decision that is open. The steps are
+ * changed either in words, in the chat box, or by hand, here: one at a time, so that neither overwrites the other. */
 export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck }: {
-  plan: Plan; canAsk: boolean; busy: boolean; changing: boolean;
-  onChanging: (on: boolean) => void;
+  plan: Plan; canAsk: boolean; busy: boolean; changing: PlanChange | null;
+  onChanging: (how: PlanChange | null) => void;
   act: (fn: () => Promise<unknown>) => Promise<boolean>;
   onDeck: () => void;
 }) {
-  const [script, setScript] = useState<string | null>(null); // the steps while they are edited
+  const [edited, setEdited] = useState<string | null>(null); // the stored steps with the person's edits
+  const script = edited ?? plan.script;
+  const byHand = changing === "hand";
   const names = useStepNames();
   const active = ACTIVE.has(plan.status);
   return (
@@ -69,7 +74,7 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
         <p className="ag-lead"><a href={`#/agent/exploration/${encodeURIComponent(plan.source_exploration_id)}`}>From the calculation: {plan.source_exploration.question}</a></p>
       )}
       <p className={plan.status === "running" ? "ag-work" : undefined} role="status">{planLine(plan)}</p>
-      {script === null ? (
+      {!byHand ? (
         <ol className="ag-plan">
           {stepRows(plan).map(({ step, status, call }) => {
             const href = call && (status === "awaiting_review" ? reviewHref(call) : status === "done" ? resultHref(call) : null);
@@ -84,27 +89,27 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
           })}
         </ol>
       ) : (
-        <form className="ag-edit" onSubmit={async (e) => { e.preventDefault(); if (await act(() => api.editPlan(plan.id, script))) { setScript(null); onChanging(false); } }}>
+        <form className="ag-edit" onSubmit={async (e) => { e.preventDefault(); if (await act(() => api.editPlan(plan.id, script))) { setEdited(null); onChanging(null); } }}>
           <label htmlFor="agent-edit">Steps as ARP stores them</label>
-          <textarea id="agent-edit" className="mono" value={script} onChange={(e) => setScript(e.target.value)} />
+          <textarea id="agent-edit" className="mono" autoFocus value={script} onChange={(e) => setEdited(e.target.value)} />
           <div className="ag-next">
-            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => setScript(null)}>Cancel</button>
+            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => { setEdited(null); onChanging("words"); }}>Cancel</button>
             <button type="submit" className="ag-btn" disabled={busy}>Save steps</button>
           </div>
         </form>
       )}
       {plan.status === "failed" && plan.error && <p className="error-text" role="alert">{plan.error}</p>}
-      {canAsk && script === null && (
+      {canAsk && !byHand && (
         plan.status === "draft" && changing ? (
           <div key="change" className="ag-dec" data-box="decision">
             <p><b>What should be different?</b><br />Describe it in the box below. Nothing runs yet.</p>
-            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => setScript(plan.script)}>Edit the stored steps</button>
-            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging(false)}>Cancel</button>
+            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging("hand")}>Edit the stored steps</button>
+            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging(null)}>Cancel</button>
           </div>
         ) : plan.status === "draft" ? (
           <div className="ag-dec" data-box="decision">
             <p><b>Run this plan?</b><br />Nothing starts before you approve it.</p>
-            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging(true)}>Change steps</button>
+            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging("words")}>Change steps</button>
             <button type="button" className="ag-btn" disabled={busy} onClick={() => act(async () => { await api.approvePlan(plan.id); await api.runPlan(plan.id); })}>Approve and run</button>
           </div>
         ) : (

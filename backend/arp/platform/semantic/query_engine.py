@@ -151,7 +151,7 @@ class FactRow(BaseModel):
 
 class QueryFactsResponse(BaseModel):
     rows: list[FactRow]
-    companies_without_value: list[str] = []  # with include_names: the companies asked for that have no row
+    companies_without_value: list[str] = []  # with include_names: the companies asked for that have no value at this trust floor
     provenance: ProvenanceEnvelope
 
 
@@ -638,7 +638,7 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
         )
         for sf, _ in picked.rows for fid in requested_for[sf.field_id]
     ][: req.limit]
-    found = {r.company_id for r in rows}
+    found = {sf.company_uuid for sf, _ in picked.rows}  # before the cut to `limit`: a company whose rows were cut has values
     named = registry.get("EntityResolver").describe(sorted(found | set(uuids or []))) if req.include_names else {}
     rows = [r.model_copy(update={"company_name": named[r.company_id].name}) if r.company_id in named else r for r in rows]
     missing = 0

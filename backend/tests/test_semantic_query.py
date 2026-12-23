@@ -385,6 +385,16 @@ def test_typed_ids_resolve_and_unresolved_ones_are_reported(pg, client):
     assert body["companies_without_value"] == ["B", "ISIN:XX0000000000"]
 
 
+def test_a_company_whose_rows_the_limit_cut_is_not_without_a_value(pg, client):
+    _seed_fields(pg)
+    ids = [_company(pg, f"comp_{n.lower()}", n) for n in "ABC"]
+    for company in ids[:2]:
+        _fact(pg, company, 100, kind="extraction", status="approved")
+    _fact(pg, ids[2], 100, kind="extraction", status="pending_review")
+    body = _post(client, "facts", {"company_ids": ids, "field_ids": ["t_capex"], "include_names": True, "limit": 1}).json()
+    assert len(body["rows"]) == 1 and body["companies_without_value"] == ["C"]
+
+
 # --- aggregate_holdings (AC-7 to AC-10, AC-39, AC-56, AC-57, AC-68) -------------------------------------------
 
 

@@ -30,13 +30,15 @@ export const readsOf = (t: Pick<AgentTurn, "route" | "capability" | "result" | "
 // ---- The figure
 
 /** One series of named values: what the bars and the two-column table draw. */
-export type Figure = { title: string; unit: string; columns: [string, string]; rows: { name: string; value: number }[]; missing?: string[] };
+export type Figure = { title: string; unit: string; columns: [string, string]; rows: { name: string; value: number }[]; missing?: string[];
+  /** The read took only values of this standing, so a missing one may exist and wait for review. */
+  only?: "reviewed" | "published" };
 
 /** Who was asked for and has no value, in words: a bar that is not there says nothing. */
-export function missingText(names: string[] = []): string | null {
+export function missingText(names: string[] = [], only?: Figure["only"]): string | null {
   if (names.length === 0) return null;
   const shown = names.length > 5 ? `${names.slice(0, 5).join(", ")} and ${names.length - 5} more` : names.join(", ");
-  return `No value for ${shown}.`;
+  return `ARP found no ${only ? `${only} ` : ""}value for ${shown}.`;
 }
 
 /** Thousands separated; two decimals only where they say something, so not from a thousand up. */
@@ -66,6 +68,8 @@ function holdingsFigure(found: Row): Figure | null {
     columns: ["Name", metric], rows, missing: groups.filter((g) => typeof g.value !== "number").map(name) };
 }
 
+const ONLY: Record<string, Figure["only"]> = { accepted: "reviewed", published: "published" };
+
 /** Facts of one field and one unit, over years, over companies, or both. */
 function factsFigure(found: Row): Figure | null {
   const facts = rowsOf(found.rows).filter((r) => typeof r.value === "number");
@@ -87,13 +91,14 @@ function factsFigure(found: Row): Figure | null {
     if (rows.has(name(r)) && rows.get(name(r)) !== value(r)) return null; // two values under one name: the table shows both
     if (name(r)) rows.set(name(r), value(r));
   }
-  if (rows.size < 2) return null;
+  const missing = Array.isArray(found.companies_without_value) ? found.companies_without_value.map(String) : [];
+  if (rows.size < (missing.length > 0 ? 1 : 2)) return null; // a single value is a figure only when it has to say who is missing
   const list = [...rows].map(([n, value]) => ({ name: n, value }));
   if (companies === 1) list.sort((a, b) => a.name.localeCompare(b.name));
   const field = text(first.field_name) ?? sentence(words(String(first.field_id)));
   return { title: [companies === 1 ? `${company(first)}: ${field}` : field, unit].filter(Boolean).join(", "), unit,
     columns: [companies === 1 ? "Year" : "Company", field], rows: list,
-    missing: Array.isArray(found.companies_without_value) ? found.companies_without_value.map(String) : [] };
+    missing, only: ONLY[String(isRow(found.provenance) ? found.provenance.trust_floor : "")] };
 }
 
 /** The result of a calculation: a list with one text column and one number column. */
@@ -119,12 +124,21 @@ export function figureOf(capability: string | null, result: unknown): Figure | n
 
 const PLAN_READ = "query_transition_plan";
 
+/** The company a read found no assessment for. That read returns only this sentence (backend `newest_transition_plan`). */
+const withoutAssessment = (result: unknown): string | null =>
+  /^No completed transition plan assessment includes (.+)\.$/.exec((isRow(result) && text(result.answer_text)) || "")?.[1] ?? null;
+
 /** Transition plan assessments of several companies, side by side: the share of disclosed indicators that is backed by action. */
 function comparisonFigure(reads: EarlierRead[]): Figure | null {
   const shares = new Map(reads.filter((r) => r.capability === PLAN_READ).flatMap((r) => {
     const { company, figures } = planOf(r.result);
     return company ? [[company, figures.walk_share_pct] as const] : [];
   }));
+  const named = [...shares.keys()].map((n) => n.toLowerCase());
+  for (const r of reads) {
+    const asked = r.capability === PLAN_READ ? withoutAssessment(r.result) : null;
+    if (asked && !named.some((n) => n.includes(asked.toLowerCase()))) shares.set(asked, null); // not when a second try found it
+  }
   const rows = [...shares].flatMap(([name, value]) => (typeof value === "number" ? [{ name, value }] : []));
   if (rows.length < 2) return null;
   return { title: "Share of indicators backed by action, %", unit: "%", columns: ["Company", "Share"], rows,

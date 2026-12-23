@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import math
 from contextlib import suppress
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from arp.api.auth import Principal, current_user
 from arp.job_runtime.jobs import RunBusy
@@ -42,7 +43,7 @@ class ScriptRequest(BaseModel):
 
 
 class ReviseRequest(BaseModel):
-    instruction: str = Field(min_length=1, max_length=2000)
+    instruction: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
 class TemplateRequest(BaseModel):

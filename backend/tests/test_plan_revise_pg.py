@@ -56,6 +56,12 @@ def test_a_change_in_words_keeps_the_plan_a_draft_and_files_the_old_steps(client
     assert "add a report" in prompt and "green_capex" in prompt and "CONTEXT" in prompt
 
 
+def test_a_change_without_words_never_reaches_the_planner(client, store):
+    llm = client.use_llm(CHANGED)
+    assert _revise(client, store.create("capex", plan(*STEPS)), "  \n ").status_code == 422
+    assert llm.prompts == []
+
+
 @pytest.mark.parametrize("status", ["approved", "running", "awaiting_review", "done", "failed", "cancelled"])
 def test_only_a_draft_can_be_changed_in_words(client, store, status):
     llm = client.use_llm(CHANGED)

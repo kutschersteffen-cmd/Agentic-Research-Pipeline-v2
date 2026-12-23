@@ -15,7 +15,7 @@ export function AnswerFigure({ figure: f, actions }: { figure: Figure; actions?:
   const chartable = hasChart(f);
   const [asTable, setAsTable] = useState(!chartable);
   const title = useId();
-  const missing = missingText(f.missing);
+  const missing = missingText(f.missing, f.only);
   const max = Math.max(...f.rows.map((r) => r.value));
   return (
     <section className="ag-fig" aria-labelledby={title} style={{ "--ag-rows": Math.min(f.rows.length, 10) } as React.CSSProperties}>

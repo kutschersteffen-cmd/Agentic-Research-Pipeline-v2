@@ -93,7 +93,21 @@ test("a figure names who has no value, on the page and in the comparison's file"
   assert.deepEqual(figuresOf(reads)[2]!.missing, ["BASF SE"]);
   const file = exportedTurn({ route: "read", capability: "query_transition_plan", result: reads[2].result, earlier_reads: reads.slice(0, 2) } as unknown as Parameters<typeof exportedTurn>[0]);
   assert.deepEqual((file.result as { rows: unknown[] }).rows[2], { company: "BASF SE", share_of_indicators_backed_by_action_pct: null });
-  assert.deepEqual([missingText([]), missingText(["A"]), missingText(["A", "B", "C", "D", "E", "F", "G"])], [null, "No value for A.", "No value for A, B, C, D, E and 2 more."]);
+  assert.deepEqual([missingText([]), missingText(["A"]), missingText(["A", "B", "C", "D", "E", "F", "G"])], [null, "ARP found no value for A.", "ARP found no value for A, B, C, D, E and 2 more."]);
+});
+
+test("a read of reviewed values says that no reviewed value was found, also with one bar left", () => {
+  const f = figureOf("query_facts", { rows: [fact(2025, 2)], companies_without_value: ["E.ON SE"], provenance: { trust_floor: "accepted" } })!;
+  assert.deepEqual([f.title, f.rows, missingText(f.missing, f.only)], ["RWE AG: Scope 1 emissions, tCO2e", [{ name: "2025", value: 2 }], "ARP found no reviewed value for E.ON SE."]);
+  assert.equal(figureOf("query_facts", { rows: [fact(2025, 2), fact(2024, 2)], provenance: { trust_floor: "include_unreviewed" } })!.only, undefined);
+});
+
+test("a comparison names the company without an assessment, unless a second try found it", () => {
+  const none = (name: string) => ({ capability: "query_transition_plan", result: { answer_text: `No completed transition plan assessment includes ${name}.` } });
+  const reads = [assessment("RWE AG", 38.2), none("E.ON"), assessment("E.ON SE", 38.2), none("Nucor")];
+  assert.deepEqual(figuresOf(reads)[3]!.missing, ["Nucor"]);
+  const file = exportedTurn({ route: "read", capability: "query_transition_plan", result: reads[3].result, earlier_reads: reads.slice(0, 3) } as unknown as Parameters<typeof exportedTurn>[0]);
+  assert.deepEqual((file.result as { rows: unknown[] }).rows[2], { company: "Nucor", share_of_indicators_backed_by_action_pct: null });
 });
 
 test("two values under one name are told apart by their basis, or there is no figure", () => {

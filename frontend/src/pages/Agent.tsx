@@ -13,13 +13,13 @@ import { readsOf, cleanQuestion, explorationSteps, sourcesOf, stepsOf, type Sour
 import { Calculation, ChatView, Question, turnOfExploration, useExploration, type NextStep } from "../features/agent/ChatView";
 import { Composer } from "../features/agent/Composer";
 import { PlanRecord, Fold } from "../features/agent/PlanRecord";
-import { PlanView, planSteps } from "../features/agent/PlanView";
+import { PlanView, planSteps, type PlanChange } from "../features/agent/PlanView";
 import { SourceView } from "../features/agent/SourceView";
 import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
 import { useConversationScroll } from "../features/agent/useConversationScroll";
 import { ReportBuilder, RfpAnswers } from "../features/stewardiq";
 import {
-  addressMode, COMPOSER_COPY, modeOfSearch, PLAN_CHANGE_COPY, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, rfpId, sameThread, threadTitle, type Mode, type Selection,
+  addressMode, COMPOSER_COPY, modeOfSearch, PLAN_CHANGE_COPY, PLAN_EDIT_COPY, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, rfpId, sameThread, threadTitle, type Mode, type Selection,
 } from "../lib/agent";
 import { askErrorText } from "../lib/askError";
 import { PANEL_DOCKED, PanelHideContext, PanelShowContext, PanelShownContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
@@ -82,7 +82,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const [seed, setSeed] = useState<Seed | null>(null);
   const [draft, setDraft] = useState<PresentDraft>(EMPTY_DRAFT);
   const [drafting, setDrafting] = useState<{ brief: string; mode: Mode; address: string } | null>(null); // a plan or presentation being drafted
-  const [changing, setChanging] = useState<string | null>(null); // the draft plan whose steps the person is changing
+  const [changing, setChanging] = useState<{ id: string; how: PlanChange } | null>(null); // the draft plan whose steps the person is changing
   const making = drafting?.address === address ? drafting : null; // it shows only where it was started
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -165,16 +165,18 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   }, [chat.focusTick, focusToken, phone]);
 
   // ---- What the chat box sends
-  const changed = planId !== null && changing === planId && plan.data?.status === "draft" ? planId : null;
+  const changed = planId !== null && changing?.id === planId && plan.data?.status === "draft" ? planId : null;
+  const byHand = changed !== null && changing?.how === "hand";
+  useFocusAfter(byHand, "agent-brief"); // the box was closed meanwhile
   const fixed = refine.doc !== null || presentId !== null || changed !== null; // it talks to one document
-  const copy = refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY : changed !== null ? PLAN_CHANGE_COPY : COMPOSER_COPY[mode];
+  const copy = refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
   const asking = isChat && mode === "Ask" && chat.working;
   const sending = refine.doc ? refine.busy : presentId !== null ? present.busy && present.kind !== null : changed !== null ? busy : making !== null;
-  const closed = (refine.doc !== null && refine.turns === null) || (presentId !== null && present.kind === null);
+  const closed = (refine.doc !== null && refine.turns === null) || (presentId !== null && present.kind === null) || byHand;
   const canSend = canAsk && !closed && !sending && !asking && !(mode === "Ask" && !fixed && chat.asking !== null);
 
-  /** Runs a call on the open thread; its error shows here unless the person moved on. */
-  async function act(fn: () => Promise<unknown>): Promise<boolean> {
+  /** Runs a call on the open thread. When the person moved on, its error shows only with a name for what failed (`what`). */
+  async function act(fn: () => Promise<unknown>, what?: string): Promise<boolean> {
     const from = current.current;
     setBusy(true);
     setError(null);
@@ -183,6 +185,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       return true;
     } catch (e) {
       if (sameThread(current.current, from)) setError(askErrorText(e));
+      else if (what) setError(`${what}: ${askErrorText(e)}`);
       return false;
     } finally {
       setBusy(false);
@@ -218,8 +221,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     setOpened(null);
     if (changed !== null) {
       chat.setDraft("");
-      const done = await act(() => api.revisePlan(changed, text));
-      if (done) setChanging((id) => (id === changed ? null : id));
+      const done = await act(() => api.revisePlan(changed, text), `The plan was not changed as “${text}”`);
+      if (done) setChanging((c) => (c?.id === changed ? null : c));
       else if (place.current === address) chat.setDraft(text);
       return;
     }
@@ -278,8 +281,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : document ? <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
     : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />)
     : presentId !== null ? <PresentStream p={present} canEdit={canAsk} />
-    : planId !== null ? (shownPlan ? <PlanView key={shownPlan.id} plan={shownPlan} canAsk={canAsk} busy={busy} act={act} changing={changed !== null}
-        onChanging={(on) => { setChanging(on ? shownPlan.id : null); input.current?.focus(); }} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead" role="status">Loading the plan…</p>)
+    : planId !== null ? (shownPlan ? <PlanView key={shownPlan.id} plan={shownPlan} canAsk={canAsk} busy={busy} act={act} changing={changed !== null ? changing!.how : null}
+        onChanging={(how) => { setChanging(how ? { id: shownPlan.id, how } : null); if (how !== "hand") input.current?.focus(); }} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead" role="status">Loading the plan…</p>)
     : explorationId !== null ? (shownExploration ? (
       <article className="ag-turn">
         <Question text={shownExploration.question} />
