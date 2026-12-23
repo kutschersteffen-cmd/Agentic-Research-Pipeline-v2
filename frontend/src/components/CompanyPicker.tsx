@@ -75,7 +75,7 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
           </li>
         ))}
         {!shown.length && (
-          <li className="muted" role="status">
+          <li className={list.isPending ? "muted loading" : "muted"} role="status">
             {list.isPending ? "Loading companies…" : list.isError ? "The companies could not be loaded." : all.length ? "No company matches." : "No portfolio holds a company yet."}
           </li>
         )}

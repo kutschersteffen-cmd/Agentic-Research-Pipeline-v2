@@ -210,7 +210,7 @@ describe("a presentation", () => {
     expect(await screen.findByText("ARP is building the slides. You can change them after that.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "shorter" } });
     expect(screen.getByRole("button", { name: "Change slides" })).toHaveProperty("disabled", true);
-    expect(screen.queryByText("Changing…")).toBeNull();
+    expect(screen.getByRole("button", { name: "Change slides" }).getAttribute("aria-busy")).toBe("false");
     built();
     unmount();
     routeFetch(agentRoutes({ [`GET /api/reports/${R}`]: () => json({ detail: "Report not found" }, 404),

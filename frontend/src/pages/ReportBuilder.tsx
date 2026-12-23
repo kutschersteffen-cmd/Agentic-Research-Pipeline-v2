@@ -100,8 +100,8 @@ function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
         </span>
       )}
       {slide !== null && (
-        <button type="button" onClick={() => approve(slide)} disabled={approving}>
-          {approving ? "Approving..." : `Approve slide ${slide}`}
+        <button type="button" onClick={() => approve(slide)} disabled={approving} aria-busy={approving}>
+          Approve slide {slide}
         </button>
       )}
     </>
