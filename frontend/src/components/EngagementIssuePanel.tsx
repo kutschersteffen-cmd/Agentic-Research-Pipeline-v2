@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { fmt, isDemoIssue } from "../lib/engagement";
 import { useMe } from "../lib/reviewer";
+import { dateText, when } from "../lib/runs";
 import { SignedInAs } from "./SignedInAs";
 import type {
   Contact,
@@ -205,7 +206,7 @@ export function EngagementIssuePanel({
   }
 
   return (
-    <section className="card">
+    <section className="card eng-panel">
       <div className="section-heading">
         <h2>
           {record.name} &middot; {issue.theme}
@@ -226,7 +227,7 @@ export function EngagementIssuePanel({
         <span className={escalationClass(issue.escalation_stage)}>{fmt(issue.escalation_stage)}</span>
         <span className="chip">severity: {issue.severity}</span>
         <span className="chip">source: {fmt(issue.source)}</span>
-        <span className="chip">opened {new Date(issue.opened_at).toLocaleDateString()}</span>
+        <span className="chip">opened {dateText(issue.opened_at)}</span>
         {isDemoIssue(issue) && <span className="chip">Demo data</span>}
       </div>
 
@@ -271,7 +272,7 @@ export function EngagementIssuePanel({
               <li key={i}>
                 {t.label}
                 <div className="timeline-meta">
-                  {new Date(t.at).toLocaleString()}
+                  {when(t.at)}
                   {t.note ? ` — ${t.note}` : ""}
                 </div>
               </li>
@@ -288,7 +289,7 @@ export function EngagementIssuePanel({
             <li key={c.entry_id}>
               [{c.type}] {c.summary}
               <div className="timeline-meta">
-                {new Date(c.date).toLocaleString()} {c.logged_by ? `-- logged by ${c.logged_by}` : ""}
+                {when(c.date)} {c.logged_by ? `· logged by ${c.logged_by}` : ""}
               </div>
             </li>
           ))}
@@ -304,7 +305,7 @@ export function EngagementIssuePanel({
               {c.text}
               <div className="activity-meta">
                 <span className={`badge ${c.status === "verified" ? "badge-high" : c.status === "missed" ? "badge-low" : "badge-mid"}`}>{c.status}</span>
-                <span>made {new Date(c.made_at).toLocaleDateString()}</span>
+                <span>made {dateText(c.made_at)}</span>
                 {c.target_date && <span>target {c.target_date}</span>}
                 {c.validated_by && <span>verified by {c.validated_by}</span>}
                 {c.evidence && <span>evidence: {c.evidence}</span>}

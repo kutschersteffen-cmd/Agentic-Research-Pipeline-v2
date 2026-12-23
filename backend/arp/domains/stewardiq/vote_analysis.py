@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 NO_MODEL = "The model could not be reached"
 BAD_ANSWERS = "The model's answers could not be read"
+MIN_QUOTE_WORDS = 2  # one word ("pay") is no evidence of a sentence
 PIECE_CHARS = 800  # a document is read in pieces of about this size
 EXCERPT_CHARS = 24_000  # of the documents, per question
 MAX_DOCUMENTS = 5
@@ -68,11 +69,12 @@ def _pieces(text: str) -> list[str]:
 
 
 def _excerpt(text: str, question: str, limit: int) -> str:
-    """The pieces of a document that fit the question best, in document order, up to `limit` characters. A word counts the
-    less the more pieces hold it, so "proxy" or "statement" do not decide; with no word in common the document starts."""
+    """The pieces of a document that fit the question best, in document order, up to `limit` characters. A word of four letters
+    or more, and a short word inside a hyphenated one ("say-on-pay"), counts the less the more pieces hold it, so "proxy" or
+    "statement" do not decide; with no word in common the document starts."""
     pieces = _pieces(text)
-    words = {_stem(w) for w in re.findall(r"[a-z]{4,}", question.casefold())}
-    held = [{_stem(w) for w in re.findall(r"[a-z]{4,}", p.casefold())} & words for p in pieces]
+    words = {_stem(w) for w in re.findall(r"[a-z]{4,}|(?<=-)[a-z]{3,}|[a-z]{3,}(?=-)", question.casefold())}  # "say-on-pay", not "the"
+    held = [{_stem(w) for w in re.findall(r"[a-z]{3,}", p.casefold())} & words for p in pieces]
     weight = {w: math.log(1 + len(pieces) / sum(w in h for h in held)) for w in words if any(w in h for h in held)}
     score = [sum(weight[w] for w in h) for h in held]
     chosen, used = [], 0
@@ -89,7 +91,7 @@ def _excerpt(text: str, question: str, limit: int) -> str:
 def checked(answer: Answer, documents: list[dict]) -> dict:
     """The stored form of an answer: `answered` for a yes or no whose quote is in the cited document, else `not_found`."""
     doc = next((d for d in documents if d["document_id"] == answer.document_id), None)
-    if answer.value == "not_found" or doc is None or not answer.quote or not is_grounded(answer.quote, doc["text"]):
+    if answer.value == "not_found" or doc is None or len((answer.quote or "").split()) < MIN_QUOTE_WORDS or not is_grounded(answer.quote, doc["text"]):
         return {"status": "not_found", "value": "not_found", "text": "", "document_id": None, "document": None, "quote": None}
     return {
         "status": "answered",

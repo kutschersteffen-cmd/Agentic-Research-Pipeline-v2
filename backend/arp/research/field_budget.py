@@ -9,6 +9,7 @@ from collections.abc import Callable
 
 from arp.config import Settings
 from arp.domains.argus.public import request_fields
+from arp.ingestion.edgar import without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.step_tally import on_company, record_step
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
@@ -84,7 +85,7 @@ async def request_budgeted_fields(
         started = time.monotonic()
         with on_company(company_id):
             try:
-                documents = await registry.fetch_all(companies[company_id])
+                documents = without_stale_filings(await registry.fetch_all(companies[company_id]))
                 extracted, usage = await request_fields(
                     companies[company_id], schema, field_ids, documents=documents, registry=registry, llm=llm,
                     verifier_llm=verifier_llm, settings=settings)

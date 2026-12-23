@@ -185,7 +185,7 @@ def test_unlisted_country_is_stored_as_written_and_cusip_is_read(pg, tmp_path):
     ],
 )
 def test_classify(text, rec, expected):
-    assert classify(text, rec, "") == expected
+    assert classify(text, rec) == expected
 
 
 def test_reload_keeps_an_analyst_set_record_date(pg, tmp_path):
