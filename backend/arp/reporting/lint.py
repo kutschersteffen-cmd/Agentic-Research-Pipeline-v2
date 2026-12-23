@@ -152,15 +152,19 @@ def repeated_opener(deck: Deck, request: ReportRequest) -> list[Finding]:
     ]
 
 
-_NUM = re.compile(r"(?<![\w.:])-?\d[\d,]*(?:\.\d+)?\s*(%|(?:bn|m|k|x)\b)?")
-_MULT = {"bn": 1e9, "m": 1e6, "k": 1e3}
+_NUM = re.compile(r"(?<![\w.:])-?\d[\d,]*(?:\.\d+)?\s*(%|percent\b|(?:billion|million|bn|Mt|m|k|x)(?=\b|CO2))?")
+_MULT = {"billion": 1e9, "bn": 1e9, "million": 1e6, "Mt": 1e6, "m": 1e6, "k": 1e3}
+_SCALES = {word.lower(): n for word, n in _MULT.items()}
+_SCALE = re.compile(r"(?<![A-Za-z])(billion|bn|million|mt|m|k)(?=CO2|[^A-Za-z]|$)", re.I)  # in a unit or column name
+_PER = re.compile(r"/|(?<![A-Za-z])per(?![A-Za-z])")  # tCO2e per EUR m is not a value in millions
 
 
 def _numbers(text: str) -> Iterator[tuple[float, int, str | None]]:
     """(value with multiplier, decimals, suffix) for each number in text."""
     for m in _NUM.finditer(text):
         raw = re.match(r"-?[\d,]*(?:\.(\d+))?", m.group()).group().replace(",", "")
-        yield float(raw) * _MULT.get(m.group(1), 1), len(raw.partition(".")[2]), m.group(1)
+        suffix = "%" if m.group(1) == "percent" else m.group(1)
+        yield float(raw) * _MULT.get(suffix, 1), len(raw.partition(".")[2]), suffix
 
 
 DERIVED = "derived_"  # dataset_id prefix of a table the fit ladder built from a visual's own text
@@ -177,17 +181,35 @@ def _derived_cells(slide: SlideContent, request: ReportRequest) -> Iterator[tupl
             yield f"visual.table.{r}.{col}", str(cell)
 
 
-def _sources(request: ReportRequest) -> list[float]:
-    vals = [v for v, _, _ in _numbers(request.qualitative_notes)]
+def _cell_sources(row: dict, col: str) -> Iterator[tuple[float, bool]]:
+    """(number, is a percentage in a text) for each number this cell can back on a slide."""
+    cell = row[col]
+    if isinstance(cell, (int, float)) and not isinstance(cell, bool):
+        yield float(cell), False
+        # 51.9 in a column in millions also backs "51.9 million"; the unit stands in the column name or in its unit cell
+        for unit in (col, row.get(col.replace("value", "unit")), row.get(f"{col}_unit")):
+            if isinstance(unit, str) and (m := _SCALE.search(_PER.split(unit)[0])):
+                yield cell * _SCALES[m.group(1).lower()], False
+    elif isinstance(cell, str) and not cell.startswith(("[", "{")):  # nested cells are JSON: dates and ids
+        for n, _, suffix in _numbers(cell):
+            if suffix == "%" or suffix in _MULT:  # a bare number in a text may be a page, a scope or a date
+                yield n, suffix == "%"
+
+
+def _sources(request: ReportRequest) -> tuple[list[float], list[float]]:
+    """The numbers of the notes and datasets, and the percentages in text cells, which back only a percentage."""
+    vals, percents = [v for v, _, _ in _numbers(request.qualitative_notes)], []
     for ds in request.datasets:
         if ds.dataset_id.startswith(DERIVED):
             continue  # slide text moved into a table by the fit ladder: linted as text, never a source
-        vals += [float(c) for r in ds.rows for c in r.values() if isinstance(c, (int, float)) and not isinstance(c, bool)]
-    return vals
+        for row in ds.rows:
+            for v, percent in (x for col in row for x in _cell_sources(row, col)):
+                (percents if percent else vals).append(v)
+    return vals, percents
 
 
 def number_not_in_source(deck: Deck, request: ReportRequest) -> list[Finding]:
-    src = _sources(request)
+    src, percents = _sources(request)
     out = []
     for i, s in enumerate(deck.slides):
         for slot, t in [*_texts(s, headline=True), *_derived_cells(s, request)]:
@@ -195,7 +217,8 @@ def number_not_in_source(deck: Deck, request: ReportRequest) -> list[Finding]:
                 if suffix is None and (abs(n) <= 10 and n == int(n) or 1900 <= abs(n) <= 2100 and n == int(n)):
                     continue
                 tol = 0.5 * 10 ** -d * _MULT.get(suffix, 1)
-                if not any(abs(n - v) <= tol or suffix == "%" and abs(n - v * 100) <= tol for v in src):
+                backing = [*src, *(v * 100 for v in src), *percents] if suffix == "%" else src
+                if not any(abs(n - v) <= tol for v in backing):
                     out.append(_find(i, slot, "number_not_in_source", f"A number here ({n:g}{suffix or ''}) is not in the notes or datasets; use a sourced figure or drop it."))
     return out
 
