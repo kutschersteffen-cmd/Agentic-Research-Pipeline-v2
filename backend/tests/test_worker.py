@@ -301,7 +301,7 @@ async def test_a_leader_that_lost_its_lock_connection_stops_and_waits_again(pg, 
         finally:
             leading.pop()
 
-    for name in ("trace_retention", "trace_attempts", "scheduled_runs", "vds_autoload"):
+    for name in ("trace_retention", "trace_attempts", "scheduled_runs", "project_runs", "vds_autoload"):
         monkeypatch.setattr(worker_main, name, loop)
     monkeypatch.setattr(worker_main, "_build_schedulers", lambda: [])
     monkeypatch.setattr(worker_main, "LEADER_CHECK_SECONDS", 0.1)
@@ -318,7 +318,7 @@ async def test_a_leader_that_lost_its_lock_connection_stops_and_waits_again(pg, 
             c.execute(text("SELECT pg_terminate_backend(:p)"), {"p": pid})
         await asyncio.sleep(0.6)
         assert not leader.done()
-        assert len(leading) == 4  # it took the lock again on a new connection and leads again
+        assert len(leading) == 5  # it took the lock again on a new connection and leads again
         with admin.connect() as c:
             held = c.scalar(text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = :k AND granted"),
                             {"k": worker_main.ADVISORY_LOCK_KEY})
