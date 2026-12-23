@@ -21,7 +21,7 @@ from arp.domains.argus.projects.documents import companies_with_document
 from arp.domains.argus.projects.model import Project, Source, ThemeRating
 from arp.domains.argus.projects.schema_copy import project_fields
 from arp.domains.argus.projects.sources import counts
-from arp.domains.argus.projects.themes import same_theme, schema_of
+from arp.domains.argus.projects.themes import schema_of, taxonomy_of
 from arp.review.items import list_open_items
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.datapoints import FieldDefinition
@@ -50,7 +50,7 @@ class ThemeView(BaseModel):
     sent_at: str | None
     addon_id: str | None = Field(description="The add-on that holds the theme's schema; null for the main schema.")
     schema_fields: list[str] = Field(description="The field names of the theme's schema.")
-    revenue_share: ShareField | None = Field(description="Null without a chosen field, and when the field belongs to another theme's schema.")
+    revenue_share: ShareField | None = Field(description="Null without a chosen field.")
     last_run_at: str | None
     companies: list[ThemeCompany]
 
@@ -78,8 +78,7 @@ class _Work:
         self.ended = [m for m in runs if m.status in _ENDED]
         self.with_report = companies_with_document(ids, project.document_kinds)
         self.open = self._open_values(run_store, principal, runs, {safe_key(key).lower(): str(i) for i, key in filed.items()})
-        chosen = project.setup.revenue_share_field
-        self.share = next(((a, f) for a, f in project_fields(project) if f.field_id == chosen), None) if chosen else None
+        self.fields = project_fields(project)
 
     def _open_values(self, run_store: RunStore, principal: Principal, runs: list[RunManifest], registry_id: dict[str, str]) -> Counter:
         """(add-on, registry company id) -> its open values."""
@@ -89,16 +88,8 @@ class _Work:
 
 
 def _share_field(work: _Work, theme: Source) -> ShareField | None:
-    """The chosen field, unless it was made for another theme: its share of revenue would be wrong here."""
-    if work.share is None:
-        return None
-    addon_id, field = work.share
-    addon = work.project.addon(addon_id) if addon_id else None
-    origin = addon.source_schema_ref if addon else work.project.source_schema_ref
-    made_for = [t.id for t in work.themes if origin and t.schema_ref and same_theme(t.schema_ref.schema_id, origin.schema_id)]
-    if made_for and theme.id not in made_for:
-        return None
-    return ShareField(field_id=field.field_id, name=field.name, unit=field.unit, addon_id=addon_id)
+    chosen = work.project.setup.revenue_share_fields.get(taxonomy_of(theme.id))
+    return next((ShareField(field_id=f.field_id, name=f.name, unit=f.unit, addon_id=a) for a, f in work.fields if f.field_id == chosen), None)
 
 
 def _schema_fields(theme: Source) -> list[FieldDefinition]:

@@ -3,15 +3,18 @@ it. Taking brings its companies and its schema and replaces every other version 
 
 from __future__ import annotations
 
+from arp.config import get_settings
 from arp.domains.argus.projects import store
 from arp.domains.argus.projects.addons import add_addon, remove_addon
 from arp.domains.argus.projects.model import Project, ProjectSetup, Source
 from arp.domains.argus.projects.schema_copy import copy_schema, project_fields
-from arp.domains.argus.projects.sources import counts
+from arp.domains.argus.projects.sources import THEMES, counts
 from arp.domains.argus.projects.store import Conflict, NotFound
+from arp.schemas.datapoints import SchemaRef
+from arp.storage.taxonomy_store import TaxonomyStore
 
 
-def _taxonomy(theme_id: str) -> str:
+def taxonomy_of(theme_id: str) -> str:
     return theme_id.rsplit(":", 1)[0]
 
 
@@ -44,13 +47,21 @@ def companies_to_read(project: Project, addon_id: str | None) -> list[str]:
     return [c for c in project.universe if c not in others]
 
 
+def _is_a_theme_schema(ref: SchemaRef | None) -> bool:
+    """Whether Theme Lab made the schema: a person may have removed its theme since."""
+    if ref is None or "_v" not in ref.schema_id:
+        return False
+    taxonomy, version = ref.schema_id.removeprefix("sch_").rsplit("_v", 1)
+    return version.isdigit() and TaxonomyStore(get_settings().postgres_dsn).get(taxonomy, int(version)) is not None
+
+
 def schemas_read_by_themselves(project: Project) -> list[str | None]:
-    """What the worker's automatic runs read: the main schema, unless a newer version of its theme is taken, and those of the
-    taken themes."""
+    """What the worker's automatic runs read: the schemas of the taken themes, and the main schema unless it is a theme's and
+    that version is not taken."""
     taken, main = _taken(project), project.source_schema_ref
     versions = [t.schema_ref.schema_id for t in taken if main and t.schema_ref and same_theme(t.schema_ref.schema_id, main.schema_id)]
-    replaced = bool(versions) and main.schema_id not in versions
-    return [*([] if replaced else [None]), *(a for t in taken if (a := schema_of(project, t)) is not None)]
+    outdated = main.schema_id not in versions if versions else project.project_id == THEMES and _is_a_theme_schema(main)
+    return [*([] if outdated else [None]), *(a for t in taken if (a := schema_of(project, t)) is not None)]
 
 
 def _waiting(project_id: str, setup: ProjectSetup, theme_id: str) -> Source:
@@ -68,7 +79,7 @@ def receive_theme(project_id: str, theme: Source, by: str) -> None:
     def change(stored: ProjectSetup) -> ProjectSetup:
         replaced = {theme.id}
         if theme.id not in stored.themes_taken:
-            replaced |= {s.id for s in stored.sources if s.kind == "theme" and s.id not in stored.themes_taken and _taxonomy(s.id) == _taxonomy(theme.id)}
+            replaced |= {s.id for s in stored.sources if s.kind == "theme" and s.id not in stored.themes_taken and taxonomy_of(s.id) == taxonomy_of(theme.id)}
         return stored.model_copy(update={"sources": [*(s for s in stored.sources if s.kind != "theme" or s.id not in replaced), theme]})
 
     store.update_project(project_id, by, setup=change)
@@ -111,16 +122,21 @@ def take_theme(project_id: str, theme_id: str, by: str) -> Project:
     before = store.get_project(project_id)
     theme = _waiting(project_id, before.setup, theme_id)
     after = _copy_theme_schema(before, theme, by)
-    share_field = _moved_field(before.setup.revenue_share_field, theme, before, after)
+    taxonomy = taxonomy_of(theme_id)
+    chosen = before.setup.revenue_share_fields.get(taxonomy)
+    moved = _moved_field(chosen, theme, before, after)
 
     def change(stored: ProjectSetup) -> ProjectSetup:
         _waiting(project_id, stored, theme_id)
-        others = {s.id for s in stored.sources if s.kind == "theme" and s.id != theme_id and _taxonomy(s.id) == _taxonomy(theme_id)}
-        same_choice = stored.revenue_share_field == before.setup.revenue_share_field
+        others = {s.id for s in stored.sources if s.kind == "theme" and s.id != theme_id and taxonomy_of(s.id) == taxonomy}
+        fields = dict(stored.revenue_share_fields)
+        if moved != chosen and fields.get(taxonomy) == chosen:  # else someone chose another one meanwhile
+            fields.pop(taxonomy)
+            fields |= {taxonomy: moved} if moved else {}
         return stored.model_copy(update={
             "sources": [s for s in stored.sources if s.kind != "theme" or s.id not in others],
             "themes_taken": [*(t for t in stored.themes_taken if t not in others), theme_id],
-            "revenue_share_field": share_field if same_choice else stored.revenue_share_field})
+            "revenue_share_fields": fields})
 
     return store.update_project(project_id, by, setup=change)
 

@@ -26768,8 +26768,13 @@ export interface components {
             reports_accepted?: {
                 [key: string]: number;
             };
-            /** Revenue Share Field */
-            revenue_share_field?: string | null;
+            /**
+             * Revenue Share Fields
+             * @description Theme (`<taxonomy_id>`, any version) -> the field Results shows as its revenue share.
+             */
+            revenue_share_fields?: {
+                [key: string]: string;
+            };
             /** Sources */
             sources?: components["schemas"]["arp__domains__argus__projects__model__Source"][];
             /**
@@ -30787,8 +30792,13 @@ export interface components {
              * @default 9
              */
             report_due_months: number;
-            /** Revenue Share Field */
-            revenue_share_field?: string | null;
+            /**
+             * Revenue Share Fields
+             * @description Theme (`<taxonomy_id>`, any version) -> the field Results shows as its revenue share.
+             */
+            revenue_share_fields?: {
+                [key: string]: string;
+            };
             /** Sources */
             sources?: components["schemas"]["arp__domains__argus__projects__model__Source"][];
         };
@@ -32419,7 +32429,7 @@ export interface components {
             last_run_at: string | null;
             /** Name */
             name: string;
-            /** @description Null without a chosen field, and when the field belongs to another theme's schema. */
+            /** @description Null without a chosen field. */
             revenue_share: components["schemas"]["ShareField"] | null;
             /**
              * Schema Fields

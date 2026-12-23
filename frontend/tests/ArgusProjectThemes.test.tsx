@@ -22,17 +22,19 @@ const SHARE = { field_id: "f_share", name: "Revenue share", unit: "%", addon_id:
 const cell = (company_id: string, year: number, value: number, over: object = {}) => ({ company_id, field_id: "f_share", year, value, unit: "%", status: "approved", run_id: "r1", item_key: `${company_id}:${year}`, schema_version: 1, ...over });
 const matrix = (cells: object[]) => ({ years: [2025, 2024, 2023], default_year: 2025, companies: [], fields: [{ field_id: "f_share", source_field_id: "share", name: "Revenue share", unit: "%", data_type: "percentage" }], cells });
 
-function open(address: string, themes: ProjectTheme[], { cells = [], role = "analyst", covered = 0 }: { cells?: object[]; role?: string; covered?: number } = {}) {
+function open(address: string, themes: ProjectTheme[], { cells = [], role = "analyst", covered = 0, held = project }: { cells?: object[]; role?: string; covered?: number; held?: Project } = {}) {
   const posts: string[] = [];
+  const saved: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
     const path = decodeURIComponent(new URL(req ? req.url : String(input), "http://x").pathname);
     if ((req?.method ?? init?.method ?? "GET").toUpperCase() === "POST") posts.push(path);
+    if (path === `${P}/setup`) saved.push(JSON.parse(await (req ? req.text() : new Response(init?.body as string).text())));
     if (path === "/api/me") return json({ user_id: "u1", role, name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [{ project_id: "themes", name: "Themes", runs: 0, open_review: 0, companies: 2, covered, rev: 1 }] });
     if (path === `${P}/themes`) return json({ themes });
     if (path === `${P}/matrix`) return json(matrix(cells));
-    if (path === P || path.startsWith(`${P}/themes/`)) return json(project);
+    if (path === P || path === `${P}/setup` || path.startsWith(`${P}/themes/`)) return json(held);
     if (path === "/api/runs") return json({ runs: [] });
     if (path === "/api/argus/flows") return json({ flows: [] });
     if (path === "/api/extraction/schemas/themes__s") return json({ schema_id: "themes__s", name: "Grid", description: "", version: 1, release_flag: true, created_at: "",
@@ -42,7 +44,7 @@ function open(address: string, themes: ProjectTheme[], { cells = [], role = "ana
   }));
   const [page, search = ""] = address.split("?");
   render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["themes", ...page.split("/").filter(Boolean)]} search={search && `?${search}`} /></PanelHost></QueryClientProvider>);
-  return posts;
+  return { posts, saved };
 }
 /** The text of each cell in the row that names `name`. */
 const row = async (name: string) => within((await screen.findByRole("rowheader", { name })).closest("tr")!).getAllByRole("cell").map((c) => c.textContent);
@@ -53,7 +55,7 @@ afterEach(() => { setMe(null); cleanup(); vi.unstubAllGlobals(); window.location
 
 describe("the overview", () => {
   it("AC-66, AC-67: a sent theme stands on top and is taken there", async () => {
-    const posts = open("", [theme(1, { taken: false })]);
+    const { posts } = open("", [theme(1, { taken: false })]);
     const news = await screen.findByRole("group", { name: "New from Theme Lab: Grid equipment" });
     expect(news.textContent).toContain("version 1, 2 companies");
     expect(await row("Grid equipment")).toEqual(["v1", "2", "1 / 0 / 1", "–", "New"]);
@@ -63,7 +65,7 @@ describe("the overview", () => {
   });
 
   it("AC-68, AC-98: a new version can be taken or left", async () => {
-    const posts = open("", [theme(1), theme(2, { taken: false })]);
+    const { posts } = open("", [theme(1), theme(2, { taken: false })]);
     expect(await screen.findByRole("button", { name: "Take version 2" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep version 1" }));
     await waitFor(() => expect(posts).toEqual([`${P}/themes/grid:2/drop`]));
@@ -133,7 +135,16 @@ it("a run reads the newest version of a theme by default", () => {
 
 it("Setup offers only numeric fields as revenue share", async () => {
   open("setup", [theme(1), theme(2, { taken: false })]);
-  const field = await screen.findByLabelText("Revenue share") as HTMLSelectElement;
+  const field = await screen.findByLabelText("Revenue share of Grid equipment") as HTMLSelectElement;
   await waitFor(() => expect([...field.options].map((o) => o.text)).toEqual(["No field chosen", "Revenue share"]));
   expect((await screen.findByRole("link", { name: "Grid equipment: version 2 is available" })).getAttribute("href")).toBe("#/argus/projects/themes?theme=grid%3A2");
+});
+
+it("Setup keeps the revenue share of the other themes", async () => {
+  const hydrogen = theme(1, { id: "hydrogen:1", name: "Hydrogen", addon_id: "a1" });
+  const held = { ...project, setup: { ...SETUP, revenue_share_fields: { hydrogen: "f_h2" } } };
+  const { saved } = open("setup", [theme(1), hydrogen], { held });
+  fireEvent.change(await screen.findByLabelText("Revenue share of Grid equipment"), { target: { value: "f_share" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(saved).toContainEqual({ revenue_share_fields: { hydrogen: "f_h2", grid: "f_share" } }));
 });

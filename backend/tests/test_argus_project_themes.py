@@ -12,9 +12,12 @@ from arp.db.fields import SchemaRegistry
 from arp.domains.argus.projects import store
 from arp.domains.argus.projects.model import Source, ThemeRating
 from arp.domains.argus.projects.runs import refresh_or_run
-from arp.domains.argus.projects.themes import receive_theme
+from arp.domains.argus.projects.themes import receive_theme, schemas_read_by_themselves
 from arp.schemas.common import CompanyRef, RunManifest
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
+from arp.schemas.taxonomy import DerivationMethod
+from arp.schemas.thematic import ThemeDefinition
+from arp.storage.taxonomy_store import TaxonomyStore
 from tests.test_argus_project_setup import NOW, _document, _key
 from tests.test_argus_projects_api import PROJECTS, _company, client, run_store, settings  # noqa: F401 - fixtures
 
@@ -69,14 +72,14 @@ def test_a_new_version_replaces_the_old_one_with_its_add_on(client, send):  # AC
     _take(client, send("hydrogen", 1, {c: "High"}))  # the first theme's schema is the main one
     _take(client, send("grid", 1, {a: "High", b: "Low"}))
     share = "themes__a1__grid_revenue_pct"
-    assert client.put(f"{THEMES}/setup", json={"revenue_share_field": share}).status_code == 200
+    assert client.put(f"{THEMES}/setup", json={"revenue_share_fields": {"grid": share}}).status_code == 200
     second = send("grid", 2, {a: "Medium"})
     waiting = client.get(THEMES).json()
     assert (waiting["universe"], waiting["setup"]["themes_taken"]) == ([c, a, b], ["hydrogen:1", "grid:1"])
     project = _take(client, second)
     assert (project["universe"], project["setup"]["themes_taken"]) == ([c, a], ["hydrogen:1", second])
     assert [(x["addon_id"], x["source_schema_ref"]["schema_id"]) for x in project["addons"]] == [("a2", "sch_grid_v2")]
-    assert project["setup"]["revenue_share_field"] == "themes__a2__grid_revenue_pct"  # the same field of the new schema
+    assert project["setup"]["revenue_share_fields"] == {"grid": "themes__a2__grid_revenue_pct"}  # the same field of the new schema
     views = _views(client)
     assert views[second]["revenue_share"] == {"field_id": "themes__a2__grid_revenue_pct", "name": "revenue_pct", "unit": "%", "addon_id": "a2"}
     assert views["hydrogen:1"]["revenue_share"] is None  # a share of revenue from grid equipment says nothing about hydrogen
@@ -124,14 +127,14 @@ def test_a_new_version_of_the_theme_with_the_main_schema(client, send, run_store
     """Its schema becomes an add-on: the chosen field moves there, and until then nothing of the main schema counts for it."""
     a = _company("Alpha")
     _take(client, send("grid", 1, {a: "High"}))
-    client.put(f"{THEMES}/setup", json={"revenue_share_field": "themes__grid_revenue_pct"})
+    client.put(f"{THEMES}/setup", json={"revenue_share_fields": {"grid": "themes__grid_revenue_pct"}})
     run_store.save_manifest(RunManifest(run_id="r1", run_type="extraction", status="completed", company_count=1, completed_count=1,
                                         created_at=NOW.isoformat(), params={"project_id": "themes"}))
     run_store.save_companies("r1", [CompanyRef(company_id=_key(a), entity_id=a, name="Alpha")])
     second = send("grid", 2, {a: "Low"})
     views = _views(client)
     assert [views[t]["last_run_at"] is not None for t in ("grid:1", second)] == [True, False]
-    assert _take(client, second)["setup"]["revenue_share_field"] == "themes__a1__grid_revenue_pct"
+    assert _take(client, second)["setup"]["revenue_share_fields"] == {"grid": "themes__a1__grid_revenue_pct"}
 
 
 def _planned(client, addon: str = "") -> list[str]:
@@ -200,6 +203,29 @@ def test_the_worker_reads_the_new_version_of_a_theme(client, send, settings, run
 def test_the_chosen_field_moves_back_with_the_first_version(client, send):
     a = _company("Alpha")
     _take(client, send("grid", 1, {a: "High"}))
-    client.put(f"{THEMES}/setup", json={"revenue_share_field": "themes__grid_revenue_pct"})
+    client.put(f"{THEMES}/setup", json={"revenue_share_fields": {"grid": "themes__grid_revenue_pct"}})
     for version, field in ((2, "themes__a1__grid_revenue_pct"), (1, "themes__grid_revenue_pct")):
-        assert _take(client, send("grid", version, {a: "High"}))["setup"]["revenue_share_field"] == field
+        assert _take(client, send("grid", version, {a: "High"}))["setup"]["revenue_share_fields"] == {"grid": field}
+
+
+def test_every_theme_has_its_own_revenue_share(client, send):
+    a = _company("Alpha")
+    _take(client, send("hydrogen", 1, {a: "High"}))
+    _take(client, send("grid", 1, {a: "High"}))
+    fields = {"hydrogen": "themes__hydrogen_revenue_pct", "grid": "themes__a1__grid_revenue_pct"}
+    client.put(f"{THEMES}/setup", json={"revenue_share_fields": fields})
+    assert {t: v["revenue_share"]["field_id"] for t, v in _views(client).items()} == {f"{t}:1": f for t, f in fields.items()}
+    sources = [s for s in client.get(THEMES).json()["setup"]["sources"] if s["id"] != "grid:1"]
+    left = client.put(f"{THEMES}/setup", json={"sources": sources}).json()  # the choice leaves with its theme
+    assert left["setup"]["revenue_share_fields"] == {"hydrogen": fields["hydrogen"]}
+
+
+def test_the_worker_leaves_the_schema_of_a_removed_theme(client, send, settings):
+    a, b = _company("Alpha"), _company("Beta")
+    made = TaxonomyStore(settings.postgres_dsn).create("Hydrogen", ThemeDefinition(name="Hydrogen", description="d"), DerivationMethod.LLM_DRAFT)
+    _take(client, send(made.taxonomy_id, 1, {a: "High"}))
+    _take(client, send("grid", 1, {b: "High"}))
+    assert schemas_read_by_themselves(store.get_project("themes")) == [None, "a1"]
+    sources = [s for s in client.get(THEMES).json()["setup"]["sources"] if s["id"] != f"{made.taxonomy_id}:1"]
+    client.put(f"{THEMES}/setup", json={"sources": sources})
+    assert schemas_read_by_themselves(store.get_project("themes")) == ["a1"]

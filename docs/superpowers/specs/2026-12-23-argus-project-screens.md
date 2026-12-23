@@ -37,7 +37,7 @@ data, the provider's recommendation before a file is loaded, revenue shares with
 
 1. **Setup.** `projects` gets a column `setup` jsonb not null default `{}`. `Project.setup` is:
    `sources: Source[]` (default `[]`), `auto_run: bool` (default false), `prior_years: 1..4` (default 2),
-   `report_due_months: 1..24` (default 9), `evidence_months: 1..60` (default 12), `revenue_share_field: str | null`,
+   `report_due_months: 1..24` (default 9), `evidence_months: 1..60` (default 12), `revenue_share_fields: {taxonomy_id: field_id}` (default `{}`, one per theme),
    `bonds: str[]` (security ids, default `[]`), `themes_taken: str[]` (ids of theme sources, default `[]`, decision 24) and
    `reports_accepted: {security_id: fiscal year}` (default `{}`, decision 27). A change of `setup` does not raise `rev`.
    `Source` is `{"kind": "list" | "theme" | "companies", "id": str | null, "label": str, "company_ids": str[], "ratings": ThemeRating[]}`:
@@ -55,7 +55,7 @@ data, the provider's recommendation before a file is loaded, revenue shares with
    source labelled `Own list`; the first setup change stores it. A list that no longer exists contributes no company and stays visible with 0 companies.
 3. **API.** `PUT /api/argus/projects/{id}/setup` (analyst) changes only the given keys, except `themes_taken` and `reports_accepted`
    (422; they have their own routes in decisions 24 and 27), and returns the project; an unknown list or
-   theme is 422 `Unknown company list: <id>.` / `Unknown theme: <id>.`; `revenue_share_field` that is no field of the main schema
+   theme is 422 `Unknown company list: <id>.` / `Unknown theme: <id>.`; a new entry of `revenue_share_fields` that is no field of the main schema
    or an add-on is 422 `Unknown field.`; a `bonds` id that is no security is 422 `Unknown bond.`.
    `POST .../setup/preview` (analyst) with `{"sources": [...]}` returns `{"companies", "duplicates", "without_report",
    "sources": [{"label", "companies"}]}` and stores nothing. `duplicates` = the sum over the sources minus `companies`.
@@ -209,7 +209,8 @@ data, the provider's recommendation before a file is loaded, revenue shares with
     (`Keep version <n>`) removes the new one and changes no schema. Both are 404 for an unknown theme and 409 `This theme is taken already.` for a taken one. Two tests in
     `test_theme_builder_api.py` that expect the direct entry change with this slice.
     **Results:** per theme a row per company: rating, revenue share for up to three years with a small bar chart, evidence date (`rated_at`), status.
-    The revenue share is the value of `setup.revenue_share_field`; Setup has a choice for it. Without it the column reads
+    The revenue share is the value of the theme's field in `setup.revenue_share_fields`; Setup has a choice per taken theme. A new version keeps the
+    same field of its own schema, and a removed theme takes its choice along. Without it the column reads
     `No field chosen`, with a field but no value `Not stated`. Evidence older than `evidence_months` shows `Evidence too old`.
 
 ### Slice 6, Green Bonds
@@ -249,7 +250,7 @@ project runs with results and decisions. Browser rows run at 1440 px unless they
 
 | ID | Slice | Given | When | Then (observable, exact) | Checked by |
 |----|-------|-------|------|--------------------------|------------|
-| AC-1 | 1 | a migrated database | `GET /api/argus/projects/esg` | `setup` is `{"sources": [], "auto_run": false, "prior_years": 2, "report_due_months": 9, "evidence_months": 12, "revenue_share_field": null, "bonds": [], "themes_taken": [], "reports_accepted": {}}` | holdout |
+| AC-1 | 1 | a migrated database | `GET /api/argus/projects/esg` | `setup` is `{"sources": [], "auto_run": false, "prior_years": 2, "report_due_months": 9, "evidence_months": 12, "revenue_share_fields": {}, "bonds": [], "themes_taken": [], "reports_accepted": {}}` | holdout |
 | AC-2 | 1 | a database at head | `arp db upgrade`, then `arp db current` | no error; one head | unit |
 | AC-3 | 1 | portfolio P holds companies A and B; analyst | `PUT .../esg/setup` with a `list` source for P and a `companies` source with B and C | 200; `universe` is `[A, B, C]` (P's companies by name, then C); `rev` unchanged | holdout |
 | AC-4 | 1 | the same sources, C without a document | `POST .../esg/setup/preview` | `companies` 3, `duplicates` 1, `without_report` counts C; `GET .../esg` unchanged | holdout |
@@ -317,7 +318,7 @@ project runs with results and decisions. Browser rows run at 1440 px unless they
 | AC-66 | 5 | a theme with approved ratings just sent from Theme Lab | open `#/argus/projects/themes` | `New from Theme Lab` with its name and number of companies; `universe` does not hold them; `schema_ref` and `addons` are unchanged | holdout |
 | AC-67 | 5 | the same | `Take over`, reload | the theme is in the list with High / Medium / Low counts equal to Theme Lab's; `universe` holds its companies | holdout |
 | AC-68 | 5 | version 1 taken, version 2 sent | open the overview; `Take version 2` | version 2 alone is in the list; companies only in version 1 leave `universe` | holdout |
-| AC-69 | 5 | no `revenue_share_field` | open Results | the revenue share column reads `No field chosen` for every company | holdout |
+| AC-69 | 5 | no entry in `revenue_share_fields` | open Results | the revenue share column reads `No field chosen` for every company | holdout |
 | AC-70 | 5 | the field chosen, values 22, 25, 31 for A and none for B | the same | A shows 31 % and three bars; B `Not stated` | holdout |
 | AC-71 | 5 | `evidence_months` 12, a rating 14 months old | the same | `Evidence too old` in that row only | holdout |
 | AC-72 | 5 | Themes pages, both widths and themes, against the prototype | open each | same structure, no overlap, no invented value | evaluator |

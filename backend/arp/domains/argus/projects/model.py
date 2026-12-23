@@ -73,7 +73,7 @@ class SetupPatch(BaseModel):
     prior_years: int = Field(default=2, ge=1, le=4)
     report_due_months: int = Field(default=9, ge=1, le=24)
     evidence_months: int = Field(default=12, ge=1, le=60)
-    revenue_share_field: str | None = None
+    revenue_share_fields: dict[str, str] = Field(default_factory=dict, description="Theme (`<taxonomy_id>`, any version) -> the field Results shows as its revenue share.")
     bonds: list[str] = Field(default_factory=list, description="Security ids; their issuers join the project's companies.")
 
 
