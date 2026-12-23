@@ -1,7 +1,7 @@
 import { lazy } from "react";
 
 export const Search = lazy(() => import("../../pages/Search").then((x) => ({ default: x.Search })));
-export const SecurityMaster = lazy(() => import("../../pages/SecurityMaster").then((x) => ({ default: x.SecurityMaster })));
+export const SecurityMaster = lazy(() => import("./master/SecurityMasterPage").then((x) => ({ default: x.SecurityMasterPage })));
 export const Feeds = lazy(() => import("../../pages/Feeds").then((x) => ({ default: x.Feeds })));
 export const Issues = lazy(() => import("../../pages/Issues").then((x) => ({ default: x.Issues })));
 export const SmartSearch = lazy(() => import("../../pages/SmartSearch").then((x) => ({ default: x.SmartSearch })));
