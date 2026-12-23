@@ -5,10 +5,11 @@ import { ReadResult, ReadSection, RichText } from "../../components/TurnCard";
 import { askErrorText } from "../../lib/askError";
 import { canAccept } from "../../lib/agent";
 import { queryKeys } from "../../lib/queryClient";
+import { useFocusAfter } from "../../lib/useFocusAfter";
 import type { AskChatState } from "../../lib/useAskChat";
 import type { AgentTurn, Exploration } from "../../types";
 import { AnswerFigure } from "./AnswerFigure";
-import { cleanQuestion, figureNumber, figureOf, isDiscarded, readsOf, sourcesOf } from "./answer";
+import { cleanQuestion, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, readsOf, singleValue, sourcesOf } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
@@ -94,15 +95,15 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
     try {
       queryClient.setQueryData(queryKeys.exploration(e.id), await call(e.id));
       void queryClient.invalidateQueries({ queryKey: queryKeys.agentLists });
+      await new Promise((shown) => setTimeout(shown)); // the query tells the page on the next tick: the focus goes to the new line
     } catch (err) {
       setError(askErrorText(err));
     } finally {
       setBusy(false);
-      // The pressed button was disabled or is gone, which drops its focus: the line that says how it ended takes it.
-      requestAnimationFrame(() => { if (document.activeElement === document.body) document.getElementById(outcome)?.focus(); });
     }
   }
-  const outcome = `calculation-${e.id}`;
+  const outcome = `calculation-${e.id}`; // the line that says how it ended
+  useFocusAfter(busy, outcome);
   const retry = canAsk ? () => onRetry(turn.question) : undefined;
   if (isDiscarded(e)) {
     return (
@@ -153,7 +154,8 @@ function CalculationTurn({ turn, ...actions }: { turn: AgentTurn } & Actions) {
 function ReadAnswer({ turn: t, canAsk, onCite, onNext }: { turn: AgentTurn } & Actions) {
   const reads = readsOf(t);
   const narrative = t.narrative?.trim() || null;
-  const figures = reads.map((r) => figureOf(r.capability, r.result));
+  const figures = figuresOf(reads);
+  const files = exportedTurn(t);
   const chart = figures.findLastIndex((f) => f !== null); // the last series read is the one the answer is about
   const exportAt = chart >= 0 ? chart : null;
   return (
@@ -163,8 +165,10 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext }: { turn: AgentTurn } & A
       <DisclosureNote turn={t} />
       {reads.map((r, i) => {
         const figure = figures[i];
-        if (figure) return <AnswerFigure key={i} figure={figure} actions={i === exportAt && <ExportMenu turn={t} />} />;
+        if (figure) return <AnswerFigure key={i} figure={figure} actions={i === exportAt && <ExportMenu turn={files} />} />;
         if (narrative && chart >= 0) return null; // a lookup on the way to the figure: its data is under Sources
+        const single = singleValue(r.result);
+        if (single) return <p key={i} className="ag-result"><small>{single.label}</small> {single.value}</p>;
         return <div key={i} className="ag-read"><ReadResult result={r.result} capability={r.capability} csvName={`${r.capability}-${t.turn_id.slice(0, 8)}.csv`} written={narrative !== null} /></div>;
       })}
       {canAsk && <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>}
@@ -213,7 +217,7 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
               <p className="ag-work" role="status">{streamStatus ?? "ARP is working."}</p>
               {streamText && <RichText text={streamText} />}
               {streamReads.map((r, i) => {
-                const figure = figureOf(r.capability, r.result);
+                const figure = figuresOf(streamReads)[i];
                 return figure ? <AnswerFigure key={i} figure={figure} /> : <div key={i} className="ag-read"><ReadSection read={r} /></div>;
               })}
             </>

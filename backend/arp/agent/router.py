@@ -50,9 +50,9 @@ You route one question about an investment research tool's data to one route. Yo
 read: one capability below answers the question; prefer it whenever one does. Set capability and args (leave out
 company_ids and taxonomy_id when the context holds them).
 Which companies of one theme are held, and what they are worth: read the theme first, then the holdings, not code.
-In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 The largest holdings, sectors or countries of a portfolio: aggregate_holdings with metric_id portfolio_weight_pct,
 group_by and top_n (10 when the question names no number).
+In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
 documents: what a company's reports or filings say (needs a company in the context).
 plan: new data must be produced first (extraction, documents, a universe); a plan is drafted for a person to approve.
@@ -235,8 +235,9 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         args["taxonomy_id"] = context["taxonomy_id"]
     if "trust_floor" in fields:
         args["trust_floor"] = trust_floor
-    if "include_citations" in fields:  # the person's Sources tab shows the passage behind each value
-        args.setdefault("include_citations", True)
+    for shown in ("include_citations", "include_names"):  # the person sees the passage and the company behind each value
+        if shown in fields:
+            args.setdefault(shown, True)
     try:
         args = resolve_read_args(cap.id, args, who)
     except ReadArgError as exc:

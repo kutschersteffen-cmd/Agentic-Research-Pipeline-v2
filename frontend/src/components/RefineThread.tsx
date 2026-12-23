@@ -196,7 +196,7 @@ export function RefinePicker() {
   return (
     <section className="refine-picker" aria-labelledby="refine-picker-h">
       <h2 id="refine-picker-h">Refine a document</h2>
-      <p className="muted">Pick an RFP response or a deck, then say what to change. The document shows in the stage as it changes.</p>
+      <p className="muted">Pick an RFP response or a deck, then say what to change. The document shows under Steps and sources as it changes.</p>
       {error && <p className="error-text" role="alert">{error}</p>}
       {docs === null && !error && <p className="muted">Loading…</p>}
       {docs && groups.map((g) => {

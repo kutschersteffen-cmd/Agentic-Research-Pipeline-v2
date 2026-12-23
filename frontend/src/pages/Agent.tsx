@@ -26,6 +26,7 @@ import { PANEL_DOCKED, PanelHideContext, PanelShowContext, PanelShownContext, us
 import { miniappAction } from "../lib/miniapp";
 import { ACTIVE, type Plan } from "../lib/plans";
 import { queryKeys } from "../lib/queryClient";
+import { useFocusAfter } from "../lib/useFocusAfter";
 import { useNarrow } from "../lib/useNarrow";
 import type { AskChatState } from "../lib/useAskChat";
 import "../features/agent/agentPage.css";
@@ -389,18 +390,15 @@ function CalculationRecord({ id, busy, canAsk, act, onAsk }: {
 }) {
   const queryClient = useQueryClient();
   const { data: e } = useExploration(id);
+  useFocusAfter(busy, "agent-show-miniapp");
   if (!e) return null;
-  async function make() {
-    await act(async () => queryClient.setQueryData(queryKeys.exploration(id), await api.createMiniapp(id)));
-    // The button was disabled meanwhile, which drops its focus.
-    requestAnimationFrame(() => { if (document.activeElement === document.body) document.getElementById("agent-show-miniapp")?.focus(); });
-  }
   return (
     <>
       <h3>Code</h3>
       <pre className="mono ag-code" aria-label="The code of the calculation" tabIndex={0}>{e.code}</pre>
       {canAsk && (
-        <button id="agent-show-miniapp" type="button" className="secondary ag-btn" disabled={busy} onClick={() => void make()}>{miniappAction(e)}</button>
+        <button id="agent-show-miniapp" type="button" className="secondary ag-btn" disabled={busy}
+          onClick={() => void act(async () => queryClient.setQueryData(queryKeys.exploration(id), await api.createMiniapp(id)))}>{miniappAction(e)}</button>
       )}
       {e.miniapp_html != null && <MiniAppFrame key={e.id} title={`Mini-app: ${e.question}`} html={e.miniapp_html} asks={e.miniapp_asks ?? []} onAsk={onAsk} />}
       <Fold title="Board">{() => <AgentBoard kind="exploration" planId={e.id} planStatus={e.status} idPrefix="agent-board" />}</Fold>

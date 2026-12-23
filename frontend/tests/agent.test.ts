@@ -17,7 +17,7 @@ test("a thread's chip names the status as the spec spells it (AC-27, AC-29)", ()
 });
 
 test("a thread's title is the brief's first 60 characters", () => {
-  assert.equal(threadTitle("x".repeat(80)), "x".repeat(60));
+  assert.equal(threadTitle("x".repeat(80)), `${"x".repeat(59)}…`);
   assert.equal(threadTitle("short brief"), "short brief");
 });
 

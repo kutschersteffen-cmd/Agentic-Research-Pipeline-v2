@@ -125,6 +125,7 @@ class QueryFactsRequest(BaseModel):
     as_of: str | None = None
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
     include_citations: bool = False
+    include_names: bool = False  # each row with its company's name
     limit: int = Field(500, ge=1, le=5000)
 
 
@@ -629,7 +630,7 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
         )
         for sf, _ in picked.rows for fid in requested_for[sf.field_id]
     ][: req.limit]
-    named = registry.get("EntityResolver").describe(sorted({r.company_id for r in rows})) if rows else {}
+    named = registry.get("EntityResolver").describe(sorted({r.company_id for r in rows})) if req.include_names else {}
     rows = [r.model_copy(update={"company_name": named[r.company_id].name}) if r.company_id in named else r for r in rows]
     missing = 0
     if uuids is not None:

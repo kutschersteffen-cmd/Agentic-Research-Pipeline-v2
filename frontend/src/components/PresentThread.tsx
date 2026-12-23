@@ -217,7 +217,7 @@ export function PresentStream({ p, canEdit }: { p: Present; canEdit: boolean }) 
       {m.status === "failed" && <p className="error-text">{m.error ?? "The deck could not be made."}</p>}
       {m.status === "storyline_ready" && canEdit && (
         <div className="card present-bar">
-          <p>Review the storyline in the stage, ask for changes below, then build the deck.</p>
+          <p>Review the storyline beside this chat, ask for changes below, then build the deck.</p>
           <button type="button" disabled={working !== null || p.running} onClick={() => void p.approve()}>
             {working === "approve" ? "Building…" : "Approve & Build"}
           </button>

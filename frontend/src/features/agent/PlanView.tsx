@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { ACTIVE, canReplan, resultHref, reviewHref, stepRows, type CallStatus, type Plan } from "../../lib/plans";
 import { planStepDetail, planStepText, type Step } from "./answer";
@@ -26,12 +27,23 @@ function planLine(plan: Plan): string {
 
 /** The steps of the plan for the Steps pane. */
 export function planSteps(plan: Plan): Step[] {
-  if (plan.status === "draft") return [{ mark: "ok", text: "Drafted the plan", detail: `${plan.dry_run.length} steps` }, { mark: "wait", text: "Your approval", detail: "Nothing has run yet" }, { mark: "idle", text: "Run the plan" }];
+  if (plan.status === "draft") return [{ mark: "ok", text: "Drafted the plan", detail: plan.dry_run.length === 1 ? "1 step" : `${plan.dry_run.length} steps` }, { mark: "wait", text: "Your approval", detail: "Nothing has run yet" }, { mark: "idle", text: "Run the plan" }];
   const mark: Record<CallStatus, Step["mark"]> = { pending: "idle", running: "run", awaiting_review: "wait", done: "ok", failed: "flag", cancelled: "idle" };
   return [
     { mark: "ok", text: plan.approved_by ? `Approved by ${plan.approved_by}` : "Approved" },
     ...stepRows(plan).map(({ step, status }): Step => ({ mark: mark[status], text: planStepText(step.kind), detail: status === "awaiting_review" ? "Waits for your review" : undefined })),
   ];
+}
+
+/** The names behind the schema and theme ids of a plan's steps. Until they are there, or when they cannot be read, the step shows the id. */
+function useStepNames(): Record<string, string> {
+  const schemas = useQuery({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
+  const themes = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as { taxonomy_id: string; name?: string }[] });
+  const rows = (v: unknown) => (Array.isArray(v) ? v : []);
+  return Object.fromEntries([
+    ...rows(schemas.data).map((s) => [s.schema_id, s.name]),
+    ...rows(themes.data).flatMap((t) => (t.name ? [[t.taxonomy_id, t.name]] : [])),
+  ]);
 }
 
 /** A research plan in the conversation: its brief, its steps in plain words, and the one decision that is open. */
@@ -41,6 +53,7 @@ export function PlanView({ plan, canAsk, busy, act, onDeck }: {
   onDeck: () => void;
 }) {
   const [script, setScript] = useState<string | null>(null); // the steps while they are edited
+  const names = useStepNames();
   const active = ACTIVE.has(plan.status);
   return (
     <article className="ag-turn">
@@ -59,7 +72,7 @@ export function PlanView({ plan, canAsk, busy, act, onDeck }: {
                 <span className="mono">{step.seq}</span>
                 <b>{planStepText(step.kind)}</b>
                 <span className={`ag-plan-state ag-plan-${status}`}>{plan.status === "draft" || plan.status === "approved" ? "Planned" : CALL_TEXT[status]}</span>
-                <small>{planStepDetail(step)}{href && <> <a href={href}>{status === "done" ? "Open the result" : "Review it"}</a></>}</small>
+                <small>{planStepDetail(step, names)}{href && <> <a href={href}>{status === "done" ? "Open the result" : "Review it"}</a></>}</small>
               </li>
             );
           })}

@@ -30,6 +30,8 @@
 .ag-check { padding-left: 22px; background: radial-gradient(circle, var(--arp-amberDot) 0 4px, #0000 4.5px) 2px 0.35em / 10px 10px no-repeat; }
 .ag-read { margin: 0 0 12px; }
 .ag-result { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.ag-result small { display: block; color: var(--arp-ink2); font-size: 14px; font-weight: 400; }
+.ag-page .present-head { margin-bottom: 16px; }
 .ag-read .ask-csv-btn { height: 30px; min-height: 30px; margin: 0; border-radius: 6px; background: none; color: var(--arp-ink); font-size: 13px; }
 .ag-read :is(.ask-kpi span, .ask-footnote) { font-size: 13px; }
 

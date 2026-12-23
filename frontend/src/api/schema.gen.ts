@@ -24290,6 +24290,11 @@ export interface components {
              */
             include_citations: boolean;
             /**
+             * Include Names
+             * @default false
+             */
+            include_names: boolean;
+            /**
              * Limit
              * @default 500
              */

@@ -1,7 +1,7 @@
 // What Agent ARP shows of a stored turn: figure, sources, steps, plan steps (features/agent/answer.ts) and the rows of its tables and files. Vitest, because these modules import without file endings.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { figureNumber, figureOf, figureValue, hasChart, longDate, planStepDetail, planStepText, sourcesOf } from "../src/features/agent/answer";
+import { exportedTurn, figureNumber, figureOf, figuresOf, figureValue, hasChart, longDate, planStepDetail, planStepText, singleValue, sourcesOf, stepsOf } from "../src/features/agent/answer";
 import { plainResult, plainRows } from "../src/lib/turnExport";
 
 const holdings = (over = {}) => ({
@@ -57,13 +57,44 @@ test("a cited page is a source of its own, once; a read without pages is stored 
   assert.deepEqual([data.title, data.detail, data.figure?.rows.length], ["Holdings", "Holdings of 12 November 2026", 2]);
 });
 
-test("a plan step reads in words: no ids, file endings, underscores or writer settings", () => {
+test("a plan step shows every setting the person approves, and leaves out only what comes from an earlier step", () => {
   assert.equal(planStepText("universe_build"), "Choose the companies");
   assert.equal(planStepText("new_kind"), "New kind");
-  assert.equal(planStepDetail({ params: { source: "Showcase_companies.json", universe_run_id: "r1", doc_types: ["annual_report"], options: { a: 1 } } }),
-    "Source: Showcase companies. Document types: annual report");
-  assert.equal(planStepDetail({ params: { goal: "Summarise it.", title: "Scope 1", detail: "balanced", purpose: "review" } }), "Goal: Summarise it. Title: Scope 1");
-  assert.ok(planStepDetail({ params: { goal: "long ".repeat(80) } }).length <= 200);
+  const extraction = { params: { schema_id: "sch_1", company_ids: ["RWE", "EOAN"], universe_run_id: "<from step 1>", source_ids: ["<from step 3>"] } };
+  assert.equal(planStepDetail(extraction, { sch_1: "Scope 1 emissions" }), "Schema: Scope 1 emissions. Company: RWE, EOAN");
+  assert.equal(planStepDetail(extraction), "Schema: sch_1. Company: RWE, EOAN"); // its name is not loaded
+  assert.equal(planStepDetail({ params: { source: "Showcase_companies.json", doc_types: ["annual_report"], options: { a: 1 }, budget: null } }),
+    'Source: Showcase companies. Document types: annual report. Options: {"a":1}');
+  assert.equal(planStepDetail({ params: { companies: Array.from({ length: 22 }, (_, i) => `C${i}`) } }).slice(-14), "C19 and 2 more");
+});
+
+const assessment = (company: string, share: number) => ({ capability: "query_transition_plan",
+  result: { company, run_date: "2026-11-29T11:16:47Z", figures: { walk_share_pct: share, talk_disclosed_count: 16 }, answer_text: `${company}: newest assessment.` } });
+
+test("assessments of several companies are one comparison: chart, steps, source and file name every company", () => {
+  const reads = [assessment("RWE AG", 38.2), assessment("E.ON SE", 38.2), assessment("BASF SE", 32.4)];
+  const figures = figuresOf(reads);
+  assert.deepEqual(figures.map((f) => f?.rows.map((r) => `${r.name} ${r.value}`) ?? null), [null, null, ["RWE AG 38.2", "E.ON SE 38.2", "BASF SE 32.4"]]);
+  const turn = { route: "read", status: "done", capability: "query_transition_plan", result: reads[2].result, earlier_reads: reads.slice(0, 2), narrative: "RWE leads." } as unknown as Parameters<typeof stepsOf>[0];
+  assert.deepEqual(stepsOf(turn).slice(0, 3).map((s) => [s.text, s.detail]), ["RWE AG", "E.ON SE", "BASF SE"].map((c) => [`Read the ${c} assessment`, "29 November 2026"]));
+  const sources = sourcesOf(reads);
+  assert.deepEqual(sources.map((s) => [s.title, s.detail, s.figure?.rows.length]), [["Transition plan assessments", "RWE AG, E.ON SE, BASF SE, 29 November 2026", 3]]);
+  const file = exportedTurn(turn);
+  assert.deepEqual([file.earlier_reads, (file.result as { rows: { company: string }[] }).rows.map((r) => r.company)], [[], ["RWE AG", "E.ON SE", "BASF SE"]]);
+  assert.deepEqual(figuresOf(reads.slice(0, 1)), [null]);
+  assert.equal(sourcesOf(reads.slice(0, 1))[0].rows?.length, 2); // one assessment opens as its own figures
+});
+
+test("two values under one name are told apart by their basis, or there is no figure", () => {
+  const rows = [fact(2025, 68, { basis: "planned" }), fact(2025, 67, { basis: "previous_plan" }), fact(2024, 60, { basis: "planned" })];
+  assert.deepEqual(figureOf("query_facts", { rows })!.rows.map((r) => [r.name, r.value]), [["2024 (planned)", 60], ["2025 (planned)", 68], ["2025 (previous plan)", 67]]);
+  assert.equal(figureOf("query_facts", { rows: [fact(2025, 68), fact(2025, 67), fact(2024, 1)] }), null);
+});
+
+test("one number without groups reads as a person writes it", () => {
+  assert.deepEqual(singleValue({ metric_id: "w", metric_name: "Portfolio weight", unit: "%", value: 99.99999999999999, numerator_count: 40 }), { label: "Portfolio weight", value: "100.00 %" });
+  assert.deepEqual(singleValue({ metric_name: "Market value", unit: "EUR", value: 1234567.8 }), { label: "Market value", value: "1,234,568 EUR" });
+  assert.equal(singleValue(holdings()), null);
 });
 
 test("tables and files show names instead of the ids beside them, and keep ids that have no name", () => {

@@ -7,7 +7,7 @@ import type { Plan } from "./plans";
 export const chipLabel = (status: string): string => status.replace(/_/g, " ");
 
 /** A thread's title: the brief's first 60 characters. */
-export const threadTitle = (brief: string): string => brief.slice(0, 60);
+export const threadTitle = (brief: string): string => (brief.length > 60 ? `${brief.slice(0, 59).trimEnd()}…` : brief);
 
 /** The script's lines for the Script tab, numbered from 1; a final newline adds no empty line. */
 export function scriptLines(script: string): { n: number; text: string }[] {
@@ -265,10 +265,10 @@ export const refineControls = (canAsk: boolean): { composer: boolean; undo: bool
 
 /** The composer on a Refine thread: no mode buttons, one label, button and help line. */
 export const REFINE_COPY = { label: "Instruction", submit: "Refine", sending: "Refining…",
-  help: "Enter sends the instruction; Shift+Enter adds a line.", placeholder: "" };
+  help: "Enter sends, Shift+Enter adds a line.", placeholder: "" };
 /** The composer on a Present thread: the instruction goes to the storyline while it waits for review, then to the deck. */
 export const PRESENT_TURN_COPY = { label: "Instruction", submit: "Send", sending: "Sending…",
-  help: "Enter sends the instruction to the storyline or the deck; Shift+Enter adds a line.", placeholder: "Make slide 2 a line chart" };
+  help: "Enter sends, Shift+Enter adds a line.", placeholder: "Make slide 2 a line chart" };
 /** The example in a Refine thread's empty text box, by document kind. */
 export const REFINE_PLACEHOLDER: Record<RefineKind, string> = { rfp: "Make every ESG answer shorter", deck: "Make slide 3 a bar chart" };
 

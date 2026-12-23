@@ -377,8 +377,8 @@ def test_typed_ids_resolve_and_unresolved_ones_are_reported(pg, client):
     a = _company(pg, "comp_a", "A", isin="DE000000000A")
     _fact(pg, a, 100, kind="extraction", status="approved")
     body = _post(client, "facts", {"company_ids": ["ISIN:DE000000000A", "ISIN:XX0000000000"],
-                                   "field_ids": ["t_capex"], "include_citations": True}).json()
-    assert [r["company_id"] for r in body["rows"]] == [a]
+                                   "field_ids": ["t_capex"], "include_citations": True, "include_names": True}).json()
+    assert [(r["company_id"], r["company_name"]) for r in body["rows"]] == [(a, "A")]
     assert body["provenance"]["unmapped_keys"] == ["ISIN:XX0000000000"] and body["provenance"]["missing_count"] == 1
 
 

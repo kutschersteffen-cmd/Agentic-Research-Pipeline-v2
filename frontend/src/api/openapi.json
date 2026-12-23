@@ -36012,6 +36012,11 @@
       "title": "Include Citations",
       "type": "boolean"
      },
+     "include_names": {
+      "default": false,
+      "title": "Include Names",
+      "type": "boolean"
+     },
      "limit": {
       "default": 500,
       "maximum": 5000.0,
