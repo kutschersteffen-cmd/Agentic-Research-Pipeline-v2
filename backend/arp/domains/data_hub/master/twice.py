@@ -20,10 +20,9 @@ from arp.db.models import Company, DataChange
 from arp.db.postgres_models import StwEngagementModel, VoteMeetingModel
 from arp.db.session import transaction
 from arp.domains.data_hub.changes import merge_companies
-from arp.domains.data_hub.master.companies import MasterIdentifier, country_of, identifiers_of, sector_of
+from arp.domains.data_hub.master.companies import MasterIdentifier, country_of, held_in_use, identifiers_of, sector_of
 from arp.domains.data_hub.master.to_match import Holder, known_companies
 from arp.domains.data_hub.states import matching
-from arp.domains.data_hub.states.held import held_securities
 from arp.domains.data_hub.states.twins import twins
 
 KEEP_APART = "keep_apart"
@@ -140,7 +139,7 @@ def follow_advice(dsn: str, by: Principal) -> Followed:
 def _held_in(session: Session) -> dict[UUID, list[Holder]]:
     """What each company is held with, by portfolio."""
     values: dict[UUID, dict[str, float | None]] = defaultdict(dict)
-    for security in held_securities(session):
+    for security in held_in_use(session):
         if security.company_id is not None:
             held = values[security.company_id]
             for h in security.held_in:

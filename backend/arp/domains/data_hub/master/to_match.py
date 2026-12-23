@@ -65,7 +65,7 @@ class ToMatch(BaseModel):
 
 def list_to_match(session: Session) -> ToMatch:
     held = held_securities(session)
-    open_ones = [s for s in held if s.company_id is None and not s.set_aside]
+    open_ones = [s for s in held if s.unmatched]
     suggester = Suggester(known_companies(session), held) if open_ones else None
     cash = [s for s in held if s.set_aside and s.asset_class == "cash"]
     return ToMatch(

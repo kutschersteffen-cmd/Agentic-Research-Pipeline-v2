@@ -202,6 +202,18 @@ class HubPoint(BaseModel):
     facts: list[PointFact]
 
 
+class CompanyWithoutEsg(BaseModel):
+    company_id: str | None  # None: an issuer the registry does not know yet
+    name: str
+    portfolios: list[str]
+    weight_pct: float  # in the portfolio that holds the most of it
+    simulated: bool  # it has simulated values only
+
+
+class CompaniesWithoutEsg(BaseModel):
+    companies: list[CompanyWithoutEsg]
+
+
 class AcceptedPoint(HubPoint):
     reason: str
     by: str

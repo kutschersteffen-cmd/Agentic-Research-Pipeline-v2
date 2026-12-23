@@ -13,9 +13,12 @@ from arp.api.main import app
 from arp.core.auth import Principal
 from arp.db import models as m
 from arp.db.change_journal import RELEASE, recording
+from arp.db.postgres_models import CompanyModel
 from arp.db.session import transaction
 from arp.domains.data_hub.master.suggest import issuer_key
 from arp.domains.data_hub.master.twice import names_apart
+from tests.data_hub_helpers import SIEMENS as HUB_SIEMENS
+from tests.data_hub_helpers import data_hub, holdings_file
 from tests.test_change_journal_pg import _rows
 from tests.test_company_merge_fixes import db  # noqa: F401
 
@@ -99,6 +102,14 @@ def _open(client):
 @pytest.mark.parametrize("name", ["Right, Alpha Biologics Co.", "Alpha Biologics Subscription Rights", "ALPHA BIOLOGICS CO LTD ADR", "Alpha Biologics Corp Wts"])
 def test_the_issuer_in_a_security_name(name):
     assert issuer_key(name) == "alpha biologics"
+
+
+def test_the_id_an_import_makes_up_from_the_isin_is_no_company(db, client, alpha):  # noqa: F811
+    with transaction(db) as s:
+        s.add(CompanyModel(company_id=f"isin_{KR_RIGHT}", name="Right, Alpha Biologics"))
+        s.flush()
+        s.execute(text("UPDATE securities SET company_id = 'isin_' || isin WHERE security_id = 'right'"))
+    assert _open(client) == ["right"]
 
 
 def test_a_held_security_without_a_company_gets_a_suggestion_with_reasons(client, alpha):  # AC-50
@@ -261,7 +272,7 @@ def test_an_added_isin_links_what_is_held_and_undo_unlinks_it(db, client, alpha)
     before = _rows(db)
     change = _post(client, f"/companies/{alpha}/identifiers", scheme="ISIN", value=KR_RIGHT.lower())
     assert _open(client) == []
-    assert [h["security"] for h in _get(client, f"/companies/{alpha}")["held_in"]] == [KR_RIGHT, KR_SHARE]
+    assert [h["security"] for h in _get(client, f"/companies/{alpha}")["held_in"]] == [KR_SHARE, KR_RIGHT]
     _undo(client, change)
     after = _rows(db)
     changed = {t for t in after if after[t] != before[t]}
@@ -361,3 +372,24 @@ def test_a_release_with_a_master_file_says_what_it_changed(db, client):  # noqa:
         pass
     [change] = client.get("/api/data-hub/changes").json()
     assert change["detail"] == "Security Master: 3 new, 2 changed, 1 gone"
+
+
+# --- a new state ---
+
+
+@pytest.fixture
+def hub(db):  # noqa: F811
+    with data_hub(db) as hub:
+        yield hub
+
+
+def test_a_match_counts_for_a_new_state_at_once_and_undo_opens_the_point_again(hub):  # AC-92, up to the release
+    hub.load(holdings_file(P1=[(HUB_SIEMENS, "Siemens", 50), (KR_RIGHT, "Siemens Rights", 50)]))
+    [row] = _get(hub.client, "/unmatched")["rows"]
+    company = _get(hub.client, "/companies", q="siemens")["rows"][0]["company_id"]
+    change = _post(hub.client, "/match", security_id=row["security_id"], company_id=company)
+    assert _open(hub.client) == [] and hub.point("unmatched") is None
+    held = _get(hub.client, f"/companies/{company}")["held_in"]
+    assert {h["security"] for h in held} == {HUB_SIEMENS}  # what everyone sees now, not the new file
+    _undo(hub.client, change)
+    assert _open(hub.client) == [row["security_id"]] and hub.point("unmatched")["blocks"]

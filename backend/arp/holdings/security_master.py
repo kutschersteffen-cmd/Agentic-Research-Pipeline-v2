@@ -44,6 +44,10 @@ def parse(data: bytes, filename: str) -> tuple[list[IdentifierMap], list[RowErro
 
 
 def parse_with_sectors(data: bytes, filename: str) -> tuple[list[IdentifierMap], list[RowError], dict[str, dict[str, str]]]:
+    return parse_rows(read_rows(data, filename, _MAPPING))
+
+
+def parse_rows(rows: list[dict]) -> tuple[list[IdentifierMap], list[RowError], dict[str, dict[str, str]]]:
     """Rows of the master file as identifier-map rows, or every problem found. One file row is one security (or one
     issuer with only issuer identifiers); each identifier on it becomes a row pointing at its `issuer_id`."""
     out: list[IdentifierMap] = []
@@ -51,7 +55,7 @@ def parse_with_sectors(data: bytes, filename: str) -> tuple[list[IdentifierMap],
     seen: dict[str, dict[str, str]] = {}  # issuer -> column -> first value
     first_row: dict[str, int] = {}
     names: dict[str, str] = {}
-    for r in read_rows(data, filename, _MAPPING):
+    for r in rows:
         n = r["_row"]
         issuer = str(r.get("issuer_id") or "").strip()
         if not issuer:
@@ -146,6 +150,10 @@ def load(store, idmap: IdentifierMapStore, data: bytes, filename: str) -> dict:
         record_load(store, LoadRecord(kind="security_master", source_id="file", month=date.today().isoformat()[:7],
                                       status="failed", content_hash=digest, detail=f"{len(errors)} errors"))
         raise MasterRejected(errors or [RowError(None, None, "the file has no rows")])
+    return write(store, idmap, rows, sectors, digest)
+
+
+def write(store, idmap: IdentifierMapStore, rows: list[IdentifierMap], sectors: dict[str, dict[str, str]], digest: str) -> dict:
     idmap.replace(rows)
     IssuerSectorStore(idmap.dsn).replace(sectors)
     issuers = len({m.issuer_key for m in rows})

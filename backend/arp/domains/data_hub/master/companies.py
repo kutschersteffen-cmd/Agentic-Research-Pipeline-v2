@@ -25,7 +25,7 @@ from arp.db.company_view import named_by_people
 from arp.db.models import Company, CompanyIdentifier, DataChange, IdScheme
 from arp.db.postgres_models import SecurityModel
 from arp.domains.data_hub.states import matching
-from arp.domains.data_hub.states.held import held_securities
+from arp.domains.data_hub.states.held import HeldSecurity, finder_for, securities_in, snapshots_in_use
 from arp.domains.data_hub.states.twins import name_key
 from arp.holdings.validate import isin_is_valid
 from arp.schemas.issuer import lei_is_valid
@@ -179,8 +179,14 @@ def read_company(session: Session, company_id: UUID, *, with_holdings: bool) -> 
     held_in = None
     if with_holdings:
         held_in = [HeldAs(portfolio=h.name, security=s.isin or s.name, value_eur=h.value_eur)
-                   for s in held_securities(session) if s.company_id == company.id for h in s.held_in]
+                   for s in held_in_use(session) if s.company_id == company.id for h in s.held_in]
     return MasterCompany(**_master_data(company, identifiers_of(session, [company.id])[company.id]), restricted=company.is_restricted, held_in=held_in)
+
+
+def held_in_use(session: Session) -> list[HeldSecurity]:
+    """What everyone sees now, whatever a new state's files hold."""
+    snapshots = snapshots_in_use(session)
+    return securities_in(snapshots, finder_for(session, snapshots, []))
 
 
 def changes_of(session: Session, company_id: UUID) -> list[DataChange]:
