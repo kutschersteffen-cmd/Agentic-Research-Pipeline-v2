@@ -156,6 +156,7 @@ _NUM = re.compile(r"(?<![\w.:])-?\d[\d,]*(?:\.\d+)?\s*(%|percent\b|(?:billion|mi
 _MULT = {"billion": 1e9, "bn": 1e9, "million": 1e6, "Mt": 1e6, "m": 1e6, "k": 1e3}
 _SCALES = {word.lower(): n for word, n in _MULT.items()}
 _SCALE = re.compile(r"(?<![A-Za-z])(billion|bn|million|mt|m|k)(?=CO2|[^A-Za-z]|$)", re.I)  # in a unit or column name
+_PER = re.compile(r"/|(?<![A-Za-z])per(?![A-Za-z])")  # tCO2e per EUR m is not a value in millions
 
 
 def _numbers(text: str) -> Iterator[tuple[float, int, str | None]]:
@@ -187,7 +188,7 @@ def _cell_sources(row: dict, col: str) -> Iterator[tuple[float, bool]]:
         yield float(cell), False
         # 51.9 in a column in millions also backs "51.9 million"; the unit stands in the column name or in its unit cell
         for unit in (col, row.get(col.replace("value", "unit")), row.get(f"{col}_unit")):
-            if isinstance(unit, str) and (m := _SCALE.search(unit)):
+            if isinstance(unit, str) and (m := _SCALE.search(_PER.split(unit)[0])):
                 yield cell * _SCALES[m.group(1).lower()], False
     elif isinstance(cell, str) and not cell.startswith(("[", "{")):  # nested cells are JSON: dates and ids
         for n, _, suffix in _numbers(cell):

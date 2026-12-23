@@ -149,6 +149,8 @@ def test_percentage_in_a_text_cell_backs_a_percentage():
     ("51.9k", {"scope1_mt": 51.891}),
     ("Capex rose to EUR 12bn", {"capex": 10_000_000_000, "share": 12.0}),
     ("EUR 3bn capex", {"rank": 3, "value": 5.0, "unit": "EUR bn"}),
+    ("Capex of EUR 120m", {"value": 120.0, "unit": "tCO2e/EUR m"}),
+    ("Capex of EUR 120m", {"waci_tco2e_per_eur_m": 120.0}),
     ("EUR 3bn capex", {"field": "Scope 3 emissions"}),
     ("A 3% cut", {"field": "Scope 3 emissions"}),
     ("An 87% cut", {"source": "Annual Report 2024, page 87"}),
