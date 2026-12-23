@@ -246,6 +246,7 @@ opens the source on that page. A row that needs review has the button `Approve`,
 the usual reason `confirmed`; every other decision stays on the review page. A filter "Needs review" keeps only open
 rows. This goes by the field in the run's schema: a `not_found` row of such a field is not a column either. Below the
 blocks one line names them: `Not found: <feature names>`; for a company without any fact that line is all there is.
+The blocks share one scroll window, and more than ten facts get a search over object and feature names (`DESIGN.md`).
 Fields without an object type are shown as today.
 
 **Sample.** `arp golden-set fact-sample --run <id> --size 150 --seed <n> --out <csv>` draws rows with an object type

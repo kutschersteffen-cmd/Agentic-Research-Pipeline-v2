@@ -43,6 +43,16 @@ _UNSIGNED_TAGS = {
 }
 
 
+def company_folders(documents_dir: Path, settings: Settings) -> LocalFileDocumentSource:
+    """The documents of `<documents_dir>/<company_id>/`, parsed as the app parses an upload."""
+    return LocalFileDocumentSource(
+        documents_dir,
+        content_store=content_store_for(settings),
+        max_concurrent_parses=settings.max_concurrent_parses,
+        indexing_config=IndexingConfig.from_settings(settings),
+    )
+
+
 async def run_tagged(
     companies: list[CompanyRef],
     *,
@@ -55,12 +65,7 @@ async def run_tagged(
     """Extracts every company with tagged values switched off and scores each field that has a tagged value."""
     from arp.retrieval.registry_factory import _xbrl_source  # the same construction the CLI and API use
 
-    source = LocalFileDocumentSource(
-        documents_dir,
-        content_store=content_store_for(settings),
-        max_concurrent_parses=settings.max_concurrent_parses,
-        indexing_config=IndexingConfig.from_settings(settings),
-    )
+    source = company_folders(documents_dir, settings)
     registry = DocumentSourceRegistry([source])
     identifier_map = IdentifierMapStore(settings.postgres_dsn)
     xbrl_source = _xbrl_source(settings)
@@ -128,8 +133,8 @@ def score(company_id: str, field: FieldDefinition, fact: XbrlFact, rows: list[Ex
     is_number = isinstance(row.value, (int, float)) and not isinstance(row.value, bool)
     amount = printed_amount(row.value, row.unit, row.raw_value_text) if is_number else None
     actual, unit = amount or (row.value, row.unit)
-    currencies = _currencies(row.unit) or _currencies(row.raw_value_text)  # "in millions" beside "$ 1,000": only the raw text has it
-    right = bool(amount) and fact.unit in currencies and _same_number(actual, fact.value, field)
+    printed = currencies(row.unit) or currencies(row.raw_value_text)  # "in millions" beside "$ 1,000": only the raw text has it
+    right = bool(amount) and fact.unit in printed and _same_number(actual, fact.value, field)
     return TaggedField(
         **base, outcome="right" if right else "wrong", actual=actual, actual_unit=unit,
         page=next((c.page for c in row.citations if c.page), None),
@@ -142,7 +147,7 @@ def _same_number(actual: float, expected: float, field: FieldDefinition) -> bool
     return abs(actual - expected) <= _TOLERANCE * abs(expected)
 
 
-def _currencies(text: str | None) -> set[str]:
+def currencies(text: str | None) -> set[str]:
     """The currencies a printed text can mean: "US$ million" -> USD, "$ 1,000" -> any of `_DOLLARS`, "in millions" -> none."""
     if dollar := _DOLLAR.search(text or ""):
         country, gap = dollar[1].replace(".", "").lower(), dollar[2]

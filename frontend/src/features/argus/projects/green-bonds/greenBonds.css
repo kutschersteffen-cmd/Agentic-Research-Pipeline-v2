@@ -1,0 +1,105 @@
+/* Green Bonds (spec argus-project-screens, slice 6). The uses of the proceeds keep one colour everywhere; amber stays with "a person must act". */
+.gbo-bar i,
+.gbo-words i {
+  background: var(--cat-3); /* other uses */
+}
+
+:is(.gbo-bar, .gbo-words) i[data-use="gb_use_renewable_energy"] { background: var(--cat-1); }
+:is(.gbo-bar, .gbo-words) i[data-use="gb_use_power_grids"] { background: color-mix(in srgb, var(--cat-1) 50%, var(--arp-ground)); }
+:is(.gbo-bar, .gbo-words) i[data-use="gb_use_green_buildings"] { background: var(--cat-2); }
+:is(.gbo-bar, .gbo-words) i[data-use="gb_use_clean_transport"] { background: var(--cat-4); }
+
+.gbo-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  background: var(--arp-line);
+}
+
+.gbo-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 5px;
+  color: var(--arp-ink2);
+  font-size: 13px;
+}
+
+.gbo-words i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+}
+
+.gbo-proceeds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gbo-proceeds li {
+  display: grid;
+  grid-template-columns: minmax(150px, 240px) minmax(0, 1fr) minmax(110px, 170px);
+  align-items: start;
+  gap: 4px 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--arp-line);
+  font-size: 13px;
+}
+
+.gbo-proceeds li .gbo-bar { margin-top: 6px; }
+
+.gbo-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.gbo-name small,
+.gbo-under { display: block; font-size: 13px; font-weight: 400; }
+
+#main .aprj table .gbo-num { text-align: right; }
+#main .aprj .gbo-table thead th { white-space: normal; vertical-align: bottom; }
+#main .aprj a[data-need] { color: var(--arp-amber); }
+
+.gbo-measure {
+  display: grid;
+  grid-template-columns: minmax(60px, 180px) max-content;
+  align-items: center;
+  gap: 12px;
+}
+
+.gbo-measure > .mono:only-child { grid-column: 2; }
+
+.gbo-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 18px 28px;
+}
+
+.gbo-two:empty { display: none; }
+
+.gbo-steps td:last-child { text-align: right; }
+.gbo-needed p { margin: 0 0 6px; }
+
+.gbo-upload { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+#main .aprj .gbo-upload > * { width: auto; max-width: 100%; margin: 0; }
+.gbo-amount { white-space: nowrap; }
+
+.gbo-uses { display: grid; gap: 8px; margin: 0; }
+.gbo-uses > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 4px 14px; font-size: 13px; }
+.gbo-uses dd { display: grid; grid-template-columns: minmax(60px, 420px) 60px auto; justify-content: start; align-items: center; gap: 12px; margin: 0; }
+
+.gbo-value { white-space: normal; }
+.ag-pd-main .gbo-value .aprj-cell-button { margin-left: 0; text-align: left; white-space: normal; }
+
+.gbo-due { max-width: 220px; }
+.gbo-due input { max-width: 80px; }
+
+@media (max-width: 760px) {
+  .gbo-proceeds li { grid-template-columns: minmax(0, 1fr) auto; }
+  .gbo-proceeds li > :nth-child(2) { grid-column: 1 / -1; order: 1; }
+  .gbo-measure { display: block; }
+  .gbo-uses > div { grid-template-columns: minmax(0, 1fr); }
+  .gbo-steps tr { display: grid; border-bottom: 1px solid var(--arp-line); }
+  #main .aprj .gbo-steps td { border-bottom: 0; padding-inline: 0; text-align: left; }
+  #main .aprj .gbo-steps td + td { padding-top: 0; }
+  .gbo-upload { justify-content: flex-start; }
+}

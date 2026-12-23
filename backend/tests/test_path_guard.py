@@ -48,6 +48,8 @@ LISTED = {
     ("POST /api/themes/runs", "table_ref"): "not a server path: Citation.table_ref",
     ("PUT /api/authority-taxonomy/runs/{run_id}/draft", "table_ref"): "not a server path: Citation.table_ref",
     ("PATCH /api/argus/schedules/{schedule_id}", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("POST /api/argus/projects/{project_id}/setup/preview", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("PUT /api/argus/projects/{project_id}/setup", "schema_ref"): "not a server path: a schema id and version in the register",
     ("POST /api/argus/schedules", "schema_ref"): "not a server path: a schema id and version in the register",
     ("POST /api/extraction/batches", "schema_ref"): "not a server path: a schema id and version in the register",
     ("POST /api/extraction/runs", "schema_ref"): "not a server path: a schema id and version in the register",
@@ -90,6 +92,7 @@ LISTED = {
     ("POST /api/extraction/schemas/suggest-rules", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
     ("POST /api/extraction/start", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
     ("POST /api/extraction/rules/formula/check", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
+    ("POST /api/extraction/rules/formula/draft", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
     ("PUT /api/extraction/schemas/{schema_id}/draft", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
     ("POST /api/extraction/schemas/{schema_id}/versions/{version}/release", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
 }

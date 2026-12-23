@@ -27,6 +27,7 @@ from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.readiness import with_not_ready
 from arp.domains.argus.projects.results import schema_ref_of
 from arp.domains.argus.projects.store import Conflict, Invalid
+from arp.domains.argus.projects.themes import companies_to_read, schemas_read_by_themselves
 from arp.job_runtime.jobs import runs_with_active_job
 from arp.planning.doc_routing import with_same_kinds
 from arp.schemas.common import JobStatus, RunManifest
@@ -161,12 +162,13 @@ class _Work(NamedTuple):
 
 
 def _work(project: Project, addon_id: str | None, run_store: RunStore) -> _Work:
-    keys = [UUID(i) for i in project.universe]
+    asked = companies_to_read(project, addon_id)
+    keys = [UUID(i) for i in asked]
     with transaction() as session:
         found = dict(session.execute(select(Company.id, Company.name).where(Company.id.in_(keys))).all())
         filed = universe_keys(session, list(found))
     documents: dict[str, list[ProjectDocument]] = {}
-    for d in documents_of(project.universe, project.document_kinds):
+    for d in documents_of(asked, project.document_kinds):
         documents.setdefault(d.company_id, []).append(d)
     history = _history(project.project_id, addon_id, run_store)
     registry_id = {safe_key(key).lower(): str(i) for i, key in filed.items()}
@@ -269,12 +271,14 @@ def start_run(project_id: str, req: RunStart, settings: Settings, run_store: Run
 
 def refresh_or_run(project: Project, settings: Settings, run_store: RunStore, start: StartRun) -> str | None:
     """The worker's hourly turn for one project: its lists are looked up again, and with `auto_run` companies with a new
-    report are read. The id of the run it started, if any."""
+    report are read. The id of the run it started, if any: one schema an hour."""
     if any(s.kind == "list" for s in project.setup.sources):
         project = store.refresh_universe(project.project_id)
     if not project.setup.auto_run:
         return None
-    try:
-        return _start(project.project_id, None, _Work.new_since_asked, settings, run_store, start)
-    except Conflict:  # blocked, a run is going, or nothing is new: the next hour looks again
-        return None
+    for addon_id in schemas_read_by_themselves(project):
+        try:
+            return _start(project.project_id, addon_id, _Work.new_since_asked, settings, run_store, start)
+        except Conflict:  # blocked, a run is going, or nothing is new: the next hour looks again
+            continue
+    return None
