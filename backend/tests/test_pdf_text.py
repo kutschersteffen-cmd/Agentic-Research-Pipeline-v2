@@ -182,3 +182,12 @@ def test_a_mark_typed_with_one_space_is_still_not_part_of_the_number():  # AC-19
     assert check_fact(fact, value="100", **typed).machine_checked
     with pytest.raises(FactRefused, match="Number not in quote"):
         check_fact(fact, value="100114", **typed)
+
+
+def test_a_quote_that_stops_inside_the_reports_number_is_refused():  # AC-21
+    fact = FactDef(id="storage", label="Storage", type="number", unit="GW")
+    typed = {"unit": "GW", "quote": "Storage capacity will reach 59", "page": 1,
+             "upload": UploadMeta("T", "P", date(2026, 1, 1), "primary"),
+             "pdf": pdf_line([("Storage capacity will reach 592 GW", 12, 0)])}
+    with pytest.raises(FactRefused, match="Number not in quote"):
+        check_fact(fact, value="59", **typed)

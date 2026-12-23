@@ -151,7 +151,7 @@ def check(fact: FactDef, a: Answer, tier: str, doc_as_of: date, conversions: lis
         reason = "Quote not found in source"
     elif value is None:
         reason = f"Value not allowed: {raw}" if fact.type == "enum" else f"Value is not a {fact.type}"
-    elif fact.type == "number" and raw not in candidates(a.quote):
+    elif fact.type == "number" and raw not in candidates(a.quote, None):
         reason = "Number not in quote"
     elif fact.type == "number" and fact.unit:
         converted, reason = convert(raw, unit or "", fact.unit, (a.as_of or doc_as_of).year, conversions)
