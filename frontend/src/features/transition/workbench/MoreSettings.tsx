@@ -163,10 +163,12 @@ function AppliesTo({ form, set, problem }: Part) {
   const [picking, setPicking] = useState(false);
   const names = useId();
   const setSectors = (sectors: string[]) => set({ sectors, ...(!sectors.length && { unknownSector: true }) });
+  // Leaving the input neither shows nor hides the message: that would move what was just clicked away from the pointer. The red border shows at once.
+  const messageShown = !!form.unknownCountry && (entered || problem?.input === "country");
   const addCountry = (text: string, byEnter: boolean) => {
-    setEntered(byEnter);
     const code = countryCode(text);
     const unknownCountry = code ? "" : text;
+    setEntered(!!unknownCountry && (byEnter || messageShown));
     if (code) set({ countries: [...new Set([...form.countries, code])], unknownCountry });
     else if (unknownCountry !== form.unknownCountry) set({ unknownCountry });
     return !unknownCountry;
@@ -182,8 +184,7 @@ function AppliesTo({ form, set, problem }: Part) {
         <AddInput label="Add a country" list={names} wrong={!!form.unknownCountry} onAdd={addCountry} />
         <datalist id={names}>{COUNTRY_NAMES.map((name) => <option key={name} value={name} />)}</datalist>
       </TagList>
-      {/* Not when the input is only left: the message would move what was just clicked away from the pointer. The red border shows then. */}
-      {form.unknownCountry && (entered || problem?.input === "country") && <p className="error-text" role="alert">No country named “{form.unknownCountry}”.</p>}
+      {messageShown && <p className="error-text" role="alert">No country named “{form.unknownCountry}”.</p>}
       <div role="group" aria-label="Companies that report under">
         <span className="swb-label">Companies that report under</span>
         <div className="swb-regimes">

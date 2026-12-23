@@ -223,6 +223,8 @@ describe("the form", () => {
     expect([screen.queryByRole("alert"), screen.getByLabelText("Add a country").getAttribute("aria-invalid")]).toEqual([null, "true"]); // nothing moves under the pointer
     enter("Add a country", "Atlantis");
     expect(screen.getByRole("alert").textContent).toBe("No country named “Atlantis”.");
+    fireEvent.blur(screen.getByLabelText("Add a country"));
+    expect(screen.getByRole("alert").textContent).toBe("No country named “Atlantis”."); // it stays for the same reason
     fireEvent.change(screen.getByLabelText("Add a country"), { target: { value: "" } });
     fireEvent.blur(screen.getByLabelText("Add a country"));
     expect(screen.queryByRole("alert")).toBeNull();
