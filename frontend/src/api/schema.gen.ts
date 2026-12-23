@@ -1026,6 +1026,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/proxy-usa/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Project Corrections
+         * @description The proxy team's corrections at the meetings of the project's companies.
+         */
+        get: operations["get_project_corrections_api_argus_projects_proxy_usa_corrections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Project Meetings
+         * @description The meetings from today to `until` (default: 90 days ahead), or with `past` those of the last 365 days.
+         */
+        get: operations["list_project_meetings_api_argus_projects_proxy_usa_meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings/{meeting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Project Meeting */
+        get: operations["get_project_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings/{meeting_id}/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Meeting Fact
+         * @description A missing fact with its passage in the filing; the meeting is evaluated again.
+         */
+        post: operations["post_meeting_fact_api_argus_projects_proxy_usa_meetings__meeting_id__facts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings/{meeting_id}/reasons/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Deviation Reason
+         * @description Why ARP differs from the voting provider on an item.
+         */
+        put: operations["put_deviation_reason_api_argus_projects_proxy_usa_meetings__meeting_id__reasons__item_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings/{meeting_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release Meeting
+         * @description Freeze the meeting's recommendations for Proxy Desk.
+         */
+        post: operations["release_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}": {
         parameters: {
             query?: never;
@@ -16496,7 +16613,7 @@ export interface components {
         /** CellProposal */
         CellProposal: {
             /** Confidence */
-            confidence?: ("high" | "medium" | "low") | null;
+            confidence?: ("low" | "medium" | "high") | null;
             /** Evidence */
             evidence?: string | null;
             /**
@@ -18835,6 +18952,23 @@ export interface components {
             /** @default other */
             doc_type: components["schemas"]["DocType"];
         };
+        /** DeviationReason */
+        DeviationReason: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Text */
+            text: string;
+        };
+        /** DeviationReasonIn */
+        DeviationReasonIn: {
+            /** Reason */
+            reason: string;
+        };
         /** Disagreement */
         Disagreement: {
             /** Class */
@@ -19071,7 +19205,7 @@ export interface components {
             /** Against */
             against: components["schemas"]["TraceEntry"][];
             /** Confidence */
-            confidence: ("high" | "medium" | "low") | null;
+            confidence: ("low" | "medium" | "high") | null;
             /** Deadline */
             deadline: string | null;
             decision: components["schemas"]["DossierDecision"] | null;
@@ -19952,7 +20086,7 @@ export interface components {
         /** EdgeIn */
         EdgeIn: {
             /** Dependency */
-            dependency?: ("high" | "medium" | "low") | null;
+            dependency?: ("low" | "medium" | "high") | null;
             /** Effective From */
             effective_from?: string | null;
             /** Effective To */
@@ -19977,7 +20111,7 @@ export interface components {
             /** Specificity */
             specificity?: ("dedicated" | "specialised" | "multi_use" | "generic") | null;
             /** Substitutability */
-            substitutability?: ("high" | "medium" | "low") | null;
+            substitutability?: ("low" | "medium" | "high") | null;
             /** To Node Id */
             to_node_id: string;
         };
@@ -23682,6 +23816,19 @@ export interface components {
             /** Value Text */
             value_text: string | null;
         };
+        /** MeetingFiling */
+        MeetingFiling: {
+            /** Document Id */
+            document_id: string;
+            /** Filed At */
+            filed_at: string | null;
+            /** Form */
+            form: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Title */
+            title: string;
+        };
         /** MeetingItem */
         MeetingItem: {
             /** Description */
@@ -23699,6 +23846,37 @@ export interface components {
             /** Management Recommendation */
             management_recommendation: string | null;
             recommendation: components["schemas"]["Recommendation"] | null;
+        };
+        /** MeetingLine */
+        MeetingLine: {
+            /** Differs */
+            differs: boolean;
+            /** Direction */
+            direction: string | null;
+            item: components["schemas"]["MeetingItem"];
+            /** Missing */
+            missing: components["schemas"]["MissingFact"][];
+            /** Open */
+            open: boolean;
+            /** Providers */
+            providers: {
+                [key: string]: string;
+            };
+            reason: components["schemas"]["DeviationReason"] | null;
+            /** Reason Missing */
+            reason_missing: boolean;
+        };
+        /** MeetingRelease */
+        MeetingRelease: {
+            /**
+             * Released At
+             * Format: date-time
+             */
+            released_at: string;
+            /** Released By */
+            released_by: string;
+            /** Version */
+            version: number;
         };
         /** MeetingRow */
         MeetingRow: {
@@ -23732,6 +23910,34 @@ export interface components {
             ready_by: string | null;
             /** Record Date */
             record_date: string | null;
+        };
+        /** MeetingSteps */
+        MeetingSteps: {
+            /**
+             * Compared
+             * @enum {string}
+             */
+            compared: "done" | "needs_you" | "waiting";
+            /**
+             * Facts
+             * @enum {string}
+             */
+            facts: "done" | "needs_you" | "waiting";
+            /**
+             * Filing
+             * @enum {string}
+             */
+            filing: "done" | "needs_you" | "waiting";
+            /**
+             * Recommendation
+             * @enum {string}
+             */
+            recommendation: "done" | "needs_you" | "waiting";
+            /**
+             * Released
+             * @enum {string}
+             */
+            released: "done" | "needs_you" | "waiting";
         };
         /** MeetingSummaryRequest */
         MeetingSummaryRequest: {
@@ -23871,6 +24077,13 @@ export interface components {
             kind: "part_of" | "sum_of" | "ratio_of" | "le_of" | "alias_of" | "xbrl_equivalent";
             /** Target */
             target: string;
+        };
+        /** MissingFact */
+        MissingFact: {
+            /** Director Name */
+            director_name: string | null;
+            /** Fact Key */
+            fact_key: string;
         };
         /** ModelRole */
         ModelRole: {
@@ -26157,6 +26370,109 @@ export interface components {
              * @description The years that hold a value, newest first: the asked number back from `default_year`, and every later one.
              */
             years: number[];
+        };
+        /** ProjectMeeting */
+        ProjectMeeting: {
+            /** Abstain */
+            abstain: number;
+            /**
+             * Against
+             * @description Withhold included.
+             */
+            against: number;
+            /** Company */
+            company: string;
+            /** Cutoff At */
+            cutoff_at: string | null;
+            /** Differs */
+            differs: number;
+            /**
+             * Facts Missing
+             * @description Facts the rules lack for the open items; 0 until the filing is read.
+             */
+            facts_missing: number;
+            /** For */
+            for: number;
+            /** Items */
+            items: number;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /**
+             * Not Evaluated
+             * @description Items the active version of the guidelines was not applied to.
+             */
+            not_evaluated: number;
+            /**
+             * Open
+             * @description Items without a direction.
+             */
+            open: number;
+            /** Provider Received */
+            provider_received: boolean;
+            /** Reasons Missing */
+            reasons_missing: number;
+            /** Released At */
+            released_at: string | null;
+            steps: components["schemas"]["MeetingSteps"];
+        };
+        /** ProjectMeetingPage */
+        ProjectMeetingPage: {
+            /** Abstain */
+            abstain: number;
+            /**
+             * Against
+             * @description Withhold included.
+             */
+            against: number;
+            /** Company */
+            company: string;
+            /** Cutoff At */
+            cutoff_at: string | null;
+            /** Differs */
+            differs: number;
+            document: components["schemas"]["MeetingFiling"] | null;
+            /** Facts */
+            facts: components["schemas"]["MeetingFact"][];
+            /**
+             * Facts Missing
+             * @description Facts the rules lack for the open items; 0 until the filing is read.
+             */
+            facts_missing: number;
+            /** For */
+            for: number;
+            /** Items */
+            items: number;
+            /** Lines */
+            lines: components["schemas"]["MeetingLine"][];
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /**
+             * Not Evaluated
+             * @description Items the active version of the guidelines was not applied to.
+             */
+            not_evaluated: number;
+            /**
+             * Open
+             * @description Items without a direction.
+             */
+            open: number;
+            /** Provider Received */
+            provider_received: boolean;
+            /** Reasons Missing */
+            reasons_missing: number;
+            release: components["schemas"]["MeetingRelease"] | null;
+            /** Released At */
+            released_at: string | null;
+            steps: components["schemas"]["MeetingSteps"];
+        };
+        /** ProjectMeetings */
+        ProjectMeetings: {
+            /** Meetings */
+            meetings: components["schemas"]["ProjectMeeting"][];
         };
         /**
          * ProjectParams
@@ -36685,6 +37001,191 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_project_corrections_api_argus_projects_proxy_usa_corrections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoteCorrections"];
+                };
+            };
+        };
+    };
+    list_project_meetings_api_argus_projects_proxy_usa_meetings_get: {
+        parameters: {
+            query?: {
+                until?: string | null;
+                past?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMeetings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_project_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMeetingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_meeting_fact_api_argus_projects_proxy_usa_meetings__meeting_id__facts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_deviation_reason_api_argus_projects_proxy_usa_meetings__meeting_id__reasons__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviationReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviationReason"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreezeResult"];
                 };
             };
             /** @description Validation Error */
