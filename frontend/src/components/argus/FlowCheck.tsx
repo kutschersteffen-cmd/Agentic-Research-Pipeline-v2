@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
-import { companiesLocked, draftHint, flowHref } from "../../lib/argusFlow";
+import { companiesConfirmed, companiesLocked, draftHint, flowHref, newestVersions } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusProfiles";
+import { StartBar } from "./SaveAs";
+import { useAppSettings } from "../../lib/appSettings";
+import { rulesLine } from "../../lib/argusFlowRules";
 import { SETTING_ROWS, settingText } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, ArgusProfile, DataPointSchema } from "../../types";
 
@@ -9,7 +12,7 @@ const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one 
 
 /** The Check step of an extraction: an overview of its companies, whether each has its documents, and every setting. Only
  * a company extracted before can be skipped here; the bar at the bottom says whether the run can start, and starts it (Steffen 2026-12-22). */
-export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, onRepeat }: {
+export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, onRepeat, onSaved }: {
   flow: Flow;
   schema: DataPointSchema | null;
   canRelease: boolean;
@@ -19,13 +22,23 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   onStart: () => void;
   /** A company extracted before with the same schema and files: leave it out of this run, or take it back in. */
   onRepeat: (companyId: string, to: "skip" | "run") => void;
+  /** The study was saved under a name. */
+  onSaved: (flow: Flow) => void;
 }) {
   const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null);
   useEffect(() => {
     api.listArgusProfiles().then(setProfiles, () => undefined);
   }, []);
+  const [newest, setNewest] = useState<number | null>(null); // a run saves its schema, so it starts only with the newest version
+  const choice = flow.schema_choice;
+  useEffect(() => {
+    setNewest(null);
+    if (!choice?.schema_id || choice.pinned) return;
+    api.listSchemas().then((all) => setNewest(newestVersions(all).find((s) => s.schema_id === choice.schema_id)?.version ?? null), () => undefined);
+  }, [choice?.schema_id, choice?.pinned]);
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
   const settings = picked && effectiveSettings(picked.settings, flow.settings.overrides ?? NO_OVERRIDES);
+  const appSettings = useAppSettings(settings);
 
   const kept = flow.files.filter((f) => f.state === "kept" && f.content_key);
   const rows = flow.companies.map((c) => ({
@@ -39,7 +52,9 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   const without = rows.filter((r) => r.documents === 0);
   const started = companiesLocked(flow); // a second start would replace the run this study points to
   const missing = [
+    !started && !companiesConfirmed(flow) && "confirm the companies",
     !flow.schema_choice && "choose what to extract",
+    !started && newest !== null && choice?.version !== newest && `pick version ${newest}, the newest, of ${schema?.name ?? "the schema"} on Extraction Profile`,
     read.length === 0 && (rows.some((r) => r.skipped) ? "run at least one company again" : "keep a document for at least one company"),
   ].filter(Boolean);
   const version = flow.schema_choice?.version;
@@ -86,20 +101,22 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
         </div>
         <div>
           <div className="flow-check-head">
-            <h2>Schema and settings</h2>
+            <h2>Schema, rules and settings</h2>
             <a href={flowHref(flow.flow_id, 3)}>Change</a>
           </div>
+          {/* Every row stands from the start, with a dash until its value is there: the Start bar below must not move. */}
           <dl className="flow-check-settings">
-            <div><dt>Schema</dt><dd>{schema ? `${schema.name}${version ? ` v${version}` : ""}` : "Not chosen yet"}</dd></div>
-            {schema && <div><dt>Fields</dt><dd>{schema.fields?.length ?? 0}</dd></div>}
-            <div><dt>Profile</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
+            <div><dt>Schema</dt><dd>{schema ? `${schema.name}${version ? ` v${version}` : ""}` : choice ? "—" : "Not chosen yet"}</dd></div>
+            {choice && <div><dt>Fields</dt><dd>{schema ? schema.fields?.length ?? 0 : "—"}</dd></div>}
+            {choice && <div><dt>Rules</dt><dd>{rulesLine(flow)}</dd></div>}
+            <div><dt>Settings template</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
             <div><dt>Speed</dt><dd>{flow.settings.batch ? "Batch" : "Live"}</dd></div>
-            {settings && SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settingText(row, settings[row.key])}</dd></div>)}
+            {SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settings ? settingText(row, settings[row.key], appSettings) : "—"}</dd></div>)}
           </dl>
         </div>
       </div>
-      <div className="flow-start" role="group" aria-label="Start the run">
-        <div role="status">
+      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" disabled={busy || missing.length > 0} onClick={onStart}>Start</button>
+        : flow.run_id && <a className="button-link secondary" href={`#/argus/glasbox/${encodeURIComponent(flow.run_id)}`}>Open progress</a>}>
           {started ? (
             <>
               <strong>This extraction has started</strong>
@@ -118,10 +135,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
               <span>Something is still missing: {missing.join(", ")}.</span>
             </>
           )}
-        </div>
-        {!started ? <button type="button" disabled={busy || missing.length > 0} onClick={onStart}>Start</button>
-          : flow.run_id && <a className="button-link secondary" href={`#/argus/glasbox/${encodeURIComponent(flow.run_id)}`}>Open progress</a>}
-      </div>
+      </StartBar>
     </section>
   );
 }

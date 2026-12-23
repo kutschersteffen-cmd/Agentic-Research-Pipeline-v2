@@ -1,12 +1,32 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../api/client";
-import { ChoiceOptions } from "../ArgusProfileFields";
-import { NO_OVERRIDES, PARSERS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
-import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, StepSettings } from "../../types";
+import { errorDetail } from "../../lib/barrier";
+import { NO_OVERRIDES, OCR, PARSERS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
+import { useAppSettings } from "../../lib/appSettings";
+import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
 
 const PASSAGES = [1, 3, 5, 8, 10, 15, 20, 30, 50];
 const CANDIDATES = [10, 20, 30, 50, 100, 200];
+const FIELDS_PER_CALL = [0, 3, 5, 10, 15, 20];
+const SCORES = [0.5, 0.6, 0.7, 0.8, 0.9];
 const COSTS = [1, 5, 10, 25, 50, 100, 250, 1000];
+
+const LLM_MODEL_OPTIONS = [
+  "gemini-3.8-flash",
+  "gemini-4-argon",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+  "claude-sonnet-5-5",
+  "claude-opus-5-5",
+  "claude-haiku-4.5",
+] as const;
+
+/** The options of a select whose key may be left empty (`null`): the first one then names what the app uses, and that value is not
+ * listed twice unless it is the one chosen. */
+function ChoiceOptions({ list, appSetting, app, value }: { list: readonly (readonly [string, string])[]; appSetting: boolean; app?: string | null; value?: string | null }) {
+  const own = appSetting ? list.find(([v]) => v === app) : undefined;
+  return <>{appSetting && <option value="">{own ? `${own[1]} (default)` : "Default"}</option>}{list.filter((x) => x !== own || value === x[0]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
+}
 
 /** The numbers a select offers, with the one the run has now when it is not among them. */
 const withCurrent = (list: number[], now: number | null | undefined) => (now == null || list.includes(now) ? list : [...list, now].sort((a, b) => a - b));
@@ -20,23 +40,107 @@ function Row({ id, label, children }: { id: string; label: string; children: Rea
   );
 }
 
-/** The Settings of an Argus flow, on its Profile step: every setting of the run as a select, in five groups. A change is saved on the flow at once. */
+/** A model name picked from the list or typed freely, saved when the field is left; empty is the quality's own model. */
+function ModelInput({ id, label, value, app, disabled, onSave }: { id: string; label: string; value: string | null; app?: string; disabled: boolean; onSave: (v: string | null) => void }) {
+  const [text, setText] = useState(value ?? "");
+  useEffect(() => setText(value ?? ""), [value]);
+  const save = () => (text.trim() || null) !== value && onSave(text.trim() || null);
+  return (
+    <Row id={id} label={label}>
+      <input id={id} type="text" list="arp-llm-models" maxLength={120} value={text} placeholder={app ? `${app} (default)` : "Default"} disabled={disabled}
+        onChange={(e) => setText(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === "Enter" && save()} />
+    </Row>
+  );
+}
+
+/** Keeps the settings as they stand under a name, makes the chosen template the default or deletes it. The name is asked in place of
+ * the buttons, so nothing moves. `onChanged` gets the template the extraction uses from now on: null is the default one, nothing keeps it. */
+function TemplateActions({ picked, taken, settings, busy, onChanged }: { picked: ArgusProfile; taken: string[]; settings: ArgusProfileSettings; busy: boolean; onChanged: (use?: string | null) => Promise<void> }) {
+  const [canEdit, setCanEdit] = useState(false);
+  const [name, setName] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api.getMe().then((m) => setCanEdit(m.role !== "viewer"), () => undefined);
+  }, []);
+  const off = busy || working || !canEdit;
+  const clean = name?.trim() ?? "";
+  const run = async (write: () => Promise<unknown>, use?: string | null) => {
+    setWorking(true);
+    setError("");
+    try {
+      await write();
+      await onChanged(use);
+      setName(null);
+    } catch (e) {
+      setError(errorDetail(e as Error));
+    } finally {
+      setWorking(false);
+    }
+  };
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (clean) void run(() => (taken.includes(clean) ? api.updateArgusProfile(clean, settings) : api.createArgusProfile(clean, settings)), clean);
+  };
+  const remove = () => {
+    if (window.confirm(`Delete the template ${picked.name}? Runs that used it keep their settings.`)) void run(() => api.deleteArgusProfile(picked.name), null);
+  };
+  return (
+    <div className="flow-set-actions">
+      {name === null ? (
+        <>
+          <button type="button" className="secondary" disabled={off} onClick={() => setName("")}>Save as template</button>
+          <button type="button" className="secondary" disabled={off || picked.default} onClick={() => void run(() => api.makeArgusProfileDefault(picked.name))}>Make default</button>
+          <button type="button" className="secondary" disabled={off || picked.default} title={picked.default ? "Make another template the default first." : undefined} onClick={remove}>Delete</button>
+        </>
+      ) : (
+        <form aria-label="Save as template" onSubmit={save} onKeyDown={(e) => e.key === "Escape" && setName(null)}>
+          <input aria-label="Name of the template" autoFocus required maxLength={60} placeholder="Name of the template" value={name} onChange={(e) => setName(e.target.value)} />
+          <button type="submit" disabled={off || !clean}>{taken.includes(clean) ? "Replace" : "Save"}</button>
+          <button type="button" className="secondary" onClick={() => setName(null)}>Cancel</button>
+          {taken.includes(clean) && <span className="muted" role="status">A template has this name. Replace changes it for everyone.</span>}
+        </form>
+      )}
+      {error && <span className="error-text" role="alert">{error}</span>}
+    </div>
+  );
+}
+
+/** The Settings of an Argus flow, on its Profile step: every setting of the run in four groups, on top of a named template. A change is
+ * saved on the flow at once and leaves the template as it is. */
 export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
   const id = flow.flow_id;
   const [profiles, setProfiles] = useState<ArgusProfile[] | null>(null);
   const [modes, setModes] = useState<Record<string, StepSettings> | null>(null);
+  const [starters, setStarters] = useState<ArgusProfileTemplate[]>([]); // ready-made ones for a CPU or a GPU machine, stored once chosen
   useEffect(() => {
     api.listArgusProfiles().then(setProfiles, () => undefined);
+    api.listArgusProfileTemplates().then(setStarters, () => undefined);
     api.getExtractionPipeline("custom").then((p) => setModes(p.modes), () => undefined);
   }, []);
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
   const overrides: ArgusProfileOverrides = flow.settings.overrides ?? NO_OVERRIDES;
   const now = picked ? effectiveSettings(picked.settings, overrides) : null;
+  const appSettings = useAppSettings(now);
   const save = (name: string, o: ArgusProfileOverrides) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, profile: name, overrides: o } }));
   const change = (patch: Partial<ArgusProfileSettings>) => {
     if (!picked) return;
     const next = nextOverrides(picked.settings, overrides, patch);
     if (flow.settings.profile !== picked.name || !sameOverrides(overrides, next)) save(picked.name, next);
+  };
+  const pick = (name: string) => {
+    const starter = starters.find((t) => t.name === name);
+    if (!starter || profiles!.some((p) => p.name === name)) return save(name, NO_OVERRIDES);
+    act(async () => {
+      const made = await api.createArgusProfile(name, starter.settings);
+      setProfiles((list) => [...(list ?? []), made]);
+      return api.patchArgusFlow(id, { settings: { ...flow.settings, profile: name, overrides: NO_OVERRIDES } });
+    });
+  };
+  const changed = async (use?: string | null) => {
+    const list = await api.listArgusProfiles();
+    setProfiles(list);
+    if (use !== undefined) save(use ?? pickedProfile(list, null)!.name, NO_OVERRIDES);
   };
   const number = (v: string) => (v === "" ? null : Number(v));
   const app = (key: keyof ArgusProfileSettings) => !!picked && picked.settings[key] == null;
@@ -44,13 +148,14 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
   return (
     <div className="flow-setup">
       {!picked || !now ? (
-        <p className="muted" role="status">{profiles === null ? "Loading the settings…" : "No settings profile found."}</p>
+        <p className="muted" role="status">{profiles === null ? "Loading the settings…" : "No settings template found."}</p>
       ) : (
         <>
           <h3>Scope</h3>
-          <Row id="fs-profile" label="Profile">
-            <select id="fs-profile" value={picked.name} disabled={busy} onChange={(e) => save(e.target.value, NO_OVERRIDES)}>
+          <Row id="fs-profile" label="Settings template">
+            <select id="fs-profile" value={picked.name} disabled={busy} onChange={(e) => pick(e.target.value)}>
               {profiles!.map((p) => <option key={p.name} value={p.name}>{p.default ? `${p.name} (default)` : p.name}</option>)}
+              {starters.filter((t) => !profiles!.some((p) => p.name === t.name)).map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
             </select>
           </Row>
           <Row id="fs-mode" label="Mode">
@@ -69,19 +174,31 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
           <h3>Documents</h3>
           <Row id="fs-parser" label="PDF reader">
             <select id="fs-parser" value={now.parser ?? ""} disabled={busy} onChange={(e) => change({ parser: (e.target.value || null) as typeof now.parser })}>
-              <ChoiceOptions list={PARSERS} appSetting={app("parser")} />
+              <ChoiceOptions list={PARSERS} appSetting={app("parser")} app={appSettings.parser} value={now.parser} />
+            </select>
+          </Row>
+
+          <Row id="fs-ocr" label="Read scanned pages (OCR)">
+            <select id="fs-ocr" value={now.ocr} disabled={busy} onChange={(e) => change({ ocr: e.target.value as typeof now.ocr })}>
+              {OCR.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Row>
 
           <h3>Extraction</h3>
+          <ModelInput id="fs-model" label="Extractor model" value={now.model} app={appSettings.model} disabled={busy} onSave={(model) => change({ model })} />
           <Row id="fs-search" label="Search">
             <select id="fs-search" value={now.search ?? ""} disabled={busy} onChange={(e) => change({ search: (e.target.value || null) as typeof now.search })}>
-              <ChoiceOptions list={SEARCHES} appSetting={app("search")} />
+              <ChoiceOptions list={SEARCHES} appSetting={app("search")} app={appSettings.search} value={now.search} />
             </select>
           </Row>
           <Row id="fs-passages" label="Passages per field">
             <select id="fs-passages" value={now.passages_per_field} disabled={busy} onChange={(e) => change({ passages_per_field: Number(e.target.value) })}>
               {withCurrent(PASSAGES, now.passages_per_field).map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </Row>
+          <Row id="fs-group" label="Fields per call">
+            <select id="fs-group" value={now.batch_size} disabled={busy} onChange={(e) => change({ batch_size: Number(e.target.value) })}>
+              {withCurrent(FIELDS_PER_CALL, now.batch_size).map((n) => <option key={n} value={n}>{n || "One call per field"}</option>)}
             </select>
           </Row>
           <Row id="fs-batch" label="Speed">
@@ -92,19 +209,27 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
           </Row>
 
           <h3>Verification</h3>
+          <ModelInput id="fs-verifier" label="Verifier model" value={now.verifier_model} app={appSettings.verifier_model} disabled={busy} onSave={(verifier_model) => change({ verifier_model })} />
+          <ModelInput id="fs-adjudicator" label="Adjudicator model" value={now.adjudicator_model} app={appSettings.adjudicator_model} disabled={busy} onSave={(adjudicator_model) => change({ adjudicator_model })} />
+          <Row id="fs-score" label="Send to review below score">
+            <select id="fs-score" value={now.send_below_score} disabled={busy} onChange={(e) => change({ send_below_score: Number(e.target.value) })}>
+              {withCurrent(SCORES, now.send_below_score).map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </Row>
           <Row id="fs-reranker" label="Reranker">
             <select id="fs-reranker" value={now.reranker ?? ""} disabled={busy} onChange={(e) => change({ reranker: (e.target.value || null) as typeof now.reranker })}>
-              <ChoiceOptions list={RERANKERS} appSetting={app("reranker")} />
+              <ChoiceOptions list={RERANKERS} appSetting={app("reranker")} app={appSettings.reranker} value={now.reranker} />
             </select>
           </Row>
           <Row id="fs-candidates" label="Passages the reranker sees">
             <select id="fs-candidates" value={now.rerank_candidates ?? ""} disabled={busy} onChange={(e) => change({ rerank_candidates: number(e.target.value) })}>
-              <option value="">App setting</option>
-              {withCurrent(CANDIDATES, now.rerank_candidates).map((n) => <option key={n} value={n}>{n}</option>)}
+              {app("rerank_candidates") && <option value="">{appSettings.rerank_candidates ? `${appSettings.rerank_candidates} (default)` : "Default"}</option>}
+              {withCurrent(CANDIDATES, now.rerank_candidates).filter((n) => !app("rerank_candidates") || n !== appSettings.rerank_candidates || n === now.rerank_candidates).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </Row>
 
-          <p className="muted"><a href={`#/argus/settings?flow=${encodeURIComponent(id)}`}>Edit the profiles and their models</a></p>
+          <datalist id="arp-llm-models">{LLM_MODEL_OPTIONS.map((m) => <option key={m} value={m} />)}</datalist>
+          <TemplateActions key={picked.name} picked={picked} taken={profiles!.map((p) => p.name)} settings={now} busy={busy} onChanged={changed} />
         </>
       )}
     </div>

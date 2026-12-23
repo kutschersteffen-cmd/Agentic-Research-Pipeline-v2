@@ -11,6 +11,7 @@ import { workspaceOfProcess } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
 import { SUB_TABS as RISK_TABS } from "./lib/subTabs";
 import { CommandPalette } from "./components/CommandPalette";
+import { KeyShortcuts } from "./components/KeyShortcuts";
 import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
@@ -42,7 +43,7 @@ import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, DeskChat, DeskStart, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, DeskChat, DeskStart, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
@@ -153,18 +154,23 @@ function App() {
 
   const navigate = (tab: TabId, ...params: string[]) => routerNavigate(buildPath(tab, ...params));
 
-  // The pathname last shown, so a navigation the open screen refuses can be put back.
+  // The address last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
+  const shownSearch = useRef(location.search);
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current) return;
+    if (location.pathname === shownPath.current) {
+      shownSearch.current = location.search;
+      return;
+    }
     // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
     if (!canLeave()) {
-      routerNavigate(shownPath.current, { replace: true });
+      routerNavigate(shownPath.current + shownSearch.current, { replace: true });
       setAgentAsk(null); // a refused move to the Agent screen must not leave its question queued
       return;
     }
     shownPath.current = location.pathname;
+    shownSearch.current = location.search;
     setRoute(parsePath(location.pathname));
     window.scrollTo(0, 0);
   }, [location.pathname, location.search, routerNavigate]);
@@ -350,6 +356,7 @@ function App() {
     </>
   );
 
+  const pageKeys = active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : [];
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
@@ -392,12 +399,13 @@ function App() {
         />
         {!compactNow && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} onReset={() => updateNavW(196)} />}
       </div>
+      <KeyShortcuts pageKeys={pageKeys} />
       {paletteOpen && (
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
           onClose={() => setPaletteOpen(false)}
           onAsk={canAsk ? (onAgent ? askAgent : chat.askNow) : undefined}
-          keys={[...(active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), ASK_KEY]}
+          keys={[...pageKeys, ASK_KEY]}
         />
       )}
       <WorkbenchShell
@@ -425,7 +433,6 @@ function App() {
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
             {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
             {route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
-            {route.params[0] === "settings" && <ArgusSettings flowId={new URLSearchParams(location.search).get("flow")} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "runs" && <RunHistory search={location.search} />}

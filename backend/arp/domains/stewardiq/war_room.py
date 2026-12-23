@@ -5,6 +5,7 @@ Read-only. The `0004_stewardiq_voice` tables and columns have no ORM classes, so
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -80,7 +81,7 @@ def _stw_companies(session: Session, cuuid: uuid.UUID, isins: list[str]) -> list
 def _engagements(session: Session, cuuid: uuid.UUID, stw: list[str]) -> list[dict]:
     return _rows(session, """
         SELECT engagement_id, theme, status, interaction_class, voice_eligible, collaboration_mode, coalition_role,
-               max_allowed_influence, started_at
+               max_allowed_influence, started_at, source_detail AS reason, milestone_stage AS stage, severity AS priority
         FROM stw_engagements WHERE company_uuid = :u OR company_id IN :stw
         ORDER BY started_at NULLS LAST, engagement_id""", u=cuuid, stw=stw or [""])
 
@@ -161,7 +162,7 @@ class _Issuer:
 
     def activities(self) -> list[dict]:
         return _by_engagement(self.session, """
-            SELECT activity_id, occurred_at, summary, logged_by FROM stw_activities WHERE engagement_id IN :e""",
+            SELECT activity_id, engagement_id, occurred_at, summary, logged_by FROM stw_activities WHERE engagement_id IN :e""",
             self.eng_ids)
 
     def commitments(self) -> list[dict]:
@@ -238,7 +239,8 @@ def history(session: Session, cuuid: uuid.UUID, kind: str = "all") -> list[dict]
     iss = _Issuer(session, cuuid)
     items: list[dict] = []
     if kind in ("all", "dialogue"):
-        items += [_item(a["activity_id"], "dialogue", a["occurred_at"], a["summary"], a["logged_by"])
+        items += [{**_item(a["activity_id"], "dialogue", a["occurred_at"], a["summary"], a["logged_by"]),
+                   "engagement_id": a["engagement_id"]}
                   for a in iss.activities()]
     if kind in ("all", "commitment"):
         items += [_item(c["commitment_id"], "commitment", c["made_at"], f"{c['status']}: {c['text']}", c["recorded_by"])
@@ -252,6 +254,57 @@ def history(session: Session, cuuid: uuid.UUID, kind: str = "all") -> list[dict]
     # nulls last: a stable second pass moves the undated items behind the dated ones
     items.sort(key=lambda i: i["occurred_at"] is None)
     return items
+
+
+OWN_VOTES = "vds"  # the source of our own votes; every other source is a fund filing
+
+
+def _item_order(item: dict) -> list[tuple]:
+    """Item numbers in natural order: `1a`, `2`, `10`; an item without a number last."""
+    parts = re.findall(r"[0-9]+|[^0-9]+", item["item_number"] or "")
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in parts] or [(2, 0, "")]
+
+
+def _house_vote(decisions: list[dict]) -> dict:
+    """One item's vote over all funds that decided it; `decisions` come ordered by `decision_id`."""
+    votes = {d["vote"] for d in decisions}
+    return {
+        "vote": "split" if len(votes) > 1 else next(iter(votes), None),
+        "against_management": any(d["against_management"] for d in decisions),
+        "rationale": next((d["rationale"] for d in decisions if d["rationale"]), None),
+    }
+
+
+def _items_by_meeting(session: Session, meeting_ids: list[str]) -> dict[str, list[dict]]:
+    items = _rows(session, """
+        SELECT meeting_id, item_id, item_number, description, proponent, management_recommendation
+        FROM vote_items WHERE meeting_id IN :m ORDER BY item_id""", m=meeting_ids)
+    decisions: dict[str, list[dict]] = {}
+    for d in _rows(session, """
+            SELECT vd.item_id, vd.vote, vd.against_management, vd.rationale
+            FROM vote_decisions vd JOIN vote_items vi ON vi.item_id = vd.item_id
+            WHERE vi.meeting_id IN :m ORDER BY vd.decision_id""", m=meeting_ids):
+        decisions.setdefault(d["item_id"], []).append(d)
+    by_meeting: dict[str, list[dict]] = {}
+    for item in sorted(items, key=_item_order):
+        item.update(_house_vote(decisions.get(item.pop("item_id"), [])))
+        by_meeting.setdefault(item.pop("meeting_id"), []).append(item)
+    return by_meeting
+
+
+def meetings(session: Session, cuuid: uuid.UUID) -> list[dict]:
+    """The issuer's shareholder meetings with our vote on every item, newest first, undated ones last (spec company-page).
+
+    A date with a meeting of our own votes leaves out the meetings other sources report for that date."""
+    iss = _Issuer(session, cuuid)
+    rows = _rows(session, """
+        SELECT meeting_id, meeting_date, meeting_type, source FROM vote_meetings
+        WHERE company_uuid = :u OR company_id IN :stw OR isin IN :isins
+        ORDER BY meeting_date DESC NULLS LAST, meeting_id""", u=cuuid, stw=iss.stw or [""], isins=iss.isins or [""])
+    own_dates = {r["meeting_date"][:10] for r in rows if r["source"] == OWN_VOTES and r["meeting_date"]}
+    kept = [r for r in rows if r["source"] == OWN_VOTES or (r["meeting_date"] or "")[:10] not in own_dates]
+    items = _items_by_meeting(session, [r["meeting_id"] for r in kept]) if kept else {}
+    return [{**r, "items": items.get(r["meeting_id"], [])} for r in kept]
 
 
 def brief(session: Session, cuuid: uuid.UUID, barriers: Barriers = NO_BARRIERS) -> str:

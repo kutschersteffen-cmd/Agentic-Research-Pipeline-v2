@@ -77,6 +77,11 @@ function argusMoved(path: string, query: string): string | null {
   const [head, second, third] = parts;
   if (head === "history" && parts.length <= 2) return second ? `#/argus/runs?run=${second}` : "#/argus/runs";
   if (head !== "argus") return null;
+  if (second === "ratings") return "#/argus";
+  if (second === "settings") { // the settings are part of an extraction's Extraction Profile
+    const flow = new URLSearchParams(query).get("flow");
+    return flow ? `#/argus/${encodeURIComponent(flow)}/3` : "#/argus";
+  }
   if (second === "monitor" && parts.length <= 3) return third ? `#/argus/run/${third}` : "#/argus";
   if (second !== "walkthrough") return null;
   const rest = parts.slice(2);
