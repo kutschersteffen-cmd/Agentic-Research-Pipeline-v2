@@ -126,6 +126,47 @@ class TaggedField(BaseModel):
     other_periods: str | None = Field(default=None, description="A missed value: what was read for other or unclear periods.")
 
 
+class FactCase(BaseModel):
+    """One hand-checked fact about an object; the company's documents live in `<documents_dir>/<company_id>/`."""
+
+    company: CompanyRef
+    field_id: str
+    year: int | None = Field(default=None, description="The year the row's period ends in; None: any.")
+    distinguish: dict[str, str] = Field(default_factory=dict, description="The answers the row must have, e.g. {'net': 'gross'}.")
+    value: str | float | bool
+    unit: str | None = Field(default=None, description="As a report prints it, with a scale word: 'Mt CO2', 'USD million'.")
+
+
+class FactCaseResult(BaseModel):
+    company_id: str
+    field_id: str
+    year: int | None
+    distinguish: dict[str, str]
+    expected: str
+    found: bool
+    read: list[str] = Field(default_factory=list, description="A fact not found: what the field's rows of that year say.")
+
+
+class FactCompany(BaseModel):
+    company_id: str
+    cost_usd: float = Field(default=0.0, description="Of the model calls made now; answers from the model cache cost nothing.")
+    rows: int = Field(default=0, description="Rows with a value.")
+    error: str | None = Field(default=None, description="Why reading this company failed; its cases count as not found.")
+
+
+class FactReport(BaseModel):
+    schema_id: str
+    extractor_model: str
+    verifier_model: str
+    found: int
+    total: int
+    rows: int
+    grounded: float | None = Field(description="Share of the rows with a value whose quote was found; None without rows.")
+    confirmed: float | None = Field(description="Share of the rows with a value that both readings have; None without rows.")
+    companies: list[FactCompany]
+    cases: list[FactCaseResult]
+
+
 class TaggedCompany(BaseModel):
     company_id: str
     cost_usd: float = Field(default=0.0, description="Of the model calls made now; answers from the model cache cost nothing.")

@@ -66,6 +66,14 @@
     "flat": true,
     "max_sql": 14
   },
+  "GET /api/argus/projects/proxy-usa/corrections": {
+    "flat": true,
+    "max_sql": 4
+  },
+  "GET /api/argus/projects/proxy-usa/meetings": {
+    "flat": true,
+    "max_sql": 10
+  },
   "GET /api/argus/runs": {
     "flat": true,
     "max_sql": 1
@@ -164,6 +172,10 @@
     "max_sql": 1
   },
   "GET /api/emerging-themes/schedule": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/lists": {
     "flat": true,
     "max_sql": 1
   },

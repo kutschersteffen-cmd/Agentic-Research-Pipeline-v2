@@ -3,8 +3,8 @@ import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type {
-  ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, Project, ProjectMatrix,
-  ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
+  ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, HeldBond, Project, ProjectMatrix,
+  ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
 } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): teams run the standard Argus process with their own companies, settings and schema.
@@ -88,6 +88,22 @@ export const projectApi = {
   takeSchema: (id: string, version: number, fields: string[]) =>
     typedApi.POST("/api/argus/projects/{project_id}/schema/take", { ...at(id), body: { version, source_field_ids: fields } }).then((r) => unwrap(r) as Project),
   matrix: (id: string, addon?: string) => typedApi.GET("/api/argus/projects/{project_id}/matrix", { params: { path: { project_id: id }, query: { years: 5, addon } } }).then((r) => unwrap(r) as ProjectMatrix),
+  /** Stores a report of one of the project's companies; the next run reads it. */
+  uploadDocument: (id: string, companyId: string, kind: Project["document_kinds"][number], file: File) => {
+    const form = new FormData();
+    form.append("company_id", companyId);
+    form.append("doc_type", kind);
+    form.append("file", file);
+    return typedApi.POST("/api/argus/projects/{project_id}/documents", { ...at(id), body: { company_id: companyId, doc_type: kind, file: "" }, bodySerializer: () => form }).then((r) => unwrap(r));
+  },
+  bonds: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/bonds", at(id)).then((r) => unwrap(r).bonds as Bond[]),
+  bondsOnOffer: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/bonds/on-offer", at(id)).then((r) => unwrap(r).bonds as HeldBond[]),
+  acceptWithoutReport: (id: string, securityId: string, fiscalYear: number) =>
+    typedApi.PUT("/api/argus/projects/{project_id}/bonds/{security_id}/accepted", { params: { path: { project_id: id, security_id: securityId } }, body: { fiscal_year: fiscalYear } }).then((r) => unwrap(r) as Project),
+  themes: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/themes", at(id)).then((r) => unwrap(r).themes as ProjectTheme[]),
+  takeTheme: (id: string, theme: string) => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/take", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project),
+  /** Removes a version that waits; the one taken before stays. */
+  dropTheme: (id: string, theme: string) => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/drop", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project),
   datasets: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/datasets", at(id)).then((r) => unwrap(r).datasets as DatasetInfo[]),
   createDataset: (id: string, year: number, addon?: string) => typedApi.POST("/api/argus/projects/{project_id}/datasets", { ...at(id), body: { year, addon_id: addon } }).then((r) => unwrap(r) as DatasetInfo),
   downloadDataset: (id: string, version: number) => downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/datasets/${version}.csv`, `${id}-dataset-${version}.csv`),
@@ -106,6 +122,8 @@ export const projectKeys = {
   decisions: (id: string) => ["argus", "projects", id, "decisions"] as const,
   compare: (id: string) => ["argus", "projects", id, "compare"] as const,
   matrix: (id: string, addon?: string) => ["argus", "projects", id, "matrix", addon ?? ""] as const,
+  bonds: (id: string) => ["argus", "projects", id, "bonds"] as const,
+  themes: (id: string) => ["argus", "projects", id, "themes"] as const,
   datasets: (id: string) => ["argus", "projects", id, "datasets"] as const,
 };
 
@@ -118,6 +136,8 @@ export const runPlanQuery = (id: string, addon?: string) => queryOptions({ query
 /** The project's values of its newest five years. */
 export const matrixQuery = (id: string, addon?: string) => queryOptions({ queryKey: projectKeys.matrix(id, addon), queryFn: () => projectApi.matrix(id, addon), staleTime: 0 });
 
+export const themesQuery = (id: string) => queryOptions({ queryKey: projectKeys.themes(id), queryFn: () => projectApi.themes(id), staleTime: 0 });
+
 export const projectHref = (id: string, tab = "") => `#/argus/projects/${id}${tab ? `/${tab}` : ""}`;
 
 /** The tabs of a project's head, in order. */
@@ -128,6 +148,18 @@ export const PHONE_TABS = ["", "runs", "review", "results"];
 /** What a run still lacks, in the words of its place on the Setup page. */
 export const missingCompanies = (p: Project) => p.universe.length === 0;
 export const missingSchema = (p: Project) => p.schema_ref === null;
+
+/** The schemas a run can read, the first by default. The main schema is not one of them once a newer version of its theme is taken. */
+export function runSchemas(p: Project): { addonId: string; label: string }[] {
+  const themeOf = (schemaId: string) => schemaId.replace(/_v\d+$/, "");
+  const main = p.source_schema_ref?.schema_id ?? "";
+  const versions = p.setup.sources.filter((s) => s.kind === "theme" && s.schema_ref && p.setup.themes_taken.includes(s.id ?? "") && themeOf(s.schema_ref.schema_id) === themeOf(main));
+  const now = versions.find((s) => s.schema_ref!.schema_id === main);
+  const isNewer = (a: Project["addons"][number]) => versions.some((s) => s.schema_ref!.schema_id === a.source_schema_ref.schema_id);
+  const newer = versions.length > 0 && !now ? p.addons.filter(isNewer) : [];
+  const addons = [...newer, ...p.addons.filter((a) => !newer.includes(a))].map((a) => ({ addonId: a.addon_id, label: a.label }));
+  return newer.length ? addons : [{ addonId: "", label: now?.label ?? "Main schema" }, ...addons];
+}
 
 /** A project a request answered with takes the place of the stored one everywhere. */
 export function putProject(queryClient: QueryClient, next: Project) {
