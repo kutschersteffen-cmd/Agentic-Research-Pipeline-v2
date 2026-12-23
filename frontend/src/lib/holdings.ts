@@ -1,14 +1,5 @@
 import type { RowError } from "../types";
 
-export const ageLabel = (days: number | null): string =>
-  days === null ? "No data" : days === 0 ? "today" : days === 1 ? "1 day" : `${days} days`;
-
-/** A file-level error (no row) shows its message alone; a missing column also names the header the file should have. */
-export const rowErrorText = (e: RowError): string => {
-  if (e.row === null) return e.message === "missing required column" && e.column ? `${e.message}: ${e.column}` : e.message;
-  return `Row ${e.row}${e.column ? ` (${e.column})` : ""}: ${e.message}`;
-};
-
 /** `errorFor` renders a failure as "NNN: <detail>"; an intake 422 carries {message, errors} as that detail. */
 export function parseIntakeError(err: Error): { message: string; errors: RowError[] } {
   try {
@@ -19,9 +10,6 @@ export function parseIntakeError(err: Error): { message: string; errors: RowErro
   }
   return { message: err.message, errors: [] };
 }
-
-/** A 409 that asks for an override reason (a file over an API month), not a lost revision race. */
-export const needsOverrideReason = (err: Error): boolean => err.message.startsWith("409") && /override/i.test(err.message);
 
 /** "YYYY-MM" of the month before `today` (local time): the month a monthly run usually covers. */
 export function previousMonth(today: Date): string {

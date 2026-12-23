@@ -98,7 +98,7 @@ function NextOnTheList({ companies }: { companies: S["NextCompany"][] }) {
 
 function SetUp({ done }: { done: S["Setup"] }) {
   const steps: [text: string, what: string, href: string, link: string, done: boolean | null][] = [
-    ["Load your holdings", done.holdings === null ? "You may not see holdings." : "The companies you own", "#/portfolios/load", "Load holdings", done.holdings],
+    ["Load your holdings", done.holdings === null ? "You may not see holdings." : "The companies you own", "#/feeds/load/holdings", "Load holdings", done.holdings],
     ["Check the guidelines", "What you expect from companies", "#/stewardiq/standards", "Open guidelines", done.guidelines],
     ["Load your engagement list", "Companies with their themes", "#/stewardiq/companies", "Open companies", false],
     ["Log the first contact", "A call, a meeting or a letter", logPath(), "Log contact", done.first_contact],

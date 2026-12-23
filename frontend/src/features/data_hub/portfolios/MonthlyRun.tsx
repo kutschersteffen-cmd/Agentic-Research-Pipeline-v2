@@ -3,13 +3,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { announce } from "../../../lib/announce";
 import { previousMonth } from "../../../lib/holdings";
-import { monthlyRunQuery } from "./queries";
+import { monthlyRunQuery, portfoliosQuery } from "./queries";
+
+const STATUS: Record<string, string> = { ok: "Loaded", missing: "Missing", failed: "Failed", taken_back: "Taken back" };
+const statusText = (status: string) => STATUS[status] ?? status;
 
 /** What a month's run needs, whether it is there, and the button that starts the run by hand. */
 export function MonthlyRun() {
   const [month, setMonth] = useState(() => previousMonth(new Date()));
   const query = monthlyRunQuery(month);
   const { data: status, error } = useQuery(query);
+  const portfolios = useQuery(portfoliosQuery).data;
+  const nameOf = (id: string) => portfolios?.find((p) => p.portfolio_id === id)?.name ?? id;
   const queryClient = useQueryClient();
   const run = useMutation({
     mutationFn: async () => {
@@ -35,8 +40,8 @@ export function MonthlyRun() {
             <table className="data-table pf-table">
               <thead><tr><th>Load</th><th>Status</th></tr></thead>
               <tbody>
-                {Object.entries(status.holdings).map(([portfolioId, state]) => <tr key={portfolioId}><td>Holdings {portfolioId}</td><td>{state}</td></tr>)}
-                <tr><td>ESG ({status.esg.provider})</td><td>{status.esg.status}</td></tr>
+                {Object.entries(status.holdings).map(([portfolioId, state]) => <tr key={portfolioId}><td>Holdings: {nameOf(portfolioId)}</td><td>{statusText(state)}</td></tr>)}
+                <tr><td>ESG ({status.esg.provider})</td><td>{statusText(status.esg.status)}</td></tr>
               </tbody>
             </table>
           </div>

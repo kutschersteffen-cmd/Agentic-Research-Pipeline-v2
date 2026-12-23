@@ -8,7 +8,6 @@ import { useDebounced } from "../../../lib/useDebounced";
 import type { S, Served } from "../../../types";
 import { FigureTable, type Column } from "../portfolios/FigureTable";
 import { CompanyForm } from "./CompanyForm";
-import { LoadMasterPanel } from "./LoadMasterPanel";
 import { SCHEMES, companiesQuery, schemeName } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { NotRead, plural } from "./Shared";
@@ -26,9 +25,9 @@ export function AllCompanies({ onDone }: { onDone: Done }) {
   const [typed, setTyped] = useState("");
   const [sector, setSector] = useState("");
   const [country, setCountry] = useState("");
-  const [panel, setPanel] = useState<"create" | "load" | null>(null);
+  const [creating, setCreating] = useState(false);
   const hidePanel = useContext(PanelHideContext);
-  const close = () => { setPanel(null); hidePanel(); };
+  const close = () => { setCreating(false); hidePanel(); };
   const filter = { q: useDebounced(typed.trim(), 300), sector, country };
   const list = useInfiniteQuery({ ...companiesQuery(filter), placeholderData: keepPreviousData });
   const page = list.data?.pages[0];
@@ -45,8 +44,8 @@ export function AllCompanies({ onDone }: { onDone: Done }) {
         {pick("Country", "All countries", country, page?.countries ?? [], setCountry)}
         <span className="pf-end wg-actions">
           <FileLink className="wg-button" name="security-master.csv" url={`${API_BASE}/api/data-hub/master/companies.csv?${file}`}>Export</FileLink>
-          <button type="button" onClick={() => setPanel("load")}>Load file</button>
-          <button type="button" onClick={() => setPanel("create")}>Create a company</button>
+          <a className="wg-button" href="#/feeds/load/security_master">Load file</a>
+          <button type="button" onClick={() => setCreating(true)}>Create a company</button>
         </span>
       </div>
       {!page && <NotRead query={list} what="the companies" />}
@@ -60,8 +59,7 @@ export function AllCompanies({ onDone }: { onDone: Done }) {
           {list.hasNextPage && <button type="button" className="sm-more" disabled={list.isFetchingNextPage} aria-busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Show 100 more</button>}
         </>
       )}
-      {panel === "create" && <SidePanel title="Create a company" tab="Company" onClose={close}><CompanyForm submit="Create" onDone={(text, changes) => { setPanel(null); onDone(text, changes); }} onCancel={close} /></SidePanel>}
-      {panel === "load" && <LoadMasterPanel onClose={close} />}
+      {creating && <SidePanel title="Create a company" tab="Company" onClose={close}><CompanyForm submit="Create" onDone={(text, changes) => { setCreating(false); onDone(text, changes); }} onCancel={close} /></SidePanel>}
     </>
   );
 }

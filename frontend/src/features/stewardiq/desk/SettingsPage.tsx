@@ -10,16 +10,17 @@ import { Frame, Waiting } from "./DeskPage";
 import { Field } from "./DeskForm";
 import { useEngagements } from "./engagementApi";
 import { yearOf } from "./engagementList";
+import { ESCALATIONS, type EscalationStep } from "./engagements";
 import { teamOf } from "./standards";
 import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
 
 const PAGE = "#/stewardiq/settings";
 const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["data", `${PAGE}/data`, "Data"]];
 
-const STEPS = [
-  ["Letter to the chair", "Lead"], ["Call together with the portfolio manager", "Lead"], ["Join other investors", "Compliance"], ["Recommend a vote against", "Head of stewardship"],
-  ["Propose to reduce or sell", "Portfolio manager"],
-];
+const WHO: Partial<Record<EscalationStep, string>> = {
+  private_engagement: "Lead", written_escalation_to_board: "Lead", escalation_to_chair: "Lead", vote_against_management: "Head of stewardship",
+  file_or_cofile_resolution: "Head of stewardship", public_statement: "Head of stewardship",
+};
 
 function ChecksForm({ settings }: { settings: S["DeskSettings"] }) {
   const role = useMe()?.role;
@@ -55,7 +56,7 @@ function Checks() {
         <h2>Escalation steps</h2>
         <table className="co-table dk-table dk-plain dk-steps">
           <thead><tr><th scope="col">Step</th><th scope="col">What</th><th scope="col">Who agrees</th></tr></thead>
-          <tbody>{STEPS.map(([what, who], i) => <tr key={what}><td>{i + 1}</td><td>{what}</td><td>{who}</td></tr>)}</tbody>
+          <tbody>{(Object.keys(ESCALATIONS) as EscalationStep[]).map((step, i) => <tr key={step}><td>{i + 1}</td><td>{ESCALATIONS[step]}</td><td>{WHO[step]}</td></tr>)}</tbody>
         </table>
       </section>
       <Waiting query={settings} />
@@ -97,7 +98,7 @@ function Data() {
     <table className="co-table dk-table dk-plain dk-sources">
       <thead><tr><th scope="col">Source</th><th scope="col">What it brings</th><th scope="col" aria-label="Action" /></tr></thead>
       <tbody>
-        <tr><td>Holdings</td><td className="dk-of">{holdings}</td><td><a className="wg-button" href="#/portfolios/load">Load holdings</a></td></tr>
+        <tr><td>Holdings</td><td className="dk-of">{holdings}</td><td><a className="wg-button" href="#/feeds/load/holdings">Load holdings</a></td></tr>
         <tr><td>Financed emissions</td><td className="dk-of">Per company from Portfolios: the value we hold and the emissions the company reports or that are estimated</td><td /></tr>
         <tr><td>Facts for expectations</td><td className="dk-of">Published company values from Data Hub, with their source</td><td /></tr>
       </tbody>

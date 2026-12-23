@@ -7,7 +7,8 @@ describe("the old addresses (AC-75)", () => {
   it.each([
     ["#/portfolio-monitoring", "#/portfolios"],
     ["#/portfolio-monitoring/exposure", "#/portfolios"],
-    ["#/portfolio-monitoring/holdings", "#/portfolios/load"],
+    ["#/portfolio-monitoring/holdings", "#/feeds/load/holdings"],
+    ["#/portfolios/load", "#/feeds/load/holdings"],
     ["#/portfolio-monitoring/monitoring", "#/portfolios/alerts"],
     ["#/portfolio-monitoring/analytics", "#/portfolios/all/overview"],
     ["#/portfolio-monitoring/ask", "#/portfolios/all/overview"],
@@ -19,11 +20,11 @@ describe("the old addresses (AC-75)", () => {
   ])("%s goes to %s", (from, to) => expect(redirectHash(from)).toBe(to));
 
   it("leaves the pages of the workspace alone", () => {
-    for (const hash of ["#/portfolios", "#/portfolios/load", "#/portfolios/alerts", "#/portfolios/p1/overview", "#/portfolios/p1/esg?compare=p2"]) expect(redirectHash(hash), hash).toBeNull();
+    for (const hash of ["#/portfolios", "#/portfolios/alerts", "#/portfolios/p1/overview", "#/portfolios/p1/esg?compare=p2"]) expect(redirectHash(hash), hash).toBeNull();
   });
 
   it("counts Portfolios as an area with its own Left Panel", () => {
-    expect([areaOf("#/portfolios"), areaOf("#/portfolios/p1/esg"), areaOf("#/portfolios/load")]).toEqual(["portfolios", "portfolios", "portfolios"]);
+    expect([areaOf("#/portfolios"), areaOf("#/portfolios/p1/esg"), areaOf("#/portfolios/alerts")]).toEqual(["portfolios", "portfolios", "portfolios"]);
     expect(listOf("portfolios")).toEqual({ root: "#/portfolios", workspace: null });
   });
 });
