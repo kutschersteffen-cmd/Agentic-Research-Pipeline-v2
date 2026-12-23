@@ -19,7 +19,7 @@ from arp.job_runtime.history import PriorValue, RunHistory
 from arp.job_runtime.review_queue import effective_decisions, item_state
 from arp.review.context import build_context
 from arp.review.decide import sampled, second_review_reasons
-from arp.review.items import get_item, list_open_items
+from arp.review.items import get_item, list_open_items, open_item_summary
 from arp.schemas.common import RunManifest
 from arp.storage.document_store import DocumentContentStore
 from tests.conftest import PRINCIPAL
@@ -166,6 +166,30 @@ def test_same_user_refused_as_second_reviewer(env):
     r = decide(BOB, CORRECT)
     assert r.status_code == 200 and r.json() == {**r.json(), "state": "second_done", "second_reasons": []}
     assert rows(env[0])[-1]["step"] == "second" and rows(env[0])[-1]["second_required"] is False
+
+
+DEV = Principal(user_id="dev", name="dev", role="approver", approves_own=True)  # signed in without a token: works alone
+
+
+def test_the_dev_sign_in_needs_no_second_reviewer(env):
+    r = decide(DEV, CORRECT)
+    assert (r.json()["state"], r.json()["second_reasons"]) == ("final", [])
+    assert effective_decisions(env[0], "ext1")[KEY]["edited_value"]["value"] == 1100
+    row = rows(env[0])[-1]
+    assert (row["second_required"], row["second_reasons"]) == (False, ["correction"])  # the log still says why it was due
+
+
+def test_the_dev_sign_in_closes_what_waited_for_a_second_person(env):
+    decide(DEV.model_copy(update={"approves_own": False}), CORRECT)  # decided before the rule changed
+    assert open_item_summary(env[0], DEV)["values_waiting"] == 0
+    r = decide(DEV, CORRECT)
+    assert (r.status_code, r.json()["state"], rows(env[0])[-1]["step"]) == (200, "final", "first")
+
+
+def test_the_dev_sign_in_resolves_a_disagreement_it_took_part_in(env):
+    decide(ALICE, CORRECT)
+    assert decide(DEV, APPROVE).json()["state"] == "disagreed"
+    assert decide(DEV, APPROVE).json()["state"] == "final"
 
 
 def test_disagreement_goes_to_approver(env):

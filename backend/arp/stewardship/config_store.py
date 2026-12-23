@@ -206,14 +206,14 @@ class PolicyStore:
             s.add(Version(policy_id=policy_id, version=version, note=note, created_by=created_by, content=content))
         return version
 
-    def activate(self, policy_id: str, version: int, approved_by: str) -> dict:
+    def activate(self, policy_id: str, version: int, approved_by: str, approves_own: bool = False) -> dict:
         if not approved_by.strip():
             raise ValueError("Activating a policy version needs approved_by")
         with self._locked(policy_id) as s:
             created_by = s.scalar(select(Version.created_by).where(Version.policy_id == policy_id, Version.version == version))
             if version < 0 or (version > 0 and created_by is None):  # no such version: nothing goes in the log
                 raise KeyError(f"{policy_id} v{version}")
-            if version > 0 and created_by.strip().lower() == approved_by.strip().lower():
+            if version > 0 and not approves_own and created_by.strip().lower() == approved_by.strip().lower():
                 raise ValueError("Four-eyes rule: a version must be activated by someone other than the person who saved it")
             if version > 0 and policy_id == "voting_guidelines":
                 content = s.scalar(select(Version.content).where(Version.policy_id == policy_id, Version.version == version))

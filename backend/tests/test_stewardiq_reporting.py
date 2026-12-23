@@ -375,6 +375,17 @@ def test_ac28_four_eyes(api):
 
 
 @needs_pg
+def test_the_dev_sign_in_ratifies_its_own_report(api):
+    from arp.api.auth import Principal, current_user
+    from arp.api.main import app
+
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="dev", name="dev", role="approver", approves_own=True)
+    rid = _save(api, "").json()["report_run_id"]
+    r = api("POST", f"/layer-b/runs/{rid}/ratify", "")
+    assert r.status_code == 200 and (r.json()["status"], r.json()["ratified_by"]) == ("ratified", "dev")
+
+
+@needs_pg
 def test_ac30_e8_gate_blocks_ratify(api):
     rid = _save(api, "ta", "We secured a guarantee of results.").json()["report_run_id"]
     r = api("POST", f"/layer-b/runs/{rid}/ratify", "tp1")

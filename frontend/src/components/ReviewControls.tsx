@@ -384,7 +384,7 @@ function ItemDecision({
           ? !!correctedValue?.value && comment.trim() !== ""
         : !!correctedValue?.value && (!needsCitation(kind) || quote !== null));
   const canSubmit = !!ctx && !!decision && !!reason && correctionReady && !block && !busy;
-  const agree = ctx && !block ? agreeBody(kind, item.state, ctx) : null;
+  const agree = ctx && !block ? agreeBody(kind, item.state, ctx, me?.approves_own) : null;
   const first = item.state === "first_done" && ctx && !ctx.blind ? ctx.decisions[ctx.decisions.length - 1] : undefined;
 
   /** `agreed`: the first correction resubmitted as is (the Agree action). */

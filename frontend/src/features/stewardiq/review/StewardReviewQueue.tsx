@@ -83,7 +83,7 @@ export function StewardReviewQueue() {
         <>
           <h2>Awaiting review ({items.length})</h2>
           {items.length === 0 ? (
-            <p className="muted">Nothing waits for a second person.</p>
+            <p className="muted">{me?.approves_own ? "Nothing waits for approval." : "Nothing waits for a second person."}</p>
           ) : (
             <table className="rq-table">
               <thead><tr><th>Kind</th><th>Item</th><th>Company</th><th>Staged by</th><th>Needs</th></tr></thead>
