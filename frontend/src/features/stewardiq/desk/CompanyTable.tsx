@@ -31,6 +31,7 @@ function WhyNot({ year, company: c, mayChange }: { year: number; company: Listed
       {!c.not_engaged_reason && <span className="dk-amber">Reason missing</span>}
       {mayChange && <input aria-label={`Why ${c.name} was not engaged`} value={reason} onChange={(e) => setReason(e.target.value)} />}
       {mayChange && <button type="submit" className="wg-button" disabled={!reason.trim() || save.isPending}>Save</button>}
+      {c.not_engaged_reason && <button type="button" className="link-button" onClick={() => setEditing(false)}>Cancel</button>}
       {save.isError && <span className="error-text" role="alert">{detailOf(save.error)}</span>}
     </form>
   );

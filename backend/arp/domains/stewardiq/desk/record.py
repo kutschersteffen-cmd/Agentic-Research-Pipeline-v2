@@ -5,6 +5,7 @@ for many companies at once."""
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from typing import NamedTuple
 
 from sqlalchemy.orm import Session
@@ -22,8 +23,8 @@ from arp.domains.stewardiq.desk.themes import theme_of
 from arp.domains.stewardiq.war_room import _rows
 
 RESULTS = ("reached", "partly", "not_reached", "still_open", "information", "no_goal")  # the first that applies is shown
-_RESULT_OF_OBJECTIVE = {"achieved": "reached", "partially_achieved": "partly"}  # every other stored result: not reached
-_RESULT_OF_STATUS = {"resolved": "reached", "closed": "not_reached"}
+RESULT_OF_OBJECTIVE = {"achieved": "reached", "partially_achieved": "partly"}  # every other stored result: not reached
+RESULT_OF_STATUS = {"resolved": "reached", "closed": "not_reached"}
 
 
 class Contact(NamedTuple):
@@ -51,6 +52,7 @@ class Engagement(NamedTuple):
     started_on: str | None
     closed_on: str | None
     simulated: bool
+    result: str | None = None  # set by the desk when it was closed there
 
 
 class CompanyRecord(NamedTuple):
@@ -103,15 +105,19 @@ def result_in(record: CompanyRecord, year: int) -> str | None:
     return next((r for r in RESULTS if r in found), None)
 
 
+def best_result(stored: Iterable[str | None]) -> str | None:
+    """The best of the results stored on ended objectives, in the words of the desk."""
+    return min((RESULT_OF_OBJECTIVE.get(r, "not_reached") for r in stored if r), key=RESULTS.index, default=None)
+
+
 def _result(engagement: Engagement, goals: list[Objective], last: str) -> str | None:
     """`goals` are the objectives that were open at some time of the year ending on `last`."""
     if engagement.purpose == "information":
         return "information"
-    ended = [_RESULT_OF_OBJECTIVE.get(o.result, "not_reached") for o in goals if o.result and o.closed_on and o.closed_on <= last]
-    if ended:
-        return min(ended, key=RESULTS.index)
+    if best := best_result(o.result for o in goals if o.closed_on and o.closed_on <= last):
+        return best
     if engagement.closed_on and engagement.closed_on <= last:
-        return _RESULT_OF_STATUS[engagement.status]
+        return engagement.result or RESULT_OF_STATUS[engagement.status]
     if engagement.status not in OPEN_ENGAGEMENT and not engagement.closed_on:
         return None  # older data: closed, nobody knows when
     return "still_open" if goals else "no_goal"
@@ -134,7 +140,8 @@ _ENGAGEMENTS = """
         WHERE event_type = 'issue_status_changed' AND detail ->> 'status' IN ('resolved', 'closed') GROUP BY 1
     )
     SELECT o.registry_id, e.engagement_id, e.theme, e.fir_theme, e.status, e.milestone_stage, e.started_at, e.source,
-           e.extension_metadata ->> 'theme_id' AS theme_id, e.extension_metadata ->> 'purpose' AS purpose, closed.at AS closed_at
+           e.extension_metadata ->> 'theme_id' AS theme_id, e.extension_metadata ->> 'purpose' AS purpose,
+           e.extension_metadata -> 'result' ->> 'result' AS result, closed.at AS closed_at
     FROM owned o JOIN stw_engagements e USING (engagement_id) LEFT JOIN closed USING (engagement_id)
     ORDER BY e.started_at NULLS LAST, e.engagement_id"""
 _CONTACTS = """
@@ -179,4 +186,4 @@ def _engagement(row: dict) -> Engagement:
     return Engagement(
         row["engagement_id"], theme_of(row["theme_id"], row["theme"], row["fir_theme"]), row["status"],
         STEP_OF_STAGE.get(row["milestone_stage"], STEPS[0]), row["purpose"] or "change", _day(row["started_at"]),
-        None if is_open else _day(row["closed_at"]), row["source"] in EXAMPLE_SOURCES)
+        None if is_open else _day(row["closed_at"]), row["source"] in EXAMPLE_SOURCES, row["result"])

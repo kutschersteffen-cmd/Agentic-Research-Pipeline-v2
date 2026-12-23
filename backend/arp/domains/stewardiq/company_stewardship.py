@@ -60,20 +60,26 @@ def _kind(activity_type: str | None, type_: str) -> str:
     return kind if kind in _KINDS else "other"
 
 
+def is_answered(kind: str, contact: dict | None) -> bool:
+    return kind in ANSWERED_KINDS or bool((contact or {}).get("answered"))
+
+
 def _is_active(objective: dict) -> bool:
     states = [(objective[k] or "").lower() for k in ("status", "objective_status")]
     ended = any(s in _ENDED or s.startswith("closed -") for s in states)
     return not (ended or objective["closed_at"] or objective["result"])
 
 
-def _step_dates(transitions: list[dict], objectives: list[dict]) -> list[dict]:
-    """The five steps with the day each was reached first; `transitions` come oldest first."""
+def step_dates(step: str, transitions: list[dict], objectives: list[dict]) -> list[dict]:
+    """The five steps with the day each was reached first, none after the current `step`: a promise not kept takes it back.
+    `transitions` come oldest first."""
     dates: dict[str, str | None] = {}
     for t in transitions:
         if t["stage"] in STEP_OF_STAGE:
             dates.setdefault(STEP_OF_STAGE[t["stage"]], _day(t["changed_at"]))
     dates["Goal set"] = min((_day(o["started_at"]) for o in objectives if o["started_at"]), default=None)
-    return [{"name": s, "date": dates.get(s)} for s in STEPS]
+    reached = STEPS[: STEPS.index(step) + 1]
+    return [{"name": s, "date": dates.get(s) if s in reached else None} for s in STEPS]
 
 
 def _of(rows: list[dict], engagement_id: str) -> list[dict]:
@@ -82,14 +88,14 @@ def _of(rows: list[dict], engagement_id: str) -> list[dict]:
 
 def _engagement(e: dict, objectives: list[dict], commitments: list[dict], transitions: list[dict]) -> dict:
     is_open = e["status"] in OPEN_ENGAGEMENT
-    next_step = e["next_step"]
+    next_step, step = e["next_step"], STEP_OF_STAGE.get(e["milestone_stage"], STEPS[0])
     return {
         "engagement_id": e["engagement_id"], "company_id": e["company_id"],
         "theme": theme_name(e["theme"], e["fir_theme"]), "desk_theme": desk_theme(e),
         "open": is_open, "simulated": e["source"] in EXAMPLE_SOURCES,
         "lead": e["lead_engager"], "reason": e["source_detail"], "started_at": _day(e["started_at"]),
-        "step": STEP_OF_STAGE.get(e["milestone_stage"], STEPS[0]),
-        "steps": _step_dates(transitions, objectives),
+        "step": step,
+        "steps": step_dates(step, transitions, objectives),
         "next_step": {"text": next_step["text"], "due": next_step.get("due")} if next_step else None,
         "objectives": [
             {"objective_id": o["objective_id"], "description": o["description"], "target_date": _day(o["target_date"]),
@@ -110,7 +116,7 @@ def _contact(a: dict, theme: str) -> dict:
         "simulated": a["source"] in EXAMPLE_SOURCES, "date": _day(a["occurred_at"]), "kind": kind,
         "title": more.get("title"), "summary": a["summary"], "with_whom": a["participants"],
         "our_side": more.get("our_side"), "place": more.get("place"), "minutes": more.get("minutes"),
-        "answered": kind in ANSWERED_KINDS or bool(more.get("answered")),
+        "answered": is_answered(kind, more),
         "notes": more.get("notes"), "points": more.get("points") or [], "sent_text": more.get("sent_text"),
         "step_before": more.get("step_before"), "step_after": more.get("step_after"),
         "logged_by": a["logged_by"], "file": a["doc_ref"],

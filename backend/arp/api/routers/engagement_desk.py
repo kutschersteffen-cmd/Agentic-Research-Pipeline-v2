@@ -8,21 +8,20 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import Response
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import read_capped, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq.desk import list_file, lists
+from arp.domains.stewardiq.desk.engagement_actions import OptionalText, Text
 from arp.domains.stewardiq.desk.list_view import EngagementListOut, ListYear, held_today, list_view, registry_rows, years
 from arp.domains.stewardiq.desk.themes import ThemeId
 
 router = APIRouter(prefix="/api/engagement/desk", tags=["engagement"])
 
 Year = Annotated[int, Path(ge=2000, le=2100)]
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-OptionalText = Annotated[str | None, AfterValidator(lambda text: (text or "").strip() or None)]
 Themes = Annotated[list[ThemeId], Field(min_length=1)]
 Scope = Literal["list", "held"]
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

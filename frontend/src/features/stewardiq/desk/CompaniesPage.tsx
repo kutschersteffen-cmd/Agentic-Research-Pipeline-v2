@@ -1,8 +1,3 @@
-import "../../../styles/portfolios.css";
-import "../../../styles/widgets.css";
-import "../../data_hub/companies/companyPanel.css";
-import "../../data_hub/companies/companyStewardship.css";
-import "./desk.css";
 import { useContext, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -18,6 +13,7 @@ import { ChangeThemes } from "./ChangeThemes";
 import { CompanyProfile } from "./CompanyProfile";
 import { CompanyTable } from "./CompanyTable";
 import { engagedCount, fileQuery, filterOptions, isPastYear, shownCompanies, yearOf, yearsToPick, type Filters, type List, type Listed, type State, type ThemeId } from "./engagementList";
+import { Frame, Waiting } from "./DeskPage";
 import { LoadList } from "./LoadList";
 import { TakeOff } from "./TakeOff";
 
@@ -33,6 +29,7 @@ function NoticeLine({ year, notice, onDone }: { year: number; notice: Notice; on
     <span className="dk-notice" role="status">
       <span>{undo.isError ? detailOf(undo.error) : notice.text}</span>
       {notice.undo && <button type="button" className="link-button" disabled={undo.isPending} onClick={() => undo.mutate(notice.undo!, { onSuccess: () => onDone(null) })}>Undo</button>}
+      {!notice.undo && <button type="button" className="link-button dk-notice-close" onClick={() => onDone(null)}>Close</button>}
     </span>
   );
 }
@@ -77,7 +74,8 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
       </div>
       <div className="dk-lead">
         <b>{engagedCount(companies)} of {companies.length} engaged in {year}</b>
-        {notice ? <NoticeLine key={notice.text} year={year} notice={notice} onDone={onNotice} /> : <span className="muted">{basis}</span>}
+        {notice && <NoticeLine key={notice.text} year={year} notice={notice} onDone={onNotice} />}
+        <span className="muted dk-basis">{basis}</span>
         <Switch label="Engaged" options={{ all: "All", engaged: "Engaged", open: past ? "Not engaged" : "Not yet" }} value={state} onChange={setState} />
       </div>
       {error && <p className="error-text" role="alert">{detailOf(error)}</p>}
@@ -121,11 +119,9 @@ export function CompaniesPage({ view }: { view?: string }) {
   const onAdd = (company: Picked | null) => { hidePanel(); setAdding(company); go("/add"); };
   const title = view === "add" ? `Add to engagement list ${year}` : view === "load" ? "Load engagement list" : "Companies";
   return (
-    <div className="page wb-page pf-page dk-page">
-      <header><div className="page-bar"><h1>{title}</h1></div></header>
+    <Frame title={title}>
       {view && <p className="dk-back"><a href={`#/stewardiq/companies?year=${year}`}>Engagement list {year}</a></p>}
-      {list.isError && <p className="error-text" role="alert">{detailOf(list.error)} <button type="button" className="link-button" onClick={() => void list.refetch()}>Try again</button></p>}
-      {list.isPending && <p className="muted loading" role="status">Loading…</p>}
+      <Waiting query={list} />
       {list.data && view === "add" && (
         <AddCompany year={year} seesHoldings={list.data.held_companies !== null} company={adding} onCancel={() => go("")}
           onAdded={(c) => { setNotice({ text: `${c.name} added.`, undo: { kind: "remove", company: c.id, reason: UNDONE } }); go(""); }} />
@@ -134,6 +130,6 @@ export function CompaniesPage({ view }: { view?: string }) {
       {list.data && !view && (
         <YearList key={year} list={list.data} years={yearsToPick(stored.map((y) => y.year), year)} mayChange={mayChange} notice={notice} onNotice={setNotice} onYear={(y) => go("", y)} onAdd={onAdd} onLoad={() => { hidePanel(); go("/load"); }} />
       )}
-    </div>
+    </Frame>
   );
 }
