@@ -3907,6 +3907,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Years */
+        get: operations["list_years_api_engagement_desk_lists_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/lists/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get List */
+        get: operations["get_list_api_engagement_desk_lists__year__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/lists/{year}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check List File
+         * @description What the file would change; nothing is stored.
+         */
+        post: operations["check_list_file_api_engagement_desk_lists__year__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/lists/{year}/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Company */
+        post: operations["add_company_api_engagement_desk_lists__year__companies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/lists/{year}/companies/{company_uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Company */
+        put: operations["edit_company_api_engagement_desk_lists__year__companies__company_uuid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/lists/{year}/companies/{company_uuid}/not-engaged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Not Engaged */
+        put: operations["set_not_engaged_api_engagement_desk_lists__year__companies__company_uuid__not_engaged_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/lists/{year}/companies/{company_uuid}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Company */
+        post: operations["remove_company_api_engagement_desk_lists__year__companies__company_uuid__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/lists/{year}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get List File */
+        get: operations["get_list_file_api_engagement_desk_lists__year__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/lists/{year}/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Load List */
+        post: operations["load_list_api_engagement_desk_lists__year__load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/records": {
         parameters: {
             query?: never;
@@ -13605,6 +13761,23 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** AddCompany */
+        AddCompany: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Individual Theme */
+            individual_theme?: string | null;
+            /** Lead */
+            lead?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Themes */
+            themes: ("corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual")[];
+            /** Version */
+            version: number;
+            /** Why */
+            why: string;
+        };
         /**
          * Addon
          * @description One more schema copy of a project (spec argus-projects-extras). The API lists only the add-ons not removed.
@@ -15498,6 +15671,14 @@ export interface components {
             unit: string;
             /** Value */
             value: string;
+        };
+        /** Body_check_list_file_api_engagement_desk_lists__year__check_post */
+        Body_check_list_file_api_engagement_desk_lists__year__check_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_create_project_api_rfp_projects_post */
         Body_create_project_api_rfp_projects_post: {
@@ -20058,6 +20239,19 @@ export interface components {
             /** To Node Id */
             to_node_id: string;
         };
+        /** EditCompany */
+        EditCompany: {
+            /** Individual Theme */
+            individual_theme?: string | null;
+            /** Lead */
+            lead?: string | null;
+            /** Reason */
+            reason: string;
+            /** Themes */
+            themes: ("corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual")[];
+            /** Version */
+            version: number;
+        };
         /** EmergingCandidateSummary */
         EmergingCandidateSummary: {
             /** Description */
@@ -20142,6 +20336,21 @@ export interface components {
             status: string | null;
             /** Theme */
             theme: string | null;
+        };
+        /** EngagementListOut */
+        EngagementListOut: {
+            /** Companies */
+            companies: components["schemas"]["ListedCompany"][];
+            /** Held Companies */
+            held_companies: number | null;
+            /** History */
+            history: components["schemas"]["HistoryItem"][];
+            /** Holdings As Of */
+            holdings_as_of: string | null;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
         };
         /** EngagementRow */
         EngagementRow: {
@@ -21308,6 +21517,29 @@ export interface components {
             /** Voted */
             voted: number;
         };
+        /**
+         * FileChange
+         * @description One open case of the check page. `entry` is the item to load when the file's choice is taken.
+         */
+        FileChange: {
+            /** Change */
+            change: string;
+            /** Choices */
+            choices: string[];
+            /** Company Uuid */
+            company_uuid: string | null;
+            /** Default */
+            default: string;
+            /** Detail */
+            detail: string;
+            entry?: components["schemas"]["ListItem"] | null;
+            /** File Themes */
+            file_themes: string[];
+            /** Name */
+            name: string;
+            /** Row */
+            row: number | null;
+        };
         /** FileDecision */
         FileDecision: {
             /**
@@ -22356,6 +22588,30 @@ export interface components {
              */
             xbrl_tags?: string[];
         };
+        /** HistoryItem */
+        HistoryItem: {
+            /** Action */
+            action: string;
+            /** After */
+            after: string[] | string | null;
+            /**
+             * Also
+             * @default {}
+             */
+            also: {
+                [key: string]: (string | null)[];
+            };
+            /** At */
+            at: string;
+            /** Before */
+            before: string[] | string | null;
+            /** By */
+            by: string;
+            /** Company Uuid */
+            company_uuid: string;
+            /** Reason */
+            reason: string;
+        };
         /** HistoryPoint */
         HistoryPoint: {
             /** Mention Count */
@@ -23308,6 +23564,43 @@ export interface components {
             /** Scheme */
             scheme: string;
         };
+        /** ListCheck */
+        ListCheck: {
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["FileChange"][];
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["ListItem"][];
+            /**
+             * New
+             * @default 0
+             */
+            new: number;
+            /**
+             * Not Held
+             * @default 0
+             */
+            not_held: number | null;
+            /**
+             * On List
+             * @default 0
+             */
+            on_list: number;
+            /** Rows */
+            rows: number;
+            /**
+             * Taken Off
+             * @default 0
+             */
+            taken_off: number;
+            /** Version */
+            version: number;
+        };
         /** ListEntry */
         ListEntry: {
             /** Benchmark Id */
@@ -23325,6 +23618,106 @@ export interface components {
             runs: number;
             /** Updated At */
             updated_at: string;
+        };
+        /**
+         * ListItem
+         * @description One company as `load` takes it.
+         */
+        ListItem: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Individual Theme */
+            individual_theme?: string | null;
+            /** Lead */
+            lead?: string | null;
+            /** Themes */
+            themes: string[];
+        };
+        /** ListYear */
+        ListYear: {
+            /** Companies */
+            companies: number;
+            /** Engaged */
+            engaged: number;
+            /** Year */
+            year: number;
+        };
+        /** ListedCompany */
+        ListedCompany: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Contacts */
+            contacts: {
+                [key: string]: number;
+            };
+            /** Country */
+            country: string;
+            /** Engaged Kind */
+            engaged_kind: string | null;
+            /** Engaged On */
+            engaged_on: string | null;
+            /** Financed T */
+            financed_t: number | null;
+            /** Held Eur */
+            held_eur: number | null;
+            /** Individual Theme */
+            individual_theme: string | null;
+            /** Isin */
+            isin: string | null;
+            /** Lead */
+            lead: string | null;
+            /** Lei */
+            lei: string | null;
+            /** Name */
+            name: string;
+            /** Not Engaged Reason */
+            not_engaged_reason: string | null;
+            /** Portfolios */
+            portfolios: number | null;
+            /** Region */
+            region: string;
+            /** Result */
+            result: ("reached" | "partly" | "not_reached" | "still_open" | "information" | "no_goal") | null;
+            /** Sector */
+            sector: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Stage */
+            stage: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "engaged" | "written" | "none";
+            /** Themes */
+            themes: string[];
+            /** Why */
+            why: string;
+        };
+        /** LoadItem */
+        LoadItem: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Individual Theme */
+            individual_theme?: string | null;
+            /** Lead */
+            lead?: string | null;
+            /** Themes */
+            themes: ("corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual")[];
+        };
+        /** LoadList */
+        LoadList: {
+            /** Entries */
+            entries: components["schemas"]["LoadItem"][];
+            /** File Name */
+            file_name: string;
+            /**
+             * Removed
+             * @default []
+             */
+            removed: string[];
+            /** Version */
+            version: number;
         };
         /** LoadOut */
         LoadOut: {
@@ -27288,6 +27681,13 @@ export interface components {
             /** Ready */
             ready: number;
         };
+        /** ReasonOnly */
+        ReasonOnly: {
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+        };
         /** RecipeIn */
         RecipeIn: {
             home: components["schemas"]["RecipeNode"];
@@ -31122,6 +31522,8 @@ export interface components {
         StewardshipEngagement: {
             /** Company Id */
             company_id: string;
+            /** Desk Theme */
+            desk_theme: string;
             /** Engagement Id */
             engagement_id: string;
             /** Lead */
@@ -42300,6 +42702,313 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetObjective"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_years_api_engagement_desk_lists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["ListYear"][];
+                    };
+                };
+            };
+        };
+    };
+    get_list_api_engagement_desk_lists__year__get: {
+        parameters: {
+            query?: {
+                scope?: "list" | "held";
+            };
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_list_file_api_engagement_desk_lists__year__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_list_file_api_engagement_desk_lists__year__check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_company_api_engagement_desk_lists__year__companies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCompany"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_company_api_engagement_desk_lists__year__companies__company_uuid__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditCompany"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_not_engaged_api_engagement_desk_lists__year__companies__company_uuid__not_engaged_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonOnly"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_company_api_engagement_desk_lists__year__companies__company_uuid__remove_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonOnly"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_list_file_api_engagement_desk_lists__year__file_get: {
+        parameters: {
+            query?: {
+                scope?: "list" | "held";
+                theme?: string[];
+                lead?: string[];
+                stage?: string[];
+                sector?: string[];
+                region?: string[];
+                state?: string[];
+            };
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_list_api_engagement_desk_lists__year__load_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoadList"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementListOut"];
                 };
             };
             /** @description Validation Error */

@@ -9,6 +9,7 @@ from arp.domains.data_hub.portfolios import documents as portfolio_documents
 from arp.domains.data_hub.portfolios import facts as portfolio_facts
 from arp.domains.data_hub.portfolios import labels as portfolio_labels
 from arp.domains.data_hub.portfolios import summary as portfolio_summary
+from arp.domains.data_hub.portfolios.held_companies import HeldCompany, HeldOn, held_companies
 from arp.domains.data_hub.portfolios.labels import UnknownPortfolio
 from arp.domains.data_hub.semantic.action_executors import register_default_action_executors
 from arp.domains.data_hub.semantic.actions import PostgresActionStore
@@ -34,6 +35,8 @@ __all__ = [
     "CodeView",
     "DuplicateCode",
     "DataHubOperationsSource",
+    "HeldCompany",
+    "HeldOn",
     "IdentifierMapStore",
     "IssuerSectorStore",
     "MissingFile",
@@ -49,6 +52,7 @@ __all__ = [
     "climate_factors",
     "copies_of",
     "facts_as_of",
+    "held_companies",
     "import_backbone",
     "legacy_keys",
     "lookup_backbone_code",
