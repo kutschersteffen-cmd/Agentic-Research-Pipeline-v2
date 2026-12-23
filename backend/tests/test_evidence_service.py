@@ -225,7 +225,7 @@ def test_a_passage_with_an_excluded_keyword_is_no_evidence_for_the_field(setting
 
 def test_an_excluded_keyword_is_found_beside_any_sign(settings):
     texts = ["The target/forecast for gas stations is 300.", "Gas stations grew by 4%.", "Gas stations for a 1.5°C path.",
-             "Net-zero gas stations are planned.", "Gas stations run 15 hours."]
+             "Net-zero gas stations are planned.", "Gas stations run 15 hours.", "Gas stations emit 3.5 Mt, or 0.30 per head."]
     indexed(settings, source("d1", sectioned("Stations", [own_chunk(t) for t in texts])))
 
     def left_out(*exclude: str) -> list[str]:
@@ -240,12 +240,29 @@ def test_an_excluded_keyword_is_found_beside_any_sign(settings):
     assert left_out("1.5°C") == left_out("1.5") == texts[2:3]
     assert left_out("net zero") == texts[3:4]
     assert left_out("forecast", "hours") == [texts[0], texts[4]]
+    assert left_out("4%") == left_out("4 %") == texts[1:2]
+    assert left_out("3.5") == texts[5:]
+    assert left_out("5", "3", "5%", "30%", "30") == []
 
 
 def test_the_first_chunks_of_a_must_read_field_respect_its_excluded_keywords(settings):
     field = _field(high_risk=True, exclusion_keywords=["stations"]).model_copy(
         update={"seed_keywords": ["zzzz"], "name": "Zzzz", "description": "Zzzz"})
     assert all("stations" not in c.text for c in field_evidence(field, [source("d1", STATIONS)], settings))
+
+
+async def test_a_value_left_out_far_from_many_other_hits_is_noticed(settings, fake_llm):
+    from arp.extraction.extractor_agent import ExtractionDraft
+    from arp.extraction.verifier_agent import VerifierOutput
+
+    doc = source("d1", sectioned("Stations", [own_chunk(f"Gas stations and more gas stations in region {i}.") for i in range(30)])
+                 + sectioned("Outlook", [own_chunk("We operate 120 gas stations, below our target of 300.")]))
+    llm = fake_llm({"ExtractionDraft": [ExtractionDraft(confidence=0.9)],
+                    "VerifierOutput": [VerifierOutput(agrees=True, confidence=0.9, notes="ok")]})
+    rows, needs_review, _ = await extract_one_field(
+        "Acme", _field(exclusion_keywords=["target"]), documents=[doc], documents_by_id={"d1": doc}, llm=llm, verifier_llm=llm,
+        settings=settings, fuzzy_threshold=0.9, confidence_review_threshold=0.6)
+    assert needs_review and rows[0].not_found_reason == "some_excluded"
 
 
 @pytest.mark.parametrize(("high_risk", "exclude", "reason"), [

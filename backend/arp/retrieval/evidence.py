@@ -190,14 +190,15 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
 
 def _phrase_pattern(phrases: Sequence[str]) -> str | None:
     """One regular expression, for Postgres and Python alike, that finds any of these words or phrases: whole words in UK or
-    US spelling with anything but a word between them (`net zero` finds `net-zero`), without stems. An entry with no word
-    in it (`%`) is found as it is. None: nothing to find."""
+    US spelling with anything but a word between them (`net zero` finds `net-zero`), without stems. `5` is not found in
+    `3.5`, and an entry with no word in it (`%`) is found as it is. None: nothing to find."""
     found = []
     for phrase in phrases:
         words = ["|".join(dict.fromkeys(r"\W+".join(sanitize_tsquery_phrase(v)) for v in [w, *sorted(uk_us_variants(w))]))
                  for w in sanitize_tsquery_phrase(phrase)]
         if words:
-            found.append(r"(?<!\w)" + r"\W+".join(f"(?:{w})" for w in words) + r"(?!\w)")
+            found.append(r"(?<!\w)(?<!\d[.,])" + r"\W+".join(f"(?:{w})" for w in words)
+                         + (r"\s*%" if phrase.rstrip().endswith("%") else r"(?!\w)(?![.,]\d)"))
         elif phrase.strip():
             found.append(re.escape(phrase.strip()))
     return "|".join(found) or None

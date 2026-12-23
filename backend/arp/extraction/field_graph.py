@@ -141,19 +141,6 @@ def _route_after_tagged(state: FieldState) -> str:
     return "end" if state["extracted"] else "gather_evidence"
 
 
-def _request(field: FieldDefinition, versions: dict[str, str], settings: Settings, profile: str | None = None) -> EvidenceRequest:
-    """The search for one field in these documents (doc_id -> parser version)."""
-    return EvidenceRequest(
-        doc_ids=list(versions), parser_versions=versions, query=f"{field.name} {field.description}",
-        queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
-        keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
-        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile)
-
-
-def _versions(documents: list[SourceDocument]) -> dict[str, str]:
-    return {d.doc_id: d.parser_version or "none" for d in documents}  # how index_documents keys a document without one
-
-
 def field_evidence(
     field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None, on_unranked_fallback=None,
     explain: dict | None = None,
@@ -164,11 +151,16 @@ def field_evidence(
     settings = settings or get_settings()
     index_documents(documents, settings, embed=settings.evidence_profile != "fulltext")
     routed = route_documents(field, documents)
-    versions = _versions(routed)
+    doc_ids = [d.doc_id for d in routed]
+    versions = {d.doc_id: d.parser_version or "none" for d in routed}  # how index_documents keys a document without one
     profile = "rerank" if settings.rerank_enabled and settings.evidence_profile == "lean" else None  # Max mode reranks
-    package = find_evidence(_request(field, versions, settings, profile), settings)
+    package = find_evidence(EvidenceRequest(
+        doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}",
+        queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
+        keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
+        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile), settings)
     passages = package.passages
-    if not passages and field.high_risk and versions:  # a field that must be read gets the documents' first chunks
+    if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
         passages = first_passages(versions, settings.evidence_max_chunks, settings, field.exclusion_keywords)
         if on_unranked_fallback:
             on_unranked_fallback()
@@ -366,13 +358,11 @@ def _not_found_because(f: ExtractedField, reason: str) -> ExtractedField:
 
 
 def _hits_left_out(field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None) -> bool:
-    """Whether the field would have read a passage that its excluded keywords left out."""
-    versions = _versions(route_documents(field, documents))
-    if not (field.exclusion_keywords and versions):
+    """Whether the field, without its excluded keywords, would have read text that holds one of them."""
+    if not field.exclusion_keywords:
         return False
-    settings = settings or get_settings()
-    every_hit = _request(field, versions, settings, "fulltext").model_copy(update={"exclude": [], "spread": False})
-    return any(contains_phrase(p.text, field.exclusion_keywords) for p in find_evidence(every_hit, settings).passages)
+    unfiltered = field.model_copy(update={"exclusion_keywords": [], "high_risk": False})
+    return any(contains_phrase(c.text, field.exclusion_keywords) for c in field_evidence(unfiltered, documents, settings))
 
 
 _NUMERIC_FIELD_TYPES = frozenset({
