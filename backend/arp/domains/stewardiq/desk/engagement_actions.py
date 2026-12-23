@@ -249,11 +249,17 @@ class Desk:
             e.log("escalation", ESCALATION_STEPS[body.step], body.reason, body.agreed_with and f"Agreed with {body.agreed_with}")
 
     def set_joint(self, engagement_id: str, body: JointIn) -> None:
-        """Any change of who takes part needs a new check; until then nothing counts as joint."""
+        """Any change of who takes part needs a new check; until then nothing counts as joint. Joining others is also a
+        step of the escalation, unless a stronger one is taken already."""
+        names = ", ".join(i.name for i in body.investors)
         with self.editing(engagement_id) as e:
+            taken = e.details.get("escalation") or []
+            if not taken or _LADDER.index("join_investors") > _LADDER.index(taken[-1]["step"]):
+                entry = {"step": "join_investors", "reason": f"With {names}", "agreed_with": None, "at": now_iso(), "by": self.by}
+                e.set_details(escalation=[*taken, entry])
             e.set_details(joint={**body.model_dump(), "state": "waiting", "check": None})
             _set_columns(e, _ALONE)
-            e.log("joint", "Joint engagement, waiting for compliance", f"With {', '.join(i.name for i in body.investors)}", body.our_part)
+            e.log("joint", "Joint engagement, waiting for compliance", f"With {names}", body.our_part)
 
     def record_check(self, engagement_id: str, body: JointCheckIn) -> None:
         with self.editing(engagement_id) as e:

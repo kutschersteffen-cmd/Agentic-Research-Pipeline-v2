@@ -11,7 +11,7 @@ import { PanelHost } from "./PanelHost";
 const YEAR = new Date().getUTCFullYear();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const STEPS = ["Goal set", "Contacted", "Acknowledged", "Promised", "Delivered"].map((name, i) => ({ name, date: i < 2 ? "2026-10-14" : null }));
-const PROMISE = { commitment_id: "p1", text: "Publish the audits", made_at: "2026-11-01", due: "2026-12-01", status: "open", evidence: null, contact_id: "c1" };
+const PROMISE = { commitment_id: "p1", text: "Publish the audits", made_at: "2026-11-01", due: "2026-12-01", status: "open", partly: false, evidence: null, contact_id: "c1" };
 const PAGE = {
   engagement_id: "e1", company_id: "isin_A", company_uuid: "c-a", company: "Alpha Steel", goal: "Publish a target for 2030.", purpose: "change", theme: "Transition", theme_id: "transition",
   step: "Contacted", steps: STEPS, next_step: { text: "Call the chair", due: "2099-01-14" }, lead: "Ana", result: null, our_part: null, closed_on: null, escalation: [], no_reply_days: null, simulated: false,
@@ -113,6 +113,16 @@ describe("the page of an engagement", () => {
     fireEvent.change(screen.getByLabelText("Role of investor 2"), { target: { value: "lead" } });
     press("Save");
     await waitFor(() => expect(sent).toEqual([["POST", "/e1/joint", { our_role: "supports", our_part: "", investors: [{ name: "Investor A", role: "supports" }, { name: "Investor B", role: "lead" }] }]]));
+  });
+
+  it("tells a promise kept in part from one kept in full, and has nothing to save once every step is taken", async () => {
+    page = { ...PAGE, promises: [{ ...PROMISE, status: "verified", partly: true }, { ...PROMISE, commitment_id: "p2", status: "verified" }], escalation: [{ step: "propose_reduce", reason: "R", agreed_with: null, at: "2026-12-01", by: "Ana" }] };
+    open("/e1");
+    expect(await screen.findByText("Partly kept")).toBeTruthy();
+    expect(screen.getByText("Kept")).toBeTruthy();
+    press("Escalate");
+    expect(screen.getByText("The strongest step is taken already.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it("says that nothing is shared until compliance has checked", async () => {

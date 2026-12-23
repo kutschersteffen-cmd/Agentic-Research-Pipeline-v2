@@ -37,6 +37,7 @@ _OBJECTIVE_RESULT = {
     "finished": None}
 _INFLUENCE = {
     "company_confirms": InfluenceLevel.RECOGNISED, "one_of_several": InfluenceLevel.PROBABLE, "not_known": InfluenceLevel.NOT_DEMONSTRABLE}
+_PROOF = {"evidence_url", "influence_evidence", "influence_level"}  # of an objective; the closing sets them, too
 _KEPT = {"yes": "Promise kept", "partly": "Promise partly kept", "no": "Promise not kept"}
 
 
@@ -83,6 +84,7 @@ def check_promise(desk: Desk, engagement_id: str, commitment_id: str, body: Chec
         if body.kept == "partly":
             rest = Commitment(text=body.rest, target_date=body.rest_due.isoformat(), recorded_by=desk.by)
             desk.store.add_commitment(*e.ids, rest, source_activity_id=promise["source_activity_id"])
+            e.set_details(partly_kept=[*(e.details.get("partly_kept") or []), commitment_id])
         title = _KEPT[body.kept]
         _move_step(e, title, back=body.kept == "no")
         e.log("promise", title, promise["text"], body.evidence,
@@ -97,24 +99,30 @@ def _promises(e: Editing) -> list[dict]:
 def _move_step(e: Editing, reason: str, back: bool) -> None:
     """`Promised` while a promise is open, `Delivered` once one was kept, else back to how far the dialogue had come.
     Only a promise that was not kept moves the step `back`."""
+    reached_on = None
     states = [p["status"] for p in _promises(e)]
     if any(s in OPEN_COMMITMENT for s in states):
         stage = MilestoneStage.COMMITMENT_MADE
     elif any(s in VERIFIED_COMMITMENT for s in states):
         stage = MilestoneStage.COMMITMENT_VERIFIED
     else:
-        stage = _stage_before_promise(e)
+        stage, reached_on = _before_promise(e)
     if not back and e.row.milestone_stage in MILESTONE_ORDER:
         stage = max(stage, MilestoneStage(e.row.milestone_stage), key=MILESTONE_ORDER.index)
     if e.row.milestone_stage != stage:
-        e.store.set_milestone_stage(*e.ids, stage, reason=reason)
+        e.store.set_milestone_stage(*e.ids, stage, reason=reason, changed_at=reached_on)
 
 
-def _stage_before_promise(e: Editing) -> MilestoneStage:
+def _before_promise(e: Editing) -> tuple[MilestoneStage, str | None]:
+    """How far the dialogue had come without the promise, and since when: a contact that brought the promise at once had
+    also opened the dialogue on its day."""
     before = MILESTONE_ORDER[: MILESTONE_ORDER.index(MilestoneStage.COMMITMENT_MADE)]
-    reached = [r["stage"] for r in _rows(e.session, """
-        SELECT stage FROM stw_transitions WHERE kind = 'milestone' AND engagement_id = :e""", e=e.row.engagement_id)]
-    return max([s for s in before if s in reached] + [MilestoneStage.DIALOGUE_OPENED], key=before.index)
+    moves = _rows(e.session, """
+        SELECT stage, changed_at FROM stw_transitions WHERE kind = 'milestone' AND engagement_id = :e AND changed_at IS NOT NULL
+        ORDER BY changed_at""", e=e.row.engagement_id)
+    stage = max([s for s in before if s in {m["stage"] for m in moves}] + [MilestoneStage.DIALOGUE_OPENED], key=before.index)
+    since = next((m["changed_at"] for m in moves if m["stage"] in MILESTONE_ORDER[MILESTONE_ORDER.index(stage):]), None)
+    return stage, since
 
 
 def close(desk: Desk, engagement_id: str, body: CloseIn) -> None:
@@ -124,13 +132,15 @@ def close(desk: Desk, engagement_id: str, body: CloseIn) -> None:
             raise DeskError(422, "This result does not fit the purpose of the engagement.")
         objectives, now = e.active_objectives(), now_iso()
         is_link = (body.evidence or "").startswith(("https://", "http://"))
+        proof = {"evidence_url": body.evidence if is_link else None, "influence_evidence": None if is_link else body.evidence}
+        before = {o.objective_id: o.model_dump(mode="json", include=_PROOF) for o in objectives}
         for objective in objectives:
             desk.store.update_objective(
                 *e.ids, objective.objective_id, status=ObjectiveStatus.CLOSED, result=_OBJECTIVE_RESULT[body.result],
                 outcome=body.what_changed, influence_level=_INFLUENCE[body.our_part], closed_at=now,
-                **({"evidence_url" if is_link else "influence_evidence": body.evidence} if body.evidence else {}))
+                **(proof if body.evidence else {}))
         desk.store.set_issue_status(*e.ids, IssueStatus.RESOLVED if body.result == "reached" else IssueStatus.CLOSED)
-        e.set_details(result={**body.model_dump(), "at": now, "by": desk.by, "objective_ids": [o.objective_id for o in objectives]})
+        e.set_details(result={**body.model_dump(), "at": now, "by": desk.by, "objective_ids": list(before), "before": before})
         e.log("closed", f"Closed: {RESULT_NAMES[body.result]}", body.what_changed, body.evidence and f"Evidence: {body.evidence}",
               OUR_PART_NAMES[body.our_part], body.note and f"Note to the investment team: {body.note}")
 
@@ -139,9 +149,9 @@ def reopen(desk: Desk, engagement_id: str, body: OpenAgainIn) -> None:
     """Takes back what the closing set; the closing itself stays under `What happened`."""
     with desk.editing(engagement_id, closed=True) as e:
         _refuse_second_on_theme(e)
-        for objective_id in (e.details.get("result") or {}).get("objective_ids", []):
+        for objective_id, proof in (e.details.get("result") or {}).get("before", {}).items():
             desk.store.update_objective(
-                *e.ids, objective_id, status=ObjectiveStatus.IN_PROGRESS, result=None, outcome=None, closed_at=None)
+                *e.ids, objective_id, status=ObjectiveStatus.IN_PROGRESS, result=None, outcome=None, closed_at=None, **proof)
         desk.store.set_issue_status(*e.ids, IssueStatus.OPEN)
         e.set_details(result=None)
         e.log("reopened", "Opened again", body.reason)
