@@ -37,7 +37,7 @@ function PolicyList({ policies, missing, newPolicy, onCreate }: { policies: Voti
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
   useContextSelection(newPolicy);
-  const { shown, search } = useListSearch(policies, (p) => `${p.name} ${statusOf(p)}`, "Search policies");
+  const { shown, search } = useListSearch(policies, (p) => `${p.name} ${statusOf(p, me?.approves_own)}`, "Search policies");
   // The numbers come from the newest backtest: read the list again when the one that runs now has ended.
   const latest = useQuery({
     queryKey: policyKeys.comparison,
