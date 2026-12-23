@@ -29882,6 +29882,10 @@ export interface components {
         };
         /** DeskSettings */
         DeskSettings: {
+            /** Engagement Targets */
+            engagement_targets?: {
+                [key: string]: number;
+            };
             /**
              * No Reply Days
              * @default 60
@@ -30549,6 +30553,11 @@ export interface components {
             coverage_pct: number | null;
             /** Points */
             points: components["schemas"]["CoveredPoint"][];
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Total T */
             total_t: number | null;
             /** Without Value */
@@ -30576,6 +30585,11 @@ export interface components {
         /** EngagementFigures */
         EngagementFigures: {
             contacts: components["schemas"]["ContactCounts"];
+            /**
+             * Contacts Simulated
+             * @default false
+             */
+            contacts_simulated: boolean;
             emissions: components["schemas"]["Emissions"] | null;
             /** Engagements */
             engagements: components["schemas"]["FigureEngagement"][];
@@ -30635,6 +30649,11 @@ export interface components {
             result: ("reached" | "partly" | "not_reached" | "finished" | "still_open" | "information" | "no_goal") | null;
             /** Sector */
             sector: string;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Step */
             step: string | null;
             /** Theme Id */
@@ -37113,6 +37132,7 @@ export interface components {
         RfpAutofillIn: {
             /**
              * Include Live Stewardship
+             * @deprecated
              * @default false
              */
             include_live_stewardship: boolean;
@@ -37157,6 +37177,13 @@ export interface components {
             title: string;
             /** Uploaded By */
             uploaded_by: string;
+        };
+        /** RfpFigureRow */
+        RfpFigureRow: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
         };
         /** RfpLibraryEntryEdit */
         RfpLibraryEntryEdit: {
@@ -37315,33 +37342,49 @@ export interface components {
         };
         /** RfpSourceOut */
         RfpSourceOut: {
+            /** As Of */
+            as_of?: string | null;
             /** Document Id */
             document_id?: number | null;
             /** Entry Id */
             entry_id?: number | null;
             /** Entry Question */
             entry_question?: string | null;
+            /** Figure */
+            figure?: string | null;
             /** File */
             file: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "entry" | "document";
+            kind: "entry" | "document" | "figure";
+            /** Label */
+            label?: string | null;
             /** Location */
             location?: string | null;
+            /** Of */
+            of?: string | null;
             /** Page */
             page?: number | null;
             /** Priority */
             priority?: number | null;
             /** Quote */
             quote: string;
+            /** Rows */
+            rows?: components["schemas"]["RfpFigureRow"][] | null;
+            /** Simulated */
+            simulated?: boolean | null;
             /** Source */
             source?: string | null;
             /** Title */
             title?: string | null;
+            /** Value */
+            value?: string | null;
             /** Written By */
             written_by?: string | null;
+            /** Year */
+            year?: number | null;
         };
         /**
          * ComputedFrom
@@ -40980,6 +41023,7 @@ export interface components {
             file: string;
             /**
              * Include Live Stewardship
+             * @deprecated
              * @default false
              */
             include_live_stewardship: boolean;
