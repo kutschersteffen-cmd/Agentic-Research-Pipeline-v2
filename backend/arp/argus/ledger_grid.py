@@ -254,6 +254,28 @@ class _Standing:
         return used | {(at := (company, i, year)): self.values.get((c.run_id, at), {}) for i in self.inputs.get(field, []) if i not in named}
 
 
+def _keeping_decided(c: _Candidate) -> tuple[bool, datetime]:
+    """Ranks a slot's candidates: what a person decided comes before anything later that nobody has decided."""
+    return _is_settled(c), c.time
+
+
+def companies_with_value(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> set[str]:
+    """The companies (lower-case keys) for which `cells_keeping_decided` has a value or a confirmed "not disclosed", in any year.
+    Stops at a company's first one, so it is much quicker than building every cell."""
+    slots: dict[str, dict[tuple[str, int], list[_Candidate]]] = defaultdict(lambda: defaultdict(list))
+    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years):
+        for c in candidates:
+            company = c.company_id.lower()
+            if company in companies and c.field["field_id"] in fields and not c.dropped:
+                slots[company][c.field["field_id"], c.year].append(c)
+
+    def holds(ranked: list[_Candidate]) -> bool:
+        winner = max(ranked, key=_keeping_decided)
+        cell = _cell(winner, winner.company_id)
+        return cell.value is not None or cell.status == "not_disclosed"
+    return {company for company, own in slots.items() if any(holds(ranked) for ranked in own.values())}
+
+
 def cells_keeping_decided(
     run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str], inputs: dict[str, list[str]] | None = None,
 ) -> list[GridCell]:
@@ -271,7 +293,7 @@ def cells_keeping_decided(
             if not c.dropped:
                 ranked[slot].append(c)
     for rows in ranked.values():
-        rows.sort(key=lambda c: (_is_settled(c), c.time), reverse=True)
+        rows.sort(key=_keeping_decided, reverse=True)
     if inputs is None:
         return [_cell(rows[0], rows[0].company_id) for rows in ranked.values()]
     standing = _Standing(dict(ranked), inputs, values)
