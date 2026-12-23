@@ -22,18 +22,18 @@ def engagement_report(report, today: date) -> ReportContent:
     return ReportContent(report.title, subtitle, as_of, (*sections, figures, *(_case(c) for c in report.case_studies)), running_text=True)
 
 
-def _figures(f: dict):
-    share = f["with_goal_and_contacts"]
-    yield Label("Companies engaged"), _count(f["entities"])
-    yield Label("Engagements"), _count(f["engagements"])
+def _figures(f):
+    share = f.with_goal_and_contacts
+    yield Label("Companies engaged"), _count(f.entities)
+    yield Label("Engagements"), _count(f.engagements)
     for pillar, name in _PILLARS.items():
-        yield Label(f"Engagements, {name}"), _count(f["by_pillar"].get(pillar))
-    yield Label("Engagements with a goal and more than one contact"), _count(share["n"])
-    yield Label("Their share of all engagements"), MISSING if share["pct"] is None else Num(share["pct"], "pct1", SOURCE)
-    for step, n in f["steps"].items():
+        yield Label(f"Engagements, {name}"), _count(f.by_pillar.get(pillar))
+    yield Label("Engagements with a goal and more than one contact"), _count(share.n)
+    yield Label("Their share of all engagements"), MISSING if share.pct is None else Num(share.pct, "pct1", SOURCE)
+    for step, n in f.steps.items():
         yield Label(f"Reached: {step}"), _count(n)
-    yield Label("Escalated"), _count(f["escalated"])
-    yield Label("Goals reached"), _count(f["goals_reached"])
+    yield Label("Escalated"), _count(f.escalated)
+    yield Label("Goals reached"), _count(f.goals_reached)
 
 
 def _count(n: int | None) -> Cell:

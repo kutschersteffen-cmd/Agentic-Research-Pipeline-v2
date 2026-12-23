@@ -37,7 +37,7 @@ def _case(engagement_id: str, source: Source, public_text: str) -> ReportCase:
     released = source.doc["released"][slot]
     content = released["content"] if released else build(source.inputs, source.doc, slot == "anonymous").content
     return ReportCase(
-        engagement_id=engagement_id, version=_number(source.versions, slot, content), company=content["header"]["company"],
+        engagement_id=engagement_id, company_id=source.inputs.record.company_id, version=_number(source.versions, slot, content), company=content["header"]["company"],
         released=bool(released), content=content, named_in_text=slot == "anonymous" and mentions(public_text, source.inputs))
 
 

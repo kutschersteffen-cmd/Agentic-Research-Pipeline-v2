@@ -7,7 +7,7 @@ from collections import Counter
 from datetime import date
 from typing import NamedTuple
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import transaction
@@ -40,6 +40,12 @@ class ReportFigures(BaseModel):
     steps: dict[str, int]  # how many engagements with a goal got at least this far
     escalated: int
     goals_reached: int
+
+    @field_validator("steps")
+    @classmethod
+    def _in_order(cls, steps: dict[str, int]) -> dict[str, int]:
+        """A frozen report comes back from the database with its keys in another order."""
+        return {step: steps[step] for step in STEPS if step in steps}
 
 
 class ReportRecord(NamedTuple):
@@ -144,7 +150,8 @@ def _about(scope: _Scope, e: FigureEngagement | OpenEngagement, what: str, text:
     theme = scope.themes[e.theme_id].name
     if scope.may_name is not None and e.engagement_id not in scope.may_name:
         return f"One company, {theme}: {what}{until}."
-    return f"{e.company}, {theme}: {(text or what).rstrip('.')}{until}."
+    words = f", “{text}”" if text else ""
+    return f"{e.company}, {theme}: {what}{words}{until}."
 
 
 def _count(n: int, one: str, many: str | None = None) -> str:

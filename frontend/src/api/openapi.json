@@ -16755,9 +16755,7 @@
       "title": "Due"
      },
      "figures": {
-      "additionalProperties": true,
-      "title": "Figures",
-      "type": "object"
+      "$ref": "#/components/schemas/ReportFigures"
      },
      "id": {
       "title": "Id",
@@ -47751,6 +47749,10 @@
       "title": "Company",
       "type": "string"
      },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
      "content": {
       "additionalProperties": true,
       "title": "Content",
@@ -47776,12 +47778,62 @@
     },
     "required": [
      "engagement_id",
+     "company_id",
      "version",
      "company",
      "released",
      "content"
     ],
     "title": "ReportCase",
+    "type": "object"
+   },
+   "ReportFigures": {
+    "description": "Engagements with an answered contact in the year, as everywhere on the desk.",
+    "properties": {
+     "by_pillar": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "By Pillar",
+      "type": "object"
+     },
+     "engagements": {
+      "title": "Engagements",
+      "type": "integer"
+     },
+     "entities": {
+      "title": "Entities",
+      "type": "integer"
+     },
+     "escalated": {
+      "title": "Escalated",
+      "type": "integer"
+     },
+     "goals_reached": {
+      "title": "Goals Reached",
+      "type": "integer"
+     },
+     "steps": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Steps",
+      "type": "object"
+     },
+     "with_goal_and_contacts": {
+      "$ref": "#/components/schemas/Share"
+     }
+    },
+    "required": [
+     "entities",
+     "engagements",
+     "by_pillar",
+     "with_goal_and_contacts",
+     "steps",
+     "escalated",
+     "goals_reached"
+    ],
+    "title": "ReportFigures",
     "type": "object"
    },
    "ReportImage": {
@@ -47933,6 +47985,13 @@
       "title": "Audience",
       "type": "string"
      },
+     "authors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
      "due": {
       "anyOf": [
        {
@@ -47988,7 +48047,8 @@
      "audience",
      "due",
      "state",
-     "open_points"
+     "open_points",
+     "authors"
     ],
     "title": "ReportLine",
     "type": "object"
@@ -54817,6 +54877,36 @@
      "sources"
     ],
     "title": "SetupPreview",
+    "type": "object"
+   },
+   "Share": {
+    "properties": {
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "of": {
+      "title": "Of",
+      "type": "integer"
+     },
+     "pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pct"
+     }
+    },
+    "required": [
+     "n",
+     "of",
+     "pct"
+    ],
+    "title": "Share",
     "type": "object"
    },
    "ShareField": {
@@ -65826,6 +65916,7 @@
     "type": "object"
    },
    "WaitingLine": {
+    "description": "A report stands under its title and belongs to no engagement.",
     "properties": {
      "action": {
       "title": "Action",
@@ -65858,18 +65949,37 @@
       "title": "Due"
      },
      "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "kind": {
       "enum": [
        "next_step",
        "promise",
        "no_reply",
-       "joint_check"
+       "joint_check",
+       "report"
       ],
       "title": "Kind",
       "type": "string"
+     },
+     "report_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Id"
      },
      "text": {
       "title": "Text",

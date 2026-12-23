@@ -25,8 +25,8 @@ class SectionKind(NamedTuple):
 
 _SUMMARY = SectionKind("summary", "What we did", "What did we do in the year?", True)
 _FOCUS = SectionKind("focus", "What we focused on", "What did we focus on?", True)
-_NOT_SUCCEEDED = SectionKind("not_succeeded", "Where we did not succeed", "Where did we not succeed?")
-_NEXT = SectionKind("next", "What comes next", "What comes next?")
+_NOT_SUCCEEDED = SectionKind("not_succeeded", "Where we did not succeed", "Which goals did we miss, and why?")
+_NEXT = SectionKind("next", "What comes next", "Which steps and promises are open?")
 SECTIONS: dict[Kind, tuple[SectionKind, ...]] = {
     "client": (_SUMMARY, _FOCUS, _NOT_SUCCEEDED, _NEXT),
     "annual": (_SUMMARY, _FOCUS, _NOT_SUCCEEDED, _NEXT),
@@ -49,6 +49,7 @@ class ReportCase(BaseModel):
     """A case study as the report shows it, in the version its `naming` allows."""
 
     engagement_id: str
+    company_id: str  # for the address of its page
     version: int
     company: str  # as it may be shown
     released: bool

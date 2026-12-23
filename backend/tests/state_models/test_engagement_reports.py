@@ -63,14 +63,18 @@ class ReportMachine(RuleBasedStateMachine):
     def send(self, stale):
         self.attempt(lambda: self.reports.send_for_reading(self.id, self.version(stale)))
 
-    @rule(by=PEOPLE)
-    def finish(self, by):
-        """One person writes every section and sends it: the way to an approval that random edits rarely find."""
+    @rule(by=PEOPLE, reader=PEOPLE)
+    def finish(self, by, reader):
+        """One person writes every section and sends it, and someone tries to approve it: random edits rarely get this far."""
         self.write_as(by, OPEN, "Text", 0)
         self.attempt(lambda: self.reports.send_for_reading(self.id, self.version(0)))
+        self.approve_as(reader, 0)
 
     @rule(by=PEOPLE, stale=STALE)
     def approve(self, by, stale):
+        self.approve_as(by, stale)
+
+    def approve_as(self, by, stale):
         if not self.attempt(lambda: self.reports.approve(self.id, self.version(stale), by, ROLES[by], approves_own=False)):
             return
         report = self.reports.get(self.id)

@@ -71,6 +71,9 @@ def test_a_report_needs_every_section_before_it_is_read(db, api, one, x):  # noq
     one_open = _write(api, report, sections=[{"key": "next", "text": "More."}])
     assert _step(api, one_open, "review", 409) == {"detail": "1 point is open."}
     assert [(r["state"], r["open_points"]) for r in api("GET", "/reports")] == [("draft", 1)]
+    waits = api("GET", "/today")["waiting"][0]
+    assert (waits["kind"], waits["company"], waits["text"], waits["action"], waits["report_id"]) == ("report", report["title"], "1 point is open", "Finish", report["id"])
+    assert [w["kind"] for w in api("GET", "/today?scope=mine", user=ANALYST)["waiting"]] == []
     read = _step(api, _filled(api, one_open), "review")
     assert (read["state"], read["open_points"]) == ("in_review", [])
 
@@ -97,6 +100,7 @@ def test_an_approved_report_keeps_its_figures(db, api, one, x):  # noqa: F811  #
     _contact(api, x, one.id)
     assert api("GET", f"/reports/{report['id']}") == report
     assert "Make a new version" in _write(api, report, 409)["detail"]
+    assert list(report["figures"]["steps"]) == ["Goal set", "Contacted", "Acknowledged", "Promised", "Delivered"]
     copy = api("POST", f"/reports/{report['id']}/new-version", 201, user=ANALYST)
     assert (copy["state"], copy["version"], copy["figures"]["engagements"], copy["open_points"]) == ("draft", 1, 1, [])
     assert set(report["authors"]) < set(copy["authors"])

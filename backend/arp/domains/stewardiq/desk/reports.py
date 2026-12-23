@@ -25,7 +25,7 @@ from arp.domains.stewardiq.desk.report_document import (
     StoredReport,
     Text,
 )
-from arp.domains.stewardiq.desk.report_record import report_record
+from arp.domains.stewardiq.desk.report_record import ReportFigures, report_record
 from arp.domains.stewardiq.war_room import _rows
 
 NAMESPACE = "engagement_reports"
@@ -74,6 +74,7 @@ class ReportLine(BaseModel):
     due: str | None
     state: State
     open_points: int
+    authors: list[str]
 
 
 class DeskReportSection(BaseModel):
@@ -94,7 +95,7 @@ class DeskReport(BaseModel):
     state: State
     open_points: list[OpenPoint]
     sections: list[DeskReportSection]
-    figures: dict
+    figures: ReportFigures
     case_studies: list[ReportCase]
     authors: list[str]
     sent_back: str | None
@@ -149,7 +150,7 @@ class Reports:
     def approve(self, report_id: str, version: int, by: str, role: str, approves_own: bool) -> DeskReport:
         """Freezes what the reader sees."""
         shown = self.get(report_id)
-        frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures, case_studies=shown.case_studies)
+        frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies)
         with transaction(self.dsn) as session:
             alone = approves_own or not desk_settings(session).second_reader_reports
         return self._update(report_id, lambda r: document.approve(r, version, shown.open_points, frozen, by, role, alone))
@@ -185,7 +186,7 @@ class Reports:
         else:
             record = report_record(self.dsn, r.year, r.portfolio_ids, only_allowed_names=r.kind == "annual")
             cases = cases_of(r, case_sources(self.dsn, {*r.case_studies}))
-            texts, figures = document.texts_of(r, record.texts), record.figures.model_dump()
+            texts, figures = document.texts_of(r, record.texts), record.figures
             points = document.open_points(r, record.texts, cases)
         sections = [
             DeskReportSection(key=s.key, title=s.title, text=texts[s.key], from_record=bool(texts[s.key]) and s.key not in r.texts)

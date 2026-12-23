@@ -20271,10 +20271,7 @@ export interface components {
             case_studies: components["schemas"]["ReportCase"][];
             /** Due */
             due: string | null;
-            /** Figures */
-            figures: {
-                [key: string]: unknown;
-            };
+            figures: components["schemas"]["ReportFigures"];
             /** Id */
             id: string;
             /**
@@ -30820,6 +30817,8 @@ export interface components {
         ReportCase: {
             /** Company */
             company: string;
+            /** Company Id */
+            company_id: string;
             /** Content */
             content: {
                 [key: string]: unknown;
@@ -30835,6 +30834,29 @@ export interface components {
             released: boolean;
             /** Version */
             version: number;
+        };
+        /**
+         * ReportFigures
+         * @description Engagements with an answered contact in the year, as everywhere on the desk.
+         */
+        ReportFigures: {
+            /** By Pillar */
+            by_pillar: {
+                [key: string]: number;
+            };
+            /** Engagements */
+            engagements: number;
+            /** Entities */
+            entities: number;
+            /** Escalated */
+            escalated: number;
+            /** Goals Reached */
+            goals_reached: number;
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
+            with_goal_and_contacts: components["schemas"]["Share"];
         };
         /**
          * ReportImage
@@ -30900,6 +30922,8 @@ export interface components {
         ReportLine: {
             /** Audience */
             audience: string;
+            /** Authors */
+            authors: string[];
             /** Due */
             due: string | null;
             /** Id */
@@ -33298,6 +33322,15 @@ export interface components {
             sources: components["schemas"]["SourceCount"][];
             /** Without Report */
             without_report: number;
+        };
+        /** Share */
+        Share: {
+            /** N */
+            n: number;
+            /** Of */
+            of: number;
+            /** Pct */
+            pct: number | null;
         };
         /** ShareField */
         ShareField: {
@@ -37150,7 +37183,10 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** WaitingLine */
+        /**
+         * WaitingLine
+         * @description A report stands under its title and belongs to no engagement.
+         */
         WaitingLine: {
             /** Action */
             action: string;
@@ -37161,12 +37197,14 @@ export interface components {
             /** Due */
             due: string | null;
             /** Engagement Id */
-            engagement_id: string;
+            engagement_id: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "next_step" | "promise" | "no_reply" | "joint_check";
+            kind: "next_step" | "promise" | "no_reply" | "joint_check" | "report";
+            /** Report Id */
+            report_id?: string | null;
             /** Text */
             text: string;
         };
