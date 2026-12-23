@@ -215,10 +215,6 @@ def _position_key(line: HeldLine) -> str:
     return f"security:{line.security_id}"
 
 
-def _sector(line: HeldLine) -> str:
-    return "Unclassified" if line.sector == "Unknown" else sector_name(line.sector)  # the older company list writes "Unknown"
-
-
 def _merge(parts: list[tuple[float, dict[str, Fact]]]) -> dict[str, Fact]:
     """The facts of one company from its universe keys, `(market value, facts)`, the largest key first."""
     if len(parts) == 1:
@@ -244,7 +240,7 @@ def _company_position(key: str, lines: list[HeldLine], book: FactBook, as_of: st
     largest = parts[0][1]
     position = PortfolioPosition(
         key=key, company_id=largest.company_id, universe_keys=[line.universe_key for _, line in parts if line.universe_key],
-        name=largest.name, sector=_sector(largest),
+        name=largest.name, sector=sector_name(largest.sector),
         country=country_name(largest.country), region=region_of(largest.country), market_value_eur=_value(lines),
         **{name: fact.value for name, fact in facts.items()},
     )  # fmt: skip
