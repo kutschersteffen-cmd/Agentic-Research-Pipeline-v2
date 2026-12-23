@@ -37,7 +37,7 @@ export function DraftProgress({ draftId, title, where = "the draft appears under
   const draft = useSchemaDraft(draftId);
   const data = draft.data;
   useEffect(() => { if (data?.status === "done") onReady(draftId); }, [data?.status, draftId, onReady]);
-  const reading = data?.document.title ?? title;
+  const reading = data?.document?.title ?? title;
   return (
     <div className="defs-new">
       {draft.isError
@@ -72,7 +72,7 @@ export function DraftPane({ draftId, onSaved }: { draftId: string; onSaved: (sav
       key={draftId}
       schemaId={data.schema_id}
       unsaved={data.schema}
-      sourceFile={{ url: api.schemaDraftDocumentUrl(draftId), title: data.document.title }}
+      sourceFile={{ url: api.schemaDraftDocumentUrl(draftId), title: data.document?.title ?? "" }}
       note={data.report && <p className="defs-draft-report" role="status">{reportLine(data.report)}</p>}
       onChange={onSaved}
     />

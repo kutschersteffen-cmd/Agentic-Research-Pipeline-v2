@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { CompanyFields, CompanyPicker, type OneCompany } from "../components/CompanyPicker";
 import { AskArpCard } from "../components/argus/AskArpCard";
+import type { UnsavedRules } from "../components/argus/FlowRules";
 import { FlowCheck } from "../components/argus/FlowCheck";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
@@ -146,6 +147,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
     };
   }, [flowId, step]);
 
+  const unsavedRules: UnsavedRules = useRef(null);
   const act = useCallback(async (fn: () => Promise<Flow | void>) => {
     changes.current++;
     setBusy(true);
@@ -184,7 +186,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         if (!canStart(flow.repeat_rows, flow.repeat))
           await api.patchArgusFlow(flow.flow_id, { repeat: { ...Object.fromEntries(flow.repeat_rows.filter((r) => r.kind === "same").map((r) => [r.company_id, "run" as const])), ...flow.repeat } });
         const f = await api.startArgusFlow(flow.flow_id);
-        window.location.hash = `#/argus/run/${encodeURIComponent(f.run_id ?? "")}`;
+        window.location.hash = `#/argus/glasbox/${encodeURIComponent(f.run_id ?? "")}`; // Progress is the page after Check
         return f;
       } finally {
         starting.current = false;
@@ -215,24 +217,35 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const files = continueFilesLabel(flow.files);
   const moveTo = (to: number | "check", href: string) =>
     act(async () => {
+      if (unsavedRules.current) setFlow(await unsavedRules.current()); // refused rules keep the person here, with the reason
+      unsavedRules.current = null;
       const f = await api.patchArgusFlow(flow.flow_id, { step: to === "check" ? 3 : to });
       window.location.hash = href;
       return f;
     });
 
+  // The button to the next page, or what this page still misses for it; Check lists what is open on any page.
+  const next = step === 1
+    ? { label: "Continue to extraction profile", to: 3, href: flowHref(flow.flow_id, 3), missing: n === 0 ? "Add a company first" : !confirmed ? "Confirm the companies first" : files.disabled ? "Keep at least one document first" : null }
+    : step === 3
+      ? { label: "Continue to check", to: "check" as const, href: checkHref(flow.flow_id), missing: !flow.schema_choice ? "Choose a schema first" : null }
+      : null;
+
   return (
     <div className="page argus-flow">
       <ScreenHead title={SETUP_PAGES[step === "check" ? 2 : step === 3 ? 1 : 0]} what={<span title={flow.flow_id}>{n > 0 ? companiesSummary(flow.companies.map((c) => c.name)) : "New extraction"}</span>}>
-        {step === 1 && (
-          <button type="button" disabled={busy || n === 0 || !confirmed || files.disabled} onClick={() => void moveTo(3, flowHref(flow.flow_id, 3))}>Continue to extraction profile</button>
+        {next && (
+          <>
+            {next.missing && <span id="argus-next-missing" className="muted">{next.missing}</span>}
+            <button type="button" disabled={busy || !!next.missing} aria-describedby={next.missing ? "argus-next-missing" : undefined} onClick={() => void moveTo(next.to, next.href)}>{next.label}</button>
+          </>
         )}
-        {step === 3 && <button type="button" disabled={busy || !flow.schema_choice || n === 0} onClick={() => void moveTo("check", checkHref(flow.flow_id))}>Continue to check</button>}
       </ScreenHead>
       {error && <p className="error-text" role="alert">{error}</p>}
       {step === "check" ? (
-        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))} />
+        <FlowCheck flow={flow} schema={schema} canRelease={role === "approver"} lastRun={lastRun} busy={busy} onSaved={setFlow} onStart={start} onRepeat={(cid, to) => void act(() => api.patchArgusFlow(flow.flow_id, { repeat: { ...flow.repeat, [cid]: to } }))} />
       ) : step === 3 ? (
-        <ArgusSchema flow={flow} busy={busy} act={act} />
+        <ArgusSchema flow={flow} busy={busy} act={act} unsavedRules={unsavedRules} />
       ) : (
         <>
         <div className="stp">
@@ -252,8 +265,12 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                     onChange={(e) => setStudyPick(e.target.value)}
                   >
                     <option value="">Choose a prior study…</option>
-                    {savedStudies.map((d) => (
-                      <option key={d.flow_id} value={d.flow_id}>{savedStudyLabel(d)}</option>
+                    {[true, false].map((named) => savedStudies.some((d) => !!d.name === named) && (
+                      <optgroup key={String(named)} label={named ? "Saved studies" : "Other extractions"}>
+                        {savedStudies.filter((d) => !!d.name === named).map((d) => (
+                          <option key={d.flow_id} value={d.flow_id}>{savedStudyLabel(d)}</option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </label>
@@ -284,6 +301,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
               added={new Set(flow.companies.flatMap((c) => c.entity_id ?? []))}
               onUpload={(file) => act(() => api.uploadFlowCompanies(flow.flow_id, file))}
               onUniverse={(path) => act(() => api.addFlowCompanies(flow.flow_id, { universe_path: path }))}
+              onAddList={(list_id) => act(() => api.addFlowCompanies(flow.flow_id, { list_id }))}
               onAddHeld={(company_ids) => act(() => api.addFlowCompanies(flow.flow_id, { company_ids }))}
             />}
             {!confirmed && <AskArpCard

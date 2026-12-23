@@ -250,13 +250,15 @@ class SchemaRegistry:
         sets it. A field `status` sent by the caller is stored as-is: the
         run gate also needs the schema's release_flag, which a save can
         never set, so a client-claimed "released" field opens nothing.
+        `base_version` is the version the content was made from, 0 for a
+        schema that must not exist yet; any other stored version refuses the save.
         """
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
             try:
                 latest = DataPointSchema.model_validate(self._row(s, schema.schema_id, None).body)
             except KeyError:
-                if base_version is not None:
+                if base_version:
                     raise SchemaVersionConflict("This schema was removed. Reload the workbench.") from None
                 _check_released_rows(s, schema)
                 first = schema.model_copy(update={"version": 1, **_UNRELEASED})
@@ -265,6 +267,8 @@ class SchemaRegistry:
             if base_version is not None and latest.version != base_version:
                 if _content(schema) == _content(latest):
                     return latest
+                if base_version == 0:
+                    raise SchemaVersionConflict(f"A schema with id {schema.schema_id} exists. Choose another name.")
                 raise SchemaVersionConflict(f"{latest.name} now has version {latest.version}. Reload before saving.")
             _check_released_rows(s, schema)
             old = {f.field_id: f for f in latest.fields}
