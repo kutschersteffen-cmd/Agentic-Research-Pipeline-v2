@@ -281,7 +281,7 @@ def test_ledger_rwe(walk):
     """Company ledger of RWE: the four page tabs, the Value column is on screen, a value opens its source (F4-11)."""
     w = walk("ledger-rwe")
     page = w.page
-    slugs = {"Overview": "overview", "Transition": "transition", "Stewardship": "stewardship", "Data and documents": "data"}
+    slugs = {"Overview": "overview", "Transition": "transition", "Stewardship": "stewardship", "Ledger": "ledger"}
 
     @w.step("open #/argus/ledger/RWE")
     def _():

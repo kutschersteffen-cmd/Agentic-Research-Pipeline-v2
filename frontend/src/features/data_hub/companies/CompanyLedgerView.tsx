@@ -1,14 +1,11 @@
-import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../../api/client";
 import { DataHubHead } from "../../../components/DataHubHead";
-import { InspectorModal } from "../../../components/InspectorModal";
 import { StepTabs } from "../../../components/StepTabs";
-import { useFactTrailSource } from "../../../pages/company/useFactTrailSource";
-import type { FactCitation, FactTrail, S } from "../../../types";
+import type { S } from "../../../types";
 import { issuerRef, workbench } from "../../../lib/transitionWorkbench";
 import { companyLedger } from "./api";
 import { LedgerBody } from "./LedgerTabs";
+import { useFactTrail } from "./useFactTrail";
 import { LEDGER_TABS, ledgerHref, filingText, pctText, valueText, webUrl, type LedgerTab } from "./ledgerFormat";
 import "./ledger.css";
 
@@ -20,7 +17,7 @@ type Figure = "revenue" | "capex" | "rnd";
 const FIGURES: [Figure, string, "capex_pct" | "rnd_pct" | null][] = [["revenue", "Revenue", null], ["capex", "Capex", "capex_pct"], ["rnd", "R&D", "rnd_pct"]];
 
 /** One company's ledger: the head with its three figures, the ten tabs, and the fact trail of a clicked value. `bare` (the company
- * page's Data tab, spec research-workbench slice 3): no head and no company name, the ten tabs as filter chips above the tab's body. */
+ * page's Ledger tab, spec research-workbench slice 3): no head and no company name, the ten tabs as filter chips above the tab's body. */
 export function CompanyLedgerView({ companyRef, tab, onTab, bare }: {
   companyRef: string;
   tab: LedgerTab;
@@ -34,32 +31,7 @@ export function CompanyLedgerView({ companyRef, tab, onTab, bare }: {
     placeholderData: keepPreviousData, // parents remount this view per company, so the previous data is the same company's
     staleTime: LEDGER_STALE_MS,
   });
-  const [selected, setSelected] = useState<number | null>(null);
-  const [trail, setTrail] = useState<FactTrail | null>(null);
-  const [trailError, setTrailError] = useState("");
-  const [viewer, setViewer] = useState<{ title: string; src: string } | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (selected == null) return;
-    let live = true;
-    setTrail(null);
-    setTrailError("");
-    api.getFactTrail(selected).then((t) => live && setTrail(t), (err: Error) => live && setTrailError(err.message));
-    return () => {
-      live = false;
-    };
-  }, [selected]);
-
-  function openFact(factId: number, el: HTMLElement) {
-    opener.current = el;
-    setSelected(factId);
-    showTrail();
-  }
-  function closeTrail() {
-    setSelected(null);
-    opener.current?.focus();
-  }
+  const { selected, trailError, setTrailError, openFact, viewer } = useFactTrail();
 
   /** A head figure has no fact id of its own: its fact is the same-year value in the Trends tab. */
   async function openFigure(kind: Figure, fy: number, el: HTMLElement) {
@@ -72,22 +44,6 @@ export function CompanyLedgerView({ companyRef, tab, onTab, bare }: {
       setTrailError((err as Error).message);
     }
   }
-
-  function openCitation(c: FactCitation) {
-    setTrailError("");
-    if (c.source_filename) {
-      setViewer({
-        title: `${c.title}${c.page != null ? ` — p. ${c.page}` : ""}`,
-        src: `${api.documentRawUrl(c.company_id, c.doc_type, c.source_filename)}${c.page != null ? `#page=${c.page}` : ""}`,
-      });
-    } else if (webUrl(c.source_url)) {
-      window.open(c.source_url ?? "", "_blank", "noopener");
-    } else {
-      setTrailError(`“${c.title}” has no stored file to open.`);
-    }
-  }
-
-  const showTrail = useFactTrailSource(selected, trail, trailError, closeTrail, openCitation);
 
   if (q.isError) {
     const missing = q.error.message.startsWith("404");
@@ -114,7 +70,7 @@ export function CompanyLedgerView({ companyRef, tab, onTab, bare }: {
       <div role="tabpanel" className="ledger-panel" aria-busy={q.isPlaceholderData}>
         <LedgerBody data={q.data} onFact={openFact} />
       </div>
-      {viewer && <InspectorModal title={viewer.title} src={viewer.src} onClose={() => setViewer(null)} />}
+      {viewer}
     </>
   );
   if (bare) {
