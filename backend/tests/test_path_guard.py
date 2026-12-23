@@ -92,6 +92,7 @@ LISTED = {
     ("POST /api/extraction/schemas/suggest-rules", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
     ("POST /api/extraction/start", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
     ("POST /api/extraction/rules/formula/check", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
+    ("POST /api/extraction/rules/formula/draft", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
     ("PUT /api/extraction/schemas/{schema_id}/draft", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
     ("POST /api/extraction/schemas/{schema_id}/versions/{version}/release", "standard_refs"): "not a server path: names of disclosure standards (e.g. ESRS E1-6)",
 }
