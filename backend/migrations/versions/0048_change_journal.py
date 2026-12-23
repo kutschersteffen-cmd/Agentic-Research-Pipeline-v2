@@ -5,6 +5,7 @@ before and after. The trigger `trg_change_journal` writes them, and only while t
 `arp.change_id` (`arp/db/change_journal.py`); every other write is as before. All tables that exist here get the
 trigger. A later revision that creates a table calls `SELECT arp_journal_table('<table>')`.
 
+The rows are written with times in UTC, whatever the session uses, because undo compares them as text.
 JSON null and SQL NULL look alike in `to_jsonb(row)`, so the columns of the old row that held JSON null are listed.
 Idempotent. Imports nothing from `arp`. The downgrade drops the triggers, both functions and both tables; no other
 table changes.
@@ -28,7 +29,7 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 _JOURNAL_ROW = """
-CREATE OR REPLACE FUNCTION arp_journal_row() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION arp_journal_row() RETURNS trigger LANGUAGE plpgsql SET timezone = 'UTC' AS $$
 DECLARE
     old_json jsonb; new_json jsonb; nulls text[] := '{}'; col text; is_json_null boolean;
 BEGIN

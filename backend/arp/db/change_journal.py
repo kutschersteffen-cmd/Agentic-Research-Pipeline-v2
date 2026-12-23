@@ -6,7 +6,8 @@ way": then nothing is undone, and `InTheWay` names the later changes. Rows the c
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterator
+import json
+from collections.abc import Callable, Collection, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from itertools import groupby
@@ -23,6 +24,9 @@ from arp.core.errors import ClientInputError
 from arp.db.models import ChangeJournalRow, DataChange
 
 RELEASE = "release"  # undone only by going back on the page Release
+
+# (table, old row, new row, row now) -> the columns to write, or None when the row stays in the way.
+Mend = Callable[[str, dict, dict, dict], dict | None]
 
 
 class UnknownChange(ClientInputError):
@@ -67,20 +71,26 @@ def recording(session: Session, kind: str, title: str, by: Principal, payload: d
     _set_recorder(session, None)  # after an error the transaction is rolled back, and the setting with it
 
 
-def undo(session: Session, change_id: UUID, by: Principal, *, keep_inserted: Collection[str] = ()) -> DataChange:
-    """Takes a change back, or raises and leaves every row as it is. Rows it added to a table of `keep_inserted` stay."""
+def undo(
+    session: Session, change_id: UUID, by: Principal, *, keep_inserted: Collection[str] = (), mend: Mend | None = None,
+) -> DataChange:  # fmt: skip
+    """Takes a change back, or raises and leaves every row as it is. Rows it added to a table of `keep_inserted` stay.
+    `mend` may put an updated row back that somebody edited since, when the edit was about something else."""
     change = session.get(DataChange, change_id, with_for_update=True)
     if change is None:
         raise UnknownChange("Unknown change.")
     if change.undone_at is not None:
         raise AlreadyUndone("Already undone.")
     session.flush()
+    timezone = session.scalar(select(func.current_setting("timezone")))
     try:
-        with session.begin_nested():
-            if blocked := _play_back(session, change_id, keep_inserted):
+        with session.begin_nested():  # when it fails, this also puts the time zone back
+            session.execute(select(func.set_config("timezone", "UTC", True)))  # as in the journal
+            if blocked := _play_back(session, change_id, keep_inserted, mend):
                 raise InTheWay(blocked)
+            session.execute(select(func.set_config("timezone", timezone, True)))
     except IntegrityError as exc:  # a unique value is taken again, or a later row still needs one of these
-        raise InTheWay(_later_changes(session, change_id, exc.orig.diag.table_name)) from None  # type: ignore[union-attr]
+        raise InTheWay(_later_changes(session, change_id, exc.orig.diag.table_name or "the data")) from None  # type: ignore[union-attr]
     session.expire_all()  # the rows were written with SQL
     change.undone_at, change.undone_by_name = func.clock_timestamp(), by.name
     session.flush()
@@ -98,7 +108,7 @@ def recent(session: Session, kind: str | None, limit: int, before: datetime | No
     return list(session.scalars(stmt))
 
 
-def _play_back(session: Session, change_id: UUID, keep_inserted: Collection[str]) -> list[Blocker]:
+def _play_back(session: Session, change_id: UUID, keep_inserted: Collection[str], mend: Mend | None) -> list[Blocker]:
     """Reverses the journal rows, newest first, and returns what is in the way."""
     J = ChangeJournalRow
     rows = session.execute(select(J.id, J.table_name, J.op).where(J.change_id == change_id).order_by(J.id.desc())).all()
@@ -114,7 +124,7 @@ def _play_back(session: Session, change_id: UUID, keep_inserted: Collection[str]
                 _add(blocked, _later_changes(session, change_id, table_name, _key_of(session, table, journal_id)))
         else:
             for journal_id in ids:  # one at a time: a run may update the same row twice
-                if not _update_back(session, table, journal_id):
+                if not (_update_back(session, table, journal_id) or (mend and _mend_row(session, table, journal_id, mend))):
                     _add(blocked, _later_changes(session, change_id, table_name, _key_of(session, table, journal_id)))
     return list(blocked.values())
 
@@ -204,3 +214,18 @@ def _update_back(session: Session, table: _Table, journal_id: int) -> bool:
         WHERE j.id = :id AND {table.same_key("n")}
           AND {" AND ".join(f"to_jsonb(t) -> '{c}' IS NOT DISTINCT FROM j.new_row -> '{c}'" for c in columns)}
         RETURNING j.id"""), {"id": journal_id}) is not None  # fmt: skip
+
+
+def _mend_row(session: Session, table: _Table, journal_id: int, mend: Mend) -> bool:
+    of_row = f"""change_journal j, LATERAL jsonb_populate_record(NULL::"{table.name}", j.new_row) n
+        WHERE j.id = :id AND {table.same_key("n")}"""
+    found = session.execute(text(f"""
+        SELECT j.old_row, j.new_row, to_jsonb(t) FROM "{table.name}" t, {of_row} FOR UPDATE OF t"""), {"id": journal_id}).first()  # fmt: skip
+    columns = mend(table.name, *found) if found else None
+    if columns is None:
+        return False
+    session.execute(text(f"""
+        UPDATE "{table.name}" t SET {", ".join(f'"{c}" = m."{c}"' for c in columns)}
+        FROM jsonb_populate_record(NULL::"{table.name}", CAST(:columns AS jsonb)) m, {of_row}"""),
+        {"id": journal_id, "columns": json.dumps(columns)})  # fmt: skip
+    return True

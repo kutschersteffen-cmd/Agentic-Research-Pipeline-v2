@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from arp.api.auth import current_user
 from arp.api.main import app
@@ -229,3 +230,98 @@ def test_a_refused_merge_leaves_no_change(db, pair):  # noqa: F811
         merge_companies(s, pair[0], uuid.uuid4(), ANA)
     with transaction(db) as s:
         assert s.scalar(text("SELECT count(*) FROM data_changes")) == 0
+
+
+def _put_holding(s, portfolio, security, company):
+    s.execute(text(HOLDING), {"p": portfolio, "sec": security, "c": company})
+
+
+def test_holdings_and_votes_loaded_after_the_merge_go_back_too(db, pair, client):  # noqa: F811
+    keep, drop = pair
+    with transaction(db) as s:
+        _put_holding(s, "P-apart", "DE000B000002", keep)  # held apart from its security before the merge: not the merge's doing
+    change = _merge(client, keep, drop)
+    with transaction(db) as s:
+        _put_holding(s, "P-later", "DE000B000002", keep)
+        _put_holding(s, "P-own", "DE000A000001", keep)
+        s.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, company_uuid) VALUES ('m', 't', 'DE000B000002', :c)"), {"c": keep})
+        s.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, company_uuid) VALUES ('i', 't', 'm', :c)"), {"c": keep})
+        s.execute(text("INSERT INTO vote_decisions (decision_id, source, item_id, vote, company_uuid) VALUES ('d', 't', 'i', 'for', :c)"), {"c": keep})
+    assert _undo(client, change).status_code == 200
+    with transaction(db) as s:
+        held = dict(s.execute(text("SELECT portfolio_id, company_id FROM holdings")).all())
+        votes = [s.scalar(text(f"SELECT company_uuid FROM {table}")) for table in ("vote_meetings", "vote_items", "vote_decisions")]
+    assert held == {"P-Alpha": keep, "P-Beta AG": drop, "P-apart": keep, "P-later": drop, "P-own": keep}
+    assert votes == [drop] * 3
+
+
+def test_a_restricted_company_stays_restricted(db, pair, client):  # noqa: F811
+    keep, drop = pair
+    with transaction(db) as s:
+        s.get_one(m.Company, drop).is_restricted = True
+    change = _merge(client, keep, drop)
+    with transaction(db) as s:
+        assert s.get_one(m.Company, keep).is_restricted
+    _undo(client, change)
+    with transaction(db) as s:
+        assert not s.get_one(m.Company, keep).is_restricted and s.get_one(m.Company, drop).is_restricted
+
+
+def test_opposite_merges_at_the_same_time(db, pair):  # noqa: F811
+    keep, drop = pair
+    with ThreadPoolExecutor(1) as pool, transaction(db) as first:
+        merge_companies(first, keep, drop, ANA)
+
+        def opposite():
+            with transaction(db) as second:
+                merge_companies(second, drop, keep, ANA)
+
+        waiting = pool.submit(opposite)
+        with pytest.raises(TimeoutError):
+            waiting.result(timeout=1)  # it waits for the first merge
+        first.commit()
+        with pytest.raises(ValueError, match="was merged into"):
+            waiting.result(timeout=20)
+
+
+def test_undo_under_another_time_zone(db):  # noqa: F811
+    with transaction(db) as s:
+        s.execute(text("SET LOCAL timezone = 'Asia/Tokyo'"))
+        with recording(s, "test", "t", ANA) as change:
+            s.add(m.AppDocument(namespace="n", doc_key="k", payload={}))
+        change_id = change.change_id
+    with transaction(db) as s:
+        s.execute(text("SET LOCAL timezone = 'Europe/Berlin'"))
+        undo(s, change_id, ANA)
+        assert s.scalar(text("SELECT count(*) FROM app_documents")) == 0
+        assert s.scalar(text("SHOW timezone")) == "Europe/Berlin"
+
+
+def _entry(company, *themes):
+    return {"company_uuid": str(company), "themes": list(themes)}
+
+
+@pytest.mark.parametrize("edited", ["another company", "the kept company"])
+def test_a_later_edit_of_an_engagement_list(db, pair, client, edited):  # noqa: F811
+    keep, drop = map(str, pair)
+    line = {"company_uuid": drop, "action": "added"}
+    listed = m.AppDocument(namespace="engagement_lists", doc_key="2026", payload={
+        "entries": [_entry(keep, "Pay"), _entry(drop, "Climate")], "history": [line]})  # fmt: skip
+    with transaction(db) as s:
+        s.add(listed)
+    change = _merge(client, keep, drop)
+    other = str(uuid.uuid4())
+    changed = other if edited == "another company" else keep
+    with transaction(db) as s:
+        row = s.scalars(select(m.AppDocument)).one()
+        entries = [e for e in row.payload["entries"] if e["company_uuid"] != changed]
+        later = {"company_uuid": changed, "action": "themes"}
+        row.payload = {"entries": [*entries, _entry(changed, "Tax")], "history": [*row.payload["history"], later]}
+    answer = _undo(client, change)
+    with transaction(db) as s:
+        payload = s.scalars(select(m.AppDocument)).one().payload
+    if changed == keep:
+        assert answer.json()["detail"]["blocked_by"] == [{"change_id": None, "kind": None, "title": "Edited in app_documents"}]
+        return
+    assert answer.status_code == 200
+    assert payload == {"entries": [_entry(keep, "Pay"), _entry(drop, "Climate"), _entry(other, "Tax")], "history": [line, later]}

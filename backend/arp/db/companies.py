@@ -165,6 +165,8 @@ def merge(session: Session, keep: UUID, drop: UUID) -> Counter:
     MERGED_INTO-aliased by `drop`'s id. Returns the row counts of `move_rows`. Raises ValueError, changing nothing, when the pair cannot be merged."""
     refuse_unless_mergeable(session, keep, drop)
     moved = move_rows(session, keep, drop)
+    kept, dropped = session.get_one(Company, keep), session.get_one(Company, drop)
+    kept.is_restricted = kept.is_restricted or dropped.is_restricted  # the guard on proposals must not get lost
     session.add(
         CompanyIdentifier(
             company_id=keep, scheme=IdScheme.MERGED_INTO, value=normalise_identifier(IdScheme.MERGED_INTO, str(drop))
