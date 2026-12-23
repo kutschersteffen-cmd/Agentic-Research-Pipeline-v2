@@ -55,4 +55,12 @@ export const sourceNote = (m: Meeting): string => (m.source === "vds" ? "" : ", 
 export const meetingSentence = (m: Meeting): string =>
   `${meetingName(m)}${sourceNote(m)}, ${m.items.length} ${m.items.length === 1 ? "item" : "items"}. ${sourceNote(m) ? "Votes" : "Our votes"}: ${voteSummary(m)}.`;
 
+/** Why one would engage now: `11 of 22 votes against management at the AGM on 20 May 2026.`; empty when the last meeting has no such vote. */
+export function againstReason(meetings: Meeting[]): string {
+  const last = lastMeeting(meetings);
+  const against = last?.items.filter((i) => i.against_management).length;
+  if (!last || !against) return "";
+  return `${against} of ${last.items.length} votes against management at the ${isAgm(last) ? "AGM" : "shareholder meeting"} on ${dateText(last.meeting_date)}.`;
+}
+
 export const dateText = (iso: string | null | undefined): string => (iso ? dayMonth(iso) : "no date");

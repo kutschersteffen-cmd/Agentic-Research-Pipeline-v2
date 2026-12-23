@@ -938,8 +938,8 @@ export const api = {
   checkReport: (schemaId: string, version: number) =>
     request<CheckReport>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/check-report`),
   /** How many indexed passages of these companies the search terms hit (spec schema-workbench, slice 6). */
-  previewHits: (keywords: string[], companyIds: string[], docTypes: string[]) =>
-    request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes }) }),
+  previewHits: (keywords: string[], companyIds: string[], docTypes: string[], exclude: string[] = []) =>
+    request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes, exclude }) }),
   /** The extraction runs of any version of a schema, newest first. */
   schemaRuns: (schemaId: string) => request<SchemaRun[]>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/runs`),
   getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),

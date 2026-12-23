@@ -303,10 +303,10 @@ describe("page context and Use this page (AC-48, AC-50)", () => {
     await waitFor(() => expect(posts[1].context).toEqual({ workspace: "rd_lab" }));
   });
 
-  it("the head button of a workspace page opens the panel on that workspace (AC-55)", async () => {
+  it("the panel asks about the workspace of the page it is opened on (AC-55; the header holds only the title, so no Ask button there)", async () => {
     mount("/rdLab");
-    fireEvent.click(await screen.findByRole("button", { name: "Ask about Theme Lab" }));
-    expect(panel()).toBeTruthy();
+    await openPanel();
+    expect(screen.queryByRole("button", { name: "Ask about Theme Lab" })).toBeNull();
     expect(document.querySelector("#wsp-ask, aside.ask-panel")).toBeNull();
     fireEvent.change(composer(), { target: { value: "q" } });
     press("Enter");

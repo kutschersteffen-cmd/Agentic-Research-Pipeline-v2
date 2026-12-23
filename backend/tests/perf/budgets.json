@@ -644,6 +644,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/theme-builder/themes": {
+    "flat": true,
+    "max_sql": 4
+  },
   "GET /api/theme-catalog": {
     "flat": true,
     "max_sql": 1

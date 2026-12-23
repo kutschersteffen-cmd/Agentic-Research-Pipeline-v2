@@ -32,6 +32,9 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.domains.argus.projects import calibration
+from arp.domains.rd_lab import theme_graph
+from arp.domains.rd_lab.theme_builder import proposals as theme_proposals
+from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.domains.stewardiq import vote_analysis as vote_analysis_job
 from arp.domains.stewardiq import vote_backtest as vote_backtest_job
 from arp.domains.stewardiq import vote_compare
@@ -493,6 +496,22 @@ async def schema_draft(params: dict) -> None:
 def schema_draft_gave_up(params: dict, error: str) -> None:
     settings = restore_settings(params.get("settings") or {})
     fail_if_running(settings, run_store_for(settings), params["draft_id"])
+
+
+async def theme_graph_proposals(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    taxonomy = theme_graph.load_taxonomy(TaxonomyStore(dsn), params["taxonomy_id"], params["version"])
+    await theme_proposals.run_proposals(BuilderStore(dsn), taxonomy, build_llm_client(settings), settings)
+
+
+def theme_graph_proposals_gave_up(params: dict, error: str) -> None:
+    dsn = require_dsn(restore_settings(params.get("settings") or {}))
+    theme_proposals.finish(BuilderStore(dsn), params["taxonomy_id"], params["version"], theme_proposals.INTERRUPTED)
+
+
+def sweep_theme_graph_proposals(dsn: str) -> int:
+    return theme_proposals.sweep(dsn)
 
 
 async def profile_test(params: dict) -> None:

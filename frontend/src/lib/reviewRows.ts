@@ -42,7 +42,7 @@ export function reviewRow(item: ReviewItem): ReviewRow {
   const field = (p.field ?? {}) as Partial<ExtractedField>;
   const codes = reasonCodes(item);
   const verifier = codes.includes("extraction_failed") ? "failed" : codes.includes("verifier_disagrees") ? "disagrees" : typeof field.verifier_confidence === "number" ? "agrees" : "—";
-  const value = valueLabel(field as Pick<ExtractedField, "value" | "value_state" | "unit">);
+  const value = valueLabel(field as Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">);
   return {
     key: `${item.run_id}/${item.item_key}`,
     item,

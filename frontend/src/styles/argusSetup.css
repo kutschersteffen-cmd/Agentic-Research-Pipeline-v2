@@ -211,6 +211,7 @@
 .flow-start [role="status"] { display: grid; gap: 2px; min-width: 0; color: var(--arp-ink2); }
 .flow-start strong { font-weight: 600; color: var(--arp-ink); }
 .flow-start :is(button, .button-link) { flex: none; margin: 0; }
+.flow-start-go { min-width: 92px; } /* wide enough for "Starting…", so the buttons beside it stay */
 .flow-start-buttons { display: flex; flex: none; gap: 8px; }
 .flow-start [data-behind] { visibility: hidden; } /* keeps the height of the bar while a name is asked for in its place */
 .flow-start > :is([role="status"], .flow-save) { grid-area: 1 / 1; }

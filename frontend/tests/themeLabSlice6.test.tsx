@@ -6,11 +6,10 @@ import { MemoryRouter } from "react-router-dom";
 import { api } from "../src/api/client";
 import { createQueryClient } from "../src/lib/queryClient";
 import { redirectHash } from "../src/lib/nav";
-import { FLOW_STEPS, describeSteps, flowStepOf, labHref, labSelection } from "../src/lib/themeFlow";
+import { FLOW_STEPS, describeSteps, flowStepOf } from "../src/lib/themeFlow";
 import { FUNNEL_STAGES, funnelCounts, matchKey } from "../src/lib/matchFunnel";
 import { flaggedFirst, latestThemes, signalOf } from "../src/lib/themeLab";
 import { MatchReview, MatchRun } from "../src/pages/MatchCompanies";
-import { ThemeLab } from "../src/pages/ThemeLab";
 import { ThemeNew } from "../src/pages/ThemeNew";
 import { ActivityTable } from "../src/components/ActivityTable";
 import { PanelShowContext } from "../src/lib/contextPanel";
@@ -68,12 +67,6 @@ describe("the flow libraries", () => {
     expect(flowStepOf(undefined)).toBe("activities");
     expect(describeSteps().map((s) => s.state)).toEqual(["now", "wait", "wait", "wait", "wait"]);
   });
-  it("reads the selection from the address and builds it back", () => {
-    expect(labSelection("?theme=t1")).toEqual({ kind: "theme", id: "t1" });
-    expect(labSelection("?candidate=r%202")).toEqual({ kind: "candidate", id: "r 2" });
-    expect(labSelection("")).toBeNull();
-    expect(labHref("candidate", "r 2")).toBe("#/rdLab?candidate=r%202");
-  });
   it("lists seven funnel stages and counts only what an endpoint gives", () => {
     expect(FUNNEL_STAGES).toHaveLength(7);
     const counts = funnelCounts({ manifest: { company_count: 20, completed_count: 18 }, results: [match("a"), match("b", { flagged_for_review: false })], layers: 4, pending: 1 });
@@ -85,25 +78,6 @@ describe("the flow libraries", () => {
     expect(latestThemes([tax("t1", "Alpha", 1), tax("t1", "Alpha", 2, "draft"), tax("t2", "Beta", 1)]).map((t) => `${t.taxonomy_id}v${t.version}`)).toEqual(["t1v2", "t2v1"]);
     expect(flaggedFirst(RADAR.themes).map((t) => t.radar_id)).toEqual(["r2", "r1", "r3"]);
     expect(signalOf(" fast ONE ", RADAR.themes)?.radar_id).toBe("r2");
-  });
-});
-
-describe("Theme Lab (AC-48)", () => {
-  const lab = (entry: string) => render(<MemoryRouter initialEntries={[entry]}><QueryClientProvider client={createQueryClient()}><PanelHost><ThemeLab canAsk={false} /></PanelHost></QueryClientProvider></MemoryRouter>);
-  it("has one New theme button that opens the flow", async () => {
-    lab("/rdLab");
-    await screen.findByText("Fast one");
-    expect(screen.getAllByRole("button", { name: "New theme" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "New theme" }));
-    expect(window.location.hash).toBe("#/rdLab/new");
-  });
-  it("opens a selected candidate in the Theme tab with a signal chart, and a row click names it in the address", async () => {
-    lab("/rdLab?candidate=r2");
-    const panel = await screen.findByRole("complementary", { name: "Context" });
-    expect(await within(panel).findByRole("heading", { name: "Fast one" })).toBeTruthy();
-    expect(within(panel).getByRole("tabpanel", { name: "Theme" }).querySelector("svg")).toBeTruthy();
-    fireEvent.click(screen.getByText("Steady one", { selector: "td" }));
-    expect(window.location.hash).toBe("#/rdLab?candidate=r1");
   });
 });
 

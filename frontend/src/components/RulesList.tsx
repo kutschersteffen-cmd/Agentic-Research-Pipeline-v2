@@ -52,7 +52,13 @@ export function RulesList({ schema, waiting, onChange, onSuggestAgain, busy, dis
   const fieldsFor = (x: Item): FieldDefinition[] => (x.waiting ? [...schema.fields, ...adds(x.waiting)] : schema.fields);
   const withRules = (fields: FieldDefinition[], fieldId: string, edit: (rules: FieldRule[]) => FieldRule[]) => ({
     ...schema,
-    fields: fields.map((f) => (f.field_id === fieldId ? { ...f, rules: edit(f.rules ?? []) } : f)),
+    fields: fields.map((f) => {
+      if (f.field_id !== fieldId) return f;
+      const rules = edit(f.rules ?? []);
+      // The server refuses a mark whose rule is gone.
+      const marks = f.during_extraction?.filter((key) => !key.startsWith("rule:") || rules.some((r) => key === `rule:${r.rule_id}`));
+      return { ...f, rules, ...(marks && { during_extraction: marks }) };
+    }),
   });
   const done = (next: Partial<Change>) => {
     setEditing(null);

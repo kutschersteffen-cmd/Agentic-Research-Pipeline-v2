@@ -6,6 +6,9 @@ import type { S, SchemaDraftRow, SchemaOverviewRow } from "../../../types";
 /** A table row that is chosen by a click, Enter or Space. */
 export const choosable = (chosen: boolean, choose: () => void) => ({ "aria-selected": chosen, ...activatable(choose) });
 
+/** `1 field`, `2 fields`. */
+export const countOf = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+
 /** The app's names of the workspaces a schema is used in. */
 export const WORKSPACE_NAMES: Record<SchemaOverviewRow["workspace"], string> = { Argus: "Argus View", "R&D Lab": "Theme Lab", Transition: "Design Studio" };
 const STATE_NAMES: Record<SchemaOverviewRow["state"], string> = { draft: "Draft", released: "Released", "read-only": "Read-only" };

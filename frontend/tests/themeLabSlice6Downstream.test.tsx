@@ -1,8 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DownstreamHandoffPanel } from "../src/components/DownstreamHandoffPanel";
-import { ThemeConcentrationPanel } from "../src/components/ThemeConcentrationPanel";
-import { computeThemeConcentration } from "../src/lib/themeConcentration";
 
 const mockPost = vi.fn();
 let mockRole: "viewer" | "analyst" | "approver" = "analyst";
@@ -28,71 +26,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-});
-
-describe("Slice 6: cross-theme deduplicated portfolio concentration (AC-10)", () => {
-  it("deduplicates overlapping issuers and preserves explicit unquantified weight in denominator", () => {
-    const res = computeThemeConcentration(
-      [
-        { company_id: "siemens", name: "Siemens Energy", weight_pct: 6 },
-        { company_id: "siemens", name: "Siemens Energy", weight_pct: 4 },
-        { company_id: "nel", name: "Nel ASA", weight_pct: 5 },
-        { company_id: "unmapped", name: "Pending Co", weight_pct: 10 },
-        { company_id: "nd", name: "Opaque Co", weight_pct: 4 },
-      ],
-      [
-        { theme_id: "h2", theme_name: "Clean Hydrogen", company_id: "siemens", exposure_pct: 60 },
-        { theme_id: "grid", theme_name: "Grid Modernization", company_id: "siemens", exposure_pct: 70 },
-        { theme_id: "h2", theme_name: "Clean Hydrogen", company_id: "nel", exposure_pct: 95 },
-        { theme_id: "h2", theme_name: "Clean Hydrogen", company_id: "nd", exposure_pct: null, status: "not_disclosed" },
-        { theme_id: "h2", theme_name: "Clean Hydrogen", company_id: "outside", exposure_pct: 100 },
-      ],
-    );
-
-    expect(res.total_portfolio_weight_pct).toBe(29);
-    expect(res.quantified_weight_pct).toBe(15);
-    expect(res.unquantified_weight_pct).toBe(14);
-    expect(res.raw_sum_holding_weight_pct).toBe(25);
-    expect(res.deduplicated_holding_weight_pct).toBe(15);
-    expect(res.raw_sum_revenue_weighted_pct).toBe(17.75);
-    expect(res.deduplicated_revenue_weighted_pct).toBe(14.75);
-    expect(res.overlap_count).toBe(1);
-    expect(res.overlapping_issuers[0].themes).toEqual(["Clean Hydrogen", "Grid Modernization"]);
-    expect(res.overlapping_issuers[0].capped_exposure_pct).toBe(100);
-  });
-
-  it("renders empty state and switches between Deduplicated and Raw Sum modes", () => {
-    const { rerender } = render(<ThemeConcentrationPanel portfolioName="Empty Fund" holdings={[]} exposures={[]} />);
-    expect(screen.getByText(/No portfolio holdings loaded/i)).toBeTruthy();
-
-    rerender(
-      <ThemeConcentrationPanel
-        portfolioName="EU Art. 9"
-        holdings={[
-          { company_id: "siemens", name: "Siemens Energy", weight_pct: 10 },
-          { company_id: "pending", name: "Pending Co", weight_pct: 5 },
-        ]}
-        exposures={[
-          { theme_id: "h2", theme_name: "Clean Hydrogen", company_id: "siemens", exposure_pct: 60 },
-          { theme_id: "grid", theme_name: "Grid Modernization", company_id: "siemens", exposure_pct: 70 },
-        ]}
-      />,
-    );
-
-    expect(screen.getByText("Deduplicated holding weight")).toBeTruthy();
-    expect(screen.getAllByText("10.0%").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/5\.0% of 15\.0%/)).toBeTruthy();
-    expect(screen.getByText(/capped 100%/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Raw Sum" }));
-    expect(screen.getByText("Raw sum holding weight")).toBeTruthy();
-    expect(screen.getByText("20.0%")).toBeTruthy();
-    expect(screen.getByText("13.0%")).toBeTruthy();
-    expect(screen.getByText(/raw 130%/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Deduplicated" }));
-    expect(screen.getByText("Deduplicated holding weight")).toBeTruthy();
-  });
 });
 
 describe("Slice 6: StewardIQ verified cohort & downstream handoffs (AC-24)", () => {

@@ -309,7 +309,7 @@ export type FieldDataType = "number" | "currency_amount" | "percentage" | "strin
 export type RuleScalar = boolean | string | number;
 interface FieldRuleBase { rule_id: string; when?: RuleScalar | null }
 export type FieldRule =
-  | (FieldRuleBase & { kind: "requires"; field: string; equals: RuleScalar })
+  | (FieldRuleBase & { kind: "requires"; field: string; equals?: RuleScalar | null })
   | (FieldRuleBase & { kind: "threshold"; conditions: { field: string; op: ">=" | "<=" | ">" | "<" | "="; value: number }[] })
   | (FieldRuleBase & { kind: "series"; field: string; years: number; trend?: "none" | "down" | "up" })
   | (FieldRuleBase & { kind: "label"; field: string; not_in: string[] })
@@ -349,6 +349,8 @@ export interface FieldDefinition {
   seed_keywords: string[];
   /** The seed keywords that came from the theme graph (each is also in `seed_keywords`). */
   graph_keywords?: string[];
+  /** A passage with one of these words is never read for the field; absent when there is none. */
+  exclusion_keywords?: string[];
   search_queries?: string[];
   status?: "draft" | "released" | "retired";
   version?: number;
@@ -357,6 +359,8 @@ export interface FieldDefinition {
   document_routing?: S["DocumentRouting"] | null;
   applicability_rules?: S["ApplicabilityRules"] | null;
   check_config?: S["CheckConfig"];
+  /** The keys (`lib/fieldRules.ts`) of the field's rules that already apply while it is extracted. */
+  during_extraction?: string[];
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
@@ -460,7 +464,7 @@ export interface ExtractedField {
   conflicting_sources: boolean;
   value_state?: "found" | "not_found" | "not_applicable" | "zero";
   /** Why a not-found row was not found; absent on runs from before A3. */
-  not_found_reason?: "no_passage" | "passages_silent" | "held" | "extraction_failed" | null;
+  not_found_reason?: "no_passage" | "all_excluded" | "some_excluded" | "passages_silent" | "held" | "extraction_failed" | null;
   unit?: string | null;
   canonical_value?: string | number | null;
   canonical_unit?: string | null;

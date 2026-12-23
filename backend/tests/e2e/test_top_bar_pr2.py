@@ -40,9 +40,9 @@ def test_ac28_running_status_is_run_blue(page):  # noqa: F811
     assert pill.inner_text().strip() == "running"
 
 
-# theme-lab-unified (Proposal D): #/rdLab uses the locked 44px .tl-pd-screen-head bar with zero legacy isometric drawing.
-HEAD_BAR = ".tl-pd-screen-head"
-TITLE = ".tl-pd-screen-head h1"
+# #/rdLab has the fixed 44px page bar of every screen (Steffen 2026-12-22), without a drawing.
+HEAD_BAR = "main .page-bar"
+TITLE = "main .page-bar h1"
 
 
 def test_ac30_drawing_left_of_title(page):  # noqa: F811
@@ -61,8 +61,8 @@ def test_ac30b_drawing_shown_on_phone(page):  # noqa: F811
 def test_drawing_now_accent(page):  # noqa: F811
     _runs_stub(page, [{"run_id": "e2e-cal-now", "run_type": "taxonomy_research", "status": "running"}])
     _open(page, "/#/rdLab")
-    assert page.locator(".tl-pd-left .tl-pd-dot").count() >= 4
-    assert page.locator(".tl-pd-topbar").count() == 1
+    assert page.locator(".tb-nav .tb-dot").count() == 5
+    assert page.locator(HEAD_BAR).count() == 1
 
 
 @pytest.mark.parametrize("width", [1100, 1280, 1440])

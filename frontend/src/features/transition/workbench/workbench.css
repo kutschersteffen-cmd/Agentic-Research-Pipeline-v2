@@ -66,6 +66,8 @@
 .swb-form textarea { display: block; padding: 6px 10px; line-height: 21px; resize: vertical; }
 .swb-form-row { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 10px; }
 .swb-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.swb-keywords { display: grid; align-content: start; gap: 12px; }
+.swb-keywords > p { margin: -6px 0 0; }
 .swb-form [data-missing] :is(input, select, textarea) { border-color: var(--arp-red); }
 .swb-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin: 0; padding: 0; border: 0; }
 .swb-types legend { padding: 0; }
@@ -94,6 +96,23 @@
 .swb-form .swb-library input { width: 14px; height: 14px; margin: 0 8px 0 0; vertical-align: -2px; }
 .swb-steps { margin: 12px 0; }
 .swb-steps :is(th, td):nth-child(2) { width: 170px; }
+/* Rules. */
+.swb-rules :is(th, td):nth-child(n+2) { width: 140px; }
+.swb-suggested { margin-top: 14px; }
+.swb-suggested :is(th, td):nth-child(n+2) { width: 120px; text-align: right; }
+.swb-suggested .link-button { margin-left: 12px; font-size: 13px; }
+.swb-note .link-button { height: auto; min-height: 0; margin: 0; padding: 0; font-size: 14px; line-height: 20px; }
+.swb-rule dd, .swb-reads p { margin: 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
+.swb-reads p, .swb-rule > :first-child dd { font-weight: 500; }
+.swb .step-tabs { flex-wrap: wrap; gap: 0 16px; margin: 0; border-bottom: 1px solid var(--arp-line); }
+.swb .step-tabs [role="tab"][role="tab"] { min-height: 28px; height: 28px; margin: 0 0 -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; font-size: 13px; }
+.swb .step-tabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--arp-teal); }
+.swb-form .swb-applies label { grid-template-columns: 14px minmax(0, 1fr); gap: 2px 8px; border-bottom: 0; }
+.swb-applies legend { padding: 0; }
+.swb-applies span { grid-column: 2; font-size: 13px; }
+.swb-applies label[data-off] { background: transparent; cursor: default; }
+.swb-applies label[data-off] strong { color: var(--arp-ink3); font-weight: 400; }
+
 /* `Preview hits` is a link under the keywords; its heading says nothing the label above does not. */
 .swb-form .defs-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 6px; padding-top: 0; border-top: 0; font-size: 13px; }
 .swb-form .defs-preview h4 { display: none; }
@@ -123,6 +142,10 @@
   .swb-form > .toolbar { position: static; }
   .swb-right { padding-left: 0; border-top: 1px solid var(--arp-line); scroll-margin-top: 84px; }
   .swb-window :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
+}
+@media (min-width: 1000px) and (max-width: 1499px) {
+  .swb .step-tabs { column-gap: 14px; }
+  .swb .step-tabs [role="tab"][role="tab"] { font-size: 12px; }
 }
 @media (max-width: 1199px) {
   .swb-fields :is(th, td):nth-child(2) { width: 84px; }

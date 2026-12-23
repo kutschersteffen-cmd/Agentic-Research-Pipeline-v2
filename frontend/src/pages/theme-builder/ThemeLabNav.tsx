@@ -1,0 +1,42 @@
+import { STEPS, stepHref, type Address, type Step } from "./address";
+import { refOf, type ThemeState } from "./themeApi";
+
+type Dot = "idle" | "done" | "run" | "warn" | "fail";
+const DOT_TEXT: Record<Dot, string> = { idle: "not started", done: "done", run: "running", warn: "waits for a person", fail: "failed" };
+
+const RUN_DOT: Record<string, Dot> = { pending: "run", running: "run", failed: "fail", cancelled: "warn" };
+
+function dots(t: ThemeState | null): Record<Step, Dot> {
+  const none: Record<Step, Dot> = { graph: "idle", activities: "idle", schema: "idle", companies: "idle", results: "idle" };
+  if (!t) return none;
+  const approved = t.status === "approved";
+  const run = RUN_DOT[t.run_status ?? ""];
+  return {
+    graph: t.build.state === "running" ? "run" : t.build.state === "failed" ? "fail" : t.boxes > 0 || approved ? "done" : "idle",
+    activities: approved ? "done" : t.boxes > 0 && t.build.state !== "running" ? "warn" : "idle",
+    schema: approved ? "done" : "idle",
+    companies: !approved || !t.run_id ? "idle" : run ?? (t.ratings.unclear || t.new_filings ? "warn" : "done"),
+    results: t.ratings.state === "approved" ? "done" : t.run_id && !run && !t.ratings.unclear ? "warn" : "idle",
+  };
+}
+
+/** Theme Lab's left pane: Themes & Radar, and the five steps of the theme that is open. */
+export function ThemeLabNav({ address, theme }: { address: Address; theme: ThemeState | null }) {
+  const state = dots(theme);
+  return (
+    <nav className="wb-list" aria-label="Theme Lab">
+      <h2>Theme Lab</h2>
+      <div className="wb-list-body tb-nav">
+        <h3>Workflow</h3>
+        <a href="#/rdLab" aria-current={address.screen === "start" ? "page" : undefined}>Themes &amp; Radar</a>
+        <h3>Theme Builder</h3>
+        {STEPS.map(([step, label]) => (
+          <a key={step} href={stepHref(step, theme && refOf(theme))} aria-current={address.screen === step ? "page" : undefined}>
+            <span className="tb-dot" data-state={state[step]} aria-hidden="true" />{label}
+            <span className="visually-hidden">, {DOT_TEXT[state[step]]}</span>
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
