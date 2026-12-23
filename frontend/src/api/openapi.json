@@ -8548,6 +8548,137 @@
     "title": "VersionSeen",
     "type": "object"
    },
+   "MeetingQuestions": {
+    "properties": {
+     "questions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Questions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "questions"
+    ],
+    "title": "MeetingQuestions",
+    "type": "object"
+   },
+   "MeetingText": {
+    "properties": {
+     "text": {
+      "maxLength": 200000,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "MeetingText",
+    "type": "object"
+   },
+   "MeetingToRead": {
+    "properties": {
+     "answers": {
+      "anyOf": [
+       {
+        "maxLength": 200000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answers"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "questions": {
+      "default": [],
+      "items": {
+       "maxLength": 5000,
+       "type": "string"
+      },
+      "title": "Questions",
+      "type": "array"
+     },
+     "statement": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Statement",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid"
+    ],
+    "title": "MeetingToRead",
+    "type": "object"
+   },
+   "ModelState": {
+    "properties": {
+     "ready": {
+      "title": "Ready",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ready"
+    ],
+    "title": "ModelState",
+    "type": "object"
+   },
+   "NotesIn": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "notes": {
+      "maxLength": 200000,
+      "minLength": 1,
+      "title": "Notes",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "notes"
+    ],
+    "title": "NotesIn",
+    "type": "object"
+   },
+   "SavedMeeting": {
+    "properties": {
+     "contacts": {
+      "items": {
+       "$ref": "#/components/schemas/StoredTheme"
+      },
+      "title": "Contacts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "contacts"
+    ],
+    "title": "SavedMeeting",
+    "type": "object"
+   },
    "BatchStartRequest": {
     "properties": {
      "as_of": {
@@ -37607,6 +37738,43 @@
     "title": "ControversySignal",
     "type": "object"
    },
+   "AnswerIn": {
+    "properties": {
+     "answer": {
+      "minLength": 1,
+      "title": "Answer",
+      "type": "string"
+     },
+     "index": {
+      "minimum": 0.0,
+      "title": "Index",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "index",
+     "answer"
+    ],
+    "title": "AnswerIn",
+    "type": "object"
+   },
+   "AnswersIn": {
+    "properties": {
+     "answers": {
+      "items": {
+       "$ref": "#/components/schemas/AnswerIn"
+      },
+      "minItems": 1,
+      "title": "Answers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "answers"
+    ],
+    "title": "AnswersIn",
+    "type": "object"
+   },
    "ContactIn": {
     "properties": {
      "answered": {
@@ -37655,6 +37823,11 @@
         "type": "null"
        }
       ]
+     },
+     "next_step_done": {
+      "default": false,
+      "title": "Next Step Done",
+      "type": "boolean"
      },
      "notes": {
       "anyOf": [
@@ -37717,6 +37890,18 @@
        }
       ],
       "title": "Sent Text"
+     },
+     "shared_id": {
+      "anyOf": [
+       {
+        "pattern": "^[\\w-]{1,64}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shared Id"
      },
      "summary": {
       "minLength": 1,
@@ -41108,6 +41293,509 @@
     "title": "HistoryItem",
     "type": "object"
    },
+   "AddThemes": {
+    "description": "Themes the company was not on the list for.",
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "themes": {
+      "items": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "themes",
+     "reason"
+    ],
+    "title": "AddThemes",
+    "type": "object"
+   },
+   "MeetingIn": {
+    "properties": {
+     "add_to_list": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AddThemes"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "company_uuid": {
+      "format": "uuid",
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DatedText"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "questions": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/QuestionIn"
+      },
+      "title": "Questions",
+      "type": "array"
+     },
+     "statement": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Statement"
+     },
+     "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+     },
+     "themes": {
+      "items": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Themes",
+      "type": "array"
+     },
+     "title": {
+      "default": "Shareholder meeting",
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "with_whom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Whom"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "date",
+     "summary",
+     "themes"
+    ],
+    "title": "MeetingIn",
+    "type": "object"
+   },
+   "QuestionIn": {
+    "properties": {
+     "answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "question": {
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     },
+     "theme_id": {
+      "enum": [
+       "corporate_governance",
+       "nature",
+       "transition",
+       "ai",
+       "supply_chain_human_rights",
+       "norm_violations",
+       "financial_matters",
+       "individual"
+      ],
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question",
+     "theme_id"
+    ],
+    "title": "QuestionIn",
+    "type": "object"
+   },
+   "StoredTheme": {
+    "properties": {
+     "contact_id": {
+      "title": "Contact Id",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "theme_id": {
+      "enum": [
+       "corporate_governance",
+       "nature",
+       "transition",
+       "ai",
+       "supply_chain_human_rights",
+       "norm_violations",
+       "financial_matters",
+       "individual"
+      ],
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme_id",
+     "contact_id",
+     "engagement_id"
+    ],
+    "title": "StoredTheme",
+    "type": "object"
+   },
+   "MeetingRead": {
+    "properties": {
+     "answers": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ProposedAnswer"
+      },
+      "title": "Answers",
+      "type": "array"
+     },
+     "question_themes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/QuestionTheme"
+      },
+      "title": "Question Themes",
+      "type": "array"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProposedText"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "themes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ProposedTheme"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "title": "MeetingRead",
+    "type": "object"
+   },
+   "NotesRead": {
+    "properties": {
+     "fields": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ProposedField"
+      },
+      "title": "Fields",
+      "type": "array"
+     }
+    },
+    "title": "NotesRead",
+    "type": "object"
+   },
+   "ProposedAnswer": {
+    "properties": {
+     "answer": {
+      "title": "Answer",
+      "type": "string"
+     },
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "passage": {
+      "title": "Passage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "index",
+     "answer",
+     "passage"
+    ],
+    "title": "ProposedAnswer",
+    "type": "object"
+   },
+   "ProposedField": {
+    "properties": {
+     "name": {
+      "enum": [
+       "with_whom",
+       "summary",
+       "promise",
+       "promise_due",
+       "next_step",
+       "next_step_due"
+      ],
+      "title": "Name",
+      "type": "string"
+     },
+     "passage": {
+      "title": "Passage",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "value",
+     "passage"
+    ],
+    "title": "ProposedField",
+    "type": "object"
+   },
+   "ProposedText": {
+    "properties": {
+     "passage": {
+      "title": "Passage",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "passage"
+    ],
+    "title": "ProposedText",
+    "type": "object"
+   },
+   "ProposedTheme": {
+    "properties": {
+     "passage": {
+      "title": "Passage",
+      "type": "string"
+     },
+     "theme_id": {
+      "enum": [
+       "corporate_governance",
+       "nature",
+       "transition",
+       "ai",
+       "supply_chain_human_rights",
+       "norm_violations",
+       "financial_matters",
+       "individual"
+      ],
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme_id",
+     "passage"
+    ],
+    "title": "ProposedTheme",
+    "type": "object"
+   },
+   "QuestionTheme": {
+    "properties": {
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "theme_id": {
+      "enum": [
+       "corporate_governance",
+       "nature",
+       "transition",
+       "ai",
+       "supply_chain_human_rights",
+       "norm_violations",
+       "financial_matters",
+       "individual"
+      ],
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "index",
+     "theme_id"
+    ],
+    "title": "QuestionTheme",
+    "type": "object"
+   },
+   "CompanyHit": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name"
+    ],
+    "title": "CompanyHit",
+    "type": "object"
+   },
+   "ContactHit": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "contact_id": {
+      "title": "Contact Id",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "contact_id",
+     "company_uuid",
+     "company",
+     "title",
+     "date"
+    ],
+    "title": "ContactHit",
+    "type": "object"
+   },
+   "Found": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyHit"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "contacts": {
+      "items": {
+       "$ref": "#/components/schemas/ContactHit"
+      },
+      "title": "Contacts",
+      "type": "array"
+     },
+     "people": {
+      "items": {
+       "$ref": "#/components/schemas/PersonHit"
+      },
+      "title": "People",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies",
+     "people",
+     "contacts"
+    ],
+    "title": "Found",
+    "type": "object"
+   },
+   "PersonHit": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "company_uuid",
+     "company"
+    ],
+    "title": "PersonHit",
+    "type": "object"
+   },
    "TargetPath": {
     "properties": {
      "target": {
@@ -41131,6 +41819,280 @@
      }
     },
     "title": "TargetPath",
+    "type": "object"
+   },
+   "Line": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "company",
+     "engagement_id",
+     "text",
+     "due"
+    ],
+    "title": "Line",
+    "type": "object"
+   },
+   "NextCompany": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "themes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "company",
+     "themes"
+    ],
+    "title": "NextCompany",
+    "type": "object"
+   },
+   "PlannedLine": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "next_step",
+       "meeting"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "company",
+     "engagement_id",
+     "text",
+     "due",
+     "kind"
+    ],
+    "title": "PlannedLine",
+    "type": "object"
+   },
+   "Setup": {
+    "description": "What is done before there is an engagement list; `holdings` is null for a user who may not see them.",
+    "properties": {
+     "first_contact": {
+      "title": "First Contact",
+      "type": "boolean"
+     },
+     "guidelines": {
+      "title": "Guidelines",
+      "type": "boolean"
+     },
+     "holdings": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Holdings"
+     }
+    },
+    "required": [
+     "holdings",
+     "guidelines",
+     "first_contact"
+    ],
+    "title": "Setup",
+    "type": "object"
+   },
+   "Today": {
+    "properties": {
+     "next": {
+      "items": {
+       "$ref": "#/components/schemas/NextCompany"
+      },
+      "title": "Next",
+      "type": "array"
+     },
+     "planned": {
+      "items": {
+       "$ref": "#/components/schemas/PlannedLine"
+      },
+      "title": "Planned",
+      "type": "array"
+     },
+     "promises": {
+      "items": {
+       "$ref": "#/components/schemas/Line"
+      },
+      "title": "Promises",
+      "type": "array"
+     },
+     "setup": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Setup"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "waiting": {
+      "items": {
+       "$ref": "#/components/schemas/WaitingLine"
+      },
+      "title": "Waiting",
+      "type": "array"
+     }
+    },
+    "required": [
+     "waiting",
+     "planned",
+     "promises",
+     "next",
+     "setup"
+    ],
+    "title": "Today",
+    "type": "object"
+   },
+   "WaitingLine": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "next_step",
+       "promise",
+       "no_reply",
+       "joint_check"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "company",
+     "engagement_id",
+     "text",
+     "due",
+     "kind",
+     "action"
+    ],
+    "title": "WaitingLine",
     "type": "object"
    },
    "HousePolicy": {
@@ -66658,6 +67620,21 @@
     "title": "Body_raw_upload_api_universe_raw_upload_post",
     "type": "object"
    },
+   "Body_read_meeting_file_api_engagement_desk_meetings_text_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_read_meeting_file_api_engagement_desk_meetings_text_post",
+    "type": "object"
+   },
    "Body_research_upload_api_transition_projects__project_id__research_upload_post": {
     "properties": {
      "file": {
@@ -78377,6 +79354,68 @@
     ]
    }
   },
+  "/api/engagement/companies/{ref}/contacts/{contact_id}/answers": {
+   "post": {
+    "description": "Answers that came later, for questions of a stored contact that have none.",
+    "operationId": "add_answers_api_engagement_companies__ref__contacts__contact_id__answers_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "contact_id",
+      "required": true,
+      "schema": {
+       "title": "Contact Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswersIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoggedContact"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Answers",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/companies/{ref}/export": {
    "post": {
     "description": "The Stewardship page, or one contact, as a file. Notes and names are in it only when they are asked for.",
@@ -78431,7 +79470,7 @@
   },
   "/api/engagement/companies/{ref}/issues": {
    "post": {
-    "description": "Starts an engagement with a registry company (any ref the ledger takes) from its company page.",
+    "description": "Starts an engagement with a registry company (any ref the ledger takes) from its company page; one per desk theme.",
     "operationId": "start_engagement_api_engagement_companies__ref__issues_post",
     "parameters": [
      {
@@ -80450,6 +81489,277 @@
     ]
    }
   },
+  "/api/engagement/desk/meetings": {
+   "post": {
+    "operationId": "save_meeting_api_engagement_desk_meetings_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MeetingIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedMeeting"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Meeting",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/meetings/questions": {
+   "post": {
+    "operationId": "split_questions_api_engagement_desk_meetings_questions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MeetingText"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeetingQuestions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Split Questions",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/meetings/read": {
+   "post": {
+    "operationId": "read_meeting_api_engagement_desk_meetings_read_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MeetingToRead"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeetingRead"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Meeting",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/meetings/text": {
+   "post": {
+    "operationId": "read_meeting_file_api_engagement_desk_meetings_text_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_read_meeting_file_api_engagement_desk_meetings_text_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeetingText"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Meeting File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/model": {
+   "get": {
+    "description": "Whether `Read notes` can be used.",
+    "operationId": "get_model_state_api_engagement_desk_model_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Model State",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/notes/read": {
+   "post": {
+    "operationId": "read_notes_api_engagement_desk_notes_read_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NotesIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NotesRead"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Notes",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/search": {
+   "get": {
+    "operationId": "search_desk_api_engagement_desk_search_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 2,
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Found"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search Desk",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/settings": {
    "get": {
     "operationId": "get_settings_of_the_desk_api_engagement_desk_settings_get",
@@ -80588,6 +81898,53 @@
      }
     },
     "summary": "Edit Theme",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/today": {
+   "get": {
+    "operationId": "get_today_api_engagement_desk_today_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "scope",
+      "required": false,
+      "schema": {
+       "default": "team",
+       "enum": [
+        "mine",
+        "team"
+       ],
+       "title": "Scope",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Today"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Today",
     "tags": [
      "engagement"
     ]

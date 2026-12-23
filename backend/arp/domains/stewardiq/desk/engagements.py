@@ -30,7 +30,7 @@ from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.desk.record import RESULT_OF_STATUS, best_result
 from arp.domains.stewardiq.desk.theme_texts import current_names
-from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_of
+from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_named, theme_of
 from arp.domains.stewardiq.war_room import _rows
 from arp.reporting.standard.company_stewardship import KINDS
 from arp.storage.postgres_engagement_store import DESK_EVENT
@@ -172,7 +172,7 @@ def today() -> date:
 # The registry company of an engagement, as in `record._ENGAGEMENTS`, read from the other side.
 ENGAGEMENTS = """
     SELECT e.engagement_id, e.company_id, e.source, e.theme, e.fir_theme, e.status, e.milestone_stage, e.started_at, e.lead_engager,
-           e.extension_metadata AS more, s.name AS stored_name, c.id AS company_uuid, c.name AS name
+           e.planned_meeting_date, e.extension_metadata AS more, s.name AS stored_name, c.id AS company_uuid, c.name AS name
     FROM stw_engagements e JOIN stw_companies s ON s.company_id = e.company_id
     LEFT JOIN LATERAL (
         SELECT company_id FROM company_identifiers
@@ -201,6 +201,14 @@ OF_THESE = {
 }
 
 
+class OpenEngagement(DeskEngagement):
+    """An open engagement with what may wait for a person."""
+
+    promises: list[Promise]
+    joint: Joint | None
+    planned_meeting: str | None
+
+
 def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
     """Open ones with the earliest due step first, closed ones with the newest closing first."""
     state = "e.status IN :open" if is_open else "(e.status IS NULL OR e.status NOT IN :open)"
@@ -213,6 +221,16 @@ def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
     else:
         out.sort(key=lambda e: e.closed_on or "", reverse=True)
     return EngagementsOut(engagements=out)
+
+
+def open_engagements(session: Session) -> list[OpenEngagement]:
+    rows = _rows(session, f"{ENGAGEMENTS} WHERE e.status IN :open ORDER BY e.engagement_id", open=OPEN_ENGAGEMENT)
+    found, words = _children(session, rows), _words(session)
+    return [
+        OpenEngagement(
+            **_shown(r, found[r["engagement_id"]], words), joint=(r["more"] or {}).get("joint"), planned_meeting=_day(r["planned_meeting_date"]),
+            promises=[_promise(p, []) for p in found[r["engagement_id"]]["promises"]])
+        for r in rows]
 
 
 def _children(session: Session, engagements: list[dict]) -> dict[str, dict[str, list[dict]]]:
@@ -348,3 +366,9 @@ def open_on_theme(session: Session, company_uuid: str, theme_id: str) -> str | N
         if theme_id == (stored if theme_id == INDIVIDUAL else theme_of(stored, r["theme"], r["fir_theme"], names)):
             return r["engagement_id"]
     return None
+
+
+def open_on_named_theme(session: Session, company_uuid: str, theme: str) -> str | None:
+    """As `open_on_theme`, for a theme written as text; None when the text names none of the desk's themes."""
+    theme_id = theme_named(theme, current_names(session))
+    return open_on_theme(session, company_uuid, theme_id) if theme_id else None

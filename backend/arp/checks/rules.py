@@ -260,7 +260,8 @@ def _fact(r: ExtractedField, f: FormulaField) -> Fact:
 
 
 def facts_for(row: ExtractedField, ctx: CheckContext) -> Facts:
-    """The rows a formula checked on `row` reads: of the row's period, or of the year it names. Never a value of another year."""
+    """The rows a formula checked on `row` reads: of the row's period, or of the year it names. Never a value of another year.
+    A row without a period stands in for one of the row's period, but not where years are compared: it can be of any year."""
     fields = {f.id: f for f in ctx.formula_fields}
 
     def rows_of(read: Read) -> list[ExtractedField]:
@@ -274,7 +275,7 @@ def facts_for(row: ExtractedField, ctx: CheckContext) -> Facts:
         elif read.field_id == row.field_id:
             return [row]
         else:
-            rows = same_period or [r for r in rows if r.period_end is None]
+            rows = same_period or [r for r in rows if r.period_end is None and not read.dated]
         same_basis = [r for r in rows if r.basis == row.basis]
         return same_basis if len(rows) > 1 and len(same_basis) == 1 else rows
 
