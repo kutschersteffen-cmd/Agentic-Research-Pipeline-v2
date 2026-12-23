@@ -576,7 +576,7 @@ describe("without figures", () => {
   it("offers to load holdings into an empty portfolio (AC-45)", async () => {
     show("P0");
     expect(await screen.findByText(/This portfolio has no holdings yet\./)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Load holdings" }).getAttribute("href")).toBe("#/portfolios/load");
+    expect(screen.getByRole("link", { name: "Load holdings" }).getAttribute("href")).toBe("#/feeds/load/holdings");
   });
 
   it("says that holdings access is missing and shows no figure (AC-82)", async () => {

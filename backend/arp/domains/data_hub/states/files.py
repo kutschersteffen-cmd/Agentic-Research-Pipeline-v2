@@ -177,7 +177,8 @@ def _weight_changes(before: Snapshot | None, now: Snapshot) -> list[views.Weight
     if before is None:
         return []
     old, new = before.weights_by_key(), now.weights_by_key()
-    names = {line.key: line.name for line in [*before.lines, *now.lines]}
+    names = {line.key: line.name for line in [*now.lines, *before.lines]}
+    names |= {line.key: line.name for line in now.lines if line.name != line.security_id}  # a file without names shows those in use
     changed = sorted((s for s in names if abs(new.get(s, 0) - old.get(s, 0)) > 0.005), key=lambda s: -abs(new.get(s, 0) - old.get(s, 0)))
     return [views.WeightChange(name=names[s], before_pct=old.get(s), now_pct=new.get(s)) for s in changed[:MOST_CHANGES]]
 

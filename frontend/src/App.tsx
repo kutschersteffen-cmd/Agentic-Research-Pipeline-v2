@@ -63,7 +63,7 @@ import {
   DriverPage,
   ThemeLab,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataLibrary, ParsedDocuments, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataHubOverview, DataHubPane, DataLibrary, ParsedDocuments, companyTabOf, Feeds, SecurityMaster, AlertsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -73,13 +73,9 @@ const TABS = [
   { id: "transitionIntel", label: "Design Studio" },
   { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
-  { id: "search", label: "Search" },
   { id: "securityMaster", label: "Security Master" },
   { id: "feeds", label: "Feeds" },
-  { id: "issues", label: "Issues" },
   { id: "release", label: "Release" },
-  { id: "smartSearch", label: "Smart Search" },
-  { id: "outputs", label: "Outputs" },
   { id: "emergingThemes", label: "Theme Radar" },
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
@@ -107,7 +103,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...PORTFOLIO_VIEWS.map((v) => ({ label: v.label, hint: "Portfolios", href: `#/portfolios/all/${v.id}` })),
   { label: "Alerts & Rules", hint: "Portfolios", href: "#/portfolios/alerts" },
-  { label: "Load holdings", hint: "Portfolios", href: "#/portfolios/load" },
+  { label: "Load holdings", hint: "Data Hub", href: "#/feeds/load/holdings" },
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
   { label: "Schema Workbench", hint: "Design Studio", href: `#${WORKBENCH}` },
   { label: "Benchmarks", hint: "Design Studio", href: "#/transition/benchmarks" },
@@ -337,8 +333,9 @@ function App() {
           ? <AgentList hash={`#${location.pathname}`} search={location.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabNav onPick={() => setPicked(true)} />}
+      {list.workspace === "dataHub" && <DataHubPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "dataHub" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
     </>
   );
 
@@ -429,23 +426,19 @@ function App() {
           </ArgusMeridianShell>
         )}
         {active === "rdLab" && <ThemeLab shown={shown} />}
-        {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
+        {active === "transitionIntel" && <WorkbenchOverview />}
+        {active === "dataHub" && <DataHubOverview />}
         {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
           : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : <DeskToday />)}
-        {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
-        {active === "feeds" && <Feeds />}
-        {active === "issues" && <Issues />}
+        {active === "feeds" && <Feeds params={route.params} />}
         {active === "release" && <ReleasePage params={route.params} search={location.search} />}
-        {active === "smartSearch" && <SmartSearch />}
-        {active === "outputs" && <Outputs />}
         {active === "emergingThemes" && <EmergingThemesDetector radarId={route.params[0] ?? null} />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && !route.params[0] && <PortfolioListPage />}
-        {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
         {active === "portfolios" && route.params[0] === "alerts" && <AlertsPage />}
-        {active === "portfolios" && route.params[0] && !["load", "alerts"].includes(route.params[0]) && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
+        {active === "portfolios" && route.params[0] && route.params[0] !== "alerts" && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {onAgent && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
             onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}

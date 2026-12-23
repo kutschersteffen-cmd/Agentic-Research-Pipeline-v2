@@ -84,6 +84,12 @@ def test_the_check_compares_with_the_snapshot_in_use_and_stores_nothing(hub):
     assert hub.state()["new"] is None
 
 
+def test_a_file_without_names_shows_the_names_in_use(hub):
+    data = f"ISIN,Weight (%),Market value (local),Currency\n{SIEMENS},70,70000,EUR\n{SAP},30,30000,EUR\n".encode()
+    part = hub.upload("/loads/check", data, source_id="P1").json()["parts"][0]
+    assert {(change["name"], change["now_pct"]) for change in part["changes"]} == {("Siemens", 70), ("SAP", 30)}
+
+
 def test_a_value_that_jumped_is_asked_about(hub):
     PostgresPortfolioStore(hub.dsn).append_observation(DataPointObservation(
         company_id="c_sap", field_id="climate_scope1_tco2e", field_name="Scope 1", value=18.2, unit="tCO2e", period="2026-10", source="internal_api"))  # fmt: skip

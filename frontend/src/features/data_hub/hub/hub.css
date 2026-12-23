@@ -1,0 +1,98 @@
+/* The Overview and the Feeds pages of the Data Hub (spec data-hub, slice 5). Headings, buttons and `.dr-status` come from dataRelease.css.
+   Amber only where a person has to act, blue for what waits or runs, red for what failed. */
+.dh-status[data-tone="person"] { color: var(--arp-amber); }
+.dh-status[data-tone="run"] { color: var(--arp-run); }
+.dh-status[data-tone="error"] { color: var(--arp-red); }
+
+/* the four steps: a line that fills up */
+.dh-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 8px; padding: 0; list-style: none; }
+.dh-steps li { display: grid; align-content: start; gap: 2px; padding-top: 8px; border-top: 2px solid var(--arp-line); color: var(--arp-ink2); font-size: 13px; }
+.dh-steps b { color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.dh-steps li[data-status="done"] { border-top-color: var(--arp-ink3); }
+.dh-steps li[data-status="now"] { border-top-color: var(--arp-amberDot); }
+
+.dh-first { margin: 0; padding: 0; list-style: none; }
+.dh-first li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 12px 0; border-bottom: 1px solid var(--arp-line); }
+.dh-first :is(h3, p) { margin: 0; font-size: 14px; }
+
+.wb-page.dr-page :is(.scroll-box, .dh-table, section) + :is(p, .wg-actions, .dh-check, .dr-more) { margin-top: 12px; }
+.dr-page .wg-actions + p { margin-top: 8px; }
+.dr-page .dr-head > .co-scope { align-self: center; }
+
+/* tables */
+.dh-table small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.dh-table td { overflow-wrap: anywhere; }
+.dh-table tr[data-still] { cursor: default; }
+.co-table.dh-table tr[data-still]:hover { background: none; }
+.dh-table tr[aria-selected="true"] { background: var(--arp-sel); }
+.dh-table :is(td, th):last-child { padding-right: 0; }
+.wb-page.dr-page .dh-table td a:not(.button-link) { color: var(--arp-ink); }
+.dh-table :is(button, .button-link) { white-space: nowrap; }
+.dr-page .dh-points-box { --scroll-h: 420px; }
+.dh-current :is(td, th):nth-child(1) { width: 18%; }
+.dh-current :is(td, th):nth-child(2) { width: 38%; padding-right: 24px; }
+.dh-feeds :is(td, th):nth-child(1), .dh-points :is(td, th):nth-child(1) { width: 34%; }
+.dh-table :is(td, th):last-child:has(.button-link, button) { text-align: right; }
+.dh-feeds .wg-actions { justify-content: flex-end; }
+
+/* the time axis: `--at` is the place in percent of the width */
+.dh-axis { position: relative; display: block; height: 18px; }
+td .dh-axis::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px solid var(--arp-line); }
+.dh-axis > * { position: absolute; left: var(--at); }
+.dh-month { top: 2px; font-style: normal; letter-spacing: normal; text-transform: none; }
+.dh-mark { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; }
+.dh-axis .dh-mark { top: 50%; translate: -50% -50%; }
+.dh-mark[data-kind="in_use"] { background: var(--arp-ink2); }
+.dh-mark[data-kind="behind"] { background: var(--arp-amberDot); }
+.dh-mark[data-kind="new"] { border: 2px solid var(--arp-run); background: var(--arp-ground); }
+.dh-needed { width: 0; height: 18px; border-left: 1px dashed var(--arp-ink3); }
+.wb-page .dh-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0; color: var(--arp-ink2); font-size: 13px; }
+.dh-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* the right panel */
+.dh-panel { display: grid; align-content: start; gap: 16px; font-size: 14px; }
+.dh-panel :is(p, h3) { margin: 0; }
+.dh-panel h3 { color: var(--arp-ink); font: 500 14px/1.4 var(--font-sans); }
+.dh-panel section { display: grid; gap: 4px; }
+@media (pointer: fine) { .dh-panel .wg-actions > * { display: inline-flex; align-items: center; box-sizing: border-box; height: 30px; min-height: 0; padding: 0 10px; font-size: 13px; } }
+.dh-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.dh-companies, .dh-jumps, .dh-conflicts { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.dh-panel .dh-companies { --scroll-h: max(240px, calc(100dvh - 460px)); }
+.dh-companies li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.dh-companies small { grid-column: 1 / -1; color: var(--arp-ink2); }
+.dh-jumps { --scroll-h: 380px; }
+.dh-jumps li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+.dh-jumps small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.dh-valid { display: grid; }
+.dh-valid legend { padding: 0; color: var(--arp-ink2); font-size: 13px; }
+
+/* loading a file */
+.dh-back { display: flex; justify-content: space-between; gap: 16px; }
+.dh-file .pf-filters { align-items: end; }
+.dh-file input[type="file"] { width: 100%; max-width: 320px; }
+.dh-check { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; }
+.dh-conflicts { --scroll-h: 160px; margin-bottom: 12px; }
+.dh-columns select { width: 100%; max-width: 300px; }
+.dh-monthly { margin-top: 32px; }
+
+/* the left pane */
+.dh-count { color: var(--arp-ink2); font-variant-numeric: tabular-nums; }
+.dh-in-use { margin: 16px 0 0; padding: 0 8px; color: var(--arp-ink3); font-size: 12px; }
+.dh-in-use span { display: block; color: var(--arp-ink2); }
+
+/* Here long lists scroll in a window of their own on a phone too (decision 42); elsewhere the page scrolls (scroll.css). */
+@media (max-width: 759px) { :is(#main .dr-page, #root .dh-panel) .scroll-box { max-height: 70dvh; overflow: auto; } }
+
+/* On a phone a row stands as a block, each value behind the name of its column. */
+@media (max-width: 720px) {
+  .dh-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dh-table, .dh-table tbody, .dh-table tr { display: block; }
+  .dh-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dh-table tr { padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+  .co-table.dh-table td, .dh-table td:nth-child(n) { display: block; width: auto; padding: 2px 0; border: 0; text-align: left; }
+  .co-table.dh-table td[data-head]:not([data-head="Means"]) { display: inline-block; margin-right: 14px; font-size: 13px; }
+  .dh-table td[data-head]::before { content: attr(data-head) ": "; color: var(--arp-ink3); }
+  .dh-table td:empty { display: none; }
+  .dh-table td:last-child:has(.button-link, button) { text-align: left; }
+  .dh-feeds .wg-actions { justify-content: flex-start; }
+}
