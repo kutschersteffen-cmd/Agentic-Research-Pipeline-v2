@@ -6,7 +6,9 @@ import functools
 import hashlib
 import json
 import logging
+import re
 import time
+from datetime import date, timedelta
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
@@ -15,6 +17,7 @@ import httpx
 from pydantic import BaseModel
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.db.company_universe import ANNUAL_DOC_MAX_AGE_DAYS
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.html_text import extract_html_text
 from arp.platform.storage.document_blob_store import CaptureStoreError
@@ -60,6 +63,18 @@ class AnnualOriginal(BaseModel):
     primary_document: str
     content: bytes
     labels: bytes | None = None  # the filing's _lab.xml label linkbase, None when missing or failed
+
+
+def without_stale_filings(documents: list[SourceDocument]) -> list[SourceDocument]:
+    """Drops an SEC filing too old to say what the company does today. A company that left the SEC still has its last one
+    there (Advantest: 2015); without it the company counts as not read, not as "none"."""
+    oldest = (date.today() - timedelta(days=ANNUAL_DOC_MAX_AGE_DAYS)).isoformat()
+
+    def filed(d: SourceDocument) -> str:  # a filing read from the store has no date; its title ends with the period
+        in_title = re.search(r"(\d{4}-\d\d-\d\d)\)$", d.title)
+        return (d.published_at or (in_title[1] if in_title else oldest))[:10]
+
+    return [d for d in documents if not (d.source_url or "").startswith(ARCHIVES_PREFIX) or filed(d) >= oldest]
 
 
 class EdgarDocumentSource(DocumentSource):

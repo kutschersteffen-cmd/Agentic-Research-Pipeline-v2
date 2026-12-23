@@ -4,6 +4,7 @@ slice 4: `arp db companies export-universe` and `filings-coverage`)."""
 from __future__ import annotations
 
 import csv
+import re
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
@@ -50,14 +51,17 @@ def identifiers(session: Session, company_ids: list) -> dict[tuple, str]:
 
 
 def _is_same(ref: CompanyRef, name: str, registry: dict[str, str | None]) -> bool:
-    """False when the row's id led to another company: `san, Banco Santander` is not Sanofi, registered as SAN. A CIK or
-    LEI decides; an ISIN only confirms, because share classes have their own. Else the names must start alike."""
-    given = {f: normalise_identifier(IdScheme[f.upper()], value) for f in registry if (value := getattr(ref, f))}
-    if any(registry[f] and registry[f] != given[f] for f in ("cik", "lei") if f in given):
-        return False
-    if ref.company_id.startswith("isin_") or any(registry[f] == value for f, value in given.items()):
-        return True
-    return ref.name.casefold().split()[:1] == name.casefold().split()[:1]
+    """False when the row's short id led to another company: `san, Banco Santander` is not Sanofi, registered as SAN. A
+    CIK or LEI decides, never an ISIN: share classes have their own, and a saved run puts a row's ISIN on the company
+    its id led to. Without either, the names must start alike."""
+    for field, held in registry.items():
+        if held and (given := getattr(ref, field)):
+            return normalise_identifier(IdScheme[field.upper()], given) == held
+    return bool(ref.entity_id) or ref.company_id.startswith("isin_") or _first_word(ref.name) == _first_word(name)
+
+
+def _first_word(name: str) -> str | None:
+    return next((w for w in re.findall(r"\w+", name.casefold()) if w != "the"), None)
 
 
 def with_registry_ids(session: Session, companies: list[CompanyRef]) -> list[CompanyRef]:
@@ -68,7 +72,7 @@ def with_registry_ids(session: Session, companies: list[CompanyRef]) -> list[Com
     known = [r for r in registered if r]
     ids = identifiers(session, known)
     names = dict(session.execute(select(m.Company.id, m.Company.name).where(m.Company.id.in_(known))).all())
-    registered = [r if r and _is_same(c, names[r], {f: ids.get((r, f.upper())) for f in ("cik", "lei", "isin")}) else None
+    registered = [r if r and _is_same(c, names[r], {f: ids.get((r, f.upper())) for f in ("cik", "lei")}) else None
                   for c, r in zip(companies, registered, strict=True)]
     return [c.model_copy(update={f: ids[r, f.upper()] for f in ("cik", "lei", "isin") if not getattr(c, f) and (r, f.upper()) in ids})
             for c, r in zip(companies, registered, strict=True)]

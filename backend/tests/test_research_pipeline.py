@@ -624,17 +624,21 @@ async def test_match_company_without_any_document_is_not_a_confident_exclude(tmp
     assert llm.calls == []
 
 
-@pytest.mark.parametrize(("age_days", "url", "read"), [
-    (700, "https://www.sec.gov/Archives/edgar/data/1/2/old.htm", False),  # left the SEC: its last report is history
-    (300, "https://www.sec.gov/Archives/edgar/data/1/2/new.htm", True),
-    (700, None, True),  # attached by a person: their choice
+_SEC = "https://www.sec.gov/Archives/edgar/data/1/2/report.htm"
+_OLD, _RECENT = (date.today() - timedelta(days=700)).isoformat(), (date.today() - timedelta(days=300)).isoformat()
+
+
+@pytest.mark.parametrize(("doc", "read"), [
+    ({"title": "20-F", "source_url": _SEC, "published_at": f"{_OLD}T06:00:00.000Z"}, False),  # left the SEC: its last report is history
+    ({"title": "20-F", "source_url": _SEC, "published_at": f"{_RECENT}T06:00:00.000Z"}, True),
+    ({"title": f"Acme 20-F (period {_OLD})", "source_url": _SEC}, False),  # from the store, when the SEC gives no answer
+    ({"title": f"Acme 20-F (period {_RECENT})", "source_url": _SEC}, True),
+    ({"title": "Report", "published_at": f"{_OLD}T06:00:00.000Z"}, True),  # attached by a person: their choice
 ])
-async def test_match_company_leaves_out_a_stale_sec_annual_report(tmp_path, monkeypatch, fake_llm, age_days, url, read):
+async def test_match_company_leaves_out_a_stale_sec_filing(tmp_path, monkeypatch, fake_llm, doc, read):
     from arp.research import pipeline
 
-    doc = SourceDocument(
-        company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="20-F", full_text="We make electric vehicles.", source_url=url,
-        published_at=f"{date.today() - timedelta(days=age_days)}T06:00:00.000Z")
+    doc = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, full_text="We make electric vehicles.", **doc)
     seen = []
 
     async def match(*_args, documents, **_kwargs):
