@@ -38,12 +38,15 @@ export const STEPS = ["Companies", "Documents", "Fields and settings", "Extract"
 
 const LABELS: Record<string, string> = { transition_plan: "Transition Plan" };
 
+/** A schema's name with its version, once when the name already ends with it. */
+export const versioned = (name: string, version: number | string | null | undefined) => (version == null || name.endsWith(` v${version}`) ? name : `${name} v${version}`);
+
 /** A run's name: the schema and version of an extraction, "Transition Plan", else the start of its id. */
 export function label(r: Pick<RunManifest, "run_id" | "run_type" | "params">): string {
   if (r.run_type !== "extraction") return LABELS[r.run_type] ?? r.run_id.slice(0, 8);
   const name = typeof r.params?.schema_name === "string" ? r.params.schema_name : "Extraction";
   const version = /:v(\d+)$/.exec(String(r.params?.schema_version ?? ""))?.[1];
-  return version ? `${name} v${version}` : name;
+  return versioned(name, version);
 }
 
 function stepAndStatus(r: RunManifest, open: Set<string>): [ArgusStep, ArgusStatus] {

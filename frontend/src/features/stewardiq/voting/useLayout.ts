@@ -76,7 +76,7 @@ export function useLayout(page: Page, asked: string | null, go: (layout: string 
     error: list.error as Error | null,
     open,
     change,
-    add: () => { const w = newWidget(); change([...draft!.widgets, w]); return w.id; },
+    add: () => { const w = newWidget(page); change([...draft!.widgets, w]); return w.id; },
     duplicate: (w: Widget) => { const at = draft!.widgets.indexOf(w) + 1; change([...draft!.widgets.slice(0, at), copyOf(w), ...draft!.widgets.slice(at)]); },
     remove: (w: Widget) => change(draft!.widgets.filter((x) => x !== w)),
     save: async (name: string) => {

@@ -55,7 +55,6 @@ logger = logging.getLogger(__name__)
 
 EMBED_MODEL = "minilm"  # the key `chunk_embeddings.embed_model` uses for the registry's MiniLM
 _EMBED_BATCH = 64
-_INSERT_BATCH = 1000
 
 
 @dataclass
@@ -193,11 +192,9 @@ def _chunk_id(doc_id: str, parser_version: str, chunk: Chunk) -> str:
 
 def _insert(session: Session, model, rows: list[dict], key: str) -> int:
     """Inserts the rows nobody wrote before; returns how many that were."""
-    added = 0
-    for i in range(0, len(rows), _INSERT_BATCH):
-        stmt = insert(model).values(rows[i:i + _INSERT_BATCH]).on_conflict_do_nothing().returning(getattr(model, key))
-        added += len(session.execute(stmt).all())
-    return added
+    if not rows:
+        return 0
+    return len(session.execute(insert(model).on_conflict_do_nothing().returning(getattr(model, key)), rows).all())
 
 
 def _vectors(dsn: str, doc: SourceDocument, chunks: list[Chunk], sections: list[Section]) -> tuple[list[np.ndarray], int]:
