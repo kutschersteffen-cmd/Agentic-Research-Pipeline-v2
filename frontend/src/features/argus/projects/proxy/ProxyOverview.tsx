@@ -1,10 +1,10 @@
 import "./proxy.css";
 import { useQuery } from "@tanstack/react-query";
-import { projectHref } from "../../../../lib/argusProjects";
 import type { Project } from "../../../../types";
 import { dateText } from "../../../stewardiq/proxybeacon/votes";
+import { Missing } from "../Missing";
 import { SearchList } from "../SearchList";
-import { PAST_HREF, PROXY, STEPS, STEP_STATE, count, meetingHref, meetingsQuery, needsPerson, nextHref, standText, until, type Meeting } from "./meetings";
+import { PAST_HREF, STEPS, STEP_STATE, count, meetingHref, meetingsQuery, needsPerson, nextHref, standText, until, type Meeting } from "./meetings";
 
 const AHEAD_DAYS = 90; // what the list asks for by default
 
@@ -95,7 +95,7 @@ function NeedsYou({ meetings }: { meetings: Meeting[] }) {
 /** `#/argus/projects/proxy-usa`: the coming meetings of the project's companies, how far each is, and what needs a person. */
 export function ProxyOverview({ project }: { project: Project }) {
   const meetings = useQuery(meetingsQuery());
-  if (project.universe.length === 0) return <p className="scr-empty">This project has no companies yet. <a href={projectHref(PROXY, "setup")}>Choose them in Setup</a>.</p>;
+  if (project.universe.length === 0) return <Missing project={project} what="This project has no companies yet." />;
   if (meetings.isError) return <p className="error-text" role="alert">The meetings could not be loaded: {meetings.error.message}.</p>;
   if (!meetings.data) return <p className="muted loading" role="status">Loading…</p>;
   return (

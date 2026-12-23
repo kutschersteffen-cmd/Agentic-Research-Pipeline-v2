@@ -123,7 +123,7 @@ data, the provider's recommendation before a file is loaded, revenue shares with
 
 12. **Tabs**, in this order: Overview, Setup, Workbench, Runs, Review, Results, Calibration. Review carries the open count. The addresses
     `/settings` and `/rules` lead to `/setup`. Below 600 px only Overview, Runs, Review and Results show; Setup, Workbench and
-    Calibration still open by address and say `Open this page on a larger screen.`.
+    Calibration still open by address and say `<page> needs a computer screen.` with a link back to the overview.
 13. **Setup** is one page with sections separated by lines, in this order: Companies, Documents, Schema, (project-specific), Checks,
     Review, Settings. One bar on top: `Changes apply to new runs only.`, `Discard`, `Save` (disabled without changes). `Save`
     stores every changed part; when one part is refused, its message shows in its section and the unsaved parts stay as edited.

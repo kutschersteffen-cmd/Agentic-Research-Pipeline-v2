@@ -231,6 +231,13 @@ describe("Review and the hand-over", () => {
     expect(screen.getByRole("row", { name: /Overridden/ }).textContent).toBe("Overridden1");
   });
 
+  it("with nothing decided yet it names the first run, not finished work", async () => {
+    open("review", { answers: { [`GET ${P}/decisions`]: { approved: 0, overridden: 0, rejected: 0 } } });
+    expect(await screen.findByText(/No values yet\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Runs" })).toBeTruthy();
+    expect(screen.queryByText("Nothing left to review")).toBeNull();
+  });
+
   it("AC-42: counts what goes along and what stays open, stores a version and lists it", async () => {
     const cell = (company_id: string, field_id: string, status: string) => ({ company_id, field_id, year: 2025, value: 1, unit: "t", status });
     const w = open("results/handover", { answers: {
@@ -257,11 +264,19 @@ describe("who sees what", () => {
     }
   });
 
-  it("AC-46: a phone has four pages; the others ask for a larger screen", async () => {
+  it("AC-46: a phone has four pages; the others name the computer and lead back", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 599px)", media: query, addEventListener: () => {}, removeEventListener: () => {} }));
     open("setup");
-    expect(await screen.findByText("Open this page on a larger screen.")).toBeTruthy();
+    expect(await screen.findByText(/Setup needs a computer screen\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to the overview" })).toBeTruthy();
     expect(within(screen.getByRole("navigation", { name: "ESG pages" })).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Runs", "Review", "Results"]);
+  });
+
+  it("a phone gets no link to a page it cannot open", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 599px)", media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    open("results", { current: project({ schema_ref: null }) });
+    expect(await screen.findByText(/Add it in Setup on a computer\./)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open Setup" })).toBeNull();
   });
 });
 

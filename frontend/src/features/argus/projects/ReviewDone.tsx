@@ -7,6 +7,9 @@ import type { Project } from "../../../types";
 export function ReviewDone({ project }: { project: Project }) {
   const counts = useQuery({ queryKey: projectKeys.decisions(project.project_id), queryFn: () => projectApi.decisions(project.project_id), staleTime: 0 });
   const data = counts.data;
+  if (data && data.approved + data.overridden + data.rejected === 0) {
+    return <p className="scr-empty">No values yet. They come with the first run. <a href={projectHref(project.project_id, "runs")}>Open Runs</a></p>;
+  }
   return (
     <div className="aprj-body">
       <div className="page-sub"><p className="page-what">Nothing left to review</p><div className="scr-actions"><a className="button-link" href={projectHref(project.project_id, "results")}>Open Results</a></div></div>

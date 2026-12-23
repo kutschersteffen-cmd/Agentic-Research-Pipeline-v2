@@ -613,6 +613,8 @@ h2.aprj-sub { color: var(--arp-ink); }
 /* The three steps of a new project */
 .aprj-steps {
   display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 52px auto;
+  column-gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -622,9 +624,10 @@ h2.aprj-sub { color: var(--arp-ink); }
 .aprj-steps li {
   counter-increment: step;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 52px minmax(130px, auto);
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 4px 14px;
+  row-gap: 4px;
   min-height: 56px;
   padding: 8px 0;
   border-top: 1px solid var(--arp-line);
@@ -745,7 +748,7 @@ h2.aprj-sub { color: var(--arp-ink); }
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .aprj-steps li {
+  .aprj-steps {
     grid-template-columns: 22px minmax(0, 1fr) auto;
   }
 
