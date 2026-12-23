@@ -4,8 +4,8 @@ import { redirectHash } from "../src/lib/nav.ts";
 
 test("redirectHash sends each removed screen, and any path under it, to its replacement", () => {
   assert.equal(redirectHash("#/dashboard"), "#/home");
-  assert.equal(redirectHash("#/taxonomy/new"), "#/rdLab/new");
-  assert.equal(redirectHash("#/taxonomy/draft"), "#/rdLab/new");
+  assert.equal(redirectHash("#/taxonomy/new"), "#/rdLab/graph");
+  assert.equal(redirectHash("#/taxonomy/draft"), "#/rdLab/graph");
   assert.equal(redirectHash("#/dashboard/x"), "#/home");
   assert.equal(redirectHash("#/tape"), "#/inbox");
   assert.equal(redirectHash("#/identity"), "#/argus/new");
@@ -62,4 +62,16 @@ test("redirectHash moves the old Argus run screens to their new pages (research-
   assert.equal(redirectHash("#/argus/walkthrough"), "#/argus/inspector");
   assert.equal(redirectHash("#/argus/run/rA"), null);
   assert.equal(redirectHash("#/argus/runs?run=rA"), null);
+});
+
+test("redirectHash sends the pages the five Theme Lab steps replaced to those steps", () => {
+  const moved: [string, string | null][] = [
+    ["#/taxonomy", "#/rdLab/graph"], ["#/taxonomy/authority", "#/rdLab/graph"], ["#/taxonomy/library", "#/rdLab"],
+    ["#/taxonomy/theme/t1", "#/rdLab/theme/t1"], ["#/taxonomy/open/t1", "#/rdLab/theme/t1"], ["#/taxonomy/theme/t1/ratify", "#/rdLab/theme/t1"],
+    ["#/taxonomy/graph/t1/2", "#/rdLab/activities/t1/2"],
+    ["#/theme", "#/rdLab/companies"], ["#/theme/r1", "#/rdLab/run/r1"], ["#/rdLab/match", "#/rdLab/companies"], ["#/rdLab/match/r1/review", "#/rdLab/run/r1"],
+    ["#/rdLab/new", "#/rdLab/graph"], ["#/themes", "#/rdLab"], ["#/themes/d1", "#/rdLab"], ["#/valueChain", "#/rdLab"], ["#/designStrategy", "#/rdLab"],
+    ["#/rdLab", null], ["#/rdLab/graph/t1/2", null], ["#/rdLab/results/t1/2", null],
+  ];
+  for (const [from, to] of moved) assert.equal(redirectHash(from), to, from);
 });

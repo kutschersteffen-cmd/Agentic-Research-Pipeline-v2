@@ -61,7 +61,7 @@ import type {
   Worklist,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
-import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RiskResults, RunQuality, ThemeLayers } from "../types";
+import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy } from "../types";
 import type {
   RunScoringKind,
   DataIssue,
@@ -89,19 +89,17 @@ import type {
   RunSteps,
   TransitionPlanIndicatorDef,
 } from "../types";
-import type { AuthorityDraft, AuthorityRunRequest, AuthorityRunState } from "../types";
 import type { PresentationIn, PresentationRow, PresentationSources, S } from "../types";
-import type { VcExposure, VcFootprint, VcSector, VcLinkRuleIn, VcLinks, VcMaterialFootprint, VcMaterialTree, VcNode, VcPortfolio, VcPriceShock, VcQuantityShock, VcRecipe, VcRecipeIn, VcRecipeList, VcRoutes, VcSearch, VcStatus, VcTree } from "../types";
 import type { RadarResponse, RunFailure } from "../types";
 import type {
   Dossier,
-  DossierItem,
-  ProposalStarted,
-  ResearchRound,
-  ResearchSource,
-  ResearchView,
-  RunStarted,
-  SourceCategory,
+  
+  
+  
+  
+  
+  
+  
 } from "../types";
 import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
@@ -225,7 +223,6 @@ export async function openFile(url: string, fallbackName: string): Promise<void>
 }
 
 const rfpQuestion = (projectId: number, qid: number, action = "") => `/api/rfp/projects/${projectId}/questions/${qid}${action}`;
-const research = (dossierId: string, action = "") => `/api/dossiers/${encodeURIComponent(dossierId)}/research${action}`;
 const jsonBody = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 export type BoardKind = "plan" | "exploration";
 const board = (id: string, rest = "", kind: BoardKind = "plan") => `/api/agent/boards/${kind}/${encodeURIComponent(id)}${rest}`;

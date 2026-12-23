@@ -74,12 +74,9 @@ export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
 export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
 export type Dossier = Served<S["DossierView"]>;
 export type DossierItem = Served<S["DossierItem"]>;
-export type DossierStepState = Dossier["steps"][number]["state"];
 export type ResearchView = Served<S["ResearchView"]>;
 export type ResearchRound = Served<S["ResearchRound"]>;
 export type ResearchSource = Served<S["ResearchSource"]>;
-export type ResearchNote = NonNullable<ResearchRound["note"]>;
-export type SourceCategory = ResearchSource["category"];
 export type ProposalStarted = Served<S["ProposalStarted"]>;
 export type RunStarted = Served<S["RunStarted"]>;
 export type PriorRun = Served<S["PriorRun"]>;
@@ -166,37 +163,12 @@ export interface RunManifest {
   error?: string | null;
 }
 
-// --- Thematic universe ---
-
-export interface ActivityDefinition {
-  activity_id: string;
-  name: string;
-  in_scope_description: string;
-  out_of_scope_description: string;
-  seed_keywords: string[];
-  core_sectors?: string[];
-  sector_codes?: unknown[];
-  source_citation?: Citation | null;
-  standards_mapping?: ActivityStandardsMapping | null;
-}
-
 export type StandardCodeMatch = Served<S["StandardCodeMatch"]>;
-
-export type AuthorityRunState = Served<S["RunState"]>;
-export type AuthorityDraft = Served<S["ThemeDefinition"]>;
 export type AuthorityRunRequest = S["AuthorityRunRequest"];
 
 export type GicsMatch = Served<S["GicsMatch"]>;
 
 export type ActivityStandardsMapping = Served<S["ActivityStandardsMapping"]>;
-
-export interface ThemeDefinition {
-  theme_id: string;
-  name: string;
-  description: string;
-  activities: ActivityDefinition[];
-  created_at: string;
-}
 
 export interface Citation {
   doc_id: string;
@@ -215,45 +187,6 @@ export interface Citation {
   match_score?: number | null;
   passage_id?: string | null;
   parser_version?: string | null;
-}
-
-export interface AgentOpinion {
-  stance: string;
-  rationale: string;
-  citations: Citation[];
-  exposure_estimate: "pure_play" | "significant" | "minor" | "none";
-}
-
-export interface IndirectExposureResult {
-  company_id: string;
-  isic_code: string;
-  isic_label?: string | null;
-  upstream_exposure: number;
-  downstream_exposure: number;
-  core_sector: boolean;
-  io_edition: string;
-  generated_at: string;
-}
-
-export interface CompanyMatch {
-  company_id: string;
-  ticker?: string | null;
-  name: string;
-  activity_id: string;
-  activity_name: string;
-  verdict: "include" | "exclude" | "uncertain";
-  exposure_estimate: "pure_play" | "significant" | "minor" | "none";
-  confidence: number;
-  calibrated_confidence?: number | null;
-  advocate?: AgentOpinion | null;
-  opposing?: AgentOpinion | null;
-  adjudicator_rationale: string;
-  citations: Citation[];
-  indirect_exposure?: IndirectExposureResult | null;
-  revenue_exposure?: RevenueExposureResult | null;
-  flagged_for_review: boolean;
-  evidence_status?: "selected" | "no_documents" | "no_matching_chunks" | "not_assessed" | null;
-  generated_at: string;
 }
 
 // GET /api/themes/runs/{run_id}/risk (theme-risk-mode): one assessment per company of a risk theme run.
@@ -275,27 +208,7 @@ export interface RiskResults {
   results: RiskAssessment[];
 }
 
-// --- Revenue/CapEx exposure resolution ---
-
-type ExposureDataSource = "catalogue" | "extracted" | "qualitative" | "unresolved";
-
 export type ActivityCatalogueMapping = Served<S["ActivityCatalogueMapping"]>;
-
-export interface MetricExposure {
-  value_pct?: number | null;
-  source: ExposureDataSource;
-  confidence: number;
-  matched_catalogue_labels: string[];
-  citation?: Citation | null;
-  notes: string;
-}
-
-export interface RevenueExposureResult {
-  activity_id: string;
-  revenue: MetricExposure;
-  capex: MetricExposure;
-  sector_relevant: boolean;
-}
 
 // --- Data-point extraction ---
 
@@ -774,20 +687,6 @@ export interface DriftFlag {
   newest_document_at: string;
   reason: string;
 }
-
-// --- Taxonomy library ---
-
-export type DerivationMethod =
-  | "llm_draft"
-  | "industry_anchored"
-  | "authority_source"
-  | "etf_index_holdings"
-  | "news_transcript_mining"
-  | "empirical"
-  | "emerging_signal_discovery"
-  | "merged"
-  | "stock_inference"
-  | "manual";
 
 
 export type Taxonomy = Served<S["Taxonomy"]>;
@@ -2092,27 +1991,3 @@ export type ThemeLayerRow = Served<S["ThemeLayerRow"]>;
 
 export type ThemeLayers = Served<S["ThemeLayers"]>;
 export type RunQuality = Served<S["RunQuality"]>;
-
-/** /api/value-chain: the input-output explorer. */
-export type VcStatus = Served<S["ValueChainStatus"]>;
-export type VcNodeRef = Served<S["ValueChainNodeRef"]>;
-export type VcSearch = Served<S["ValueChainSearch"]>;
-export type VcLink = Served<S["ValueChainLink"]>;
-export type VcNode = Served<S["ValueChainNode"]>;
-export type VcTreeNode = Served<S["ValueChainTreeNode"]>;
-export type VcTree = Served<S["ValueChainTree"]>;
-export type VcFootprint = Served<S["ValueChainFootprint"]>;
-export type VcQuantityShock = Served<S["ValueChainQuantityShock"]>;
-export type VcPriceShock = Served<S["ValueChainPriceShock"]>;
-export type VcMaterialFootprint = Served<S["ValueChainMaterialFootprint"]>;
-export type VcMaterialTree = Served<S["ValueChainMaterialTree"]>;
-export type VcMaterialTreeNode = Served<S["ValueChainMaterialTreeNode"]>;
-export type VcLinks = Served<S["ValueChainLinks"]>;
-export type VcLinkRuleIn = S["LinkRuleIn"];
-export type VcPortfolio = Served<S["ValueChainPortfolio"]>;
-export type VcSector = Served<S["Sector"]>;
-export type VcExposure = Served<S["Exposure"]>;
-export type VcRoutes = Served<S["RevenueRoutes"]>;
-export type VcRecipe = Served<S["RecipeOut"]>;
-export type VcRecipeList = Served<S["RecipeList"]>;
-export type VcRecipeIn = S["RecipeIn"];
