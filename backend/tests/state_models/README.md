@@ -29,6 +29,7 @@ break: it is not a proof.
 | `test_workbench.py` | a project workbench dry run (two trial runs), the project changing meanwhile, adopt B | W1 |
 | `test_computed_fields.py` | a computed row's inputs approved, rejected or edited in any order, and the run read for publication | C1, C1x |
 | `test_case_study.py` | an engagement case study: texts and figure written by four people, record changes, release and withdrawal of the named and anonymous version | C1, C2 |
+| `test_engagement_steps.py` | an engagement's steps: contacts with or without an answer or a promise, objectives, checked promises, closing and reopening | E1..E4 |
 | `test_calibration.py` | a project's calibration analyses: start, worker runs or loses the job, time passes, sweep | K1, K2 |
 | `test_project_readiness.py` | a run with `require_ready`: values of not-ready fields never auto-accepted, any mix of lists, routes and values | R1 |
 | `test_rfp_project.py` | an RFP project's answers: copies by code, the check of similar answers, drafting, people editing, approving or leaving blank meanwhile | F1, F2 |

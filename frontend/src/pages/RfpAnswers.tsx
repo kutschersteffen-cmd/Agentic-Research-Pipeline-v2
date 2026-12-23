@@ -11,12 +11,11 @@ import { PANEL_DOCKED, PanelShowContext, type PanelSelection } from "../lib/cont
 import { scanDisclosureText } from "../lib/disclosureGuard";
 import { useMe } from "../lib/reviewer";
 import { needsOther } from "../lib/reviewKeys";
-import { shownRequest, withNumbers } from "../lib/rfp";
+import { RFP_RUNNING, shownRequest, withNumbers } from "../lib/rfp";
 import { useFocusAfter } from "../lib/useFocusAfter";
 import type { RfpProject, RfpProjectSummary, RfpQuestion } from "../types";
 import { RfpLibrary } from "./RfpLibrary";
 
-const RUNNING = new Set(["detecting", "drafting"]);
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
 /** What the tick box of each flag says. */
 const FLAG_CHECKED: Record<string, string> = {
@@ -72,7 +71,7 @@ export function RfpAnswers({ projectId, onOpen, onSelection, refine, onQuestion 
 const Status = ({ mark, children }: { mark: StepMark; children: ReactNode }) => <span className="ag-status"><Mark mark={mark} />{children}</span>;
 
 function projectStatus(p: RfpProjectSummary): [StepMark, string] {
-  if (RUNNING.has(p.run_status)) return ["run", "Drafting"];
+  if (RFP_RUNNING.has(p.run_status)) return ["run", "Drafting"];
   if (p.run_status === "failed") return ["flag", "Stopped"];
   return p.question_count > 0 && p.decided_count === p.question_count ? ["ok", p.approved_count === p.question_count ? "Approved" : "Done"] : ["wait", "In review"];
 }
@@ -165,7 +164,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
   const [ticked, setTicked] = useState<string | null>(null); // the answers with figures the approver has checked, as ids
   const canEdit = !!me && rank[me.role] >= rank.analyst;
 
-  const running = project !== null && RUNNING.has(project.run_status);
+  const running = project !== null && RFP_RUNNING.has(project.run_status);
   // Bumped by every action, so a read that started before it never overwrites its newer result.
   const actions = useRef(0);
   const read = useCallback(() => {
@@ -435,7 +434,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
     <section ref={ref} className="ag-answer" aria-label={`Question ${q.location}`}>
       <h3>Q{number}: {state}</h3>
       <p className="ag-lead">{q.question}</p>
-      {empty && !over && !dirty && <p>{RUNNING.has(run) ? "ARP has not drafted this answer yet." : run === "failed" ? "ARP stopped before it had an answer to this question." : "Neither the approved answers nor the documents cover this question, so ARP left it blank."}</p>}
+      {empty && !over && !dirty && <p>{RFP_RUNNING.has(run) ? "ARP has not drafted this answer yet." : run === "failed" ? "ARP stopped before it had an answer to this question." : "The approved answers and the documents do not cover the whole question, so ARP left it blank."}</p>}
       <textarea id={`rfp-answer-${q.id}`} aria-label="Answer" rows={2} value={text} readOnly={!canEdit || over || busy} placeholder={over ? "Left blank" : "Write the answer"} onChange={(e) => onText(e.target.value)} />
       {compared && (
         <>
