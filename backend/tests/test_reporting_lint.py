@@ -120,6 +120,20 @@ def test_number_formats_match_source():
         assert not _lint_one(text, req), text
 
 
+def test_rounded_millions_match_a_source_in_tonnes_or_in_millions():
+    tonnes, millions = (_req(datasets=[_ds({"scope1": v})]) for v in (51891063.0, 51.891))
+    for text in ["51.9 million tonnes", "51.9 Mt", "51.9m"]:
+        assert not _lint_one(text, tonnes), text
+        assert not _lint_one(text, millions), text
+        assert _rules(_lint_one(text, _req(datasets=[_ds({"scope1": 53242042.0})]))) == {"number_not_in_source"}, text
+
+
+def test_sentence_in_a_cell_is_a_source_but_a_date_is_not():
+    req = _req(datasets=[_ds({"basis": "50 percent reduction by 2030", "period_end": "2025-12-31"})])
+    assert not _lint_one("A 50% cut", req)
+    assert _rules(_lint_one("A 31% cut", req)) == {"number_not_in_source"}
+
+
 def test_invented_number_flagged():
     assert _rules(_lint_one("Emissions fell 17%", _req(notes="fell 12%"))) == {"number_not_in_source"}
 

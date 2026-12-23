@@ -152,8 +152,8 @@ def repeated_opener(deck: Deck, request: ReportRequest) -> list[Finding]:
     ]
 
 
-_NUM = re.compile(r"(?<![\w.:])-?\d[\d,]*(?:\.\d+)?\s*(%|(?:bn|m|k|x)\b)?")
-_MULT = {"bn": 1e9, "m": 1e6, "k": 1e3}
+_NUM = re.compile(r"(?<![\w.:])-?\d[\d,]*(?:\.\d+)?\s*(%|(?:billion|million|bn|Mt|m|k|x)\b)?")
+_MULT = {"billion": 1e9, "bn": 1e9, "million": 1e6, "Mt": 1e6, "m": 1e6, "k": 1e3}
 
 
 def _numbers(text: str) -> Iterator[tuple[float, int, str | None]]:
@@ -183,6 +183,8 @@ def _sources(request: ReportRequest) -> list[float]:
         if ds.dataset_id.startswith(DERIVED):
             continue  # slide text moved into a table by the fit ladder: linted as text, never a source
         vals += [float(c) for r in ds.rows for c in r.values() if isinstance(c, (int, float)) and not isinstance(c, bool)]
+        # a sentence in a cell is a source too; dates and ids (no space) are not
+        vals += [v for r in ds.rows for c in r.values() if isinstance(c, str) and " " in c for v, _, _ in _numbers(c)]
     return vals
 
 
@@ -194,8 +196,9 @@ def number_not_in_source(deck: Deck, request: ReportRequest) -> list[Finding]:
             for n, d, suffix in _numbers(t):
                 if suffix is None and (abs(n) <= 10 and n == int(n) or 1900 <= abs(n) <= 2100 and n == int(n)):
                     continue
-                tol = 0.5 * 10 ** -d * _MULT.get(suffix, 1)
-                if not any(abs(n - v) <= tol or suffix == "%" and abs(n - v * 100) <= tol for v in src):
+                mult, tol = _MULT.get(suffix, 1), 0.5 * 10 ** -d
+                shown = n / mult  # a column in millions holds 51.9, a column in tonnes 51,891,063: both back "51.9 million"
+                if not any(abs(n - v) <= tol * mult or abs(shown - v) <= tol or suffix == "%" and abs(n - v * 100) <= tol for v in src):
                     out.append(_find(i, slot, "number_not_in_source", f"A number here ({n:g}{suffix or ''}) is not in the notes or datasets; use a sourced figure or drop it."))
     return out
 
