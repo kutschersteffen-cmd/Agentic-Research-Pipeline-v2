@@ -132,6 +132,7 @@ beforeEach(() => {
   vi.spyOn(api, "getSchema").mockImplementation(async () => stored);
   vi.stubGlobal("fetch", vi.fn(async (request: Request) => {
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+    if (request.url.endsWith("/source")) return json(null);
     if (!request.url.endsWith("/draft")) return json({ drafts: [] });
     if (refuse) return json({ detail: refuse }, 409);
     const { schema: next } = await request.json();

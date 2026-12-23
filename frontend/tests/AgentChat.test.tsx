@@ -127,6 +127,19 @@ describe("asking on Agent ARP", () => {
     expect(screen.queryByText("Portfolio weight, DAX, %")).toBeNull();
   });
 
+  it("a suggested text leaves the chat box with its chat, and New chat starts with an empty box", async () => {
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    const text = () => (within(box()).getByRole("textbox") as HTMLTextAreaElement).value;
+    fireEvent.click(await screen.findByRole("button", { name: "Make a presentation" }));
+    expect(text()).toMatch(/^Slides on: /);
+    fireEvent.click(screen.getByRole("link", { name: "RFP answers" }));
+    await waitFor(() => expect(text()).toBe(""));
+    fireEvent.change(within(box()).getByRole("textbox"), { target: { value: "My own words" } });
+    fireEvent.click(screen.getByRole("link", { name: "New chat" }));
+    await waitFor(() => expect(text()).toBe(""));
+  });
+
   it("sends a question from the command palette once, as a new chat", async () => {
     render(<AgentScreen pendingAsk={{ id: 1, question: "Which companies have no plan?" }} />);
     await waitFor(() => expect(calls.filter((c) => c === "POST /api/agent/turns/stream")).toHaveLength(1));

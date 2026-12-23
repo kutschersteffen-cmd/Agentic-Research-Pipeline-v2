@@ -16,7 +16,8 @@ pytestmark = [
 
 def project(run_status):
     return {"id": 1, "investor": "Nordic Pension Fund", "due_date": None, "filename": "rfp_in.xlsx", "run_status": run_status,
-            "not_located": 0, "question_count": 0, "approved_count": 0, "questions": []}
+            "not_located": 0, "question_count": 0, "approved_count": 0, "answered_count": 0, "open_count": 0, "not_checked": [],
+            "questions": []}
 
 
 @pytest.fixture
@@ -31,8 +32,17 @@ def page():
         browser.close()
 
 
+DRAFTING, AGAIN = "ARP is drafting the answers.", "Draft open questions"
+
+
+def draft_again(page):
+    """The button is folded under "Draft again" in the Steps pane."""
+    page.get_by_text("Draft again", exact=True).click()
+    return page.get_by_role("button", name=AGAIN)
+
+
 def test_auto_fill_again_is_polled_until_done(page):
-    """The project was `done` when the page opened; after "Auto-fill again" it polls until the run ends."""
+    """The project was `done` when the page opened; after "Draft again" it polls until the run ends."""
     state = {"status": "done"}
 
     def get(route):
@@ -49,11 +59,10 @@ def test_auto_fill_again_is_polled_until_done(page):
     page.route("**/api/rfp/projects/1", get)
     page.route("**/api/rfp/projects/1/autofill", autofill)
     page.goto(f"{URL}/#/rfp/1")
-    page.get_by_text("· done").wait_for()
-    page.get_by_role("button", name="Auto-fill again").click()
-    page.get_by_text("· drafting").wait_for()
-    page.get_by_text("· done").wait_for()  # without a reload
-    assert page.get_by_role("button", name="Auto-fill again").is_enabled()
+    draft_again(page).click()
+    page.get_by_text(DRAFTING).wait_for()
+    page.get_by_text(DRAFTING).wait_for(state="detached")  # without a reload
+    assert page.get_by_role("button", name=AGAIN).is_enabled()
 
 
 def test_a_run_stuck_by_a_restart_can_be_started_again(page):  # PR #215 review item B1
@@ -73,9 +82,9 @@ def test_a_run_stuck_by_a_restart_can_be_started_again(page):  # PR #215 review 
     page.route("**/api/rfp/projects/1", get)
     page.route("**/api/rfp/projects/1/autofill", autofill)
     page.goto(f"{URL}/#/rfp/1")
-    page.get_by_text("· drafting").wait_for()
-    page.get_by_role("button", name="Auto-fill again").click()
-    page.get_by_text("· done").wait_for()
+    page.get_by_text(DRAFTING).wait_for()
+    draft_again(page).click()
+    page.get_by_text(DRAFTING).wait_for(state="detached")
     assert state["posted"]
 
 
@@ -97,11 +106,20 @@ def drafted(answer, kept_share, segments, status="drafted"):
 def open_card(page, body):
     page.route("**/api/rfp/projects/1", lambda route: route.fulfill(json=body))
     page.goto(f"{URL}/#/agent?mode=rfp&project=1")
-    # The question's card is the panel's Answer tab: a click on its row opens it.
-    page.get_by_role("row").filter(has_text="Please describe your firm.").click()
+    page.get_by_role("button", name="Please describe your firm.").click()  # its answer stands below the questions
     card = page.get_by_role("region", name="Question RFP!A1")
     card.wait_for()
     return card
+
+
+def compare(card):
+    card.get_by_text("Compare with the approved answer").click()
+    card.locator("details p").wait_for()
+
+
+def steps(page):
+    page.get_by_role("tab", name="Steps").click()
+    return page.get_by_role("tabpanel", name="Steps")
 
 
 ASSET_SEGMENTS = [("Example AM is an independent", "kept"), ("asset", "added"), ("manager founded in 2004.", "kept")]
@@ -109,8 +127,9 @@ ASSET_SEGMENTS = [("Example AM is an independent", "kept"), ("asset", "added"), 
 
 def test_ac_12_changed_answer_shows_share_and_marks(page):
     card = open_card(page, drafted("Example AM is an independent asset manager founded in 2004.", 90, ASSET_SEGMENTS))
-    for text in ("90% unchanged from the approved answer", FIRM_Q, "From approved answers only"):
+    for text in ("90% unchanged from the approved answer", FIRM_Q):
         assert card.get_by_text(text).first.is_visible(), text
+    compare(card)
     assert card.locator("ins", has_text="asset").count() == 1
     assert card.locator("ins", has_text="Example").count() == 0 and card.locator("del", has_text="Example").count() == 0
 
@@ -118,12 +137,14 @@ def test_ac_12_changed_answer_shows_share_and_marks(page):
 def test_ac_13_unchanged_answer(page):
     card = open_card(page, drafted(FIRM_A, 100, [(FIRM_A, "kept")]))
     assert card.get_by_text("Approved answer, unchanged").is_visible()
+    assert steps(page).get_by_text("From approved answers only").is_visible()
 
 
 def test_ac_46_removed_word_is_struck(page):
     segments = [("Example AM is an", "kept"), ("independent", "removed"), ("manager founded in 2004.", "kept")]
     card = open_card(page, drafted("Example AM is an manager founded in 2004.", 89, segments, status="edited"))
     assert card.get_by_text("89% unchanged from the approved answer").is_visible()
+    compare(card)
     assert card.locator("del", has_text="independent").count() == 1
     assert card.get_by_text("Approved answer, unchanged").count() == 0
 
@@ -141,14 +162,17 @@ def test_ac_40_document_source_and_priority(page):
     q.update(base_entry_id=None, document_priority=2, sources=[
         {"kind": "document", "document_id": 4, "title": "Stewardship Statement 2025", "file": "ref_stmt.pdf", "priority": 2,
          "page": 2, "quote": "512 engagement meetings"}])
-    card = open_card(page, body)
-    for text in ("Uses documents (priority 2)", "Stewardship Statement 2025", "p. 2", "512 engagement meetings"):
-        assert card.get_by_text(text).first.is_visible(), text
+    open_card(page, body)
+    sources = page.get_by_role("tabpanel", name="Sources")  # a picked question shows its sources
+    for text in ("Stewardship Statement 2025", "p. 2", "512 engagement meetings"):
+        assert sources.get_by_text(text).first.is_visible(), text
+    assert steps(page).get_by_text("Uses documents (priority 2)").is_visible()
 
 
 def test_screen_readers_hear_which_words_were_added_and_removed(page):  # UI review on #505, WCAG 1.3.1
     segments = [("Example AM is an", "kept"), ("independent", "removed"), ("asset", "added"), ("manager founded in 2004.", "kept")]
     card = open_card(page, drafted("Example AM is an asset manager founded in 2004.", 80, segments))
+    compare(card)
     assert card.locator("del").text_content() == "removed: independent"
     assert card.locator("ins").text_content() == "added: asset"
     assert card.get_by_text("removed:").evaluate("e => getComputedStyle(e).position") == "absolute"  # not shown on screen
@@ -157,13 +181,13 @@ def test_screen_readers_hear_which_words_were_added_and_removed(page):  # UI rev
 def test_approved_answer_shows_no_change_line(page):  # spec §6: drafted or edited answers only
     card = open_card(page, drafted(FIRM_A, 100, [(FIRM_A, "kept")], status="approved"))
     assert card.get_by_text("Approved answer, unchanged").count() == 0
-    assert card.get_by_text("From approved answers only").count() == 0
+    assert steps(page).get_by_text("From approved answers only").count() == 0
 
 
 def test_edited_answer_shows_the_change_line_but_not_its_origin(page):  # spec §6: origin on drafted answers only
     card = open_card(page, drafted(FIRM_A, 100, [(FIRM_A, "kept")], status="edited"))
     assert card.get_by_text("Approved answer, unchanged").is_visible()
-    assert card.get_by_text("From approved answers only").count() == 0
+    assert steps(page).get_by_text("From approved answers only").count() == 0
 
 
 # --- UI review on #545: the reference-documents form and Retire --------------------------------
@@ -191,7 +215,7 @@ def documents_page(page, refuse_retire=False, posts=None):
     page.route("**/api/rfp/documents", listing)
     page.route("**/api/rfp/documents/4/retire", retire)
     page.goto(f"{URL}/#/agent?mode=rfp")
-    page.locator("main").get_by_role("button", name="Library").click()  # the documents are the panel's Library tab
+    page.get_by_role("tab", name="Library").click()  # the documents are the panel's Library tab
     section = page.locator("section", has=page.get_by_role("heading", name="Reference documents"))
     section.get_by_role("cell", name="Stewardship Statement 2025").wait_for()
     return section

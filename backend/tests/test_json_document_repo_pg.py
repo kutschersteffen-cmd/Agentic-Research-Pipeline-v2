@@ -51,6 +51,10 @@ def test_json_document_repo_crud_and_versioning(pg):
         ("calibration", {"enabled": True}),
         ("discovery", {"enabled": False, "interval_hours": 12}),
     ]
+    repo.put("weekly", {"owner": "alice"})
+    assert repo.list_items(owner="alice") == [("weekly", {"owner": "alice"})]
+    assert repo.list_items(owner="bob") == []
+    repo.delete("weekly")
 
     assert repo.delete("discovery") is True
     assert repo.delete("discovery") is False
