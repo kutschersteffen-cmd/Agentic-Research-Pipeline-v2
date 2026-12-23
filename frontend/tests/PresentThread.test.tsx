@@ -27,7 +27,7 @@ function routeFetch(routes: Record<string, Handler>): Call[] {
     calls.push({ key, body });
     const hit = Object.entries(routes).find(([k]) => key === k || (k.endsWith("*") && key.startsWith(k.slice(0, -1))));
     if (!hit) return json({ detail: `unrouted ${key}` }, 404);
-    const out = hit[1](body);
+    const out = await hit[1](body);
     return out instanceof Response ? out : json(out);
   }));
   return calls;
@@ -209,11 +209,13 @@ describe("a presentation", () => {
     }));
     const puts = () => calls.filter((c) => c.key.startsWith("PUT ")).map((c) => (c.body as typeof stored).slides.map((s) => s.headline));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
+    fireEvent.focus(await line(1));
     fireEvent.change(await line(1), { target: { value: "B leads A by 10" } });
     fireEvent.blur(await line(1));
     await waitFor(() => expect(puts()).toEqual([["B leads A by 10", "How it works"]]));
     fireEvent.blur(await line(1)); // nothing new, nothing sent
     fireEvent.click(screen.getByRole("button", { name: "Add a slide" }));
+    fireEvent.focus(await line(3));
     fireEvent.change(await line(3), { target: { value: "Next steps" } });
     fireEvent.blur(await line(3));
     await waitFor(() => expect(puts().at(-1)).toEqual(["B leads A by 10", "How it works", "Next steps"]));
@@ -222,16 +224,50 @@ describe("a presentation", () => {
     expect(puts()).toHaveLength(3);
     expect(screen.getByText("Build these 2 slides?")).toBeTruthy();
     refuse = true;
+    fireEvent.focus(await line(2));
     fireEvent.change(await line(2), { target: { value: "Next" } });
     fireEvent.blur(await line(2));
     fireEvent.click(screen.getByRole("button", { name: "Approve and build" }));
-    expect(await screen.findByText(/Your last change to the storyline was not saved/)).toBeTruthy();
+    expect(await screen.findByText(/Your last change to the storyline was not saved: .*Storyline: too long/)).toBeTruthy();
     expect(calls.some((c) => c.key.endsWith("/approve"))).toBe(false);
     refuse = false;
+    fireEvent.focus(await line(2));
     fireEvent.blur(await line(2));
     fireEvent.click(screen.getByRole("button", { name: "Approve and build" }));
     await waitFor(() => expect(calls.some((c) => c.key.endsWith("/approve"))).toBe(true));
     expect(puts().at(-1)).toEqual(["B leads A by 10", "Next"]);
+  });
+
+  it("gives an emptied line its words back, saves a line when the page goes, and waits while an instruction is on its way", async () => {
+    let answer: (r: Response) => void = () => undefined;
+    const calls = routeFetch(agentRoutes({
+      [`GET /api/reports/${R}`]: () => manifest(),
+      [`GET /api/reports/${R}/storyline`]: () => STORYLINE,
+      [`GET /api/agent/presentations/${R}`]: () => SOURCES,
+      "GET /api/refine/*": () => [],
+      [`PUT /api/reports/${R}/storyline`]: (body) => body,
+      [`POST /api/refine/storyline/${R}/turns`]: () => new Promise<Response>((done) => { answer = done; }),
+    }));
+    const puts = () => calls.filter((c) => c.key.startsWith("PUT ")).map((c) => (c.body as typeof STORYLINE).slides.map((s) => s.headline));
+    const { unmount } = render(<Screen initial={{ kind: "presentation", id: R }} />);
+    const first = await line(1) as HTMLTextAreaElement;
+    const words = first.value;
+    fireEvent.focus(first);
+    fireEvent.change(first, { target: { value: "" } });
+    fireEvent.blur(first);
+    expect(await line(1)).toHaveProperty("value", words);
+    expect(puts()).toEqual([]);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Instruction" }), { target: { value: "make it shorter" } });
+    fireEvent.click(screen.getByRole("button", { name: "Change storyline" }));
+    await waitFor(async () => expect(await line(1)).toHaveProperty("disabled", true));
+    answer(json({ detail: "busy" }, 409));
+    await waitFor(async () => expect(await line(1)).toHaveProperty("disabled", false));
+
+    fireEvent.focus(await line(1));
+    fireEvent.change(await line(1), { target: { value: "Typed, then Back" } });
+    unmount();
+    await waitFor(() => expect(puts()).toEqual([["Typed, then Back", "How it works"]]));
   });
 
   it("with slides: a remark opens its slide, Ask ARP to fix it fills the chat box, files and undo (AC-22, AC-23, AC-29)", async () => {

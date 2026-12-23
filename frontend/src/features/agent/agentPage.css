@@ -180,6 +180,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-sources .mono { color: var(--arp-teal); font-size: 13px; }
 .ag-sources small { grid-column: 2; color: var(--arp-ink2); font-size: 13px; }
 .ag-paper { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--arp-line); border-radius: 4px; background: var(--arp-paper); color: var(--arp-paper-ink, #1B1A17); font: 16px/1.6 "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; overflow-wrap: anywhere; }
+.ag-notes { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .ag-paper mark { background: var(--arp-paper-mark); color: inherit; }
 .ag-code { max-height: 260px; margin: 0 0 12px; padding: 12px; overflow: auto; border-radius: 6px; background: var(--arp-band); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
 .ag-fold { border-bottom: 1px solid var(--arp-line); }

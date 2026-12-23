@@ -15,7 +15,7 @@ import type {
 
 const RUNNING_MS = 1000; // while a turn runs or the report is gathering or building
 const IDLE_MS = 3000;
-const NOT_SAVED = "Your last change to the storyline was not saved. Change the line again, then continue.";
+const notSaved = (reason: string) => `Your last change to the storyline was not saved: ${reason.replace(/\.$/, "")}. Change the line again, then continue.`;
 const BUSY_STATUS = new Set(["pending", "planning", "rendering"]);
 
 /** Every Present report, re-read every 3 s, for the threads column. */
@@ -54,7 +54,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
   shown.current = reportId;
   const seen = useRef(""); // what the documents were last read for: refetch them only when this changes
   const savedLines = useRef("[]"); // the lines the API has, or was last sent
-  const saved = useRef<Promise<boolean>>(Promise.resolve(true)); // the last save of the storyline: a build or an instruction waits for it
+  const saved = useRef<Promise<string | null>>(Promise.resolve(null)); // the last save of the storyline, with the reason when it was refused: a build or an instruction waits for it
 
   const reload = useCallback(async () => {
     if (!reportId) return;
@@ -106,7 +106,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
     setShow(undefined);
     setPicked(null);
     seen.current = "";
-    saved.current = Promise.resolve(true);
+    saved.current = Promise.resolve(null);
     void reload();
   }, [reload]);
 
@@ -130,13 +130,13 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
       try {
         await api.updateStoryline(asked, { ...storyline, slides });
         if (shown.current === asked) setActionError(null);
-        return true;
+        return null;
       } catch (e) {
         if (shown.current === asked) {
           setActionError((e as Error).message);
           savedLines.current = ""; // leaving a line tries again
         }
-        return false;
+        return (e as Error).message;
       }
     });
   }
@@ -147,10 +147,12 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
     const asked = reportId;
     setPosting(true);
     setError(null);
-    if (!(await saved.current)) {
-      setError(NOT_SAVED);
+    const unsaved = await saved.current;
+    if (unsaved !== null) {
+      const why = notSaved(unsaved);
+      if (shown.current === asked) setError(why);
       setPosting(false);
-      return NOT_SAVED;
+      return why;
     }
     const r = await api.refineWrite(`/api/refine/${kind}/${encodeURIComponent(reportId)}/turns`, { message, history: refineHistory(turns[kind]) });
     const refused = r.status === 202 ? null : refineErrorText(r.status, r.body);
@@ -176,7 +178,8 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
 
   const approve = () => run("approve", async () => {
     if (!reportId) return;
-    if (!(await saved.current)) throw new Error(NOT_SAVED);
+    const unsaved = await saved.current;
+    if (unsaved !== null) throw new Error(notSaved(unsaved));
     const m = await api.approveStoryline(reportId);
     onBuilt?.(); // the inbox drops its `Review storyline` row
     if (shown.current !== reportId) return;

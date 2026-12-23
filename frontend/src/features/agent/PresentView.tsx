@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, downloadFile } from "../../api/client";
 import type { Present } from "../../components/PresentThread";
 import { DeckView } from "../../components/RefineThread";
@@ -52,10 +52,25 @@ function StorylineLines({ p, storyline, canEdit }: { p: Present; storyline: Stor
     requestAnimationFrame(() => list.current?.querySelectorAll<HTMLElement>("textarea")[Math.min(i, next.length - 1)]?.focus());
   };
   const add = () => {
-    setLines([...lines, { headline: "", purpose: "" } as Storyline["slides"][number]]);
+    setLines([...lines.filter((l) => l.headline.trim()), { headline: "", purpose: "" } as Storyline["slides"][number]]);
     requestAnimationFrame(() => [...(list.current?.querySelectorAll<HTMLElement>("textarea") ?? [])].at(-1)?.focus());
   };
-  const closed = p.working !== null || p.running;
+  /** The line the person is in, with the words it had before. */
+  const editing = useRef<{ i: number; before: string } | null>(null);
+  /** Leaving a line saves it. An emptied one gets its words back: a slide goes only with Remove. */
+  const leave = () => {
+    const at = editing.current;
+    editing.current = null;
+    if (!at) return;
+    const next = lines.map((l, k) => (k === at.i && !l.headline.trim() ? { ...l, headline: at.before } : l));
+    setLines(next);
+    save(next);
+  };
+  // The browser's Back takes the page away without leaving the line first.
+  const latest = useRef(leave);
+  latest.current = leave;
+  useEffect(() => () => latest.current(), []);
+  const closed = p.busy;
   const count = lines.filter((s) => s.headline.trim()).length;
   return (
     <>
@@ -67,7 +82,7 @@ function StorylineLines({ p, storyline, canEdit }: { p: Present; storyline: Stor
             {canEdit ? (
               <textarea rows={1} aria-label={`Slide ${i + 1}`} value={s.headline} placeholder="What this slide says" disabled={closed}
                 onChange={(e) => setLines(lines.map((l, k) => (k === i ? { ...l, headline: e.target.value.replace(/\n/g, " ") } : l)))}
-                onBlur={() => save(lines)}
+                onFocus={() => { editing.current = { i, before: s.headline }; }} onBlur={leave}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
             ) : <b>{s.headline}</b>}
             {canEdit && <button type="button" className="secondary ag-btn" aria-label={`Remove slide ${i + 1}`} disabled={closed || lines.length === 1} onClick={() => remove(i)}>Remove</button>}
@@ -88,10 +103,10 @@ function StorylineLines({ p, storyline, canEdit }: { p: Present; storyline: Stor
 }
 
 const UndoButton = ({ p }: { p: Present }) => (
-  <button type="button" className="secondary ag-btn" disabled={p.working !== null || p.running} onClick={() => void p.undo()}>Undo last change</button>
+  <button type="button" className="secondary ag-btn" disabled={p.busy} onClick={() => void p.undo()}>Undo last change</button>
 );
 
-/** The slides as they are now, with their files. A slide whose text does not fit blocks a file until a person accepts it. */
+/** The slides as they are now, with their files. A slide the automatic check flagged blocks a file until a person accepts it. */
 function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (text: string) => void }) {
   const [error, setError] = useState<{ file: string; message: string } | null>(null);
   const m = p.manifest!;
@@ -100,7 +115,8 @@ function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (t
     return downloadFile(api.reportDownloadUrl(m.report_id, file), file).catch((e: Error) => setError({ file, message: e.message }));
   };
   const review = error ? reviewSlide(error.message) : null;
-  const closed = p.working !== null || p.running;
+  const remarks = p.findings.filter((f) => f.slide + 1 === review).map((f) => f.message);
+  const closed = p.busy;
   return (
     <>
       <div className="ag-deck"><DeckView key={m.report_id} html={p.html} changed={p.changed} show={p.show} /></div>
@@ -119,7 +135,7 @@ function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (t
       {error && (
         <div className="ag-dec">
           <p role="alert"><b>{review === null ? "The file could not be downloaded." : `Slide ${review} needs your review.`}</b><br />
-            {review === null ? error.message : "Its text does not fit. Look at the slide, then accept it or ask for a shorter text."}</p>
+            {review === null ? error.message : `${remarks.map((r) => `${r.replace(/\.$/, "")}. `).join("")}Look at the slide, then accept it or ask ARP for a change.`}</p>
           {review !== null && canEdit && (
             <button type="button" className="secondary ag-btn" onClick={() => void api.approveSlide(m.report_id, review).then(() => download(error.file),
               (e: Error) => setError({ file: error.file, message: e.message }))}>Accept slide {review}</button>
@@ -194,6 +210,6 @@ export function presentSources(p: Present): Source[] {
     ...s.run_refs.map((r) => ({ key: `run:${r}`, title: r, detail: "Run" })),
     ...s.datasets.map((d) => ({ key: `data:${d.dataset_id}`, title: dataSourceName(d.name.replace(/_\d+$/, "")), detail: `Table, ${d.rows} rows` })),
     ...s.images.map((n) => ({ key: `image:${n}`, title: n, detail: "Image" })),
-    ...(s.notes.trim() ? [{ key: "notes", title: "What ARP read for the slides", detail: "Notes", quote: s.notes }] : []),
+    ...(s.notes.trim() ? [{ key: "notes", title: "What ARP read for the slides", detail: "Notes", text: s.notes }] : []),
   ];
 }
