@@ -112,11 +112,14 @@ class ProfileContent(BaseModel):
     risks: list[RiskLine]
     risk_count: int
     concentration: Concentration
+    description: ValueRow | None = None
+    employees: ValueRow | None = None
 
 
 class ClassificationRow(BaseModel):
     scheme: str
     code: str
+    title: str | None = None  # the code's name, for GICS and NACE
     share_pct: float | None
     basis: str
     source: str
@@ -198,10 +201,12 @@ class SegmentItem(BaseModel):
     name: str
     value: float
     share_pct: float | None
+    unit: str | None = Field(None, exclude_if=lambda v: v is None)  # as printed; absent where the old `USD million` reading applies
 
 
 class SegmentAxis(BaseModel):
     axis: str
+    fy: int | None  # the year of its amounts: the company's own report and the provider can differ
     items: list[SegmentItem]
 
 
@@ -275,7 +280,6 @@ class SourcesContent(BaseModel):
     documents: list[DocumentLine]
     runs: list[RunLine]
     provider_loads: list[ProviderLoad]
-    argus_ledger: str | None
 
 
 Content = (

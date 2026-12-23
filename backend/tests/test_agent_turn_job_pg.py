@@ -48,7 +48,8 @@ def test_a_code_turn_answers_running_at_once_and_queues_one_job(client, llm, pg,
 
 def test_the_job_writes_the_answer_into_the_stored_turn(client, llm, pg, standins, sandbox_service):  # AC-12, AC-13
     register_job_kinds()
-    (standins / "explore.json").write_text(json.dumps({"s": [{"code": 'RESULT = {"answer_text": "42"}'}]}))
+    (standins / "model").mkdir(exist_ok=True)
+    (standins / "model" / "QuantTurnAction.json").write_text(json.dumps([{"action": "run_code", "code": 'RESULT = {"answer_text": "42"}'}]))
     sandbox_service["reply"] = lambda body: {"status": "done", "result": {"answer_text": "42"}, "error": None}
     llm.routings = [routing("code")]
     turn = _post(client).json()
@@ -56,6 +57,37 @@ def test_the_job_writes_the_answer_into_the_stored_turn(client, llm, pg, standin
     got = client.get(f"/api/agent/turns/{turn['turn_id']}").json()
     assert (got["status"], got["result"]) == ("done", {"answer_text": "42"})
     assert [j["status"] for j in _jobs(pg)] == ["done"]
+
+
+def test_a_stopped_turn_stays_stopped_and_its_result_waits_for_nobody(client, llm, pg, standins, sandbox_service):
+    register_job_kinds()
+    (standins / "model").mkdir(exist_ok=True)
+    (standins / "model" / "QuantTurnAction.json").write_text(json.dumps([{"action": "run_code", "code": "RESULT = 1"}]))
+    sandbox_service["reply"] = lambda body: {"status": "done", "result": 1, "error": None}
+    llm.routings = [routing("code")]
+    turn = _post(client).json()
+    stopped = client.post(f"/api/agent/turns/{turn['turn_id']}/stop").json()
+    assert (stopped["status"], stopped["error"]) == ("failed", "stopped")
+    run_agent_jobs(pg)
+    assert client.get(f"/api/agent/turns/{turn['turn_id']}").json()["error"] == "stopped"
+    [left] = client.get("/api/agent/explorations").json()
+    assert left["status"] == "stopped"
+    turns_tests.as_user(client, "bob")
+    assert client.post(f"/api/agent/turns/{turn['turn_id']}/stop").status_code == 404
+
+
+def test_a_finished_turn_cannot_be_stopped_and_its_thread_names_what_it_made(client, llm, pg, standins, sandbox_service):
+    register_job_kinds()
+    (standins / "model").mkdir(exist_ok=True)
+    (standins / "model" / "QuantTurnAction.json").write_text(json.dumps([{"action": "run_code", "code": "RESULT = 1"}]))
+    sandbox_service["reply"] = lambda body: {"status": "done", "result": 1, "error": None}
+    llm.routings = [routing("code")]
+    turn = _post(client).json()
+    run_agent_jobs(pg)
+    done = client.post(f"/api/agent/turns/{turn['turn_id']}/stop").json()
+    assert (done["status"], done["result"]) == ("done", 1)
+    [thread] = client.get("/api/agent/turn-threads").json()
+    assert (thread["status"], thread["exploration_ids"], thread["plan_ids"]) == ("done", [done["exploration_id"]], [])
 
 
 def test_a_read_turn_is_done_in_the_response_and_queues_no_job(client, llm, pg):  # AC-14

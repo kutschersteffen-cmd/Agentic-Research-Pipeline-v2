@@ -123,7 +123,7 @@ def _text_id_fixture(db, a, b):
     other = str(uuid.uuid4())
     _sql(db, "INSERT INTO portfolio_events (stream, company_id, payload) VALUES ('news', :c, '{}'), ('news', :o, '{}')", c=str(b), o=other)
     _sql(db, "INSERT INTO portfolio_observations (company_id, field_id, observed_at, source, payload) "
-             "VALUES (:c, 'f', 't', 's', '{}')", c=str(b))
+             "VALUES (:c, 'f', '2026-12-01T00:00:00Z', 's', '{}')", c=str(b))
     _sql(db, "INSERT INTO ontology_action_logs (action_id, action_kind, status, target_entity_kind, target_entity_id, rationale, "
              "proposed_by, proposed_at, company_id) VALUES ('a1', 'k', 's', 'e', 'i', 'r', 'p', now(), :c)", c=str(b))
     _sql(db, "INSERT INTO desk_chats (id, owner_id, title) VALUES (1, 'o', 't')")
@@ -284,11 +284,11 @@ def test_the_holdings_tab_sums_the_positions_of_one_holder():  # AC-17, AC-17b, 
     assert _holder_weights({"2026-11-30": [("US0000000001", None)]}) == [None]
 
 
-def test_constituent_import_carries_the_isin(tmp_path):  # AC-18
+def test_constituent_import_carries_the_isin(tmp_path, pg):  # AC-18
     from openpyxl import Workbook
 
     from arp.portfolio.constituent_import import import_constituent_files
-    from arp.storage.portfolio_store import PortfolioStore
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     wb = Workbook()
     ws = wb.active
@@ -301,7 +301,7 @@ def test_constituent_import_carries_the_isin(tmp_path):  # AC-18
         ws.cell(row=5, column=col, value=v)
     path = tmp_path / "Constituent_IE00TESTFUND.xlsx"
     wb.save(path)
-    store = PortfolioStore(tmp_path / "store")
+    store = PostgresPortfolioStore(pg)
     import_constituent_files(store, [path], 100.0)
     assert [h.isin for h in store.load_snapshot("portfolio_ie00testfund", "2026-10-02")] == ["US0378331005"]
 

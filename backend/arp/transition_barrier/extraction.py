@@ -12,6 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from arp.checks.numeric import candidates
+from arp.core.whole_numbers import spaced_thousands
 from arp.extraction.field_graph import extract_one_field
 from arp.schemas.common import DocType, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition, ValueState
@@ -115,13 +116,18 @@ def source_document(doc: dict) -> SourceDocument:
     )
 
 
+def writes_plain_space(doc: dict) -> bool:
+    """How this stored document writes thousands (see `spaced_thousands`)."""
+    return spaced_thousands("\n".join(doc["page_texts"]))
+
+
 def answer(row: ExtractedField) -> Answer | None:
     """The stored part of the model's answer; None for its not-found answer."""
     if row.value_state in (ValueState.NOT_FOUND, ValueState.NOT_APPLICABLE):
         return None
     cite = next((c for c in row.citations if c.grounded), None) if row.grounded else None
     return Answer(
-        value=row.value, unit=row.unit, quote=cite.quote if cite else (row.citations[0].quote if row.citations else ""),
+        value=row.value, unit=row.unit, quote=cite.span_text if cite else (row.citations[0].quote if row.citations else ""),
         grounded=cite is not None, page=cite.page if cite else None, locator=cite.location if cite else None,
         as_of=date.fromisoformat(row.period_end) if row.period_end else None,
     )
@@ -142,7 +148,9 @@ def _typed(fact: FactDef, value):
         return None
 
 
-def check(fact: FactDef, a: Answer, tier: str, doc_as_of: date, conversions: list[dict]) -> Extraction:
+def check(
+    fact: FactDef, a: Answer, tier: str, doc_as_of: date, conversions: list[dict], *, plain_space: bool | None = None
+) -> Extraction:
     """The spec's checks in order (quote, type, number, unit, tier) with the current conversions and the source's
     current tier; the first that fails is the reason."""
     raw, unit = a.value, a.unit
@@ -151,7 +159,7 @@ def check(fact: FactDef, a: Answer, tier: str, doc_as_of: date, conversions: lis
         reason = "Quote not found in source"
     elif value is None:
         reason = f"Value not allowed: {raw}" if fact.type == "enum" else f"Value is not a {fact.type}"
-    elif fact.type == "number" and raw not in candidates(a.quote):
+    elif fact.type == "number" and raw not in candidates(a.quote, plain_space):
         reason = "Number not in quote"
     elif fact.type == "number" and fact.unit:
         converted, reason = convert(raw, unit or "", fact.unit, (a.as_of or doc_as_of).year, conversions)
@@ -176,7 +184,7 @@ async def find(
         cell, field_for(fact, cell, conversions), documents=[sd], documents_by_id={sd.doc_id: sd}, llm=llm,
         verifier_llm=verifier_llm, fuzzy_threshold=settings.grounding_fuzzy_threshold,
         # owner decision: keyword-only ranking, like Transition Plan Assessment (oracle coverage on G: 0.72 vs hybrid 0.60)
-        settings=settings.model_copy(update={"evidence_profile": "fulltext"}),
+        settings=settings.model_copy(update={"evidence_profile": "fulltext", "evidence_reading": "passages"}),
         confidence_review_threshold=settings.confidence_review_threshold,
     )
     return answer(rows[0])
@@ -187,4 +195,6 @@ async def extract(
 ) -> Extraction | None:
     """`find`, then `check` with the document's own tier: the value as a derivation would read it back."""
     got = await find(fact, cell, doc, conversions, llm=llm, verifier_llm=verifier_llm, settings=settings)
-    return None if got is None else check(fact, got, doc["tier"], doc["as_of"], conversions)
+    return None if got is None else check(
+        fact, got, doc["tier"], doc["as_of"], conversions, plain_space=writes_plain_space(doc)
+    )

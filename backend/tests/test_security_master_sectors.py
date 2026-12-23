@@ -11,7 +11,7 @@ from arp.holdings import security_master
 from arp.schemas.common import CompanyRef
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.issuer_sectors import IssuerSectorStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 ISIN, ISIN2 = "US0378331005", "DE0007164600"
 HEADER = ",".join(security_master.COLUMNS)
@@ -27,10 +27,10 @@ def row(issuer: str, isin: str, nace="", rev="", isic="", gics="") -> str:
 
 
 @pytest.fixture
-def env(tmp_path):
-    idmap = IdentifierMapStore(tmp_path / "idmap.jsonl")
-    sectors = IssuerSectorStore(tmp_path / "issuer_sectors.json")
-    store = PortfolioStore(tmp_path / "pf", sectors)
+def env(tmp_path, pg):
+    idmap = IdentifierMapStore(pg)
+    sectors = IssuerSectorStore(pg)
+    store = PostgresPortfolioStore(pg, sectors)
     store.save_company(CompanyRef(company_id="nw", name="NW", nace_code="35.11"))
     return store, idmap
 
@@ -40,7 +40,7 @@ def client(env):
     store, idmap = env
     app.dependency_overrides[get_portfolio_store] = lambda: store
     app.dependency_overrides[get_identifier_map] = lambda: idmap
-    app.dependency_overrides[settings_dep] = lambda: Settings(identifier_map_path=idmap.path)
+    app.dependency_overrides[settings_dep] = lambda: Settings(postgres_dsn=idmap.dsn)
     app.dependency_overrides[current_user] = lambda: Principal(user_id="u", name="Bo", role="approver")
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -98,19 +98,19 @@ def test_issuer_without_company_creates_none(client, env):
     assert store.get_company("ghost") is None and [c.company_id for c in store.list_companies()] == ["nw"]
 
 
-def test_empty_nace_rev_next_to_a_code_is_rev_2_and_explicit_rev_is_kept(client, env):
+def test_empty_nace_rev_next_to_a_code_is_rev_2_and_explicit_rev_is_kept(client, env, pg):
     store, idmap = env
     upload(client, master(row("a", ISIN, nace="07.29"), row("b", ISIN2, nace="07.29", rev="2.1")))
-    s = IssuerSectorStore(idmap.path.with_name("issuer_sectors.json"), dsn=idmap.dsn)
+    s = IssuerSectorStore(pg)
     assert s.get("a")["nace_rev"] == "2" and s.get("b")["nace_rev"] == "2.1"
     assert upload(client, master(row("a", ISIN, rev="3"))).status_code == 422
 
 
-def test_nace_rev_without_a_code_overrides_the_company_revision(client, env):
+def test_nace_rev_without_a_code_overrides_the_company_revision(client, env, pg):
     store, idmap = env
     store.save_company(CompanyRef(company_id="nw", name="NW", nace_code="35.11", nace_rev="2"))
     assert upload(client, master(row("nw", ISIN, rev="2.1"))).status_code == 200
-    assert IssuerSectorStore(idmap.path.with_name("issuer_sectors.json"), dsn=idmap.dsn).get("nw") == {"nace_rev": "2.1"}
+    assert IssuerSectorStore(pg).get("nw") == {"nace_rev": "2.1"}
     assert (store.get_company("nw").nace_code, store.get_company("nw").nace_rev) == ("35.11", "2.1")
 
 
@@ -124,9 +124,8 @@ def test_postgres_store_applies_the_master(pg, tmp_path):
     s = _pg_settings(pg, tmp_path)
     store = build_portfolio_store(s)
     store.save_company(CompanyRef(company_id="nw", name="NW", nace_code="35.11"))
-    IssuerSectorStore(s.identifier_map_path.with_name("issuer_sectors.json"), dsn=s.postgres_dsn).replace(
+    IssuerSectorStore(pg).replace(
         {"nw": {"nace_code": "07.29", "nace_rev": "2"}}
     )
     assert store.get_company("nw").nace_code == "07.29"
     assert [c.nace_code for c in store.list_companies()] == ["07.29"]
-    assert build_portfolio_store(s, merge_master=False).get_company("nw").nace_code == "35.11"

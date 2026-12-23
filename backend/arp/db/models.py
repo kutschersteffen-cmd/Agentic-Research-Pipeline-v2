@@ -499,6 +499,8 @@ class FieldObservation(Base):
     canonical_unit: Mapped[str | None] = mapped_column(Text)
     scale_applied: Mapped[float | None] = mapped_column(Float)
     fx_rate: Mapped[float | None] = mapped_column(Float)
+    fx_rate_ref: Mapped[str | None] = mapped_column(Text)  # null beside an fx_rate: the Federal Reserve table
+    qualifiers: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
     confidence: Mapped[float | None] = mapped_column(Float)
     checks: Mapped[list | dict | None] = mapped_column(JSONB)
     route: Mapped[Route | None] = mapped_column(_enum(Route, "route"))
@@ -926,6 +928,42 @@ class AppDocument(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
 
 
+class DataChange(Base):
+    """One change to who is who or to what is held that can be undone as a whole (`arp/db/change_journal.py`)."""
+
+    __tablename__ = "data_changes"
+    __table_args__ = (Index("ix_data_changes_at", "at"),)
+
+    change_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=text("gen_random_uuid()"))
+    kind: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    by_id: Mapped[str] = mapped_column(Text)
+    by_name: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    undone_by_name: Mapped[str | None] = mapped_column(Text)
+
+    @property
+    def can_undo(self) -> bool:
+        return self.undone_at is None and self.kind != "release"  # a release is taken back on the page Release
+
+
+class ChangeJournalRow(Base):
+    """One row a `DataChange` inserted (I), updated (U) or deleted (D). Written by the trigger `trg_change_journal`."""
+
+    __tablename__ = "change_journal"
+    __table_args__ = (Index("ix_change_journal_change", "change_id", "id"), Index("ix_change_journal_table", "table_name", "id"))
+
+    id: Mapped[int] = _id()
+    change_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_changes.change_id"))
+    table_name: Mapped[str] = mapped_column(Text)
+    op: Mapped[str] = mapped_column(Text)
+    old_row: Mapped[dict | None] = mapped_column(JSONB)
+    new_row: Mapped[dict | None] = mapped_column(JSONB)
+    old_json_nulls: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))
+
+
 OVERLAY_POLICY_CHECK = (
     "aggregation_policy IS NULL OR aggregation_policy IN ('sum', 'mv_weighted_avg', 'evic_weighted', "
     "'ratio_of_sums', 'latest', 'count', 'count_distinct', 'non_additive')"
@@ -947,6 +985,28 @@ class SemanticMetricOverlay(Base):
     domain: Mapped[str | None] = mapped_column(Text)
     description_override: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
+
+
+# B4-07: a foreign key that starts no index is a sequential scan for a lookup by it, for a delete of the parent
+# row and for the company merge (which updates every company key). One revision creates them: 0037_fk_indexes.
+Index("ix_company_relations_object_id", CompanyRelation.object_id)
+Index("ix_run_companies_company_id", RunCompany.company_id)
+Index("ix_run_results_company_id", RunResult.company_id)
+Index("ix_run_errors_company_id", RunError.company_id)
+Index("ix_run_errors_run_id", RunError.run_id)
+Index("ix_run_held_documents_company_id", RunHeldDocument.company_id)
+Index("ix_field_observations_run_id", FieldObservation.run_id)
+Index("ix_value_citations_doc_id", ValueCitation.doc_id)
+Index("ix_review_items_company_id", ReviewItem.company_id)
+Index("ix_review_items_observation_id", ReviewItem.observation_id)
+Index("ix_review_item_observations_observation_id", ReviewItemObservation.observation_id)
+Index("ix_review_decisions_review_item_id", ReviewDecision.review_item_id)
+Index("ix_review_decisions_run_id", ReviewDecision.run_id)
+Index("ix_review_cosigns_review_item_id", ReviewCosign.review_item_id)
+Index("ix_review_cosigns_run_id", ReviewCosign.run_id)
+Index("ix_company_facts_field_id", CompanyFact.field_id)
+Index("ix_company_facts_observation_id", CompanyFact.observation_id)
+Index("ix_company_facts_decision_id", CompanyFact.decision_id)
 
 
 import arp.db.agent_models  # noqa: E402,F401  (registers the explorations and agent board tables on Base)

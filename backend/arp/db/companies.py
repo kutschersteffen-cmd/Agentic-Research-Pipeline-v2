@@ -3,6 +3,7 @@ through identifier aliases (`company_identifiers`)."""
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from uuid import UUID
 
@@ -73,6 +74,13 @@ def company_for(
     return None
 
 
+def run_company(company: Company, company_id: str, activity_codes: list[str]) -> CompanyRef:
+    """A registry company as a run takes it, keyed `company_id`."""
+    return CompanyRef(
+        company_id=company_id, entity_id=company.id, name=company.name, country=company.country, sector=company.sector,
+        isic_code=company.isic_code, activity_codes=activity_codes, fiscal_year_end=company.fiscal_year_end, regimes=list(company.regimes or []))
+
+
 def company_for_ref(session: Session, ref: CompanyRef) -> UUID | None:
     """The registry company a run company names, or None: its `entity_id` (followed through a merge), else its
     LEI, universe id or ISIN alias. Never creates one."""
@@ -134,23 +142,38 @@ def universe_key(session: Session, company_id: UUID) -> str:
     return central if universe in (None, normalise_identifier(IdScheme.UNIVERSE, central)) else universe
 
 
+def universe_keys(session: Session, company_ids: list[UUID]) -> dict[UUID, str]:
+    """`universe_key` of many companies in one query."""
+    if not company_ids:
+        return {}
+    first: dict[UUID, str] = {}
+    for company_id, value in session.execute(select(CompanyIdentifier.company_id, CompanyIdentifier.value).where(
+            CompanyIdentifier.company_id.in_(company_ids), CompanyIdentifier.scheme == str(IdScheme.UNIVERSE),
+            CompanyIdentifier.valid_to.is_(None)).order_by(CompanyIdentifier.id)):
+        first.setdefault(company_id, value)  # the oldest, as `universe_id` takes it
+    return {i: str(i) if first.get(i) in (None, normalise_identifier(IdScheme.UNIVERSE, str(i))) else first[i] for i in company_ids}
+
+
 def ensure_universe_company(session: Session, universe_id: str, *, name: str | None = None) -> UUID:
     res = resolve(session, [(IdScheme.UNIVERSE, universe_id)], name=name or universe_id, allow_create=True)
     assert res.company_id is not None
     return res.company_id
 
 
-def merge(session: Session, keep: UUID, drop: UUID) -> None:
+def merge(session: Session, keep: UUID, drop: UUID) -> Counter:
     """Re-points every row that references `drop` at `keep` (see `company_merge.move_rows`), then records `keep`
-    MERGED_INTO-aliased by `drop`'s id. Raises ValueError, changing nothing, when the pair cannot be merged."""
+    MERGED_INTO-aliased by `drop`'s id. Returns the row counts of `move_rows`. Raises ValueError, changing nothing, when the pair cannot be merged."""
     refuse_unless_mergeable(session, keep, drop)
-    move_rows(session, keep, drop)
+    moved = move_rows(session, keep, drop)
+    kept, dropped = session.get_one(Company, keep), session.get_one(Company, drop)
+    kept.is_restricted = kept.is_restricted or dropped.is_restricted  # the guard on proposals must not get lost
     session.add(
         CompanyIdentifier(
             company_id=keep, scheme=IdScheme.MERGED_INTO, value=normalise_identifier(IdScheme.MERGED_INTO, str(drop))
         )
     )
     session.flush()
+    return moved
 
 
 def resolve_universe(companies: list[CompanyRef], session) -> tuple[list[CompanyRef], list[dict]]:

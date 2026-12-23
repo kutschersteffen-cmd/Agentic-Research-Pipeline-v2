@@ -1,4 +1,4 @@
-import type { RetrievalMethod, WalkthroughCall, WalkthroughGate, WalkthroughRetrieval, WalkthroughScores, Walkthrough } from "../types";
+import type { Walkthrough } from "../types";
 import { isNumeric } from "./fieldValue.ts";
 
 // The Argus walkthrough screen (#/argus/walkthrough/<run>/<company>/<item>[/<period_end>][?basis=]): its route and
@@ -15,8 +15,6 @@ export interface Step {
   answer: unknown;
 }
 
-export interface WalkthroughParams { runId?: string; companyId?: string; item?: string; periodEnd?: string; basis?: string }
-
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
@@ -32,11 +30,12 @@ export function walkthroughHref(runId: string, companyId: string, item: string, 
 // The plan actions schema's list fields carry a basis; its "operates in" fields are plain data points (backend preset).
 const PLAN_SCHEMA = "sch_transition_plan_actions";
 // A review item knows no schema; these basis prefixes mark a list row there (the backend's review `period_key`).
-const LIST_BASIS = /^(action|region|target|phaseout):/;
+const LIST_BASIS = /^(action|region|target|phaseout|object):/;
 
-/** The basis that puts a plan list row on its own route, else null. `schemaId` undefined: a review item. */
+/** The basis that puts a list row on its own route, else null. `schemaId` undefined: a review item. */
 function planBasis(schemaId: string | undefined, field: { field_id: string; basis?: string | null }): string | null {
   const basis = field.basis ?? null;
+  if (basis?.startsWith("object:")) return basis; // one row per object, whatever the schema
   if (schemaId === undefined) return basis && LIST_BASIS.test(basis) ? basis : null;
   return schemaId === PLAN_SCHEMA && !field.field_id.startsWith("ta_operates_") ? basis : null;
 }
@@ -48,38 +47,6 @@ export function rowWalkthroughHref(
   field: { field_id: string; period_end?: string | null; basis?: string | null },
 ): string {
   return walkthroughHref(runId, record.company_id, field.field_id, field.period_end ?? null, planBasis(record.schema_id, field));
-}
-
-/** A Financials or TNFD section: no period. */
-export const recordWalkthroughHref = (runId: string, companyId: string, section: string) => walkthroughHref(runId, companyId, section);
-
-/** The route's params, and the `?query` the router kept apart from them (`?basis=action:3` of a plan row). An older
- * address that still carries the query on its last part is read too. */
-export function parseWalkthroughParams(params: string[], search = ""): WalkthroughParams {
-  const parts = [...params];
-  let query = search.replace(/^\?/, "");
-  const last = parts.length - 1;
-  const q = last >= 0 ? parts[last].indexOf("?") : -1;
-  if (q >= 0) {
-    query = parts[last].slice(q + 1);
-    parts[last] = parts[last].slice(0, q);
-  }
-  const basis = new URLSearchParams(query).get("basis") ?? undefined;
-  const [runId, companyId, item, periodEnd] = parts;
-  return { runId, companyId, item, periodEnd, basis };
-}
-
-const NOTES: Record<string, (days: number) => string> = {
-  before_traces: () =>
-    "This run is from before walkthroughs were recorded. Passages and model answers were not saved; the steps below show what the stored row holds.",
-  expired: (days) =>
-    `This run's walkthrough has expired: runs older than ${days} days keep only their results. The steps below show what the stored row holds.`,
-  write_failed: () =>
-    "The walkthrough for this company could not be saved during the run. The steps below show what the stored row holds.",
-};
-
-export function notRecordedNote(reason: string, retentionDays: number): string | null {
-  return NOTES[reason]?.(retentionDays) ?? null;
 }
 
 /** A number as printed in a label: grouped thousands, its decimals kept. */
@@ -191,113 +158,5 @@ function combineLabel(row: Obj): string {
 /** A yes/no answer reads without a unit ("true", not "true %"). */
 export const unitOf = (value: unknown, unit: unknown) => (isNumeric(value) ? unit : undefined);
 
-/** The passage that holds a quote; an empty quote matches none. */
-export function passageFor<P extends { text: string | null }>(passages: P[], quote: string): P | undefined {
-  return quote ? passages.find((x) => x.text?.includes(quote)) : undefined;
-}
-
-/** Passage text split around the quoted words, each occurrence of each quote marked. */
-export function markQuotes(text: string, quotes: string[]): { text: string; mark: boolean }[] {
-  const hits: [number, number][] = [];
-  for (const q of quotes.filter(Boolean)) {
-    for (let i = text.indexOf(q); i >= 0; i = text.indexOf(q, i + q.length)) hits.push([i, i + q.length]);
-  }
-  hits.sort((a, b) => a[0] - b[0]);
-  const out: { text: string; mark: boolean }[] = [];
-  let at = 0;
-  for (const [s, e] of hits) {
-    if (s < at) continue; // overlapping quotes: the first wins
-    if (s > at) out.push({ text: text.slice(at, s), mark: false });
-    out.push({ text: text.slice(s, e), mark: true });
-    at = e;
-  }
-  if (at < text.length || !out.length) out.push({ text: text.slice(at), mark: false });
-  return out;
-}
-
-const METHOD_LABEL: Record<RetrievalMethod, string> = {
-  bm25: "BM25",
-  hybrid: "BM25 + vectors (RRF)",
-  opensearch: "BM25 (OpenSearch)",
-  opensearch_hybrid: "BM25 (OpenSearch) + vectors (RRF)",
-  unranked: "No keyword hit: first passages in document order",
-  none: "No query terms: first passages in document order",
-};
-
-/** The "Find evidence" line above the passages: how they were ranked. */
-export function retrievalLine(r: WalkthroughRetrieval): string | null {
-  if (!r.method || r.candidates == null) return null;
-  return `${METHOD_LABEL[r.method] ?? r.method}${r.reranked ? ", re-ranked" : ""} · ${plural(r.candidates, "candidate").replace(String(r.candidates), r.candidates.toLocaleString("en-US"))}`;
-}
-
-/** One passage's scores, only those computed: "BM25 7.42 · vector #3 · RRF 0.033 · rerank 0.91". */
-export function scoreText(s: WalkthroughScores | undefined): string {
-  if (!s) return "";
-  return [
-    s.bm25 != null && `BM25 ${s.bm25.toFixed(2)}`,
-    s.vector_rank != null && `vector #${s.vector_rank}`,
-    s.rrf != null && `RRF ${s.rrf.toFixed(3)}`,
-    s.rerank != null && `rerank ${s.rerank.toFixed(2)}`,
-  ].filter(Boolean).join(" · ");
-}
-
-/** A recorded field with passages but no retrieval record: its run predates the scores. */
-export const scoresMissing = (w: Walkthrough) => w.recorded && w.passages.length > 0 && !w.retrieval;
-
 // --- Step timing (step-timing spec): time per graph node, tokens and cost per model call.
 
-const STEP_NODE: Record<string, string> = {
-  "Tagged data first": "try_tagged", "Find evidence": "gather_evidence", Extract: "extract", Verify: "verify",
-  "Verify, blind": "verify", Adjudicate: "adjudicate", "Ground every quote": "aggregate",
-};
-const STEP_CALL: Record<string, "extractor" | "verifier" | "adjudicator"> = {
-  Extract: "extractor", Verify: "verifier", "Verify, blind": "verifier", Adjudicate: "adjudicator",
-};
-
-/** A verify step with no answer recorded: the verdict's note (a blind re-extraction that failed has only that). */
-export function verifyNote(s: Pick<Step, "answer">, w: Pick<Walkthrough, "recorded" | "verifier">): string | null {
-  if (s.answer != null || !w.recorded) return null;
-  const notes = obj(w.verifier?.verdict).notes;
-  return typeof notes === "string" && notes ? notes : null;
-}
-
-export const stepNode = (step: string): string | null => STEP_NODE[step] ?? null;
-
-export function formatSeconds(s: number): string {
-  return s < 0.01 ? "< 0.01 s" : s < 10 ? `${s.toFixed(2)} s` : `${s.toFixed(1)} s`;
-}
-
-const cost = (usd: number) => (usd.toFixed(4) === "0.0000" ? "cached" : `$${usd.toFixed(4)}`);
-
-/** "3,410 → 212 tokens · $0.0123"; null when the call recorded no tokens. */
-export function usageText(c: Partial<WalkthroughCall> | null | undefined): string | null {
-  if (!c?.input_tokens) return null;
-  return `${c.input_tokens.toLocaleString("en-US")} → ${(c.output_tokens ?? 0).toLocaleString("en-US")} tokens · ${cost(c.cost_usd ?? 0)}`;
-}
-
-const timed = (w: Walkthrough) => w.run_type === "extraction" && Object.keys(w.seconds ?? {}).length > 0;
-
-/** What follows a step's label: its time, then for a model step its tokens and cost; "" when nothing was recorded. */
-export function stepTiming(w: Walkthrough, step: string): string {
-  if (!timed(w)) return "";
-  const node = stepNode(step);
-  const call = STEP_CALL[step] ? usageText(w[STEP_CALL[step]]) : null;
-  return [node != null && w.seconds![node] != null ? formatSeconds(w.seconds![node]) : null, call].filter(Boolean).join(" · ");
-}
-
-/** "4.20 s · 5,120 tokens · $0.0210" over the recorded nodes and calls; null when nothing was timed. */
-export function timingTotal(w: Walkthrough): string | null {
-  if (!timed(w)) return null;
-  const calls = [w.extractor, w.verifier, w.adjudicator, w.vision].filter((c): c is WalkthroughCall => !!c?.input_tokens);
-  const seconds = Object.values(w.seconds!).reduce((a, b) => a + b, 0);
-  const tokens = calls.reduce((a, c) => a + (c.input_tokens ?? 0) + (c.output_tokens ?? 0), 0);
-  return `${formatSeconds(seconds)} · ${tokens.toLocaleString("en-US")} tokens · ${cost(calls.reduce((a, c) => a + (c.cost_usd ?? 0), 0))}`;
-}
-
-/** The evidence gate's line in Find evidence (evidence-gate spec): skipped, then failed, then what it kept. */
-export function gateLine(g: WalkthroughGate | undefined | null): string | null {
-  if (!g) return null;
-  if (g.skipped) return `Gate: off (${g.skipped})`;
-  if (g.failed) return `Gate: failed, kept all ${g.of}`;
-  return `Gate: kept ${g.kept} of ${g.of}`;
-}

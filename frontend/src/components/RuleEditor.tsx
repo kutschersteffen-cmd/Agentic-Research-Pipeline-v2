@@ -1,15 +1,17 @@
 import { useState } from "react";
+import { NUMERIC } from "../lib/fieldRules";
 import { ruleInputs, ruleSentence } from "../lib/ruleSentence";
-import type { FieldDefinition, FieldRule, RuleScalar } from "../types";
+import type { FieldDefinition, SuggestedRule, RuleScalar } from "../types";
 
-const NUMERIC = ["number", "currency_amount", "percentage"];
 const OPS = [">=", "<=", ">", "<", "="] as const;
-const KINDS: FieldRule["kind"][] = ["requires", "threshold", "series", "label", "computed"];
+const KINDS: SuggestedRule["kind"][] = ["requires", "threshold", "series", "label", "computed"];
 const TRENDS = [["none", "No trend"], ["down", "Falling"], ["up", "Rising"]] as const;
 type Option = [RuleScalar, string];
+/** A needed field without a value: any answer it has will do. */
+const ANY = "Any answer";
 
 /** A rule of `kind` with its inputs still empty; numbers start as NaN, which the editor shows as an empty box. */
-export function blankRule(kind: FieldRule["kind"], rule_id: string, when: RuleScalar | null = null): FieldRule {
+export function blankRule(kind: SuggestedRule["kind"], rule_id: string, when: RuleScalar | null = null): SuggestedRule {
   if (kind === "requires") return { rule_id, when, kind, field: "", equals: true };
   if (kind === "threshold") return { rule_id, when, kind, conditions: [{ field: "", op: ">=", value: NaN }] };
   if (kind === "series") return { rule_id, when, kind, field: "", years: 5, trend: "none" };
@@ -18,7 +20,7 @@ export function blankRule(kind: FieldRule["kind"], rule_id: string, when: RuleSc
 }
 
 /** Every input filled in and in range; the backend validates the rest when the schema is saved. */
-function complete(rule: FieldRule, fieldId: string, own: FieldDefinition | undefined): boolean {
+function complete(rule: SuggestedRule, fieldId: string, own: FieldDefinition | undefined): boolean {
   const ids = rule.kind === "threshold" ? rule.conditions.map((c) => c.field) : rule.kind === "computed" ? rule.inputs : [rule.field];
   if (!fieldId || ids.some((id) => !id) || ruleInputs(rule).includes(fieldId)) return false;
   if (rule.kind === "requires") return rule.equals !== "" && !(typeof rule.equals === "number" && Number.isNaN(rule.equals));
@@ -66,16 +68,16 @@ interface Props {
   fields: FieldDefinition[];
   /** The checked field; null lets the user pick it and the kind (+ Add a rule). */
   fieldId: string | null;
-  rule: FieldRule;
-  onSave: (fieldId: string, rule: FieldRule) => void;
+  rule: SuggestedRule;
+  onSave: (fieldId: string, rule: SuggestedRule) => void;
   onCancel: () => void;
 }
 
 /** Inputs for one rule's parameters, with its sentence re-rendered as they change. */
 export function RuleEditor({ fields, fieldId: fixed, rule: initial, onSave, onCancel }: Props) {
   const [fieldId, setFieldId] = useState(fixed ?? fields[0]?.field_id ?? "");
-  const [rule, setRule] = useState<FieldRule>(initial);
-  const set = (p: object) => setRule((r) => ({ ...r, ...p }) as FieldRule);
+  const [rule, setRule] = useState<SuggestedRule>(initial);
+  const set = (p: object) => setRule((r) => ({ ...r, ...p }) as SuggestedRule);
   const byId = (id: string) => fields.find((f) => f.field_id === id);
   const others = (types?: string[]) => fields.filter((f) => f.field_id !== fieldId && (!types || types.includes(f.data_type)));
   const whenOptions = valuesOf(byId(fieldId));
@@ -90,11 +92,11 @@ export function RuleEditor({ fields, fieldId: fixed, rule: initial, onSave, onCa
       <div className="inline-fields">
         <FieldSelect label="Needs field" value={rule.field} options={others()} onChange={(field) => set({ field, equals: valuesOf(byId(field))[0]?.[0] ?? "" })} />
         {choices.length ? (
-          <ValueSelect label="To be" value={rule.equals} options={choices} onChange={(v) => set({ equals: v ?? "" })} />
+          <ValueSelect label="To be" value={rule.equals} options={choices} none={rule.equals == null ? ANY : undefined} onChange={(v) => set({ equals: v })} />
         ) : other && NUMERIC.includes(other.data_type) ? (
-          <input type="number" aria-label="To be" value={num(rule.equals as number)} onChange={(e) => set({ equals: e.target.valueAsNumber })} />
+          <input type="number" aria-label="To be" placeholder={ANY} value={num(rule.equals as number)} onChange={(e) => set({ equals: e.target.valueAsNumber })} />
         ) : (
-          <input aria-label="To be" value={String(rule.equals)} onChange={(e) => set({ equals: e.target.value })} />
+          <input aria-label="To be" placeholder={ANY} value={String(rule.equals ?? "")} onChange={(e) => set({ equals: e.target.value })} />
         )}
       </div>
     );
@@ -205,7 +207,7 @@ export function RuleEditor({ fields, fieldId: fixed, rule: initial, onSave, onCa
         {fixed == null && (
           <label className="field-label">
             Kind
-            <select value={rule.kind} onChange={(e) => setRule(blankRule(e.target.value as FieldRule["kind"], rule.rule_id, rule.when))}>
+            <select value={rule.kind} onChange={(e) => setRule(blankRule(e.target.value as SuggestedRule["kind"], rule.rule_id, rule.when))}>
               {KINDS.map((k) => <option key={k}>{k}</option>)}
             </select>
           </label>

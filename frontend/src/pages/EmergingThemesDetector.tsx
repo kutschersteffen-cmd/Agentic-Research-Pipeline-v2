@@ -1,6 +1,6 @@
 import "../components/radar.css";
 import "../styles/rdLabOverview.css";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { RdLabHead } from "../components/RdLabHead";
 import { RadarChart } from "../components/RadarChart";
@@ -17,7 +17,6 @@ import { useRadar } from "../lib/useRadar";
 import type { EmergingThemesScheduleConfig, RadarFlag } from "../types";
 
 interface Props {
-  onNavigate?: (tab: "taxonomy" | "theme") => void;
   /** `#/emergingThemes/<radar_id>` opens with that theme selected. */
   radarId?: string | null;
 }
@@ -29,7 +28,7 @@ function toggled<T>(set: Set<T>, value: T): Set<T> {
 }
 
 /** `#/emergingThemes`, the Theme Radar (spec theme-radar-screen): every theme of the last six scans with its flag. */
-export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {}) {
+export function EmergingThemesDetector({ radarId = null }: Props = {}) {
   const [universePath, setUniversePath] = useState<string | null>(null);
   const [companyCount, setCompanyCount] = useState(0);
   const [runId, setRunId] = useState<string | null>(null);
@@ -52,17 +51,14 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
   const statusCounts = countBy(themes, (t) => statusGroup(t.status));
   const selected = themes.find((t) => t.radar_id === selectedId) ?? null;
 
-  // `onNavigate` is a new function on every App render: read it through a ref, or the selection would be published again on every render.
-  const navigateRef = useRef(onNavigate);
-  navigateRef.current = onNavigate;
   // The selected theme's details are the panel's Theme tab (spec research-workbench, slice 6).
   const panel = useMemo<PanelSelection | null>(() => selected && {
     title: selected.label,
     detail: flagLine(selected),
     tabs: {},
     clearOnEscape: () => setSelected(null),
-    panes: [{ id: "theme", label: "Theme", content: <ThemePanel key={selected.radar_id} theme={selected} universePath={universePath} onDecided={() => void refetch()} onNavigate={onNavigate && ((t) => navigateRef.current?.(t))} /> }],
-  }, [selected, universePath, refetch]); // eslint-disable-line react-hooks/exhaustive-deps -- onNavigate goes through navigateRef
+    panes: [{ id: "theme", label: "Theme", content: <ThemePanel key={selected.radar_id} theme={selected} onDecided={() => void refetch()} /> }],
+  }, [selected, refetch]);
   useContextSelection(panel);
 
   // `#/emergingThemes/<radar_id>` selects that theme, also when the address changes while the page stays open.
@@ -108,18 +104,19 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
 
   return (
     <div className="page scr-page">
-      <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans." />
+      <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans."
+        actions={<a className="button-link secondary" href="#/drivers">Drivers</a>} />
 
       <div className="radar-layout">
         <section className="card radar-card">
           <div className="radar-head">
             <h2>Themes on the radar</h2>
-            <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching}>Refresh</button>
+            <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching} aria-busy={radar.isFetching}>Refresh</button>
           </div>
           {radar.isError ? (
             <p className="error-text" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>
           ) : radar.isPending ? (
-            <p className="muted" role="status">Loading the radar…</p>
+            <p className="muted loading" role="status">Loading the radar…</p>
           ) : themes.length === 0 ? (
             <p className="muted">No themes yet. Run a scan below, or turn on the automatic schedule.</p>
           ) : (
@@ -182,7 +179,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
             setCompanyCount(count);
           }}
         />
-        <button onClick={runNow} disabled={busy || !universePath}>
+        <button onClick={runNow} disabled={busy || !universePath} aria-busy={busy}>
           Scan for emerging themes across {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
         </button>
         {error && <p className="error-text" role="alert">{error}</p>}
@@ -225,7 +222,7 @@ export function EmergingThemesDetector({ onNavigate, radarId = null }: Props = {
               placeholder={universePath ?? "runs/_universes/your_file.csv"}
             />
           </label>
-          <button onClick={saveSchedule} disabled={busy}>
+          <button onClick={saveSchedule} disabled={busy} aria-busy={busy}>
             Save schedule
           </button>
           {scheduleStatus && (

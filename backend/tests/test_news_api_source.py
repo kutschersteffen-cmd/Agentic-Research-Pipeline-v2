@@ -11,7 +11,7 @@ from arp.portfolio import feeds
 from arp.portfolio.news.api_source import pull_news
 from arp.schemas.issuer import IdentifierMap
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 PERMID_A, PERMID_B, PERMID_C = "4295905573", "4295907168", "5000000001"
 SETTINGS = Settings(news_api_url="https://rdp.example/", news_api_client_id="cid", news_api_client_secret="secret-key")
@@ -28,12 +28,12 @@ def page(*stories: dict, next_cursor: str | None = None) -> bytes:
 
 
 @pytest.fixture
-def env(tmp_path):
-    idmap = IdentifierMapStore(tmp_path / "idmap.jsonl")
+def env(tmp_path, pg):
+    idmap = IdentifierMapStore(pg)
     idmap.add(IdentifierMap(issuer_key="ISS-1", scheme="PERMID", value=PERMID_A))
     idmap.add(IdentifierMap(issuer_key="ISS-2", scheme="PERMID", value=PERMID_B))
     idmap.add(IdentifierMap(issuer_key="ISS-3", scheme="ISIN", value="US0378331005"))
-    return PortfolioStore(tmp_path / "pf"), idmap
+    return PostgresPortfolioStore(pg), idmap
 
 
 def rdp(pages: list[bytes], calls: list):
@@ -79,12 +79,13 @@ def test_a_bad_response_records_a_failed_load_without_the_secret(env):
     assert store.list_news() == []
 
 
-def test_unconfigured_or_no_permids_is_refused(env, tmp_path):
+def test_unconfigured_or_no_permids_is_refused(env, tmp_path, pg):
     store, idmap = env
     with pytest.raises(ValueError, match="not configured"):
         pull_news(store, Settings(), idmap, fetcher=rdp([], []))
+    idmap.replace([])
     with pytest.raises(ValueError, match="no PermIDs"):
-        pull_news(store, SETTINGS, IdentifierMapStore(tmp_path / "empty.jsonl"), fetcher=rdp([], []))
+        pull_news(store, SETTINGS, IdentifierMapStore(pg), fetcher=rdp([], []))
 
 
 def test_feeds_pull_routes(env, monkeypatch, tmp_path):
@@ -100,11 +101,11 @@ def test_feeds_pull_routes(env, monkeypatch, tmp_path):
     app.dependency_overrides[get_portfolio_store] = lambda: store
     app.dependency_overrides[current_user] = lambda: PRINCIPAL
     try:
-        app.dependency_overrides[settings_dep] = lambda: Settings(identifier_map_path=idmap.path)
+        app.dependency_overrides[settings_dep] = lambda: Settings(postgres_dsn=idmap.dsn)
         c = TestClient(app)
         assert c.post("/api/feeds/news/pull").status_code == 503
         assert c.post("/api/feeds/esg/pull").status_code == 503
-        app.dependency_overrides[settings_dep] = lambda: SETTINGS.model_copy(update={"identifier_map_path": idmap.path})
+        app.dependency_overrides[settings_dep] = lambda: SETTINGS.model_copy(update={"postgres_dsn": idmap.dsn})
         monkeypatch.setattr(api_source, "_http_fetch", rdp([page(story("s1", "Fined", "2026-10-01T09:00:00Z", f"P:{PERMID_A}"))], []))
         r = c.post("/api/feeds/news/pull")
         assert r.status_code == 200 and r.json()["added"] == 1, r.text

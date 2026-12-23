@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { WORKSPACES, rowLinks, workspaceOfRoute } from "../src/lib/processes.ts";
+import { workspaceOfRoute } from "../src/lib/processes.ts";
 
 // App-wide top bar, PR 1 (docs/superpowers/specs/2026-11-15-app-wide-top-bar-design.md).
 test("pr1_ac10_workspace_of_route", () => {
@@ -9,17 +9,9 @@ test("pr1_ac10_workspace_of_route", () => {
     ["#/argus/new/transition_plan", "transitionIntel"], ["#/engagements", "stewardiq"], ["#/library", "dataHub"],
     ["#/review", null], ["#/reporting", null], ["#/home", null], ["#/nosuch", null],
     ["#/review/extraction/x", null],
-    ["#/themes", "rdLab"], ["#/themes/d1", "rdLab"], ["#/designStrategy", "rdLab"], ["#/taxonomy/theme/t1", "rdLab"], // unlisted pages keep their workspace (spec rd-lab-stepper D3)
+    ["#/rdLab/graph", "rdLab"], ["#/rdLab/theme/t1", "rdLab"], ["#/emergingThemes", "rdLab"],
   ];
   for (const [h, want] of cases) assert.equal(workspaceOfRoute(h), want, h);
-});
-test("pr1_row_links", () => {
-  const argus = WORKSPACES.find((w) => w.id === "argus")!;
-  const links = rowLinks(argus);
-  assert.deepEqual(links[0], ["#/argus", "Argus View"]);
-  assert.deepEqual(links.slice(1), [["#/argus/new", "New extraction"]]); // ui-trim-workspaces: the row, not every screen
-  const ti = WORKSPACES.find((w) => w.id === "transitionIntel")!;
-  assert.deepEqual(rowLinks(ti)[0], ["#/transitionIntel", "Design Studio"]);
 });
 
 test("the Research Desk (#/argus/desk) belongs to R&D Lab, not Argus", () => {

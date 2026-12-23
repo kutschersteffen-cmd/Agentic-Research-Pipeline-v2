@@ -5,7 +5,7 @@
 `<dir>/documents/<file>` (an .htm proxy statement); with `company` and `cik` the loader also makes the registry company
 (found by ISIN or CIK, else created) and sets `company_uuid` on the meetings of that ISIN that the facts name.
 `<dir>/facts.json` lists `{isin, meeting_date, file, director_name?, fact_key, value_num | value_bool | value_text, page,
-quote, fiscal_period?, record_date?}`: the meeting is the N-PX `vote_meetings` row of that ISIN and date, the document
+quote, fiscal_period?, record_date?}`: the meeting is our own `vote_meetings` row of that ISIN and date (another source's when we have none), the document
 the `file` of documents.json. A `record_date` sets that of the meeting (entries of one meeting must agree).
 Ids come from the content, so re-running loads nothing twice."""
 
@@ -20,12 +20,16 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 
+from arp.config import get_settings
 from arp.core.errors import ClientInputError
 from arp.db import companies
 from arp.db.models import IdScheme
 from arp.db.postgres_models import StwCompanyModel, VoteDocumentModel, VoteGovernanceFactModel, VoteMeetingModel
 from arp.db.session import transaction
 from arp.domains.stewardiq import vote_store
+from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
+from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
+from arp.platform.storage.indexing_config import IndexingConfig
 
 _SKIP = {"script", "style"}
 
@@ -59,12 +63,14 @@ def _stw_company(s, isin: str) -> str | None:
 
 
 def _meeting(s, isin: str, meeting_date: str) -> str:
+    """Our own meeting (`vds`) of that day, because the research belongs to our own votes; another source's only when we have none."""
     start = datetime.combine(date.fromisoformat(meeting_date), datetime.min.time(), UTC)
-    found = s.scalars(
-        select(VoteMeetingModel.meeting_id).where(
-            VoteMeetingModel.isin == isin, VoteMeetingModel.meeting_date >= start, VoteMeetingModel.meeting_date < start + timedelta(days=1)
+    rows = s.execute(
+        select(VoteMeetingModel.meeting_id, VoteMeetingModel.source).where(
+            VoteMeetingModel.isin == isin, VoteMeetingModel.meeting_date >= start, VoteMeetingModel.meeting_date < start + timedelta(days=1),
         )
     ).all()
+    found = [r.meeting_id for r in rows if r.source == HOUSE_SOURCE] or [r.meeting_id for r in rows]
     if not found:
         raise ClientInputError(f"No meeting for {isin} {meeting_date}")
     if len(found) > 1:
@@ -82,9 +88,11 @@ def _registry_company(s, entry: dict) -> uuid.UUID:
 def _documents(s, directory: Path) -> tuple[dict[str, str], int]:
     """Store the listed documents; returns (file name -> document_id, how many were new)."""
     ids, created = {}, 0
+    blobs = blob_store_for(IndexingConfig.from_settings(get_settings()))
     for entry in json.loads((directory / "documents.json").read_text()):
         raw = (directory / "documents" / entry["file"]).read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
+        upload_or_fail(blobs, digest, raw)  # the original is shown next to the facts read from it
         ids[entry["file"]] = f"vdoc_{digest[:12]}"
         if s.get(VoteDocumentModel, ids[entry["file"]]) is None:
             s.add(VoteDocumentModel(

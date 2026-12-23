@@ -15,7 +15,9 @@ from sqlalchemy.orm import Session
 from arp.db.postgres_models import StwCompanyModel, VoteItemModel, VoteMeetingModel, VoteRecommendationModel
 from arp.domains.stewardiq import triage
 from arp.domains.stewardiq.vote_store import ballots_waiting
+from arp.stewardship import voting_policies
 from arp.stewardship.config_store import PolicyStore
+from arp.stewardship.drafting import authors_of, waits_for_approval
 
 GUIDELINES = "voting_guidelines"
 
@@ -35,9 +37,9 @@ def _item(kind: str, ref: str, title: str, company: str | None, staged_by: str |
 def _drafts(drafts: list[dict]) -> list[dict]:
     return [
         _item("outreach_draft", d["draft_id"], f"{d['type']} on {d['theme']}", d.get("company"), d["created_by"], d["created_at"],
-              [h["by"] for h in d["history"] if h["action"] in ("created", "edited")])  # fmt: skip
+              authors_of(d), engagement_id=d.get("issue_id"))  # fmt: skip
         for d in drafts
-        if d["status"] == "draft"
+        if waits_for_approval(d)
     ]
 
 
@@ -59,14 +61,19 @@ def _overrides(s: Session) -> list[dict]:
 
 
 def _guidelines(store: PolicyStore) -> list[dict]:
-    active = store.active_version(GUIDELINES)
+    """Versions nobody has activated: those above the active one, and an own policy only once it was sent for release."""
+    active, names, sent = store.active_version(GUIDELINES), store.names(GUIDELINES), voting_policies.released(store.dsn)
     activated = {a["version"] for a in store.activations(GUIDELINES)}
     return [
-        _item("guideline_version", str(v["version"]), f"Voting guidelines version {v['version']}", None, v["created_by"],
+        _item("guideline_version", str(v["version"]), _guideline_title(v["version"], names), None, v["created_by"],
               v["created_at"], [v["created_by"]])  # fmt: skip
         for v in store.versions(GUIDELINES)
-        if v["version"] > active and v["version"] not in activated
+        if v["version"] not in activated and (v["version"] in sent if v["version"] in names else v["version"] > active)
     ]
+
+
+def _guideline_title(version: int, names: dict[int, str]) -> str:
+    return f"Voting guidelines version {version}" + (f": {names[version]}" if version in names else "")
 
 
 def _exceptions(pending: list[dict]) -> list[dict]:
@@ -79,7 +86,7 @@ def _exceptions(pending: list[dict]) -> list[dict]:
 
 def _triage(s: Session) -> list[dict]:
     return [
-        _item("triage_item", t["id"], t["title"], t["issuer_name"], t["proposed_by"], None, [t["proposed_by"] or ""],
+        _item("triage_item", t["id"], t["title"], t["issuer_name"], t["proposed_by"], None, [a for a in (t["proposed_by"], t["declared_by"]) if a] or [""],
               category_label=t["category_label"])  # fmt: skip
         for t in triage.queue(s, "pending")["items"]
     ]

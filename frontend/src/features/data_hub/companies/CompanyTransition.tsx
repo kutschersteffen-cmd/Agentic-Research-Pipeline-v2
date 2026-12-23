@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SourcePanel } from "../../../components/SourcePanel";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { factCitation, workbench, type CompanyDetail, type EvidenceAudit } from "../../../lib/transitionWorkbench";
+import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
 import type { OpenSource } from "./CompanyPage";
 import { issuerRefOf } from "./companyQueries";
@@ -36,33 +37,35 @@ function IndicatorSource({ evidence, onClose }: { evidence: EvidenceAudit["indic
 }
 
 function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidence: Map<string, EvidenceAudit["indicators"][number]["evidence"]>; openSource: OpenSource }) {
-  const pillars = [...new Set(rows.map((r) => r.category))].sort((a, b) => (PILLARS.indexOf(a) + 1 || 99) - (PILLARS.indexOf(b) + 1 || 99));
+  const { shown, search } = useListSearch(rows, (r) => `${r.question ?? ""} ${r.identifier ?? ""} ${r.category} ${r.classification ?? ""} ${answerText(r.answer)}`, "Search indicators");
+  const pillars = [...new Set(shown.map((r) => r.category))].sort((a, b) => (PILLARS.indexOf(a) + 1 || 99) - (PILLARS.indexOf(b) + 1 || 99));
   return (
     <>
-      {pillars.map((p) => (
+      {search}
+      <div className="scroll-box scroll-groups">{pillars.map((p) => (
         <div key={p}>
           <h3>{title(p)}</h3>
-          <div className="co-scroll"><table className="co-table">
+          <table className="co-table phone-rows">
             <caption className="visually-hidden">{title(p)} indicators</caption>
             <thead><tr><th scope="col">Indicator</th><th scope="col">Value</th><th scope="col">Walk/talk</th><th scope="col">Score</th><th scope="col">Source</th></tr></thead>
             <tbody>
-              {rows.filter((r) => r.category === p).map((r) => {
+              {shown.filter((r) => r.category === p).map((r) => {
                 const cited = evidence.get(r.id);
                 const open = () => openSource({ title: r.question || r.identifier || r.id, detail: r.identifier ?? undefined, node: (close) => <IndicatorSource evidence={cited} onClose={close} /> });
                 return (
                   <tr key={r.id} onClick={open}>
                     <td><button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); open(); }}>{r.question || r.identifier || r.id}</button></td>
-                    <td className="mono">{answerText(r.answer)}</td>
-                    <td>{r.classification ?? "—"}</td>
-                    <td className="mono">{answerText((r as { score?: unknown }).score)}</td>
-                    <td className="mono">{cited?.page ? `p. ${cited.page}` : "—"}</td>
+                    <td className="mono" data-label="Value">{answerText(r.answer)}</td>
+                    <td data-label="Walk/talk">{r.classification ?? "—"}</td>
+                    <td className="mono" data-label="Score">{answerText((r as { score?: unknown }).score)}</td>
+                    <td className="mono" data-label="Source">{cited?.page ? `p. ${cited.page}` : "—"}</td>
                   </tr>
                 );
               })}
             </tbody>
-          </table></div>
+          </table>
         </div>
-      ))}
+      ))}</div>
     </>
   );
 }
@@ -71,19 +74,19 @@ function Barriers({ project, sector }: { project: string; sector: string | null 
   const matrix = useQuery({ queryKey: ["transition", "matrix", project], queryFn: () => workbench.matrix(project), staleTime: 60_000 });
   const rows = (matrix.data?.criteria ?? []).filter((c) => c.sector === sector);
   if (matrix.isError) return <p className="error-text" role="alert">{matrix.error.message}</p>;
-  if (!matrix.data || rows.length === 0) return <p className="muted">{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
+  if (!matrix.data || rows.length === 0) return <p className={matrix.isPending ? "muted loading" : "muted"}>{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
   const regions = matrix.data.regions;
   return (
-    <div className="co-scroll"><table className="co-table">
+    <div className="co-scroll"><table className="co-table phone-rows">
       <caption className="visually-hidden">Sector barriers</caption>
       <thead><tr><th scope="col">Criterion</th><th scope="col">Pillar</th>{regions.map((r) => <th key={r} scope="col">{r}</th>)}<th scope="col">Status</th></tr></thead>
       <tbody>
         {rows.map((c) => (
           <tr key={c.code}>
             <td>{c.criterion}</td>
-            <td>{c.category}</td>
-            {regions.map((r) => <td key={r} className="mono">{matrix.data.cells[c.code]?.[r]?.rating ?? "—"}</td>)}
-            <td>{c.status}</td>
+            <td data-label="Pillar">{c.category}</td>
+            {regions.map((r) => <td key={r} className="mono" data-label={r}>{matrix.data.cells[c.code]?.[r]?.rating ?? "—"}</td>)}
+            <td data-label="Status">{c.status}</td>
           </tr>
         ))}
       </tbody>
@@ -109,7 +112,7 @@ export function CompanyTransition({ head, openSource }: { head: S["LedgerHead"];
       <section className="wb-section">
         <h2>Indicators</h2>
         {found.isError && <p className="error-text" role="alert">{found.error.message}</p>}
-        {found.isPending && <p className="muted" role="status">Loading…</p>}
+        {found.isPending && <p className="muted loading" role="status">Loading…</p>}
         {none && <p className="muted">No transition assessment yet.</p>}
         {detail && <Indicators rows={detail.walk_talk_indicators} evidence={evidence} openSource={openSource} />}
       </section>

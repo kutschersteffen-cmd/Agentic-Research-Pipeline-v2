@@ -34,6 +34,7 @@ from tests.job_helpers import run_queued
 TODAY = date(2026, 10, 21)
 USERS = {n: Principal(user_id=n, name=n, role=r) for n, r in
          [("alice", "analyst"), ("bob", "approver"), ("carol", "approver"), ("vic", "viewer")]}
+USERS["dev"] = Principal(user_id="dev", name="dev", role="approver", approves_own=True)  # signed in without a token
 A2, A3, A4 = "Please describe your firm.", "What are your assets under management?", "Do you use derivatives for leverage?"
 QUESTIONS = [("RFP!A2", A2, "RFP!B2"), ("RFP!A3", A3, "RFP!B3"), ("RFP!A4", A4, "RFP!B4")]
 FIRM, AUM = fx.LIB_ANSWERS[0][1], fx.LIB_ANSWERS[1][1]
@@ -292,6 +293,12 @@ def test_four_eyes(env):  # AC-47, AC-48
     assert r.status_code == 200 and _q(r.json(), "RFP!A4")["status"] == "approved"
 
 
+def test_the_dev_sign_in_approves_its_own_answer(env):
+    project, a4 = _a4_written_by(env, "dev")
+    r = env.as_("dev").post(_url(project, a4, "/approve"), json={"confirmed_flags": []})
+    assert r.status_code == 200 and _q(r.json(), "RFP!A4")["status"] == "approved"
+
+
 def _a2_drafted(env, tmp_path):
     _import(tmp_path)
     project = _project(env, drafts={A2: _draft(FIRM, FIRM, "an independent manager founded in 2004")})
@@ -329,6 +336,7 @@ def test_leave_blank(env, tmp_path):  # AC-29
     project, a2 = _a2_drafted(env, tmp_path)
     r = env.as_("alice").post(_url(project, a2, "/leave-blank"))
     assert r.status_code == 200 and _q(r.json(), "RFP!A2")["status"] == "left blank"
+    assert r.json()["decided_count"] == 1 and r.json()["approved_count"] == 0
 
 
 def test_edit_keeps_sources_and_recomputes_flags(env, tmp_path):  # AC-50
@@ -395,6 +403,27 @@ def test_approve_twice_adds_one_entry(env):
     assert env.as_("bob").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 200
     assert env.as_("carol").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 409
     assert len(_entries()) == 1
+
+
+def test_editing_an_approved_answer_retires_its_library_entry(env):
+    project, a4 = _a4_written_by(env, "alice")
+    assert env.as_("bob").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 200
+    fixed = "No, we use derivatives only to hedge currency."
+    assert env.as_("alice").put(_url(project, a4), json={"answer": fixed}).status_code == 200
+    assert [(e.answer, e.status) for e in _entries()] == [(NO_DERIVATIVES, "retired")]
+    assert env.as_("bob").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 200
+    assert [(e.answer, e.status) for e in _entries()] == [(NO_DERIVATIVES, "retired"), (fixed, "active")]
+
+
+def test_leaving_an_approved_answer_blank_retires_its_library_entry(env):
+    project, a4 = _a4_written_by(env, "alice")
+    assert env.as_("bob").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 200
+    assert env.as_("bob").post(_url(project, a4, "/leave-blank")).status_code == 200
+    assert [(e.answer, e.status) for e in _entries()] == [(NO_DERIVATIVES, "retired")]
+    fixed = "No, we use derivatives only to hedge currency."
+    assert env.as_("alice").put(_url(project, a4), json={"answer": fixed}).status_code == 200
+    assert env.as_("bob").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 200
+    assert [(e.answer, e.status) for e in _entries()] == [(NO_DERIVATIVES, "retired"), (fixed, "active")]
 
 
 def test_left_blank_with_text_cannot_be_approved(env):

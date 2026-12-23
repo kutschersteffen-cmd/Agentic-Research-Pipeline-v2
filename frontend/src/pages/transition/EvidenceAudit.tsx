@@ -28,7 +28,6 @@ export function EvidenceAudit({ params }: { params: string[] }) {
   return (
     <div className="page ti-page ti-focus scr-page ds-page">
       <ScreenHead reportTitle
-        crumbs={[["Evidence & Action-Barriers"]]}
         title="Evidence & Action-Barriers"
         lead="Each lever against the live, ratified tech, regulatory and demand barriers of its region, and each plan indicator against what Argus extracted."
         aside={list.length > 0 && (
@@ -40,12 +39,12 @@ export function EvidenceAudit({ params }: { params: string[] }) {
         )}
       />
       {companies.isError && <p className="error-text" role="alert">{(companies.error as Error).message}</p>}
-      {companies.isPending && <p className="muted" role="status">Loading…</p>}
+      {companies.isPending && <p className="muted loading" role="status">Loading…</p>}
       {companies.data && !ref && (
         <div className="card ti-empty">
           <h2>No issuers in scope yet</h2>
           <p className="muted">An issuer appears here once an analyst enters its plan inputs or Argus extracts them with the transition presets.</p>
-          <a href="#/transition/plans">Open Plan assessment →</a>
+          <a href="#/transition/plans">Open Plan Assessments →</a>
         </div>
       )}
       {ref && (
@@ -58,7 +57,7 @@ export function EvidenceAudit({ params }: { params: string[] }) {
 function CompanyAudit({ companyRef, onOpen }: { companyRef: string; onOpen: (c: Citation) => void }) {
   const q = useQuery({ queryKey: ["transition", "evidence", companyRef], queryFn: () => workbench.evidenceAudit(companyRef) });
   if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
-  if (!q.data) return <p className="muted" role="status">Loading…</p>;
+  if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
   const a = q.data;
   return (
     <>

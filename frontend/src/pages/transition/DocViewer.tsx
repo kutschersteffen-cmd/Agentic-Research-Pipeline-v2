@@ -51,7 +51,7 @@ function SourceTab({ doc, page, docs, goTo, pick, close }: {
       {shown.quote && (
         <figure className="source-excerpt">
           <figcaption className="source-excerpt-meta">Cited passage · p. {doc.page}</figcaption>
-          <blockquote className="source-excerpt-page cite-highlight"><mark>{shown.quote}</mark></blockquote>
+          <blockquote className="source-excerpt-page cite-highlight" data-box="paper"><mark>{shown.quote}</mark></blockquote>
         </figure>
       )}
       <FileFrame key={`${doc.doc_id}:${page}`} className="ti-viewer-frame" url={documentUrl(shown)} title={`${doc.title}, page ${page}`} />

@@ -7,11 +7,11 @@ for document-like application state that previously lived as loose JSON files.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import Connection, delete, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -20,7 +20,7 @@ from arp.db.models import AppDocument
 
 
 @contextmanager
-def _tx(dsn: str) -> Iterator[Session]:
+def _tx(dsn: str | Connection) -> Iterator[Session]:
     with Session(get_engine(dsn)) as session, session.begin():
         yield session
 
@@ -35,7 +35,7 @@ def _require_non_empty(value: str, name: str) -> str:
 class JsonDocumentRepo:
     """Namespace-scoped CRUD repository over `app_documents`."""
 
-    def __init__(self, dsn: str, namespace: str) -> None:
+    def __init__(self, dsn: str | Connection, namespace: str) -> None:
         self.dsn = dsn
         self.namespace = _require_non_empty(namespace, "namespace")
 
@@ -113,15 +113,18 @@ class JsonDocumentRepo:
         with _tx(self.dsn) as session:
             return session.execute(stmt).scalar_one_or_none() is not None
 
-    def update(self, doc_key: str, updater: Callable[[dict[str, Any] | None], dict[str, Any]]) -> dict[str, Any]:
-        """Atomically read, transform, and upsert `(namespace, doc_key)` under a transaction-scoped advisory lock."""
+    def update(
+        self, doc_key: str, updater: Callable[[dict[str, Any] | None], dict[str, Any]], session: Session | None = None,
+    ) -> dict[str, Any]:
+        """Atomically read, transform, and upsert `(namespace, doc_key)` under a transaction-scoped advisory lock.
+        With `session` it joins the caller's transaction and is stored when that one commits."""
         key = _require_non_empty(doc_key, "doc_key")
-        with _tx(self.dsn) as session:
+        with nullcontext(session) if session else _tx(self.dsn) as session:
             session.execute(
                 text("SELECT pg_advisory_xact_lock(hashtext(:ns), hashtext(:k))"),
                 {"ns": self.namespace, "k": key},
             )
-            row = session.get(AppDocument, (self.namespace, key))
+            row = session.get(AppDocument, (self.namespace, key), populate_existing=True)
             current = dict(row.payload) if row is not None else None
             updated = dict(updater(current))
             now = datetime.now(UTC)
@@ -190,11 +193,16 @@ class JsonDocumentRepo:
             )
             return list(rows)
 
-    def list_items(self) -> list[tuple[str, dict[str, Any]]]:
+    def list_items(self, *omit: str, **where: str) -> list[tuple[str, dict[str, Any]]]:
+        """Every document by key; `where` keeps those whose payload has these texts at the top level. The top-level keys
+        `omit` names are left out of the payloads (and not read), for a list of large documents."""
+        payload = AppDocument.payload
+        for key in omit:
+            payload = payload.op("-", return_type=AppDocument.payload.type)(key)
         with _tx(self.dsn) as session:
             rows = session.execute(
-                select(AppDocument.doc_key, AppDocument.payload)
-                .where(AppDocument.namespace == self.namespace)
+                select(AppDocument.doc_key, payload)
+                .where(AppDocument.namespace == self.namespace, *(AppDocument.payload[key].astext == value for key, value in where.items()))
                 .order_by(AppDocument.doc_key)
             )
-            return [(doc_key, dict(payload)) for doc_key, payload in rows]
+            return [(doc_key, dict(body)) for doc_key, body in rows]

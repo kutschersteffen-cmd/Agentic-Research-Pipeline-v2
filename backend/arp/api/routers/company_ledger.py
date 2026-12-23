@@ -23,7 +23,7 @@ def get_company_list(
     q: str = Query("", max_length=200), country: str | None = None, nace: str | None = Query(None, max_length=20),
     portfolio: str | None = None, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
 ) -> CompanyList:
-    """Companies by revenue (STRATA provider facts), largest first, with the figures the Company Ledger list shows."""
+    """Companies by revenue (provider facts), largest first, with the figures the Company Ledger list shows."""
     with transaction() as s:
         return list_companies(s, q=q, country=country, nace=nace, portfolio=portfolio, limit=limit, offset=offset)
 

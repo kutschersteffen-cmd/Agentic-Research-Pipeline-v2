@@ -5,9 +5,20 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_serializer, model_validator
 
+from arp.core.rule_formula import FormulaField, Reason
 from arp.schemas.common import Citation, DocType, ProvenanceInfo, new_id, now_iso
+from arp.schemas.object_types import ObjectType, distinguish_problem
 from arp.schemas.review import ReasonCode
-from arp.schemas.rules import ComputedRule, FieldRule, LabelRule, SeriesRule, ThresholdRule, rule_inputs
+from arp.schemas.rules import (
+    ComputedFrom,
+    ComputedRule,
+    FieldRule,
+    FormulaRule,
+    LabelRule,
+    SeriesRule,
+    ThresholdRule,
+    rule_inputs,
+)
 
 
 class FieldDataType(StrEnum):
@@ -51,6 +62,16 @@ class RouteKind(StrEnum):
     HOLD = "hold"
 
 
+class RuleQuestionAnswer(BaseModel):
+    """What the report says to a question a formula rule asks."""
+
+    question: str
+    answer: Literal["yes", "no"]
+    quote: str
+    page: int | None = None
+    document: str = Field(description="The title of the document the quote stands in.")
+
+
 class CheckResult(BaseModel):
     check_id: str
     layer: int = Field(ge=1, le=5)
@@ -58,6 +79,17 @@ class CheckResult(BaseModel):
     severity: Severity = Severity.INFO
     detail: str = ""
     threshold_ref: str | None = None
+    reason: Reason | None = Field(default=None, description="Formula rules only: why the rule could not be checked.")
+    answers: list[RuleQuestionAnswer] = Field(default=[], description="Formula rules only: the report's answers the rule was checked with.")
+
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler):
+        out = handler(self)
+        if self.reason is None:
+            out.pop("reason", None)
+        if not self.answers:
+            out.pop("answers", None)
+        return out
 
 
 def is_blocking(r: CheckResult) -> bool:
@@ -75,6 +107,9 @@ class CheckConfig(BaseModel):
     part_of: str | None = Field(default=None, description="field_id of the whole this field is part of.")
     sum_of: list[str] = Field(default_factory=list, description="This field equals the sum of these field_ids.")
     sum_tolerance: float = Field(default=0.01, description="Relative.")
+    sum_partial: bool = Field(
+        default=False, description="With `sum_of`: a missing part does not skip the check; it fails when the parts found exceed the total."
+    )
     le_of: list[str] = Field(default_factory=list, description="field_ids this field must not exceed (same period and unit).")
     sum_target: float | None = Field(default=None, description="The `sum_of` parts plus this field add up to this (tolerance relative to it).")
     sum_target_field: str | None = Field(
@@ -90,6 +125,8 @@ class CheckConfig(BaseModel):
         out = handler(self)
         if not self.ratio_of:
             out.pop("ratio_of", None)
+        if not self.sum_partial:
+            out.pop("sum_partial", None)
         return out
 
 
@@ -99,6 +136,17 @@ class ApplicabilityRules(BaseModel):
     sector_codes: list[str] = Field(default_factory=list, description="ISIC Rev.4 code prefixes, e.g. '10'..'33'.")
     countries: list[str] = Field(default_factory=list, description="ISO 3166-1 alpha-2 codes.")
     regimes: list[str] = Field(default_factory=list, description="Reporting regimes, e.g. 'CSRD', 'SEC'.")
+    unknown_sector: Literal["include", "exclude"] = Field(
+        default="include", description="`exclude`: a company with no ISIC or activity code gets `not_applicable`."
+    )
+
+    @model_serializer(mode="wrap")
+    def _omit_default(self, handler):
+        # an unset key stays out of the dump, so stored field definitions keep their content hash
+        out = handler(self)
+        if self.unknown_sector == "include":
+            out.pop("unknown_sector", None)
+        return out
 
 
 class DocumentRouting(BaseModel):
@@ -155,6 +203,9 @@ class FieldDefinition(BaseModel):
     graph_keywords: list[str] = Field(
         default_factory=list, description="The seed keywords that came from the theme graph (each is also in seed_keywords)."
     )
+    exclusion_keywords: list[str] = Field(
+        default_factory=list, description="A passage that contains one of these words or phrases is never read for this field."
+    )
     search_queries: list[str] = Field(
         default_factory=list, description="Declarative multi-query strings fused via RRF during evidence retrieval."
     )
@@ -179,20 +230,89 @@ class FieldDefinition(BaseModel):
         default=None, description="Boolean fields only: computed from other fields by rule, with no model call."
     )
     rules: list[FieldRule] = Field(default_factory=list, description="Typed conditions on this field's extracted value.")
+    during_extraction: list[str] = Field(
+        default_factory=list,
+        description="The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
+    )
     planned_field_id: str | None = Field(
         default=None, description="On an actual-figure field: the field_id of its planned sibling."
     )
     source_refs: list[SourceRef] = Field(
         default_factory=list, description="Where the field comes from in a source document (at most 5); empty for most fields."
     )
+    computed_from: ComputedFrom | None = Field(
+        default=None, description="Made from other fields of the schema by a formula, with no model call."
+    )
+    source_field_id: str | None = Field(
+        default=None, description="The id this field had in the schema first copied (bundled or not); empty outside a project copy."
+    )
+    object_type: str | None = Field(
+        default=None, description="The object type (`type_id`) of the schema this field describes; it then has one value per object."
+    )
+    distinguish: dict[str, list[str]] = Field(
+        default_factory=dict, description="What separates two values of the field for one object, with the allowed answers."
+    )
+
+    @property
+    def model_instructions(self) -> str:
+        """The extraction instructions as every model call reads them, with the words that rule a passage out."""
+        if not self.exclusion_keywords:
+            return self.extraction_instructions
+        return (f"{self.extraction_instructions}\nNever take the value from a sentence or table row that contains: "
+                f"{'; '.join(self.exclusion_keywords)}.")
 
     @model_serializer(mode="wrap")
-    def _omit_empty_source_refs(self, handler):
-        # an unset source_refs stays out of the dump, so stored field definitions keep their content hash
+    def _omit_unset_keys(self, handler):
+        # unset keys stay out of the dump, so stored field definitions keep their content hash
         out = handler(self)
+        if not self.exclusion_keywords:
+            out.pop("exclusion_keywords", None)
         if not self.source_refs:
             out.pop("source_refs", None)
+        if self.computed_from is None:
+            out.pop("computed_from", None)
+        if self.source_field_id is None:
+            out.pop("source_field_id", None)
+        if self.object_type is None:
+            out.pop("object_type", None)
+        if not self.distinguish:
+            out.pop("distinguish", None)
+        if not self.during_extraction:
+            out.pop("during_extraction", None)
         return out
+
+    def for_formulas(self) -> FormulaField:
+        kinds = {FieldDataType.BOOLEAN: "yes_no", FieldDataType.DATE: "date", FieldDataType.STRING: "text", FieldDataType.ENUM: "text"}
+        return FormulaField(
+            id=self.field_id, name=self.name, kind="made" if self.computed_from or self.derived_rule else kinds.get(self.data_type, "number"),
+            unit=self.unit, percent=self.data_type == FieldDataType.PERCENTAGE,
+            choices=tuple(self.allowed_values or ()) if self.data_type == FieldDataType.ENUM else ())
+
+    def rule_keys(self) -> list[str]:
+        """The key of each rule this field holds, unique within the field: the checks a person can set, then the typed rules."""
+        c = self.check_config
+        to_target = c.sum_target is not None or bool(c.sum_target_field)
+        checks = {
+            "sum_of": c.sum_of and not to_target, "range": c.min_value is not None or c.max_value is not None, "non_negative": c.non_negative,
+            "part_of": c.part_of, "ratio_of": len(c.ratio_of) == 2, "sum_target": c.sum_of and to_target,
+        }
+        return [*(f"le_of:{i}" for i in c.le_of), *(key for key, on in checks.items() if on), *(f"rule:{r.rule_id}" for r in self.rules)]
+
+    def with_rules_replaced(self, **update) -> FieldDefinition:
+        """This field with other checks or rules; a rule taken away takes its "during extraction" mark with it."""
+        new = self.model_copy(update=update)
+        kept = new.rule_keys()
+        return new.model_copy(update={"during_extraction": [k for k in self.during_extraction if k in kept]})
+
+    @model_validator(mode="after")
+    def _during_names_rules(self) -> FieldDefinition:
+        keys = self.rule_keys()
+        for key in self.during_extraction:
+            if key not in keys:
+                raise ValueError(f"during_extraction names no rule: {key}")
+        if any(isinstance(r, FormulaRule) and r.questions() and f"rule:{r.rule_id}" in self.during_extraction for r in self.rules):
+            raise ValueError("A rule with a question to the report applies after extraction.")
+        return self
 
     @model_validator(mode="after")
     def _derived_is_boolean(self) -> FieldDefinition:
@@ -224,6 +344,49 @@ class DataPointSchema(BaseModel):
     release_flag: bool = False
     released_by: str | None = None
     released_at: str | None = None
+    default_applicability: ApplicabilityRules | None = Field(
+        default=None, description="Checked before every field's own applicability rules."
+    )
+    object_types: list[ObjectType] = Field(default_factory=list, description="What the fields with an `object_type` describe.")
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_keys(self, handler):
+        # an unset key stays out of the dump, so stored schemas keep their content hash
+        out = handler(self)
+        if self.default_applicability is None:
+            out.pop("default_applicability", None)
+        if not self.object_types:
+            out.pop("object_types", None)
+        return out
+
+    @model_validator(mode="after")
+    def _object_types_valid(self) -> DataPointSchema:
+        type_ids = [t.type_id for t in self.object_types]
+        for f in self.fields:
+            if problem := distinguish_problem(f.distinguish):
+                raise ValueError(f"{f.field_id}: {problem}")
+            if f.object_type is None:
+                continue
+            if f.object_type not in type_ids:
+                raise ValueError(f"{f.field_id}: names unknown object type {f.object_type}")
+            if unfit := self._not_for_objects(f):
+                raise ValueError(f"{f.field_id}: a field of an object type has no {unfit}")
+        used = {f.object_type for f in self.fields}
+        for type_id in type_ids:
+            if type_ids.count(type_id) > 1:
+                raise ValueError(f"object type {type_id} repeats")
+            if type_id not in used:
+                raise ValueError(f"object type {type_id} has no field")
+        return self
+
+    @staticmethod
+    def _not_for_objects(f: FieldDefinition) -> str | None:
+        """The first thing the field sets that expects one value per company and period."""
+        c = f.check_config
+        return next((name for name, value in (
+            ("rules", f.rules), ("xbrl_tags", f.xbrl_tags), ("derived_rule", f.derived_rule), ("computed_from", f.computed_from),
+            ("planned_field_id", f.planned_field_id), ("part_of", c.part_of), ("sum_of", c.sum_of), ("le_of", c.le_of),
+            ("ratio_of", c.ratio_of)) if value), None)
 
     @model_validator(mode="after")
     def _derived_inputs_valid(self) -> DataPointSchema:
@@ -241,19 +404,76 @@ class DataPointSchema(BaseModel):
                     raise ValueError(f"{f.field_id}: derived_rule input {i} is itself derived")
         return self
 
+    @staticmethod
+    def references(f: FieldDefinition) -> list[str]:
+        c = f.check_config
+        refs = [*c.sum_of, *c.le_of, *c.ratio_of, *([c.part_of] if c.part_of else []), *([c.sum_target_field] if c.sum_target_field else [])]
+        for r in f.rules:
+            refs += rule_inputs(r)
+        if f.derived_rule:
+            refs += [*f.derived_rule.all_of, *f.derived_rule.any_of]
+        if f.computed_from:
+            refs += f.computed_from.inputs
+        return refs
+
+    @staticmethod
+    def _computed_problem(f: FieldDefinition, by_id: dict[str, FieldDefinition], computed: set[str], numeric: set) -> None:
+        cf = f.computed_from
+        if f.rules or f.derived_rule:
+            raise ValueError(f"{f.field_id}: a computed field has no rules or derived_rule")
+        want_boolean = cf.formula == "all_found"
+        if (f.data_type == FieldDataType.BOOLEAN) != want_boolean or (not want_boolean and f.data_type not in numeric):
+            raise ValueError(f"{f.field_id}: {cf.formula} gives a {'boolean' if want_boolean else 'numeric'} field")
+        for i in cf.inputs:
+            src = by_id.get(i)
+            if src is None or i == f.field_id:
+                raise ValueError(f"{f.field_id}: computed_from names unknown or self field_id {i}")
+            if src.computed_from:
+                raise ValueError(f"{f.field_id}: computed_from input {i} is itself computed")
+            if not want_boolean and src.data_type not in numeric:
+                raise ValueError(f"{f.field_id}: computed_from input {i} is not a number, currency amount or percentage")
+            if src.derived_rule:
+                raise ValueError(f"{f.field_id}: computed_from input {i} is a derived field")
+
+    def formula_fields(self) -> list[FormulaField]:
+        return [f.for_formulas() for f in self.fields]
+
+    def release_problem(self) -> str | None:
+        """Why a formula rule keeps this version from being released: its examples come first."""
+        fields = self.formula_fields()
+        return next((bad for f in self.fields for r in f.rules if isinstance(r, FormulaRule) and (bad := r.release_problem(fields))), None)
+
     @model_validator(mode="after")
     def _rules_valid(self) -> DataPointSchema:
         by_id = {f.field_id: f for f in self.fields}
         numeric = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
+        formula_fields = self.formula_fields()
         seen: set[str] = set()
         for f in self.fields:
             for r in f.rules:
-                bad = self._rule_problem(r, f, by_id, numeric)
+                bad = None
+                if isinstance(r, FormulaRule) and not f.derived_rule:
+                    r.check(formula_fields)
+                else:
+                    bad = self._rule_problem(r, f, by_id, numeric)
                 if r.rule_id in seen:
                     bad = "rule_id repeats"
                 seen.add(r.rule_id)
                 if bad:
                     raise ValueError(f"rule {r.rule_id}: {bad}")
+        return self
+
+    @model_validator(mode="after")
+    def _computed_valid(self) -> DataPointSchema:
+        by_id = {f.field_id: f for f in self.fields}
+        computed = {f.field_id for f in self.fields if f.computed_from}
+        numeric = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
+        for f in self.fields:
+            if f.computed_from:
+                self._computed_problem(f, by_id, computed, numeric)
+            for i in self.references(f):
+                if i in computed:
+                    raise ValueError(f"{f.field_id}: names computed field {i}")
         return self
 
     @staticmethod
@@ -304,6 +524,16 @@ class Correction(BaseModel):
     reason: str = Field(description="One sentence a reviewer can read, naming the evidence.")
 
 
+class SecondReading(BaseModel):
+    """A row broke a rule that applies during extraction, so its field was read once more."""
+
+    used: bool = Field(description="True when the second reading is the row's value now.")
+    value: str | float | bool | None = Field(default=None, description="The reading that was not kept; None when it found nothing.")
+    unit: str | None = None
+    page: int | None = None
+    rules: list[str] = Field(description="The keys of the broken rules; `<field id>/<key>` for a rule another field holds.")
+
+
 class ExtractedField(BaseModel):
     field_id: str
     field_name: str
@@ -322,7 +552,7 @@ class ExtractedField(BaseModel):
         default=None, description="Which extractor/verifier model+prompt version produced this field."
     )
     value_state: ValueState = ValueState.NOT_FOUND
-    not_found_reason: Literal["no_passage", "passages_silent", "held", "extraction_failed"] | None = None
+    not_found_reason: Literal["no_passage", "all_excluded", "some_excluded", "passages_silent", "held", "extraction_failed"] | None = None
     unit: str | None = Field(default=None, description="The unit as reported.")
     canonical_value: float | None = None
     canonical_unit: str | None = None
@@ -342,6 +572,19 @@ class ExtractedField(BaseModel):
     reused_from_run: str | None = None
     method: Literal["extracted", "tagged", "adjudicated"] = "extracted"
     corrections: list[Correction] = Field(default_factory=list, description="Deterministic auto-corrections applied to this row.")
+    computed_used: list[dict] = Field(
+        default_factory=list, description="A computed row: the input rows it was made of (field_id, period_end, value)."
+    )
+    object_type: str | None = Field(default=None, description="A fact about an object: the `type_id` of its object type.")
+    object_name: str | None = Field(default=None, description="The object's name as printed.")
+    second_reading: SecondReading | None = Field(default=None, description="Only on a row that broke a rule applying during extraction.")
+
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler):
+        out = handler(self)
+        if self.second_reading is None:
+            out.pop("second_reading", None)
+        return out
 
     @model_validator(mode="before")
     @classmethod

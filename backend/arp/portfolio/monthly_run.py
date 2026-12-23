@@ -21,8 +21,8 @@ from arp.stewardship.alerts_feed import LIVE
 from arp.stewardship.config_store import PolicyStore
 from arp.stewardship.trigger_store import TriggerStore
 from arp.stewardship.universe import from_portfolio
-from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 GRADE_LETTERS = "ABCDEF"  # the transition grades of arp/showcase/simulate.py GRADES
 
@@ -39,7 +39,7 @@ class MonthlyRunResult(BaseModel):
     triggers: int = 0
 
 
-def default_esg_provider(store: PortfolioStore, month: str) -> str:
+def default_esg_provider(store: PostgresPortfolioStore, month: str) -> str:
     """The provider used when none is named: `default`, or `simulated` for a month that has only a simulated ESG load
     (`arp showcase load`), so "Run now" works on those months."""
     if latest_load(store, "esg", "default", month) is None and latest_load(store, "esg", "simulated", month) is not None:
@@ -47,7 +47,7 @@ def default_esg_provider(store: PortfolioStore, month: str) -> str:
     return "default"
 
 
-def load_status(store: PortfolioStore, month: str, portfolio_ids: list[str], esg_provider: str | None = None) -> dict:
+def load_status(store: PostgresPortfolioStore, month: str, portfolio_ids: list[str], esg_provider: str | None = None) -> dict:
     """The month's latest load per source and the reasons a run of it is blocked. Computed on demand, never stored."""
     if not MONTH.fullmatch(month):  # load records are keyed "2026-09"; strptime would also take "2026-9"
         raise ValueError("month must be YYYY-MM")
@@ -66,7 +66,7 @@ def load_status(store: PortfolioStore, month: str, portfolio_ids: list[str], esg
 
 
 def run_month(
-    store: PortfolioStore, settings: Settings, month: str, *, portfolio_ids: list[str], esg_provider: str | None = None
+    store: PostgresPortfolioStore, settings: Settings, month: str, *, portfolio_ids: list[str], esg_provider: str | None = None
 ) -> MonthlyRunResult:
     esg_provider = esg_provider or default_esg_provider(store, month)
     reasons = load_status(store, month, portfolio_ids, esg_provider)["blocked_reasons"]
@@ -85,7 +85,7 @@ def run_month(
             issuer["fields"].update(fields.get(issuer["issuer_id"], {}))
     records = PostgresEngagementStore(require_dsn(settings)).list_all()
     triggers = monitoring.evaluate(PolicyStore(settings.postgres_dsn).active("monitoring_rules"), sample, records)
-    trigger_store = TriggerStore(settings.stewardship_streams_dir, dsn=settings.postgres_dsn)
+    trigger_store = TriggerStore(settings.postgres_dsn)
     stored = trigger_store.record_run(month, triggers)
     # what the Home hub's "Monitoring & Alerts" step reads; a blocked run records nothing
     store.append_governance_event("monthly_run_recorded", {"month": month, "alerts": len(raised), "triggers": len(stored)})

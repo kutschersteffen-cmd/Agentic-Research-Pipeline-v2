@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from arp.api.auth import Principal, current_user
-from arp.api.deps import get_llm_client, get_registry, get_run_store, get_taxonomy_store, settings_dep
+from arp.api.auth import Principal, require_role
+from arp.api.deps import Limit, Offset, get_llm_client, get_registry, get_run_store, get_taxonomy_store, settings_dep
 from arp.api.review_endpoints import ReviewDecisionRequest, get_review_queue, submit_review
 from arp.api.run_scheduling import schedule_job
 from arp.api.saved_universe import CATALOGUE_NOT_UPLOADED, load_saved_universe, saved_universe_file
@@ -19,6 +19,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, apply_review, latest_decisions
 from arp.llm.factory import batch_settings
 from arp.research.activity_generator import build_theme
 from arp.research.company_exposure import load_run_exposure
@@ -219,7 +220,7 @@ class RiskRunStarted(BaseModel):
 
 
 @router.post("/risk-runs", response_model=RiskRunStarted)
-async def start_risk_run(
+def start_risk_run(
     req: RiskRunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
@@ -264,14 +265,16 @@ class ThemeResults(BaseModel):
 
 @router.get("/runs/{run_id}/results", responses={200: {"model": ThemeResults}})  # documented, not validated: stored rows may be older
 def get_theme_results(
-    run_id: str, offset: int = 0, limit: int = 200, run_store: RunStore = Depends(get_run_store)
+    run_id: str, offset: Offset = 0, limit: Limit = 200, run_store: RunStore = Depends(get_run_store)
 ) -> dict:
     rows = run_store.read_results(run_id)
     matches = [m for row in rows for m in row.get("company_matches", [])]
+    decisions = latest_decisions(run_store, run_id)
     for m in matches:  # rows stored before OpEx: the model default
         if (rev := m.get("revenue_exposure")) is not None and "opex" not in rev:
             rev["opex"] = MetricExposure().model_dump(mode="json")
         upgrade_stored_exposure(m)
+        apply_review(m, decisions.get(f"{m.get('company_id')}:{m.get('activity_id')}"))
     return {"total": len(matches), "results": matches[offset : offset + limit]}
 
 
@@ -332,10 +335,12 @@ def get_theme_review_queue(run_id: str, run_store: RunStore = Depends(get_run_st
 @router.post("/runs/{run_id}/review")
 def submit_theme_review(
     run_id: str, req: ReviewDecisionRequest, run_store: RunStore = Depends(get_run_store),
-    principal: Principal = Depends(current_user),
+    principal: Principal = Depends(require_role("analyst")),
 ) -> dict:
     if req.item_key.startswith("isic:"):
         raise HTTPException(400, "decide sector codes through the review workbench")
+    if req.decision == "edit" and (req.edited_value or {}).get("value") not in ESTIMATE_OF_TIER:
+        raise HTTPException(422, f"an edit sets the exposure tier: one of {', '.join(ESTIMATE_OF_TIER)}")
     return submit_review(
         run_store, run_id, item_key=req.item_key, decision=req.decision, principal=principal,
         edited_value=req.edited_value, comment=req.comment,

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 // Spec workbench-shell, AC-2 (docs/superpowers/specs/2026-12-20-workbench-shell.md, 3.2): Argus and Theme Lab own no palette.
-// DOM-less: the two stylesheets are read as text, every rule of them (not only those under `.ag-pd` / `.tl-pd`). Their rules take
+// DOM-less: the two stylesheets are read as text, every rule of them (not only those under `.ag-pd` / `.tb-page`). Their rules take
 // every colour, radius and font from the shared `--arp-*` and `--r-*` tokens of index.css; a rule that names its own value (a hex,
 // rgb or hsl colour, a px radius, a font family) or declares a token itself would bring back a third palette.
-const SHEETS = ["../src/styles/argusMeridian.css", "../src/styles/themeLabProposalD.css"];
+const SHEETS = ["../src/styles/argusMeridian.css", "../src/styles/themeBuilder.css"];
 
 function rulesOf(file: string): { selector: string; body: string }[] {
   const css = readFileSync(new URL(file, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -22,7 +22,7 @@ const declarations = (body: string) => body.split(";").map((d) => d.trim()).filt
 for (const sheet of SHEETS) {
   const rules = rulesOf(sheet);
 
-  test(`${sheet}: has rules to check`, () => assert.ok(rules.length > 100));
+  test(`${sheet}: has rules to check`, () => assert.ok(rules.length > 50));
 
   test(`${sheet}: declares no --arp-* or --pd-* token`, () => {
     const found = rules.flatMap((r) => declarations(r.body).filter((d) => /^--(arp|pd)-/.test(d.prop)).map((d) => `${r.selector} { ${d.prop} }`));

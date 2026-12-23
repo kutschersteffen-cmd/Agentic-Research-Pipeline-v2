@@ -1,0 +1,2456 @@
+{
+ "rules": [
+  {
+   "rule_id": "board.independence.general",
+   "issue_id": "board.independence",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "when": {
+    "fact": "controlled_company",
+    "op": "is_not_true"
+   },
+   "fires_if": {
+    "fact": "board_independence_pct",
+    "op": "<",
+    "value": {
+     "param": "min_independent_pct"
+    }
+   },
+   "result": "against",
+   "rationale": "A board needs an independent majority to oversee management; controlled companies at least one third."
+  },
+  {
+   "rule_id": "board.independence.controlled",
+   "issue_id": "board.independence",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "when": {
+    "fact": "controlled_company",
+    "op": "==",
+    "value": true
+   },
+   "fires_if": {
+    "fact": "board_independence_pct",
+    "op": "<",
+    "value": {
+     "param": "controlled_company_min_pct"
+    }
+   },
+   "result": "against",
+   "rationale": "A board needs an independent majority to oversee management; controlled companies at least one third."
+  },
+  {
+   "rule_id": "board.committee_independence",
+   "issue_id": "board.committee_independence",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "audit_committee_member"
+   ],
+   "when": {
+    "fact": "independent",
+    "op": "==",
+    "value": false
+   },
+   "fires_if": {
+    "fact": "audit_committee_independence_pct",
+    "op": "<",
+    "value": {
+     "param": "audit_min_independent_pct"
+    }
+   },
+   "result": "against",
+   "rationale": "The audit committee must be fully independent; remuneration and nomination committees need an independent majority."
+  },
+  {
+   "rule_id": "board.chair_ceo_separation",
+   "issue_id": "board.chair_ceo_separation",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "chair_is_former_ceo",
+      "op": "==",
+      "value": true
+     },
+     {
+      "all": [
+       {
+        "fact": "chair_ceo_combined",
+        "op": "==",
+        "value": true
+       },
+       {
+        "fact": "lead_independent_director",
+        "op": "==",
+        "value": false
+       }
+      ]
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "A combined chair/CEO is accepted only with a lead independent director; a former CEO should not become chair."
+  },
+  {
+   "rule_id": "board.overboarding.non_executive",
+   "issue_id": "board.overboarding",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "when": {
+    "fact": "is_executive",
+    "op": "is_not_true"
+   },
+   "fires_if": {
+    "fact": "mandates",
+    "op": ">",
+    "value": {
+     "param": "max_mandates_non_executive"
+    }
+   },
+   "result": "against",
+   "rationale": "Directors need enough time for each board."
+  },
+  {
+   "rule_id": "board.overboarding.executive",
+   "issue_id": "board.overboarding",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "when": {
+    "fact": "is_executive",
+    "op": "==",
+    "value": true
+   },
+   "fires_if": {
+    "fact": "mandates",
+    "op": ">",
+    "value": {
+     "param": "max_mandates_executive"
+    }
+   },
+   "result": "against",
+   "rationale": "Directors need enough time for each board."
+  },
+  {
+   "rule_id": "board.attendance",
+   "issue_id": "board.attendance",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "fires_if": {
+    "fact": "attendance_pct",
+    "op": "<",
+    "value": {
+     "param": "min_attendance_pct"
+    }
+   },
+   "result": "against",
+   "rationale": "Attendance below 75% without explanation shows insufficient commitment."
+  },
+  {
+   "rule_id": "board.gender_diversity.general",
+   "issue_id": "board.gender_diversity",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "fires_if": {
+    "fact": "women_on_board_pct",
+    "op": "<",
+    "value": {
+     "param": "min_underrepresented_gender_pct"
+    }
+   },
+   "result": "against",
+   "rationale": "Diverse boards decide better; the nomination committee chair is accountable."
+  },
+  {
+   "rule_id": "board.gender_diversity.eu",
+   "issue_id": "board.gender_diversity",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "fires_if": {
+    "fact": "women_on_board_pct",
+    "op": "<",
+    "value": {
+     "param": "markets_with_higher_threshold.EU"
+    }
+   },
+   "result": "against",
+   "markets": [
+    "EU"
+   ],
+   "rationale": "Diverse boards decide better; the nomination committee chair is accountable."
+  },
+  {
+   "rule_id": "board.tenure_refreshment",
+   "issue_id": "board.tenure_refreshment",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "fires_if": {
+    "fact": "average_tenure_years",
+    "op": ">",
+    "value": {
+     "param": "max_average_tenure_years"
+    }
+   },
+   "result": "against",
+   "rationale": "Long tenure erodes independence and signals a lack of refreshment."
+  },
+  {
+   "rule_id": "board.election_practices",
+   "issue_id": "board.election_practices",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "staggered_board",
+      "op": "==",
+      "value": true
+     },
+     {
+      "fact": "majority_voting",
+      "op": "==",
+      "value": false
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Shareholders should be able to hold every director accountable every year."
+  },
+  {
+   "rule_id": "board.responsiveness",
+   "issue_id": "board.responsiveness",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "compensation_committee_chair"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "all": [
+       {
+        "fact": "prior_say_on_pay_dissent_pct",
+        "op": ">",
+        "value": {
+         "param": "dissent_threshold_pct"
+        }
+       },
+       {
+        "fact": "dissent_addressed",
+        "op": "==",
+        "value": false
+       }
+      ]
+     },
+     {
+      "fact": "majority_proposal_ignored",
+      "op": "==",
+      "value": true
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Significant dissent must be addressed; ignoring it is a governance failure."
+  },
+  {
+   "rule_id": "pay.say_on_pay",
+   "issue_id": "pay.say_on_pay",
+   "level": "default",
+   "kinds": [
+    "say_on_pay",
+    "remuneration_policy"
+   ],
+   "result": "for",
+   "rationale": "Support pay reports unless a red flag from another remuneration issue applies."
+  },
+  {
+   "rule_id": "pay.quantum",
+   "issue_id": "pay.quantum",
+   "level": "house",
+   "kinds": [
+    "say_on_pay",
+    "remuneration_policy"
+   ],
+   "fires_if": {
+    "fact": "ceo_pay_peer_percentile",
+    "op": ">",
+    "value": {
+     "param": "max_peer_percentile"
+    }
+   },
+   "result": "against",
+   "rationale": "CEO pay above the 90th peer percentile needs a compelling performance justification. No fixed pay ratio limit."
+  },
+  {
+   "rule_id": "pay.performance_alignment",
+   "issue_id": "pay.performance_alignment",
+   "level": "house",
+   "kinds": [
+    "say_on_pay",
+    "remuneration_policy"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "all": [
+       {
+        "fact": "tsr_gap_pct",
+        "op": "<",
+        "value": -20
+       },
+       {
+        "fact": "ceo_pay_peer_percentile",
+        "op": ">",
+        "value": 50
+       }
+      ]
+     },
+     {
+      "fact": "long_term_share_pct",
+      "op": "<",
+      "value": {
+       "param": "min_long_term_share_pct"
+      }
+     },
+     {
+      "fact": "min_vesting_years",
+      "op": "<",
+      "value": {
+       "param": "min_vesting_period_years"
+      }
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Pay should follow long-term performance; persistent misalignment is not accepted."
+  },
+  {
+   "rule_id": "pay.esg_metrics",
+   "issue_id": "pay.esg_metrics",
+   "level": "house",
+   "kinds": [
+    "say_on_pay",
+    "remuneration_policy"
+   ],
+   "when": {
+    "fact": "high_emitter",
+    "op": "==",
+    "value": true
+   },
+   "fires_if": {
+    "fact": "climate_metric_in_pay",
+    "op": "==",
+    "value": false
+   },
+   "result": "against",
+   "rationale": "High emitters should link variable pay to measurable climate targets."
+  },
+  {
+   "rule_id": "pay.equity_plans",
+   "issue_id": "pay.equity_plans",
+   "level": "house",
+   "kinds": [
+    "equity_plan"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "plan_dilution_pct",
+      "op": ">",
+      "value": {
+       "param": "max_dilution_pct"
+      }
+     },
+     {
+      "fact": "plan_allows_repricing",
+      "op": "==",
+      "value": true
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Share plans must not dilute shareholders excessively or reward without performance."
+  },
+  {
+   "rule_id": "pay.severance",
+   "issue_id": "pay.severance",
+   "level": "house",
+   "kinds": [
+    "say_on_pay",
+    "remuneration_policy"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "severance_multiple",
+      "op": ">",
+      "value": {
+       "param": "max_severance_multiple"
+      }
+     },
+     {
+      "fact": "single_trigger",
+      "op": "==",
+      "value": true
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Termination pay should not exceed two years of pay or reward failure."
+  },
+  {
+   "rule_id": "pay.disclosure",
+   "issue_id": "pay.disclosure",
+   "level": "house",
+   "kinds": [
+    "say_on_pay",
+    "remuneration_policy"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "targets_disclosed",
+      "op": "==",
+      "value": false
+     },
+     {
+      "fact": "undisclosed_discretion",
+      "op": "==",
+      "value": true
+     }
+    ]
+   },
+   "result": "against",
+   "on_missing": "against",
+   "rationale": "Shareholders need to see targets and how discretion was used."
+  },
+  {
+   "rule_id": "pay.non_executive_fees",
+   "issue_id": "pay.non_executive_fees",
+   "level": "house",
+   "kinds": [
+    "non_executive_fees"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "nonexec_performance_pay",
+      "op": "==",
+      "value": true
+     },
+     {
+      "fact": "nonexec_fee_change_pct",
+      "op": ">",
+      "value": {
+       "param": "max_fee_increase_pct"
+      }
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Performance pay for non-executives compromises their independence."
+  },
+  {
+   "rule_id": "audit.non_audit_fees",
+   "issue_id": "audit.non_audit_fees",
+   "level": "house",
+   "kinds": [
+    "auditor_ratification"
+   ],
+   "fires_if": {
+    "fact": "non_audit_to_audit_fee_ratio",
+    "op": ">",
+    "value": {
+     "param": "max_non_audit_to_audit_ratio"
+    }
+   },
+   "result": "against",
+   "rationale": "Non-audit fees above audit fees compromise auditor independence."
+  },
+  {
+   "rule_id": "audit.auditor_tenure",
+   "issue_id": "audit.auditor_tenure",
+   "level": "house",
+   "kinds": [
+    "auditor_ratification"
+   ],
+   "fires_if": {
+    "fact": "auditor_tenure_years",
+    "op": ">",
+    "value": {
+     "param": "max_auditor_tenure_years"
+    }
+   },
+   "result": "against",
+   "rationale": "Very long auditor tenure risks independence."
+  },
+  {
+   "rule_id": "audit.financial_statements",
+   "issue_id": "audit.financial_statements",
+   "level": "house",
+   "kinds": [
+    "financial_statements"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "qualified_opinion",
+      "op": "==",
+      "value": true
+     },
+     {
+      "fact": "material_weakness",
+      "op": "==",
+      "value": true
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Qualified accounts and unaddressed material weaknesses cannot be approved."
+  },
+  {
+   "rule_id": "audit.discharge",
+   "issue_id": "audit.discharge",
+   "level": "house",
+   "kinds": [
+    "discharge"
+   ],
+   "fires_if": {
+    "fact": "controversy_severity",
+    "op": ">=",
+    "value": {
+     "param": "min_controversy_severity"
+    }
+   },
+   "result": "against",
+   "rationale": "Discharge is withheld while serious matters are unresolved."
+  },
+  {
+   "rule_id": "capital.share_issuance",
+   "issue_id": "capital.share_issuance",
+   "level": "house",
+   "kinds": [
+    "share_issuance"
+   ],
+   "fires_if": {
+    "fact": "issuance_without_preemption_pct",
+    "op": ">",
+    "value": {
+     "param": "max_without_preemption_pct"
+    }
+   },
+   "result": "against",
+   "rationale": "Issuance authorities should protect existing shareholders from dilution."
+  },
+  {
+   "rule_id": "capital.share_buybacks",
+   "issue_id": "capital.share_buybacks",
+   "level": "house",
+   "kinds": [
+    "share_buyback"
+   ],
+   "fires_if": {
+    "fact": "buyback_pct_of_shares",
+    "op": ">",
+    "value": {
+     "param": "max_buyback_pct"
+    }
+   },
+   "result": "against",
+   "rationale": "Buybacks are supported within normal limits and not as a takeover defence."
+  },
+  {
+   "rule_id": "capital.dividend_allocation",
+   "issue_id": "capital.dividend_allocation",
+   "level": "house",
+   "kinds": [
+    "dividend_allocation"
+   ],
+   "fires_if": {
+    "fact": "payout_ratio_pct",
+    "op": ">",
+    "value": {
+     "param": "max_payout_ratio_pct"
+    }
+   },
+   "result": "against",
+   "rationale": "Payouts above earnings need explanation; low payouts are left to the board."
+  },
+  {
+   "rule_id": "capital.one_share_one_vote",
+   "issue_id": "capital.one_share_one_vote",
+   "level": "house",
+   "kinds": [
+    "capital_structure"
+   ],
+   "fires_if": {
+    "fact": "dual_class",
+    "op": "==",
+    "value": true
+   },
+   "result": "against",
+   "rationale": "Voting rights should match economic interest."
+  },
+  {
+   "rule_id": "capital.takeover_defences",
+   "issue_id": "capital.takeover_defences",
+   "level": "house",
+   "kinds": [
+    "takeover_defence"
+   ],
+   "fires_if": {
+    "fact": "unapproved_pill",
+    "op": "==",
+    "value": true
+   },
+   "result": "against",
+   "rationale": "Takeover defences entrench management unless shareholders approve them."
+  },
+  {
+   "rule_id": "capital.mergers_acquisitions",
+   "issue_id": "capital.mergers_acquisitions",
+   "level": "house",
+   "kinds": [
+    "merger_acquisition"
+   ],
+   "result": "refer",
+   "rationale": "Transactions are judged on their merits and on the independence of the process."
+  },
+  {
+   "rule_id": "capital.related_party_transactions",
+   "issue_id": "capital.related_party_transactions",
+   "level": "house",
+   "kinds": [
+    "related_party_transaction"
+   ],
+   "fires_if": {
+    "fact": "related_party_reviewed",
+    "op": "==",
+    "value": false
+   },
+   "result": "against",
+   "on_missing": "against",
+   "rationale": "Insider transactions require independent review."
+  },
+  {
+   "rule_id": "rights.shareholder_rights",
+   "issue_id": "rights.shareholder_rights",
+   "level": "house",
+   "kinds": [
+    "articles_amendment"
+   ],
+   "fires_if": {
+    "fact": "supermajority_required",
+    "op": "==",
+    "value": true
+   },
+   "result": "against",
+   "rationale": "Shareholders should be able to act without disproportionate hurdles."
+  },
+  {
+   "rule_id": "rights.virtual_meetings",
+   "issue_id": "rights.virtual_meetings",
+   "level": "house",
+   "kinds": [
+    "articles_amendment"
+   ],
+   "fires_if": {
+    "fact": "virtual_only_meeting",
+    "op": "==",
+    "value": true
+   },
+   "result": "against",
+   "rationale": "Virtual-only meetings limit shareholder questions; hybrid meetings are fine."
+  },
+  {
+   "rule_id": "climate.laggard_accountability",
+   "issue_id": "climate.laggard_accountability",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "when": {
+    "fact": "high_emitter",
+    "op": "==",
+    "value": true
+   },
+   "fires_if": {
+    "fact": "months_without_progress",
+    "op": ">=",
+    "value": {
+     "param": "min_months_engaged_without_progress"
+    }
+   },
+   "result": "against",
+   "rationale": "Where a high emitter is a transition laggard and engagement has shown no progress for a year, the responsible director is held accountable. Threshold to be set once the CLTI scale is fixed (proposal: bottom decile of the universe)."
+  },
+  {
+   "rule_id": "climate.disclosure",
+   "issue_id": "climate.disclosure",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "scope1_2_disclosed",
+      "op": "==",
+      "value": false
+     },
+     {
+      "fact": "scope3_disclosed",
+      "op": "==",
+      "value": false
+     },
+     {
+      "fact": "framework_aligned",
+      "op": "==",
+      "value": false
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Climate risk cannot be assessed without basic, framework-aligned disclosure."
+  },
+  {
+   "rule_id": "climate.targets",
+   "issue_id": "climate.targets",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "when": {
+    "fact": "high_emitter",
+    "op": "==",
+    "value": true
+   },
+   "fires_if": {
+    "any": [
+     {
+      "fact": "net_zero_target",
+      "op": "==",
+      "value": false
+     },
+     {
+      "fact": "interim_target",
+      "op": "==",
+      "value": false
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "High emitters need a net-zero commitment with interim targets; validation is encouraged, not required."
+  },
+  {
+   "rule_id": "climate.say_on_climate",
+   "issue_id": "climate.say_on_climate",
+   "level": "house",
+   "kinds": [
+    "say_on_climate"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "net_zero_target",
+      "op": "==",
+      "value": false
+     },
+     {
+      "fact": "interim_target",
+      "op": "==",
+      "value": false
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Climate plans are supported when credible and backed by capex. Plan score threshold to be set with the transition plan assessment."
+  },
+  {
+   "rule_id": "climate.shareholder_proposals",
+   "issue_id": "climate.shareholder_proposals",
+   "level": "house",
+   "kinds": [
+    "shareholder_proposal_environmental"
+   ],
+   "fires_if": {
+    "fact": "item_text",
+    "op": "contains_any",
+    "value": [
+     "scope 3",
+     "transition plan",
+     "climate lobbying",
+     "emissions target"
+    ]
+   },
+   "result": "for",
+   "rationale": "Reasonable climate proposals are supported; proposals that dictate strategy are not."
+  },
+  {
+   "rule_id": "nature.laggard_accountability",
+   "issue_id": "nature.laggard_accountability",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "when": {
+    "fact": "high_nature_impact",
+    "op": "==",
+    "value": true
+   },
+   "fires_if": {
+    "fact": "tnfd_aligned",
+    "op": "==",
+    "value": false
+   },
+   "result": "refer",
+   "rationale": "Nature laggards are handled through engagement first; a vote against follows only via the escalation ladder (stewardship.engagement_escalation)."
+  },
+  {
+   "rule_id": "nature.disclosure",
+   "issue_id": "nature.disclosure",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "when": {
+    "fact": "high_nature_impact",
+    "op": "==",
+    "value": true
+   },
+   "fires_if": {
+    "fact": "tnfd_aligned",
+    "op": "==",
+    "value": false
+   },
+   "result": "refer",
+   "rationale": "TNFD alignment is expected of high-impact sectors and pursued through engagement before voting."
+  },
+  {
+   "rule_id": "social.human_rights",
+   "issue_id": "social.human_rights",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "fires_if": {
+    "any": [
+     {
+      "fact": "human_rights_severity",
+      "op": ">=",
+      "value": {
+       "param": "min_controversy_severity"
+      }
+     },
+     {
+      "fact": "ungc_fail",
+      "op": "==",
+      "value": true
+     }
+    ]
+   },
+   "result": "against",
+   "rationale": "Severe human-rights breaches are a board accountability failure."
+  },
+  {
+   "rule_id": "social.workforce",
+   "issue_id": "social.workforce",
+   "level": "house",
+   "kinds": [
+    "shareholder_proposal_social"
+   ],
+   "fires_if": {
+    "fact": "item_text",
+    "op": "contains_any",
+    "value": [
+     "workforce",
+     "pay gap"
+    ]
+   },
+   "result": "for",
+   "rationale": "Reasonable workforce disclosure requests are supported."
+  },
+  {
+   "rule_id": "social.shareholder_proposals",
+   "issue_id": "social.shareholder_proposals",
+   "level": "house",
+   "kinds": [
+    "shareholder_proposal_social"
+   ],
+   "fires_if": {
+    "fact": "item_text",
+    "op": "contains_any",
+    "value": [
+     "human rights"
+    ]
+   },
+   "result": "for",
+   "rationale": "Social proposals are judged on materiality and the company's existing practice."
+  },
+  {
+   "rule_id": "gov.controversy_accountability",
+   "issue_id": "gov.controversy_accountability",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "fires_if": {
+    "fact": "controversy_severity",
+    "op": ">=",
+    "value": {
+     "param": "min_controversy_severity"
+    }
+   },
+   "result": "against",
+   "rationale": "Severe governance controversies need board accountability."
+  },
+  {
+   "rule_id": "gov.lobbying_political",
+   "issue_id": "gov.lobbying_political",
+   "level": "house",
+   "kinds": [
+    "shareholder_proposal_governance"
+   ],
+   "fires_if": {
+    "fact": "item_text",
+    "op": "contains_any",
+    "value": [
+     "lobbying",
+     "political"
+    ]
+   },
+   "result": "for",
+   "rationale": "Lobbying should be disclosed and consistent with stated climate commitments."
+  },
+  {
+   "rule_id": "gov.tax_transparency",
+   "issue_id": "gov.tax_transparency",
+   "level": "house",
+   "kinds": [
+    "shareholder_proposal_governance"
+   ],
+   "fires_if": {
+    "fact": "item_text",
+    "op": "contains_any",
+    "value": [
+     "tax"
+    ]
+   },
+   "result": "for",
+   "rationale": "Country-by-country tax reporting is supported."
+  },
+  {
+   "rule_id": "gov.shareholder_proposals",
+   "issue_id": "gov.shareholder_proposals",
+   "level": "house",
+   "kinds": [
+    "shareholder_proposal_governance"
+   ],
+   "fires_if": {
+    "fact": "item_text",
+    "op": "contains_any",
+    "value": [
+     "declassify",
+     "majority vote",
+     "special meeting",
+     "proxy access",
+     "independent chair"
+    ]
+   },
+   "result": "for",
+   "rationale": "Governance proposals that strengthen shareholder rights are supported."
+  },
+  {
+   "rule_id": "stewardship.engagement_escalation",
+   "issue_id": "stewardship.engagement_escalation",
+   "level": "house",
+   "kinds": [
+    "director_election"
+   ],
+   "roles": [
+    "board_chair"
+   ],
+   "fires_if": {
+    "fact": "engagement_escalating",
+    "op": "==",
+    "value": true
+   },
+   "result": "against",
+   "rationale": "Where an engagement has reached the vote-against-management step, the vote targets the item accountable for the theme, and the company is told beforehand."
+  },
+  {
+   "rule_id": "general.routine",
+   "issue_id": "general.default_management",
+   "level": "house",
+   "kinds": [
+    "other"
+   ],
+   "fires_if": {
+    "fact": "item_text",
+    "op": "contains_any",
+    "value": [
+     "minutes of",
+     "chairman of meeting",
+     "chair of meeting",
+     "inspector",
+     "notice of meeting"
+    ]
+   },
+   "result": "for",
+   "rationale": "Routine items follow management unless another issue applies."
+  },
+  {
+   "rule_id": "default.director_election",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "director_election"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.auditor_ratification",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "auditor_ratification"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.share_issuance",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "share_issuance"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.equity_plan",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "equity_plan"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.share_buyback",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "share_buyback"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.non_executive_fees",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "non_executive_fees"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.financial_statements",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "financial_statements"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.discharge",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "discharge"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.dividend_allocation",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "dividend_allocation"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.capital_structure",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "capital_structure"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.takeover_defence",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "takeover_defence"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.related_party_transaction",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "related_party_transaction"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "default.articles_amendment",
+   "issue_id": "general.default_management",
+   "level": "default",
+   "kinds": [
+    "articles_amendment"
+   ],
+   "result": "for",
+   "rationale": "Follow management where no rule objects."
+  },
+  {
+   "rule_id": "board.contested",
+   "issue_id": "board.responsiveness",
+   "level": "constraint",
+   "kinds": [
+    "director_election"
+   ],
+   "fires_if": {
+    "fact": "contested_election",
+    "op": "==",
+    "value": true
+   },
+   "result": "refer",
+   "rationale": "A contested election is decided by an analyst, never automatically."
+  }
+ ],
+ "tests": [
+  {
+   "rule_id": "board.independence.general",
+   "name": "fires",
+   "facts": {
+    "controlled_company": false,
+    "board_independence_pct": 49
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.independence.general",
+   "name": "passes",
+   "facts": {
+    "controlled_company": false,
+    "board_independence_pct": 50
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.independence.general",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.independence.controlled",
+   "name": "fires",
+   "facts": {
+    "controlled_company": true,
+    "board_independence_pct": 32
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.independence.controlled",
+   "name": "passes",
+   "facts": {
+    "controlled_company": true,
+    "board_independence_pct": 33
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.independence.controlled",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.committee_independence",
+   "name": "fires",
+   "facts": {
+    "independent": false,
+    "audit_committee_independence_pct": 99
+   },
+   "roles": [
+    "audit_committee_member"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.committee_independence",
+   "name": "passes",
+   "facts": {
+    "independent": false,
+    "audit_committee_independence_pct": 100
+   },
+   "roles": [
+    "audit_committee_member"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.committee_independence",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.chair_ceo_separation",
+   "name": "fires",
+   "facts": {
+    "chair_is_former_ceo": true
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.chair_ceo_separation",
+   "name": "passes",
+   "facts": {
+    "chair_is_former_ceo": false,
+    "chair_ceo_combined": false
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.chair_ceo_separation",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.overboarding.non_executive",
+   "name": "fires",
+   "facts": {
+    "is_executive": false,
+    "mandates": 6
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.overboarding.non_executive",
+   "name": "passes",
+   "facts": {
+    "is_executive": false,
+    "mandates": 5
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.overboarding.non_executive",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.overboarding.executive",
+   "name": "fires",
+   "facts": {
+    "is_executive": true,
+    "mandates": 2
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.overboarding.executive",
+   "name": "passes",
+   "facts": {
+    "is_executive": true,
+    "mandates": 1
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.overboarding.executive",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.attendance",
+   "name": "fires",
+   "facts": {
+    "attendance_pct": 74
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.attendance",
+   "name": "passes",
+   "facts": {
+    "attendance_pct": 75
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.attendance",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.gender_diversity.general",
+   "name": "fires",
+   "facts": {
+    "women_on_board_pct": 29
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.gender_diversity.general",
+   "name": "passes",
+   "facts": {
+    "women_on_board_pct": 30
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.gender_diversity.general",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.gender_diversity.eu",
+   "name": "fires",
+   "facts": {
+    "women_on_board_pct": 39
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "market": "DE",
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.gender_diversity.eu",
+   "name": "passes",
+   "facts": {
+    "women_on_board_pct": 40
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "market": "DE",
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.gender_diversity.eu",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.tenure_refreshment",
+   "name": "fires",
+   "facts": {
+    "average_tenure_years": 11
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.tenure_refreshment",
+   "name": "passes",
+   "facts": {
+    "average_tenure_years": 10
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.tenure_refreshment",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.election_practices",
+   "name": "fires",
+   "facts": {
+    "staggered_board": true
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.election_practices",
+   "name": "passes",
+   "facts": {
+    "staggered_board": false,
+    "majority_voting": true
+   },
+   "roles": [
+    "nomination_committee_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.election_practices",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "board.responsiveness",
+   "name": "fires",
+   "facts": {
+    "prior_say_on_pay_dissent_pct": 21,
+    "dissent_addressed": false
+   },
+   "roles": [
+    "compensation_committee_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.responsiveness",
+   "name": "passes",
+   "facts": {
+    "prior_say_on_pay_dissent_pct": 20,
+    "majority_proposal_ignored": false
+   },
+   "roles": [
+    "compensation_committee_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "board.responsiveness",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "pay.say_on_pay",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "pay.quantum",
+   "name": "fires",
+   "facts": {
+    "ceo_pay_peer_percentile": 91
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "pay.quantum",
+   "name": "passes",
+   "facts": {
+    "ceo_pay_peer_percentile": 90
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "pay.quantum",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "pay.performance_alignment",
+   "name": "fires",
+   "facts": {
+    "tsr_gap_pct": -21,
+    "ceo_pay_peer_percentile": 51
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "pay.performance_alignment",
+   "name": "passes",
+   "facts": {
+    "tsr_gap_pct": -20,
+    "long_term_share_pct": 50,
+    "min_vesting_years": 3
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "pay.performance_alignment",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "pay.esg_metrics",
+   "name": "fires",
+   "facts": {
+    "high_emitter": true,
+    "climate_metric_in_pay": false
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "pay.esg_metrics",
+   "name": "passes",
+   "facts": {
+    "high_emitter": true,
+    "climate_metric_in_pay": true
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "pay.esg_metrics",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "pay.equity_plans",
+   "name": "fires",
+   "facts": {
+    "plan_dilution_pct": 11
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "pay.equity_plans",
+   "name": "passes",
+   "facts": {
+    "plan_dilution_pct": 10,
+    "plan_allows_repricing": false
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "pay.equity_plans",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "pay.severance",
+   "name": "fires",
+   "facts": {
+    "severance_multiple": 3
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "pay.severance",
+   "name": "passes",
+   "facts": {
+    "severance_multiple": 2,
+    "single_trigger": false
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "pay.severance",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "pay.disclosure",
+   "name": "fires",
+   "facts": {
+    "targets_disclosed": false
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "pay.disclosure",
+   "name": "passes",
+   "facts": {
+    "targets_disclosed": true,
+    "undisclosed_discretion": false
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "pay.disclosure",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "pay.non_executive_fees",
+   "name": "fires",
+   "facts": {
+    "nonexec_performance_pay": true
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "pay.non_executive_fees",
+   "name": "passes",
+   "facts": {
+    "nonexec_performance_pay": false,
+    "nonexec_fee_change_pct": 10
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "pay.non_executive_fees",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "audit.non_audit_fees",
+   "name": "fires",
+   "facts": {
+    "non_audit_to_audit_fee_ratio": 2.0
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "audit.non_audit_fees",
+   "name": "passes",
+   "facts": {
+    "non_audit_to_audit_fee_ratio": 1.0
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "audit.non_audit_fees",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "audit.auditor_tenure",
+   "name": "fires",
+   "facts": {
+    "auditor_tenure_years": 21
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "audit.auditor_tenure",
+   "name": "passes",
+   "facts": {
+    "auditor_tenure_years": 20
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "audit.auditor_tenure",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "audit.financial_statements",
+   "name": "fires",
+   "facts": {
+    "qualified_opinion": true
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "audit.financial_statements",
+   "name": "passes",
+   "facts": {
+    "qualified_opinion": false,
+    "material_weakness": false
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "audit.financial_statements",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "audit.discharge",
+   "name": "fires",
+   "facts": {
+    "controversy_severity": 4
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "audit.discharge",
+   "name": "passes",
+   "facts": {
+    "controversy_severity": 3
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "audit.discharge",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "capital.share_issuance",
+   "name": "fires",
+   "facts": {
+    "issuance_without_preemption_pct": 11
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "capital.share_issuance",
+   "name": "passes",
+   "facts": {
+    "issuance_without_preemption_pct": 10
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "capital.share_issuance",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "capital.share_buybacks",
+   "name": "fires",
+   "facts": {
+    "buyback_pct_of_shares": 11
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "capital.share_buybacks",
+   "name": "passes",
+   "facts": {
+    "buyback_pct_of_shares": 10
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "capital.share_buybacks",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "capital.dividend_allocation",
+   "name": "fires",
+   "facts": {
+    "payout_ratio_pct": 101
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "capital.dividend_allocation",
+   "name": "passes",
+   "facts": {
+    "payout_ratio_pct": 100
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "capital.dividend_allocation",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "capital.one_share_one_vote",
+   "name": "fires",
+   "facts": {
+    "dual_class": true
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "capital.one_share_one_vote",
+   "name": "passes",
+   "facts": {
+    "dual_class": false
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "capital.one_share_one_vote",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "capital.takeover_defences",
+   "name": "fires",
+   "facts": {
+    "unapproved_pill": true
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "capital.takeover_defences",
+   "name": "passes",
+   "facts": {
+    "unapproved_pill": false
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "capital.takeover_defences",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "capital.mergers_acquisitions",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "capital.related_party_transactions",
+   "name": "fires",
+   "facts": {
+    "related_party_reviewed": false
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "capital.related_party_transactions",
+   "name": "passes",
+   "facts": {
+    "related_party_reviewed": true
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "capital.related_party_transactions",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "rights.shareholder_rights",
+   "name": "fires",
+   "facts": {
+    "supermajority_required": true
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "rights.shareholder_rights",
+   "name": "passes",
+   "facts": {
+    "supermajority_required": false
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "rights.shareholder_rights",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "rights.virtual_meetings",
+   "name": "fires",
+   "facts": {
+    "virtual_only_meeting": true
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "rights.virtual_meetings",
+   "name": "passes",
+   "facts": {
+    "virtual_only_meeting": false
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "rights.virtual_meetings",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "climate.laggard_accountability",
+   "name": "fires",
+   "facts": {
+    "high_emitter": true,
+    "months_without_progress": 12
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "climate.laggard_accountability",
+   "name": "passes",
+   "facts": {
+    "high_emitter": true,
+    "months_without_progress": 11
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "climate.laggard_accountability",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "climate.disclosure",
+   "name": "fires",
+   "facts": {
+    "scope1_2_disclosed": false
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "climate.disclosure",
+   "name": "passes",
+   "facts": {
+    "scope1_2_disclosed": true,
+    "scope3_disclosed": true,
+    "framework_aligned": true
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "climate.disclosure",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "climate.targets",
+   "name": "fires",
+   "facts": {
+    "high_emitter": true,
+    "net_zero_target": false
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "climate.targets",
+   "name": "passes",
+   "facts": {
+    "high_emitter": true,
+    "net_zero_target": true,
+    "interim_target": true
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "climate.targets",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "climate.say_on_climate",
+   "name": "fires",
+   "facts": {
+    "net_zero_target": false
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "climate.say_on_climate",
+   "name": "passes",
+   "facts": {
+    "net_zero_target": true,
+    "interim_target": true
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "climate.say_on_climate",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "climate.shareholder_proposals",
+   "name": "fires",
+   "facts": {
+    "item_text": "scope 3"
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "climate.shareholder_proposals",
+   "name": "passes",
+   "facts": {
+    "item_text": "zzz"
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "nature.laggard_accountability",
+   "name": "fires",
+   "facts": {
+    "high_nature_impact": true,
+    "tnfd_aligned": false
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "nature.laggard_accountability",
+   "name": "passes",
+   "facts": {
+    "high_nature_impact": true,
+    "tnfd_aligned": true
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "nature.laggard_accountability",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "nature.disclosure",
+   "name": "fires",
+   "facts": {
+    "high_nature_impact": true,
+    "tnfd_aligned": false
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "nature.disclosure",
+   "name": "passes",
+   "facts": {
+    "high_nature_impact": true,
+    "tnfd_aligned": true
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "nature.disclosure",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "social.human_rights",
+   "name": "fires",
+   "facts": {
+    "human_rights_severity": 5
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "social.human_rights",
+   "name": "passes",
+   "facts": {
+    "human_rights_severity": 4,
+    "ungc_fail": false
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "social.human_rights",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "social.workforce",
+   "name": "fires",
+   "facts": {
+    "item_text": "workforce"
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "social.workforce",
+   "name": "passes",
+   "facts": {
+    "item_text": "zzz"
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "social.shareholder_proposals",
+   "name": "fires",
+   "facts": {
+    "item_text": "human rights"
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "social.shareholder_proposals",
+   "name": "passes",
+   "facts": {
+    "item_text": "zzz"
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "gov.controversy_accountability",
+   "name": "fires",
+   "facts": {
+    "controversy_severity": 4
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "gov.controversy_accountability",
+   "name": "passes",
+   "facts": {
+    "controversy_severity": 3
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "gov.controversy_accountability",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "gov.lobbying_political",
+   "name": "fires",
+   "facts": {
+    "item_text": "lobbying"
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "gov.lobbying_political",
+   "name": "passes",
+   "facts": {
+    "item_text": "zzz"
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "gov.tax_transparency",
+   "name": "fires",
+   "facts": {
+    "item_text": "tax"
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "gov.tax_transparency",
+   "name": "passes",
+   "facts": {
+    "item_text": "zzz"
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "gov.shareholder_proposals",
+   "name": "fires",
+   "facts": {
+    "item_text": "declassify"
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "gov.shareholder_proposals",
+   "name": "passes",
+   "facts": {
+    "item_text": "zzz"
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "stewardship.engagement_escalation",
+   "name": "fires",
+   "facts": {
+    "engagement_escalating": true
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "fired"
+  },
+  {
+   "rule_id": "stewardship.engagement_escalation",
+   "name": "passes",
+   "facts": {
+    "engagement_escalating": false
+   },
+   "roles": [
+    "board_chair"
+   ],
+   "expect": "passed"
+  },
+  {
+   "rule_id": "stewardship.engagement_escalation",
+   "name": "a fact is missing",
+   "facts": {},
+   "expect": "missing"
+  },
+  {
+   "rule_id": "general.routine",
+   "name": "fires",
+   "facts": {
+    "item_text": "minutes of"
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "general.routine",
+   "name": "passes",
+   "facts": {
+    "item_text": "zzz"
+   },
+   "expect": "passed"
+  },
+  {
+   "rule_id": "default.director_election",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.auditor_ratification",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.share_issuance",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.equity_plan",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.share_buyback",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.non_executive_fees",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.financial_statements",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.discharge",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.dividend_allocation",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.capital_structure",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.takeover_defence",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.related_party_transaction",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "default.articles_amendment",
+   "name": "fires",
+   "facts": {},
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.contested",
+   "name": "fires",
+   "facts": {
+    "contested_election": true
+   },
+   "expect": "fired"
+  },
+  {
+   "rule_id": "board.contested",
+   "name": "passes",
+   "facts": {
+    "contested_election": false
+   },
+   "expect": "passed"
+  }
+ ]
+}

@@ -12,7 +12,6 @@ from sqlalchemy import event
 from arp.db.engine import get_engine
 from arp.schemas.common import CompanyRef
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master_all
-from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 N = 120
@@ -28,9 +27,9 @@ def _master() -> dict[str, dict[str, str]]:
 
 
 def test_postgres_list_companies_reads_the_sector_master_once(pg, tmp_path):
-    sectors = IssuerSectorStore(tmp_path / "issuer_sectors.json", dsn=pg)
+    sectors = IssuerSectorStore(pg)
     sectors.replace(_master())
-    store = PostgresPortfolioStore(pg, PortfolioStore(tmp_path / "files"), sectors)
+    store = PostgresPortfolioStore(pg, sectors)
     for c in _companies():
         store.save_company(c)
 
@@ -53,10 +52,10 @@ def test_postgres_list_companies_reads_the_sector_master_once(pg, tmp_path):
     assert by_id["C001"].sector == "old" and by_id["C001"].gics_code is None
 
 
-def test_file_store_list_companies_applies_the_same_master(tmp_path):
-    sectors = IssuerSectorStore(tmp_path / "issuer_sectors.json")
+def test_file_store_list_companies_applies_the_same_master(tmp_path, pg):
+    sectors = IssuerSectorStore(pg)
     sectors.replace(_master())
-    files = PortfolioStore(tmp_path / "files", sectors)
+    files = PostgresPortfolioStore(pg, sectors)
     for c in _companies():
         files.save_company(c)
     listed = {c.company_id: c for c in files.list_companies()}
@@ -69,8 +68,8 @@ def test_apply_master_all_without_a_master_returns_the_companies_unchanged():
 
 
 @pytest.mark.parametrize("missing", [True, False])
-def test_apply_master_all_leaves_unlisted_companies_alone(tmp_path, missing):
-    sectors = IssuerSectorStore(tmp_path / "issuer_sectors.json")
+def test_apply_master_all_leaves_unlisted_companies_alone(tmp_path, missing, pg):
+    sectors = IssuerSectorStore(pg)
     if not missing:
         sectors.replace({"C000": {"sector": "Utilities"}})
     out = apply_master_all(_companies()[:2], sectors)

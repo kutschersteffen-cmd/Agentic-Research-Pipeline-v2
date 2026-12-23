@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import re
 
+from arp.core.whole_numbers import SPACES, spaced_thousands, whole_numbers
 from arp.normalise.locale import parse_number as _parse_number
 from arp.normalise.units import lookup_scale
 from arp.schemas.datapoints import (
@@ -24,9 +25,9 @@ from arp.schemas.datapoints import (
 )
 
 NUMERIC_TYPES = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
-_SPACES = "    "
 # One separator at a time, so a table row's double-space column gap splits numbers.
-_NUM_RE = re.compile(rf"[(\-−]?\d+(?:[.,'{_SPACES}]\d+)*\)?")
+_NUM_RE = re.compile(rf"[(\-−]?\d+(?:[.,'{SPACES}]\d+)*\)?")
+_SIGNED = {p: re.compile(rf"[(\-−]?{whole_numbers(p).pattern}\)?") for p in (True, False)}
 _CURRENCY = re.compile(r"\b(?:USD|EUR|GBP|CHF|JPY|CNY|AUD|CAD)\b|[$€£¥]")
 _IN_SCALE = re.compile(r"\bin\s+(\S+)", re.I)
 _PAREN = re.compile(r"\(([^)]*)\)")
@@ -40,19 +41,15 @@ def numbers_in(text: str) -> list[float]:
     return [v for m in _NUM_RE.finditer(text) if (v := parse_number(m.group())) is not None]
 
 
-def candidates(text: str) -> list[float]:
-    """Every parse of each match and of each run of its space-separated pieces ("1 4,210" -> 14210, 4210, 1)."""
-    out = []
-    for m in _NUM_RE.finditer(text):
-        g = m.group()
-        seps = [i for i, ch in enumerate(g) if ch in _SPACES]
-        cuts = [0, *[i + 1 for i in seps]]
-        ends = [*seps, len(g)]
-        for a in cuts:
-            for b in ends:
-                if b > a and (v := parse_number(g[a:b])) is not None:
-                    out.append(v)
-    return out
+def candidates(text: str, plain_space: bool | None = True) -> list[float]:
+    """The numbers written in `text`, each one whole: "3 700 000" is neither 3 nor 700. `plain_space`: whether the
+    document sets thousands apart by a plain space (`spaced_thousands`). With None (not known), "100 114" can be
+    100114 or 100 with mark 114, and counts as neither."""
+    if plain_space is None:
+        apart = candidates(text, False)
+        return [n for n in candidates(text) if n in apart]
+    found = _SIGNED[plain_space].finditer(text)
+    return [v for m in found if (v := parse_number(m.group())) is not None]
 
 
 def _line_scale(line: str) -> float | None:
@@ -92,7 +89,11 @@ def check_number_in_span(spec: FieldDefinition, field: ExtractedField, ctx) -> l
         if isinstance(field.value, bool) or not isinstance(field.value, (int, float)):
             return _result(cid, Severity.BLOCK, na)
         expected = float(field.value)
-    ok = any(math.isclose(abs(expected), abs(n), rel_tol=1e-9) for c in cits for n in candidates(c.span_text))
+    found: list[float] = []
+    for c in cits:
+        doc = ctx.documents_by_id.get(c.doc_id)
+        found += candidates(c.span_text, spaced_thousands(doc.full_text) if doc else None)
+    ok = any(math.isclose(abs(expected), abs(n), rel_tol=1e-9) for n in found)
     return _result(cid, Severity.BLOCK, CheckOutcome.PASS if ok else CheckOutcome.FAIL,
                    "" if ok else f"value {expected:g} not in grounded span")
 
@@ -135,7 +136,8 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
         if len(numbers_in(line)) < 2:
             return _result(cid, Severity.WARN, na)
     low = line.casefold()
-    words = [k.casefold() for k in spec.seed_keywords] + [w.casefold() for w in re.findall(r"[^\W\d_]{4,}", spec.name)]
+    label = f"{spec.name} {field.object_name or ''}"  # a row of a site or project table is labelled with the object's name
+    words = [k.casefold() for k in spec.seed_keywords] + [w.casefold() for w in re.findall(r"[^\W\d_]{4,}", label)]
     if any(w in low for w in words):
         return _result(cid, Severity.WARN, CheckOutcome.PASS)
     return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"row {line.strip()!r} has no label matching {spec.name!r}")

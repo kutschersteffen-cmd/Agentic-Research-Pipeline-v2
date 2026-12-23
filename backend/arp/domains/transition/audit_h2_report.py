@@ -42,7 +42,7 @@ def _ratified_results() -> dict[tuple[str, int], dict[str, tuple]]:
     out = {}
     for rating in list_scorecards(ratings.RATINGS):
         ratified = [v for v in rating["versions"] if v["status"] == "ratified"]
-        if ratified:
+        if ratified and "pillars" in max(ratified, key=lambda v: v["version"])["definition"]:  # the old format has no results
             version = max(v["version"] for v in ratified)
             rows = ratings.results(rating["id"], version)["companies"]
             out[(rating["id"], version)] = {r["issuer_ref"]: (r["company"], r["score"], r["letter"]) for r in rows}

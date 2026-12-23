@@ -5,7 +5,7 @@
 .wsp .rdlab-overview { margin-block: 16px 20px; color: var(--arp-ink); }
 .rdlab-card { padding: 16px 20px 14px; border-radius: 12px; background: var(--arp-wash); }
 .rdlab-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.rdlab-card h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--arp-ink); }
+.rdlab-card h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--arp-ink); }
 .rdlab-card a { color: var(--arp-teal); text-decoration: none; }
 .rdlab-card a:hover { text-decoration: underline; }
 .rdlab-card .muted { color: var(--arp-ink2); }
@@ -14,7 +14,7 @@
 @media (max-width: 1200px) { .rdlab-momentum { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 
 /* The map: three greys of zone, the hot zone tinted; dots by flag, the rest grey */
-.rdlab-chart { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.rdlab-chart { overflow-x: auto; }
 .rdlab-map { display: block; width: 100%; height: auto; }
 @media (max-width: 640px) { .rdlab-map { min-width: 600px; } }
 .rdlab-zone { fill: color-mix(in srgb, var(--arp-ink) 4%, transparent); }
@@ -67,7 +67,8 @@
 
 /* ---- Theme Radar page ---- */
 .scr-page .radar-card { padding: 18px 0 8px; --radar-table-bg: var(--arp-ground); }
-.scr-page .radar-card h2, .scr-page .radar-panel h2, .scr-page .scr-form h2 { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
+.scr-page .radar-card h2,
+.scr-page .radar-panel h2 { font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
 .scr-page .radar-head h2 { margin: 0 0 12px; }
 .scr-page .radar-card > p { color: var(--arp-ink2); }
 
@@ -79,7 +80,6 @@
 .scr-page .radar-filters [role="group"] > button .radar-count { margin: 0; font-size: 13px; color: inherit; opacity: 0.8; }
 
 /* Table in the card: header and rows on hairlines */
-.scr-page .radar-table thead th { font-family: var(--font-display); font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--arp-ink3); }
 .scr-page .radar-table tbody tr[data-selected] > td { background: var(--arp-sel); }
 .scr-page .radar-table td:first-child { font-weight: 500; }
 .scr-page .radar-review { color: var(--arp-amber); font-weight: 500; }
@@ -95,8 +95,10 @@
 .scr-page .radar-panel td { border-top-color: var(--arp-line); }
 
 /* The two forms side by side, each one labelled the same way */
-.scr-page .radar-form { box-sizing: border-box; display: inline-block; vertical-align: top; width: calc(50% - 10px); margin: 0 20px 20px 0; padding: 18px 20px 20px; }
+.scr-page .radar-form { box-sizing: border-box; display: inline-block; vertical-align: top; width: calc(50% - 10px); margin: 0 20px 20px 0; }
 .scr-page .radar-form + .radar-form { margin-right: 0; }
+/* Side by side, both forms take the hairline so their titles line up (flat-panes) */
+.scr-page .card.radar-form { border-top: 1px solid var(--arp-line); padding-top: var(--s-6); }
 .scr-page .radar-form h2 { margin: 0 0 14px; }
 .scr-page .radar-form .field-label { display: block; margin: 0 0 14px; font-size: 14px; color: var(--arp-ink2); }
 .scr-page .radar-form .field-label > :is(input, select) { margin-top: 6px; width: 100%; max-width: 100%; }
@@ -112,11 +114,11 @@
 /* Taxonomies: the action above the sub-nav gets air */
 .scr-page .inline-block:has(> button) { margin: 0 0 12px; }
 /* Theme catalog: 160 uncovered sectors scroll inside their box */
-.scr-page ul[aria-label="Uncovered sectors"] { max-height: 360px; overflow: auto; margin: 0 0 12px; scrollbar-width: thin; scrollbar-color: var(--arp-segEdge) transparent; }
+.scr-page ul[aria-label="Uncovered sectors"] { max-height: 360px; overflow: auto; margin: 0 0 12px; }
 
 /* ---- Overview: Themes in progress (under the radar card) and the universe line (under the band) ---- */
 .wsp .rdlab-progress { margin-block: 0 20px; padding: 16px 20px 12px; border-radius: 12px; background: var(--arp-wash); color: var(--arp-ink); }
-.rdlab-progress h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--arp-ink); }
+.rdlab-progress h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--arp-ink); }
 .rdlab-progress .rdlab-card-head a { color: var(--arp-teal); text-decoration: none; }
 .rdlab-progress .rdlab-card-head a:hover { text-decoration: underline; }
 .rdlab-progress .muted { color: var(--arp-ink2); }

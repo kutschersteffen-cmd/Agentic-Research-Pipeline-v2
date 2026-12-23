@@ -4,9 +4,17 @@ export interface Me {
   user_id: string;
   name: string;
   role: "viewer" | "analyst" | "approver";
+  /** Grants, for example `holdings_reader`. */
+  roles?: string[];
+  /** The dev sign-in without a token: one person works alone and may approve their own work. */
+  approves_own?: boolean;
 }
 
-const LIST_BASIS = /^(action|region|target|phaseout):/;
+/** True when the signed-in person wrote this and somebody else has to approve it; never true for the dev sign-in without a token. */
+export const needsOther = (me: Pick<Me, "user_id" | "approves_own"> | null, authors: (string | null | undefined)[]): boolean =>
+  !!me && !me.approves_own && authors.some((a) => (a ?? "").trim().toLowerCase() === me.user_id.trim().toLowerCase());
+
+const LIST_BASIS = /^(action|region|target|phaseout|object):/;
 
 /** Key of one extracted field's decision: per-field and per-period for new runs, `company:field` for old ones.
  * A list item's basis is appended as the backend does (arp/schemas/review.py period_key), so each item has its own key. */
@@ -57,22 +65,23 @@ export const needsCitation = (kind: ReviewItemKind): boolean => kind === "value"
 /** Why the signed-in person cannot decide this item, or null. */
 export function decideBlock(item: Pick<ReviewItem, "state" | "escalated"> & { decision: Pick<ReviewDecision, "mine"> | null }, me: Me | null): string | null {
   if (!me || me.role === "viewer") return "Sign in as an analyst or approver to decide.";
-  if (item.state === "first_done" && item.decision?.mine) return "Waiting for a second reviewer.";
+  if (item.state === "first_done" && item.decision?.mine && !me.approves_own) return "Waiting for a second reviewer.";
   if (item.state === "disagreed" && me.role !== "approver") return "Reviewers disagree; an approver decides.";
   if (item.escalated && me.role !== "approver") return "Escalated; an approver decides.";
   return null;
 }
 
 /** A second reviewer agreeing with a first correction: that correction's value and quote, resubmitted for
- * the server to re-ground. Null unless the item awaits a second review of a visible, someone else's correction
- * (blind items hide it; legacy `edit` rows are resolved by an approver). */
+ * the server to re-ground. Null unless the item awaits a second review of a visible correction, someone else's unless the
+ * person approves their own work (blind items hide it; legacy `edit` rows are resolved by an approver). */
 export function agreeBody(
   kind: ReviewItemKind,
   state: ReviewItem["state"],
   ctx: { blind: boolean; decisions: ReviewDecision[] },
+  approvesOwn = false,
 ): Pick<ItemDecisionBody, "decision" | "reason_code" | "corrected_value" | "correction_citation" | "comment"> | null {
   const first = ctx.decisions[ctx.decisions.length - 1]; // in first_done the round's first row is the last one
-  if (state !== "first_done" || ctx.blind || !first || first.decision !== "correct" || first.mine) return null;
+  if (state !== "first_done" || ctx.blind || !first || first.decision !== "correct" || (first.mine && !approvesOwn)) return null;
   const c = first.correction_citation;
   if (needsCitation(kind) && !c) return null;
   return {

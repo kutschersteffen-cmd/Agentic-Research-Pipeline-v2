@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from arp.db.runs import RunStore
-from arp.ingestion.local_files import parse_file_to_text_with_pages, parser_version
+from arp.ingestion.local_files import earlier_version, parse_file_to_text_with_pages, parser_version
 from arp.job_runtime.review_queue import FINAL_STATES, append_decision, item_states, queue_for_review
 from arp.publish.gate import blob_key, lineage_error, reground_match
 from arp.schemas.common import Citation
@@ -129,7 +129,7 @@ def reground_runs(run_store: RunStore, *, settings, blob_store, content_store, r
                     if not c.grounded or not old or _is_edgar(old) or old.startswith("xbrl_companyfacts"):
                         continue
                     current, own = _current_version(old, settings, version)
-                    if old == current or (key, c.doc_id, old, c.char_start, current) in seen:
+                    if old in (current, earlier_version(current)) or (key, c.doc_id, old, c.char_start, current) in seen:
                         continue
                     outcome, g = _outcome(c, current, blob_store=blob_store, content_store=content_store,
                                           fuzzy_threshold=settings.grounding_fuzzy_threshold, settings=own)

@@ -1,5 +1,5 @@
-"""Starts the run of one due schedule from its saved `StartRequest`, the way `POST /api/extraction/start` does
-(`arp.api.routers.extraction._dispatch`), but without the API: the worker has no request."""
+"""Starts a run without a person, for a due schedule or an Argus project, from its `StartRequest`: the way
+`POST /api/extraction/start` does (`arp.api.routers.extraction._dispatch`), but without the API, as the worker has no request."""
 
 from __future__ import annotations
 
@@ -18,6 +18,10 @@ from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
 
 
 def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Settings, run_store: RunStore) -> str:
+    return start_saved_request(req, (f"schedule:{schedule.schedule_id}", schedule.name), settings, run_store)
+
+
+def start_saved_request(req: StartRequest, started_by: tuple[str, str], settings: Settings, run_store: RunStore) -> str:
     """Creates the run, writes what it was started with (so it can be restarted) and queues its job. The request was
     saved with its companies resolved (`universe_path` is None)."""
     if req.mode:
@@ -38,14 +42,15 @@ def start_scheduled_run(req: StartRequest, schedule: ScheduledRun, settings: Set
     build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: no run is created without a model
     run_id = create_extraction_run(
         schema, companies, settings, run_store, trial=req.trial, already_registered=req.schema_ref is not None,
-        extra_params={**(req.profile_params.model_dump() if req.profile_params else {}), "outputs": req.outputs},
+        extra_params={**(req.profile_params.manifest_params() if req.profile_params else {}), "outputs": req.outputs},
+        run_rules=req.run_rules,
     )
     jobs = JobManager(run_store)
-    jobs.set_started_by(run_id, f"schedule:{schedule.schedule_id}", schedule.name)
+    jobs.set_started_by(run_id, *started_by)
     if settings.llm_batch:
         jobs.mark_batch(run_id)
     saved = req.model_copy(update={"step_settings": StepSettings.effective(settings)})
     run_store.put_input(run_id, "start_request", saved.model_dump(mode="json"))
 
-    enqueue_new_run(run_store, run_id, settings, review_after=True)
+    enqueue_new_run(run_store, run_id, settings)
     return run_id

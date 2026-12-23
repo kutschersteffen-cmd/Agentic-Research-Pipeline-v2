@@ -132,7 +132,7 @@ def get_refresh_coverage() -> dict:
 
 
 @router.post("/refresh/runs")
-async def start_refresh_run(
+def start_refresh_run(
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
 ) -> dict:

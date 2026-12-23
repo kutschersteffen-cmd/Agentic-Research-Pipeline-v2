@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from arp.core.review_state import LEGACY_COSIGN, cosign_rule  # noqa: F401
 from arp.db.runs import RunStore
 from arp.extraction.pipeline import load_run_schema
-from arp.job_runtime.review_queue import FINAL_STATES, ItemState, blind_for, item_states, public_decision, states_from_rows
+from arp.job_runtime.review_queue import FINAL_STATES, ItemState, blind_for, item_states, public_decision, states_of_runs
 from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import ReviewItem, ReviewItemKind, field_item_key, held_item_key, period_key
@@ -77,25 +77,29 @@ def _items(
         items.append(ReviewItem(
             item_key=key, kind=kind, run_id=run_id, run_type=run_type, payload=payload, state=s.state,
             escalated=s.escalated, high_risk=high_risk, decision=None if blind else public_decision(row, principal),
+            reviewers=[r.get("user_id") for r in s.rows], decided_at=s.rows[-1].get("decided_at") if s.rows else None,
         ))
     return items
 
 
 def list_open_items(
-    run_store: RunStore, principal: Principal, *, run_id: str | None = None, slim: bool = False,
+    run_store: RunStore, principal: Principal, *, run_id: str | None = None, slim: bool = False, project: str | None = None,
 ) -> list[ReviewItem]:
     """Open items of every reviewable run (or of `run_id`), reading all runs' rows in a fixed number of statements.
-    `slim`: for counting, each item's payload holds only what decides its kind and state (see `read_review_rows`)."""
+    `slim`: for counting, each item's payload holds only what decides its kind, state and place (see `read_review_rows`)."""
     manifests = [run_store.load_manifest(run_id)] if run_id else run_store.list_runs()
     manifests = [m for m in manifests if m is not None and m.run_type in REVIEWABLE_RUN_TYPES]
+    if project is not None:  # a dry run of the workbench is not the project's work
+        manifests = [m for m in manifests if m.params.get("project_id") == project and not m.params.get("workbench_id")]
     rows = run_store.read_review_rows(
         [m.run_id for m in manifests], results_for=frozenset(m.run_id for m in manifests if m.run_type == "extraction"), slim=slim,
     )
+    states = states_of_runs(run_store, manifests)
     return [
         i for m in manifests
         for i in _items(
             run_store, m, principal, rows[m.run_id].queue, rows[m.run_id].results, rows[m.run_id].restatements,
-            states_from_rows(m.run_type, rows[m.run_id].decisions, rows[m.run_id].cosigns),
+            states[m.run_id],
             DataPointSchema.model_validate(rows[m.run_id].schemas[0]) if rows[m.run_id].schemas else None,
         )
         if i.state not in FINAL_STATES
@@ -104,17 +108,22 @@ def list_open_items(
 
 def open_item_summary(run_store: RunStore, principal: Principal) -> dict:
     """What the Inbox count needs of the open items, without their payloads: `by_kind` (item kind -> open items) and
-    `value_runs` (the runs with an open value or conflict, which the Inbox shows as one row each)."""
+    `value_runs` (the runs with an open value or conflict, which the Inbox shows as one row each). `values_waiting`: the open values the
+    viewer has decided and a second person confirms, so nothing is left for the viewer to do there; none for who approves their own work."""
     items = list_open_items(run_store, principal, slim=True)
-    value_runs = {i.run_id for i in items if i.kind in (ReviewItemKind.VALUE, ReviewItemKind.CONFLICT)}
+    values = [i for i in items if i.kind in (ReviewItemKind.VALUE, ReviewItemKind.CONFLICT)]
+    value_runs = {i.run_id for i in values}
+    waiting = 0 if principal.approves_own else sum(i.state == "first_done" and i.decision is not None and bool(i.decision.get("mine")) for i in values)
     by_kind = Counter(i.kind.value for i in items)
-    return {"total": len(items), "by_kind": dict(by_kind), "value_runs": sorted(value_runs)}
+    return {"total": len(items), "by_kind": dict(by_kind), "value_runs": sorted(value_runs), "values_waiting": waiting}
 
 
 def get_item(run_store: RunStore, run_id: str, item_key: str, principal: Principal) -> ReviewItem | None:
     m = run_store.load_manifest(run_id)
     if m is None or m.run_type not in REVIEWABLE_RUN_TYPES:
         return None
+    if queued := run_store.read_queued_item(run_id, item_key):  # most items: read this row alone, not the whole run
+        return _items(run_store, m, principal, [queued], [], [], item_states(run_store, run_id), load_run_schema(run_store, run_id))[0]
     unqueued = _field_row(run_store, run_id, item_key) if m.run_type == "extraction" else ()
     return next((i for i in run_items(run_store, m, principal, unqueued=unqueued) if i.item_key == item_key), None)
 

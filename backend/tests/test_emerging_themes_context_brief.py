@@ -103,7 +103,7 @@ async def _run(tmp_path, pg, monkeypatch, *, brief=None, isic=None, mentions=MEN
         script["_ContextBriefDraft"] = [brief or _draft()]
     run_id = create_emerging_themes_run(run_store, companies, "manual")
     await execute_emerging_themes_run(run_id, companies, llm=FakeLLMClient(script), sources=[_Source(raw)], settings=settings,
-                                      run_store=run_store, topic_store=TopicStateStore(tmp_path / "topics"), xbrl_source=object())
+                                      run_store=run_store, topic_store=TopicStateStore(pg), xbrl_source=object())
     return run_store, run_id, load_candidates_with_status(run_store, run_id)
 
 

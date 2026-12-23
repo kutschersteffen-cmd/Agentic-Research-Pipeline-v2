@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
-import { inTab, splitIds, votesApi, type ClientException, type MeetingItem, type SplitMatrix } from "../src/features/stewardiq/proxybeacon/votes";
+import { votesApi, type ClientException, type SplitMatrix } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
 
 const GUIDELINES = {
@@ -47,27 +47,14 @@ function mount(sub: string | undefined, as: { user_id: string; name: string; rol
     { mandate_id: "ins", label: "Insurance Group", kind: "client", portfolio_ids: [], aum_eur: 0, company_count: 0 },
     { mandate_id: "pfn", label: "Pension fund North", kind: "client", portfolio_ids: [], aum_eur: 0, company_count: 0 }]);
   vi.spyOn(votesApi, "votingRules").mockImplementation((id) => Promise.resolve(id === "pfn" ? rules : []));
-  vi.spyOn(votesApi, "check").mockResolvedValue({ source: "npx", frozen_meetings: 0, reopened_meetings: 0, policy_versions: [], checked: 0, agreement_pct: null, not_checkable: 0, disagreements: [], by_class: { factual_error: 0, policy_difference: 0, timing: 0, judgment: 0, open: 0 } });
-  vi.spyOn(votesApi, "significant").mockResolvedValue([]);
-  vi.spyOn(votesApi, "readiness").mockResolvedValue({ meetings: 0, items: 0, ready: 0, ready_pct: null, late: 0, automatic: { items: 0, ready: 0 }, specialist: { items: 0, ready: 0 }, target_pct: 95 });
-  vi.spyOn(votesApi, "guidelinesVersion").mockResolvedValue(0);
   vi.spyOn(votesApi, "policy").mockResolvedValue({ active_version: 0, active: GUIDELINES, versions: [{ version: 0, note: "", created_by: "system", created_at: null }], activations: [] } as never);
   vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: ["climate", "social"], issues: [
     { issue_id: "climate.shareholder_proposals", category: "climate", title: "Climate shareholder proposals" }, { issue_id: "social.shareholder_proposals", category: "social", title: "Social shareholder proposals" }] });
-  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub={sub} search="?meeting=M1" /></WithPanel></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub={sub} search="?meeting=M1&view=guidelines" /></WithPanel></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-});
-
-describe("split helpers", () => {
-  it("finds the items a mandate votes differently and tabs by them", () => {
-    expect(splitIds(MATRIX)).toEqual(["M1-5"]);
-    const item = { item_id: "M1-5", recommendation: null } as MeetingItem;
-    expect(inTab(item, "split", new Set(), new Set(["M1-5"]))).toBe(true);
-    expect(inTab(item, "split")).toBe(false);
-  });
 });
 
 describe("Policy and backtest: client mandates and split voting", () => {
@@ -116,35 +103,22 @@ describe("Policy and backtest: client mandates and split voting", () => {
     expect(screen.queryByRole("button", { name: "Adopt" })).toBeNull();
   });
 
+  it("keeps the voting rule someone is typing while the list of mandates is searched", async () => {
+    mount("policy");
+    vi.mocked(votesApi.mandates).mockResolvedValue(Array.from({ length: 11 }, (_, n) => ({ mandate_id: `c${n}`, label: `Client ${n}` })) as never);
+    const row = (await screen.findByText("Client 3", { selector: "td" })).closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Add voting rule" }));
+    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "half a note" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search mandates" }), { target: { value: "client 10" } });
+    expect(screen.getByText("Client 10", { selector: "td" })).toBeTruthy();
+    expect(screen.queryByText("Client 4", { selector: "td" })).toBeNull();
+    expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe("half a note");
+  });
+
   it("gives a viewer no way to add a rule", async () => {
     mount("policy", { user_id: "viewer1", name: "viewer1", role: "viewer" });
     await screen.findByText("Pension fund North", { selector: "td" });
     expect(screen.queryByRole("button", { name: /Add voting rule/ })).toBeNull();
-  });
-});
-
-describe("Ballots and grounding: Split", () => {
-  it("counts the split items in the key figures and the Split tab, and filters by them", async () => {
-    mount(undefined);
-    const kpis = await screen.findByLabelText("Key figures");
-    await waitFor(() => expect(within(kpis).getByText("split across mandates").previousSibling?.textContent).toBe("1"));
-    const tab = await screen.findByRole("button", { name: /^Split \d/ });
-    await waitFor(() => expect(tab.textContent).toContain("1"));
-    fireEvent.click(tab);
-    fireEvent.click(await screen.findByText("Test Corp", { selector: ".pb-name" }));
-    await screen.findByText("Item 5");
-    expect(screen.queryByText("Item 4")).toBeNull();
-  });
-
-  it("downloads the split CSV of the selected meeting", async () => {
-    const exportText = vi.spyOn(votesApi, "exportText").mockResolvedValue("company\r\n");
-    URL.createObjectURL = vi.fn(() => "blob:x");
-    mount(undefined);
-    fireEvent.click(await screen.findByText("Test Corp", { selector: ".pb-name" }));
-    const button = screen.getByRole("button", { name: "Split decisions (CSV)" }) as HTMLButtonElement;
-    await waitFor(() => expect(button.disabled).toBe(false));
-    fireEvent.click(button);
-    await waitFor(() => expect(exportText).toHaveBeenCalledWith("export-split.csv", "M1"));
   });
 });
 

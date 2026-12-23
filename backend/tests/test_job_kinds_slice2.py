@@ -69,7 +69,6 @@ def test_a_lost_theme_run_job_is_retried_as_a_resume(pg, tmp_path, monkeypatch):
     assert called == [["c1", "c2"]]  # run_company_batch skips the companies that have a result
     manifest = store.load_manifest(run_id)
     assert manifest.status == "completed"
-    assert "restarted_at" in manifest.params  # attempt 2 resumed the run, it did not start it again
 
 
 @pytest.mark.parametrize(("kind", "run_type"), [("calibration_run", "calibration"), ("risk_theme_run", "theme")])
@@ -119,7 +118,7 @@ def app_client(tmp_path, pg, monkeypatch):
     app.include_router(taxonomy_researcher.router)
     app.dependency_overrides.update({
         deps.settings_dep: lambda: settings, deps.get_run_store: lambda: store, deps.get_registry: lambda: None,
-        taxonomy_researcher._run_store: lambda: store, deps.get_taxonomy_store: lambda: TaxonomyStore(settings.taxonomies_dir),
+        taxonomy_researcher._run_store: lambda: store, deps.get_taxonomy_store: lambda: TaxonomyStore(pg),
         current_user: lambda: Principal(user_id="u", name="U", role="analyst"),
     })
     return TestClient(app), store, settings

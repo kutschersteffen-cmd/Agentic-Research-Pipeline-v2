@@ -13,7 +13,6 @@ from arp.db.to_observations import to_observations
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import still_mine, traceback_tail
 from arp.job_runtime.review_queue import queue_for_review
-from arp.job_runtime.run_events import log_event, outcome_text
 from arp.job_runtime.step_tally import on_company, settle_cost, tally_run
 from arp.platform.llm.base import BatchRequestFailed
 from arp.schemas.common import CompanyRef
@@ -205,7 +204,6 @@ async def run_company_batch(
             run_id, row, observations=observations, review_items=items, company=company, errors=errors,
         )
         settle_cost(run_id, company.company_id)  # the result's own cost, recorded next, includes these calls
-        log_event(run_store, run_id, company.name, outcome_text(row))
         retrying(
             job_manager.record_progress,
             run_id,
@@ -224,19 +222,14 @@ async def run_company_batch(
             _keep_cost(job_manager, run_id, None, spent)
             return
         if isinstance(exc, BatchRequestFailed) and exc.result_type == "canceled" and _cancel_check():
-            log_event(run_store, run_id, company.name, "stopped")
             if spent:
                 retrying(job_manager.record_progress, run_id, cost_delta_usd=spent)
             return  # stopped by the cancel, not failed: the run must end cancelled, not partial
         if isinstance(exc, ReviewRequired):
-            log_event(run_store, run_id, company.name, "needs review")
             retrying(queue_for_review, run_store, run_id, company.company_id, exc.report, company=company)
-        else:
-            log_event(run_store, run_id, company.name, f"failed · {exc}")
         retrying(job_manager.record_progress, run_id, recount=True, cost_delta_usd=spent)
 
     async def _worker(company: CompanyRef) -> ResultT:
-        log_event(run_store, run_id, company.name, "reading documents")
         with on_company(company.company_id):
             return await worker(company)
 

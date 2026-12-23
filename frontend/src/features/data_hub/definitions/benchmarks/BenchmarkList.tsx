@@ -5,7 +5,7 @@ import { createBenchmark, listBenchmarks } from "./api";
 import { benchmarkHref } from "./format";
 import { Labeled } from "./Labeled";
 
-/** `#/definitions/benchmarks`: every benchmark, and a name field to start a new one. */
+/** `#/transition/benchmarks`: every benchmark, and a name field to start a new one. */
 export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
   const client = useQueryClient();
   const list = useQuery({ queryKey: ["benchmarks"], queryFn: listBenchmarks });
@@ -27,9 +27,9 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
   const rows = list.data?.benchmarks ?? [];
   return (
     <section className="card defs-bench-list" aria-label="Benchmarks">
-      <div className="row-actions">
-        <h2>Benchmarks</h2>
-        {canEdit && !naming && <button type="button" onClick={() => setNaming(true)}>New benchmark</button>}
+      <div className="page-sub">
+        <p className="page-what">A benchmark compares a data provider's values with what ARP extracts.</p>
+        {canEdit && !naming && <div className="scr-aside"><button type="button" onClick={() => setNaming(true)}>New benchmark</button></div>}
       </div>
       {naming && (
         <form className="defs-bench-new" onSubmit={create}>
@@ -43,8 +43,9 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
         </form>
       )}
       {(error || list.isError) && <p className="error-text" role="alert">{error ?? apiMessage(list.error)}</p>}
+      {list.isPending && <p className="muted loading" role="status">Loading…</p>}
       {list.isSuccess && rows.length === 0 && (
-        <p className="muted">No benchmarks yet. A benchmark compares a data provider's values with what ARP extracts.</p>
+        <p className="muted">No benchmarks yet.</p>
       )}
       {rows.length > 0 && (
         <div className="table-wrap">

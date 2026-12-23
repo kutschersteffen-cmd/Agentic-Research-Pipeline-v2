@@ -1,10 +1,12 @@
 """The portfolio store (arp/storage/portfolio_store_factory.py builds it): portfolios, securities,
 companies (`legacy_companies`), holdings snapshots and security resolutions in Postgres, and the side records
-(groups, alert rules, holders, event logs, holdings revisions, observations: arp/storage/postgres_portfolio_records.py);
-the wrapped file-based PortfolioStore only supplies the folder of the one-time file import (see postgres_models.py).
+(groups, alert rules, holders, event logs, holdings revisions, observations: arp/storage/postgres_portfolio_records.py).
 """
 
 from __future__ import annotations
+
+from collections.abc import Mapping
+from uuid import UUID
 
 from arp.db.engine import get_engine
 from arp.schemas.common import CompanyRef
@@ -17,35 +19,24 @@ from arp.schemas.portfolio import (
 )
 from arp.schemas.value_chain import LinkRule
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master, apply_master_all
-from arp.storage.portfolio_store import PortfolioStore
 from arp.storage.postgres_portfolio_records import PortfolioRecords
 
 
 class PostgresPortfolioStore(PortfolioRecords):
-    """A genuine drop-in for PortfolioStore: portfolios/securities/
-    companies/holdings-snapshots/resolutions are relational (Postgres),
-    the side records (groups, rules, holders, logs, revisions, observations) are
-    Postgres tables too, so every caller of get_portfolio_store() keeps working unmodified
-    regardless of which backend is configured.
+    """Portfolios, securities, companies, holdings snapshots and resolutions are relational; the side records
+    (groups, rules, holders, logs, revisions, observations) are Postgres tables too."""
 
-    "Drop-in" is enforced by tests/test_portfolio_store_parity.py, which
-    runs one set of assertions against both stores and compares their
-    public surfaces. The one deliberate difference it encodes: the
-    `*_path()` accessors are absent here. For data this backend
-    relationalizes (`registry_path`, `securities_path`, `companies_path`,
-    `resolutions_path`, `snapshot_path`) there is no file behind them --
-    returning the wrapped file store's path would hand a caller an empty or
-    nonexistent file and call it the data.
-    """
-
-    def __init__(self, dsn: str, file_store: PortfolioStore, sectors: IssuerSectorStore | None = None) -> None:
+    def __init__(self, dsn: str, sectors: IssuerSectorStore | None = None) -> None:
         from sqlalchemy.orm import Session
 
         self._dsn = dsn
         self._engine = get_engine(dsn)
         self._Session = Session
-        self._files = file_store
         self._sectors = sectors  # the security master's sector codes, applied when companies are read
+
+    @property
+    def dsn(self) -> str:
+        return self._dsn
 
     def _session(self):
         return self._Session(self._engine)
@@ -225,11 +216,13 @@ class PostgresPortfolioStore(PortfolioRecords):
 
     # --- holdings snapshots -------------------------------------------------
 
-    def save_snapshot(self, holder_id: str, as_of_date: str, holdings: list[Holding], *, kind: HoldingKind = "portfolio") -> None:
+    def save_snapshot(self, holder_id: str, as_of_date: str, holdings: list[Holding], *, kind: HoldingKind = "portfolio",
+                      companies: Mapping[str, UUID] | None = None) -> None:
         """Replaces any existing rows for this exact (kind, holder_id,
         as_of_date) before inserting -- makes re-running an ingestion for
-        the same date idempotent (matches PortfolioStore.save_snapshot's
+        the same date idempotent (matches PostgresPortfolioStore.save_snapshot's
         file-overwrite semantics) rather than accumulating duplicate rows.
+        `companies`: the registry company by security id where it is known; the others are looked up.
         """
         from functools import cache
 
@@ -239,6 +232,7 @@ class PostgresPortfolioStore(PortfolioRecords):
         from arp.db.postgres_models import HoldingModel
 
         with self._session() as session:
+            known = companies or {}
             company = cache(lambda key, scheme, isin: company_for(session, issuer_key=key, issuer_scheme=scheme, isin=isin))
             session.execute(
                 delete(HoldingModel).where(
@@ -253,7 +247,7 @@ class PostgresPortfolioStore(PortfolioRecords):
                         source_ref=h.source_ref, currency=h.currency, quantity=h.quantity, price=h.price,
                         market_value=h.market_value, fx_rate_to_eur=h.fx_rate_to_eur,
                         market_value_eur=h.market_value_eur, shares=h.shares, free_float=h.free_float,
-                        weight_pct=h.weight_pct, company_id=company(h.issuer_key, h.issuer_scheme, h.isin),
+                        weight_pct=h.weight_pct, company_id=known.get(h.security_id) or company(h.issuer_key, h.issuer_scheme, h.isin),
                     )
                     for h in holdings
                 ]
@@ -274,7 +268,7 @@ class PostgresPortfolioStore(PortfolioRecords):
             rows = session.scalars(
                 select(HoldingModel).where(
                     HoldingModel.kind == kind, HoldingModel.portfolio_id == holder_id, HoldingModel.as_of_date == as_of_date
-                )
+                ).order_by(HoldingModel.id)  # the order the holdings were saved in
             ).all()
             return [_holding_from_row(r) for r in rows]
 
@@ -313,7 +307,7 @@ class PostgresPortfolioStore(PortfolioRecords):
     def _latest_snapshot_per_portfolio(self, as_of_date: str, portfolio_ids: list[str] | None):
         """Subquery of (portfolio_id, as_of_date) giving each portfolio's
         most recent snapshot date on or before `as_of_date` -- the SQL
-        form of PortfolioStore.load_holdings_as_of's per-portfolio
+        form of PostgresPortfolioStore.load_holdings_as_of's per-portfolio
         `max(d for d in dates if d <= as_of)`.
 
         This exists because portfolios are pulled on independent
@@ -321,12 +315,10 @@ class PostgresPortfolioStore(PortfolioRecords):
         portfolio has. Matching `as_of_date` exactly (what this store did
         before) silently dropped every portfolio not pulled on that exact
         day and returned nothing at all for a date between snapshots --
-        producing a smaller number, not an error, for the same holdings
-        the file store totals correctly.
+        producing a smaller number, not an error, for the same holdings.
 
         `as_of_date` is an ISO-8601 string column, so `<=` compares
-        lexicographically, which for that format is chronological order --
-        the same comparison the file store does on filenames.
+        lexicographically, which for that format is chronological order.
         """
         from sqlalchemy import func, select
 
@@ -357,20 +349,19 @@ class PostgresPortfolioStore(PortfolioRecords):
 
     def load_holdings_as_of(self, as_of_date: str, portfolio_ids: list[str] | None = None) -> list[Holding]:
         """Holdings across (optionally filtered) portfolios, using each
-        portfolio's most recent snapshot on or before `as_of_date` --
-        identical semantics to PortfolioStore.load_holdings_as_of, which
-        tests/test_portfolio_store_parity.py holds both stores to."""
+        portfolio's most recent snapshot on or before `as_of_date`
+        (tests/test_portfolio_store_contract.py)."""
         from sqlalchemy import select
 
         from arp.db.postgres_models import HoldingModel
 
         latest, on_clause = self._holdings_as_of_join(as_of_date, portfolio_ids)
         with self._session() as session:
-            rows = session.scalars(select(HoldingModel).join(latest, on_clause)).all()
+            rows = session.scalars(select(HoldingModel).join(latest, on_clause).order_by(HoldingModel.id)).all()
             return [_holding_from_row(r) for r in rows]
 
     def market_value_by_security(self, as_of_date: str) -> dict[str, float]:
-        """The file store's `market_value_by_security`, summed in SQL (no Holding object per row)."""
+        """Market value in EUR per security over `load_holdings_as_of`'s picks, summed in SQL (no Holding object per row)."""
         from sqlalchemy import func, select
 
         from arp.db.postgres_models import HoldingModel
@@ -380,7 +371,7 @@ class PostgresPortfolioStore(PortfolioRecords):
         with self._session() as session:
             return {sid: float(total or 0.0) for sid, total in session.execute(stmt).all()}
 
-    # --- the payoff: a real relational join, not available cheaply over the file store ---
+    # --- the payoff: a real relational join ---
 
     def _dimension_column(self, dimension: str):
         """SQL expression for one of aggregation.DIMENSIONS, matching
@@ -441,8 +432,7 @@ class PostgresPortfolioStore(PortfolioRecords):
             select(group_col, market_value, func.count())
             .join(latest, on_clause)
             # Outer joins, so a holding whose security or issuer is missing
-            # still contributes to the total -- the file store groups it
-            # under "(unresolved)" rather than dropping it.
+            # still contributes to the total, grouped under "(unresolved)" rather than dropped.
             .outerjoin(SecurityModel, SecurityModel.security_id == HoldingModel.security_id)
             .outerjoin(CompanyModel, CompanyModel.company_id == SecurityModel.company_id)
         )
@@ -487,3 +477,30 @@ def _resolution_from_row(row) -> SecurityResolution:
         security_id=row.security_id, company_id=row.company_id, confidence=row.confidence, method=row.method,
         needs_review=row.needs_review, resolved_at=row.resolved_at,
     )
+
+
+def holdings_date_label(holdings: list[Holding], between: str = " to ") -> tuple[str, str]:
+    """(label, newest date) of the snapshot dates the holdings really carry: "2026-10-31", or "2026-10-30 to
+    2026-10-31" when portfolios were last loaded on different days. `load_holdings_as_of` takes each portfolio's
+    own latest snapshot, so the date asked for is not the date of every row."""
+    dates = sorted({h.as_of_date for h in holdings})
+    return (dates[0] if len(dates) == 1 else f"{dates[0]}{between}{dates[-1]}"), dates[-1]
+
+
+def portfolio_directories(store: PostgresPortfolioStore) -> tuple[dict[str, SecurityRef], dict[str, CompanyRef]]:
+    """The (securities, companies) id -> reference lookups every caller
+    that resolves holdings needs. One definition so a future filter,
+    cache, or unresolved-company_id fallback lands everywhere at once
+    rather than in whichever call site the author happened to open.
+    """
+    securities = {s.security_id: s for s in store.list_securities()}
+    companies = {c.company_id: c for c in store.list_companies()}
+    # A security loaded through holdings intake has no company of its own: its issuer, as the security master
+    # resolved it, is its resolution. Without this an uploaded portfolio is one "(unresolved)" row everywhere.
+    # shortcut: one lookup per security that has no company; a bulk read if uploaded securities reach the thousands.
+    for sid, sec in securities.items():
+        if sec.company_id is None:
+            res = store.get_resolution(sid)
+            if res is not None and res.company_id and not res.needs_review:
+                securities[sid] = sec.model_copy(update={"company_id": res.company_id})
+    return securities, companies

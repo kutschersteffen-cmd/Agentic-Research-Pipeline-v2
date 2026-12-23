@@ -2,39 +2,42 @@ import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/engagements.css";
 import { useQuery } from "@tanstack/react-query";
+import { Navigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import type { EngagementRecord } from "../../../types";
 import { errorDetail } from "../proxybeacon/votes";
-import { openIssues } from "../../../lib/engagements";
+import { engagementPath } from "../desk/engagements";
+import { EngagementsPage, NewEngagementPage, OneEngagement } from "../desk/EngagementsPage";
+import { LettersPage } from "../desk/LettersPage";
 import { engagementKeys } from "./api";
-import { Objectives } from "./Objectives";
 import { Universes } from "./Universes";
 
-/** `#/engagements` (objectives and dialogues) and `#/engagements/universes` (thematic universes) (spec stewardiq-stewardos, slice 7). */
-export function Engagements({ sub }: { sub: string | undefined }) {
-  const tab = sub === "universes" ? "universes" : "objectives";
-  const records = useQuery({ queryKey: engagementKeys.records, queryFn: async () => ((await api.listEngagementRecords()) as { records: EngagementRecord[] }).records });
+function UniversesTab() {
   const programmes = useQuery({ queryKey: engagementKeys.programmes, queryFn: async () => (await api.listProgrammes()).programmes });
-  const tabs = [
-    { id: "objectives", label: "Objectives and dialogues", href: "#/engagements", count: records.data ? openIssues(records.data).length : null },
-    { id: "universes", label: "Thematic universes", href: "#/engagements/universes", count: programmes.data?.length ?? null },
-  ];
-  const failed = tab === "objectives" ? records : programmes;
+  return (
+    <>
+      {programmes.isError && <p className="error-text" role="alert">{errorDetail(programmes.error)}</p>}
+      {programmes.isPending && <p className="muted loading" role="status">Loading…</p>}
+      {programmes.data && <Universes programmes={programmes.data} />}
+    </>
+  );
+}
+
+/** `#/engagements[/closed|/new|/<id>[/prepare|/letter]]` and `/letters[/new|/<id>]` (spec engagement-desk, slices 2 and 6), `#/engagements/universes` (thematic universes, spec
+ * stewardiq-stewardos, slice 7). `#/engagements/case-studies[/<company_id>/<issue_id>]` is the older address of the case studies.
+ * `rest` is what follows `sub`; `?company=&issue=` in `search` is the older address of an engagement. */
+export function Engagements({ sub, rest = [], search = "" }: { sub: string | undefined; rest?: string[]; search?: string }) {
+  const issue = new URLSearchParams(search).get("issue");
+  if (!sub && issue) return <Navigate replace to={engagementPath(issue).slice(1)} />;
+  if (!sub || sub === "closed") return <EngagementsPage state={sub ? "closed" : "open"} />;
+  if (sub === "new") return <NewEngagementPage search={search} />;
+  if (sub === "letters") return <LettersPage id={rest[0]} />;
+  if (sub === "case-studies") return <Navigate replace to={["/stewardiq/reports/case-studies", ...rest.map(encodeURIComponent)].join("/")} />;
+  if (sub !== "universes") return <OneEngagement key={sub} id={sub} view={rest[0]} />;
   return (
     <section className="page scr scr-page eng-page st-meridian">
-      <ArgusScreenHead screen="StewardIQ" crumbs="Engagements">
-        <a className="st-ghost" href="#/proxybeacon/analytics">ProxyDesk</a>
-      </ArgusScreenHead>
-      <nav className="eng-tabs st-seg" aria-label="Engagements">
-        {tabs.map((t) => (
-          <a key={t.id} href={t.href} aria-current={t.id === tab ? "page" : undefined}>{t.label}{t.count !== null && <span>{t.count}</span>}</a>
-        ))}
-      </nav>
-      {failed.isError && <p className="error-text" role="alert">{errorDetail(failed.error)}</p>}
-      {failed.isPending && <p className="muted" role="status">Loading…</p>}
-      {tab === "objectives" && records.data && <Objectives records={records.data} />}
-      {tab === "universes" && programmes.data && <Universes programmes={programmes.data} />}
+      <ArgusScreenHead title="Engagements"><a className="st-ghost" href="#/proxybeacon/analytics">Proxy Desk</a></ArgusScreenHead>
+      <UniversesTab />
     </section>
   );
 }

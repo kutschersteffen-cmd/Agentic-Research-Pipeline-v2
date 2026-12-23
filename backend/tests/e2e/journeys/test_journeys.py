@@ -5,14 +5,15 @@ Each journey is one test per width; see harness.py for what is checked after eve
 the stored state from the API.
 """
 
+import json
 import re
+import subprocess
+import sys
 import time
 from pathlib import Path
 
-import httpx
-
 from arp.config import Settings
-from tests.e2e.journeys.harness import API, HOLDINGS_TOKEN, RUN, TOKEN, api
+from tests.e2e.journeys.harness import HOLDINGS_TOKEN, RUN, api
 
 
 def _row(loc) -> str:
@@ -93,8 +94,12 @@ def test_glasbox(walk):
     @w.step("open Glasbox in-app from the run page", fresh=True)
     def _():
         w.go(f"#/argus/run/{RUN}")
-        link = page.locator('a[href^="#/argus/glasbox"]').first if w.phone else page.get_by_role("link", name=re.compile("Open Glasbox Pipeline")).first
-        link.click()
+        if w.phone:  # the Argus pane sits behind the bar's Workspace pane button on a phone
+            page.get_by_role("button", name="Workspace pane").first.click()
+        # since #748 the Glasbox link lives in the Argus pane; with this run active it opens the run's Glasbox
+        row = page.get_by_role("complementary", name="Argus View").get_by_role("link", name="Progress", exact=True)
+        assert row.get_attribute("href") == f"#/argus/glasbox/{RUN}"
+        row.click()
         page.wait_for_timeout(3000)
         return page.url.split("#")[1]
 
@@ -127,12 +132,12 @@ def test_portfolios(walk):
     @w.step("open Portfolios")
     def _():
         w.go("#/portfolios")
-        return (re.search(r"All portfolios · \d+", w.text()) or [""])[0]
+        return (re.search(r"\d+ portfolios", w.text()) or [""])[0]
 
     @w.step("click the first portfolio row")
     def _():
         if w.phone:
-            page.get_by_text(re.compile(r"All portfolios · \d+")).first.click()
+            page.get_by_role("complementary", name="Portfolios").get_by_role("link", name="Portfolios", exact=True).click()
             page.wait_for_timeout(1500)
         row = page.locator("main#main table tbody tr").first
         name = row.inner_text().split("\n")[0]
@@ -145,168 +150,101 @@ def test_portfolios(walk):
         w.go("#/portfolios/portfolio_msci_world")
         return w.text()[:120]
 
-    @w.step("click a holding row")
+    @w.step("show the top holdings as a table")
     def _():
-        row = page.locator("main#main table tbody tr").first
-        name = row.inner_text().split("\n")[0]
-        row.click()
-        page.wait_for_timeout(2000)
-        return f'"{name}" -> {page.url.split("#")[1]}'
+        widget = page.get_by_role("region", name="Top holdings")
+        widget.get_by_role("button", name="Table").click()
+        name = widget.locator("tbody tr").first.inner_text().split("\n")[0]
+        return f'"{name}"'
 
     w.finish()
 
 
+def _seed_theme_run(taxonomy_id: str, names: list[str], tag: int) -> None:
+    """Store a finished run of the theme that waits for decisions (no model call); the demo pack's own runs are decided by no journey."""
+    matches = [{"company_id": f"journey_{taxonomy_id}_{tag}_{i}", "name": n, "exposure_estimate": "significant", "flagged_for_review": True}
+               for i, n in enumerate(names)]
+    backend = Path(__file__).resolve().parents[3]
+    subprocess.run([sys.executable, "scripts/e2e_theme_lab_seed.py", "--taxonomy-id", taxonomy_id, "--spec", "-"],
+                   input=json.dumps(matches), text=True, check=True, cwd=backend)
+
+
 def test_themelab(walk, tmp_path):
-    """Theme switch changes the issuers; upload -> Save -> reload shows it -> Save again keeps it; decision -> reload (F4-06, F4-07)."""
+    """Another theme shows its own companies; a decision survives a reload; a new theme goes from the form with an uploaded source to the approval (F4-06, F4-07)."""
     w = walk("themelab")
     page = w.page
     note = tmp_path / "authority-note.txt"
     note.write_text("Journey test authority note.\n")
-    state = {"a": "", "b": "", "pending": 0}
+    state: dict = {}
 
-    def issuers() -> str:
-        found = re.findall(r"(?:[A-Z][A-Za-z&.]+ ){1,3}(?:AG|SA|ASA|plc|Inc\.?|Corp\.?|SE|NV)\b", w.text())
-        return ", ".join(found[:6])
+    run_table = page.get_by_role("table", name="Run")  # the companies of earlier runs are in another table
 
-    def stored_sources() -> list[str]:
-        return [s.get("title", "") for s in api(f"/api/rd-lab/workspaces/{state['a']}").get("authority_sources", [])]
+    def companies() -> list[str]:
+        run_table.wait_for()
+        return sorted(run_table.locator("tbody tr td:first-child").all_inner_texts())
 
-    def open_define():
-        page.get_by_role("button", name=re.compile("1 Define")).first.click()
-        page.wait_for_timeout(1200)
+    def draft() -> dict:
+        return api(f"/api/theme-builder/themes/{state['draft']}")
 
-    @w.step("open Theme Lab")
+    @w.step("open Themes & Radar")
     def _():
+        approved = [t for t in api("/api/theme-builder/themes") if t["status"] == "approved"]
+        state["a"], state["b"] = [f"{t['taxonomy_id']}/{t['version']}" for t in approved[:2]]
+        _seed_theme_run(approved[0]["taxonomy_id"], ["Journey Alpha AG", "Journey Beta SA"], w.width)
+        _seed_theme_run(approved[1]["taxonomy_id"], ["Journey Gamma plc", "Journey Delta ASA"], w.width)
         w.go("#/rdLab")
-        select = page.get_by_label("Active theme")
-        state["a"] = select.input_value()
-        return f"active {state['a']}; {' | '.join(select.locator('option').all_inner_texts())}"
+        if w.phone:  # the phone starts on the list of screens
+            page.get_by_role("link", name="Themes & Radar").click()
+        page.get_by_role("table", name="Themes").get_by_role("link", name=approved[0]["name"]).first.wait_for()
+        return w.text()[:120]
 
-    @w.step("Builder step 3 shows issuers of theme A")
+    @w.step("Companies lists the run of theme A, and of theme B its own")
     def _():
-        page.get_by_role("button", name=re.compile("3 Issuer Scope")).first.click()
-        page.wait_for_timeout(1500)
-        return issuers()
+        w.go(f"#/rdLab/companies/{state['a']}")
+        assert companies() == ["Journey Alpha AG", "Journey Beta SA"]
+        w.go(f"#/rdLab/companies/{state['b']}")
+        run_table.get_by_text("Journey Gamma plc").wait_for()
+        assert companies() == ["Journey Delta ASA", "Journey Gamma plc"]
 
-    @w.step("switch theme: the issuers follow")
+    @w.step("decide a company; the decision is there after a reload")
     def _():
-        select = page.get_by_label("Active theme")
-        values = select.locator("option").evaluate_all("os => os.map(o => o.value)")
-        state["b"] = next(v for v in values if v and v != state["a"])
-        before = issuers()
-        select.select_option(state["b"])
-        page.wait_for_timeout(2500)
-        after = issuers()
-        assert before != after, f"same issuers for {state['a']} and {state['b']}: {after}"
-        return after
-
-    @w.step("upload an authority file on theme A", fresh=True)
-    def _():
-        w.go("#/rdLab")
-        open_define()
-        page.get_by_label("Upload authority PDF").set_input_files(str(note))
-        page.get_by_text("authority-note").first.wait_for()
-        return w.text(".tl-pd-toast")
-
-    @w.step("Save Draft stores it")
-    def _():
-        with page.expect_response(lambda r: "/api/rd-lab/workspaces/" in r.url and r.request.method == "PUT") as put:
-            page.get_by_role("button", name="Save Draft").first.click()
-        page.wait_for_timeout(1200)
-        assert put.value.status < 300, f"Save Draft answered {put.value.status}"
-        assert any("authority-note" in t for t in stored_sources()), f"not stored: {stored_sources()}"
-        return w.text(".tl-pd-toast")
-
-    @w.step("reload: the saved upload is shown")
-    def _():
+        run_table.get_by_role("button", name="Decide Journey Gamma plc").click()
+        page.get_by_role("button", name="It belongs").click()
+        run_table.get_by_role("button", name="Undo the decision on Journey Gamma plc").wait_for()
         w.reload()
-        open_define()
-        assert "authority-note" in w.text(), "the uploaded authority source is missing after the reload"
-        return "shown"
+        run_table.get_by_role("button", name="Undo the decision on Journey Gamma plc").wait_for()
+        rows = api(f"/api/theme-builder/themes/{state['b']}/run")["rows"]
+        assert {r["name"]: r["status"] for r in rows} == {"Journey Gamma plc": "belongs", "Journey Delta ASA": "unclear"}, rows
 
-    @w.step("Save Draft again keeps it")
+    @w.step("describe a new theme with an uploaded source and build its graph", fresh=True)
     def _():
-        page.get_by_role("button", name="Save Draft").first.click()
-        page.wait_for_timeout(1500)
+        w.go("#/rdLab/graph/new")
+        page.get_by_label("Name", exact=True).fill(f"Journey theme {w.width}")
+        page.get_by_label("What is this theme about?").fill("Companies that make machines which split water.")
+        page.get_by_role("button", name="Upload PDF").click()
+        page.locator(".tb-drop input").set_input_files(str(note))
+        page.get_by_role("button", name="Add source").click()
+        page.get_by_label("Activity", exact=True).fill("Makes electrolysers")
+        page.get_by_role("button", name="Add activity").click()
+        page.get_by_role("button", name="Build the graph").click()
+        page.get_by_role("link", name="Next: Activities").wait_for(timeout=40_000)
+        state["draft"] = page.url.split("/graph/")[1]
+        assert [s["title"].startswith("authority-note") for s in draft()["sources"]] == [True], draft()["sources"]
+        return f"{draft()['boxes']} boxes"
+
+    @w.step("check every box, then submit the theme")
+    def _():
+        page.get_by_role("link", name="Next: Activities").click()
+        for _ in range(draft()["boxes_open"]):
+            open_before = draft()["boxes_open"]
+            page.locator(".tg-card[data-proposed]").first.click()
+            page.get_by_role("button", name="Approve", exact=True).click()
+            page.get_by_text(re.compile(rf"^{open_before - 1} of ")).or_(page.get_by_text("Every box is checked.")).first.wait_for()
+        page.get_by_role("button", name="Submit theme").click()
+        page.get_by_text("Waiting for approval.").wait_for()
+        assert page.get_by_role("button", name="Approve theme").count() == 0, "the submitter could approve their own theme"
         w.reload()
-        assert any("authority-note" in t for t in stored_sources()), f"the next Save Draft dropped the upload: {stored_sources()}"
-        return "kept"
-
-    @w.step("Review & Overrides: decide a row")
-    def _():
-        page.get_by_role("button", name=re.compile("Review & Overrides")).first.click(force=True)
-        page.wait_for_timeout(1500)
-        card = (re.search(r"([A-Z][A-Za-z ]+) Pending", w.text()) or ["", ""])[1].strip()
-        state["pending"] = int((re.search(r"Review Queue \((\d+) pending\)", w.text()) or [0, 0])[1])
-        page.get_by_placeholder(re.compile("Explain approval")).fill("Journey test: approve as cited.")
-        page.locator("main#main").get_by_role("button", name="Approve", exact=True).first.click()
-        page.wait_for_timeout(1500)
-        return f'approved "{card}" | {w.text(".tl-pd-toast")}'
-
-    @w.step("reload: the decision is kept")
-    def _():
-        w.reload()
-        page.get_by_role("button", name=re.compile("Review & Overrides")).first.click(force=True)
-        page.wait_for_timeout(1500)
-        text = w.text()
-        queue = re.search(r"Review Queue \((\d+) pending\)", text)
-        assert queue and int(queue[1]) < state["pending"], f'the queue is back to "{queue and queue[0]}" (was {state["pending"]} pending) after the reload: the approval was client-only'
-        return queue[0] if queue else text[:120]
-
-    w.finish()
-
-
-def test_design_studio_whatif(walk):
-    """Try on a company -> What-If -> the report download has content; a custom indicator survives a reload (F4-08, F4-09)."""
-    w = walk("design-studio-whatif")
-    page = w.page
-
-    @w.step("open Scoring")
-    def _():
-        w.go("#/transition/scorecard")
-        return w.text()[:80]
-
-    @w.step("try on a company")
-    def _():
-        select = page.locator("label", has_text="Try it on a company").locator("select")
-        select.wait_for()
-        select.select_option(index=1)
-        page.wait_for_timeout(2500)
-        return (re.search(r"Final [\d.]+[^A-Z]*Grade\S* ?\w?", w.text()) or [w.text()[:100]])[0]
-
-    @w.step("Glass-Box What-If")
-    def _():
-        page.get_by_role("button", name="Glass-Box What-If").click()
-        page.get_by_role("button", name="Run What-If").click()
-        page.wait_for_timeout(2500)
-        return w.text('[aria-label="Glass-Box What-If Scorecard"]')[80:260]
-
-    @w.step("Export Report (.md) has content")
-    def _():
-        with page.expect_download() as dl:
-            page.get_by_text("Export Report (.md)").click()
-        download = dl.value
-        assert not download.failure(), f"download failed: {download.failure()}"
-        size = Path(download.path()).stat().st_size
-        assert size > 200, f"{download.suggested_filename} is {size} bytes"
-        return f"{download.suggested_filename} {size} bytes"
-
-    @w.step("add a custom indicator in the Reference Library, reload", fresh=True)
-    def _():
-        w.go("#/transition/reference")
-        page.get_by_role("tab", name=re.compile("Indicator Bank")).first.click()
-        page.wait_for_timeout(1200)
-        controls = page.get_by_role("button", name=re.compile("custom|add indicator|new indicator", re.I)).count()
-        assert controls, "the Indicator Bank has no control to add a custom indicator"
-        # The control's form differs by build; the stored state is what matters: add through the API, reload, read back.
-        status = httpx.post(f"{API}/api/design-studio/reference-library/custom-indicators", headers={"Authorization": f"Bearer {TOKEN}"}, json={
-            "code": "J-1", "key": "journey_capex_share", "name": "Journey capex share", "type": "percentage", "unit": "%",
-            "passOp": ">=", "passValue": 30}).status_code
-        assert status < 300, f"POST custom-indicators answered {status}"
-        w.reload()
-        keys = [i["key"] for i in api("/api/design-studio/reference-library/custom-indicators").get("indicators", [])]
-        assert "journey_capex_share" in keys, f"not stored after the reload: {keys}"
-        return "stored"
+        assert draft()["status"] == "in_review"
 
     w.finish()
 
@@ -315,7 +253,7 @@ def test_ledger_rwe(walk):
     """Company ledger of RWE: the four page tabs, the Value column is on screen, a value opens its source (F4-11)."""
     w = walk("ledger-rwe")
     page = w.page
-    slugs = {"Overview": "overview", "Transition": "transition", "Stewardship": "stewardship", "Data and documents": "data"}
+    slugs = {"Overview": "overview", "Transition": "transition", "Stewardship": "stewardship", "Ledger": "ledger"}
 
     @w.step("open #/argus/ledger/RWE")
     def _():
@@ -332,10 +270,10 @@ def test_ledger_rwe(walk):
 
     @w.step("ledger: the Value column is on screen and the KPI strip is filled")
     def _():
-        page.locator("main#main").get_by_role("button", name="Transition", exact=True).first.click()
-        page.wait_for_timeout(1500)
+        page.locator("main#main").get_by_role("button", name="Open all").click()
+        page.wait_for_timeout(500)
         geometry = page.evaluate(
-            """() => { const t = document.querySelector('main table'); if (!t) return null;
+            """() => { const t = document.querySelector('main #ledger-transition table'); if (!t) return null;
             const cell = t.querySelector('tbody tr td:last-child'); return {table: t.scrollWidth, left: Math.round(cell ? cell.getBoundingClientRect().left : 0)} }""")
         assert geometry, "no ledger table"
         assert geometry["left"] <= w.width, f"the Value column starts at x={geometry['left']}, off screen (table {geometry['table']} px)"
@@ -344,7 +282,7 @@ def test_ledger_rwe(walk):
 
     @w.step("click a value: its source opens")
     def _():
-        value = page.locator("main#main table tbody button", has_text=re.compile("EUR|%")).first
+        value = page.locator("main#main #ledger-transition tbody button", has_text=re.compile("EUR|%")).first
         value.scroll_into_view_if_needed()
         label = value.inner_text().strip()
         value.click()
@@ -392,7 +330,7 @@ def test_ask_turn(walk):
 
 def test_argus_new_run(walk):
     """New extraction with the model stand-ins: add by ISIN -> upload + keep -> reload -> profile -> check -> Start -> completed
-    -> Run history -> Glasbox 1/1. Guards the main extraction path."""
+    -> Review -> Results -> Inspector by button -> Run history -> Glasbox 1/1. Guards the main extraction path."""
     w = walk("argus-new-run")
     _prepare_extraction(w)
     _start_and_finish_run(w)
@@ -409,11 +347,9 @@ def _prepare_extraction(w):
         w.close_panel()
         return page.url.split("#")[1]
 
-    @w.step("add one company with its ISIN")
+    @w.step("add one company with its ISIN from a file")
     def _():
-        page.locator("#argus-one-name").fill("RWE AG")
-        page.locator("#argus-one-isin").fill("DE0007037129")
-        page.get_by_role("button", name="Add", exact=True).click()
+        page.locator('.stp-rail input[type="file"]').set_input_files({"name": "rwe.csv", "mimeType": "text/csv", "buffer": b"name,isin\nRWE AG,DE0007037129\n"})
         table = page.get_by_role("table", name="Companies")
         table.get_by_text("RWE").first.wait_for(timeout=15_000)
         page.wait_for_timeout(2000)
@@ -421,10 +357,8 @@ def _prepare_extraction(w):
 
     @w.step("upload the annual report and keep it")
     def _():
-        page.get_by_label("I upload them").click()
-        page.wait_for_timeout(1200)
-        inputs = page.locator('input[type="file"]')
-        inputs.nth(inputs.count() - 1).set_input_files(str(pdf))
+        page.get_by_role("button", name="Confirm 1 company").click()  # the documents follow once the list is confirmed
+        page.get_by_label("RWE AG", exact=True).set_input_files(str(pdf), timeout=30_000)
         files = page.get_by_role("table", name="Files")
         files.get_by_text(pdf.name).first.wait_for(timeout=120_000)
         page.wait_for_timeout(3000)
@@ -438,12 +372,12 @@ def _prepare_extraction(w):
     def _():
         w.reload()
         w.close_panel()
-        assert page.get_by_role("button", name="Continue to profile").is_enabled(), "Continue to profile is disabled after the reload"
-        return "Continue to profile is enabled"
+        assert page.get_by_role("button", name="Continue to extraction profile").is_enabled(), "Continue to extraction profile is disabled after the reload"
+        return "Continue to extraction profile is enabled"
 
     @w.step("profile: pick the saved schema")
     def _():
-        page.get_by_role("button", name="Continue to profile").click()
+        page.get_by_role("button", name="Continue to extraction profile").click()
         page.wait_for_url(re.compile(r"/3$"))
         page.wait_for_timeout(1200)
         select = page.locator("#argus-saved-schema")
@@ -463,23 +397,21 @@ def _prepare_extraction(w):
         page.wait_for_url(re.compile(r"/check$"))
         page.wait_for_timeout(2500)
         text = w.text()
-        return text[text.rfind("Check "):][:220]
+        return text[text.rfind("Ready to start"):][:220]
 
 
 def _start_and_finish_run(w):
     page = w.page
     state = {"run": ""}
 
-    @w.step("start the run from the panel")
+    @w.step("start the run from the Check page")
     def _():
-        if not page.locator("aside.ctx-panel").count():
-            page.get_by_role("button", name="Panel").first.click()
-        start = page.locator("aside.ctx-panel").get_by_role("button", name="Start", exact=True)
+        start = page.get_by_role("button", name="Start", exact=True)
         start.wait_for()
         start.click()
-        page.wait_for_url(re.compile(r"argus/run/"), timeout=30_000)
-        state["run"] = (re.search(r"argus/run/([a-z_0-9]+)", page.url) or [None, ""])[1]
-        assert state["run"], "no run page after Start: " + " / ".join(page.locator("[role=alert]").all_inner_texts())
+        page.wait_for_url(re.compile(r"argus/glasbox/"), timeout=30_000)  # Progress follows the start
+        state["run"] = (re.search(r"argus/glasbox/([a-z_0-9]+)", page.url) or [None, ""])[1]
+        assert state["run"], "no Progress page after Start: " + " / ".join(page.locator("[role=alert]").all_inner_texts())
         return state["run"]
 
     @w.step("the run completes")
@@ -492,8 +424,18 @@ def _start_and_finish_run(w):
             time.sleep(5)
         w.reload()
         assert run["status"] == "completed", f"run {run['status']}: {run.get('error', '')}"
+        return f"{run['status']}, {run['completed_count']} done"
+
+    @w.step("one button leads to each next page: Review, Results, Inspector")
+    def _():
+        for button, path in (("Continue to review", "review"), ("Continue to results", "run"), ("Continue to inspector", "inspector")):
+            page.get_by_role("link", name=button).click()
+            page.wait_for_url(re.compile(rf"argus/{path}/{state['run']}"))
+            page.wait_for_timeout(1500)
+        w.go(f"#/argus/run/{state['run']}")
         values = re.search(r"\d+ of \d+ values \d+%", w.text())
-        return f"{run['status']}, {run['completed_count']} done | {values[0] if values else ''}"
+        assert values, "the Results page counts no values"
+        return values[0]
 
     @w.step("the run is in Run history", fresh=True)
     def _():

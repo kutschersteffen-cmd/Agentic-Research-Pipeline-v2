@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import (
+    Limit,
+    Offset,
     get_document_content_store,
     get_llm_client,
     get_run_store,
@@ -19,6 +22,7 @@ from arp.api.saved_universe import load_saved_universe
 from arp.argus.profiles import RunParams
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
+from arp.core.fixed_model import refuse_latest
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.runs import RunStore
@@ -26,7 +30,8 @@ from arp.db.session import transaction
 from arp.db.trace_models import RUN_INPUT_NAMES
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.pipeline import create_extraction_run
-from arp.extraction.run_outputs import RunOutput
+from arp.extraction.run_outputs import RunOutput, page_field
+from arp.extraction.run_rules import RunRules
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape, restart_overrides
 from arp.ingestion.registry import KEPT_NAMES, ONLY_DOCUMENTS
@@ -43,7 +48,7 @@ from arp.presets.transition_capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
 from arp.presets.transition_delivery_kpis import SCHEMA_ID as TRANSITION_DELIVERY_KPIS_SCHEMA_ID
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
 from arp.presets.transition_plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
-from arp.review.context import run_field_names, similar_decisions, visible_history
+from arp.review.context import run_field_names, run_object_fields, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
 from arp.schemas.common import CompanyRef, new_id
@@ -57,7 +62,7 @@ router = APIRouter(prefix="/api/extraction", tags=["extraction"])
 RULEBOOK_READ_ONLY = "The rule book schema is read-only; change rule_book.json and sign it."
 
 
-def _refuse_rulebook_body(schema: DataPointSchema | None) -> None:
+def refuse_rulebook_body(schema: DataPointSchema | None) -> None:
     if schema is not None and schema.schema_id == RULEBOOK_SCHEMA_ID:
         raise HTTPException(409, RULEBOOK_READ_ONLY)
 
@@ -94,9 +99,9 @@ def _registry_for(settings: Settings = Depends(settings_dep)) -> SchemaRegistry:
 def register_schema(
     schema: DataPointSchema, registry: SchemaRegistry = Depends(_registry_for),
     principal: Principal = Depends(require_role("analyst")),
-    base_version: Annotated[int | None, Query(ge=1)] = None,
+    base_version: Annotated[int | None, Query(ge=0, description="The version the content was made from; 0 for a new schema, which must not exist yet.")] = None,
 ) -> DataPointSchema:
-    _refuse_rulebook_body(schema)
+    refuse_rulebook_body(schema)
     try:
         return registry.save(schema, base_version=base_version)
     except SchemaVersionConflict as exc:
@@ -123,9 +128,21 @@ def _workspace(schema_id: str, store: TaxonomyStore) -> str:
     return "R&D Lab" if generated and store.get(generated[1], int(generated[2])) is not None else "Argus"
 
 
-@router.get("/schemas/overview")
+class SchemaOverviewRow(BaseModel):
+    schema_id: str
+    name: str
+    workspace: Literal["Argus", "R&D Lab", "Transition"]
+    latest_version: int
+    latest_released_version: int | None
+    state: Literal["draft", "released", "read-only"]
+    field_count: int
+    field_names: list[str]
+    read_only: bool
+
+
+@router.get("/schemas/overview", response_model=list[SchemaOverviewRow])
 def schemas_overview(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
-    """One row per schema id for the Definitions page: workspace, latest and latest released version, state."""
+    """One row per schema id for the lists of schemas: workspace, latest and latest released version, state, field names."""
     rows = []
     for row in registry.overview():
         read_only = row["schema_id"] == RULEBOOK_SCHEMA_ID
@@ -178,15 +195,21 @@ def install_preset_endpoint(
     return {"schema_id": saved.schema_id, "version": saved.version}
 
 
+class ReleaseRequest(BaseModel):
+    expected: DataPointSchema | None = Field(default=None, description="The version as the page shows it; 409 when other content is stored.")
+
+
 @router.post("/schemas/{schema_id}/versions/{version}/release", response_model=DataPointSchema)
 def release_schema(
-    schema_id: str, version: int, registry: SchemaRegistry = Depends(_registry_for),
+    schema_id: str, version: int, body: ReleaseRequest | None = None, registry: SchemaRegistry = Depends(_registry_for),
     principal: Principal = Depends(require_role("approver")),
 ) -> DataPointSchema:
     try:
-        return registry.release(schema_id, version, released_by=principal.user_id)
+        return registry.release(schema_id, version, released_by=principal.user_id, expected=body and body.expected)
     except KeyError:
         raise HTTPException(404, "Schema not found") from None
+    except SchemaVersionConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.post("/fields/{field_id}/versions/{version}/first-audit", response_model=FieldQuality)
@@ -208,6 +231,7 @@ class RunRequest(BaseModel):
     companies: list[CompanyRef] | None = None
     universe_path: str | None = None
     profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
+    run_rules: RunRules | None = Field(default=None, description="Argus: rules this run uses instead of the schema's own.")
     outputs: list[RunOutput] = Field(
         default=["database"], description="What the run writes: facts to the database, an Excel file, a CSV file.",
     )
@@ -221,7 +245,7 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
 
     schema = req.datapoint_schema
-    _refuse_rulebook_body(schema)
+    refuse_rulebook_body(schema)
     if req.schema_ref is not None:
         if schema is not None:
             raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
@@ -232,22 +256,25 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
     if schema is None:
         raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
 
-    params = req.profile_params.model_dump() if req.profile_params else {}
+    params = req.profile_params.manifest_params() if req.profile_params else {}
     params["outputs"] = req.outputs
     build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: a missing key answers 503 before any run exists
-    run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
-                                   already_registered=req.schema_ref is not None, extra_params=params)
+    try:
+        run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
+                                       already_registered=req.schema_ref is not None, extra_params=params, run_rules=req.run_rules)
+    except SchemaVersionConflict as exc:
+        raise HTTPException(409, str(exc)) from None
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     return run_id, companies
 
 
 def _enqueue_run(run_store: RunStore, run_id: str, settings: Settings) -> None:
     """The run's job; if it cannot be queued the run is finished failed."""
-    enqueue_new_run(run_store, run_id, settings, review_after=True)
+    enqueue_new_run(run_store, run_id, settings)
 
 
 @router.post("/runs")
-async def start_extraction_run(
+def start_extraction_run(
     req: RunRequest,
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
@@ -320,7 +347,7 @@ async def start_extraction_batch(
 
 
 @router.post("/batches/{batch_id}/cancel")
-async def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
+def cancel_extraction_batch(batch_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
     """Cancels the running sub-run (as `/runs/{id}/cancel`) and every pending one."""
     if not batch_runs(run_store, batch_id):
         raise HTTPException(404, "Batch not found")
@@ -343,6 +370,12 @@ def _write_run_files(run_store: RunStore, run_id: str, req: StartRequest, compan
 
 
 async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, principal, files: dict[str, str] | None = None) -> dict:
+    """In a thread, because the first run after a start loads the model client, seconds of work. All of it, so that a
+    request cancelled meanwhile leaves no run without a job."""
+    return await asyncio.to_thread(_create_and_enqueue, req, settings, run_store, principal, files)
+
+
+def _create_and_enqueue(req: StartRequest, settings: Settings, run_store: RunStore, principal, files: dict[str, str] | None) -> dict:
     companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
     if not companies:
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
@@ -355,7 +388,7 @@ async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, 
         raise HTTPException(400, "The custom profile needs `datapoint_schema`.")
     run_id, companies = _create_run(
         RunRequest(datapoint_schema=schema, schema_ref=req.schema_ref, trial=req.trial, profile_params=req.profile_params,
-                   outputs=req.outputs, companies=companies, batch=req.batch),
+                   run_rules=req.run_rules, outputs=req.outputs, companies=companies, batch=req.batch),
         settings, run_store, principal)
     try:  # what the handler reads goes in before the job: if a file cannot be written no job will ever end the run
         _write_run_files(run_store, run_id, req, companies, settings, files)
@@ -399,7 +432,7 @@ def get_run_steps(run_id: str, company_id: str | None = None, run_store: RunStor
     return {
         **view,
         "live": live,
-        "settings": StepSettings.model_validate(settings) if settings else None,
+        "settings": StepSettings.model_construct(**settings) if settings else None,  # as stored: today's rules are for new runs
         "restarted_from": json.loads(restarted) if restarted else None,
         "restartable": run_store.get_input(run_id, "start_request") is not None,
     }
@@ -421,7 +454,7 @@ def run_companies(run_store: RunStore, run_id: str, results: list[dict], errors:
     review = {r.get("key") for r in errors if r.get("review")} - done
     failed = {r.get("key") for r in errors} - done - review
     if saved:
-        companies = StartRequest.model_validate(saved).companies or []
+        companies = [CompanyRef.model_validate(c) for c in saved.get("companies") or []]
         # entity_id: the central id the company was matched to, so its company link opens that record
         rows = [{"company_id": c.company_id, "name": c.name, "entity_id": str(c.entity_id) if c.entity_id else None} for c in companies]
     else:  # a run started before /start saved its companies: only those with an outcome
@@ -458,6 +491,7 @@ async def restart_run(
     saved = run_store.get_input(run_id, "start_request")
     if saved is None:
         raise HTTPException(400, "This run was not started from the Extraction screen, so there is nothing to restart it from.")
+    refuse_latest((saved.get("step_settings") or {}).values())
     original = StartRequest.model_validate(saved)
     if "trial" not in original.model_fields_set:  # saved before the release gate existed: it ran ungated
         original = original.model_copy(update={"trial": True})
@@ -483,29 +517,35 @@ async def restart_run(
 
 SLIM_FIELD_KEYS = (
     "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "confidence", "grounded",
-    "conflicting_sources", "route", "corrections",
+    "conflicting_sources", "route", "corrections", "review_status",
+    "not_found_reason",
 )  # what a list of values shows; a field's checks, alternatives, notes and all but one citation are left out
+SLIM_OBJECT_KEYS = ("object_type", "object_name", "basis")  # of a fact about an object: what tells it from the field's other rows
 SLIM_CITATION_KEYS = ("doc_id", "page", "grounded")  # the kept citation says where the value stands, not its quote (hundreds of kB over a page)
 
 
-def _slim(row: dict) -> dict:
-    """The row with each field cut to `SLIM_FIELD_KEYS` and its best citation (the first grounded one, else the first)."""
+def _slim(row: dict, decided: dict[str, dict], queued: dict[str, dict]) -> dict:
+    """The row with each field as the reviewers left it (`page_field`), cut to `SLIM_FIELD_KEYS` and its best citation
+    (the first grounded one, else the first)."""
     fields = []
     for f in row["fields"]:
         cites = f.get("citations", [])
+        f = page_field(row, f, decided, queued)
         best = [c for c in cites if c.get("grounded")][:1] or cites[:1]
-        fields.append({k: f[k] for k in SLIM_FIELD_KEYS if k in f} | {"citations": [{k: c[k] for k in SLIM_CITATION_KEYS if k in c} for c in best]})
+        keys = SLIM_FIELD_KEYS + SLIM_OBJECT_KEYS if f.get("object_type") else SLIM_FIELD_KEYS
+        fields.append({k: f[k] for k in keys if k in f} | {"citations": [{k: c[k] for k in SLIM_CITATION_KEYS if k in c} for c in best]})
     return row | {"fields": fields}
 
 
 @router.get("/runs/{run_id}/results")
 def get_extraction_results(
-    run_id: str, offset: int = 0, limit: int = 200, slim: bool = False, needs_review: bool = False, missing: bool = False,
+    run_id: str, offset: Offset = 0, limit: Limit = 200, slim: bool = False, needs_review: bool = False, missing: bool = False,
     company_id: Annotated[list[str] | None, Query()] = None, run_store: RunStore = Depends(get_run_store),
 ) -> dict:
     """One page of the run's results, cut in SQL. `slim`: each field without its checks and all but its best citation
     (a page is then a small part of the stored rows; the value's own panel reads its full row); `needs_review`, `missing` (a field holds no value) and
-    `company_id` (repeatable) narrow the rows, and `total` counts the rows that match."""
+    `company_id` (repeatable) narrow the rows, and `total` counts the rows that match. A slim field carries the reviewed value
+    and its `review_status`, as an export gives them."""
     total, rows = run_store.read_results_page(run_id, offset, limit, needs_review=needs_review, missing=missing, company_ids=company_id)
     names = run_field_names(run_store, run_id)
     for r in rows:
@@ -513,16 +553,23 @@ def get_extraction_results(
             f.setdefault("corrections", [])  # rows stored before auto-corrections
         if names:
             r["field_names"] = names  # a planned_move correction names a field the row may not hold
-    return {"total": total, "results": [_slim(r) if slim and isinstance(r.get("fields"), list) else r for r in rows]}
+    if not slim:
+        return {"total": total, "results": rows}
+    decided = effective_decisions(run_store, run_id)
+    queued = {r["item_key"]: r for r in run_store.read_review_queue(run_id) if r.get("item_key")}
+    return {"total": total, "results": [_slim(r, decided, queued) if isinstance(r.get("fields"), list) else r for r in rows]}
 
 
 @router.get("/runs/{run_id}/results/summary")
 def get_extraction_results_summary(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
     """How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so
     a run page needs no result rows to show its totals. `field_names` is the run's schema ({field_id: name}), known before
-    the first row is stored."""
+    the first row is stored; `object_fields` ({field_id: {type, dated}}), only for a schema with object types, those of
+    them that have one value per object."""
     _manifest_or_404(run_store, run_id)
-    return run_store.results_summary(run_id) | {"field_names": run_field_names(run_store, run_id)}
+    summary = run_store.results_summary(run_id) | {"field_names": run_field_names(run_store, run_id)}
+    object_fields = run_object_fields(run_store, run_id)
+    return summary | {"object_fields": object_fields} if object_fields else summary
 
 
 @router.get("/runs/{run_id}/green-summary")

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -34,6 +36,9 @@ class WarRoomEngagement(BaseModel):
     coalition_role: str
     max_allowed_influence: int
     started_at: str | None
+    reason: str | None = None
+    stage: str | None = None
+    priority: str | None = None
 
 
 class WarRoomObjective(BaseModel):
@@ -138,7 +143,116 @@ class WarRoomHistoryItem(BaseModel):
     occurred_at: str | None
     summary: str | None
     actor: str | None
+    engagement_id: str | None = None  # only on kind `dialogue`
 
 
 class WarRoomIssuerHistory(BaseModel):
     items: list[WarRoomHistoryItem]
+
+
+class IssuerMeetingItem(BaseModel):
+    item_number: str | None
+    description: str | None
+    proponent: str | None
+    management_recommendation: str | None
+    vote: str | None  # `split` when funds voted differently
+    against_management: bool
+    rationale: str | None
+
+
+class IssuerMeeting(BaseModel):
+    meeting_id: str
+    meeting_date: str | None
+    meeting_type: str | None
+    source: str
+    items: list[IssuerMeetingItem]
+
+
+class IssuerMeetings(BaseModel):
+    meetings: list[IssuerMeeting]
+
+
+class SelectedProgramme(BaseModel):
+    programme_id: str
+    label: str
+    covered: bool  # an open engagement works on it
+
+
+class EngagementStep(BaseModel):
+    name: str
+    date: str | None
+
+
+class NextStep(BaseModel):
+    text: str
+    due: str | None
+
+
+class ActiveObjective(BaseModel):
+    objective_id: str
+    description: str | None
+    target_date: str | None
+    measured_by: str | None
+
+
+class OpenPromise(BaseModel):
+    commitment_id: str
+    text: str
+    made_at: str | None
+    due: str | None
+    contact_id: str | None
+
+
+class StewardshipEngagement(BaseModel):
+    engagement_id: str
+    company_id: str
+    theme: str
+    desk_theme: str  # one of the eight engagement themes, else as `theme`
+    open: bool
+    simulated: bool
+    lead: str | None
+    reason: str | None
+    started_at: str | None
+    step: str
+    steps: list[EngagementStep]
+    next_step: NextStep | None
+    objectives: list[ActiveObjective]
+    promises: list[OpenPromise]
+
+
+class DiscussedPoint(BaseModel):
+    question: str
+    answer: str | None = None
+
+
+ContactKind = Literal["call", "meeting", "letter", "email", "shareholder_meeting", "other"]
+
+
+class StewardshipContact(BaseModel):
+    contact_id: str
+    engagement_id: str
+    objective_id: str | None
+    theme: str
+    simulated: bool
+    date: str | None
+    kind: ContactKind
+    title: str | None
+    summary: str | None
+    with_whom: str | None
+    our_side: str | None
+    place: str | None
+    minutes: int | None
+    answered: bool
+    notes: str | None
+    points: list[DiscussedPoint]
+    sent_text: str | None
+    step_before: str | None
+    step_after: str | None
+    logged_by: str | None
+    file: str | None
+
+
+class CompanyStewardship(BaseModel):
+    programmes: list[SelectedProgramme]
+    engagements: list[StewardshipEngagement]
+    contacts: list[StewardshipContact]

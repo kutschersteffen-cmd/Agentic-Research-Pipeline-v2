@@ -4,16 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Callable
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ValidationError
 
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
+from arp.db.fields import SchemaRegistry
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_api import steps
 from arp.orchestration.plan_spec import MAX_STEPS, StepCheck
-from arp.orchestration.plan_store import PlanNotReplannable, PlanStore
+from arp.orchestration.plan_store import PlanNotReplannable, PlanNotRevisable, PlanStore
 from arp.platform.cost_tracker import estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
 
@@ -25,9 +27,10 @@ class PlanStepDraft(BaseModel):
 
 
 class PlanSteps(BaseModel):
-    """No length, pattern or uniqueness rules here: plan_spec checks them, so its error lines reach the retry."""
+    """No pattern or uniqueness rules here: plan_spec checks them, so its error lines reach the retry. Only an empty list
+    is refused here: the client then asks again, and its cache does not keep the answer for the next try."""
 
-    steps: list[PlanStepDraft]
+    steps: list[PlanStepDraft] = Field(min_length=1)
 
 
 class PlanRejected(ClientInputError):
@@ -65,24 +68,34 @@ listed below.
 Return only the plan."""
 
 
-def planner_context(taxonomies, universes=()) -> str:
-    """What the planner may name: ratified taxonomies (universe_build),
-    saved universes (universe_build source, by file name)."""
+def planner_context(taxonomies, universes=(), schemas=()) -> str:
+    """What the planner may name: ratified taxonomies (universe_build), runnable extraction schemas
+    (`runnable_schemas()` rows, extraction schema_id), saved universes (universe_build source, by file name)."""
     tax = [f"- {t.taxonomy_id}: {t.theme.name}" for t in taxonomies if t.status == "ratified"]
+    sch = [f"- {s['schema_id']}: {s['name']}" for s in schemas]
     return ("Ratified taxonomies (universe_build taxonomy_id):\n" + ("\n".join(tax) or "- none") +
+            "\n\nExtraction schemas (extraction schema_id):\n" + ("\n".join(sch) or "- none") +
             "\n\nSaved universes (universe_build source):\n" + ("\n".join(f"- {u}" for u in universes)
                                                               or "- none saved yet"))
 
 
+def runnable_schemas() -> list[dict]:
+    """Stored schemas an extraction step can run: the step takes the latest version, and a run needs it released."""
+    return [row for row in SchemaRegistry(get_settings().postgres_dsn).overview()
+            if row["latest_version"] == row["latest_released_version"]]
+
+
 def current_planner_context() -> str:
-    """The planner's context for the stored taxonomies and saved universes (API, CLI-less callers and the `agent_turn` job)."""
+    """The planner's context for the stored taxonomies, runnable extraction schemas and saved universes (API, CLI and the
+    `agent_turn` job)."""
     from arp.storage.taxonomy_store import TaxonomyStore
     from arp.universe import saved_universes
 
     settings = get_settings()
     return planner_context(
-        TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn).list_all(),
+        TaxonomyStore(settings.postgres_dsn).list_all(),
         saved_universes(settings.runs_dir),
+        runnable_schemas(),
     )
 
 
@@ -91,6 +104,14 @@ def check_sources(steps: list[dict]) -> list[str]:
     from arp.universe import universe_source_errors
 
     return universe_source_errors(get_settings().runs_dir, steps)
+
+
+def unknown_schemas(steps: list[dict]) -> list[str]:
+    """One line per extraction schema_id that no runnable schema has (a planner's guess, which would fail only when the
+    step runs)."""
+    named = {s["params"].get("schema_id") for s in steps if s["kind"] == "extraction"}
+    known = {row["schema_id"] for row in runnable_schemas()} if named else set()
+    return [f'Unknown extraction schema "{n}". Use one of the listed extraction schemas.' for n in sorted(named - known)]
 
 
 def _cost(usage: LLMUsage) -> float:
@@ -105,6 +126,16 @@ def _retry_prompt(base: str, previous: str, errors: list[str]) -> str:
     return f"{base}\n\nYour previous plan:\n{previous}\n\nIt was rejected:\n" + "\n".join(errors) + "\nFix every error."
 
 
+async def _ask(llm: LLMClient, system: str, prompt: str) -> tuple[PlanSteps, LLMUsage]:
+    """The planner's steps. Raises PlanRejected when the answer still has none after the client's own retries."""
+    try:
+        return await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+    except ValidationError as exc:
+        if any(e["type"] == "too_short" and e["loc"] == ("steps",) for e in exc.errors()):
+            raise PlanRejected("plan has no steps") from exc
+        raise
+
+
 async def draft_plan(brief: str, llm: LLMClient, store: PlanStore, context: str = "",
                      check: StepCheck | None = None, source_ask_id: str | None = None,
                      source_exploration_id: str | None = None) -> str:
@@ -115,7 +146,7 @@ async def draft_plan(brief: str, llm: LLMClient, store: PlanStore, context: str 
     errors: list[str] = []
     cost = 0.0  # every attempt's model call, stored on the plan once one is accepted
     for _ in range(2):
-        out, usage = await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+        out, usage = await _ask(llm, system, prompt)
         cost += _cost(usage)
         try:  # checks the plan, then dry-runs it off the event loop
             return await asyncio.to_thread(store.create, brief, _text(out), check=check, planner_cost_usd=cost,
@@ -150,16 +181,46 @@ async def replan_plan(plan_id: str, llm: LLMClient, store: PlanStore, context: s
     plan_spec.require_plan(plan["script"])
     if plan["status"] != "failed":
         raise PlanNotReplannable("only a failed plan can be re-planned")
-    system = SYSTEM.replace("{schemas}", step_schemas())
     base = replan_prompt(plan, store.calls(plan_id), context)
+    await _plan_again(plan_id, llm, store, base, lambda script: store.replan(plan_id, script, user, check))
+
+
+async def _plan_again(plan_id: str, llm: LLMClient, store: PlanStore, base: str, save: Callable[[str], None]) -> None:
+    """The planner's new steps for a stored plan, saved with `save`, which raises ValueError for steps it rejects; one retry."""
+    system = SYSTEM.replace("{schemas}", step_schemas())
     prompt = base
     errors: list[str] = []
     for _ in range(2):
-        out, usage = await llm.complete_structured(system=system, prompt=prompt, output_model=PlanSteps)
+        out, usage = await _ask(llm, system, prompt)
         await asyncio.to_thread(store.add_planner_cost, plan_id, _cost(usage))
-        try:  # checks the whole plan (kept steps first), then dry-runs it, off the event loop
-            return await asyncio.to_thread(store.replan, plan_id, _text(out), user, check)
+        try:  # checks the whole plan, then dry-runs it, off the event loop
+            return await asyncio.to_thread(save, _text(out))
         except ValueError as exc:
             errors = str(exc).splitlines()
         prompt = _retry_prompt(base, _text(out), errors)
     raise PlanRejected("\n".join(errors))
+
+
+def revise_prompt(plan: dict, instruction: str, context: str = "") -> str:
+    """What the planner sees when a person asks for a change to a draft in words."""
+    return (f"Research brief:\n{plan['brief']}" + (f"\n\n{context}" if context else "") +
+            f"\n\nThe current plan, not yet run:\n{plan['script']}\n\nThe person asks for this change:\n{instruction}\n\n"
+            "Write the whole plan with this change. Copy every step and arg the change does not concern exactly, ids included.")
+
+
+async def revise_plan(plan_id: str, instruction: str, llm: LLMClient, store: PlanStore, context: str = "",
+                      user: str | None = None, check: StepCheck | None = None) -> None:
+    """Have the planner change a draft as `instruction` says; the plan stays a draft, at the next version. Raises PlanNotRevisable
+    unless the plan is a draft (before any model call) and PlanRejected after two rejected plans (the plan is left unchanged)."""
+    plan = store.get(plan_id)
+    plan_spec.require_plan(plan["script"])
+    if plan["status"] != "draft":
+        raise PlanNotRevisable("only a plan that waits for approval can be changed")
+    before = plan_spec.steps_of(plan["script"])
+
+    def save(script: str) -> None:
+        if plan_spec.steps_of(script) == before:
+            raise ValueError("The steps stayed the same. Describe the change in other words.")
+        store.revise(plan_id, plan["version"], script, instruction, user, check)
+
+    await _plan_again(plan_id, llm, store, revise_prompt(plan, instruction, context), save)

@@ -21,6 +21,7 @@ from arp.core.auth import Principal
 from arp.db import models as m
 from arp.db.audit_package_html import render_html
 from arp.db.postgres_models import DocumentChunkModel
+from arp.db.strata_dataset import shown_json, shown_source
 from arp.db.trace_models import ModelCall, ModelCallChunk, RunAttempt
 
 PACKAGE_VERSION = 1
@@ -29,7 +30,7 @@ MAX_RUN_CALLS = 5000  # about 200 MB of prompt text at 20-40 KB a call; streamin
 _OBSERVATION_COLUMNS = (
     "id", "company_id", "field_id", "field_version", "source_kind", "run_id", "load_id", "period_start", "period_end",
     "basis", "value", "value_state", "unit", "canonical_value", "canonical_unit", "scale_applied", "fx_rate",
-    "confidence", "checks", "route", "method", "created_at")
+    "fx_rate_ref", "qualifiers", "confidence", "checks", "route", "method", "created_at")
 _FACT_COLUMNS = ("id", "status", "valid_from", "valid_to", "superseded_by", "decision_id")
 _CITATION_COLUMNS = (
     "id", "doc_id", "content_key", "page", "sheet", "location", "quote", "span_text", "char_start", "char_end",
@@ -189,10 +190,11 @@ def _loads(session: Session, observations: list) -> dict[int, dict]:
     if not load_ids:
         return {}
     rows = session.execute(
-        select(m.SourceLoad.load_id, m.DataSource.name, m.SourceLoad.fetched_at)
+        select(m.SourceLoad.load_id, m.DataSource.slug, m.DataSource.name, m.SourceLoad.fetched_at)
         .join(m.SourceLoad, m.SourceLoad.source_id == m.DataSource.source_id)
         .where(m.SourceLoad.load_id.in_(load_ids)))
-    return {load_id: {"source_name": name, "fetched_at": fetched.isoformat()} for load_id, name, fetched in rows}
+    return {load_id: {"source_name": shown_source(slug, name), "fetched_at": fetched.isoformat()}
+            for load_id, slug, name, fetched in rows}
 
 
 def _calls(session: Session, run_id: str, only: m.FieldObservation | None) -> list[dict]:
@@ -284,6 +286,10 @@ def _sha(data: bytes) -> str:
 
 
 def _zip(package: dict) -> bytes:
+    shown = shown_json(package)
+    # the texts of a call stay as they were sent and received: their hashes are in the package
+    texts = [{k: c[k] for k in ("system", "prompt", "answer")} for c in package["model_calls"]]
+    package = {**shown, "model_calls": [{**c, **t} for c, t in zip(shown["model_calls"], texts, strict=True)]}
     package_json = json.dumps(package, indent=2, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
     index_html = render_html(package).encode("utf-8")
     sums = f"{_sha(package_json)}  package.json\n{_sha(index_html)}  index.html\n".encode()

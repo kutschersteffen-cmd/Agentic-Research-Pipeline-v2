@@ -94,6 +94,18 @@ export function pickRun(runs: RunManifest[]): RunManifest | null {
 
 export const isActive = (r: RunManifest | undefined): boolean => r?.status === "running" || r?.status === "pending";
 
+/** Why a run that is over did not finish as planned (stopped, failed, or with failed companies), else null: its reason and error as the server stored them. */
+export function runEndLine(r: Pick<RunManifest, "status" | "params" | "error" | "failed_count" | "company_count">): string | null {
+  const detail = [r.params?.stop_reason, r.error].filter((x): x is string => typeof x === "string" && x !== "").join(" · ");
+  const head = r.status === "cancelled" ? "Stopped" : r.status === "failed" ? "Failed"
+    : r.status === "partially_completed" ? `${r.failed_count} of ${r.company_count} companies failed` : null;
+  return head && (detail ? `${head}: ${detail}` : head);
+}
+
+/** Running first, then newest first. */
+export const listedRuns = (runs: RunManifest[]): RunManifest[] =>
+  [...runs].sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || newestFirst(a, b));
+
 /** The share of a run's companies that are finished, as a whole percent. */
 export const runPercent = (r: RunManifest): number => (r.company_count ? Math.floor((100 * (r.completed_count + r.failed_count)) / r.company_count) : 0);
 
@@ -115,27 +127,3 @@ export function timeText(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 }
 
-const CALL_TITLE: Record<Stage, string> = { read: "Text read", find: "Passages sent", extract: "Value extracted", check: "Verifier", combine: "Combined" };
-
-/** One entry of the action log: a title, a one-line result, and whether the call failed. */
-export function actionEntry(c: CallSummary): { title: string; line: string; failed: boolean } {
-  if (c.error) return { title: `Attempt ${c.attempt_no} failed`, line: c.error, failed: true };
-  const sent = c.chunks.filter((k) => k.sent).length;
-  const passages = c.chunks.length ? `${sent} of ${c.chunks.length} passages · ` : "";
-  return { title: CALL_TITLE[c.stage] ?? c.stage, line: `${passages}${c.model} · ${c.input_tokens} in · ${c.output_tokens} out`, failed: false };
-}
-
-export interface InspectorEvent { at: string; text: string; failed: boolean }
-
-/** The calls of a value plus each attempt's start and end, oldest first. */
-export function inspectorEvents(calls: CallSummary[], attempts: Attempt[]): InspectorEvent[] {
-  const out: InspectorEvent[] = calls.map((c) => ({ at: c.created_at, text: `${STAGE_LABEL[c.stage] ?? c.stage} · ${actionEntry(c).line}`, failed: !!c.error }));
-  for (const a of attempts) {
-    out.push({ at: a.started_at, text: `Attempt ${a.attempt_no} started`, failed: false });
-    if (a.ended_at) out.push({ at: a.ended_at, text: `Attempt ${a.attempt_no} ${a.status}`, failed: a.status === "failed" });
-  }
-  return out.sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
-}
-
-/** The first stage tab (Read to Combine) that has a call, else Read. */
-export const firstStageWithCalls = (counts: Record<Stage, number>): Stage => STAGES.find((s) => counts[s] > 0) ?? "read";

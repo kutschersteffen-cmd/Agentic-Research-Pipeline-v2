@@ -21,7 +21,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from arp.storage.issuer_sectors import IssuerSectorStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.io_tier_fixture import write_fixture_v
 from tests.test_io_tier import _round, runner
 from tests.test_research_pipeline import _FixedDocSource, _settings
@@ -68,7 +68,7 @@ EXPECTED_SCHEME = {"nc": "nace2", "nw": "nace2", "nr": "nace21", "nf": None, "ni
                    "nm": "nace2", "nd": "nace2", "nu": "nace2"}
 
 
-def test_no_llm_call_on_the_nace_path(built, tmp_path):  # AC-11
+def test_no_llm_call_on_the_nace_path(built, tmp_path, pg):  # AC-11
     built()
     model = resolve_indirect_exposure_model(Settings())
     activity = ActivityDefinition(name="Copper mining", in_scope_description="x", out_of_scope_description="y",
@@ -82,7 +82,7 @@ def test_no_llm_call_on_the_nace_path(built, tmp_path):  # AC-11
         ))
         ie = result.matches[0].indirect_exposure
         assert (ie and ie.code_scheme) == EXPECTED_SCHEME[cid], cid
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     store.save_portfolio(Portfolio(portfolio_id="P", name="P"))
     for cid in NACE_IDS:
         store.save_company(_ref(cid))
@@ -140,7 +140,7 @@ def test_nace_code_without_a_sector(built):  # Review Focus 1
 def test_theme_run_sees_the_master_sectors(built, tmp_path, pg):  # Scope 5: theme runs get the merged company
     built()
     settings = _settings(tmp_path).model_copy(update={"identifier_map_path": tmp_path / "idmap" / "identifier_map.jsonl"})
-    IssuerSectorStore(settings.identifier_map_path.with_name("issuer_sectors.json"), dsn=settings.postgres_dsn).replace(
+    IssuerSectorStore(settings.postgres_dsn).replace(
         {"nw": {"nace_code": "07.29"}}
     )
     activity = ActivityDefinition(name="Copper mining", in_scope_description="x", out_of_scope_description="y",

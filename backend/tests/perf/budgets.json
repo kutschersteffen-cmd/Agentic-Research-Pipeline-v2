@@ -26,26 +26,21 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/agents": {
+  "GET /api/argus/company-lists": {
     "flat": true,
-    "max_sql": 0
+    "max_sql": 1
+  },
+  "GET /api/argus/extraction-profiles": {
+    "flat": true,
+    "max_sql": 1
   },
   "GET /api/argus/flows": {
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/argus/ledger": {
+  "GET /api/argus/held-companies": {
     "flat": true,
-    "max_sql": 11
-  },
-  "GET /api/argus/ledger-grid": {
-    "flat": true,
-    "max_sql": 6
-  },
-  "GET /api/argus/ledger-grid.csv": {
-    "class": "export",
-    "flat": true,
-    "max_sql": 6
+    "max_sql": 1
   },
   "GET /api/argus/model-roles": {
     "flat": true,
@@ -59,9 +54,25 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/argus/profiles/app-settings": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/argus/profiles/templates": {
     "flat": true,
     "max_sql": 0
+  },
+  "GET /api/argus/projects": {
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/argus/projects/proxy-usa/corrections": {
+    "flat": true,
+    "max_sql": 4
+  },
+  "GET /api/argus/projects/proxy-usa/meetings": {
+    "flat": true,
+    "max_sql": 10
   },
   "GET /api/argus/runs": {
     "flat": true,
@@ -104,21 +115,69 @@
     "flat": true,
     "max_sql": 6
   },
-  "GET /api/design-studio/analytics-views": {
+  "GET /api/data-hub/library": {
+    "flat": true,
+    "max_sql": 16
+  },
+  "GET /api/data-hub/changes": {
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/design-studio/canvas-templates": {
-    "flat": true,
-    "max_sql": 0
+  "GET /api/data-hub/companies/merge-preview": {
+    "skip": "needs two company ids; it runs a whole merge and rolls it back"
   },
-  "GET /api/design-studio/framework-templates": {
+  "GET /api/data-hub/datasets": {
     "flat": true,
-    "max_sql": 0
+    "max_sql": 7
   },
-  "GET /api/design-studio/frameworks": {
+  "GET /api/data-hub/datasets/values": {
     "flat": true,
-    "max_sql": 3
+    "max_sql": 9,
+    "query": {
+      "portfolio": "perf-p1"
+    }
+  },
+  "GET /api/data-hub/loads": {
+    "flat": true,
+    "max_sql": 6
+  },
+  "GET /api/data-hub/master/companies": {
+    "flat": true,
+    "max_sql": 4
+  },
+  "GET /api/data-hub/master/companies.csv": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 4
+  },
+  "GET /api/data-hub/master/twice": {
+    "flat": true,
+    "max_sql": 15
+  },
+  "GET /api/data-hub/master/unmatched": {
+    "flat": true,
+    "max_sql": 9
+  },
+  "GET /api/data-hub/points/no_esg/companies": {
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/data-hub/points/no_esg/companies.csv": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/data-hub/state": {
+    "flat": true,
+    "max_sql": 21
+  },
+  "GET /api/data-hub/states": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/design-studio/analytics-views": {
+    "flat": true,
+    "max_sql": 1
   },
   "GET /api/design-studio/reference-library": {
     "flat": true,
@@ -131,10 +190,6 @@
   "GET /api/design-studio/reference-library/eu-taxonomy": {
     "flat": true,
     "max_sql": 0
-  },
-  "GET /api/design-studio/screen-rules": {
-    "flat": true,
-    "max_sql": 1
   },
   "GET /api/desk/chats": {
     "flat": true,
@@ -179,6 +234,42 @@
   "GET /api/emerging-themes/schedule": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/engagement/desk/campaigns": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/dashboards": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/engagements": {
+    "flat": true,
+    "max_sql": 3
+  },
+  "GET /api/engagement/desk/facts": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/guidelines": {
+    "flat": true,
+    "max_sql": 7
+  },
+  "GET /api/engagement/desk/lists": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/reports": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/settings": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/themes": {
+    "flat": true,
+    "max_sql": 4
   },
   "GET /api/engagement/records": {
     "flat": true,
@@ -230,6 +321,29 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/inbox": {
+    "flat": true,
+    "max_sql": 28
+  },
+  "GET /api/inbox/done": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/inbox/part": {
+    "flat": true,
+    "max_sql": 21,
+    "query": {
+      "key": "k050",
+      "task": "values:perf-run-01"
+    }
+  },
+  "GET /api/inbox/task": {
+    "flat": true,
+    "max_sql": 11,
+    "query": {
+      "id": "values:perf-run-01"
+    }
+  },
   "GET /api/issues": {
     "flat": true,
     "max_sql": 49
@@ -250,6 +364,14 @@
     "flat": true,
     "max_sql": 2
   },
+  "GET /api/portfolio/emissions-history": {
+    "class": "page",
+    "flat": true,
+    "max_sql": 4,
+    "query": {
+      "portfolio_id": "all"
+    }
+  },
   "GET /api/portfolio/esg/template": {
     "flat": true,
     "max_sql": 0
@@ -260,11 +382,11 @@
   },
   "GET /api/portfolio/monitor": {
     "flat": true,
-    "max_sql": 4
+    "max_sql": 5
   },
   "GET /api/portfolio/monitoring/alerts": {
     "flat": true,
-    "max_sql": 3
+    "max_sql": 1
   },
   "GET /api/portfolio/monitoring/rules": {
     "flat": true,
@@ -285,9 +407,22 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/portfolio/positions": {
+    "class": "page",
+    "flat": true,
+    "max_sql": 3,
+    "query": {
+      "portfolio_id": "all"
+    }
+  },
   "GET /api/portfolio/qa-audit": {
     "flat": true,
     "max_sql": 0
+  },
+  "GET /api/portfolio/summary": {
+    "class": "page",
+    "flat": true,
+    "max_sql": 3
   },
   "GET /api/publish/events": {
     "flat": true,
@@ -322,6 +457,11 @@
     "max_sql": 1
   },
   "GET /api/reports": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/reports/standard": {
+    "class": "page",
     "flat": true,
     "max_sql": 0
   },
@@ -407,28 +547,17 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/stewardship/case-studies": {
+    "flat": true,
+    "max_sql": 14
+  },
   "GET /api/stewardship/drafts": {
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/stewardship/intake/template": {
-    "flat": true,
-    "max_sql": 0,
-    "query": {
-      "kind": "votes"
-    }
-  },
   "GET /api/stewardship/issuers": {
     "flat": true,
     "max_sql": 1
-  },
-  "GET /api/stewardship/lifecycle/candidates": {
-    "flat": true,
-    "max_sql": 4
-  },
-  "GET /api/stewardship/lifecycle/programmes": {
-    "flat": true,
-    "max_sql": 2
   },
   "GET /api/stewardship/mandates": {
     "flat": true,
@@ -445,13 +574,6 @@
       "mandate_id": "perf-a"
     }
   },
-  "GET /api/stewardship/notes": {
-    "flat": true,
-    "max_sql": 1,
-    "query": {
-      "company_id": "perf-00001"
-    }
-  },
   "GET /api/stewardship/programmes": {
     "flat": true,
     "max_sql": 1
@@ -459,12 +581,12 @@
   "GET /api/stewardship/report": {
     "class": "page",
     "flat": true,
-    "max_sql": 5
+    "max_sql": 6
   },
   "GET /api/stewardship/report.pptx": {
     "class": "export",
     "flat": true,
-    "max_sql": 5
+    "max_sql": 6
   },
   "GET /api/stewardship/reporting/layer-a": {
     "flat": true,
@@ -486,16 +608,7 @@
   },
   "GET /api/stewardship/review-queue": {
     "flat": true,
-    "max_sql": 11
-  },
-  "GET /api/stewardship/selection": {
-    "flat": true,
-    "max_sql": 3
-  },
-  "GET /api/stewardship/studio/monitoring/triggers": {
-    "class": "page",
-    "flat": true,
-    "max_sql": 6
+    "max_sql": 13
   },
   "GET /api/stewardship/triage": {
     "flat": true,
@@ -509,30 +622,15 @@
     "flat": true,
     "max_sql": 3
   },
-  "GET /api/stewardship/votes": {
-    "flat": true,
-    "max_sql": 1,
-    "query": {
-      "company_id": "perf-00001"
-    }
-  },
-  "GET /api/stewardship/voting/analytics/dashboards": {
-    "flat": true,
-    "max_sql": 1
-  },
-  "GET /api/stewardship/voting/analytics/filters": {
-    "flat": true,
-    "max_sql": 9
-  },
-  "GET /api/stewardship/voting/analytics/fund-groups": {
-    "flat": true,
-    "max_sql": 1
-  },
   "GET /api/stewardship/voting/audit/events": {
     "flat": true,
     "max_sql": 1
   },
   "GET /api/stewardship/voting/audit/verify": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/backtests": {
     "flat": true,
     "max_sql": 1
   },
@@ -542,7 +640,23 @@
   },
   "GET /api/stewardship/voting/check": {
     "flat": true,
-    "max_sql": 5
+    "max_sql": 6
+  },
+  "GET /api/stewardship/voting/comparisons": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/corrections": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/researched-meetings": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/stewardship/voting/loadable-meetings": {
+    "flat": true,
+    "max_sql": 1
   },
   "GET /api/stewardship/voting/export-split.csv": {
     "skip": "needs a voting meeting; the perf seed has none"
@@ -557,6 +671,10 @@
   "GET /api/stewardship/voting/npx-coverage": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/stewardship/voting/policies": {
+    "flat": true,
+    "max_sql": 7
   },
   "GET /api/stewardship/voting/providers": {
     "flat": true,
@@ -574,6 +692,14 @@
       "value": "50"
     }
   },
+  "GET /api/stewardship/voting/rules/facts": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/stewardship/voting/rules/starter": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/significant-votes.json": {
     "flat": true,
     "max_sql": 2
@@ -582,15 +708,61 @@
     "flat": true,
     "max_sql": 3
   },
+  "GET /api/stewardship/voting/votes": {
+    "flat": true,
+    "max_sql": 5
+  },
+  "GET /api/stewardship/voting/votes/cube": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/votes/dashboards": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/votes/export": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 5,
+    "query": {
+      "format": "csv"
+    }
+  },
+  "GET /api/stewardship/voting/votes/fund-groups": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/votes/funds": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/votes/guidelines": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/stewardship/voting/votes/repeats": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/votes/report": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 6,
+    "query": {
+      "format": "xlsx"
+    }
+  },
+  "GET /api/stewardship/voting/votes/stats": {
+    "flat": true,
+    "max_sql": 3,
+    "query": {
+      "group_by": "year"
+    }
+  },
   "GET /api/stewardship/worklist": {
     "class": "page",
     "flat": true,
-    "max_sql": 14
-  },
-  "GET /api/stewardship/worklist/scopes": {
-    "class": "page",
-    "flat": true,
-    "max_sql": 3
+    "max_sql": 13
   },
   "GET /api/taxonomies": {
     "flat": true,
@@ -602,6 +774,10 @@
   "GET /api/taxonomy-researcher/schedule": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/theme-builder/themes": {
+    "flat": true,
+    "max_sql": 4
   },
   "GET /api/theme-catalog": {
     "flat": true,
@@ -680,6 +856,26 @@
     "flat": true,
     "max_sql": 7
   },
+  "POST /api/design-studio/analytics": {
+    "body": {
+      "metric_ids": [
+        "financed_emissions_pcaf",
+        "waci",
+        "portfolio_weight_pct"
+      ],
+      "group_by": "company_id"
+    },
+    "flat": true,
+    "max_sql": 83
+  },
+  "POST /api/semantic/query/aggregate-holdings": {
+    "body": {
+      "metric_id": "open_engagements",
+      "group_by": "company_id"
+    },
+    "flat": true,
+    "max_sql": 22
+  },
   "POST /api/semantic/query/facts": {
     "body": {
       "field_ids": [
@@ -698,5 +894,20 @@
     },
     "flat": true,
     "max_sql": 6
+  },
+  "GET /api/engagement/desk/today": {
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/engagement/desk/search": {
+    "flat": true,
+    "max_sql": 3,
+    "query": {
+      "q": "company"
+    }
+  },
+  "GET /api/engagement/desk/model": {
+    "flat": true,
+    "max_sql": 0
   }
 }

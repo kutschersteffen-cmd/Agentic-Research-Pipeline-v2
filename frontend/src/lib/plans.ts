@@ -3,7 +3,7 @@ export type PlanStatus = "draft" | "approved" | "running" | "awaiting_review" | 
 export type CallStatus = "pending" | "running" | "awaiting_review" | "done" | "failed" | "cancelled";
 
 export interface DryRunStep { seq: number; kind: string; params: Record<string, unknown>; depends_on: number | null }
-export interface PreviousScript { version: number; script: string; error: string | null; replanned_at: string; replanned_by: string | null }
+interface PreviousScript { version: number; script: string; error: string | null; /** What the person asked for in words. */ instruction?: string; replanned_at: string; replanned_by: string | null }
 export interface PlanCall {
   seq: number; kind: string; params: Record<string, unknown>; status: CallStatus; run_id: string | null; result_ref: string | null;
   // GET /api/plans/{id} only: when the call started, and its run's model and cost (null without a run).
@@ -50,13 +50,6 @@ export function stepRows(plan: Plan): { step: DryRunStep; status: CallStatus; ca
     if (!planned.has(call.seq)) rows.push({ step: { seq: call.seq, kind: call.kind, params: call.params, depends_on: null }, status: call.status, call });
   }
   return rows.sort((a, b) => a.step.seq - b.step.seq);
-}
-
-/** The plan's steps as dots for the Thread tab: done once the step's call is done, now for the first step that is not, wait after it. */
-export function planDots(plan: Plan): { label: string; state: "done" | "now" | "wait" }[] {
-  const rows = stepRows(plan);
-  const now = rows.findIndex((r) => r.status !== "done");
-  return rows.map((r, i) => ({ label: `Step ${r.step.seq} · ${r.step.kind}`, state: r.status === "done" ? "done" : i === now ? "now" : "wait" }));
 }
 
 /** Where a finished step's result is shown: its run in Run History, or the screen that owns a run-less result. */

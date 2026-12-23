@@ -1,7 +1,7 @@
 # Agent setup reference
 
-Moved out of `.claude/CLAUDE.md`, which every session loads, because only setup work needs it.
-The rules stay in `.claude/CLAUDE.md`; this page holds install commands and how-tos.
+Moved out of the agent instructions, which every session loads, because only setup work needs it.
+The rules stay in `AGENTS.md` (imported by `.claude/CLAUDE.md`); this page holds install commands and how-tos.
 
 ## Plugins
 

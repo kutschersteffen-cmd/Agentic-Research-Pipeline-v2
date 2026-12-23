@@ -2,11 +2,13 @@ import type { S } from "../types";
 
 export type GraphNode = S["GraphNode"];
 export type GraphEdge = S["GraphEdge"];
-export type GraphEntry = S["GraphEntry"];
 export type TraceNode = S["TraceNode"];
 export type TraceResponse = S["TraceResponse"];
 export type NodeCode = S["NodeCode"];
 export type Direction = "up" | "down" | "both";
+
+/** The page that shows a version's theme graph and its activities. */
+export const graphUrl = (taxonomyId: string, version: number) => `#/rdLab/activities/${encodeURIComponent(taxonomyId)}/${version}`;
 
 /** The node kind in words, as the side panel and the cards say it. */
 export const KIND_LABEL: Record<GraphNode["kind"], string> = {
@@ -20,7 +22,7 @@ export const KIND_LABEL: Record<GraphNode["kind"], string> = {
 
 /** Cards a column shows before "+n more". */
 const COLUMN_LIMIT = 12;
-export const CARD = { w: 168, h: 56, gap: 100, pitch: 80, top: 36 } as const;
+export const CARD = { w: 168, h: 72, gap: 88, pitch: 88, top: 36 } as const;
 
 function columnLabel(step: number): string {
   if (step === 0) return "Focus";
@@ -68,7 +70,7 @@ export function place(columns: Column[]): Placed[] {
 
 export function canvasSize(columns: Column[]): { w: number; h: number } {
   const rows = Math.max(...columns.map((c) => c.nodes.length + (c.hidden ? 1 : 0)), 1);
-  return { w: columns.length * CARD.w + (columns.length - 1) * CARD.gap, h: CARD.top + rows * CARD.pitch };
+  return { w: Math.max(0, columns.length * CARD.w + (columns.length - 1) * CARD.gap), h: CARD.top + rows * CARD.pitch };
 }
 
 /** The upstream node of an edge is the one in the lower column; an edge inside one column bows out on its left. */
@@ -90,29 +92,6 @@ export function countsLine(nodes: GraphNode[], edges: GraphEdge[], showProposed:
   const e = shown(edges);
   const proposed = [...n, ...e].filter((i) => i.status === "proposed").length;
   return `${n.length} nodes · ${e.length} edges · ${proposed} proposed`;
-}
-
-/** `#/taxonomy/graph/<taxonomy id>/<version>[/<node id>]`; no node means the theme node. */
-export const graphUrl = (taxonomyId: string, version: number, nodeId?: string) =>
-  `#/taxonomy/graph/${encodeURIComponent(taxonomyId)}/${version}${nodeId ? `/${encodeURIComponent(nodeId)}` : ""}`;
-
-export interface QueueItem {
-  id: string;
-  kind: "Node" | "Link" | "Entry";
-  label: string;
-  source?: { title: string; quote: string };
-}
-
-/** Every proposed item of a graph for the review queue: nodes, then links, then entries, the oldest proposal first in each group. */
-export function queueItems(g: { nodes: GraphNode[]; edges: GraphEdge[]; entries?: GraphEntry[] }): QueueItem[] {
-  const names = new Map(g.nodes.map((n) => [n.node_id, n.name]));
-  const open = <T extends { status: string; proposed_at: string }>(xs: T[]) =>
-    xs.filter((x) => x.status === "proposed").sort((a, b) => a.proposed_at.localeCompare(b.proposed_at));
-  return [
-    ...open(g.nodes).map((n): QueueItem => ({ id: n.node_id, kind: "Node", label: `${n.name} · ${KIND_LABEL[n.kind]}`, source: n.sources[0] })),
-    ...open(g.edges).map((e): QueueItem => ({ id: e.edge_id, kind: "Link", label: `${names.get(e.from_node_id)} ${e.relation} ${names.get(e.to_node_id)}`, source: e.sources[0] })),
-    ...open(g.entries ?? []).map((e): QueueItem => ({ id: e.entry_id, kind: "Entry", label: `${e.kind} on ${e.node_id ? names.get(e.node_id) : "the theme"}`, source: e.sources[0] })),
-  ];
 }
 
 /** The Codes row of the node panel, one line per linked code: approved first, then proposed, rejected left out

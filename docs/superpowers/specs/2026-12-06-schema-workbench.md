@@ -92,7 +92,7 @@ On `origin/main` `5cfa769`:
 Rebase `codex/schema-workbench` (`7301904`) onto `main`, resolve conflicts, keep its behaviour, regenerate the API
 contract. What it brings:
 
-- `POST /api/extraction/schemas?base_version=n` (n ≥ 1): saves only when the latest version is still n. Otherwise
+- `POST /api/extraction/schemas?base_version=n` (n ≥ 1; since PR 969 also 0 = must not exist yet): saves only when the latest version is still n. Otherwise
   409 (`SchemaVersionConflict`), unless the body's content equals the latest version, which is then returned unchanged
   (200). Without `base_version` the save works as today.
 - `SchemaRef {schema_id, version}`: `POST /api/extraction/start` (profile `custom`) and `POST /api/extraction/runs`
@@ -283,6 +283,13 @@ Frontend:
   `<found>/<sample>` and a ten-cell bar, the baseline numbers as `v<b> <found>/<sample>`, warnings in amber; `Run again`
   starts a new trial on the same companies. While running: `Trial running on <n> companies.` and a refresh every 10 s.
 
+**Changed 2026-12-23: a trial runs its version only.** The second run of the released version ("baseline") is gone, because no screen has
+shown it since the Verify step was replaced (spec schema-workbench-a, slice 4) and it doubled the model cost of every test. A trial has no
+`baseline_version` and `baseline_run_id`, the check report no `baseline_version` and its fields no `baseline`; `state` follows the one run.
+`reference.matched_baseline` and `baseline_value` are always null here (`compare_reference` still compares two runs for Argus projects).
+This replaces what this slice and slice 5 say about the baseline, and AC-76, AC-77, AC-86, AC-87 and AC-109 as far as they name it.
+Stored results stay.
+
 ## Slice 5: reference cases, release from the report, in use (risk:normal)
 
 - Reference cases of a schema, `GET /api/extraction/schemas/{schema_id}/reference-cases`: (a) every field item of an
@@ -351,7 +358,7 @@ document; requests that start runs send it in `companies`. Run parameters are re
 | AC-2 | AC-1 done (latest v2) | the analyst posts the same body again with `?base_version=1` | 200, body `version` = 2; no version 3 exists | holdout |
 | AC-3 | AC-1 done (latest v2, name `N2`) | the analyst posts `S` with another changed name with `?base_version=1` | 409, `detail` = `N2 now has version 2. Reload before saving.`; no version 3 exists | holdout |
 | AC-4 | No schema with id `X` | an analyst posts a schema with id `X` and `?base_version=1` | 409, `detail` = `This schema was removed. Reload the workbench.`; no row for `X` | holdout |
-| AC-5 | Schema `S` latest v1 | an analyst posts `S` with `?base_version=0` | 422; latest is still v1 | holdout |
+| AC-5 | Schema `S` latest v1 | an analyst posts `S` with `?base_version=0` (since PR 969: "must not exist yet") | 409; latest is still v1 | holdout |
 | AC-6 | Schema `S` latest v1 | an analyst posts `S` with a changed name and no `base_version` | 200, `version` = 2 (save works as before slice 1) | holdout |
 | AC-7 | `S` v1 released, v2 a newer draft | `POST /api/extraction/start` with `profile` `custom`, `schema_ref` `{S, 1}`, one company, `trial` false | 200; the run's `params.schema_version` = `S:v1` and `params.trial` = false; the register's latest `S` is still v2 | holdout |
 | AC-8 | `S` v1 released | `POST /api/extraction/start` with `profile` `custom`, one company, both `datapoint_schema` and `schema_ref` | 400, `detail` = `Provide one of datapoint_schema or schema_ref.`; no run created | holdout |

@@ -1,0 +1,433 @@
+"""The Theme Builder API: the five steps of Theme Lab from a theme graph to approved ratings. The steps themselves are in
+`arp.domains.rd_lab.theme_builder`; here they meet the run start, the job queue and the Argus project Themes. Router auth is
+`authorize` (viewer reads, analyst writes); the two approvals need role `approver` and a person who did not submit; the dev sign-in without a token may approve its own work."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
+
+from arp.api.auth import Principal, current_user, require_role
+from arp.api.deps import get_portfolio_store, get_registry, get_run_store, get_taxonomy_store, settings_dep
+from arp.api.review_endpoints import submit_review
+from arp.api.routers.rd_lab_workspace import get_snapshot_repo, get_workspace_store
+from arp.api.routers.themes import RunRequest, start_theme_run
+from arp.config import Settings
+from arp.core.safe_path import file_inside
+from arp.db.companies import company_for_ref
+from arp.db.company_universe import with_registry_ids
+from arp.db.fields import SchemaRegistry
+from arp.db.runs import RunStore
+from arp.db.session import require_dsn, transaction
+from arp.domains.argus import public as argus
+from arp.domains.rd_lab import public as rd_lab
+from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings
+from arp.domains.rd_lab.theme_builder.companies import RunView, ThemeCompanies, company_list, run_view
+from arp.domains.rd_lab.theme_builder.describe import Description
+from arp.domains.rd_lab.theme_builder.overview import ThemeState
+from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope
+from arp.domains.rd_lab.universe_companies import source_companies
+from arp.ingestion.registry import DocumentSourceRegistry
+from arp.research.taxonomy_schema import schema_id_for
+from arp.schemas.common import CompanyRef, JobStatus, RunManifest
+from arp.schemas.datapoints import DataPointSchema, SchemaRef
+from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from arp.storage.taxonomy_store import TaxonomyStore
+
+router = APIRouter(prefix="/api/theme-builder", tags=["theme-builder"])
+
+PROJECT = "themes"  # the Argus project that keeps the numbers of approved themes up to date
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class ExtendIn(_Body):
+    name: str = Field(min_length=1, max_length=200)
+    taxonomy_id: str
+    version: int
+    instruction: str = Field(min_length=1, max_length=2000)
+
+
+class InstructionIn(_Body):
+    instruction: str = Field(min_length=1, max_length=2000)
+
+
+class ReasonIn(_Body):
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class ApproveIn(_Body):
+    """`submission` names the submit the approver was shown; when it was submitted again since, the answer is 409."""
+
+    submission: str
+
+
+class SendBackIn(ReasonIn, ApproveIn):
+    pass
+
+
+class BoxDecisionIn(_Body):
+    decision: approval.BoxDecision
+    reason: str = ""
+
+
+class RunIn(_Body):
+    company_ids: list[str] = Field(min_length=1, max_length=5000)
+
+
+class AssignmentIn(_Body):
+    decision: Literal["belongs", "left_out", "open"]
+
+
+class CorrectionIn(_Body):
+    rating: ratings.Tier
+    reason: str = Field(min_length=1, max_length=2000)
+    non_public: bool = False
+
+
+class ExportIn(_Body):
+    audience: Literal["public", "internal"] = "public"
+
+
+@dataclass
+class Bench:
+    """What a request on one theme version needs."""
+
+    settings: Settings
+    dsn: str
+    taxonomies: TaxonomyStore
+    builder: BuilderStore
+    workspaces: rd_lab.ThemeWorkspaceStore
+    runs: RunStore
+    user: Principal
+
+    def theme(self, taxonomy_id: str, version: int) -> Taxonomy:
+        return rd_lab.load_taxonomy(self.taxonomies, taxonomy_id, version)
+
+    def runs_of(self, taxonomy: Taxonomy) -> list[RunManifest]:
+        return ratings.runs_of(self.runs.list_runs("theme"), taxonomy.taxonomy_id, taxonomy.version)
+
+    def newest_run(self, taxonomy: Taxonomy) -> RunView | None:
+        runs = self.runs_of(taxonomy)
+        rows = ratings.ratings_now(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy))
+        return run_view(self.runs, runs[0], rows) if runs else None
+
+    def ratings(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
+        return ratings.ratings_now(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy))
+
+    def state(self, taxonomy: Taxonomy) -> ThemeState:
+        runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
+        key = (taxonomy.taxonomy_id, taxonomy.version)
+        return overview.theme_state(
+            taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
+            ratings.ratings_now(self.runs, runs, workspace), workspace)
+
+    def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
+        proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
+        return self.state(taxonomy)
+
+
+def bench(
+    settings: Settings = Depends(settings_dep), taxonomies: TaxonomyStore = Depends(get_taxonomy_store),
+    workspaces: rd_lab.ThemeWorkspaceStore = Depends(get_workspace_store), runs: RunStore = Depends(get_run_store),
+    user: Principal = Depends(current_user),
+) -> Bench:
+    dsn = require_dsn(settings)
+    return Bench(settings, dsn, taxonomies, BuilderStore(dsn), workspaces, runs, user)
+
+
+@dataclass
+class ThemeBench:
+    """The bench with the theme version of the address."""
+
+    b: Bench
+    taxonomy: Taxonomy
+
+    def approved(self) -> Taxonomy:
+        if self.taxonomy.status != TaxonomyStatus.RATIFIED:
+            raise HTTPException(409, "The theme is not approved yet.")
+        return self.taxonomy
+
+
+def theme_bench(taxonomy_id: str, version: int, b: Bench = Depends(bench)) -> ThemeBench:
+    return ThemeBench(b, b.theme(taxonomy_id, version))
+
+
+def _check_files(sources: list[BuilderSource], settings: Settings) -> None:
+    """A source file must be one that `POST /api/authority-taxonomy/uploads` stored."""
+    for source in sources:
+        if source.file is not None and file_inside(source.file, settings.documents_dir / "_authority") is None:
+            raise HTTPException(422, f"Upload {source.title} again: the file is not there.")
+
+
+# --- the list and step 1, Theme Graph ----------------------------------------------------------------------------
+
+
+@router.get("/themes", response_model=list[ThemeState])
+def themes(b: Bench = Depends(bench)) -> list[ThemeState]:
+    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs)
+
+
+@router.post("/themes", status_code=201, response_model=ThemeState)
+def create(body: Description, b: Bench = Depends(bench)) -> ThemeState:
+    """A new theme from the form; the boxes around its activities are proposed in the background."""
+    _check_files(body.sources, b.settings)
+    return b.propose(describe.create_theme(b.taxonomies, b.builder, body, b.user.user_id), "")
+
+
+@router.post("/themes/extend", status_code=201, response_model=ThemeState)
+def extend(body: ExtendIn, b: Bench = Depends(bench)) -> ThemeState:
+    base = b.theme(body.taxonomy_id, body.version)
+    return b.propose(describe.extend_theme(b.taxonomies, b.builder, base, body.name, b.user.user_id), body.instruction)
+
+
+@router.get("/themes/{taxonomy_id}/{version}", response_model=ThemeState)
+def theme(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    return t.b.state(t.taxonomy)
+
+
+@router.put("/themes/{taxonomy_id}/{version}", response_model=ThemeState)
+def rebuild(body: Description, t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    """Saves the form of a draft and proposes the boxes that are missing now."""
+    _check_files(body.sources, t.b.settings)
+    return t.b.propose(describe.change_theme(t.b.taxonomies, t.b.builder, t.taxonomy, body, t.b.user.user_id), "")
+
+
+@router.post("/themes/{taxonomy_id}/{version}/versions", status_code=201, response_model=ThemeState)
+def start_version(body: InstructionIn, t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    return t.b.propose(describe.new_version(t.b.taxonomies, t.b.builder, t.taxonomy, t.b.user.user_id), body.instruction)
+
+
+# --- step 2, Activities ------------------------------------------------------------------------------------------
+
+
+@router.post("/themes/{taxonomy_id}/{version}/boxes/{node_id}", response_model=ThemeState)
+def decide_box(node_id: str, body: BoxDecisionIn, t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    approval.decide_box(t.taxonomy, t.b.builder, node_id, body.decision, body.reason, t.b.user.user_id)
+    return t.b.state(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/submit", response_model=ThemeState)
+def submit(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    approval.submit_theme(t.taxonomy, t.b.builder, t.b.user.user_id)
+    return t.b.state(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/take-back", response_model=ThemeState)
+def take_back(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    approval.take_back(t.taxonomy, t.b.builder, t.b.user.user_id)
+    return t.b.state(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/send-back", response_model=ThemeState)
+def send_back(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+    approval.send_back(t.taxonomy, t.b.builder, user.user_id, body.submission, body.reason)
+    return t.b.state(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/approve", response_model=ThemeState)
+def approve(body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+    """Approves the theme, then generates and releases its schema."""
+    return t.b.state(approval.approve_theme(t.b.taxonomies, t.b.builder, SchemaRegistry(t.b.dsn), t.taxonomy, user.user_id, body.submission, user.approves_own))
+
+
+# --- step 3, Schema ----------------------------------------------------------------------------------------------
+
+
+@router.get("/themes/{taxonomy_id}/{version}/schema", response_model=DataPointSchema | None)
+def schema(t: ThemeBench = Depends(theme_bench)) -> DataPointSchema | None:
+    """The newest released schema of the version, also after a change in the Schema Workbench; null when there is none."""
+    try:
+        return SchemaRegistry(t.b.dsn).latest_released(schema_id_for(t.taxonomy.taxonomy_id, t.taxonomy.version))
+    except KeyError:
+        return None
+
+
+@router.post("/themes/{taxonomy_id}/{version}/schema", response_model=DataPointSchema)
+def build_schema(t: ThemeBench = Depends(theme_bench)) -> DataPointSchema:
+    """The released schema; for a theme that was approved before themes got one, it is generated now."""
+    return approval.ensure_schema(t.taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
+
+
+# --- step 4, Companies -------------------------------------------------------------------------------------------
+
+
+def _scope_companies(t: ThemeBench, portfolios: PostgresPortfolioStore) -> list[CompanyRef]:
+    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
+    if scope.source_id is None:
+        return []
+    try:
+        listed = source_companies(portfolios, t.b.settings.runs_dir / "_universes", scope.source_id)
+    except rd_lab.UnknownUniverseSource:
+        return []  # the list was removed since it was chosen
+    with transaction(t.b.dsn) as session:
+        return with_registry_ids(session, listed)  # an index names a company only by id; the SEC finds it by its CIK
+
+
+@router.get("/themes/{taxonomy_id}/{version}/companies", response_model=ThemeCompanies)
+def companies(t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ThemeCompanies:
+    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
+    return company_list(_scope_companies(t, portfolios), scope, t.b.ratings(t.taxonomy),
+                        documents_dir=t.b.settings.documents_dir, esef=t.b.settings.esef_enabled)
+
+
+@router.put("/themes/{taxonomy_id}/{version}/companies", response_model=ThemeCompanies)
+def choose_companies(
+    scope: CompanyScope, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store),
+) -> ThemeCompanies:
+    t.b.builder.change(t.taxonomy.taxonomy_id, t.taxonomy.version, lambda r: setattr(r, "scope", scope))
+    return companies(t, portfolios)
+
+
+@router.get("/themes/{taxonomy_id}/{version}/run", response_model=RunView | None)
+def run(t: ThemeBench = Depends(theme_bench)) -> RunView | None:
+    """The newest run of the version, company by company; null before the first one."""
+    return t.b.newest_run(t.taxonomy)
+
+
+def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, company_ids: list[str]) -> RunRequest:
+    """Checks the choice, builds a missing schema and opens approved ratings again."""
+    taxonomy, runs = t.approved(), t.b.runs_of(t.taxonomy)
+    if runs and runs[0].status in (JobStatus.PENDING, JobStatus.RUNNING):
+        raise HTTPException(409, "A run of this theme is going already. Wait until it is done, or stop it.")
+    known = {c.company_id: c for r in runs[:1] for c in t.b.runs.load_companies(r.run_id) or []}
+    known |= {c.company_id: c for c in _scope_companies(t, portfolios)}
+    unknown = [c for c in company_ids if c not in known]
+    if unknown:
+        raise HTTPException(422, f"Not in the chosen list: {', '.join(unknown[:5])}")
+    schema = approval.ensure_schema(taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
+    ratings.open_for_run(t.b.workspaces, t.b.builder, taxonomy, t.b.user.user_id)
+    return RunRequest(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, schema_version=schema.version,
+                      companies=[known[c] for c in dict.fromkeys(company_ids)])
+
+
+@router.post("/themes/{taxonomy_id}/{version}/run", status_code=201, response_model=RunView)
+async def start_run(
+    body: RunIn, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store),
+    registry: DocumentSourceRegistry = Depends(get_registry),
+) -> RunView:
+    """Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish."""
+    request = await run_in_threadpool(_run_request, t, portfolios, body.company_ids)
+    await start_theme_run(request, settings=t.b.settings, run_store=t.b.runs, registry=registry, taxonomy_store=t.b.taxonomies)
+    return await run_in_threadpool(t.b.newest_run, t.taxonomy)
+
+
+def _rating_of(t: ThemeBench, company_id: str) -> ratings.CompanyRating:
+    row = next((r for r in t.b.ratings(t.taxonomy) if r.company_id == company_id), None)
+    if row is None:
+        raise HTTPException(404, "This company has no rating yet.")
+    return row
+
+
+@router.post("/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", response_model=ThemeState)
+def decide_assignment(company_id: str, body: AssignmentIn, t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    """Decides an unclear company as a whole: every pair of it the run was not sure about. `open` undoes the decision."""
+    row = _rating_of(t, company_id)
+    if row.decision is None:
+        raise HTTPException(409, "The run was sure about this company, so there is nothing to decide.")
+    state = ratings.workspace_of(t.b.workspaces, t.taxonomy).lifecycle_state
+    if state != "draft":
+        raise HTTPException(409, "The ratings were submitted. Take them back before you change an assignment.")
+    decision, comment = {
+        "belongs": ("approve", "It belongs to the theme"), "left_out": ("reject", "Left out of the theme"), "open": ("escalate", "Decision undone"),
+    }[body.decision]
+    for item in t.b.runs.read_review_queue(row.run_id):
+        if item.get("company_id") == company_id and not item["item_key"].startswith("isic:"):
+            submit_review(t.b.runs, row.run_id, item_key=item["item_key"], decision=decision, principal=t.b.user, edited_value=None, comment=comment)
+    return t.b.state(t.taxonomy)
+
+
+# --- step 5, Results ---------------------------------------------------------------------------------------------
+
+
+@router.get("/themes/{taxonomy_id}/{version}/ratings", response_model=list[ratings.CompanyRating])
+def list_ratings(t: ThemeBench = Depends(theme_bench)) -> list[ratings.CompanyRating]:
+    return t.b.ratings(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/ratings/{company_id}/correction", response_model=ThemeState)
+def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    ratings.correct(t.b.workspaces, t.taxonomy, _rating_of(t, company_id), body.rating, body.reason, body.non_public, t.b.user.user_id)
+    return t.b.state(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/ratings-submit", response_model=ThemeState)
+def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id)
+    return t.b.state(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/ratings-take-back", response_model=ThemeState)
+def take_back_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.user.user_id)
+    return t.b.state(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/ratings-send-back", response_model=ThemeState)
+def send_back_ratings(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, user.user_id, body.submission, body.reason)
+    return t.b.state(t.taxonomy)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/ratings-approve", response_model=ThemeState)
+def approve_ratings(
+    body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver")), snapshots=Depends(get_snapshot_repo),
+) -> ThemeState:
+    ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, user.user_id, body.submission, user.approves_own)
+    return t.b.state(t.taxonomy)
+
+
+def _rated_refs(t: ThemeBench) -> dict[str, CompanyRef]:
+    """The companies of the list that have a rating, as the runs knew them."""
+    listed = {r.company_id for r in t.b.ratings(t.taxonomy) if r.rating != "None"}
+    return {c.company_id: c for run_ in t.b.runs_of(t.taxonomy) for c in t.b.runs.load_companies(run_.run_id) or [] if c.company_id in listed}
+
+
+def _theme_source(t: ThemeBench, ids: dict[str, UUID], schema: DataPointSchema) -> argus.ProjectSource:
+    """The approved list and the schema as a project keeps them. `ids`: the registry id of each rated company."""
+    ratings_sent = [argus.ThemeRating(company_id=str(ids[r.company_id]), rating=r.rating, rated_at=r.rated_at,
+                                      source=r.source.model_dump() if r.source else None)
+                    for r in t.b.ratings(t.taxonomy) if r.company_id in ids]
+    return argus.ProjectSource(
+        kind="theme", id=f"{t.taxonomy.taxonomy_id}:{t.taxonomy.version}", label=f"{t.taxonomy.name} v{t.taxonomy.version}",
+        company_ids=[str(i) for i in dict.fromkeys(ids.values())], ratings=ratings_sent,
+        schema_ref=SchemaRef(schema_id=schema.schema_id, version=schema.version), sent_at=datetime.now(UTC).isoformat())
+
+
+@router.post("/themes/{taxonomy_id}/{version}/export", response_model=rd_lab.RedactedExportResult)
+def export(body: ExportIn, t: ThemeBench = Depends(theme_bench)) -> rd_lab.RedactedExportResult:
+    refs = _rated_refs(t)
+    with transaction(t.b.dsn) as session:
+        known = dict(zip(refs, with_registry_ids(session, list(refs.values())), strict=True))
+    return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, t.b.ratings(t.taxonomy), known, body.audience)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/send", response_model=ThemeState)
+def send_to_project(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
+    """Hands the companies of the approved list and the theme's schema to the Argus project Themes, where a person takes the theme."""
+    taxonomy = t.approved()
+    if ratings.workspace_of(t.b.workspaces, taxonomy).lifecycle_state != "ratified":
+        raise HTTPException(409, "The ratings are not approved yet.")
+    refs = _rated_refs(t)
+    with transaction(t.b.dsn) as session:
+        ids = {company_id: company_for_ref(session, ref) for company_id, ref in refs.items()}
+    missing = [refs[c].name for c, registry_id in ids.items() if registry_id is None]
+    if missing:
+        raise HTTPException(409, f"Not in the company register, so the project cannot take them: {', '.join(missing[:5])}")
+    schema = approval.ensure_schema(taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
+    argus.add_to_project(PROJECT, _theme_source(t, ids, schema), t.b.user.user_id)
+
+    def sent(record) -> None:
+        record.sent_at, record.sent_count = datetime.now(UTC).isoformat(), len(ids)
+
+    t.b.builder.change(taxonomy.taxonomy_id, taxonomy.version, sent)
+    return t.b.state(taxonomy)

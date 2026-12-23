@@ -17,14 +17,14 @@ from arp.config import Settings
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory, AlertStatus
 from arp.stewardship import monitoring
 from arp.stewardship.sample import load_sample
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 pytestmark = pytest.mark.usefixtures("sample_house_universe")
 
 
-def test_held_companies_become_a_universe(tmp_path):
+def test_held_companies_become_a_universe(tmp_path, pg):
     settings = Settings(runs_dir=tmp_path / "runs", portfolios_dir=tmp_path / "portfolios")
-    store = PortfolioStore(settings.portfolios_dir)
+    store = PostgresPortfolioStore(pg)
     app = FastAPI()
     app.include_router(portfolio_router.router)
     app.dependency_overrides[settings_dep] = lambda: settings

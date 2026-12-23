@@ -13,6 +13,16 @@ export const modalOpen = (): boolean => !!document.querySelector('dialog[open], 
 export type KeyHints = [keys: string[], does: string][];
 
 const MOVE: KeyHints[number] = [["J", "K"], "move"];
-export const INBOX_KEYS: KeyHints = [MOVE, [["A"], "approve"], [["O"], "override"], [["R"], "reject"]];
+export const INBOX_KEYS: KeyHints = [MOVE, [["A"], "approve"], [["O"], "change"], [["R"], "reject"]];
 export const REVIEW_KEYS: KeyHints = [MOVE, [["A"], "approve"], [["E"], "edit"], [["R"], "reject"]];
 export const ASK_KEY: KeyHints[number] = [["/"], "ask"];
+
+/** `G` then a letter jumps to an area (spec linear-a-brand, slice 4): the letter, where it goes and what it is called. */
+export const G_KEYS: [key: string, href: string, name: string][] = [
+  ["h", "#/home", "Home"], ["i", "#/inbox", "Inbox"], ["c", "#/companies", "Companies"], ["p", "#/portfolios", "Portfolios"],
+  ["a", "#/argus", "Argus View"], ["t", "#/rdLab", "Theme Lab"], ["d", "#/transitionIntel", "Design Studio"], ["s", "#/stewardiq", "StewardIQ"],
+  ["l", "#/welcome", "Landing"],
+];
+
+/** How long a `G` waits for the next key. */
+export const G_WAIT_MS = 1200;

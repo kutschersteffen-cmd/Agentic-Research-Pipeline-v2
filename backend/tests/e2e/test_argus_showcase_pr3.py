@@ -142,15 +142,15 @@ def test_the_company_link_opens_the_central_record(page, store):  # AC-127
     store.put_input(run_id, "start_request",
                     {"profile": "custom", "companies": [{"company_id": cid, "name": name, "entity_id": central}]})
     _result(store, run_id, cid, name, [_field("capex", 1, "auto_accept")])
-    page.goto(f"{URL}/#/library")
+    page.goto(f"{URL}/#/argus/docs")
+    page.get_by_role("button", name="Run results").click()
     page.locator(f"select:has(option[value='{run_id}'])").select_option(run_id)
     link = page.get_by_role("link", name=name, exact=True)
     link.wait_for()
     page.wait_for_function(f"() => document.querySelector('a[href=\"#/companies/{central}\"]')")
     link.click()
     page.get_by_role("heading", name=name).first.wait_for()
-    page.get_by_role("tab", name="Stewardship").click()  # the identifiers sit in the dossier of the company page
-    page.get_by_text(isin).first.wait_for()
+    page.get_by_text(isin).first.wait_for()  # under "At a glance"
 
 
 # --- Review round 1 (code and UI review on #446) --------------------------------------------------------------------
@@ -183,7 +183,8 @@ def test_the_unit_note_reads_as_a_sentence_in_the_data_library(page, store):  # 
     f = {**_field("emissions", 12.5, "review"),
          "verifier_notes": "No grounded citation supports this value. cannot convert 'short tons' to 'tCO2e' (unknown_unit)"}
     _result(store, run_id, a, "Steelco", [f])
-    page.goto(f"{URL}/#/library")
+    page.goto(f"{URL}/#/argus/docs")
+    page.get_by_role("button", name="Run results").click()
     page.locator(f"select:has(option[value='{run_id}'])").select_option(run_id)
     page.get_by_role("link", name="Steelco", exact=True).wait_for()
     page.locator("tr.clickable-row").filter(has_text="Steelco").locator("td").nth(1).click()

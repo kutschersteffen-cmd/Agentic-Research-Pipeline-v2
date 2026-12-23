@@ -3,8 +3,8 @@
 
 The CSV header is `provider,isin,meeting_date,proposal_text,recommendation`; `meeting_date` is YYYY-MM-DD and
 `recommendation` is for, against, abstain, withhold or none. Each row is matched to the meeting of that ISIN on that day
-(UTC) and to the item whose description equals `proposal_text` after trimming, collapsing whitespace and casefolding, or
-quarantined with a reason. Provider files are licensed data: they are read from a path, never committed."""
+(UTC), of two such meetings to the one that is not our own votes, and to the item whose description equals `proposal_text` after
+trimming, collapsing whitespace and casefolding, or quarantined with a reason. Provider files are licensed data: they are read from a path, never committed."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from sqlalchemy import delete, or_, select, tuple_
 from arp.core.errors import ClientInputError
 from arp.db.postgres_models import VoteItemModel, VoteMeetingModel, VoteProviderRecommendationModel
 from arp.db.session import transaction
-from arp.domains.stewardiq import vote_season
+from arp.domains.stewardiq import vds_load, vote_season
 
 QUARANTINE_REASONS = ("unknown_recommendation", "no_meeting", "several_meetings", "no_item", "several_items")
 _HEADER = ("provider", "isin", "meeting_date", "proposal_text", "recommendation")
@@ -41,9 +41,14 @@ def _read(path: Path) -> list[dict]:
         reader = csv.DictReader(f)
         if tuple(reader.fieldnames or ()) != _HEADER:
             raise ClientInputError(f"The header must be {','.join(_HEADER)}")
-        rows = [{**r, "line": n} for n, r in enumerate(reader, start=2)]
+        try:
+            rows = [{**r, "line": n} for n, r in enumerate(reader, start=2)]
+        except csv.Error as e:
+            raise ClientInputError(f"The file could not be read after line {reader.line_num}: {e}") from None
     if not rows:
         raise ClientInputError("The file has no rows")
+    if cut := next((r["line"] for r in rows if any(r[column] is None for column in _HEADER)), None):
+        raise ClientInputError(f"Row {cut} has too few columns")
     if len({r["provider"].strip() for r in rows}) > 1:
         raise ClientInputError("One provider per file")
     return rows
@@ -52,10 +57,12 @@ def _read(path: Path) -> list[dict]:
 def _classify(rows: list[dict], s) -> list[dict]:
     """Each row with its `recommendation`, `item_id`, `status` and `reason`."""
     meetings: dict[tuple[str, date], list[str]] = defaultdict(list)
-    for meeting_id, isin, when in s.execute(select(VoteMeetingModel.meeting_id, VoteMeetingModel.isin, VoteMeetingModel.meeting_date)
-                                            .where(VoteMeetingModel.isin.in_({r["isin"].strip() for r in rows}))):  # fmt: skip
+    own: dict[tuple[str, date], list[str]] = defaultdict(list)  # our own votes are stored as a meeting of their own (source vds)
+    for meeting_id, source, isin, when in s.execute(select(VoteMeetingModel.meeting_id, VoteMeetingModel.source, VoteMeetingModel.isin, VoteMeetingModel.meeting_date)
+                                                    .where(VoteMeetingModel.isin.in_({r["isin"].strip() for r in rows}))):  # fmt: skip
         if when is not None:
-            meetings[(isin, when.astimezone(UTC).date())].append(meeting_id)
+            (own if source == vds_load.SOURCE else meetings)[(isin, when.astimezone(UTC).date())].append(meeting_id)
+    meetings.update(own)  # the research is on our own meeting, so the file's rows go there; another source's only when we have none
     items: dict[str, dict[str, list[str]]] = {}
     out = []
     for r in rows:

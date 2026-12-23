@@ -20,3 +20,5 @@ class Principal(BaseModel):
     # and an optional information-barrier wall label.
     entitled_sources: list[str] | None = None
     wall_id: str | None = None
+    # Only the dev sign-in without a token sets it: one person works alone there and may approve their own work.
+    approves_own: bool = False

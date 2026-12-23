@@ -1,7 +1,5 @@
-# Agent instructions
+@./AGENTS.md
 
-**Only if you are a coding agent setting up or starting ARP in a corporate Jupyter / AI workspace:** follow
-[`docs/CORP_AGENT_INSTRUCTIONS.md`](docs/CORP_AGENT_INSTRUCTIONS.md) and nothing else in this repository. You hand-edit
-only `backend/.env`, never commit, and stop and report when a step fails.
+# Gemini CLI
 
-Every other session (development, review, the software factory) ignores this file and follows `.claude/CLAUDE.md`.
+The shared rules are in `AGENTS.md`, imported above; put new rules there. Gemini-specific notes go below this line.

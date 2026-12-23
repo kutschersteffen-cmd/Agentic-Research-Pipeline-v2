@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { components } from "../../../../api/schema.gen";
 import { Modal } from "../../../../components/Modal";
 import { apiMessage } from "../../../../lib/apiError";
+import { newSchemaHref } from "../../../../lib/schemaAddress";
 import { SchemaDraftForm } from "../SchemaDraftForm";
-import { draftHref } from "../schemaEdit";
 import { useSchemaDraft } from "../useSchemaDraft";
 import { setDraft } from "./api";
 import { benchmarkHref } from "./format";
@@ -31,12 +31,11 @@ function DraftDialog({ bm, onStarted, onClose }: { bm: View; onStarted: (v: View
 export function MethodologyDraft({ bm, canEdit, onChange }: { bm: View; canEdit: boolean; onChange: (v: View) => void }) {
   const [open, setOpen] = useState(false);
   const draft = useSchemaDraft(bm.draft_id ?? null).data;
-  const back = encodeURIComponent(benchmarkHref(bm.benchmark_id, 2));
   return (
     <div className="defs-bench-draft">
       {canEdit && <button type="button" className="secondary" onClick={() => setOpen(true)}>Draft from the methodology document</button>}
-      {draft?.status === "running" && <p className="muted" role="status">Drafting…</p>}
-      {draft?.status === "done" && <p><a href={`${draftHref(draft.draft_id)}&return=${back}`}>Review in Schema Workbench</a></p>}
+      {draft?.status === "running" && <p className="muted loading" role="status">Drafting…</p>}
+      {draft?.status === "done" && <p><a href={newSchemaHref({ draft: draft.draft_id, return: benchmarkHref(bm.benchmark_id, 2) })}>Review in Schema Workbench</a></p>}
       {draft?.status === "failed" && <p className="error-text" role="alert">Drafting failed: {draft.message}</p>}
       {open && <DraftDialog bm={bm} onStarted={onChange} onClose={() => setOpen(false)} />}
     </div>

@@ -23,7 +23,7 @@ test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () =>
     ["#/issuer360", "Issuer 360"],
     ["#/engagements", "Engagements"],
     ["#/stewardship/drafting", "Drafting"],
-    ["#/proxybeacon", "ProxyDesk"],
+    ["#/proxybeacon", "Proxy Desk"],
     ["#/whatif", "What-If Simulator"],
     ["#/stewardship/review", "Review Queue"],
     ["#/stewardship/reporting", "Reporting"],
@@ -34,10 +34,10 @@ test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () =>
 });
 
 // The list pane of the research workbench (spec research-workbench, slice 7) replaces the three groups of slice 8 of stewardiq-stewardos.
-test("the StewardIQ sidebar has the four consolidated workbench links", () => {
+test("the StewardIQ sidebar has the pages of the Engagement Desk and the consolidated workbench links", () => {
   const groups = sidebarGroupsFor(steward).map((g) => [g.title, g.links.map(([, l]) => l)]);
   assert.deepEqual(groups, [
-    ["StewardIQ", ["Engagements", "ProxyDesk", "Review Queue", "Reporting"]],
+    ["StewardIQ", ["Today", "Companies", "Engagements", "Reports", "Standards", "Proxy Desk", "Review Queue", "Settings"]],
   ]);
 });
 
@@ -68,7 +68,7 @@ test("old StewardIQ addresses redirect, keeping the rest of the path (AC-6, AC-7
 
 test("the Client overlay addresses land on Policy and backtest, whatever follows (slice 5, AC-75)", () => {
   for (const from of ["#/stewardship/mandates", "#/stewardiq/overlay", "#/stewardship/mandates/nordic", "#/stewardiq/overlay/nordic"])
-    assert.equal(redirectHash(from), "#/proxybeacon/policy", from);
+    assert.equal(redirectHash(from), "#/proxybeacon/policy?view=guidelines", from);
   assert.ok(!steward.screens.some(([h]) => h.includes("mandates")) && !STAGE_IDS.has("mandates"));
 });
 
@@ -97,53 +97,18 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
   },
   "rdLab": {
     "screens": [
-      ["#/emergingThemes", "1 · Theme Radar"],
-      ["#/taxonomy", "2 · Define theme"],
-      ["#/theme", "3 · Theme Builder"],
+      ["#/emergingThemes", "Theme Radar"],
       ["#/argus/desk", "Research Desk"],
-      ["#/valueChain", "Value Chain Explorer"],
       ["#/drivers", "Drivers"]
     ],
-    "row": ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],
-    "more": ["#/valueChain"]
+    "row": ["#/emergingThemes", "#/argus/desk"]
   },
   "dataHub": {
     "screens": [
-      [
-        "#/feeds",
-        "Feeds"
-      ],
-      [
-        "#/issues",
-        "Issues"
-      ],
-      [
-        "#/smartSearch",
-        "Smart Search"
-      ],
-      [
-        "#/outputs",
-        "Outputs"
-      ],
-      [
-        "#/securityMaster",
-        "Security Master"
-      ],
-      [
-        "#/library",
-        "Data Library"
-      ],
-      [
-        "#/search",
-        "Search"
-      ]
-    ],
-    "row": [
-      "#/feeds",
-      "#/issues",
-      "#/library",
-      "#/outputs",
-      "#/securityMaster"
+      ["#/feeds", "Feeds"],
+      ["#/securityMaster", "Security Master"],
+      ["#/release", "Release"],
+      ["#/library", "Data Library"]
     ]
   }
 };

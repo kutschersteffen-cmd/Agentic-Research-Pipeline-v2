@@ -1,8 +1,11 @@
+import json
+
 import httpx
 import httpx2
+import pytest
 from anthropic import BadRequestError
 from anthropic.types import Message, ToolUseBlock, Usage
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from arp.llm.langchain_client import LangChainAnthropicClient
 
@@ -337,6 +340,61 @@ async def test_transient_errors_are_retried_by_the_sdk(tmp_path):
     assert instance.value == 1
     assert usage.attempts == 1  # validation attempts, not network retries
     assert seen == [429, 529, 200]
+
+
+def _streamed(message: Message, cut: int | None = None) -> bytes:
+    """The answer as the API streams it: the tool's input arrives in two pieces, or ends after `cut` characters."""
+    whole = message.model_dump(mode="json")
+    tool, answer = whole["content"][0], json.dumps(whole["content"][0]["input"])[:cut]
+    events = [
+        {"type": "message_start", "message": {**whole, "content": [], "stop_reason": None}},
+        {"type": "content_block_start", "index": 0, "content_block": {**tool, "input": {}}},
+        *({"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": part}}
+          for part in (answer[:4], answer[4:])),
+        {"type": "content_block_stop", "index": 0},
+        {"type": "message_delta", "delta": {"stop_reason": "max_tokens" if cut else "tool_use", "stop_sequence": None}, "usage": {"output_tokens": 5}},
+        {"type": "message_stop"},
+    ]
+    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events).encode()
+
+
+def _streaming_client(tmp_path, answers: list[bytes], *, cache_enabled=False) -> tuple[LangChainAnthropicClient, list[dict]]:
+    """Real SDK, fake transport: answers each request with the next stream and keeps the request bodies."""
+    client = LangChainAnthropicClient(api_key="test", model="test-model", cache_dir=tmp_path, cache_enabled=cache_enabled)
+    sent: list[dict] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return httpx2.Response(200, content=answers[len(sent) - 1], headers={"content-type": "text/event-stream"})
+
+    client._client = client._client.with_options(http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)))
+    return client, sent
+
+
+async def test_a_long_answer_is_streamed_because_the_sdk_refuses_it_otherwise(tmp_path):
+    """Above its limit the SDK raises before anything is sent."""
+    client, sent = _streaming_client(tmp_path, [_streamed(_message("tu_1", {"value": 42}))])
+
+    instance, usage = await client.complete_structured(system="sys", prompt="prompt", output_model=_Target, max_tokens=32_768)
+
+    assert instance.value == 42
+    assert (usage.input_tokens, usage.output_tokens, usage.attempts) == (10, 5, 1)
+    assert [(body["max_tokens"], body["stream"]) for body in sent] == [(32_768, True)]
+
+
+async def test_a_cut_answer_is_an_error_and_is_not_cached(tmp_path):
+    """Cut inside the second item, the answer still validates with one item: it must not pass as the whole list."""
+    answer = _message("tu_1", {"value": 42, "items": [{"kind": "a"}, {"kind": "b"}]})
+    cut = json.dumps(answer.content[0].input).index('{"kind": "b"')
+    client, sent = _streaming_client(tmp_path, [_streamed(answer, cut), _streamed(answer)], cache_enabled=True)
+    ask = {"system": "sys", "prompt": "prompt", "output_model": _TargetWithItems, "max_tokens": 32_768}
+
+    with pytest.raises(ValidationError, match="answer cut off at max_tokens=32768"):
+        await client.complete_structured(**ask)
+    assert len(sent) == 1  # the same limit would cut it again
+
+    instance, usage = await client.complete_structured(**ask)
+    assert ([i.kind for i in instance.items], usage.cached) == (["a", "b"], False)
 
 
 async def test_bad_request_is_not_retried_by_the_sdk(tmp_path):

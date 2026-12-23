@@ -5,6 +5,7 @@ import type { PanelSelection } from "../../lib/contextPanel";
 import { aroundQuote, passageLines, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
+import { ReportAnswers } from "../ReportAnswers";
 import { ValueTrace } from "../TraceLines";
 import { PdfPageView } from "../PdfPageView";
 
@@ -39,19 +40,20 @@ export function itemTabs(item: ReviewItem, ctx: ItemContext | undefined, loadFai
 
 /** The panel's Source tab: the quoted passage in its page text, marked, with a stepper over the item's passages and a zoom;
  * a link opens the item's document on a page of its own. */
-function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
+export function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
   const flowId = useFlowOfRun(runId);
-  if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
-  return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey) : null} />;
+  if (!ctx) return <p className="rv-empty loading" role="status">Loading…</p>;
+  return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey, runId) : null} />;
 }
 
-/** The pane for any list of cited passages: the review item's, a ledger value's.
+/** The pane for a list of cited passages: the review item's.
  * Supports switching between the marked quote passage and full-document PDF page navigation with zoom and Open PDF in a new window. */
-export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: string | null }) {
+function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: string | null }) {
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(ZOOM.start);
   const [viewMode, setViewMode] = useState<"passage" | "pdf">("passage");
   const line = lines[at];
+  const docName = line ? (line.evidence.title ?? line.evidence.source_filename ?? line.evidence.doc_id) : "No passage";
   const [pdfPage, setPdfPage] = useState<number>(line?.page ?? 1);
   const rawUrl = line?.evidence.company_id && line?.evidence.source_filename
     ? api.documentRawUrl(line.evidence.company_id, line.evidence.doc_type, line.evidence.source_filename)
@@ -65,14 +67,29 @@ export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref
   useEffect(() => {
     if (viewMode !== "passage") return;
     const box = page.current;
-    const mark = box?.querySelector<HTMLElement>(".rv-mark");
-    if (box && mark) box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 3);
+    if (!box) return;
+    const toMark = () => {
+      const mark = box.querySelector<HTMLElement>(".rv-mark");
+      if (mark) box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 3);
+    };
+    toMark();
+    // Dragging the panel rewraps the page: the quote stays where it was.
+    const width = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(toMark);
+    width?.observe(box);
+    return () => width?.disconnect();
   }, [at, zoom, viewMode]);
   const citedPages = lines.map((l) => l.page).filter((p): p is number => typeof p === "number" && p > 0);
   return (
     <section className="rv-source" aria-label="Source">
       <div className="rv-source-bar">
-        <span className="rv-source-doc">{line ? (line.evidence.title ?? line.evidence.source_filename ?? line.evidence.doc_id) : "No passage"}</span>
+        <span className="rv-source-doc" title={docName}>{docName}</span>
+        {rawUrl ? (
+          <a href={rawUrl} target="_blank" rel="noopener noreferrer">Open PDF ↗</a>
+        ) : fullHref ? (
+          <a href={fullHref}>Open full document</a>
+        ) : null}
+      </div>
+      <div className="rv-source-bar">
         {rawUrl && (
           <span className="rv-source-mode" role="group" aria-label="Source view">
             <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
@@ -80,20 +97,12 @@ export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref
           </span>
         )}
         {viewMode === "passage" && (
-          <>
-            <button type="button" aria-label="Previous passage" disabled={at <= 0} onClick={() => setAt(at - 1)}>‹</button>
-            <span>{line ? `p. ${line.page ?? "—"} · ${at + 1} / ${lines.length}` : "—"}</span>
-            <button type="button" aria-label="Next passage" disabled={at >= lines.length - 1} onClick={() => setAt(at + 1)}>›</button>
+          <span className="rv-source-zoom">
             <button type="button" aria-label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom(zoom - ZOOM.step)}>−</button>
-            <span aria-live="polite">{zoom} %</span>
+            <span className="rv-zoom-now" aria-live="polite">{zoom} %</span>
             <button type="button" aria-label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom(zoom + ZOOM.step)}>+</button>
-          </>
+          </span>
         )}
-        {rawUrl ? (
-          <a className="rv-open" href={rawUrl} target="_blank" rel="noopener noreferrer">Open PDF ↗</a>
-        ) : fullHref ? (
-          <a className="rv-open" href={fullHref}>Open full document</a>
-        ) : null}
       </div>
       {viewMode === "pdf" && rawUrl ? (
         <PdfPageView
@@ -107,7 +116,7 @@ export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref
           thumbs={citedPages}
         />
       ) : (
-        <div ref={page} className="rv-page" style={{ fontSize: `${zoom}%` }}>
+        <div ref={page} className="rv-page" data-box="paper" style={{ fontSize: `${zoom}%` }}>
           {line ? (
             <p>
               {before}
@@ -121,7 +130,14 @@ export function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref
       )}
       {lines.length > 0 && (
         <div className="rv-passages">
-          <h3>Passages</h3>
+          <div className="rv-passages-head">
+            <h3>Passages</h3>
+            <span className="rv-source-bar">
+              <button type="button" aria-label="Previous passage" disabled={at <= 0} onClick={() => setAt(at - 1)}>‹</button>
+              <span><span className="rv-step-page">{`p. ${line?.page ?? "—"} · `}</span>{`${at + 1} / ${lines.length}`}</span>
+              <button type="button" aria-label="Next passage" disabled={at >= lines.length - 1} onClick={() => setAt(at + 1)}>›</button>
+            </span>
+          </div>
           <ul>
             {lines.map((l, i) => (
               <li key={`${l.evidence.doc_id}/${l.evidence.char_start}`}>
@@ -148,7 +164,8 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
   };
   return (
     <form className="rv-override" onSubmit={submit}>
-      <input autoFocus aria-label="Corrected value" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
+      <label htmlFor="rv-corrected">Corrected value</label>
+      <input id="rv-corrected" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
       <button type="submit" disabled={!typed.trim()}>Confirm</button>
       <button type="button" className="rv-ghost" onClick={onCancel}>Cancel</button>
     </form>
@@ -157,10 +174,11 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
 
 /** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Override, Reject.
  * The note is typed here and read by `onNote`'s owner when the decision is made, so typing never re-publishes the panel. */
-export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
+export function ItemHead({ overriding, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   overriding: boolean;
   /** The context is loaded and no decision is in flight. */
   ready: boolean;
+  busy: boolean;
   error: string | null;
   loadFailed: boolean;
   onNote: (text: string) => void;
@@ -173,12 +191,12 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
   return (
     <div className="rv-head-controls" data-box="decision">
       <label className="rv-note">Note (optional)
-        <textarea maxLength={1000} rows={2} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
+        <textarea maxLength={1000} rows={1} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>
       <div className="rv-actions">
-        <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
+        <button type="button" disabled={!ready} aria-busy={busy} onClick={() => onDecide("approve")}>Approve</button>
         <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
-        <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
+        <button type="button" className="rv-ghost rv-reject" disabled={!ready} aria-busy={busy} onClick={() => onDecide("reject")}>Reject</button>
       </div>
       {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}
@@ -187,13 +205,15 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
   );
 }
 
-/** The panel's Checks tab: the field's definition, the checks that failed, the confidence and the decisions so far. */
+/** The panel's Checks tab: the field's definition, the checks that failed, what the report said to a rule's questions, the confidence and the decisions so far. */
 function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolean }) {
   if (error) return <p className="rv-error ctx-empty" role="alert">Could not load this item.</p>;
-  if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
+  if (!ctx) return <p className="rv-empty loading" role="status">Loading…</p>;
   const c = ctx.confidence;
   const failed = ctx.failed_checks ?? [];
   const decisions = ctx.decisions ?? [];
+  // Two rules that ask the same get the same answer.
+  const answers = [...new Map((ctx.value?.checks ?? []).flatMap((check) => check.answers ?? []).map((a) => [a.question, a])).values()];
   return (
     <div className="rv-checks">
       <FieldCard ctx={ctx} />
@@ -201,6 +221,12 @@ function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolea
         <section aria-label="Failed checks">
           <h3>Failed checks</h3>
           <ul>{failed.map((f) => <li key={f.check_id ?? f.plain}>{f.plain}</li>)}</ul>
+        </section>
+      )}
+      {answers.length > 0 && (
+        <section aria-label="Questions to the report">
+          <h3>Questions to the report</h3>
+          <ReportAnswers answers={answers} />
         </section>
       )}
       {c && (

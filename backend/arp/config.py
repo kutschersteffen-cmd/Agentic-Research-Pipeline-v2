@@ -6,6 +6,8 @@ from typing import Literal
 from pydantic import AliasChoices, Field, IPvAnyNetwork, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from arp.core.fixed_model import refuse_latest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -88,8 +90,8 @@ class Settings(BaseSettings):
         description="Default Gemini thinking level for non-verifier calls (minimal, low, medium, high).",
     )
     gemini_router_thinking_level: Literal["minimal", "low", "medium", "high"] = Field(
-        default="minimal",
-        description="Gemini thinking level for the fast agent turn router (minimal gives lowest latency).",
+        default="low",
+        description="Gemini thinking level for the fast agent turn router. The current Gemini models refuse `minimal`, so it is sent as `low`.",
     )
     adjudicator_model: str | None = Field(
         default=None, description="Model for the adjudicator call on a typed verifier disagreement; unset: the verifier's model.",
@@ -162,6 +164,16 @@ class Settings(BaseSettings):
         description="ISS customer id of the Vote Disclosure Service export, ARP_VDS_CUSTOMER_ID. `scripts/ingest_vds.py` "
         "writes it on every fund and meeting row and shows it in the voting exports.",
     )
+    vds_data_dir: Path | None = Field(
+        default=None,
+        description="Folder with the ISS VDS files (`meetings_<year>.json`, `ballots_<year>.jsonl`, `funds.json`), ARP_VDS_DATA_DIR. "
+        "With `vds_auto_load` on, the worker checks it once a day and loads the files that are new or changed.",
+    )
+    vds_auto_load: bool = Field(
+        default=False,
+        description="ARP_VDS_AUTO_LOAD: the worker loads new VDS files by itself. Turn it on only after "
+        "`scripts/ingest_vds.py --dry-run` showed what the first load changes.",
+    )
     esg_api_base_url: str | None = Field(  # corporate ESG provider; ARP_ESG_API_URL (or ARP_ESG_API_BASE_URL)
         default=None,
         validation_alias=AliasChoices("ARP_ESG_API_URL", "ARP_ESG_API_BASE_URL"),
@@ -198,6 +210,7 @@ class Settings(BaseSettings):
 
     # Batch / concurrency
     max_concurrent_llm_calls: int = Field(default=8)
+    rfp_max_concurrent_llm_calls: int = Field(default=16, description="Model calls at once while an RFP file is read and answered.")
     llm_batch: bool = Field(
         default=False,
         description="Send LLM calls through the Message Batches API (50% cheaper, slower). Set per run (arp.llm.factory.batch_settings), never globally: ARP_LLM_BATCH=true is rejected.",
@@ -365,6 +378,12 @@ class Settings(BaseSettings):
         default=None, description="Absolute path to the arp-client service-account JSON key."
     )
     evidence_max_chunks: int = Field(default=12, description="Chunks of evidence handed to the extractor per field.")
+    evidence_reading: Literal["passages", "pages"] = Field(
+        default="passages",
+        description="What the extractor, verifier and adjudicator read: the best passages, or the whole pages they stand "
+        "on, each as text and image (arp/extraction/page_evidence.py).",
+    )
+    evidence_max_pages: int = Field(default=6, ge=1, le=20, description="Pages per field when evidence_reading is pages.")
     evidence_profile: Literal["fulltext", "lean", "rerank"] = Field(
         default="lean",
         description="Stages of the evidence service (arp/retrieval/evidence.py): fulltext = section map + Postgres "
@@ -494,6 +513,8 @@ class Settings(BaseSettings):
     theme_revenue_share_enabled: bool = Field(default=False, description="Theme runs read XBRL segment revenue as reported/modelled shares.")
     revenue_share_modelled_low_factor: float = Field(default=0.3)
     revenue_share_modelled_high_factor: float = Field(default=0.5)
+    sector_activity_min_pct: float = Field(
+        default=10, description="A NACE class counts as an activity of a company (`CompanyRef.activity_codes`) from this share of its published group revenue.")
 
     # Company exposure tiers (arp/research/company_exposure.py), checked per request, not at app start.
     theme_tier_pure_play: float = Field(default=0.70)
@@ -750,6 +771,11 @@ class Settings(BaseSettings):
     @property
     def gemini_available(self) -> bool:
         return self.gemini_use_vertex or bool(self.gemini_api_key) or bool(self.gemini_token_provider)
+
+    @model_validator(mode="after")
+    def _fixed_model_versions(self) -> "Settings":
+        refuse_latest(getattr(self, name) for name in type(self).model_fields if name.endswith("_model"))
+        return self
 
     @model_validator(mode="after")
     def _heartbeat_inside_lease(self) -> "Settings":

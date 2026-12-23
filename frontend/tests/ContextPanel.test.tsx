@@ -94,7 +94,7 @@ describe("askContext (AC-49, AC-49b)", () => {
   });
   it("a run page sends the run, and an Argus screen without a run is Argus View", () => {
     for (const screen of ["monitor", "inspector", "review"]) expect(at(`#/argus/${screen}/R1/c1`)).toEqual([{ workspace: "argus", run_id: "R1" }, "Run", "X"]);
-    expect(at("#/argus/settings")[0]).toEqual({ workspace: "argus" });
+    expect(at("#/argus/runs")[0]).toEqual({ workspace: "argus" });
     expect(at("#/argus/review")[0]).toEqual({ workspace: "argus" });
   });
   it("names the Chats list's workspaces", () => {
@@ -108,7 +108,7 @@ describe("the keys in the palette's footer (AC-40, spec research-workbench slice
     mount("/inbox");
     await screen.findByRole("heading", { level: 1 });
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
-    await waitFor(() => expect(keys()).toBe("J K move A approve O override R reject / ask ↑ ↓ move Enter open Esc close"));
+    await waitFor(() => expect(keys()).toBe("J K move A approve O change R reject / ask ↑ ↓ move Enter open Esc close"));
     cleanup();
     mount("/history");
     await screen.findByRole("heading", { level: 1 });
@@ -303,10 +303,10 @@ describe("page context and Use this page (AC-48, AC-50)", () => {
     await waitFor(() => expect(posts[1].context).toEqual({ workspace: "rd_lab" }));
   });
 
-  it("the head button of a workspace page opens the panel on that workspace (AC-55)", async () => {
+  it("the panel asks about the workspace of the page it is opened on (AC-55; the header holds only the title, so no Ask button there)", async () => {
     mount("/rdLab");
-    fireEvent.click(await screen.findByRole("button", { name: "Ask about Theme Lab" }));
-    expect(panel()).toBeTruthy();
+    await openPanel();
+    expect(screen.queryByRole("button", { name: "Ask about Theme Lab" })).toBeNull();
     expect(document.querySelector("#wsp-ask, aside.ask-panel")).toBeNull();
     fireEvent.change(composer(), { target: { value: "q" } });
     press("Enter");

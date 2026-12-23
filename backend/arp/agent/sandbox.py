@@ -23,6 +23,7 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.db.engine import get_engine
 from arp.db.session import require_dsn
+from arp.db.strata_dataset import shown_ids, shown_json, stored_args
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic import openapi_sdk, registry
 from arp.platform.semantic import query_engine as qe
@@ -31,7 +32,6 @@ from arp.retrieval.section_search import search_sections
 
 CALL_LIMIT = 50
 CALL_LIMIT_ERROR = f"capability call limit {CALL_LIMIT} exceeded"
-CHECK_TIMEOUT_SECONDS = 45
 # Above a run's 60 s wall time (spec hardened-execution-sandbox) plus a cold Pyodide start when no warm one waits.
 PY_SANDBOX_TIMEOUT_SECONDS = 150
 PRUNE_GRACE = "5 minutes"  # expired rows are kept this long, so an execution that ran past its expiry still logs
@@ -173,8 +173,6 @@ PRIMITIVES = {
     "aggregate_holdings": qe.aggregate_holdings,
     "query_stewardship": qe.query_stewardship,
     "query_votes": qe.query_votes,
-    "query_vds_voting": qe.query_vds_voting,
-    "query_vds_benchmarks": qe.query_vds_benchmarks,
     "query_voice_ledger": qe.query_voice_ledger,
     "query_stewardship_policy": qe.query_stewardship_policy,
     "query_stewardship_brief": qe.query_stewardship_brief,
@@ -200,35 +198,21 @@ async def call_capability(capability_id: str, args: BaseModel, principal: Princi
     handler = PRIMITIVES.get(capability_id)
     if handler is None:
         raise LookupError(capability_id)
+    args = args.model_copy(update=stored_args({k: getattr(args, k) for k in ("field_ids", "metric_id") if hasattr(args, k)}))
     with telemetry.span("semantic.query", capability_id=capability_id, user_id=principal.user_id):
         try:
             out = await run_in_threadpool(handler, args, principal)
         except qe.SemanticAccessError as exc:
-            raise CapabilityRefused(403, str(exc)) from None
+            raise CapabilityRefused(403, shown_ids(str(exc))) from None
         except qe.UnknownEntityError as exc:
-            raise CapabilityRefused(404, str(exc)) from None
+            raise CapabilityRefused(404, shown_ids(str(exc))) from None
         except _UNPROCESSABLE as exc:
-            raise CapabilityRefused(422, str(exc)) from None
-        return out.model_dump(mode="json")
+            raise CapabilityRefused(422, shown_ids(str(exc))) from None
+        return shown_json(out.model_dump(mode="json"))
 
 
 def _headers(settings: Settings) -> dict[str, str]:
     return {"X-Sandbox-Secret": settings.sandbox_shared_secret} if settings.sandbox_shared_secret else {}
-
-
-async def check(code: str, settings: Settings | None = None) -> dict[str, Any]:
-    """The sandbox's code check, `{ok, error}`; a sandbox that does not answer passes the code on to `execute`, which
-    then reports that it did not answer."""
-    settings = settings or get_settings()
-    try:
-        async with httpx.AsyncClient(timeout=CHECK_TIMEOUT_SECONDS) as client:
-            res = await client.post(f"{settings.sandbox_url.rstrip('/')}/check", json={"code": code, "tier": "python"},
-                                    headers=_headers(settings))
-        res.raise_for_status()
-        out = res.json()
-        return {"ok": bool(out["ok"]), "error": out.get("error")}
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        return {"ok": True, "error": None}
 
 
 async def execute(code: str, principal: Principal, settings: Settings | None = None, *,
@@ -237,7 +221,7 @@ async def execute(code: str, principal: Principal, settings: Settings | None = N
     """Runs the Python `code` in the sandbox with a fresh token for the sandbox lane. Returns
     {status, result, error, tool_calls, warnings, breach}; the code gets the generated `am_sdk.py` with it.
     `breach` is the proxy's (an unlisted operation) or null; a call-limit breach fails the run but is not reported
-    there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a multi-turn turn's 2 MB)
+    there. `exploration_id` and `call_limit` go to `mint_token`; `max_result_bytes` (a turn's 2 MB)
     replaces the sandbox's 256 KB result cap. When `allowed_capabilities` is given (e.g. from a Skill), the minted
     token is narrowed to the intersection with `sandbox_capabilities()` (strict non-escalation)."""
     settings = settings or get_settings()

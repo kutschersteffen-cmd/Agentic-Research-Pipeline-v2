@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from arp.db.engine import get_engine
 from arp.db.postgres_models import StwPolicyActivationModel as Activation
 from arp.db.postgres_models import StwPolicyVersionModel as Version
-from arp.stewardship import monitoring, style
+from arp.stewardship import monitoring, style, voting_backtest, voting_policies, voting_rules, voting_rules_tests
 from arp.stewardship.style import load
 
 
@@ -78,6 +78,8 @@ def validate_voting_guidelines(content: dict, _sample: dict | None = None) -> No
     positions = content.get("positions") if isinstance(content, dict) else None
     if not isinstance(positions, list) or not all(isinstance(p, dict) for p in positions):
         raise ValueError("A voting_guidelines version lists positions: [{issue_id, action, vote_target, parameters, rationale}]")
+    if "name" in content:
+        voting_policies.check_name(content["name"])
     seen: set[str] = set()
     for p in positions:
         issue_id = p.get("issue_id")
@@ -94,6 +96,8 @@ def validate_voting_guidelines(content: dict, _sample: dict | None = None) -> No
             raise ValueError(f"Position {issue_id}: parameters must be an object")
         if not isinstance(p.get("rationale"), str) or not p["rationale"].strip():
             raise ValueError(f"Position {issue_id} needs a rationale")
+    if "rules" in content and (errors := voting_rules.check(content).errors):
+        raise ValueError("; ".join(errors[:20]) + (f"; and {len(errors) - 20} more" if len(errors) > 20 else ""))
 
 
 POLICIES: dict[str, dict[str, Callable]] = {
@@ -135,6 +139,25 @@ class PolicyStore:
             )
             metas += [{"version": v, "note": n, "created_by": by, "created_at": _iso(at)} for v, n, by, at in rows]
         return metas
+
+    def named(self, policy_id: str) -> list[dict]:
+        """The newest version of every name a content carries (own voting policies), by name; case does not matter."""
+        self._spec(policy_id, "default")
+        name = Version.content["name"].astext
+        key = func.lower(name)
+        with Session(get_engine(self.dsn)) as s:
+            rows = s.execute(
+                select(Version.version, name, Version.created_by, Version.created_at, Version.content)
+                .where(Version.policy_id == policy_id, name.is_not(None)).distinct(key).order_by(key, Version.version.desc())
+            )
+            return [{"version": v, "name": n, "created_by": by, "created_at": _iso(at), "content": c} for v, n, by, at, c in rows]
+
+    def names(self, policy_id: str) -> dict[int, str]:
+        """The name of every version that has one."""
+        self._spec(policy_id, "default")
+        name = Version.content["name"].astext
+        with Session(get_engine(self.dsn)) as s:
+            return {version: named for version, named in s.execute(select(Version.version, name).where(Version.policy_id == policy_id, name.is_not(None)))}
 
     def _complete(self, policy_id: str, content: dict) -> dict:
         if policy_id == "priority_weights":
@@ -183,15 +206,21 @@ class PolicyStore:
             s.add(Version(policy_id=policy_id, version=version, note=note, created_by=created_by, content=content))
         return version
 
-    def activate(self, policy_id: str, version: int, approved_by: str) -> dict:
+    def activate(self, policy_id: str, version: int, approved_by: str, approves_own: bool = False) -> dict:
         if not approved_by.strip():
             raise ValueError("Activating a policy version needs approved_by")
         with self._locked(policy_id) as s:
             created_by = s.scalar(select(Version.created_by).where(Version.policy_id == policy_id, Version.version == version))
             if version < 0 or (version > 0 and created_by is None):  # no such version: nothing goes in the log
                 raise KeyError(f"{policy_id} v{version}")
-            if version > 0 and created_by.strip().lower() == approved_by.strip().lower():
+            if version > 0 and not approves_own and created_by.strip().lower() == approved_by.strip().lower():
                 raise ValueError("Four-eyes rule: a version must be activated by someone other than the person who saved it")
+            if version > 0 and policy_id == "voting_guidelines":
+                content = s.scalar(select(Version.content).where(Version.policy_id == policy_id, Version.version == version))
+                if refusal := voting_policies.gate_message(self.dsn, content, version):
+                    raise ValueError(refusal)
+                if "rules" in content and (refusal := voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)):
+                    raise ValueError(refusal)
             at = s.scalar(insert(Activation).values(policy_id=policy_id, version=version, approved_by=approved_by).returning(Activation.approved_at))
         return {"version": version, "approved_by": approved_by, "approved_at": _iso(at)}
 

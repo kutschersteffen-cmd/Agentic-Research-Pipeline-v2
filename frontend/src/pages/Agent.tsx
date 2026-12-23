@@ -1,929 +1,443 @@
-import { Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { PanelHideContext, PanelShowContext, PANEL_DOCKED, useContextSelection, type PanelSelection } from "../lib/contextPanel";
-import { queryKeys } from "../lib/queryClient";
-import { useNeedsYouCount } from "../lib/useInbox";
 import { AgentBoard } from "../components/AgentBoard";
-import { AgentMark } from "../components/AgentMark";
 import { AskCard } from "../components/AskCards";
-import { ExplorationCard } from "../components/ExplorationCard";
-import { MiniAppFrame } from "../components/MiniAppFrame";
-import { EMPTY_DRAFT, PresentControls, PresentStage, PresentStream, usePresent, usePresentations, type PresentDraft } from "../components/PresentThread";
-import { RefinePicker, RefineStage, RefineStream, useRefine, useRefineThreads } from "../components/RefineThread";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import { DotStepper } from "../components/workbench/DotStepper";
-import { usePublishList } from "../components/workbench/ListSlot";
-import { ReportBuilder, RfpAnswers } from "../features/stewardiq";
+import { MiniAppFrame } from "../components/MiniAppFrame";
+import { PanelHost, PanelPortal } from "../components/PanelHost";
+import { EMPTY_DRAFT, PresentOptions, usePresent, type PresentDraft } from "../components/PresentThread";
+import { RefinePicker, RefineStage, RefineStream, useRefine } from "../components/RefineThread";
 import { ScreenHead } from "../components/ScreenHead";
-import { StepTabs } from "../components/StepTabs";
+import { readsOf, cleanQuestion, explorationSteps, sourcesOf, stepsOf, type Source, type Step } from "../features/agent/answer";
+import { Calculation, ChatView, Question, turnOfExploration, useExploration, type NextStep } from "../features/agent/ChatView";
+import { Composer } from "../features/agent/Composer";
+import { PlanRecord, Fold } from "../features/agent/PlanRecord";
+import { PresentRecord, presentSources, PresentView } from "../features/agent/PresentView";
+import { PlanView, planSteps, type PlanChange } from "../features/agent/PlanView";
+import { SourceView } from "../features/agent/SourceView";
+import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
+import { useConversationScroll } from "../features/agent/useConversationScroll";
+import { ReportBuilder, RfpAnswers, StandardReports } from "../features/stewardiq";
 import {
-  addressMode, agentHref, answerActions, rfpId, budgetLine, chipLabel, COMPOSER_COPY, PRESENT_TURN_COPY, composerModes, composerRequest, draftPlanFromAsk, exploreFromAsk, focusAfterFromAsk, INBOX_KIND, lineDiff, MODE_LABEL, modeOfSearch, paramOfMode,
-  askingIn, nearEnd, needsYouLine, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, sameThread, scriptLines, streamResized, wasNearEnd, sendsComposer, stepState, threadRows, threadTitle, untilCancelled, usd, type Asking, type Mode, type Selection, type ThreadRow,
+  addressMode, COMPOSER_COPY, modeOfSearch, PLAN_CHANGE_COPY, PLAN_EDIT_COPY, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, RFP_TURN_COPY, rfpId, sameThread, threadTitle, type Mode, type Selection,
 } from "../lib/agent";
-import { ACTIVE, canReplan, planDots, resultHref, reviewHref, stepRows, type Plan } from "../lib/plans";
-import { when } from "../lib/runs";
-import type { AgentAsk, AskThread, Exploration, InboxRow, PresentationIn } from "../types";
+import { askErrorText } from "../lib/askError";
+import { PANEL_DOCKED, PanelHideContext, PanelShowContext, PanelShownContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { miniappAction } from "../lib/miniapp";
+import { ACTIVE, type Plan } from "../lib/plans";
+import { presentTurnCopy } from "../lib/present";
+import { queryKeys } from "../lib/queryClient";
+import { changeRequest } from "../lib/rfp";
+import { useFocusAfter } from "../lib/useFocusAfter";
+import { useNarrow } from "../lib/useNarrow";
+import { isNewChat, type AskChatState } from "../lib/useAskChat";
+import "../features/agent/agentPage.css";
 
 const POLL_MS = 3000;
+const MAX_LENGTH: Record<Mode, number | undefined> = { Ask: 1000, Plan: undefined, Present: 4000 };
 
-type StageTab = "board" | "steps" | "diff" | "audit" | "miniapp";
-const STAGE_TABS: { id: StageTab; label: string }[] = [
-  { id: "board", label: "Board" }, { id: "steps", label: "Steps" }, { id: "diff", label: "Diff" }, { id: "audit", label: "Audit" },
-  { id: "miniapp", label: "Mini-app" },
+const EXAMPLES: { text: string; result: string; mode: Mode }[] = [
+  { text: "What are the ten largest holdings in our DAX portfolio?", result: "Chart", mode: "Ask" },
+  { text: "How did RWE's Scope 1 emissions change in 2025?", result: "Chart with report page", mode: "Ask" },
+  { text: "Compare the transition plans of RWE, E.ON and BASF.", result: "Comparison", mode: "Ask" },
+  { text: "Extract Scope 1 emissions for RWE and E.ON and summarise the change", result: "Research plan to approve", mode: "Plan" },
 ];
 
-/** Three questions the empty Agent screen offers; a click puts one in the composer, to read and send. */
-const EXAMPLE_QUESTIONS = [
-  "What is our portfolio exposure to Germany?",
-  "What is our total equity exposure by sector?",
-  "How many holdings do we have in each country?",
-];
+/** Where a plan or a presentation comes from, when it was started under a result: the API keeps the link. */
+type Seed = { kind: "exploration" | "plan"; id: string };
 
-const Chip = ({ status }: { status: string }) => <span className={`status-pill status-${status}`}>{chipLabel(status)}</span>;
-
-/** The Trace tab's content lives in the app shell's context panel, outside this page's tree, so it cannot read this page's
- * state. The page hands it the stage it just rendered; the host re-renders on every hand-over. */
-type TraceSlot = { node: ReactNode; version: number; subs: Set<() => void> };
-const newSlot = (): TraceSlot => ({ node: null, version: 0, subs: new Set() });
-function TraceHost({ slot }: { slot: TraceSlot }) {
-  useSyncExternalStore((cb) => { slot.subs.add(cb); return () => void slot.subs.delete(cb); }, () => slot.version);
-  return <div className="agent-trace">{slot.node}</div>;
-}
-
-/** Focus the element once it exists and is enabled; the panel renders a frame or two after the page asks for it. */
-function focusSoon(selector: string, frames = 30) {
-  requestAnimationFrame(() => {
-    const el = document.querySelector<HTMLElement>(selector);
-    if (el && !(el instanceof HTMLButtonElement && el.disabled)) el.focus();
-    else if (frames > 0) focusSoon(selector, frames - 1);
-  });
-}
-
-/** Notes & reports, the Agent page (spec research-workbench, slice 8): the head, a segment of modes, the conversation and its composer.
- * Its threads are the list pane, and the selected thread's plan, board and audit are the Thread tab of the context panel. The
- * Presentation and RFP answers modes replace the conversation with the report builder and the RFP questions. */
-export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPendingAskTaken, search = "", onSearch = () => undefined }: {
+/** Agent ARP: the conversation with its chat box at a fixed place. The chats and documents are the left pane (`AgentList`), the steps and
+ * sources the right panel. `chat` is the app's one chat: the Ask ARP panel of the other pages shows the same one. */
+export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingAsk, onPendingAskTaken, search = "", onSearch = () => undefined, onList }: {
   selected: Selection;
   onSelect: (s: Selection) => void;
-  /** The address's query (`?mode=rfp&project=7`): the page's mode and what it opens. */
+  chat: AskChatState;
+  /** The person's role reads chats but starts nothing. */
+  readOnly: boolean;
+  /** The address's query (`?mode=rfp&project=7`): the chat box's mode, or the document page that is open. */
   search?: string;
   /** Moves to `#/agent<query>` without a thread selected. */
   onSearch?: (query: string) => void;
-  canAsk: boolean;
-  /** Changes on every Ctrl/⌘J: the composer takes focus in `Ask` mode. */
+  /** Changes on every Ctrl/⌘J: the chat box takes focus. */
   focusToken: number;
-  /** A question typed in the search-or-ask box, sent once as a new ask thread. */
+  /** A question from the command palette or a workspace, sent once as a new chat. */
   pendingAsk: { id: number; question: string } | null;
   onPendingAskTaken: () => void;
+  /** On a phone: shows the left pane over the page. */
+  onList?: () => void;
 }) {
-  const planId = selected?.kind === "plan" ? selected.id : null;
-  const askId = selected?.kind === "ask" ? selected.id : null;
-  const explorationId = selected?.kind === "exploration" ? selected.id : null;
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [explorations, setExplorations] = useState<Exploration[]>([]);
-  const [exploration, setExploration] = useState<Exploration | null>(null);
-  const [askThreads, setAskThreads] = useState<AskThread[]>([]);
-  const [inbox, setInbox] = useState<InboxRow[]>([]);
+  const { canAsk } = chat;
   const queryClient = useQueryClient();
-  const waiting = useNeedsYouCount(); // the Inbox's own count, the one the rail badge and Landing show
-  const inboxLoaded = useRef(false);
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const [asks, setAsks] = useState<AgentAsk[]>([]);
-  const [asking, setAsking] = useState<Asking>(null); // the ask in flight and the thread it was sent in
-  // The composer's mode follows the address (a thread's own mode, else `?mode=`); the segment can move it away until the address changes.
-  const addressedMode = addressMode(selected, search, canAsk);
-  const [mode, setMode] = useState<Mode>(addressedMode);
-  useEffect(() => setMode(addressedMode), [addressedMode]);
-  const modeParam = selected === null ? modeOfSearch(search) : null;
-  const rfpPage = modeParam === "rfp";
-  const builderPage = modeParam === "Present";
-  const ownsPanel = rfpPage || builderPage; // the builder and RFP pages replace the chat: they are not its scroller
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
+  const idOf = (kind: NonNullable<Selection>["kind"]) => (selected?.kind === kind ? selected.id : null);
+  const chatId = idOf("chat");
+  const planId = idOf("plan");
+  const askId = idOf("ask");
+  const explorationId = idOf("exploration");
+  const presentId = idOf("presentation");
+  const refineId = idOf("refine"); // "" is the picker
+  const query = new URLSearchParams(search);
+  const page = selected === null ? modeOfSearch(search) : null;
+  const document = page === "rfp" || page === "reports" || page === "Present" ? page : null; // a document page stands in the conversation's place
+  const rfp = page === "rfp" ? rfpId(query.get("project") ?? undefined) : null; // the RFP that is open: the chat box changes its answers
+  const address = `${selected?.kind ?? ""}:${selected?.id ?? ""}:${selected ? "" : search}`;
+
+  const [mode, setMode] = useState<Mode>(addressMode(selected, search));
+  const [seed, setSeed] = useState<Seed | null>(null);
+  const [draft, setDraft] = useState<PresentDraft>(EMPTY_DRAFT);
+  const [drafting, setDrafting] = useState<{ brief: string; mode: Mode; address: string } | null>(null); // a plan or presentation being drafted
+  const [changing, setChanging] = useState<{ id: string; how: PlanChange } | null>(null); // the draft plan whose steps the person is changing
+  const making = drafting?.address === address ? drafting : null; // it shows only where it was started
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<StageTab>("board");
+  const [elsewhere, setElsewhere] = useState<string | null>(null); // what failed on a page the person has left; it holds their text
+  const [busy, setBusy] = useState(false);
+  const [opened, setOpened] = useState<Source | null>(null); // a source in the conversation's place
+  const [picked, setPicked] = useState<{ turn: string; i: number } | null>(null);
+  const [pageSel, setPageSel] = useState<PanelSelection | null>(null); // what a document page shows in the panel
+  const suggested = useRef(""); // the text a button put in the chat box: it goes when the person leaves the thread without changing it
+  const [question, setQuestion] = useState<number | null>(null); // the RFP question on screen
+  const input = useRef<HTMLTextAreaElement>(null);
   const showPanel = useContext(PanelShowContext);
   const hidePanel = useContext(PanelHideContext);
-  const [slot] = useState(newSlot);
-  const input = useRef<HTMLTextAreaElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const atEnd = useRef(true); // the reader was near the stream's end at the last scroll
-  const follow = useRef(true); // the stream follows new content down; the Refine picker is a list, not a chat
-  const [jump, setJump] = useState(false);
-  const refocus = useRef(false);
-  /** A question from the stage (an Ask chip, a fix): into the composer. Over the page the panel covers the composer, so it closes. */
-  const toComposer = (q: string) => {
-    setText(q);
-    if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel();
-    input.current?.focus();
-  };
-  // The thread open now, for a request that answers after it changed. It follows the address, and our own `select`
-  // at once (the address lands a moment later); an App re-render with the same kind and id leaves it.
+  const panelShown = useContext(PanelShownContext);
+  const phone = useNarrow("(max-width: 759px)");
+  // The thread open now, for a request that answers after it changed.
   const current = useRef(selected);
-  const shownSel = useRef(selected);
-  if (!sameThread(shownSel.current, selected)) current.current = shownSel.current = selected;
-  const select = (s: Selection) => {
-    current.current = s;
-    onSelect(s);
-  };
-  // Only the loaded plan or exploration of the open thread shows; another thread's stays hidden until this one loads.
-  const shownPlan = plan && plan.id === planId ? plan : null;
-  const shownExploration = exploration && exploration.id === explorationId ? exploration : null;
-  // A Refine thread (spec refine-chat-design): its own stream, composer copy and stage; `#/agent/refine` is the picker.
-  const refineSel = selected?.kind === "refine" ? selected.id : null;
-  const refine = useRefine(refineSel ? refineDoc(refineSel) : null);
-  const refineThreads = useRefineThreads();
+  current.current = selected;
+  const place = useRef(address);
+  place.current = address;
+
+  const plan = useQuery({ queryKey: queryKeys.agentPlan(planId ?? ""), queryFn: () => api.getPlan(planId!), enabled: planId !== null,
+    refetchInterval: (q) => (q.state.data && ACTIVE.has(q.state.data.status) ? POLL_MS : false) });
+  const exploration = useExploration(explorationId);
+  const oldAsks = useQuery({ queryKey: ["agent", "ask", askId], queryFn: () => api.getAskThread(askId!), enabled: askId !== null });
+  const refine = useRefine(refineId ? refineDoc(refineId) : rfp !== null ? { kind: "rfp", docId: String(rfp) } : null);
   const refineCtl = refineControls(canAsk);
-  // A Present thread (spec presentation-agent): chat turns go to its storyline, then to its deck.
-  const presentSel = selected?.kind === "presentation" ? selected.id : null;
-  const present = usePresent(presentSel, () => loadInbox());
-  const presentations = usePresentations();
-  const [draft, setDraft] = useState<PresentDraft>(EMPTY_DRAFT);
-  const fixed = refine.doc !== null || presentSel !== null; // the composer talks to one document: no mode buttons
-  const copy = refine.doc ? REFINE_COPY : presentSel ? PRESENT_TURN_COPY : COMPOSER_COPY[mode];
-  // A Present thread that is gathering, building or failed has nothing to chat about: closed, but not sending.
-  const sending = refine.doc ? refine.busy : presentSel ? (present.busy && present.kind !== null) || busy : busy;
-  const closed = sending || (refine.doc !== null && refine.turns === null) // a Refine thread's history must load first
-    || (presentSel !== null && present.kind === null);
+  const reloadLists = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.agentLists }), [queryClient]);
+  const present = usePresent(presentId, () => void reloadLists());
+  // A step or a storyline that starts to wait for a person, or a plan that ends, changes what the lists and the Inbox badge count.
+  const planState = plan.data ? `${plan.data.id} ${plan.data.status} ${(plan.data.calls ?? []).map((c) => c.status).join()}` : null;
+  const progress = presentId !== null && present.manifest ? `${presentId} ${present.manifest.status}` : planState;
+  useEffect(() => {
+    if (progress === null) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.agentLists });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
+  }, [progress, queryClient]);
 
-  const loadInbox = useCallback(() => {
-    api.getAgentInbox().then(setInbox).catch((e: Error) => setError(`The inbox could not be loaded: ${e.message}.`));
-    // The first read of the screen uses the count the page holds; every later one refreshes it.
-    if (inboxLoaded.current) void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
-    inboxLoaded.current = true;
-  }, [queryClient]);
-  const loadList = useCallback(() => {
-    api.listPlans().then(setPlans).catch((e: Error) => setError(`Threads could not be loaded: ${e.message}.`));
-    api.listAskThreads().then(setAskThreads).catch((e: Error) => setError(`Threads could not be loaded: ${e.message}.`));
-    api.listExplorations().then(setExplorations).catch((e: Error) => setError(`Threads could not be loaded: ${e.message}.`));
-    loadInbox();
-  }, [loadInbox]);
-  // The open plan or exploration, read through `current` when it runs; a response, value or error, that arrives after
-  // another thread was opened is dropped.
-  const loadPlan = useCallback(() => {
-    const s = current.current;
-    if (s?.kind !== "plan") return setPlan(null);
-    const still = () => sameThread(current.current, s);
-    api.getPlan(s.id).then((p) => still() && setPlan(p), (e: Error) => still() && setError(`The plan could not be loaded: ${e.message}.`));
-  }, []);
-  const loadExploration = useCallback(() => {
-    const s = current.current;
-    if (s?.kind !== "exploration") return setExploration(null);
-    const still = () => sameThread(current.current, s);
-    api.getExploration(s.id).then((x) => still() && setExploration(x),
-      (e: Error) => still() && setError(`The exploration could not be loaded: ${e.message}.`));
-  }, []);
-  // A thread's asks; a response that lands after another thread was picked is dropped.
-  const loadAsks = useCallback(() => {
-    if (!askId) return;
-    return untilCancelled(api.getAskThread(askId), setAsks, (e) => setError(`The ask thread could not be loaded: ${e.message}.`));
-  }, [askId]);
+  const { newChat, openThread, threadId, at, setDraft: setText } = chat;
+  const isChat = selected === null ? !document : chatId !== null;
+  const lastTurn = isChat && !(chatId !== null && threadId !== chatId) ? chat.turns.at(-1) ?? null : null;
+  const lastExploration = useExploration(lastTurn?.exploration_id ?? null).data ?? null;
 
-  useEffect(loadList, [loadList]);
-  // Another thread's error goes with it; an App re-render that keeps the kind and id leaves it.
-  useEffect(() => setError(null), [selected?.kind, selected?.id]);
-  useEffect(loadPlan, [loadPlan, planId]);
-  useEffect(loadExploration, [loadExploration, explorationId]);
-  useEffect(loadAsks, [loadAsks]);
+  // ---- One address, one chat. `#/agent` is a new chat (a first question in flight stays), `#/agent/chat/<id>` opens a stored one.
+  const wanted = useRef("");
   useEffect(() => {
-    if (sending || !refocus.current) return;
-    refocus.current = false;
-    input.current?.focus();
-  }, [sending]);
-  // A plan just drafted from an exploration opens at its brief, which takes focus (WCAG 2.4.3); the stream does not
-  // follow it down until another thread is opened or the reader sends.
-  const briefFirst = useRef<string | null>(null);
-  // Opening a thread shows its newest turn and its Board; the Refine picker opens at its heading, a just-drafted plan
-  // at its brief.
-  useLayoutEffect(() => {
-    setTab("board");
-    if (briefFirst.current !== null && briefFirst.current !== planId) briefFirst.current = null;
-    const picker = refineSel === "";
-    const top = picker || briefFirst.current !== null;
-    atEnd.current = !top;
-    follow.current = !top;
-    setJump(false);
-    const el = scroller.current;
-    if (el && briefFirst.current === null) el.scrollTop = picker ? 0 : el.scrollHeight;
-  }, [planId, askId, explorationId, refineSel, presentSel]);
-  const briefFocus = useRef<string | null>(null); // the drafted plan whose brief has yet to take focus, once
+    if (wanted.current === address) return;
+    wanted.current = address;
+    setMode(addressMode(selected, search));
+    setError(null);
+    setElsewhere(null);
+    setOpened(null);
+    setPicked(null);
+    setSeed(null);
+    const left = suggested.current;
+    if (left) setText((t) => (t === left ? "" : t));
+    suggested.current = "";
+    // `at`, not `threadId`: that is still the last chat's while this one loads.
+    if (chatId !== null) { if (chatId !== at) void openThread(chatId); }
+    else if (selected === null && !isNewChat(at)) newChat();
+  }, [address, selected, search, chatId, at, openThread, newChat, setText]);
+  // The first answer of a new chat gives it its address.
+  const known = useRef(threadId);
   useEffect(() => {
-    if (!shownPlan || shownPlan.id !== briefFocus.current) return;
-    briefFocus.current = null; // a reload (every 3 s while the plan runs) leaves scroll and focus where the reader put them
-    const h = document.getElementById("agent-brief-h");
-    h?.scrollIntoView({ block: "start" });
-    h?.focus({ preventScroll: true });
-  }, [shownPlan]);
-  // When the stream grows, or its box shrinks under a taller composer, follow it down only if the reader was at the end.
+    if (known.current === threadId) return;
+    known.current = threadId;
+    if (threadId !== undefined && selected === null && !document) onSelect({ kind: "chat", id: threadId });
+  }, [threadId, selected, document, onSelect]);
+
+  // A question for a new chat waits one render, until the old chat is gone.
+  const [toAsk, setToAsk] = useState<string | null>(null);
+  const askNew = useCallback((question: string) => { newChat(); setToAsk(question); }, [newChat]);
   useEffect(() => {
-    const el = scroller.current;
-    if (!el || !content.current) return;
-    let prev = { height: el.scrollHeight, box: el.clientHeight };
-    const ro = new ResizeObserver(() => {
-      if (!follow.current) {
-        prev = { height: el.scrollHeight, box: el.clientHeight };
-        return;
-      }
-      const before = { scrollHeight: prev.height, clientHeight: prev.box };
-      const next = streamResized({ wasNearEnd: wasNearEnd(atEnd.current, el.scrollTop, before), contentGrew: el.scrollHeight > prev.height, boxShrank: el.clientHeight < prev.box, nowNearEnd: nearEnd(el) });
-      prev = { height: el.scrollHeight, box: el.clientHeight };
-      if (next.scrollToEnd) el.scrollTop = el.scrollHeight;
-      if (next.jump !== null) setJump(next.jump);
-    });
-    ro.observe(content.current);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ownsPanel]); // the chat's scroller is only there outside the builder and RFP pages: observe the new one when it comes back
-  // The text box grows with its text; CSS caps it at about 8 lines, then it scrolls inside itself.
-  useLayoutEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
-  }, [text]);
-  function onStreamScroll() {
-    const el = scroller.current;
-    if (!el) return;
-    atEnd.current = nearEnd(el);
-    if (atEnd.current) setJump(false);
-  }
-  // Your own send always takes the stream to the latest turn, wherever you had scrolled: the `Working…` turn it adds
-  // grows the stream, which then follows it down. (Scrolling here, before that turn lands, would fire a scroll event
-  // that reads the grown stream as scrolled up.)
-  function followOwnSend() {
-    if (briefFirst.current !== null) {
-      briefFirst.current = null;
-      follow.current = true;
-    }
-    atEnd.current = true;
-    setJump(false);
-  }
-  function jumpToLatest() {
-    const el = scroller.current;
-    if (!el) return;
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
-    input.current?.focus(); // the button goes once the end is reached; focus waits in the composer, not on <body>
-  }
+    if (toAsk === null) return;
+    setToAsk(null);
+    void chat.ask(toAsk);
+  }, [toAsk, chat]);
+  const takenAsk = useRef<number | null>(null);
   useEffect(() => {
-    if (!focusToken) return;
-    if (canAsk) setMode("Ask");
-    input.current?.focus();
-  }, [focusToken, canAsk]);
-  // The thread list shows each plan's chip: reload it when the open plan's status changes.
-  const planStatus = shownPlan?.status;
-  const shownStatus = useRef(planStatus);
+    if (!pendingAsk || takenAsk.current === pendingAsk.id) return;
+    takenAsk.current = pendingAsk.id;
+    onPendingAskTaken();
+    askNew(pendingAsk.question);
+  }, [pendingAsk, onPendingAskTaken, askNew]);
+
+  // The cursor goes to the chat box after `/`, Ctrl/⌘J, a new chat and an opened one; not on a phone, where the keyboard would cover the page.
   useEffect(() => {
-    if (shownStatus.current && planStatus && planStatus !== shownStatus.current) loadList(); // a change, not the first load
-    shownStatus.current = planStatus;
-  }, [planStatus, loadList]);
-  // While the plan runs or waits for a review, re-read it and the inbox every 3 s (D6).
-  const active = shownPlan !== null && ACTIVE.has(shownPlan.status);
-  useEffect(() => {
-    if (!active) return;
-    const t = setInterval(() => { loadPlan(); loadInbox(); }, POLL_MS);
-    return () => clearInterval(t);
-  }, [active, loadPlan, loadInbox]);
-  async function act(fn: () => Promise<unknown>): Promise<boolean> {
+    if ((chat.focusTick || focusToken) && !phone) input.current?.focus();
+  }, [chat.focusTick, focusToken, phone]);
+
+  // ---- What the chat box sends
+  const changed = planId !== null && changing?.id === planId && plan.data?.status === "draft" ? planId : null;
+  const byHand = changed !== null && changing?.how === "hand";
+  useFocusAfter(byHand, "agent-brief"); // the box was closed meanwhile
+  const fixed = refine.doc !== null || presentId !== null || changed !== null; // it talks to one document
+  const copy = rfp !== null ? RFP_TURN_COPY : refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY[present.working === "approve" ? "building" : presentTurnCopy(present.manifest)] : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
+  const asking = isChat && mode === "Ask" && chat.working;
+  const sending = refine.doc ? refine.busy : presentId !== null ? present.changing : changed !== null ? busy : making !== null;
+  const loading = chatId !== null && threadId !== chatId;
+  const closed = (refine.doc !== null && refine.turns === null) || (presentId !== null && present.kind === null) || byHand;
+  const canSend = canAsk && !closed && !sending && !asking && !loading && !(presentId !== null && present.busy);
+
+  /** Runs a call on the open thread. When the person moved on, its error shows only with a name for what failed (`what`). */
+  async function act(fn: () => Promise<unknown>, what?: string): Promise<boolean> {
     const from = current.current;
     setBusy(true);
     setError(null);
     try {
       await fn();
-      loadPlan();
-      loadExploration();
-      loadList();
       return true;
     } catch (e) {
-      if (sameThread(current.current, from)) setError((e as Error).message); // else it belongs to the thread left
+      if (sameThread(current.current, from)) setError(askErrorText(e));
+      else if (what) setElsewhere(`${what}: ${askErrorText(e)}`);
       return false;
     } finally {
       setBusy(false);
+      if (planId !== null) void queryClient.invalidateQueries({ queryKey: queryKeys.agentPlan(planId) });
+      void reloadLists();
     }
   }
 
-  /** An ask: a follow-up in the selected ask thread, else a new thread. Its answer lands, and a composer ask clears
-   * the composer, only if the reader is still where it was sent from; a new thread is then selected. */
-  async function ask(question: string, newThread: boolean, fromComposer = false) {
-    followOwnSend();
-    const req = composerRequest("Ask", question, newThread ? null : selected);
-    if (!req.body.thread_id && selected) select(null); // no thread is selected while a new one's first ask runs
-    const sentFrom: Selection = req.body.thread_id ? { kind: "ask", id: req.body.thread_id } : null;
-    setAsking({ question, threadId: req.body.thread_id ?? null });
-    setBusy(true);
+  /** Puts a text that could not be sent back into the box, above what the person typed since. */
+  const giveBack = (text: string) => chat.setDraft((typed) => (typed.trim() ? `${text}\n${typed}` : text));
+
+  /** Drafts a plan or a storyline and opens it. The brief shows as a question meanwhile, and comes back into the box when it fails, unless the person moved on: then the message holds it. */
+  async function make(brief: string, create: () => Promise<NonNullable<Selection>>) {
+    const mine = { brief, mode, address };
+    const here = () => place.current === address;
+    chat.setDraft("");
     setError(null);
+    setDrafting(mine);
     try {
-      const a = await api.agentPost<AgentAsk>(req.path, req.body);
-      if (sameThread(current.current, sentFrom)) {
-        if (fromComposer) setText("");
-        if (sentFrom) setAsks((xs) => [...xs, a]);
-        else {
-          setAsks([a]);
-          select({ kind: "ask", id: a.thread_id });
-        }
-      }
-      loadList();
+      const made = await create();
+      setDraft(EMPTY_DRAFT);
+      if (here()) onSelect(made);
     } catch (e) {
-      if (sameThread(current.current, sentFrom)) setError((e as Error).message); // the text stays in the composer
+      if (here()) giveBack(brief);
+      if (here()) setError(askErrorText(e));
+      else setElsewhere(`${mode === "Plan" ? "The plan" : "The presentation"} “${brief}” was not drafted: ${askErrorText(e)}`);
     } finally {
-      setAsking(null);
-      setBusy(false);
-      refocus.current = true; // the text box is disabled until this render lands
+      setDrafting((d) => (d === mine ? null : d));
+      void reloadLists();
     }
   }
 
   async function send() {
-    const t = text.trim();
-    if (closed || !t) return;
-    if (refine.doc) {
-      followOwnSend();
-      const sentFrom = current.current;
-      const ok = await refine.send(t);
-      if (!sameThread(current.current, sentFrom)) return; // another thread is open now
-      if (ok) setText("");
-      refocus.current = true; // the text box stays disabled while the turn runs
+    const text = chat.draft.trim();
+    if (!canSend || !text) return;
+    if (!phone) input.current?.focus(); // the button is disabled while ARP works and would drop the focus
+    setOpened(null);
+    if (changed !== null) {
+      chat.setDraft("");
+      const done = await act(() => api.revisePlan(changed, text), `The plan was not changed as “${text}”`);
+      if (done) setChanging((c) => (c?.id === changed ? null : c));
+      else if (place.current === address) giveBack(text);
       return;
     }
-    if (presentSel) {
-      followOwnSend();
-      const sentFrom = current.current;
-      const ok = await present.send(t);
-      if (!sameThread(current.current, sentFrom)) return;
-      if (ok) setText("");
-      refocus.current = true;
+    if (fixed) {
+      chat.setDraft("");
+      const refused = await (rfp !== null ? refine.send(changeRequest(text, refine.project?.questions ?? [], question)) : refine.doc ? refine.send(text) : present.send(text));
+      if (refused === null) return;
+      if (place.current === address) giveBack(text);
+      else setElsewhere(`“${text}” was not sent to the document: ${refused}`);
       return;
     }
-    if (mode === "Ask") return ask(t, false, true); // the text stays in the composer until the answer lands
-    if (mode === "Present") {
-      const sentFrom = current.current;
-      await act(async () => {
-        const id = await startPresentation({ ...draft, prompt: t });
-        if (!sameThread(current.current, sentFrom)) return;
-        setText("");
-        setDraft(EMPTY_DRAFT);
-        select({ kind: "presentation", id });
-      });
+    if (mode === "Ask") {
+      chat.setDraft("");
+      if (chatId !== null || (selected === null && threadId === undefined)) void chat.ask(text);
+      else askNew(text);
+      if (chatId === null && (selected !== null || document)) onSelect(null);
       return;
     }
-    const req = composerRequest(mode, t, selected); // a new plan opens at its end; a failed one leaves the stream be
-    const sentFrom = current.current;
-    await act(async () => {
-      const created = await api.agentPost<Plan | Exploration>(req.path, req.body);
-      if (!sameThread(current.current, sentFrom)) return; // the reader moved on: the list shows the new thread
-      setText("");
-      select({ kind: mode === "Explore" ? "exploration" : "plan", id: created.id });
-    });
+    if (mode === "Plan") {
+      const path = seed?.kind === "exploration" ? `/api/agent/explorations/${encodeURIComponent(seed.id)}/plan` : "/api/plans";
+      return make(text, async () => ({ kind: "plan", id: (await api.agentPost<Plan>(path, { brief: text })).id }));
+    }
+    return make(text, async () => ({ kind: "presentation", id: (await api.createPresentation({ ...draft, prompt: text, ...(seed ? { source: seed } : {}) })).report_id }));
   }
 
-  const sentPending = useRef<number | null>(null);
-  useEffect(() => {
-    if (!pendingAsk || sentPending.current === pendingAsk.id) return;
-    sentPending.current = pendingAsk.id;
-    onPendingAskTaken();
-    setMode("Ask");
-    void ask(pendingAsk.question, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- send each pending question once, by its id
-  }, [pendingAsk]);
-
-  /** A new Present thread; the rail is re-read first, so it shows the new row when the thread opens. */
-  async function startPresentation(body: PresentationIn): Promise<string> {
-    const { report_id } = await api.createPresentation(body);
-    await presentations.reload();
-    return report_id;
+  /** Fills the chat box for the person to read and send. Over the page the panel covers the box, so it closes. */
+  function prefill(text: string, next: Mode = "Ask", from: Seed | null = null) {
+    setChanging(null);
+    setMode(next);
+    setSeed(from);
+    chat.setDraft(text);
+    suggested.current = text;
+    if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel();
+    input.current?.focus();
   }
+  const next = (n: NextStep) => prefill(n.mode === "Present" ? `Slides on: ${n.question}` : n.question, n.mode, n.explorationId ? { kind: "exploration", id: n.explorationId } : null);
 
-  /** **Turn into a deck…**: a Present thread seeded from an answered ask, an accepted exploration or a done plan. */
-  function turnIntoDeck(kind: "ask" | "exploration" | "plan", id: string, prompt: string) {
-    const sentFrom = current.current;
-    return act(async () => {
-      const reportId = await startPresentation({ prompt: prompt.slice(0, 4000), source: { kind, id } });
-      if (sameThread(current.current, sentFrom)) select({ kind: "presentation", id: reportId }); // else the rail shows it
-    });
-  }
+  // ---- The conversation
+  const shownPlan = planId !== null ? plan.data ?? null : null;
+  const shownExploration = explorationId !== null ? exploration.data ?? null : null;
+  const loadError = [plan, exploration, oldAsks].find((q) => q.error && q.data === undefined)?.error ?? null; // a failed refresh keeps what is shown
+  const follow = refineId !== null || presentId !== null;
+  const turnCount = isChat ? chat.turns.length + (chat.asking !== null || chat.error ? 1 : 0) + (making !== null ? 1 : 0) : oldAsks.data?.length ?? 0;
+  const scroll = useConversationScroll({ threadKey: `${address}:${opened?.key ?? ""}`, turns: turnCount, follow });
+  const cite = (turn: string, i: number) => { setPicked({ turn, i }); showPanel("sources"); };
+  const actions = { canAsk, onCite: cite, onNext: next, onRetry: (q: string) => void (isChat ? chat.retry(q) : (askNew(q), onSelect(null))) };
 
-  function drafted(askIdOf: string, p: Plan) {
-    setAsks((xs) => xs.map((x) => (x.id === askIdOf ? { ...x, plans: [...x.plans, { plan_id: p.id, brief: p.brief, status: p.status }] } : x)));
-    loadList();
-  }
+  const empty = isChat && turnCount === 0 && chatId === null;
+  const title = opened ? opened.title : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document ? "Presentations"
+    : refineId !== null ? (refineId ? refine.title ?? "Document" : "Refine a document")
+    : presentId !== null ? present.manifest?.title || "Presentation"
+    : shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
+    : askId !== null ? threadTitle(oldAsks.data?.[0]?.question ?? "Chat")
+    : planId !== null ? "Research plan" : explorationId !== null ? "Calculation"
+    : threadTitle(cleanQuestion(chat.turns[0]?.question ?? chat.asking ?? chat.error?.question ?? making?.brief ?? "").text) || (chatId !== null ? "Chat" : "New chat");
 
-  function explored(askIdOf: string, e: Exploration) {
-    const link = { exploration_id: e.id, question: e.question, status: e.status, label: e.label };
-    setAsks((xs) => xs.map((x) => (x.id === askIdOf ? { ...x, explorations: [...x.explorations, link] } : x)));
-    loadList();
-  }
-
-  const rows = threadRows(plans, askThreads, explorations, refineThreads.threads, presentations.rows);
-  const isSelected = (r: ThreadRow) => r.kind === selected?.kind && r.id === selected.id;
-  const query = new URLSearchParams(search);
-
-  // The list pane (published to the shell): a new thread, the threads, what waits on you, then the builders.
-  usePublishList(
-    <>
-      <ul>
-        <li><a href="#/agent" aria-current={selected === null && !rfpPage && !builderPage ? "page" : undefined}>New thread</a></li>
-        {refineCtl.picker && <li><a href="#/agent/refine" aria-current={refineSel === "" ? "page" : undefined}>Refine a document</a></li>}
-      </ul>
-      {refineThreads.error && <p className="error-text">{refineThreads.error}</p>}
-      {presentations.error && <p className="error-text">{presentations.error}</p>}
-      <h3>Threads</h3>
-      {rows.length === 0 ? (
-        <p className="muted wb-note">No threads yet. Ask a question or write a brief to start one.</p>
-      ) : (
-        <ul>
-          {rows.map((r) => (
-            <li key={`${r.kind}:${r.id}`} className="wb-row">
-              <a href={agentHref({ kind: r.kind, id: r.id })} aria-current={isSelected(r) ? "page" : undefined}>{r.title}</a>
-              <Chip status={r.status} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <h3>Waiting on you</h3>
-      {inbox.length === 0 ? (
-        <p className="muted wb-note">Nothing here is waiting on you.</p>
-      ) : (
-        <ul>
-          {inbox.map((r) => (
-            <li key={`${r.kind}:${r.plan_id ?? r.exploration_id ?? r.report_id}:${r.seq ?? ""}`} className="wb-row">
-              <a href={r.href}>{r.title}</a>
-              <span className="muted">{INBOX_KIND[r.kind]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {waiting !== null && <p className="wb-note"><a href="#/inbox">{needsYouLine(waiting)}</a></p>}
-      <h3>Builders</h3>
-      <ul>
-        <li><a href="#/agent?mode=presentation" aria-current={builderPage ? "page" : undefined}>Presentations</a></li>
-        <li><a href="#/agent?mode=rfp" aria-current={rfpPage ? "page" : undefined}>RFP answers</a></li>
-      </ul>
-    </>,
-  );
-
-  // The Thread tab of the panel: the plan as dots, then its board, steps, diff and audit (an exploration: board and mini-app).
-  const stage = (id: string) => refineSel !== null ? (
-    <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix={id} />
-  ) : presentSel !== null ? (
-    <PresentStage p={present} canEdit={canAsk} idPrefix={id} onFix={toComposer} />
-  ) : !hasTrace ? (
-    <p className="muted">The selected thread’s plan, board and audit trail show here.</p>
-  ) : (
-    <>
-      {shownPlan && shownPlan.dry_run.length > 0 && (
-        <div className="agent-plan-dots" data-box={ACTIVE.has(shownPlan.status) ? "agent" : undefined}>
-          <DotStepper steps={planDots(shownPlan)} />
-        </div>
-      )}
-      <div className="agent-side-head">
-        <StepTabs label="Stage" tabs={STAGE_TABS} active={tab} onSelect={(t) => setTab(t as StageTab)} />
-      </div>
-      <div id={`${id}-panel`} role="tabpanel" aria-label={STAGE_TABS.find((t) => t.id === tab)!.label}>
-        {tab === "miniapp" ? (
-          shownExploration && shownExploration.miniapp_html != null ? (
-            <MiniAppFrame key={shownExploration.id} title={`Mini-app: ${shownExploration.question}`} html={shownExploration.miniapp_html} asks={shownExploration.miniapp_asks ?? []}
-              onAsk={(q) => {
-                if (canAsk) setMode("Ask");
-                toComposer(q);
-              }} />
-          ) : (
-            <p className="muted">{shownExploration ? "Show as mini-app, on a done exploration, builds a small page for its result here." : "A done exploration can be shown here as a mini-app."}</p>
-          )
-        ) : tab === "board" ? (
-          shownPlan ? (
-            <AgentBoard key={shownPlan.id} planId={shownPlan.id} planStatus={shownPlan.status} idPrefix={id} />
-          ) : shownExploration ? (
-            <AgentBoard key={shownExploration.id} kind="exploration" planId={shownExploration.id} planStatus={shownExploration.status} idPrefix={id} />
-          ) : (
-            <p className="muted">The selected plan’s or exploration’s board shows here.</p>
-          )
-        ) : !shownPlan ? (
-          <p className="muted">{explorationId ? "An exploration has no steps, changes or audit trail: its code and tool calls are in the stream." : "The selected plan’s steps, changes and audit trail show here."}</p>
-        ) : tab === "steps" ? (
-          <pre className="mono agent-script" aria-label="Plan steps, read-only">
-            {scriptLines(shownPlan.script).map((l) => (
-              <span key={l.n} className="agent-script-line"><span className="agent-ln" aria-hidden="true">{l.n}</span><span>{l.text}{"\n"}</span></span>
-            ))}
-          </pre>
-        ) : tab === "diff" ? (
-          <DiffTab plan={shownPlan} />
-        ) : (
-          <AuditTab plan={shownPlan} />
+  const conversation = opened ? <SourceView key={opened.key} source={opened} onBack={() => setOpened(null)} />
+    : loadError ? <p className="error-text" role="alert">{askErrorText(loadError)}</p>
+    : document === "rfp" ? <RfpAnswers projectId={rfp} refine={refine} onQuestion={setQuestion} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
+    : document === "reports" ? <StandardReports onSelection={setPageSel} />
+    : document ? <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
+    : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />)
+    : presentId !== null ? <PresentView key={presentId} p={present} canEdit={canAsk} onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
+    : planId !== null ? (shownPlan ? <PlanView key={shownPlan.id} plan={shownPlan} canAsk={canAsk} busy={busy} act={act} changing={changed !== null ? changing!.how : null}
+        onChanging={(how) => { setChanging(how ? { id: shownPlan.id, how } : null); if (how !== "hand") input.current?.focus(); }} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead loading" role="status">Loading the plan…</p>)
+    : explorationId !== null ? (shownExploration ? (
+      <article className="ag-turn">
+        <Question text={shownExploration.question} />
+        <Calculation exploration={shownExploration} turn={turnOfExploration(shownExploration)} {...actions} />
+      </article>
+    ) : <p className="ag-lead loading" role="status">Loading the calculation…</p>)
+    : askId !== null ? (
+      <>
+        <p className="ag-lead">This is a chat from before the shared chat. You can read it; a new question starts a new chat.</p>
+        {(oldAsks.data ?? []).map((a) => (
+          <article key={a.id} className="ag-turn">
+            <Question text={a.question} />
+            {a.error ? <p className="error-text">{a.error}</p> : a.response && <AskCard response={a.response} />}
+            {a.plans.map((p) => <p key={p.plan_id}><a href={`#/agent/${encodeURIComponent(p.plan_id)}`}>Research plan: {threadTitle(p.brief)}</a></p>)}
+            {a.explorations.map((x) => <p key={x.exploration_id}><a href={`#/agent/exploration/${encodeURIComponent(x.exploration_id)}`}>Calculation: {threadTitle(x.question)}</a></p>)}
+          </article>
+        ))}
+      </>
+    )
+    : empty ? (
+      <>
+        <h2>What do you want to know?</h2>
+        <p className="ag-lead">{canAsk || !readOnly ? "Pick an example or write your own question below." : "Pick a chat on the left to read it."}</p>
+        {!readOnly && (
+          <ul className="ag-start" aria-label="Example questions">
+            {EXAMPLES.map((e) => <li key={e.text}><button type="button" disabled={!canAsk} onClick={() => prefill(e.text, e.mode)}><span>{e.text}</span><small>{e.result}</small></button></li>)}
+          </ul>
         )}
-      </div>
-    </>
-  );
-
-  // The Thread tab shows the open thread's stage; a plan, an exploration, a refine document or a present thread has one.
-  // `refineSel` is "" on the Refine picker, which is no thread: truthiness, not `!== null`.
-  const hasTrace = planId !== null || explorationId !== null || !!refineSel || presentSel !== null;
-  const traceTitle = shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
-    : (refineSel ? refine.title : null) ?? rows.find(isSelected)?.title ?? "Stage";
-  const threadKey = `${selected?.kind}:${selected?.id}`;
-  // RFP answers and the report builder publish their own selection (a question, a slide) through `setPageSel`. The panel sits
-  // outside the route's error boundary, so the stage has its own, cleared by another thread.
-  const [pageSel, setPageSel] = useState<PanelSelection | null>(null);
-  const selection = useMemo<PanelSelection | null>(
-    () => ownsPanel ? pageSel : { title: hasTrace ? traceTitle : "Thread", tabs: { thread: <ErrorBoundary resetKey={threadKey}><TraceHost slot={slot} /></ErrorBoundary> } },
-    [ownsPanel, pageSel, hasTrace, traceTitle, threadKey, slot]);
-  useContextSelection(selection);
-  const stageNode = stage("agent-trace");
-  useLayoutEffect(() => { // before paint, so the panel never shows a stage a render behind the stream
-    slot.node = stageNode;
-    slot.version++;
-    slot.subs.forEach((cb) => cb());
-  });
-
-  // The segment: the composer's modes, then the RFP answers page. A thread has its own mode; a Refine thread has none.
-  const pressed: Mode | "rfp" | null = rfpPage ? "rfp" : refineSel !== null ? null : mode;
-  const segment: (Mode | "rfp")[] = [...(canAsk ? composerModes(true).modes : [...composerModes(false).modes, "Present" as const]), "rfp"];
-  function pickMode(m: Mode | "rfp") {
-    if (m === "Present" && presentSel !== null) return; // already in this deck's thread
-    if (m !== "rfp") setMode(m);
-    // The report builder and RFP pages, and a page with no thread, are addresses of their own; a thread keeps its address.
-    if (m === "rfp" || m === "Present" || selected === null) onSearch(`?mode=${paramOfMode(m)}`);
-  }
-  const headTitle = rfpPage ? "RFP answers" : builderPage ? "Presentation builder" : "Agent";
-  const segmentNode = (
-    <div className="agent-modes" role="group" aria-label="Mode">
-      {segment.map((m) => (
-        <button key={m} type="button" className="secondary" aria-pressed={pressed === m} onClick={() => pickMode(m)}>
-          {m === "rfp" ? "RFP answers" : MODE_LABEL[m]}
-        </button>
-      ))}
-    </div>
-  );
-  const composerNode = (
-      <form className="agent-composer" data-box="chat" aria-label="Composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        {!fixed && mode === "Present" && <PresentControls draft={draft} onChange={setDraft} disabled={closed} />}
-        <label className="visually-hidden" htmlFor="agent-brief">{copy.label}</label>
-        <textarea id="agent-brief" ref={input} rows={2} value={text} disabled={closed} onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          aria-describedby="agent-brief-help" maxLength={fixed ? undefined : mode === "Ask" ? 1000 : mode === "Present" ? 4000 : undefined} placeholder={refine.doc ? REFINE_PLACEHOLDER[refine.doc.kind] : copy.placeholder} />
-        <div className="agent-composer-foot">
-          <p id="agent-brief-help" className="muted">{copy.help}</p>
-          <button type="submit" disabled={closed || !text.trim()}>{sending ? copy.sending : copy.submit}</button>
-        </div>
-        {refine.doc && refine.error && <p className="error-text" role="alert">{refine.error}</p>}
-        {presentSel && present.error && <p className="error-text" role="alert">{present.error}</p>}
-      </form>
-  );
-
-  const head = (
-    <ScreenHead
-      className="agent-head"
-      workspace={["Home", "#/home"]}
-      crumbs={[[headTitle]]}
-      title={headTitle}
-      icon={<AgentMark size={56} named working={asking !== null} />}
-      aside={ownsPanel ? undefined : (
-        <button type="button" className="secondary" disabled={!hasTrace} onClick={() => showPanel("thread")}>Stage</button>
-      )}
-    />
-  );
-
-  // The report builder and the RFP questions are pages, not a conversation: they scroll with the page, outside the chat's scroller.
-  if (ownsPanel) {
-    return (
-      <div className="page notes-page scr-page scr-flat">
-        {head}
-        {error && <p className="error-text" role="alert">{error}</p>}
-        {segmentNode}
-        {builderPage && canAsk && composerNode}
-        <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
-          {rfpPage ? (
-            <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
-          ) : (
-            <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
-          )}
-        </Suspense>
-      </div>
+      </>
+    )
+    : chatId !== null && threadId !== chatId ? (chat.loadError ? <p className="error-text" role="alert">{chat.loadError}</p> : <p className="ag-lead loading" role="status">Loading the chat…</p>)
+    : (
+      <>
+        <ChatView chat={chat} {...actions} />
+        {chat.loadError && <p className="error-text" role="alert">{chat.loadError}</p>}
+      </>
     );
-  }
 
+  // ---- The side panel: the steps and sources of the newest answer, or of the one whose source was picked
+  const pickedTurn = (picked && isChat && chat.turns.find((t) => t.turn_id === picked.turn)) || lastTurn;
+  const pickedExploration = useExploration(pickedTurn?.exploration_id ?? null).data ?? null;
+  const live: Step[] = chat.streamReads.length > 0 || chat.streamStatus ? [
+    ...stepsOf({ turn_id: "", thread_id: "", route: "read", status: "done", question: "", standalone_question: "", reason: "", capability: null, result: null, narrative: null,
+      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, steps: [], earlier_reads: chat.streamReads }),
+    { mark: "run", text: chat.streamStatus ?? "Write the answer" },
+  ] : [{ mark: "run", text: "Read the question" }];
+  const sources = presentId !== null ? presentSources(present) : shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];
+  const calculation = shownExploration ?? lastExploration;
+  const steps = refineId !== null ? (refineId ? <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix="agent-stage" /> : <p className="ag-lead">Pick a document to see it here.</p>)
+    : presentId !== null ? <PresentRecord p={present} canEdit={canAsk} onPick={() => { if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); }} />
+    : document ? <p className="ag-lead">Pick a presentation to see its slides here.</p>
+    : shownPlan ? <><StepList steps={planSteps(shownPlan, changed !== null)} /><PlanRecord plan={shownPlan} /></>
+    : making !== null ? <StepList steps={[{ mark: "run", text: making.mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />
+    : isChat && chat.asking !== null ? <StepList steps={live} />
+    : isChat && chat.error ? <StepList steps={[chat.error.stopped ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "Nothing was saved" }]} />
+    : shownExploration || lastTurn ? (
+      <>
+        <StepList steps={shownExploration ? explorationSteps(shownExploration) : stepsOf(lastTurn!, lastExploration)} />
+        {calculation && calculation.status === "done" && (
+          <CalculationRecord key={calculation.id} id={calculation.id} busy={busy} canAsk={canAsk} act={act} onAsk={(q) => prefill(q)} />
+        )}
+        {lastTurn && (
+          <Fold title="Why this answer">
+            {() => (
+              <>
+                <p>{lastTurn.reason}</p>
+                {lastTurn.standalone_question !== lastTurn.question && <p>Read as: {lastTurn.standalone_question}</p>}
+                {lastTurn.skill && <p>Skill: {lastTurn.skill}</p>}
+              </>
+            )}
+          </Fold>
+        )}
+      </>
+    ) : <NoSteps />;
+  const ownStage = refineId !== null;
+  const selection = useMemo<PanelSelection>(() => {
+    if (document && pageSel) return pageSel;
+    const pane = (id: string, label: string) => ({ id, label, content: <PanelHost id={`agent-${id}`} className="ag-pane" /> });
+    return { title: "Steps and sources", tabs: {}, panes: ownStage || document ? [pane("steps", "Document")] : [pane("steps", "Steps"), pane("sources", "Sources")] };
+  }, [document, pageSel, ownStage]);
+  useContextSelection(selection);
+
+  const boxError = refine.doc ? refine.error : presentId !== null ? present.error : null;
   return (
-    <div className="page agent-page scr-page scr-flat">
-      {head}
-      {error && <p className="error-text" role="alert">{error}</p>}
-
-      <div className="agent-shell">
-        <section className="agent-stream" aria-label="Stream">
-          {segmentNode}
-          <div className="agent-scroll" ref={scroller} onScroll={onStreamScroll} tabIndex={0} role="region" aria-label="Conversation">
-          <div ref={content}>
-          {refineSel !== null ? (
-            refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />
-          ) : presentSel !== null ? (
-            <PresentStream p={present} canEdit={canAsk} />
-          ) : shownExploration ? (
-            <ExplorationCard key={shownExploration.id} exploration={shownExploration} busy={busy} onAccept={() => act(() => api.acceptExploration(shownExploration.id))}
-              onMiniapp={async () => {
-                const made = await act(() => api.createMiniapp(shownExploration.id));
-                // The button was disabled while it ran, so focus fell to <body>: it goes back to the button (where the panel,
-                // closed again, returns it), and on success on to the Mini-app tab.
-                await new Promise(requestAnimationFrame);
-                document.getElementById("agent-show-miniapp")?.focus();
-                if (!made) return;
-                setTab("miniapp");
-                showPanel("thread");
-                focusSoon('.ctx-body [data-tab="miniapp"]');
-              }}
-              onDrafted={(p) => { briefFirst.current = briefFocus.current = p.id; loadList(); select({ kind: "plan", id: p.id }); }}
-              onDeck={canAsk ? () => turnIntoDeck("exploration", shownExploration.id, shownExploration.question) : undefined} />
-          ) : shownPlan ? (
-            <Stream key={shownPlan.id} plan={shownPlan} busy={busy} act={act}
-              onDeck={canAsk ? () => turnIntoDeck("plan", shownPlan.id, shownPlan.brief) : undefined} />
-          ) : askId || (selected === null && askingIn(asking, null)) ? (
-            <AskStream asks={asks.filter((a) => a.thread_id === askId)} asking={askingIn(asking, askId)} canAsk={canAsk} onDrafted={drafted} onExplored={explored}
-              onDeck={(a) => turnIntoDeck("ask", a.thread_id, a.question)} busy={busy} />
-          ) : (
-            canAsk && !fixed && !closed && (
-              <ul className="agent-examples" aria-label="Example questions">
-                {EXAMPLE_QUESTIONS.map((q) => (
-                  <li key={q}>
-                    <button type="button" className="secondary" onClick={() => { setMode("Ask"); setText(q); input.current?.focus(); }}>{q}</button>
-                  </li>
-                ))}
-              </ul>
-            )
-          )}
-          </div>
-          </div>
-          {jump && (
-            <div className="agent-jump">
-              <button type="button" className="secondary" onClick={jumpToLatest}>Jump to latest</button>
-            </div>
-          )}
-          {(refineSel === null || (refine.doc && refineCtl.composer)) && (presentSel === null || canAsk) && composerNode}
-        </section>
-
+    <div className="page agent-page ag-page">
+      <ScreenHead title={title} aside={(phone && onList) || !panelShown ? (
+        <>
+          {phone && onList && <button type="button" className="secondary" onClick={onList}>Chats</button>}
+          {!panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}>Steps and sources</button>}
+        </>
+      ) : undefined} />
+      <section className={`ag-conv${scroll.edge.less ? " less" : ""}${scroll.edge.more ? " more" : ""}`} ref={scroll.scroller} onScroll={scroll.onScroll} tabIndex={0} aria-label="Conversation">
+        <div ref={scroll.content} className="ag-col">
+          <Suspense fallback={<p className="ag-lead loading" role="status">Loading…</p>}>{conversation}</Suspense>
+          {making !== null && <article className="ag-turn"><Question text={making.brief} /><p className="ag-work" role="status">{making.mode === "Plan" ? "ARP is drafting the plan." : "ARP is drafting the storyline."}</p></article>}
+          {error && <p className="error-text" role="alert">{error}</p>}
+        </div>
+      </section>
+      <div className="ag-foot">
+        {scroll.jump && <button type="button" className="secondary ag-btn ag-jump" onClick={scroll.toLatest}>Jump to latest</button>}
+        {[boxError, chat.missed, elsewhere].map((text, i) => text && <p key={i} className="error-text ag-box-error" role="alert">{text}</p>)}
+        <Composer copy={copy} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
+          maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
+          onStop={asking ? () => void chat.stop() : undefined}
+          options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
       </div>
+      <PanelPortal id="agent-steps"><ErrorBoundary resetKey={address}>{steps}</ErrorBoundary></PanelPortal>
+      <PanelPortal id="agent-sources">
+        <SourceList sources={sources} picked={picked?.i ?? 0} onPick={(i) => setPicked({ turn: pickedTurn?.turn_id ?? "", i })}
+          onOpen={(s) => { setOpened(s); if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); }} />
+      </PanelPortal>
     </div>
   );
 }
 
-/** The selected plan, top to bottom: brief, steps, planned steps, approval, one card per stored call, failure. */
-function Stream({ plan, busy, act, onDeck }: { plan: Plan; busy: boolean; act: (fn: () => Promise<unknown>) => Promise<boolean>; onDeck?: () => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <>
-      <article className="card agent-card" aria-labelledby="agent-brief-h">
-        <h2 id="agent-brief-h" tabIndex={-1}>{plan.brief}</h2>
-        <p className="agent-meta">
-          <Chip status={plan.status} /> <span className="muted">version {plan.version}</span>
-          {plan.approved_by && <span className="muted"> · approved by {plan.approved_by}</span>}
-        </p>
-        {plan.source_ask && (
-          <p className="agent-meta"><a href={`#/agent/ask/${encodeURIComponent(plan.source_ask.thread_id)}`}>From ask: {plan.source_ask.question}</a></p>
-        )}
-        {plan.source_exploration_id && plan.source_exploration && (
-          <p className="agent-meta"><a href={`#/agent/exploration/${encodeURIComponent(plan.source_exploration_id)}`}>From exploration: {plan.source_exploration.question}</a></p>
-        )}
-        {(plan.status === "approved" || ACTIVE.has(plan.status) || (plan.status === "done" && onDeck)) && (
-          <div className="toolbar">
-            {plan.status === "approved" && <button disabled={busy} onClick={() => act(() => api.runPlan(plan.id))}>Run</button>}
-            {ACTIVE.has(plan.status) && <button className="danger" disabled={busy} onClick={() => act(() => api.cancelPlan(plan.id))}>Cancel</button>}
-            {plan.status === "done" && onDeck && <button className="secondary" disabled={busy} onClick={onDeck}>Turn into a deck…</button>}
-          </div>
-        )}
-      </article>
-
-      <article className="card agent-card" aria-labelledby="agent-script-h">
-        <h3 id="agent-script-h">Steps</h3>
-        <pre className="mono plan-script agent-wrap" aria-label="Plan steps">{plan.script}</pre>
-      </article>
-
-      <article className="card agent-card" aria-labelledby="agent-steps-h">
-        <h3 id="agent-steps-h">Planned steps</h3>
-        <ol className="agent-steps">
-          {plan.dry_run.map((s) => (
-            <li key={s.seq}>
-              <span className="mono">{s.kind}</span>{" "}
-              <code className="agent-params">{JSON.stringify(s.params)}</code>
-              {s.depends_on && <span className="muted"> (depends on step {s.depends_on})</span>}
-            </li>
-          ))}
-        </ol>
-      </article>
-
-      {plan.status === "draft" && (
-        <article className="card agent-card agent-approval" data-box="decision" aria-labelledby="agent-approval-h">
-          <h3 id="agent-approval-h">Approve this plan?</h3>
-          {draft === null ? (
-            <>
-              <p className="muted">Nothing runs until you approve it. Once approved, Run starts it.</p>
-              <div className="toolbar">
-                <button disabled={busy} onClick={() => act(() => api.approvePlan(plan.id))}>Approve</button>
-                <button className="secondary" disabled={busy} onClick={() => setDraft(plan.script)}>Edit</button>
-              </div>
-            </>
-          ) : (
-            <form onSubmit={async (e) => {
-              e.preventDefault();
-              if (await act(() => api.editPlan(plan.id, draft))) setDraft(null);
-            }}>
-              <label className="field-label" htmlFor="agent-edit">Steps</label>
-              <textarea id="agent-edit" className="mono" rows={Math.min(16, draft.split("\n").length + 1)} value={draft} onChange={(e) => setDraft(e.target.value)} />
-              <div className="toolbar">
-                <button type="submit" disabled={busy}>Save steps</button>
-                <button type="button" className="secondary" disabled={busy} onClick={() => setDraft(null)}>Discard changes</button>
-              </div>
-            </form>
-          )}
-        </article>
-      )}
-
-      {(plan.calls ?? []).length > 0 && (
-        <ol className="agent-calls" aria-label="Steps run">
-          {(plan.calls ?? []).map((c) => {
-            const href = c.status === "done" ? resultHref(c) : null;
-            const review = c.status === "awaiting_review" ? reviewHref(c) : null;
-            return (
-              <li key={c.seq} className="card agent-card agent-call" data-box={c.status === "pending" || c.status === "running" ? "agent" : undefined}>
-                <span className="muted">Step {c.seq}</span> <span className="mono">{c.kind}</span> <Chip status={c.status} />
-                {href && <> <a href={href}>{c.run_id ?? "Open"}</a></>}
-                {review && <> <a href={review}>Review</a></>}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-
-      {plan.status === "failed" && (
-        <article className="card agent-card agent-failure" aria-labelledby="agent-failure-h">
-          <h3 id="agent-failure-h">The plan failed</h3>
-          {plan.error && <p className="error-text">{plan.error}</p>}
-          <div className="toolbar">
-            <button disabled={busy} onClick={() => act(() => api.runPlan(plan.id))}>Resume</button>
-            {canReplan(plan) && <button className="secondary" disabled={busy} onClick={() => act(() => api.replanPlan(plan.id))}>Re-plan</button>}
-          </div>
-        </article>
-      )}
-    </>
-  );
-}
-
-type FromAsk = {
-  onDrafted: (askId: string, plan: Plan) => void; onExplored: (askId: string, e: Exploration) => void;
-  /** **Turn into a deck…** on an answered ask. */
-  onDeck: (ask: AgentAsk) => void; busy: boolean;
-};
-
-/** An ask thread, oldest ask first: each question, then its answer card or error, the buttons for an answer, and a
- * link card per plan or exploration started from it. `asking` is the question in flight, shown with `Working…`. */
-function AskStream({ asks, asking, canAsk, onDrafted, onExplored, onDeck, busy }: FromAsk & {
-  asks: AgentAsk[]; asking: string | null; canAsk: boolean;
+/** What ARP ran for a calculation: the code, its board, and the result as a small page of its own. */
+function CalculationRecord({ id, busy, canAsk, act, onAsk }: {
+  id: string; busy: boolean; canAsk: boolean; act: (fn: () => Promise<unknown>) => Promise<boolean>; onAsk: (question: string) => void;
 }) {
-  return (
-    <ol className="agent-calls" aria-label="Asks">
-      {asks.map((a) => <AskTurn key={a.id} ask={a} canAsk={canAsk} onDrafted={onDrafted} onExplored={onExplored} onDeck={onDeck} busy={busy} />)}
-      {asking !== null && (
-        <li className="ask-turn">
-          <p className="ask-question">{asking}</p>
-          <p className="ask-card muted" role="status">Working…</p>
-        </li>
-      )}
-    </ol>
-  );
-}
-
-function AskTurn({ ask, canAsk, onDrafted, onExplored, onDeck, busy }: FromAsk & { ask: AgentAsk; canAsk: boolean }) {
-  const [drafting, setDrafting] = useState(false);
-  const [exploring, setExploring] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // A pressed button is disabled while its request runs, so focus drops to <body>: once the request ends, focus moves
-  // to the new link card, or back to the button on failure (WCAG 2.4.3). Kept until that element has rendered.
-  const [focusNext, setFocusNext] = useState<ReturnType<typeof focusAfterFromAsk> | null>(null);
-  const turn = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    if (!focusNext || !turn.current) return;
-    const target = "href" in focusNext
-      ? [...turn.current.querySelectorAll<HTMLAnchorElement>(".agent-link-card a")].find((a) => a.getAttribute("href") === focusNext.href)
-      : [...turn.current.querySelectorAll<HTMLButtonElement>(".agent-ask-actions button")].find((b) => b.textContent === focusNext.button && !b.disabled);
-    if (!target) return;
-    target.focus();
-    setFocusNext(null);
-  }, [focusNext, ask.plans, ask.explorations, drafting, exploring]);
-  async function draft() {
-    setDrafting(true);
-    setError(null);
-    const out = await draftPlanFromAsk(ask, (path, body) => api.agentPost<Plan>(path, body));
-    setDrafting(false);
-    if (out.ok) onDrafted(ask.id, out.plan);
-    else setError(out.error);
-    setFocusNext(focusAfterFromAsk("plan", out));
-  }
-  async function explore() {
-    setExploring(true);
-    setError(null);
-    const out = await exploreFromAsk(ask, (path, body) => api.agentPost<Exploration>(path, body));
-    setExploring(false);
-    if (out.ok) onExplored(ask.id, out.exploration);
-    else setError(out.error);
-    setFocusNext(focusAfterFromAsk("exploration", out));
-  }
-  return (
-    <li className="ask-turn" ref={turn}>
-      <p className="ask-question">{ask.question}</p>
-      {ask.error ? <p className="ask-card error-text">{ask.error}</p> : ask.response && <AskCard response={ask.response} />}
-      {!ask.error && answerActions(canAsk).length > 0 && (
-        <div className="agent-ask-actions">
-          <button type="button" className="secondary" disabled={drafting} onClick={draft}>Draft a plan</button>
-          <button type="button" className="secondary" disabled={exploring} onClick={explore}>Explore</button>
-          {ask.response && <button type="button" className="secondary" disabled={busy} onClick={() => onDeck(ask)}>Turn into a deck…</button>}
-        </div>
-      )}
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {ask.plans.map((p) => (
-        <p key={p.plan_id} className="agent-link-card">
-          <a href={`#/agent/${encodeURIComponent(p.plan_id)}`}>Plan: {threadTitle(p.brief)}</a> <Chip status={p.status} />
-        </p>
-      ))}
-      {ask.explorations.map((x) => (
-        <p key={x.exploration_id} className="agent-link-card">
-          <a href={`#/agent/exploration/${encodeURIComponent(x.exploration_id)}`}>Exploration: {threadTitle(x.question)}</a>{" "}
-          <span className="agent-badge">{x.label}</span>
-        </p>
-      ))}
-    </li>
-  );
-}
-
-/** The Diff tab: each planned step against the stored calls, then, after a re-plan, the previous script against this one. */
-function DiffTab({ plan }: { plan: Plan }) {
-  const prev = plan.previous_scripts.at(-1);
-  const diff = prev ? lineDiff(prev.script, plan.script) : null;
+  const queryClient = useQueryClient();
+  const { data: e } = useExploration(id);
+  useFocusAfter(busy, "agent-show-miniapp");
+  if (!e) return null;
   return (
     <>
-      <h3 className="agent-stage-h">Steps</h3>
-      <ol className="agent-diff-steps">
-        {stepRows(plan).map(({ step, call }) => {
-          const state = stepState(plan.status, call !== null);
-          return (
-            <li key={step.seq}>
-              <span className="muted">Step {step.seq}</span> <span className="mono">{step.kind}</span>{" "}
-              <span className={`agent-step-state agent-step-${state}`}>{state}</span>
-              {call && <> <Chip status={call.status} /></>}
-            </li>
-          );
-        })}
-      </ol>
-      {prev && diff ? (
-        <>
-          <h3 className="agent-stage-h mono" aria-label={`${diff.removed} lines removed, ${diff.added} added`}>-{diff.removed} +{diff.added}</h3>
-          <p className="muted agent-diff-caption">Steps version {prev.version} against version {plan.version}</p>
-          <pre className="mono agent-diff" aria-label={`Steps diff, version ${prev.version} to ${plan.version}`}>
-            {diff.lines.map((l, k) => (
-              <span key={k} className={l.op === "-" ? "agent-diff-del" : l.op === "+" ? "agent-diff-add" : undefined}><span>{l.op}</span><span>{l.text}{"\n"}</span></span>
-            ))}
-          </pre>
-        </>
-      ) : (
-        <p className="muted">No re-plan yet, so there are no earlier steps to compare.</p>
+      <h3>Code</h3>
+      <pre className="mono ag-code" aria-label="The code of the calculation" tabIndex={0}>{e.code}</pre>
+      {canAsk && (
+        <button id="agent-show-miniapp" type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy}
+          onClick={() => void act(async () => queryClient.setQueryData(queryKeys.exploration(id), await api.createMiniapp(id)))}>{miniappAction(e)}</button>
       )}
-    </>
-  );
-}
-
-/** The Audit tab: who approved the plan and when, what it spent, and one row per stored call. */
-function AuditTab({ plan }: { plan: Plan }) {
-  const calls = plan.calls ?? [];
-  return (
-    <>
-      <p className="agent-audit-line">
-        {plan.approved_by ? (
-          <>Approved by <strong>{plan.approved_by}</strong>{plan.approved_at && <> on <time dateTime={plan.approved_at}>{when(plan.approved_at)}</time></>}</>
-        ) : (
-          "Not approved yet."
-        )}
-      </p>
-      {plan.spent_usd !== undefined && <p className="agent-audit-line">{budgetLine(plan.spent_usd, plan.budget_usd)}</p>}
-      {calls.length === 0 ? (
-        <p className="muted">No step has started yet.</p>
-      ) : (
-        <ol className="agent-audit" aria-label="Calls">
-          {calls.map((c) => (
-            <li key={c.seq} className="agent-audit-row">
-              <div className="agent-audit-head">
-                <span className="muted">Step {c.seq}</span> <span className="mono">{c.kind}</span> <Chip status={c.status} />
-              </div>
-              <dl className="agent-audit-fields">
-                <dt>Run</dt><dd className="mono">{c.run_id ?? "–"}</dd>
-                <dt>Started</dt><dd>{c.started_at ? <time dateTime={c.started_at}>{when(c.started_at)}</time> : "–"}</dd>
-                <dt>Model</dt><dd className="mono">{c.model ?? "–"}</dd>
-                <dt>Cost</dt><dd>{usd(c.estimated_cost_usd)}</dd>
-                <dt>Params</dt><dd><code className="agent-params">{JSON.stringify(c.params)}</code></dd>
-              </dl>
-            </li>
-          ))}
-        </ol>
-      )}
+      {e.miniapp_html != null && <MiniAppFrame key={e.id} title={`Mini-app: ${e.question}`} html={e.miniapp_html} asks={e.miniapp_asks ?? []} onAsk={onAsk} />}
+      <Fold title="Board">{() => <AgentBoard kind="exploration" planId={e.id} planStatus={e.status} idPrefix="agent-board" />}</Fold>
     </>
   );
 }

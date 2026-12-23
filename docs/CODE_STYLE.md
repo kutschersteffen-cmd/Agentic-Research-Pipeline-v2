@@ -7,7 +7,7 @@ diff in 5 minutes?* A no is a blocking finding that names the rule below.
 These are rules of judgement, not CI gates. No linter fails on them (ruff's `C901`, max 15, stays the only
 hard limit). A number such as "40 lines" is a signal to look again, never a reason to cut a function in
 two helpers that only exist to make it shorter. They sit on top of ponytail (write the smallest change that
-fully works) and the architecture rules in `.claude/CLAUDE.md`.
+fully works) and the architecture rules in `AGENTS.md`.
 
 Python examples come from `backend/arp/`; the same rules apply to `frontend/src/` (one component or hook
 per job, flat JSX, props instead of long argument lists). Line numbers drift, so look up the function name.

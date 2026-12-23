@@ -114,21 +114,6 @@ def _write_repo(repo, key: str, doc: dict) -> None:
     repo.put(key, doc)
 
 
-def _plan_taxonomy_files(taxonomies_dir: Path | None) -> Plan:
-    if taxonomies_dir is None or not taxonomies_dir.is_dir():
-        return []
-    plan: Plan = []
-    versions = [
-        (int(p.stem[1:]), p)
-        for p in taxonomies_dir.glob("*/v*.json")
-        if p.stem[1:].isdigit()
-    ]
-    for n, p in sorted(versions, key=lambda t: (t[1].parent.name, t[0])):
-        where = f"taxonomy {p.parent.name} v{n}"
-        plan += _plan_doc(p, where, where)
-    return plan
-
-
 def _plan_taxonomy_repo(versions_repo) -> Plan:
     if versions_repo is None:
         return []
@@ -153,11 +138,10 @@ def _plan_run_themes(run_store) -> Plan:
     return plan
 
 
-def plan_all(taxonomies_dir: Path | None, stores: list, *, versions_repo=None, run_store=None) -> Plan:
+def plan_all(stores: list, *, versions_repo=None, run_store=None) -> Plan:
     plan: Plan = []
     if run_store is not None:
         plan += _plan_run_themes(run_store)
-    plan += _plan_taxonomy_files(taxonomies_dir)
     plan += _plan_taxonomy_repo(versions_repo)
     for store in stores:
         for subject, rule in sorted(store.list_link_rules().items()):

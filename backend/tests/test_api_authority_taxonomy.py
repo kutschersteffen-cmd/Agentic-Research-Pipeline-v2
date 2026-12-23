@@ -35,7 +35,7 @@ def client(monkeypatch, tmp_path, pg):
 
     monkeypatch.setattr(run, "fetch_source_pages", fake_pages)
     monkeypatch.setattr(run, "extract_source", fake_extract)
-    store, tax, settings = RunStore(pg, tmp_path / "runs"), TaxonomyStore(tmp_path / "tax"), _settings(tmp_path)
+    store, tax, settings = RunStore(pg, tmp_path / "runs"), TaxonomyStore(pg), _settings(tmp_path)
     app.dependency_overrides.update({
         deps.get_run_store: lambda: store, deps.get_taxonomy_store: lambda: tax, deps.settings_dep: lambda: settings,
         deps.get_llm_client: lambda: _fake(10), schedulers.get_web_search_client: lambda: None,

@@ -12,7 +12,7 @@ from arp.db.runs import RunStore
 from arp.holdings.intake import previous_month_end
 from arp.portfolio.mock_data import generate_demo_dataset
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 ISIN = "US0378331005"
 HEADER = "ISIN,LEI,Name,Weight (%),Quantity,Price,Market value,Currency,FX rate to EUR"
@@ -20,9 +20,9 @@ HEADER = "ISIN,LEI,Name,Weight (%),Quantity,Price,Market value,Currency,FX rate 
 
 @pytest.fixture
 def env(tmp_path, pg):
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     app.dependency_overrides[get_portfolio_store] = lambda: store
-    app.dependency_overrides[get_identifier_map] = lambda: IdentifierMapStore(tmp_path / "idmap.jsonl")
+    app.dependency_overrides[get_identifier_map] = lambda: IdentifierMapStore(pg)
     app.dependency_overrides[get_run_store] = lambda: RunStore(pg, tmp_path / "runs")
     yield TestClient(app), store
     for dep in (get_portfolio_store, get_identifier_map, get_run_store):

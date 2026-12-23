@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
+import { api } from "../src/api/client";
 import { ArgusReview } from "../src/pages/ArgusReview";
 import { createQueryClient } from "../src/lib/queryClient";
 import { passageLines, reviewRow } from "../src/lib/reviewRows";
@@ -51,6 +52,7 @@ const ready = async () => await waitFor(() => expect((screen.getByRole("button",
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("Review pills and rows", () => {
@@ -64,6 +66,42 @@ describe("Review pills and rows", () => {
     expect(screen.getByText("4 need you")).toBeTruthy();
   });
 
+  it("shows no counts while the items load", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
+    mount();
+    expect(await screen.findByText("Loading…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Needs you" })).toBeTruthy();
+    expect(screen.queryByText(/need you$/)).toBeNull();
+  });
+
+  it("a long list has a search over company and field, and the panel follows it (spec argus-project-screens, AC-91)", async () => {
+    const many = Array.from({ length: 11 }, (_, i) => { const v = value(`m${i}`, ["low_confidence"]); return { ...v, payload: { ...v.payload, name: i === 3 ? "Nordex SE" : `Company ${i}` } }; });
+    stub(many);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(11));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search companies and fields" }), { target: { value: "nordex" } });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].getAttribute("aria-current")).toBe("true"); // the panel shows what the list shows
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Override" }));
+    expect(screen.getByLabelText(/Corrected value/)).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "company 7" } });
+    await ready();
+    expect(screen.queryByLabelText(/Corrected value/)).toBeNull(); // a correction never moves on to another value
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "nobody" } });
+    expect(screen.getByText("Nothing matches.")).toBeTruthy();
+    expect(screen.queryByText("Nothing is waiting here.")).toBeNull();
+  });
+
+  it("a run's review leads on to its results; the list of all open reviews has no such button", async () => {
+    mount();
+    expect((await screen.findByRole("link", { name: "Continue to results" })).getAttribute("href")).toBe("#/argus/run/R");
+    cleanup();
+    mount(null);
+    await screen.findByRole("heading", { name: "Open reviews" });
+    expect(screen.queryByRole("link", { name: "Continue to results" })).toBeNull();
+  });
+
   it("an item I decided first waits for someone else: its row stays, the Needs you pill does not count it (F4-14)", async () => {
     const waiting = { ...value("w", ["low_confidence"]), state: "first_done" as const, decision: { mine: true } as ReviewItem["decision"] };
     stub([...ITEMS, waiting]);
@@ -71,6 +109,37 @@ describe("Review pills and rows", () => {
     expect(await screen.findByRole("button", { name: "Needs you · 4" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "All · 5" })).toBeTruthy();
     expect(rows()).toHaveLength(5);
+  });
+
+  it("the panel shows what the report said to the questions of a rule, each once", async () => { // spec rule-formulas, AC-67c
+    const said = { question: "Is it firm?", answer: "no", quote: "We aim to exit coal.", page: 12, document: "Annual report 2025" };
+    const check = (id: string) => ({ check_id: id, layer: 0, outcome: "fail", severity: "warn", detail: "", answers: [said] });
+    stub(ITEMS, (i) => ({ ...context(i), value: { value: 61.4, citations: [], checks: [check("rule.r1"), check("rule.r2"), { ...check("rule.r3"), answers: undefined }] } }));
+    mount();
+    await ready();
+    expect((await screen.findByRole("region", { name: "Questions to the report" })).textContent).toBe("Questions to the reportIs it firm? NoWe aim to exit coal.Annual report 2025, page 12");
+  });
+
+  it("a decided row says what was decided and that a second person confirms it", async () => {
+    stub();
+    mount();
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(await screen.findByRole("button", { name: "All · 4" }));
+    expect(await screen.findByText("You rejected it, a second person confirms")).toBeTruthy();
+    expect(screen.getByText("3 need you")).toBeTruthy();
+  });
+
+  it("a refused override says why in plain words and keeps what was typed", async () => {
+    stub();
+    vi.spyOn(api, "decideItem").mockRejectedValueOnce(new Error("422: corrected number not in the cited text"));
+    mount();
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Override" }));
+    fireEvent.change(await screen.findByLabelText("Corrected value"), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^(This number is not in|The marked text has no number)/);
+    expect((screen.getByLabelText("Corrected value") as HTMLInputElement).value).toBe("42");
   });
 
   it("AC-73: a pill filters the table and is pressed", async () => {
@@ -113,6 +182,12 @@ describe("Review pills and rows", () => {
     stub([value("a", []), value("t", [], "T", "theme"), value("x", [], "X", "transition_plan")]);
     mount(null);
     await waitFor(() => expect(rows()).toHaveLength(2));
+  });
+
+  it("S1-04: across runs each row is tagged with its run's name, not the first letters of its id", async () => {
+    stub([value("a", [])]);
+    mount(null);
+    await waitFor(() => expect(rows()[0].querySelector("td")?.textContent).toBe("Co a Climate v3"));
   });
 });
 
@@ -164,7 +239,7 @@ describe("Review: open the full document", () => {
     stub(ITEMS, context, [{ flow_id: "fl1", run_id: "R" }]);
     mount();
     const link = await screen.findByRole("link", { name: "Open full document" });
-    expect(link.getAttribute("href")).toBe("#/argus/fl1/5/a/source");
+    expect(link.getAttribute("href")).toBe("#/argus/fl1/5/a/source/R");
   });
 
   it("AC-27b: no flow of the run, no link", async () => {

@@ -10,6 +10,7 @@ import bisect
 import re
 from dataclasses import dataclass
 from functools import cache
+from itertools import accumulate, pairwise
 
 from arp.core.model_registry import entry
 from arp.ingestion.outline import OutlineEntry, heading_path, outline, page_at, page_starts
@@ -23,6 +24,7 @@ VECTOR_REUSE_FROM = ("1",)
 # company_id of a chat-only document (a Research Desk upload): no cross-company search may return its chunks
 CHAT_ONLY_PREFIX = "desk_chat_"
 MAX_TOKENS = 128  # of the embedded string, [CLS] and [SEP] included
+_SPECIAL_TOKENS = 2  # [CLS] and [SEP]
 _PROBE_CHARS = 2000  # text this long that already exceeds MAX_TOKENS tells the size of a longer one without encoding it
 
 _WORDS = r"(?:item|note|part|section|chapter|anhang|abschnitt)"
@@ -185,8 +187,13 @@ def chunks_of(doc: SourceDocument, sections: list[Section]) -> list[Chunk]:
 
 def _tile(text: str, sec: Section, tok) -> list[tuple[int, int, int]]:
     """(start, end, token_count) pieces that tile the section: each ends at a sentence end (table: a line end) and
-    holds at most MAX_TOKENS; a single sentence or row above the limit is cut at the token limit."""
-    cuts = _boundaries(text, sec)
+    holds at most MAX_TOKENS; a single sentence or row above the limit is cut at the token limit.
+
+    The tokenizer splits at whitespace first and every sentence ends in whitespace, so a piece has the tokens of its
+    heading path plus those of its sentences: each sentence is encoded once, not again with every one that follows."""
+    edges = [sec.char_start, *_boundaries(text, sec)]
+    head = len(tok.encode(embedded_string(sec.heading_path, "")).ids)  # [CLS] and [SEP] included
+    before = [0, *accumulate(len(tok.encode(text[a:b]).ids) - _SPECIAL_TOKENS for a, b in pairwise(edges))]  # tokens before each edge
 
     def count(start: int, end: int) -> int:
         if end - start > _PROBE_CHARS and count(start, start + _PROBE_CHARS) > MAX_TOKENS:
@@ -195,15 +202,15 @@ def _tile(text: str, sec: Section, tok) -> list[tuple[int, int, int]]:
 
     pieces, start = [], sec.char_start
     while start < sec.char_end:
-        end, tokens = None, 0
-        for cut in cuts[bisect.bisect_right(cuts, start):]:
-            n = count(start, cut)
-            if n > MAX_TOKENS:  # a later cut holds more text, so it cannot fit either
-                break
-            end, tokens = cut, n
-        if end is None:
-            end = _cut_at_token_limit(text, sec, start, cuts, tok)
+        i = bisect.bisect_right(edges, start)  # edges[i] ends the sentence `start` is in
+        whole = edges[i - 1] == start  # False: the rest of a sentence that was cut at the token limit
+        tokens = head + before[i] - before[i - 1] if whole else count(start, edges[i])
+        if tokens > MAX_TOKENS:
+            end = _cut_at_token_limit(text, sec, start, edges, tok)
             tokens = count(start, end)
+        else:
+            last = bisect.bisect_right(before, before[i] + MAX_TOKENS - tokens) - 1  # the last sentence that still fits
+            end, tokens = edges[last], tokens + before[last] - before[i]
         pieces.append((start, end, tokens))
         start = end
     return pieces

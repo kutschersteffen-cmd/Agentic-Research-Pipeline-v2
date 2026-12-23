@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from arp.normalise.units import lookup_unit, split_unit
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocType, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
-from arp.schemas.rules import ComputedRule, FieldRule, RequiresRule, ThresholdRule, rule_inputs
+from arp.schemas.rules import FieldRule, RequiresRule, SuggestedRule, rule_inputs, with_new_ids
 
 _SYSTEM_PROMPT = """\
 You design precise, machine-checkable extraction schemas for pulling data \
@@ -107,25 +107,29 @@ Rules for you:
 
 class RuleSuggestion(BaseModel):
     field_id: str = Field(description="The field the rule sits on and checks.")
-    rule: FieldRule
+    rule: SuggestedRule
+
+
+class HelperField(FieldDefinition):
+    """A new field a suggested rule needs, without formula rules."""
+
+    rules: list[SuggestedRule] = Field(default_factory=list, description="Typed conditions on this field's extracted value.")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_field(cls, data):
+        return data.model_dump() if isinstance(data, FieldDefinition) else data
 
 
 class RuleSuggestions(BaseModel):
     rules: list[RuleSuggestion] = Field(default_factory=list)
-    helper_fields: list[FieldDefinition] = Field(
+    helper_fields: list[HelperField] = Field(
         default_factory=list, description="Fields the rules need that the schema lacks."
     )
 
 
 def remap_rule(rule: FieldRule, ids: dict[str, str]) -> FieldRule:
-    def g(i: str) -> str:
-        return ids.get(i, i)
-
-    if isinstance(rule, ThresholdRule):
-        return rule.model_copy(update={"conditions": [c.model_copy(update={"field": g(c.field)}) for c in rule.conditions]})
-    if isinstance(rule, ComputedRule):
-        return rule.model_copy(update={"inputs": [g(i) for i in rule.inputs]})
-    return rule.model_copy(update={"field": g(rule.field)})
+    return with_new_ids(rule, lambda i: ids.get(i, i))
 
 
 def _fits(v, f: FieldDefinition) -> bool:
@@ -183,7 +187,7 @@ async def suggest_rules(schema: DataPointSchema, llm: LLMClient) -> tuple[RuleSu
         if target not in used_ids:
             continue
         if (rule.when is not None and not _fits(rule.when, by_id[target])) or (
-            isinstance(rule, RequiresRule) and rule.field in by_id and not _fits(rule.equals, by_id[rule.field])
+            isinstance(rule, RequiresRule) and rule.equals is not None and rule.field in by_id and not _fits(rule.equals, by_id[rule.field])
         ):
             continue
         try:

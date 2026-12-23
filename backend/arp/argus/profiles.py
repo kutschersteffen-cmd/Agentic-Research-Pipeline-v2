@@ -8,12 +8,16 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
+from arp.config import Settings
+from arp.core.fixed_model import refuse_latest
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
+from arp.retrieval.rerank import resolve_rerank_model
 
 Parser = Literal["docling", "hybrid", "text"]
+Reading = Literal["passages", "pages"]
 Search = Literal["words", "words_and_meaning"]
 Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert"]
 ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
@@ -31,9 +35,10 @@ class ProfileSettings(BaseModel):
     model: str | None
     ocr: Literal["auto", "always", "off"]
     cost_limit_usd: float = Field(gt=0)
-    run_review: bool
     # Keys below: None means "the app's setting", so a profile stored without them stays valid (spec argus-profile-keys).
     parser: Parser | None = None
+    reading: Reading | None = None
+    pages_per_field: int | None = Field(default=None, ge=1, le=20)
     search: Search | None = None
     reranker: Reranker | None = None
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
@@ -57,13 +62,26 @@ class ProfileOverrides(BaseModel):
     model: str | None = None
     ocr: Literal["auto", "always", "off"] | None = None
     cost_limit_usd: float | None = Field(default=None, gt=0)
-    run_review: bool | None = None
     parser: Parser | None = None
+    reading: Reading | None = None
+    pages_per_field: int | None = Field(default=None, ge=1, le=20)
     search: Search | None = None
     reranker: Reranker | None = None
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
     verifier_model: ModelName | None = None
     adjudicator_model: ModelName | None = None
+
+
+class ProjectParams(BaseModel):
+    """The Argus project a run belongs to (spec argus-projects), as the project was when the run started."""
+
+    project_id: str
+    project_rev: int | None = None
+    project_review: dict | None = None
+    project_addon: str | None = None
+    workbench_id: str | None = None
+    variant: str | None = None
+    document_kinds: list[str] | None = Field(default=None, description="The only document types the run reads; None reads all.")
 
 
 class RunParams(BaseModel):
@@ -72,7 +90,14 @@ class RunParams(BaseModel):
     settings: dict
     settings_profile: str
     cost_limit_usd: float = Field(gt=0)
-    run_review: bool
+    project: ProjectParams | None = None
+
+    def manifest_params(self) -> dict:
+        """The manifest's `params`: the three keys, then the project's keys flattened, each left out when null."""
+        out = self.model_dump(exclude={"project"})
+        if self.project:
+            out |= self.project.model_dump(exclude_none=True)
+        return out
 
 
 class Profile(BaseModel):
@@ -81,17 +106,52 @@ class Profile(BaseModel):
     settings: ProfileSettings
 
 
+def check_models(s: ProfileSettings | ProfileOverrides) -> ProfileSettings | ProfileOverrides:
+    """Every model the settings name is a fixed version."""
+    refuse_latest((s.model, s.verifier_model, s.adjudicator_model))
+    return s
+
+
+# Only for what a person saves now: ProfileSettings itself still loads a profile stored before the rule.
+NewSettings = Annotated[ProfileSettings, AfterValidator(check_models)]
+
+
 class ProfileCreate(BaseModel):
     name: Name
-    settings: ProfileSettings
+    settings: NewSettings
 
 
 class ProfileUpdate(BaseModel):
-    settings: ProfileSettings
+    settings: NewSettings
+
+
+class AppSettings(BaseModel):
+    """What a run uses for each key a profile leaves empty."""
+
+    parser: Parser
+    search: Search
+    reranker: Reranker
+    rerank_candidates: int
+    model: str
+    verifier_model: str
+    adjudicator_model: str
+    reading: Reading
+    pages_per_field: int
 
 
 class ProfileList(BaseModel):
     profiles: list[Profile]
+
+
+def app_settings(settings: Settings, mode: str) -> AppSettings:
+    """The app's own values under a mode, in the words of a profile."""
+    s = MODES[mode].apply(settings)
+    reranks = s.evidence_profile == "rerank" or (s.rerank_enabled and s.evidence_profile == "lean")
+    return AppSettings(
+        parser=s.pdf_parser, search="words" if s.evidence_profile == "fulltext" else "words_and_meaning",
+        reranker=resolve_rerank_model(s.rerank_model) if reranks else "off", rerank_candidates=s.evidence_rerank_top,
+        model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
+        reading=s.evidence_reading, pages_per_field=s.evidence_max_pages)
 
 
 class ProfileTemplate(BaseModel):
@@ -123,7 +183,7 @@ def standard_settings() -> ProfileSettings:
     n = MODES["normal"]
     return ProfileSettings(
         mode="normal", passages_per_field=n.evidence_max_chunks, batch_size=n.extraction_group_size,
-        send_below_score=n.confidence_review_threshold, model=None, ocr="auto", cost_limit_usd=25, run_review=True)
+        send_below_score=n.confidence_review_threshold, model=None, ocr="auto", cost_limit_usd=25)
 
 
 def templates() -> TemplateList:
@@ -224,6 +284,7 @@ def resolve(store: ProfileStore, name: str, overrides: ProfileOverrides) -> tupl
     if profile is None:
         raise ProfileMissing(name)
     used = effective(profile.settings, overrides)
+    check_models(used)
     check_extractor(used)  # an override (a quality, a model) can make a valid profile invalid
     check_search(used)
     return used, f"{name} (changed)" if changed(profile.settings, overrides) else name
@@ -241,8 +302,9 @@ def step_overrides(s: ProfileSettings) -> StepSettings:
 
 
 def _key_overrides(s: ProfileSettings) -> dict:
-    """The step settings the six optional keys set; a key left None sets nothing."""
+    """The step settings the optional keys set; a key left None sets nothing."""
     body: dict = {"pdf_parser": s.parser, "evidence_rerank_top": s.rerank_candidates,
+                  "evidence_reading": s.reading, "evidence_max_pages": s.pages_per_field,
                   "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model}
     if s.reranker not in (None, "off"):
         body |= {"evidence_profile": "rerank", "rerank_model": s.reranker}
@@ -256,4 +318,4 @@ def _key_overrides(s: ProfileSettings) -> dict:
 def run_params(s: ProfileSettings, label: str) -> dict:
     """What the run's manifest records: the settings applied, the profile's name, and the two rules the run checks."""
     return {"settings": {"mode": s.mode, **step_overrides(s).model_dump(exclude_none=True)},
-            "settings_profile": label, "cost_limit_usd": s.cost_limit_usd, "run_review": s.run_review}
+            "settings_profile": label, "cost_limit_usd": s.cost_limit_usd}

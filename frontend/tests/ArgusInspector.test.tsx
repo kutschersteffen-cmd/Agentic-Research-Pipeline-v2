@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { PanelHost } from "./PanelHost";
 import { ArgusInspector } from "../src/pages/ArgusInspector";
 import { createQueryClient } from "../src/lib/queryClient";
-import { actionEntry, firstStageWithCalls, inspectorEvents, type CallSummary } from "../src/lib/runTrace";
+import { type CallSummary } from "../src/lib/runTrace";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 const run = { run_id: "R", run_type: "extraction", status: "completed", created_at: "2026-12-06T10:00:00Z", updated_at: "2026-12-06T10:05:00Z", params: { schema_name: "S" },
@@ -40,12 +40,29 @@ function mount(ids: [string | null, string | null, string | null]) {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Inspector page (research-workbench AC-45)", () => {
-  it("has the h2s Inspector then Walkthrough, a stage row per company and one row per call in time order", async () => {
+  it("without a run lists the extraction runs with their schema, each linking to its inspector", async () => {
+    stub();
+    mount([null, null, null]);
+    const table = within(await screen.findByRole("region", { name: "Runs" })).getByRole("table");
+    expect(within(table).getByRole("link", { name: "S" }).getAttribute("href")).toBe("#/argus/inspector/R");
+    expect(table.textContent).toContain("completed");
+  });
+
+  it("the whole row of a run opens its inspector", async () => {
+    stub();
+    mount([null, null, null]);
+    window.location.hash = "";
+    fireEvent.click(await screen.findByText("completed"));
+    expect(window.location.hash).toBe("#/argus/inspector/R");
+  });
+
+  it("names the page Inspector, then has the h2 Walkthrough, a stage row per company and one row per call in time order", async () => {
     stub();
     mount(["R", null, null]);
     const callsRegion = await screen.findByRole("region", { name: "Model calls" });
     await waitFor(() => expect(within(callsRegion).getAllByRole("button")).toHaveLength(3));
-    expect([...document.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Inspector", "Walkthrough"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Inspector");
+    expect([...document.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["Walkthrough"]);
     expect(screen.getByRole("link", { name: "Acme" })).toBeTruthy();
     expect(within(callsRegion).getAllByRole("button").map((b) => b.textContent)).toEqual(["Read · Acme · F", "Extract · Acme · F", "Check · Acme · F"]);
   });
@@ -108,12 +125,3 @@ describe("Inspector page (research-workbench AC-45)", () => {
   });
 });
 
-describe("inspector helpers", () => {
-  it("events interleave calls and attempts by time; stage tab and entries", () => {
-    const events = inspectorEvents(calls, [{ attempt_no: 1, status: "failed", started_at: "2026-12-06T09:59:00Z", ended_at: "2026-12-06T10:09:00Z", resumed_from: null, principal: null }]);
-    expect(events.map((e) => e.text.split(" ")[0] + e.text.split(" ")[1])).toEqual(["Attempt1", "Read·", "Extract·", "Check·", "Attempt1"]);
-    expect(firstStageWithCalls({ read: 0, find: 0, extract: 2, check: 0, combine: 0 })).toBe("extract");
-    expect(firstStageWithCalls({ read: 0, find: 0, extract: 0, check: 0, combine: 0 })).toBe("read");
-    expect(actionEntry(calls[1])).toMatchObject({ title: "Attempt 1 failed", failed: true });
-  });
-});

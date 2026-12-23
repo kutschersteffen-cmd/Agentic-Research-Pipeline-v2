@@ -10,7 +10,9 @@ from typing import Any
 from pydantic import BaseModel
 from sqlalchemy import bindparam, text
 
+from arp.core.gics import sector_name
 from arp.db.session import transaction
+from arp.domains.data_hub.public import ClimateFactors, climate_factors
 from arp.domains.stewardiq.portfolio_monitor.chart_spec import CHART_TYPES, ChartRow, PortfolioChartSpec
 
 FIXED_INCOME_CLASSES = ("corporate_bond", "government_bond", "fixed_income", "fixed income", "bond")
@@ -57,32 +59,34 @@ class Issuer(BaseModel):
     portfolios_holding: int
     portfolio_ids: list[str]
     waci_tco2e_per_eur_m: float | None
-    financed_emissions_ktco2e: float
+    financed_emissions_ktco2e: float | None
     walk_talk_gap: float
     composite_risk_score: float | None
     active_engagement_id: str | None
     is_hotspot: bool
     programme_gaps: dict[str, float | None]
     as_of: str | None = None
+    simulated: bool = False  # its financed emissions or WACI rest on simulated data
 
 
 class Kpis(BaseModel):
     exposure_eur: float
     equity_eur: float
     fixed_income_eur: float
-    financed_emissions_ktco2e: float
+    financed_emissions_ktco2e: float | None
     waci_tco2e_per_eur_m: float | None
     waci_coverage_pct: float
     issuer_count: int
     hotspot_count: int
     engaged_exposure_pct: float
+    simulated: bool = False  # a figure above rests on simulated data: shown as "Simulated" next to it
 
 
 class Breakdown(BaseModel):
     label: str
     exposure_eur: float
     weight_pct: float
-    financed_emissions_ktco2e: float
+    financed_emissions_ktco2e: float | None
     issuer_count: int
 
 
@@ -125,11 +129,20 @@ def _f(v: Any) -> float | None:
     return None if v is None else float(v)
 
 
+def _sum_or_none(values: list[float | None]) -> float | None:
+    """Sum of the values that exist, rounded to 2 decimals; None when none exists (not 0: nothing was measured)."""
+    known = [v for v in values if v is not None]
+    return round(sum(known), 2) if known else None
+
+
 def _pct(part: float, whole: float) -> float:
     """Share in 0..100; negative positions (shorts) can't push it past either end."""
     return min(100.0, max(0.0, round(part / whole * 100.0, 2))) if whole > 0 else 0.0
 
 
+# Sector and country come from the company list the portfolio analytics group by (`legacy_companies`, reached by the
+# security's universe key), else from the registry. A company can hold several universe keys: one row per (company, key),
+# combined in `_combine`.
 _ROLLUP_SQL = """
 WITH latest AS (
     SELECT portfolio_id, MAX(as_of_date) AS as_of_date
@@ -142,19 +155,22 @@ rollup AS (
         SUM(COALESCE(h.market_value_eur, 0)) AS exposure_eur,
         SUM(CASE WHEN lower(s.asset_class) = 'equity' THEN COALESCE(h.market_value_eur, 0) ELSE 0 END) AS equity_eur,
         SUM(CASE WHEN lower(s.asset_class) IN :fi THEN COALESCE(h.market_value_eur, 0) ELSE 0 END) AS fixed_income_eur,
-        ARRAY_AGG(DISTINCT h.portfolio_id ORDER BY h.portfolio_id) AS portfolio_ids
+        ARRAY_AGG(DISTINCT h.portfolio_id ORDER BY h.portfolio_id) AS portfolio_ids,
+        COALESCE(s.company_id, rs.company_id) AS universe_key
     FROM holdings h
     JOIN latest l ON l.portfolio_id = h.portfolio_id AND l.as_of_date = h.as_of_date
     JOIN securities s ON s.security_id = h.security_id
+    LEFT JOIN security_resolutions rs ON rs.security_id = s.security_id AND NOT rs.needs_review
     WHERE h.kind = 'portfolio' AND COALESCE(h.company_id, s.company_uuid) IS NOT NULL {where}
-    GROUP BY COALESCE(h.company_id, s.company_uuid)
+    GROUP BY COALESCE(h.company_id, s.company_uuid), COALESCE(s.company_id, rs.company_id)
 )
-SELECT r.company_id::text AS company_id, r.as_of, co.name AS issuer_name, co.sector, co.country AS region,
-       r.exposure_eur, r.equity_eur, r.fixed_income_eur, r.portfolio_ids,
-       v.aggregated_eur AS view_eur, v.financed_emissions_ktco2e AS view_emissions,
-       v.waci_tco2e_per_eur_m, v.walk_talk_gap, v.composite_risk_score, v.active_engagement_id
+SELECT r.company_id::text AS company_id, r.as_of, co.name AS issuer_name,
+       COALESCE(lc.sector, co.sector) AS sector, COALESCE(lc.country, co.country) AS region,
+       r.exposure_eur, r.equity_eur, r.fixed_income_eur, r.portfolio_ids, r.universe_key,
+       v.walk_talk_gap, v.composite_risk_score, v.active_engagement_id
 FROM rollup r
 JOIN companies co ON co.id = r.company_id
+LEFT JOIN legacy_companies lc ON lc.company_id = r.universe_key
 LEFT JOIN v_portfolio_issuer_risk_hotspots v ON v.company_id = r.company_id
 """
 
@@ -194,18 +210,42 @@ def _programme_scores(session) -> dict[str, dict[str, float]]:
     return out
 
 
+def _combine(rows: list[dict[str, Any]], climate: dict[str, ClimateFactors]) -> list[dict[str, Any]]:
+    """One row per issuer from its (company, universe key) rows: exposures add up, financed emissions add up over the
+    keys that have data (None when none has), WACI is the exposure-weighted mean over them."""
+    by_company: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in rows:
+        by_company[r["company_id"]].append(r)
+    out = []
+    for parts in by_company.values():
+        parts.sort(key=lambda r: -float(r["exposure_eur"] or 0))  # name, sector and risk fields: the largest key's
+        row = dict(parts[0])
+        for field in ("exposure_eur", "equity_eur", "fixed_income_eur"):
+            row[field] = sum(float(r[field] or 0) for r in parts)
+        row["portfolio_ids"] = sorted({p for r in parts for p in r["portfolio_ids"] or []})
+        row["as_of"] = max((r["as_of"] for r in parts if r["as_of"]), default=None)
+        known = [(float(r["exposure_eur"] or 0), climate[r["universe_key"]]) for r in parts if r["universe_key"] in climate]
+        emissions = [exposure / 1_000_000 * f.financed_tco2e_per_eur_m / 1000
+                     for exposure, f in known if f.financed_tco2e_per_eur_m is not None]  # ktCO2e
+        row["emissions_ktco2e"] = sum(emissions) if emissions else None
+        row["waci"] = _weighted([(f.waci_tco2e_per_eur_m, exposure) for exposure, f in known
+                                 if f.waci_tco2e_per_eur_m is not None])
+        row["simulated"] = any(f.simulated for _, f in known)
+        out.append(row)
+    return out
+
+
 def _issuer(raw: dict[str, Any], scores: dict[str, float], programme_ids: list[str], threshold: float) -> Issuer:
     exposure = round(float(raw["exposure_eur"] or 0), 2)
-    view_eur = float(raw["view_eur"] or 0)
-    emissions = round(float(raw["view_emissions"] or 0) * exposure / view_eur, 2) if view_eur > 0 else 0.0
+    emissions = raw["emissions_ktco2e"]
     composite = _f(raw["composite_risk_score"])
-    waci = _f(raw["waci_tco2e_per_eur_m"])
+    waci = raw["waci"]
     ids = list(raw["portfolio_ids"] or [])
     as_of = raw["as_of"]
     return Issuer(
         company_id=str(raw["company_id"]),
         issuer_name=str(raw["issuer_name"]),
-        sector=raw["sector"] or "Unclassified",
+        sector=sector_name(raw["sector"]),
         region=raw["region"] or "Unclassified",
         exposure_eur=exposure,
         equity_eur=round(float(raw["equity_eur"] or 0), 2),
@@ -213,13 +253,14 @@ def _issuer(raw: dict[str, Any], scores: dict[str, float], programme_ids: list[s
         portfolios_holding=len(ids),
         portfolio_ids=ids,
         waci_tco2e_per_eur_m=None if waci is None else round(waci, 2),
-        financed_emissions_ktco2e=emissions,
+        financed_emissions_ktco2e=None if emissions is None else round(emissions, 4),
         walk_talk_gap=round(float(raw["walk_talk_gap"] or 0), 2),
         composite_risk_score=None if composite is None else round(composite, 2),
         active_engagement_id=raw["active_engagement_id"],
         is_hotspot=composite is not None and composite >= HOTSPOT_RISK and exposure >= threshold,
         programme_gaps={k: scores.get(k) for k in programme_ids},
         as_of=str(as_of)[:10] if as_of is not None else None,
+        simulated=raw["simulated"],
     )
 
 
@@ -233,12 +274,14 @@ def load_issuers(dsn: str, f: MonitorFilters) -> tuple[list[Issuer], list[Portfo
         if f.portfolio_id and f.portfolio_id not in {p.portfolio_id for p in portfolios}:
             raise MonitorInputError(f"unknown portfolio_id '{f.portfolio_id}'")
         raw = _rollup(session, f)
+        climate = climate_factors(session, sorted({r["universe_key"] for r in raw if r["universe_key"]}),
+                                  max((str(r["as_of"])[:10] for r in raw if r["as_of"]), default=None))
         scores = _programme_scores(session)
         programmes = [(str(p), str(label)) for p, label in session.execute(
             text("SELECT programme_id, label FROM stw_programmes WHERE active ORDER BY programme_id")).fetchall()]
     threshold = HOTSPOT_EUR_ONE_FUND if f.portfolio_id else HOTSPOT_EUR_ALL
     ids = [p for p, _ in programmes]
-    issuers = [_issuer(r, scores.get(str(r["company_id"]), {}), ids, threshold) for r in raw]
+    issuers = [_issuer(r, scores.get(str(r["company_id"]), {}), ids, threshold) for r in _combine(raw, climate)]
     if f.sector:
         issuers = [i for i in issuers if i.sector.lower() == f.sector.lower()]
     if f.region:
@@ -264,12 +307,13 @@ def kpis(issuers: list[Issuer]) -> Kpis:
         exposure_eur=exposure,
         equity_eur=round(sum(i.equity_eur for i in issuers), 2),
         fixed_income_eur=round(sum(i.fixed_income_eur for i in issuers), 2),
-        financed_emissions_ktco2e=round(sum(i.financed_emissions_ktco2e for i in issuers), 2),
+        financed_emissions_ktco2e=_sum_or_none([i.financed_emissions_ktco2e for i in issuers]),
         waci_tco2e_per_eur_m=_weighted(covered),  # type: ignore[arg-type]
         waci_coverage_pct=_pct(sum(w for _, w in covered), exposure),
         issuer_count=len(issuers),
         hotspot_count=sum(i.is_hotspot for i in issuers),
         engaged_exposure_pct=_pct(sum(i.exposure_eur for i in issuers if i.active_engagement_id), exposure),
+        simulated=any(i.simulated for i in issuers),
     )
 
 
@@ -280,7 +324,7 @@ def breakdown(issuers: list[Issuer], field: str) -> list[Breakdown]:
         groups[getattr(i, field)].append(i)
     rows = [Breakdown(label=label, exposure_eur=round(sum(i.exposure_eur for i in g), 2),
                       weight_pct=_pct(sum(i.exposure_eur for i in g), total),
-                      financed_emissions_ktco2e=round(sum(i.financed_emissions_ktco2e for i in g), 2),
+                      financed_emissions_ktco2e=_sum_or_none([i.financed_emissions_ktco2e for i in g]),
                       issuer_count=len(g)) for label, g in groups.items()]
     return sorted(rows, key=lambda r: (-r.exposure_eur, r.label))
 

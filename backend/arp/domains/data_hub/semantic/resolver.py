@@ -9,6 +9,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 
+from arp.core.gics import sector_name
 from arp.db import models as m
 from arp.db.companies import normalise_identifier
 from arp.db.company_merge import not_merged_away
@@ -71,7 +72,7 @@ class PostgresEntityResolver:
                 return self._named(query, [(p.portfolio_id, p.name) for p in s.scalars(select(PortfolioModel))], limit)
             if kind == "sector":
                 sectors = s.scalars(select(m.Company.sector).where(m.Company.sector.is_not(None)).distinct()).all()
-                return self._named(query, [(x, x) for x in sectors], limit)
+                return self._named(query, [(x, x) for x in sorted({sector_name(x) for x in sectors})], limit)
             return self._companies(s, query.strip(), limit)
 
     @staticmethod
@@ -143,7 +144,7 @@ class PostgresEntityResolver:
 
 
 def legacy_keys(session, company_uuids: list[str]) -> dict[str, set[str]]:
-    """company UUID -> the legacy (universe, PortfolioStore) company ids that name it, original case kept: the
+    """company UUID -> the legacy (universe, PostgresPortfolioStore) company ids that name it, original case kept: the
     `UNIVERSE` aliases matched case-insensitively against `legacy_companies` (and as stored and lower-cased), plus
     the securities' universe ids."""
     ids = [u for c in company_uuids if (u := _uuid(c)) is not None]

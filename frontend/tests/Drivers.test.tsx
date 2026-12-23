@@ -99,7 +99,7 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
       ["IRA", "policy", "EU", "adopted", "2 approved", "—"],
     ]);
     expect(within(table).getByRole("link", { name: "CBAM" }).getAttribute("href")).toBe("#/drivers/drv_cbam");
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("Theme LabDrivers");
+    expect(document.querySelector(".page-bar")!.textContent).toMatch(/^Drivers/); // the title only, no breadcrumb
   });
 
   it("filters by kind through the API", async () => {
@@ -158,12 +158,12 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     const links = (await screen.findByRole("heading", { name: "Links" })).parentElement!;
     expect(screen.getAllByText("The levy applies from 2026.", { exact: false })).toHaveLength(3); // the source, then the evidence of each link
-    expect(within(links).getAllByRole("link", { name: "Steel input" })[0].getAttribute("href")).toBe("#/taxonomy/graph/T/1/m1");
+    expect(within(links).getAllByRole("link", { name: "Steel input" })[0].getAttribute("href")).toBe("#/rdLab/activities/T/1");
     expect(rowsOf(within(links).getByRole("table")).map((r) => [r[0], ...r.slice(1, 4), r[5]?.replace(/ApproveReject/, "")])).toEqual([
       ["Steel input T v1", "negative", "cost", "strong", "approved"],
       ["Scrap trade T v1", "positive", "cost", "strong", "proposed"],
     ]);
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("Theme LabDriversCBAM");
+    expect(document.querySelector(".page-bar")!.textContent).toBe("CBAM");
     const impactSection = screen.getByRole("heading", { name: "Impact" }).parentElement!;
     await within(impactSection).findByRole("heading", { name: "Companies" });
     const [nodes, companies] = within(impactSection).getAllByRole("table");
@@ -214,6 +214,13 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     }
   });
 
+  it("lets the dev sign-in decide its own proposal", async () => {
+    vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "u2", name: "u2", role: "approver", approves_own: true });
+    detail = { ...DETAIL, links: [link("drl_2", "proposed", "u2")] };
+    renderIn(<DriverPage driverId="drv_cbam" />);
+    expect(((await screen.findByRole("button", { name: "Approve" })) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("Reject asks for a reason and sends it (AC-32c)", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
@@ -253,6 +260,17 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     }));
   });
 
+  it("Add link says the version has no graph yet when the server answers empty lists", async () => {
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = new URL(urlOf(input), "http://localhost");
+      return url.pathname === "/api/theme-graph/T/2" ? json({ taxonomy_id: "T", version: 2, taxonomy_status: "draft", nodes: [], edges: [], entries: [] }) : base(input, init);
+    });
+    renderIn(<DriverPage driverId="drv_cbam" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add link" }));
+    expect(await screen.findByText("This version has no graph yet.")).toBeTruthy();
+  });
+
   it("Add link posts a code link", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     fireEvent.click(await screen.findByRole("button", { name: "Add link" }));
@@ -269,10 +287,10 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
 });
 
 describe("the sidebar (AC-30)", () => {
-  it("lists Drivers under More after Value Chain Explorer, and #/drivers belongs to Theme Lab", () => {
+  it("lists Drivers under More, and #/drivers belongs to Theme Lab", () => {
     const rdLab = WORKSPACES.find((w) => w.id === "rdLab")!;
     const more = sidebarGroups(rdLab).find((g) => g.title === "More")!;
-    expect(more.links.map(([, label]) => label)).toEqual(["Research Desk", "Value Chain Explorer", "Drivers"]);
+    expect(more.links.map(([, label]) => label)).toEqual(["Research Desk", "Drivers"]);
     expect(workspaceOfRoute("#/drivers")).toBe("rdLab");
     expect(workspaceOfRoute("#/drivers/drv_cbam")).toBe("rdLab");
   });

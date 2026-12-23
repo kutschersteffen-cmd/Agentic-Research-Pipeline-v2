@@ -77,6 +77,7 @@ class Entry:
     question: str
     answer: str
     review_by: date
+    approved_on: date = date.min
 
 
 class Cited(BaseModel):
@@ -118,6 +119,39 @@ def flags_for(answer: str, source_review_bys: list[date], today: date) -> list[s
     return out
 
 
+_VECTORS: dict[tuple[str, str], object] = {}  # (model, key) -> vector; a chunk's vector is a pure function of its text
+_MAX_VECTORS = 50_000
+
+
+class _Remembered:
+    """The content store with the vectors it returned kept in memory: a library of 5,000 entries is read from Postgres once
+    for all the questions of a run, not once per question (0.7 s each)."""
+
+    def __init__(self, store) -> None:
+        self._store = store
+
+    def lookup_embeddings(self, keys: list[str], model: str) -> dict:
+        found = {k: v for k in keys if (v := _VECTORS.get((model, k))) is not None}
+        rest = [k for k in keys if k not in found]
+        if rest:
+            got = self._store.lookup_embeddings(rest, model)
+            self._remember(got, model)
+            found.update(got)
+        return found
+
+    def store_embeddings(self, vectors: dict, model: str) -> None:
+        self._store.store_embeddings(vectors, model)
+        self._remember(vectors, model)
+
+    def _remember(self, vectors: dict, model: str) -> None:
+        if len(_VECTORS) + len(vectors) > _MAX_VECTORS:
+            _VECTORS.clear()
+        _VECTORS.update({(model, k): v for k, v in vectors.items()})
+
+    def __getattr__(self, name: str):
+        return getattr(self._store, name)
+
+
 def _rank(question: str, chunks: list[DocumentChunk], settings) -> list[DocumentChunk]:
     """The top chunks for `question`: BM25, fused with vectors when hybrid retrieval is on."""
     if not chunks:
@@ -127,7 +161,7 @@ def _rank(question: str, chunks: list[DocumentChunk], settings) -> list[Document
     if hybrid:
         from arp.retrieval.content_store_factory import content_store_for
 
-        store = content_store_for(settings)
+        store = _Remembered(content_store_for(settings))
     return select_relevant_chunks(
         chunks, [question], max_chunks=TOP_ENTRIES, require_hit=True, fallback_to_all=True,
         hybrid_retrieval_enabled=hybrid, content_store=store,

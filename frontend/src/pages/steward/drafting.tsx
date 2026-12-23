@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../lib/contextPanel";
 import type { BlocklistEntry, EngagementRecord, InteractionType, OutreachDraft, StyleFlag } from "../../types";
+import { useMe } from "../../lib/reviewer";
 import { ActorField, DataTable, Section, VersionsPanel, useActor, usePolicy, words } from "./common";
 
 const TAGS: InteractionType[] = ["informational", "advocacy_pressure", "other"];
@@ -9,7 +10,7 @@ const TYPES = ["letter", "email", "call", "meeting"];
 const CATEGORIES = ["overclaiming", "unsupported_claim", "regulated_term", "legal_risk", "other"];
 
 /** The text with every flagged phrase marked; the text itself is never changed. */
-export function FlaggedText({ text, flags }: { text: string; flags: StyleFlag[] }) {
+function FlaggedText({ text, flags }: { text: string; flags: StyleFlag[] }) {
   const parts: React.ReactNode[] = [];
   let at = 0;
   flags.forEach((f, i) => {
@@ -43,6 +44,7 @@ function FlagList({ flags }: { flags: StyleFlag[] }) {
  * the decision box, the interaction type and the four-eyes approval. A second person approves; open style flags need a note. The API has no
  * "send back" call yet: a draft that should change is edited in place by its author and approved again. */
 function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDone: () => void }) {
+  const me = useMe();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDo
     }
   }
   const authors = [...new Set([d.created_by, ...d.history.filter((h) => h.action === "edited" || h.action === "created").map((h) => h.by)])];
-  const author = authors.some((a) => a.trim().toLowerCase() === actor.trim().toLowerCase());
+  const author = !me?.approves_own && authors.some((a) => a.trim().toLowerCase() === actor.trim().toLowerCase());
   const waiting = d.status === "draft";
   return (
     <>
@@ -80,10 +82,10 @@ function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDo
             <input aria-label="Approval note" placeholder={d.style_flags.length ? "Why the flagged phrases stay (required)" : "Note (optional)"} value={note} onChange={(e) => setNote(e.target.value)} />
             <button
               onClick={() => run(() => api.approveDraft(d.draft_id, { note }))}
-              disabled={!actor || author || busy || (d.style_flags.length > 0 && !note.trim())}
+              disabled={!actor || author || busy || (d.style_flags.length > 0 && !note.trim())} aria-busy={busy}
               title={!actor ? "Sign in above first" : author ? "Four-eyes: someone who did not write it approves" : d.style_flags.length && !note.trim() ? "Rewrite on the drafting tab, or give a note" : undefined}
             >
-              {busy ? "Approving…" : "Approve for sending"}
+              Approve for sending
             </button>
             {actor && author && <span className="help-text">A second person is needed: this draft was written by {authors.join(", ")}, and someone who did not write it approves it.</span>}
           </>
@@ -170,8 +172,8 @@ function Compose({ actor, onCreated }: { actor: string; onCreated: () => void })
         </>
       )}
       <div className="toolbar">
-        <button onClick={create} disabled={!actor || !target || !text.trim() || busy} title={actor ? undefined : "Sign in above first"}>
-          {busy ? "Saving…" : "Save draft for approval"}
+        <button onClick={create} disabled={!actor || !target || !text.trim() || busy} aria-busy={busy} title={actor ? undefined : "Sign in above first"}>
+          Save draft for approval
         </button>
         <span className="muted">The interaction type is proposed on save; the checkpoint can change it.</span>
       </div>
@@ -186,7 +188,7 @@ function BlocklistEditor({ actor, onActivated }: { actor: string; onActivated: (
   useEffect(() => {
     if (info && list === null) setList(info.active as { phrases: BlocklistEntry[] });
   }, [info, list]);
-  if (!info || !list) return <p className="status-text">{error ?? "Loading…"}</p>;
+  if (!info || !list) return <p className={error ? "status-text" : "status-text loading"}>{error ?? "Loading…"}</p>;
   const dirty = JSON.stringify(list) !== JSON.stringify(info.active);
   const setEntry = (i: number, patch: Partial<BlocklistEntry>) =>
     setList({ ...list, phrases: list.phrases.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
@@ -294,7 +296,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
       <Section step="Review" title="Outreach drafts">
         {error && <p className="error-text" role="alert">{error}</p>}
         {drafts === null ? (
-          <p className="status-text">Loading…</p>
+          <p className="status-text loading">Loading…</p>
         ) : drafts.length === 0 ? (
           <p className="muted">No drafts yet.</p>
         ) : (

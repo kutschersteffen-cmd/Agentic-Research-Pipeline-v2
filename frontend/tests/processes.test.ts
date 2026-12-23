@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DECISION_STAGES, PROCESSES, WORKSPACES, stepHref, workspaceOfProcess } from "../src/lib/processes.ts";
+import { PROCESSES, WORKSPACES, stepHref, workspaceOfProcess } from "../src/lib/processes.ts";
 
 test("five workspaces, each with at least one process, and process ids unique", () => {
   assert.deepEqual(WORKSPACES.map((w) => w.id), ["stewardiq", "argus", "transitionIntel", "rdLab", "dataHub"]);
@@ -14,14 +14,9 @@ test("a process finds its workspace; old Processes-screen ids still resolve", ()
   assert.equal(workspaceOfProcess("nope"), undefined);
 });
 
-test("stewardship decisions are counted once per stage, never for the ballot stage", () => {
-  assert.equal(new Set(DECISION_STAGES).size, DECISION_STAGES.length);
-  assert.ok(!DECISION_STAGES.includes("voting"), "ballots are counted on the Proxy Voting runs");
-  assert.ok(DECISION_STAGES.includes("drafting"));
-});
 
 test("a step links to its screen and sub-screen", () => {
-  assert.equal(stepHref({ tab: "portfolio-monitoring", sub: "holdings", label: "", does: "" }), "#/portfolio-monitoring/holdings");
+  assert.equal(stepHref({ tab: "portfolios", sub: "load", label: "", does: "" }), "#/portfolios/load");
   assert.equal(stepHref({ tab: "review", label: "", does: "" }), "#/review");
 });
 
@@ -38,21 +33,12 @@ test("Argus starts with the company step of a new flow and tracks xbrl_fetch run
 test("R&D Lab keeps its screens and processes", () => {
   const rdLab = WORKSPACES.find((w) => w.id === "rdLab")!;
   const kept: [string, string][] = [
-    ["#/emergingThemes", "1 · Theme Radar"],
-    ["#/taxonomy", "2 · Define theme"],
-    ["#/theme", "3 · Theme Builder"],
+    ["#/emergingThemes", "Theme Radar"],
     ["#/argus/desk", "Research Desk"],
   ];
   for (const pair of kept) assert.ok(rdLab.screens.some(([h, l]) => h === pair[0] && l === pair[1]), pair[0]);
   const ids = rdLab.processes.map((p) => p.id);
   assert.deepEqual(ids, ["thematic"]); // "Research a theme" is now the Overview's Themes in progress (spec rd-lab-stepper)
-});
-
-test("R&D Lab lists the Value Chain Explorer right after Research Desk", () => {
-  const screens = WORKSPACES.find((w) => w.id === "rdLab")!.screens;
-  const at = screens.findIndex(([h]) => h === "#/valueChain");
-  assert.deepEqual(screens[at], ["#/valueChain", "Value Chain Explorer"]);
-  assert.deepEqual(screens[at - 1], ["#/argus/desk", "Research Desk"]);
 });
 
 test("StewardIQ links RFP Answers, which no other page links", () => {

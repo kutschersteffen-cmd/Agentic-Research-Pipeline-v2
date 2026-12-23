@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from arp.cli import plan as plan_cli
-from arp.orchestration.plan_planner import SYSTEM, draft_plan, planner_context, step_schemas
+from arp.orchestration.plan_planner import SYSTEM, PlanRejected, PlanSteps, draft_plan, planner_context, step_schemas
 from arp.orchestration.plan_store import PlanStore
 from tests.plan_fixtures import planned, ref, step, universe
 
@@ -74,3 +75,48 @@ async def test_dry_run_error_is_retried(pg, fake_llm):  # review: dry-run failur
     plan_id = await draft_plan("b", llm, PlanStore(pg))
     assert "step e: unknown ref nope.run_id" in llm.prompts[1]
     assert PlanStore(pg).get(plan_id)["status"] == "draft"
+
+
+def test_context_lists_the_extraction_schemas():  # agent check F7
+    ctx = planner_context([], [], [{"schema_id": "emissions_v1", "name": "Emissions"}])
+    assert "Extraction schemas (extraction schema_id):\n- emissions_v1: Emissions\n\n" in ctx
+    assert "Extraction schemas (extraction schema_id):\n- none\n\n" in planner_context([], [])
+
+
+async def test_an_invented_or_draft_schema_id_is_retried_with_the_error(pg, fake_llm, monkeypatch, tmp_path):  # agent check F7
+    from arp.api.routers.plans import _check_planned
+    from arp.config import get_settings
+    from arp.db.fields import SchemaRegistry
+    from arp.orchestration.plan_planner import current_planner_context
+    from tests.run_review_support import save_schema
+
+    (tmp_path / "runs" / "_universes").mkdir(parents=True)
+    (tmp_path / "runs" / "_universes" / "u.csv").write_text("company_id,name\n")
+    monkeypatch.setenv("ARP_RUNS_DIR", str(tmp_path / "runs"))
+    get_settings.cache_clear()
+    SchemaRegistry(pg).release("emissions_v1", save_schema(pg, "emissions_v1").version, "own")
+    save_schema(pg, "draft_only")  # never released: a run would refuse it
+    assert "Extraction schemas (extraction schema_id):\n- emissions_v1: Emissions\n\n" in current_planner_context()
+    invented, known = (planned(universe(), step("e", "extraction", universe_run_id=ref("u"), schema_id=sid))
+                       for sid in ("green_capex_capacity", "emissions_v1"))
+    llm = fake_llm({"PlanSteps": [invented, known]})
+    plan_id = await draft_plan("b", llm, PlanStore(pg), check=_check_planned)
+    assert 'Unknown extraction schema "green_capex_capacity". Use one of the listed extraction schemas.' in llm.prompts[1]
+    assert [s["params"]["schema_id"] for s in PlanStore(pg).get(plan_id)["dry_run"] if s["kind"] == "extraction"] == ["emissions_v1"]
+    assert _check_planned([{"kind": "extraction", "params": {"schema_id": "draft_only"}}]) == [
+        'Unknown extraction schema "draft_only". Use one of the listed extraction schemas.']
+
+
+def test_planner_answer_without_steps_is_no_answer():
+    """The LLM client asks again after an invalid answer and does not cache it, so a second try can succeed."""
+    with pytest.raises(ValidationError):
+        PlanSteps.model_validate({"steps": []})
+
+
+async def test_a_plan_that_stays_empty_is_rejected_with_a_plain_message(pg):
+    class Empty:
+        async def complete_structured(self, **_):
+            PlanSteps.model_validate({"steps": []})
+
+    with pytest.raises(PlanRejected, match="^plan has no steps$"):
+        await draft_plan("b", Empty(), PlanStore(pg))

@@ -88,6 +88,7 @@ def _item(cat: _Category, row) -> dict:
         "issuer_name": row["issuer_name"],
         "engagement_id": row["engagement_id"],
         "proposed_by": row["proposed_by"],
+        "declared_by": row.get("declared_by"),  # they may not ratify it either
         "ratified_by": None if row["pending"] else row["ratified_by"],
     }
 
@@ -122,21 +123,23 @@ def get_item(session: Session, item_id: str) -> tuple[_Category, dict]:
     return cat, rows[0]
 
 
-def ratify(session: Session, item_id: str, *, user_id: str, role: str, comment: str = "") -> dict:
+def ratify(session: Session, item_id: str, *, user_id: str, role: str, comment: str = "", approves_own: bool = False) -> dict:
     """Ratify one item (D5): 404 → four-eyes → already ratified, then write the decision to the item's own row.
 
     Raises UnknownTriageItem, ApprovalRefused or AlreadyRatified."""
     cat, row = get_item(session, item_id)
-    check_approval(authors=[row["proposed_by"] or "", row.get("declared_by") or ""], approver_id=user_id, approver_role=role, action=cat.action)
+    authors = [row["proposed_by"] or "", row.get("declared_by") or ""]
+    approver = check_approval(authors=authors, approver_id=user_id, approver_role=role, action=cat.action, approves_own=approves_own)
     if not row["pending"]:
         raise AlreadyRatified(item_id)
-    params = {"raw_id": row["raw_id"], "who": user_id}
+    own = approver in {a.strip().lower() for a in authors}  # stored, so the row says when its author approved it
+    params = {"raw_id": row["raw_id"], "who": user_id, "own": own}
     if cat.prefix == "voice":
         note = comment if comment.strip() else "Approved via Triage Inbox"
         old = session.execute(
             text(
                 "UPDATE stw_evidence_assessments x SET validation_status = 'Approved', validator_name = :who, "
-                "validation_date = now(), validator_comment = :note FROM stw_evidence_assessments o "
+                "validation_date = now(), validator_comment = :note, self_approved = :own FROM stw_evidence_assessments o "
                 "WHERE x.assessment_id = :raw_id AND o.assessment_id = x.assessment_id "
                 "AND x.validation_status IN ('Pending Review', 'Revision Requested') RETURNING o.validation_status"
             ),
@@ -153,7 +156,7 @@ def ratify(session: Session, item_id: str, *, user_id: str, role: str, comment: 
         )
     else:
         table, key, sets, pending = (
-            ("stw_activities", "activity_id", "workflow_status = 'approved', approved_by = :who, approved_at = now()",
+            ("stw_activities", "activity_id", "workflow_status = 'approved', approved_by = :who, approved_at = now(), self_approved = :own",
              "workflow_status = 'draft'")
             if cat.prefix in ("e6", "capture")
             else ("stw_commitments", "commitment_id", "verified_by = :who, verified_at = now()", "verified_by IS NULL")

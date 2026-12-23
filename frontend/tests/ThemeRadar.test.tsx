@@ -42,7 +42,6 @@ function setup(radar: RadarResponse | Error = R, radarId: string | null = null) 
   const load = vi.spyOn(api, "getEmergingThemesRadar").mockImplementation(() => (radar instanceof Error ? Promise.reject(radar) : Promise.resolve(radar)));
   const candidates = vi.spyOn(api, "getEmergingThemesCandidates").mockResolvedValue({ total: 1, candidates: [CANDIDATE] } as never);
   vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
-  vi.spyOn(api, "listDossiers").mockResolvedValue({ items: [] } as never);
   const view = render(<QueryClientProvider client={createQueryClient()}><PanelHost><EmergingThemesDetector radarId={radarId} /></PanelHost></QueryClientProvider>);
   return { load, candidates, view };
 }

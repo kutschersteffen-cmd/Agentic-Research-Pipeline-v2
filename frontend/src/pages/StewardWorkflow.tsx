@@ -72,7 +72,7 @@ export function StewardWorkflow({ initialTab }: { initialTab?: string }) {
 
   return (
     <section className="steward-page page scr scr-page scr-flat st-meridian">
-      <ArgusScreenHead screen="StewardIQ" crumbs={TITLES[tab]}>
+      <ArgusScreenHead title={TITLES[tab]}>
         {universe.buttons}
       </ArgusScreenHead>
       {universe.note}

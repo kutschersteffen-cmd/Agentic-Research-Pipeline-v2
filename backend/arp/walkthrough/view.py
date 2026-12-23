@@ -7,11 +7,12 @@ from pathlib import Path
 
 from arp.core.safe_path import safe_id
 from arp.extraction.pipeline import _moved_from
-from arp.ingestion.local_files import parser_version
+from arp.ingestion.local_files import parser_version, stored_reading
 from arp.ingestion.outline import pages_in, text_page_breaks
 from arp.job_runtime.trace import read_trace
 from arp.presets import transition_plan_actions as plan_preset
 from arp.review.context import _text, run_field_names
+from arp.schemas.object_types import BASIS_PREFIX
 
 SECTIONS = {
     "financials": {"segments": "Business segments", "capex": "CapEx", "rnd": "R&D"},
@@ -70,7 +71,10 @@ def _not_recorded_reason(run_store, settings, run_id: str, company_id: str) -> s
 def _document(content_store, doc_id: str) -> dict:
     """A document the record does not list (Financials/TNFD records list none), from the document directory."""
     ref = content_store.resolve_document(doc_id) if content_store is not None else None
-    return {"title": ref.title, "content_key": ref.content_key, "parser_version": parser_version()} if ref else {}
+    if ref is None:
+        return {}
+    kept = stored_reading(content_store, ref.content_key)
+    return {"title": ref.title, "content_key": ref.content_key, "parser_version": kept.parser_version if kept else parser_version()}
 
 
 def _is_html(ref) -> bool:
@@ -157,7 +161,7 @@ def build_walkthrough(run_store, content_store, settings, *, run_id: str, compan
             raise ValueError("period_end is required for a field")
         if is_plan and basis is None:
             raise ValueError("basis is required for a transition-plan list field")
-        if is_plan:
+        if is_plan or (basis or "").startswith(BASIS_PREFIX):  # one row per list item or object
             rows = [f for f in rows if f.get("basis") == basis]
         row = next((f for f in rows if _period(f) == period_end), None)
         if row is None:

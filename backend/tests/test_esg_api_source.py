@@ -12,7 +12,7 @@ from arp.portfolio.climate.esg_api_source import pull_esg
 from arp.portfolio.climate.esg_intake import FIELD_IDS, ingest_esg_bytes
 from arp.schemas.common import CompanyRef
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 pytestmark = pytest.mark.usefixtures("pg")  # the CLI/app and RunStore need Postgres
 
@@ -23,8 +23,8 @@ CSV = ("company_id," + ",".join(FIELD_IDS) + "\nacme," + ",".join("1.5" for _ in
 
 
 @pytest.fixture
-def store(tmp_path):
-    s = PortfolioStore(tmp_path / "pf")
+def store(tmp_path, pg):
+    s = PostgresPortfolioStore(pg)
     s.save_company(CompanyRef(company_id="acme", name="Acme"))
     return s
 
@@ -33,8 +33,8 @@ def obs(store):
     return [(f, o.value, o.period, o.source) for f in FIELD_IDS for o in store.load_observations("acme", f)]
 
 
-def test_pull_uses_same_ingest_as_upload(store, tmp_path):
-    other = PortfolioStore(tmp_path / "pf2")
+def test_pull_uses_same_ingest_as_upload(store, tmp_path, pg):
+    other = PostgresPortfolioStore(pg)
     other.save_company(CompanyRef(company_id="acme", name="Acme"))
     pull_esg(store, SETTINGS, MONTH, fetcher=lambda url, headers: CSV)
     ingest_esg_bytes(other, CSV, "esg.csv", provider="default", month=MONTH, source_ref=None)
@@ -86,28 +86,28 @@ def test_empty_file_is_rejected_and_records_failed_load(store):
         assert latest_load(store, "esg", "default", MONTH).status == "failed"
 
 
-def _ingest(tmp_path, store):
+def _ingest(tmp_path, pg, store):
     v = validate([{"_row": 2, "isin": "US0378331005", "weight": 100, "market_value": 1, "currency": "EUR"}],
                  kind="index", as_of="2026-10-31", today=date(2027, 1, 31))
     return ingest(store, v, kind="index", holder_id="IX1", as_of="2026-10-31", source="file", source_ref="f.csv",
-                  principal=None, override_reason=None, idmap=IdentifierMapStore(tmp_path / "id.jsonl"))
+                  principal=None, override_reason=None, idmap=IdentifierMapStore(pg))
 
 
-def test_holdings_ingest_records_load_and_unchanged_reingest_keeps_ok(tmp_path):
-    store = PortfolioStore(tmp_path / "pf")
-    assert _ingest(tmp_path, store).status == "written"
+def test_holdings_ingest_records_load_and_unchanged_reingest_keeps_ok(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
+    assert _ingest(tmp_path, pg, store).status == "written"
     first = latest_load(store, "holdings", "IX1", "2026-10")
     assert first.status == "ok" and first.content_hash
-    assert _ingest(tmp_path, store).status == "unchanged"
+    assert _ingest(tmp_path, pg, store).status == "unchanged"
     assert latest_load(store, "holdings", "IX1", "2026-10").status == "ok"
 
 
-def test_holdings_validation_failure_records_failed_load(tmp_path):
-    store = PortfolioStore(tmp_path / "pf")
+def test_holdings_validation_failure_records_failed_load(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     v = validate([{"_row": 2, "isin": "bad", "weight": 100}], kind="index", as_of="2026-10-31", today=date(2027, 1, 31))
     with pytest.raises(IntakeError):
         ingest(store, v, kind="index", holder_id="IX1", as_of="2026-10-31", source="file", source_ref=None, principal=None,
-               override_reason=None, idmap=IdentifierMapStore(tmp_path / "id.jsonl"))
+               override_reason=None, idmap=IdentifierMapStore(pg))
     assert latest_load(store, "holdings", "IX1", "2026-10").status == "failed"
 
 
@@ -117,23 +117,3 @@ def test_invalid_provider_rejected_before_the_url_is_built(store, provider):
     with pytest.raises(ValueError):
         pull_esg(store, SETTINGS, MONTH, provider=provider, fetcher=lambda u, h: called.append(u) or CSV)
     assert called == []
-
-
-def _cli(store, settings, monkeypatch, *args):
-    from typer.testing import CliRunner
-
-    from arp.cli import app
-
-    monkeypatch.setattr("arp.cli.portfolio._portfolio_store", lambda: store)
-    monkeypatch.setattr("arp.cli.portfolio.get_settings", lambda: settings)
-    monkeypatch.setattr("arp.portfolio.climate.esg_api_source._http_fetch", lambda url, headers: CSV)
-    return CliRunner().invoke(app, ["portfolio", "esg-pull", *args])
-
-
-def test_cli_esg_pull_exit_codes(store, monkeypatch):
-    assert _cli(store, SETTINGS, monkeypatch, "--month", MONTH).exit_code == 0
-    assert len(obs(store)) == 7
-    assert _cli(store, SETTINGS, monkeypatch, "--month", MONTH, "--provider", "default").exit_code == 0  # unchanged
-    assert _cli(store, SETTINGS, monkeypatch, "--month", "2026-9").exit_code == 1
-    assert _cli(store, SETTINGS, monkeypatch, "--month", MONTH, "--provider", "x&y").exit_code == 1
-    assert _cli(store, Settings(esg_api_base_url=None, esg_api_token=None), monkeypatch, "--month", MONTH).exit_code == 1

@@ -1,10 +1,12 @@
-"""`FactSource` over Postgres facts and PortfolioStore data points, each row tagged with its trust tier by the
+"""`FactSource` over Postgres facts and PostgresPortfolioStore data points, each row tagged with its trust tier by the
 stored-marker table of spec agent-semantic-layer-ontology Phase 1.2 (first match wins)."""
 
 from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, date, datetime, time
+from pathlib import PurePath
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, exists, or_, select
@@ -24,7 +26,7 @@ _STATUS_TIER = {
     m.FactStatus.PENDING_REVIEW: "pending_review", m.FactStatus.HELD: "held",
 }
 _OBSERVATION_TIER = {m.SourceKind.XBRL: "xbrl", m.SourceKind.PROVIDER: "provider"}
-# PortfolioStore data point source -> trust tier. `extracted` points passed grounding and checks.
+# PostgresPortfolioStore data point source -> trust tier. `extracted` points passed grounding and checks.
 DATAPOINT_TIER = {
     "simulated": "simulated", "estimated_proxy": "estimated_proxy", "extracted": "auto_accepted",
     "internal_api": "provider", "catalogue": "provider",
@@ -58,8 +60,14 @@ def _period_filter(column, period_end: str | None, snapshot_date: str | None, as
     return clauses
 
 
+def _document(d: m.Document) -> dict[str, Any]:
+    """What a viewer needs to name and open a cited document."""
+    return {"title": d.title, "doc_type": d.doc_type, "company_id": d.universe_id or str(d.company_id),
+            "filename": PurePath(d.local_path).name if d.local_path else None, "source_url": d.source_url}
+
+
 class PostgresFactSource:
-    """Reads on every call. `store` is the PortfolioStore whose data points are read (default: the app's)."""
+    """Reads on every call. `store` is the PostgresPortfolioStore whose data points are read (default: the app's)."""
 
     def __init__(self, dsn: str | None = None, store=None) -> None:
         self.dsn = dsn
@@ -170,14 +178,15 @@ class PostgresFactSource:
         if not obs_ids:
             return facts
         cites: dict[int, list[dict]] = {}
-        for c in s.scalars(select(m.ValueCitation).where(m.ValueCitation.observation_id.in_(obs_ids))
-                           .order_by(m.ValueCitation.id)):
+        C, D = m.ValueCitation, m.Document
+        for c, d in s.execute(select(C, D).outerjoin(D, D.doc_id == C.doc_id).where(C.observation_id.in_(obs_ids)).order_by(C.id)):
             cites.setdefault(c.observation_id, []).append(
-                {"doc_id": c.doc_id, "page": c.page, "quote": c.quote, "grounded": c.grounded, "role": c.role.value})
+                {"doc_id": c.doc_id, "page": c.page, "quote": c.quote, "grounded": c.grounded, "role": c.role.value,
+                 **(_document(d) if d is not None else {})})
         return [replace(f, citations=tuple(cites.get(f.observation_id, ()))) if f.observation_id else f for f in facts]
 
     def _datapoints(self, company_uuids, keys, field_ids, as_of: str | None) -> list[StoredFact]:
-        """One PortfolioStore data point per company and field, picked by `datapoint_mapping` (the selection
+        """One PostgresPortfolioStore data point per company and field, picked by `datapoint_mapping` (the selection
         `compute_waci` uses), never a copy of it. One read per field, however many companies there are."""
         store = self.store
         if keys is None:  # every company: read every stored row of the fields, then walk their keys back to companies

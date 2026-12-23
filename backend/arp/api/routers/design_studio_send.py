@@ -1,6 +1,7 @@
 """Design Studio, send the companies of a filtered Portfolio analytics table on (spec design-studio-redesign, slice 6):
-save them as a universe, or propose them to a StewardIQ programme. The companies arrive as registry UUIDs; the legacy
-stores name them by universe id, so each UUID is mapped through `legacy_keys` and the ones with no match are `skipped`."""
+save them as a universe, or propose them to a StewardIQ programme. The companies arrive as registry UUIDs, or as
+universe ids when the registry does not know them yet; the legacy stores name them by universe id, so each UUID is mapped
+through `legacy_keys` and the ones with no match are `skipped`."""
 
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from arp.core.auth import Principal
 from arp.db.session import require_dsn, transaction
 from arp.domains.data_hub.public import legacy_keys
 from arp.domains.stewardiq import public as stewardiq
-from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
 
@@ -46,15 +47,15 @@ class HandoffResponse(BaseModel):
 
 
 def _first_known(company_ids: list[str], known, settings: Settings) -> dict[str, str]:
-    """company UUID -> the first (sorted) universe id that names it and is in `known`; UUIDs with none are left out."""
+    """company id -> the first (sorted) universe id that names it and is in `known`; ids with none are left out."""
     with transaction(require_dsn(settings)) as session:
         keys = legacy_keys(session, company_ids)
-    return {cid: found[0] for cid in company_ids if (found := sorted(k for k in keys.get(cid, ()) if k in known))}
+    return {cid: found[0] for cid in company_ids if (found := sorted(k for k in keys.get(cid, {cid}) if k in known))}
 
 
 @router.post("/universe", status_code=201, response_model=UniverseResponse)
 def save_company_universe(
-    req: UniverseRequest, settings: Settings = Depends(settings_dep), store: PortfolioStore = Depends(get_portfolio_store),
+    req: UniverseRequest, settings: Settings = Depends(settings_dep), store: PostgresPortfolioStore = Depends(get_portfolio_store),
     _user: Principal = Depends(current_user),
 ) -> UniverseResponse:
     ids = list(dict.fromkeys(req.company_ids))
@@ -84,7 +85,7 @@ def _programme_of(req: HandoffRequest, log) -> dict | None:
 def propose_to_programme(
     req: HandoffRequest, settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user),
 ) -> HandoffResponse:
-    log = stewardiq.ProgrammeLog(dsn=settings.postgres_dsn)
+    log = stewardiq.ProgrammeLog(settings.postgres_dsn)
     programme = _programme_of(req, log)
     ids = list(dict.fromkeys(req.company_ids))
     names = {i["issuer_id"]: i["name"] for i in stewardiq.load_sample()["issuers"]}

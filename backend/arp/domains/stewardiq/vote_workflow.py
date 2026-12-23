@@ -67,17 +67,38 @@ def request_override(rec: dict, direction: str, reason: str, actor: str, now: da
             "override_reason": reason.strip(), "updated_at": now}  # fmt: skip
 
 
-def reject_override(rec: dict, actor: str, role: str, now: datetime) -> dict:
-    check_approval(authors=[rec["override_by"] or ""], approver_id=actor, approver_role=role, action="reject override")
+def reject_override(rec: dict, actor: str, role: str, now: datetime, approves_own: bool = False) -> dict:
+    check_approval(authors=[rec["override_by"] or ""], approver_id=actor, approver_role=role, action="reject override", approves_own=approves_own)
     if rec["status"] != "override_requested":
         raise VoteRefused(409, "No override is waiting on this recommendation")
+    return _without_override(rec, now)
+
+
+def _without_override(rec: dict, now: datetime) -> dict:
     return {**rec, "status": _policy_status(rec["policy_direction"]), "final_direction": rec["policy_direction"],
             "override_by": None, "override_reason": None, "updated_at": now}  # fmt: skip
 
 
-def approve(rec: dict, actor: str, role: str, now: datetime) -> dict:
+def withdraw_override(rec: dict, actor: str, now: datetime) -> dict:
+    """The person who requested the override takes the request back."""
+    if rec["status"] != "override_requested" or rec["override_by"] != actor:
+        raise VoteRefused(409, "No override of yours is waiting on this recommendation")
+    return _without_override(rec, now)
+
+
+def reopen_override(rec: dict, last_event: dict | None, actor: str, now: datetime) -> dict:
+    """Takes back the rejection of an override: only the person who rejected it, and only while nothing happened since."""
+    if last_event is None or last_event["action"] != "reject_override" or row_json(rec) != last_event["after"]:
+        raise VoteRefused(409, "")
+    if last_event["actor"] != actor:
+        raise VoteRefused(403, "Only the person who decided this can open it again")
+    before = last_event["before"]
+    return {**rec, **{k: before[k] for k in ("status", "final_direction", "override_by", "override_reason")}, "updated_at": now}
+
+
+def approve(rec: dict, actor: str, role: str, now: datetime, approves_own: bool = False) -> dict:
     authors = [rec["evaluated_by"] or "", rec["override_by"] or ""]
-    approver = check_approval(authors=authors, approver_id=actor, approver_role=role, action="approve vote recommendation")
+    approver = check_approval(authors=authors, approver_id=actor, approver_role=role, action="approve vote recommendation", approves_own=approves_own)
     if rec["status"] == "approved":
         raise VoteRefused(409, FINAL)
     if rec["status"] == "refer":

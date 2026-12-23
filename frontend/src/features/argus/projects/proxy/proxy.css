@@ -1,0 +1,192 @@
+/* Proxy USA (spec argus-project-screens, slice 4): what the shared project pages do not have. Amber only for "needs a person". */
+
+.pxu-dot {
+  text-align: center;
+}
+
+.pxu-dot > [data-step] {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--arp-ink3);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.pxu-dot > [data-step="done"] {
+  border-color: var(--arp-ink);
+  background: var(--arp-ink);
+}
+
+.pxu-dot > [data-step="needs_you"] {
+  border-color: var(--arp-amber);
+  background: var(--arp-amber);
+}
+
+.ag-pd-main .aprj table.plain-table :is(td, th).pxu-num {
+  text-align: right;
+}
+
+.ag-pd-main .aprj table.plain-table td.pxu-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ag-pd-main .aprj table.pxu-items td.muted.pxu-wrap {
+  min-width: 130px;
+}
+
+.pxu-end {
+  text-align: right;
+}
+
+.pxu-company {
+  color: var(--arp-ink);
+  font-size: 15px;
+}
+
+.pxu-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  font-size: 13px;
+}
+
+.pxu-panel > *,
+.pxu-form > * {
+  margin: 0;
+}
+
+.pxu-panel [data-need] {
+  color: var(--arp-amber);
+}
+
+.pxu-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.pxu-form textarea,
+.pxu-form :is(input[type="number"], input[type="text"], input:not([type]), select),
+.pxu-reopen textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.pxu-panel .field-label :is(input, select) {
+  max-width: none;
+}
+
+.pxu-panel .row-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+/* The lists behind one tab, as plain links; the open one is in ink. */
+.pxu-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+
+.pxu-lists a[aria-current="page"] {
+  color: var(--arp-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pxu-directions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.pxu-directions legend {
+  float: left;
+  width: 100%;
+}
+
+.pxu-directions input {
+  flex: none;
+  width: 16px;
+  min-width: 0;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+}
+
+.pxu-passage {
+  display: grid;
+  gap: 6px;
+}
+
+.pxu-passage > * {
+  margin: 0;
+}
+
+.pxu-passage blockquote {
+  padding: 0;
+  color: var(--arp-ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pxu-rules,
+.pxu-plain {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pxu-rules li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--arp-line);
+}
+
+.pxu-rules small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.pxu-reopen {
+  display: grid;
+  gap: 8px;
+  width: min(420px, 100%);
+}
+
+.pxu-reopen > * {
+  margin: 0;
+}
+
+.pxu-corrections {
+  margin-top: 18px;
+}
+
+/* On a phone the five heads would not fit: the dots keep their names for a screen reader and on touch. */
+@media (max-width: 600px) {
+  .ag-pd-main .aprj table.pxu-steps :is(td, th).pxu-dot {
+    padding-inline: 3px;
+  }
+
+  .pxu-steps th.pxu-dot span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ag-pd-main .aprj table:is(.pxu-steps, .pxu-meetings) th[scope="row"],
+  .ag-pd-main .aprj table.pxu-meetings td {
+    white-space: normal;
+  }
+}

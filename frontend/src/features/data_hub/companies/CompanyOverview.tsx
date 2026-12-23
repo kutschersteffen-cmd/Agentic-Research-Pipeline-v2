@@ -1,97 +1,178 @@
 import type { ReactNode } from "react";
+import { KeyFigures } from "../../../components/workbench/KeyFigures";
+import { countryName } from "../../../lib/country";
 import type { S } from "../../../types";
-import { useCompanyGroups } from "./useCompanyGroups";
-import { useCompanyRatings, useLedgerTab } from "./companyQueries";
-import { SERIES_LABEL, valueText } from "./ledgerFormat";
+import { FinancialsTable } from "./FinancialsTable";
+import { RevenueBars } from "./RevenueBars";
+import { financialsOf, keyFigures } from "./companyFinancials";
+import type { OpenSource } from "./CompanyPage";
+import type { GapId } from "./ExtractMissing";
+import { GapState } from "./GapState";
+import { useCompanyRatings, useGaps, useHolders, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";
+import { dateText, engagementRows, lastActivity, lastAgm, sourceNote, voteSummary } from "./companyStewardship";
+import type { OpenFact } from "./Marks";
+import { filingText, industryOf, risksByTheme, valueText, weightText } from "./ledgerFormat";
+import { dayText } from "../release/format";
+import { HoldingsLine, sharedDate } from "./HoldingsLine";
+import { ReleasedFromArgus } from "./ReleasedFromArgus";
+import { useFactTrail } from "./useFactTrail";
+import "./companyOverview.css";
 
-type Row = S["ValueRow"];
-const CLOSED = /closed|complete|done|withdrawn/i;
+type Head = S["LedgerHead"];
 
-/** A line through a series' values, oldest to newest; nothing for fewer than two. */
-function Sparkline({ values }: { values: number[] }) {
-  if (values.length < 2) return null;
-  const [lo, hi] = [Math.min(...values), Math.max(...values)];
-  const points = values.map((v, i) => `${(i / (values.length - 1)) * 80},${hi === lo ? 8 : 16 - ((v - lo) / (hi - lo)) * 16}`).join(" ");
-  return <svg className="wb-spark" width="80" height="16" viewBox="0 0 80 16" role="img" aria-label={`${values.length} years`}><polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;
-}
+const OVERVIEW_AXES = ["segment", "operating_segment", "geography", "product_company"];
+const LINES_PER_AXIS = 8;
+const THEMES_SHOWN = 5;
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="wb-section"><h2>{title}</h2>{children}</section>;
-
-const VALUES_SHOWN = 10;
-
-/** Values: the Trends series, one row each with its latest value, fiscal year and a sparkline where the ledger has more than one year.
- * Where the ledger has no Trends (no provider figures, as in the demo pack), the numbers of the Transition tab stand in. */
-function Values({ company }: { company: string }) {
-  const trends = useLedgerTab(company, "trends");
-  const transition = useLedgerTab(company, "transition", !trends.isPending);
-  const series = (trends.data?.content as Partial<S["TrendsContent"]> | undefined)?.series ?? {};
-  let rows = Object.entries(series).flatMap(([key, list]) => {
-    const found = (Array.isArray(list) ? list : []).filter((r): r is Row => !!r && typeof r.value === "number");
-    return found.length ? [{ key, label: SERIES_LABEL[key] ?? key, latest: found[found.length - 1], values: found.map((r) => r.value as number) }] : [];
-  });
-  if (rows.length === 0) {
-    const byField = new Map<string, Row[]>(); // the transition rows come newest period first
-    for (const r of (transition.data?.content as Partial<S["TransitionContent"]> | undefined)?.rows ?? []) {
-      if (typeof r.value === "number") byField.set(r.field_id, [...(byField.get(r.field_id) ?? []), r]);
-    }
-    rows = [...byField.entries()].slice(0, VALUES_SHOWN).map(([key, list]) => ({ key, label: list[0].label, latest: list[0], values: list.map((r) => r.value as number).reverse() }));
-  }
-  const error = trends.error ?? transition.error;
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (rows.length === 0) return <p className="muted">{trends.isPending || transition.isPending ? "Loading…" : "No values yet."}</p>;
+function Section({ title, link, children }: { title: string; link?: [text: string, href: string]; children: ReactNode }) {
   return (
-    <table className="co-table">
-      <caption className="visually-hidden">Values</caption>
-      <thead><tr><th scope="col">Value</th><th scope="col">Latest</th><th scope="col">Year</th><th scope="col">Trend</th></tr></thead>
-      <tbody>
-        {rows.map(({ key, label, latest, values }) => (
-          <tr key={key}>
-            <td>{label}</td>
-            <td className="mono">{valueText(latest.value, latest.unit)}</td>
-            <td className="mono">{latest.fy != null ? `FY${latest.fy}` : "—"}</td>
-            <td><Sparkline values={values} /></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <section className="wb-section">
+      <div className="wb-title"><h2>{title}</h2>{link && <a href={link[1]}>{link[0]}</a>}</div>
+      {children}
+    </section>
   );
 }
 
-/** Connections: the groups that hold the company, the holders the ledger names, and its open engagements. */
-function Connections({ head }: { head: S["LedgerHead"] }) {
-  const groups = useCompanyGroups();
-  const holdings = useLedgerTab(head.id, "holdings");
-  const stewardship = useLedgerTab(head.id, "stewardship");
-  const inGroups = groups.all.filter((g) => g.members?.includes(head.id));
-  const holders = (holdings.data?.content as Partial<S["HoldingsContent"]> | undefined)?.holders ?? [];
-  const open = ((stewardship.data?.content as Partial<S["StewardshipContent"]> | undefined)?.engagements ?? []).filter((e) => !CLOSED.test(e.status ?? ""));
-  if (!inGroups.length && !holders.length && !open.length) return <p className="muted">No connections yet.</p>;
-  return (
-    <ul className="wb-lines">
-      {inGroups.map((g) => <li key={g.group_id ?? g.name}><span>Group</span><a href={g.kind === "companies" ? `#/companies?group=${encodeURIComponent(g.group_id ?? "")}` : "#/portfolios"}>{g.name}</a></li>)}
-      {holders.map((h) => <li key={`${h.kind}:${h.holder_id}`}><span>Held by</span><span className="mono">{h.holder_id}</span><span className="muted">{h.kind}{h.weight_pct != null ? ` · ${h.weight_pct.toFixed(2)}%` : ""}</span></li>)}
-      {open.map((e) => <li key={e.engagement_id}><span>Engagement</span><a href="#/engagements">{e.theme ?? e.engagement_id}</a><span className="muted">{e.status ?? "—"}</span></li>)}
-    </ul>
-  );
-}
+/** What a call that may still run, or that failed, says in place of its value: neither reads as "there is none". */
+const answered = (query: { isPending: boolean; isError: boolean }, value: ReactNode): ReactNode =>
+  query.isPending ? "…" : query.isError ? <span className="error-text">could not be loaded</span> : value;
 
-/** The Overview tab: Values, Ratings, Notes and Connections. */
-export function CompanyOverview({ head }: { head: S["LedgerHead"] }) {
-  const ratings = useCompanyRatings(head);
+const Facts = ({ rows, counts }: { rows: [label: string, value: ReactNode][]; counts?: boolean }) => (
+  <dl className={counts ? "ov-facts ov-counts" : "ov-facts"}>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
+);
+
+type OnExtract = (gap: GapId) => void;
+
+/** An empty block: what it lacks, and how it could be filled from the annual report. */
+function Missing({ companyId, id, empty, onExtract }: { companyId: string; id: GapId; empty: string; onExtract?: OnExtract }) {
+  const gap = useGaps(companyId).data?.gaps.find((g) => g.id === id);
+  if (gap && gap.state !== "missing") return <GapState gap={gap} />;
   return (
     <>
-      <Section title="Values"><Values company={head.id} /></Section>
-      <Section title="Ratings">
-        {ratings.data?.length ? (
-          <ul className="wb-lines">
-            {ratings.data.map((r) => (
-              <li key={r.rating_id}><a href={`#/argus/ratings/${encodeURIComponent(r.rating_id)}`}>{r.name}</a><span className="mono">{r.letter}</span><span className="muted">version {r.version}{r.provisional ? " · provisional" : ""}</span></li>
-            ))}
-          </ul>
-        ) : <p className="muted">{ratings.isPending ? "Loading…" : "No ratified rating covers this company."}</p>}
-      </Section>
-      <Section title="Notes"><p className="muted">No notes yet.</p></Section>
-      <Section title="Connections"><Connections head={head} /></Section>
+      <p className="muted">{empty}{gap && onExtract && <> <button type="button" className="link-button" onClick={() => onExtract(id)}>Extract from the annual report</button></>}</p>
+      {gap && <GapState gap={gap} />}
     </>
+  );
+}
+
+type Profile = ReturnType<typeof useLedgerTab>;
+const profileOf = (profile: Profile) => profile.data?.content as Partial<S["ProfileContent"]> | undefined;
+
+function Description({ companyId, profile, onFact, onExtract }: { companyId: string; profile: Profile; onFact: OpenFact; onExtract?: OnExtract }) {
+  const row = profileOf(profile)?.description;
+  return (
+    <Section title="What the company does">
+      {profile.isPending ? <p className="muted loading" role="status">Loading…</p> : profile.isError ? <p className="error-text">The description could not be loaded.</p> : row ? <><p>{String(row.value)}</p><p className="muted">Source: <button type="button" className="link-button" onClick={(e) => onFact(row.fact_id, e.currentTarget)}>{row.source_label.replace(/ p\.(\d+)$/, ", p. $1")}</button></p></>
+        : <Missing companyId={companyId} id="profile" empty="No description stored yet." onExtract={onExtract} />}
+    </Section>
+  );
+}
+
+function RevenueSources({ companyId, content, ledgerHref, onExtract }: { companyId: string; content: Partial<S["SegmentsContent"]> | undefined; ledgerHref: string; onExtract?: OnExtract }) {
+  const axes = OVERVIEW_AXES.flatMap((id) => content?.axes?.filter((a) => a.axis === id) ?? []);
+  return (
+    <Section title="Where the revenue comes from" link={axes.length ? ["All breakdowns", `${ledgerHref}?open=segments`] : undefined}>
+      {axes.length === 0 ? <Missing companyId={companyId} id="segments" empty="Not stored yet." onExtract={onExtract} /> : <RevenueBars axes={axes} limit={LINES_PER_AXIS} />}
+    </Section>
+  );
+}
+
+function StewardshipFacts({ companyId, href }: { companyId: string; href: string }) {
+  const { room, dialogue, meetings } = useStewardship(companyId);
+  const engaged = { isPending: room.isPending || dialogue.isPending, isError: room.isError || dialogue.isError };
+  const activity = room.data && dialogue.data && lastActivity(engagementRows(room.data.engagements, dialogue.data));
+  const agm = lastAgm(meetings.data ?? []);
+  return (
+    <Section title="Stewardship" link={["Open", href]}>
+      <Facts rows={[
+        ["Last engagement", answered(engaged, activity ? dateText(activity.date) : "none yet")],
+        ["Last AGM", answered(meetings, agm ? dateText(agm.meeting_date) : "none yet")],
+        [agm && sourceNote(agm) ? "Votes there" : "Our votes there", agm && voteSummary(agm) + sourceNote(agm)],
+      ]} />
+    </Section>
+  );
+}
+
+function MainRisks({ company, ledgerHref }: { company: string; ledgerHref: string }) {
+  const query = useRiskFactors(company);
+  const risks = query.data?.risks ?? [];
+  if (query.isError) return <Section title="Main risks"><p className="error-text">The risk factors could not be loaded.</p></Section>;
+  if (!risks.length) return null;
+  const largest = risksByTheme(risks.filter((r) => r.theme !== "other")).slice(0, THEMES_SHOWN);
+  return <Section title="Main risks" link={[`All ${risks.length}`, `${ledgerHref}?open=risks`]}><Facts counts rows={largest.map(([theme, list]) => [theme, list.length])} /></Section>;
+}
+
+function HeldIn({ company }: { company: string }) {
+  const { holders, error } = useHolders(company);
+  if (error) return <Section title="Held in"><p className="error-text">The portfolios could not be loaded.</p></Section>;
+  if (!holders.length) return null;
+  const oneDate = sharedDate(holders) !== null;
+  return (
+    <Section title="Held in">
+      <HoldingsLine holders={holders} />
+      <Facts counts rows={holders.map((h) => [h.name, oneDate || !h.as_of_date ? weightText(h.weight_pct) : `${weightText(h.weight_pct)}, ${dayText(h.as_of_date)}`])} />
+    </Section>
+  );
+}
+
+/** The Overview tab (spec company-page, slice 1): the company on one page, key figures first. A stored figure opens its source in the panel. */
+export function CompanyOverview({ head, onFiling, onExtract, openSource }: { head: Head; onFiling?: () => void; onExtract?: OnExtract; openSource: OpenSource }) {
+  const profile = useLedgerTab(head.id, "profile");
+  const trends = useLedgerTab(head.id, "trends");
+  const finances = useLedgerTab(head.id, "finances");
+  const segments = useLedgerTab(head.id, "segments");
+  const activities = useLedgerTab(head.id, "activities");
+  const transition = useLedgerTab(head.id, "transition");
+  const ratings = useCompanyRatings(head);
+  const { selected, trailError, openFact, viewer } = useFactTrail();
+
+  const error = [trends, finances, segments].find((q) => q.isError)?.error;
+  if (error) return <p className="error-text" role="alert">{error.message}</p>;
+  if (!trends.data || !finances.data || !segments.data) return <p className="muted loading" role="status">Loading…</p>;
+
+  const page = `#/companies/${encodeURIComponent(head.id)}`;
+  const ledgerHref = `${page}/ledger`;
+  const financials = financialsOf(trends.data.content as Partial<S["TrendsContent"]>, finances.data.content as Partial<S["SeriesContent"]>);
+  const employees = profileOf(profile)?.employees;
+  const rating = ratings.data?.[0];
+  const planRating = ratings.data?.find((r) => /transition/i.test(r.name));
+  const indicators = (transition.data?.content as Partial<S["TransitionContent"]> | undefined)?.rows?.length ?? 0;
+  return (
+    <div className="ov-page">
+      <KeyFigures figures={[
+        ...keyFigures(financials).map(({ text, factId, ...f }) => ({ ...f, value: text, onOpen: factId == null ? undefined : (el: HTMLElement) => openFact(factId, el) })),
+        { label: "Rating", value: ratings.isPending ? "…" : rating?.letter ?? "", note: ratings.isPending ? undefined : ratings.isError ? "could not be loaded" : rating?.name ?? "not rated yet" },
+      ]} />
+      {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
+      <div className="ov-columns">
+        <div>
+          <Description companyId={head.id} profile={profile} onFact={openFact} onExtract={onExtract} />
+          <RevenueSources companyId={head.id} onExtract={onExtract} content={segments.data.content as Partial<S["SegmentsContent"]>} ledgerHref={ledgerHref} />
+          <Section title="Financials" link={["In the ledger", `${ledgerHref}?open=financials`]}>
+            <FinancialsTable financials={financials} onFact={openFact} />
+          </Section>
+          <ReleasedFromArgus company={head.id} name={head.name} openSource={openSource} />
+        </div>
+        <div>
+          <Section title="At a glance">
+            <Facts rows={[
+              ["Industry", answered(activities, industryOf(activities.data?.content as Partial<S["ActivitiesContent"]> | undefined))], ["Sector", head.sector], ["Country", countryName(head.country)],
+              ["Employees", answered(profile, employees && <button type="button" className="link-button" onClick={(e) => openFact(employees.fact_id, e.currentTarget)}>{valueText(employees.value, null)}</button>)], ["Ticker", head.ticker], ["ISIN", head.identifiers.find((i) => i.scheme === "ISIN")?.value],
+              ["Latest report", head.latest_filing && <button type="button" className="link-button" onClick={onFiling}>{filingText(head.latest_filing)}</button>],
+            ]} />
+          </Section>
+          <StewardshipFacts companyId={head.id} href={`${page}/stewardship`} />
+          {transition.isError && <Section title="Transition"><p className="error-text">The transition values could not be loaded.</p></Section>}
+          {indicators > 0 && (
+            <Section title="Transition" link={["Open", `${page}/transition`]}>
+              <Facts rows={[["Plan rating", answered(ratings, planRating?.letter)], ["Stored indicators", indicators]]} />
+            </Section>
+          )}
+          <MainRisks company={head.id} ledgerHref={ledgerHref} />
+          <HeldIn company={head.id} />
+        </div>
+      </div>
+      {viewer}
+    </div>
   );
 }

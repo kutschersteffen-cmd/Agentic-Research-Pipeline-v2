@@ -2,8 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NO_MODEL_CALLS, progressUnit, spentNothing } from "../src/lib/runs.ts";
-import { intervalError, NO_COMPANIES, NOVELTY_HELP, SCANNING, scanActive } from "../src/lib/emergingThemes.ts";
-import { stepLinkText } from "../src/lib/dossiers.ts";
+import { intervalError } from "../src/lib/emergingThemes.ts";
 import { reviewHref, type PlanCall } from "../src/lib/plans.ts";
 import { companies } from "../src/lib/themeBuilder.ts";
 
@@ -19,22 +18,11 @@ test("a finished run without tokens says so instead of $0.00", () => {  // AC-81
   assert.equal(NO_MODEL_CALLS, "No new model calls (answers reused or nothing to read)");
 });
 
-test("Emerging Themes wording", () => {  // AC-53, AC-55, AC-56
-  assert.equal(SCANNING, "Scanning… candidates appear when the scan finishes.");
-  assert.equal(NOVELTY_HELP, "How different this cluster is from themes in earlier scans. 100% on a first scan.");
-  assert.equal(NO_COMPANIES, "None in your universe");
-  assert.deepEqual(["running", "pending", "completed", undefined].map(scanActive), [true, true, false, false]);
-});
 
 test("the schedule refuses an interval below 1 hour before sending", () => {  // AC-58
   for (const h of [0, 0.5, -1, NaN]) assert.equal(intervalError(h), "Enter an interval of at least 1 hour.");
   assert.equal(intervalError(1), null);
   assert.equal(intervalError(24), null);
-});
-
-test("step 4 waiting on review links to the review", () => {  // AC-61
-  assert.equal(stepLinkText(4, "#/review/theme/r1"), "Review the open items");
-  assert.equal(stepLinkText(4, "#/theme/r1"), "Open the run");
 });
 
 const call = (over: Partial<PlanCall>): PlanCall => ({

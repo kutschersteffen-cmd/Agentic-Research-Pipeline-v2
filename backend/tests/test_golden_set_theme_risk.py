@@ -11,7 +11,7 @@ from typer.testing import CliRunner
 
 from arp.cli import app
 from arp.config import get_settings
-from arp.storage.taxonomy_store import TaxonomyStore
+from arp.storage.taxonomy_store import read_taxonomy_files
 
 EXPOSURE = Path(__file__).parent / "golden" / "exposure"
 WATER_TAX = EXPOSURE / "water_scarcity_exposed" / "taxonomies"
@@ -41,7 +41,7 @@ def _set(root, split="tune"):
     (root / "cases.json").write_text(json.dumps({"set_id": "fixture_risk", "kind": "risk", "subject": "s",
                                                  "labels": ["exposed_disclosed", "exposed_undisclosed", "not_exposed"],
                                                  "checked_on": "2026-11-02", "cases": rows}))
-    tax = TaxonomyStore(WATER_TAX).get("tax_water_scarcity_exposed").model_dump(mode="json")
+    tax = read_taxonomy_files(WATER_TAX, "tax_water_scarcity_exposed").model_dump(mode="json")
     tax["taxonomy_id"] = "tax_fixture_risk"
     tax["theme"]["risk_terms"] = ["water scarcity"]
     for a in tax["theme"]["activities"]:
@@ -165,7 +165,7 @@ def test_activity_set_refuses_risk_taxonomy(env):
 
 
 def test_water_scarcity_taxonomy():
-    tax = TaxonomyStore(WATER_TAX).get("tax_water_scarcity_exposed")
+    tax = read_taxonomy_files(WATER_TAX, "tax_water_scarcity_exposed")
     assert tax.theme.kind == "risk"
     assert tax.theme.risk_terms == ["water scarcity", "water stress", "water shortage", "water availability",
                                     "water supply", "drought", "arid"]

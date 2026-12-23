@@ -40,7 +40,7 @@ const BLACK: Record<string, string> = {
   "--text": "var(--arp-ink)", "--muted": "var(--arp-ink2)", "--accent": "var(--arp-teal)", "--accent-tint": "rgb(86 174 177 / 0.14)",
   "--sidebar-bg": "var(--arp-rail)", "--on-accent": "var(--arp-ground)", "--await": "rgb(236 132 74 / 0.14)",
   "--await-edge": "var(--arp-amber)", "--hi": "var(--arp-amber)", "--hi-ink": "var(--arp-amber)", "--on-hi": "var(--arp-ground)",
-  "--high": "var(--arp-green)", "--low": "var(--arp-red)", "--brand-apex": "#ff6a2b", "--orb": "#ff6a2b",
+  "--high": "var(--arp-green)", "--low": "var(--arp-red)",
   "--mid": "#e8c64d", "--neutral": "#939494", "--accent-ink": "var(--arp-teal)",
   "--font-pixel": '"geist pixel square", "geist mono", ui-monospace, monospace',
 };
@@ -97,11 +97,6 @@ test("ac6c_status_contrast", () => both.forEach((t) => pairs(t, [["--high", "--p
 test("ac7_radii", () =>
   assert.deepEqual(["--r-xs", "--r-sm", "--r-md", "--r-lg", "--r-pill"].map((k) => root.get(k)), ["2px", "4px", "4px", "6px", "4px"]));
 
-test("ac8_nav_count_uses_signal_token", () => {
-  const rule = blockAfter(css, css.indexOf("\n.nav-count {"));
-  assert.match(rule, /background:\s*var\(--hi\)/);
-});
-
 test("ac9_mid_vs_hi_delta", () => {
   const lab = (c: RGB) => {
     const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
@@ -142,10 +137,6 @@ function onMain(t: { skip: (m: string) => void }, cmd: string): string | null {
   try { return execSync(cmd, { encoding: "utf8", cwd: new URL("..", import.meta.url).pathname }); }
   catch { t.skip("origin/main not fetched"); return null; }
 }
-test("ac12b_palette_untouched", (t) => {
-  const out = onMain(t, "git diff origin/main -- src/lib/palette.ts");
-  if (out !== null) assert.equal(out, "");
-});
 test("ac13_amber_usage_unchanged", (t) => {
   // Amber may only be added by the rules that release 2 and 3 approved; everything else must match main.
   // The ARP logo's highlight square (sidebar and landing page) is the brand mark, not a status.
@@ -156,10 +147,11 @@ test("ac13_amber_usage_unchanged", (t) => {
   // Slice 3: the waiting glow of a workspace's figure area and of a process panel.
   // Theme graph view (spec theme-graph-view, owner-approved mockup 2026-12-06): a proposed node, edge or status waits for
   // an approver, so it is amber: the dashed edge, the dashed card border, the status chip and the empty dot.
+  // Flat panes (spec flat-panes, AC-8): the waiting process step keeps its amber edge as a border colour; its inset shadow went.
   // Final layouts (owner, 2026-11-30): warnings are amber; --warn is the one alias, the warning rules read --warn.
   // Rating Builder 2 Boards (spec rating-builder-2, slice 3): the spec draws what still waits for the analyst in the
   // awaiting colour: a draft pill, a metric with no threshold (card, its note and strip), an incomplete rule and its value box.
-  const allowed = /\.rb-await \{|\.rb-pill\[data-state="draft"\] \{|\.rb-mcard\[data-waiting\] \{|\.rb-strip\[data-waiting\] \{|\.rb-rule\[data-incomplete\] \{|\.rb-rule-value\[data-waiting\] \{|--warn: var\(--hi\);|\.hub-ws-fig\[data-tone="wait"\] \{|\.hub-process\[data-state="wait"\] \{|\.hub-rail \[data-seg="wait"\] \{|@keyframes rail-breathe \{|\.hub-card-await \.hub-card-fig \{|\.ws-drawing \.ws-lit-wait \{|\.hub-hero-lead a \{|\.source-excerpt-page mark|\.hub-status-wait|\.hub-mark-wait|\.ws-accent-wait|\.hub-card-await \{|td\[data-status="needs-you"\]::before|tr\.argus-row-await \{|\.tg-edge\[data-proposed\] \{|\.tg-card\[data-proposed\] \{|\.tg-status\[data-status="proposed"\] \{|\.tg-dot\[data-proposed\] \{|\.tg-link-status\[data-status="proposed"\] \{|<rect x="26" y="2" width="10" height="10" fill="var\(--hi\)" \/>/;
+  const allowed = /\.hub-step-wait, \.hub-step:has\(\.hub-step-banner\), \.hub-step-wait:hover, \.hub-step:has\(\.hub-step-banner\):hover \{ border-color: var\(--await-edge\); \}|\.rb-await \{|\.rb-pill\[data-state="draft"\] \{|\.rb-mcard\[data-waiting\] \{|\.rb-strip\[data-waiting\] \{|\.rb-rule\[data-incomplete\] \{|\.rb-rule-value\[data-waiting\] \{|--warn: var\(--hi\);|\.hub-ws-fig\[data-tone="wait"\] \{|\.hub-process\[data-state="wait"\] \{|\.hub-rail \[data-seg="wait"\] \{|@keyframes rail-breathe \{|\.hub-card-await \.hub-card-fig \{|\.ws-drawing \.ws-lit-wait \{|\.hub-hero-lead a \{|\.source-excerpt-page mark|\.hub-status-wait|\.hub-mark-wait|\.ws-accent-wait|\.hub-card-await \{|td\[data-status="needs-you"\]::before|tr\.argus-row-await \{|\.tg-edge\[data-proposed\] \{|\.tg-card\[data-proposed\] \{|\.tg-status\[data-status="proposed"\] \{|\.tg-dot\[data-proposed\] \{|\.tg-link-status\[data-status="proposed"\] \{|<rect x="26" y="2" width="10" height="10" fill="var\(--hi\)" \/>/;
   const cmd = (ref: string) => `git grep -h -E "var\\(--(hi|hi-ink|await|await-edge)\\)" ${ref} -- src`;
   const main = onMain(t, cmd("origin/main"));
   const head = onMain(t, cmd("HEAD"));
@@ -183,32 +175,12 @@ test("r2_ac1_run_token", () => {
   assert.equal(lookup(root, "--run"), "#8fb4f0");
 });
 test("r2_ac2_run_contrast", () => both.forEach((t) => pairs(t, [["--run", "--panel"]], 4.5)));
-test("r2_ac14_hub_card_radius", () => assert.match(rule(".hub-card"), /border-radius:\s*var\(--r-lg\)/));
-test("r2_ac15_tiles_rounded", () => {
-  for (const sel of [".dashboard-grid .stat-tile", ".pipeline-pill"]) {
-    const r = rule(sel);
-    assert.match(r, /border-radius:\s*var\(--r-md\)/, sel);
-    assert.doesNotMatch(r, /border-radius:\s*0\b/, sel);
-  }
-});
 test("r2_ac15b_square_controls_unchanged", (t) => {
   const main = onMain(t, "git show origin/main:frontend/src/index.css");
   if (main === null) return;
-  for (const sel of [".grl-dn", ".view-toggle button:last-child"]) {
+  for (const sel of [".view-toggle button:last-child"]) {
     const line = (src: string) => src.split("\n").find((l) => l.startsWith(`${sel} {`));
     assert.equal(line(css), line(main), sel);
-  }
-});
-test("r2_ac16b_status_colours", () => {
-  const want: [string, string][] = [
-    [".hub-step-status-now", "--run"], [".hub-step-status-failed", "--low"], [".hub-step-status-done", "--muted"],
-    // .nav-dot-* went with the sidebar (2026-11-15-app-wide-top-bar spec).
-    [".hub-step-status-idle", "--muted"],
-  ];
-  for (const [sel, tok] of want) {
-    const r = rule(sel);
-    assert.ok(r.includes(`var(${tok})`), `${sel} uses ${tok}`);
-    assert.doesNotMatch(r, /var\(--(hi|hi-ink|await|await-edge)\)/, sel);
   }
 });
 

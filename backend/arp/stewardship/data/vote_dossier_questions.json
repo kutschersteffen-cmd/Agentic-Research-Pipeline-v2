@@ -1,0 +1,180 @@
+{
+ "say_on_pay": [
+  {
+   "id": "pay_performance_link",
+   "question": "Does the proxy statement show that the CEO's variable pay depends on performance targets that are disclosed in advance?"
+  },
+  {
+   "id": "pay_peer_group",
+   "question": "Does the proxy statement name the peer group used to set executive pay?"
+  },
+  {
+   "id": "pay_discretion",
+   "question": "Did the compensation committee use discretion to raise a payout above what the performance targets gave?"
+  },
+  {
+   "id": "pay_one_off",
+   "question": "Were one-off awards, sign-on grants or special bonuses granted to named executives in the last fiscal year?"
+  },
+  {
+   "id": "pay_prior_dissent",
+   "question": "Does the proxy statement say that the previous say-on-pay vote had a high share of votes against, and how the company responded?"
+  }
+ ],
+ "equity_plan": [
+  {
+   "id": "plan_dilution",
+   "question": "Does the proxy statement state how many shares the plan adds and what share of the shares outstanding that is?"
+  },
+  {
+   "id": "plan_repricing",
+   "question": "Does the plan allow repricing of options or stock appreciation rights without shareholder approval?"
+  },
+  {
+   "id": "plan_performance_vesting",
+   "question": "Do awards under the plan vest on performance conditions rather than time alone?"
+  },
+  {
+   "id": "plan_change_of_control",
+   "question": "Do awards vest automatically on a change of control (single trigger)?"
+  }
+ ],
+ "merger_acquisition": [
+  {
+   "id": "deal_price",
+   "question": "Does the proxy statement compare the offer price with the last undisturbed share price?"
+  },
+  {
+   "id": "deal_fairness_opinion",
+   "question": "Did the board get a fairness opinion from an independent adviser?"
+  },
+  {
+   "id": "deal_process",
+   "question": "Does the proxy statement describe a sale process in which other bidders were approached?"
+  },
+  {
+   "id": "deal_conflicts",
+   "question": "Will directors or executives receive payments or roles from the deal that other shareholders do not?"
+  },
+  {
+   "id": "deal_share_classes",
+   "question": "Do all share classes receive the same consideration per share?"
+  },
+  {
+   "id": "deal_termination_fee",
+   "question": "Does the merger agreement set a termination fee of more than 4 percent of the equity value?"
+  }
+ ],
+ "contested_director_election": [
+  {
+   "id": "contest_dissident_case",
+   "question": "Does the dissident name specific failures of the board or the strategy?"
+  },
+  {
+   "id": "contest_company_response",
+   "question": "Does the company answer the dissident's case with figures on performance?"
+  },
+  {
+   "id": "contest_nominee_skills",
+   "question": "Do the dissident's nominees have experience that the current board lacks?"
+  },
+  {
+   "id": "contest_ownership",
+   "question": "Do the dissident's nominees own shares in the company?"
+  },
+  {
+   "id": "contest_settlement",
+   "question": "Was a settlement or a cooperation agreement offered or discussed?"
+  }
+ ],
+ "shareholder_proposal_environmental": [
+  {
+   "id": "env_ask",
+   "question": "Does the proposal ask for a specific, measurable action or disclosure?"
+  },
+  {
+   "id": "env_company_disclosure",
+   "question": "Does the company already publish the information the proposal asks for?"
+  },
+  {
+   "id": "env_board_response",
+   "question": "Does the board's statement of opposition give reasons beyond cost?"
+  },
+  {
+   "id": "env_prior_support",
+   "question": "Does the proxy statement say how much support the proposal had when it was last put to a vote?"
+  }
+ ],
+ "shareholder_proposal_social": [
+  {
+   "id": "soc_ask",
+   "question": "Does the proposal ask for a specific, measurable action or disclosure?"
+  },
+  {
+   "id": "soc_company_disclosure",
+   "question": "Does the company already publish the information the proposal asks for?"
+  },
+  {
+   "id": "soc_board_response",
+   "question": "Does the board's statement of opposition give reasons beyond cost?"
+  },
+  {
+   "id": "soc_prior_support",
+   "question": "Does the proxy statement say how much support the proposal had when it was last put to a vote?"
+  }
+ ],
+ "shareholder_proposal_governance": [
+  {
+   "id": "gov_ask",
+   "question": "Does the proposal ask for a change to the company's bylaws or voting rights?"
+  },
+  {
+   "id": "gov_current_practice",
+   "question": "Does the company already give shareholders the right the proposal asks for, in part or in full?"
+  },
+  {
+   "id": "gov_board_response",
+   "question": "Does the board's statement of opposition give reasons beyond cost?"
+  },
+  {
+   "id": "gov_prior_support",
+   "question": "Does the proxy statement say how much support the proposal had when it was last put to a vote?"
+  }
+ ],
+ "related_party_transaction": [
+  {
+   "id": "rpt_counterparty",
+   "question": "Does the proxy statement name the related party and its link to the company?"
+  },
+  {
+   "id": "rpt_terms",
+   "question": "Does the proxy statement say that the terms are at market conditions?"
+  },
+  {
+   "id": "rpt_review",
+   "question": "Was the transaction reviewed by independent directors or a committee of them?"
+  },
+  {
+   "id": "rpt_size",
+   "question": "Does the proxy statement give the value of the transaction?"
+  }
+ ],
+ "share_issuance": [
+  {
+   "id": "issue_size",
+   "question": "Does the proposal state the maximum number of new shares or the share of capital it covers?"
+  },
+  {
+   "id": "issue_preemption",
+   "question": "Are existing shareholders given pre-emption rights on the new shares?"
+  },
+  {
+   "id": "issue_purpose",
+   "question": "Does the proposal state a purpose for the issuance?"
+  },
+  {
+   "id": "issue_duration",
+   "question": "Is the authority limited to a period of 18 months or less?"
+  }
+ ]
+}

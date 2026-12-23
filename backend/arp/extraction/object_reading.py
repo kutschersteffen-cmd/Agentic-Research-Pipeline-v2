@@ -1,0 +1,159 @@
+"""One model's reading of an object type (spec page-reading-fact-vocabulary, slice 4): the pages it is shown, the prompt,
+and the answer, a list of objects with their facts. What the facts become is in `object_rows.py`."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from dataclasses import dataclass
+
+from pydantic import BaseModel, Field
+
+from arp.config import Settings
+from arp.extraction.extractor_agent import format_evidence
+from arp.extraction.field_graph import document_evidence
+from arp.extraction.page_evidence import image_option, passages_wanted, ranked_pages, with_images
+from arp.planning.doc_routing import same_kind
+from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.schemas.common import DocumentChunk, SourceDocument
+from arp.schemas.datapoints import FieldDefinition
+from arp.schemas.object_types import ObjectType
+
+logger = logging.getLogger(__name__)
+
+MAX_UNPAGED_PASSAGES = 24  # of all documents without pages together
+MAX_ANSWER_TOKENS = 32_768  # a long list of facts, each with its quote
+
+
+class Answers(BaseModel):
+    level: str | None = None
+    net: str | None = None
+    gas: str | None = None
+    per: str | None = None
+    s2: str | None = None
+
+
+class FactDraft(BaseModel):
+    field_id: str
+    value: str | float | bool | None = None
+    unit: str | None = Field(default=None, description="As printed, with a scale word from a table header.")
+    year: int | None = Field(default=None, description="The reporting year the figure is for.")
+    page: int | None = Field(default=None, description="The `page` of the block the quote is from.")
+    quote: str = Field(default="", description="Verbatim substring of the evidence, at most 30 words.")
+    answers: Answers | None = None
+
+
+class ObjectDraft(BaseModel):
+    name: str = Field(description="The object's name as printed.")
+    same_as: str | None = Field(default=None, description="The known object it is, exactly as listed.")
+    facts: list[FactDraft] = Field(default_factory=list)
+
+
+class ObjectReading(BaseModel):
+    objects: list[ObjectDraft] = Field(default_factory=list)
+
+
+class ObjectSecondReading(ObjectReading):
+    """The verifier model's reading: the same answer under its own name, so the two are told apart in logs and stand-ins."""
+
+
+_SYSTEM = """\
+You read pages of a company's reports and list every object of one type with the facts the pages state about it.
+Rules:
+- One entry per object, with its name exactly as printed. When it is one of the known objects, put that id into same_as,
+  exactly as listed; otherwise leave same_as empty.
+- One fact per stated value: the same feature for another year, or with another distinction, is a fact of its own.
+- Only the listed features, by their field_id. Leave a feature out when the pages do not state it for this object. NEVER
+  estimate, infer or compute a value, and never convert one: value is the number as printed, unit is the unit as printed
+  with a scale word from the table header ("$2.0 billion" -> value 2.0, unit "$ billion").
+- quote: an EXACT, VERBATIM substring of the evidence, at most 30 words, that contains the value as printed; page: the
+  page number in the header of the block it is copied from.
+- answers: for each distinction the feature asks for, one of the allowed answers, or null when the report does not say
+  which it is. Do not guess: a total that is not called gross or net has no answer for net.
+- A yes/no feature is true or false only when the pages address it."""
+
+
+@dataclass(frozen=True)
+class ObjectQuestion:
+    company_name: str
+    object_type: ObjectType
+    fields: list[FieldDefinition]
+    known: list[str]  # slugs of the objects of this type the company already has facts about
+
+
+@dataclass(frozen=True)
+class Reading:
+    objects: list[ObjectDraft]
+    usages: list[LLMUsage]
+    failed: int = 0  # halves of the evidence that got no answer
+
+    @property
+    def answered(self) -> bool:
+        return bool(self.usages)
+
+
+def object_evidence(object_type: ObjectType, documents: list[SourceDocument], settings: Settings) -> list[DocumentChunk]:
+    """The pages the search finds for the object type, with their images, then the best passages of documents without
+    pages; whatever `evidence_reading` says. Blocking."""
+    wanted = [d for d in documents if not object_type.doc_types or any(same_kind(d.doc_type, t) for t in object_type.doc_types)]
+    paged = [d for d in wanted if d.page_breaks]
+    unpaged = [d for d in wanted if not d.page_breaks]
+    pages = settings.model_copy(update={"evidence_max_pages": object_type.max_pages})
+    found = ranked_pages(_search(object_type, paged, pages, passages_wanted(pages)), paged, pages)
+    return with_images([*found, *_search(object_type, unpaged, settings, MAX_UNPAGED_PASSAGES)], wanted)
+
+
+def _search(object_type: ObjectType, documents: list[SourceDocument], settings: Settings, passages: int) -> list[DocumentChunk]:
+    if not documents:
+        return []
+    first, *others = [*object_type.search_queries, *object_type.counter_queries]
+    return document_evidence(documents, first, [], settings.model_copy(update={"evidence_max_chunks": passages}),
+                             queries=tuple(others), esrs_refs=tuple(object_type.standard_refs), spread=True, best_first=True)
+
+
+def _feature(field: FieldDefinition) -> str:
+    kind = field.data_type.value + (f" in {field.unit}" if field.unit else "")
+    asked = "; ".join(f"{key}: {', '.join(answers)}" for key, answers in field.distinguish.items())
+    return "\n".join(line for line in (
+        f"- {field.field_id}: {field.name} ({kind})", f"  {field.description}", f"  {field.model_instructions}",
+        f"  Allowed values: {', '.join(field.allowed_values)}" if field.allowed_values else "",
+        f"  Distinctions: {asked}" if asked else "") if line.strip())
+
+
+def _prompt(question: ObjectQuestion, evidence: list[DocumentChunk]) -> str:
+    t = question.object_type
+    year = ("year is the reporting year the figure is for." if t.dated
+            else "Leave year empty: the years of the object are features of their own.")
+    return "\n\n".join([
+        f"Company: {question.company_name}",
+        f"Object type: {t.name}\n{t.description}",
+        "Features:\n" + "\n".join(_feature(f) for f in question.fields),
+        year,
+        f"Known objects: {', '.join(question.known) or 'none'}",
+        f"Evidence:\n{format_evidence(evidence, header=('page', 'doc_type', 'section', 'unit_note'))}"])
+
+
+async def read_objects(
+    question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading] = ObjectReading,
+) -> Reading:
+    """One reading of the evidence. When the call fails or its answer never fits, each half of the evidence is read once."""
+    whole = await _read(question, evidence, llm, answer)
+    if whole:
+        return Reading(whole[0].objects, [whole[1]])
+    middle = (len(evidence) + 1) // 2
+    halves = [half for half in (evidence[:middle], evidence[middle:]) if half]
+    read = await asyncio.gather(*(_read(question, half, llm, answer) for half in halves))
+    return Reading([o for r in read if r for o in r[0].objects], [r[1] for r in read if r], failed=sum(r is None for r in read))
+
+
+async def _read(
+    question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading]
+) -> tuple[ObjectReading, LLMUsage] | None:
+    try:
+        return await llm.complete_structured(system=_SYSTEM, prompt=_prompt(question, evidence), output_model=answer,
+                                             max_tokens=MAX_ANSWER_TOKENS, **image_option(evidence))
+    except Exception:  # noqa: BLE001 -- any failure: the caller reads less at once, then reports the fields as failed
+        # shortcut: the failed call's token usage is not counted (the error carries none), as in the field graph
+        logger.warning("reading %s of %s failed on %d blocks", question.object_type.type_id, question.company_name,
+                       len(evidence), exc_info=True)
+        return None

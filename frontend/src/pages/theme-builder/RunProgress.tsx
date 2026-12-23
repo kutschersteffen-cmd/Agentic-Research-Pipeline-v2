@@ -1,0 +1,133 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import { stepHref } from "./address";
+import { Failure, ListWindow, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { EXPOSURE, RatingCells, RatingHeads, ReviewTag } from "./RatingCells";
+import { NOT_READ, decideCompany, refOf, startRun, useRatings, useThemeAction, type CompanyRating, type RunView, type ThemeState } from "./themeApi";
+import { RatingEvidence } from "./RatingEvidence";
+
+type Row = RunView["rows"][number];
+
+const STATUS: Record<Row["status"], { tone?: "good" | "warn" | "bad"; text: string; now: (r: Row) => string }> = {
+  done: { tone: "good", text: "Done", now: (r) => (r.not_read ? NOT_READ[r.not_read] : "Rating found") },
+  unclear: { tone: "warn", text: "Unclear", now: (r) => `Rating found, confidence ${(r.confidence ?? 0).toFixed(2)}` },
+  belongs: { tone: "good", text: "Done", now: () => "Decided: it belongs to the theme" },
+  left_out: { text: "Left out", now: () => "Decided: left out" },
+  no_report: { tone: "warn", text: "Not read", now: () => "No report found" },
+  failed: { tone: "bad", text: "Failed", now: (r) => r.error ?? "The filing could not be read" },
+  waiting: { text: "In progress", now: () => "Being read, or next in line" },
+  stopped: { tone: "warn", text: "Stopped", now: () => "Not read" },
+};
+const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out"]);
+
+/** After a run the companies that need or had a person come first, then the unread ones. A decision does not move a row. */
+const ORDER: Row["status"][][] = [["unclear", "belongs", "left_out"], ["failed"], ["no_report"], ["stopped", "waiting"], ["done"]];
+const rank = (r: Row) => ORDER.findIndex((group) => group.includes(r.status));
+
+function introOf(run: RunView, finished: number, unclear: number) {
+  if (run.state === "running") return "ARP reads the filings now. You can leave this page, ARP goes on.";
+  if (run.state === "stopping") return "The run stops as soon as the filing it reads now is finished.";
+  if (run.state === "stopped") return "The run was stopped. What was finished is kept.";
+  if (run.state === "failed") return "The run ended before every filing was read. What was finished is kept.";
+  if (finished === 0) return `The run ended, but no company was read.${run.has_results ? "" : " There are no results yet."}`;
+  return unclear ? "The run is finished." : "The run is finished and every assignment is decided.";
+}
+
+/** The newest run, company by company, and the decision on companies it was not sure about. */
+export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeState; run: RunView; question: string; onChoose: () => void }) {
+  const ref = refOf(theme);
+  const qc = useQueryClient();
+  const { canEdit } = useRights();
+  const { picked, pick, close } = usePick<string>();
+  const control = useMutation({
+    mutationFn: async (what: "stop" | "continue") => { await (what === "stop" ? api.cancelRun(run.run_id) : api.resumeRun(run.run_id)); },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["theme-builder"] }),
+  });
+  const retry = useThemeAction((ids: string[]) => startRun(ref, ids));
+  const decide = useThemeAction((d: { id: string; decision: "belongs" | "left_out" | "open" }) => decideCompany(ref, d.id, d.decision), (_, d) => {
+    const next = d.decision === "open" ? undefined : unclear.find((r) => r.company_id !== d.id);
+    if (next) pick(next.company_id); else close();
+  });
+  const going = run.state === "running" || run.state === "stopping";
+  const finished = run.rows.filter((r) => FINISHED.has(r.status)).length;
+  const nothingRead = run.state === "finished" && finished === 0;
+  const rows = going ? run.rows : [...run.rows].sort((a, b) => rank(a) - rank(b));
+  const failed = run.state === "finished" ? run.rows.filter((r) => r.status === "failed") : [];
+  const missing = run.rows.filter((r) => r.status === "no_report").length;
+  const unclear = [...rows, ...run.earlier].filter((r) => r.status === "unclear");
+  const editable = canEdit && theme.ratings.state !== "in_review" && theme.ratings.state !== "approved";
+  const company = unclear.find((r) => r.company_id === picked);
+  const ratings = new Map(useRatings(ref, theme.ratings.submission).data?.map((r) => [r.company_id, r]));
+  const table = { ratings, picked, onPick: pick, decidable: editable && !going, onUndo: editable ? (id: string) => decide.mutate({ id, decision: "open" }) : undefined, busy: decide.isPending };
+  return (
+    <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
+      {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
+      {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} aria-busy={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>Stop run</button>}
+      {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} aria-busy={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
+      {run.state === "finished" && (unclear.length > 0 || !run.has_results
+        ? <button type="button" disabled>Next: Results</button>
+        : <a className="button-link" href={stepHref("results", ref)}>Next: Results</a>)}
+    </>}>
+      <Failure of={control.error ?? retry.error} />
+      {run.state === "failed" && run.error && <Note tone="bad">{run.error}</Note>}
+      {unclear.length > 0 && !going && (
+        <Note tone="warn" action={editable && <button type="button" onClick={() => pick(unclear[0].company_id)}>Decide</button>}>
+          {unclear.length === 1 ? "1 assignment is unclear. Decide it" : `${unclear.length} assignments are unclear. Decide them`} before you go on.
+        </Note>
+      )}
+      <Note action={failed.length > 0 && canEdit
+        ? <button type="button" className="secondary" disabled={retry.isPending} aria-busy={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}>Try it again</button>
+        : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={stepHref("results", ref)}>See results so far</a>}
+      >
+        {finished} of {count(run.rows.length, "company is", "companies are")} done.{failed.length > 0 && ` ${count(failed.length, "filing", "filings")} could not be read.`}
+        {missing > 0 && ` ${count(missing, "company was", "companies were")} not read because no report was found. Upload reports under Choose companies.`}
+      </Note>
+      {going && <Progress done={finished + missing} of={run.rows.length} label="Companies done" />}
+      <RunTable label="Run" rows={rows} {...table} />
+      {run.earlier.length > 0 && <Section title="From earlier runs"><RunTable label="Checked before" rows={run.earlier} {...table} /></Section>}
+      {company && <DecidePanel key={company.company_id} theme={theme} row={company} busy={decide.isPending} error={decide.error} onClose={close} onDecide={(decision) => decide.mutate({ id: company.company_id, decision })} />}
+    </StepPage>
+  );
+}
+
+function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUndo }: {
+  label: string; rows: Row[]; ratings: Map<string, CompanyRating>; picked: string | null; decidable: boolean; busy: boolean; onPick: (id: string) => void; onUndo?: (id: string) => void;
+}) {
+  return (
+    <ListWindow rows={rows} name={(r) => r.name} find="Find a company">{(shown) => (
+      <table className="tb-table phone-rows" aria-label={label}>
+        <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+          {shown.map((r) => (
+            <tr key={r.company_id} aria-selected={picked === r.company_id}>
+              <td>{r.name}</td>
+              {FINISHED.has(r.status) && ratings.has(r.company_id) ? <RatingCells of={ratings.get(r.company_id)!} /> : <td colSpan={3}>{STATUS[r.status].now(r)}</td>}
+              <td>{r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill>}</td>
+              <td data-do>
+                {decidable && r.status === "unclear" && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => onPick(r.company_id)}>Decide</button>}
+                {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-busy={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}>Undo</button>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}</ListWindow>
+  );
+}
+
+function DecidePanel({ theme, row, busy, error, onDecide, onClose }: { theme: ThemeState; row: Row; busy: boolean; error: unknown; onDecide: (d: "belongs" | "left_out") => void; onClose: () => void }) {
+  const ratings = useRatings(refOf(theme), theme.ratings.submission);
+  const rating = ratings.data?.find((r) => r.company_id === row.company_id);
+  return (
+    <SidePanel title={row.name} onClose={onClose}>
+      <h3>Does it belong to the theme?</h3>
+      <p>Proposed exposure: {EXPOSURE[(row.rating ?? "None") as CompanyRating["rating"]]}. Confidence {Math.round((row.confidence ?? 0) * 100)}%.</p>
+      {rating && <RatingEvidence rating={rating} reason="Why it is unclear" />}
+      <Failure of={error ?? ratings.error} />
+      <div className="tb-actions">
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => onDecide("belongs")}>It belongs</button>
+        <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => onDecide("left_out")}>Leave out</button>
+      </div>
+    </SidePanel>
+  );
+}

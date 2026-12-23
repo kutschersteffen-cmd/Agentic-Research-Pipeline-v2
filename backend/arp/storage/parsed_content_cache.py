@@ -77,6 +77,7 @@ class ParsedContent:
     text_sha256: str
     table_spans: list = field(default_factory=list)  # TableSpan models or their dicts
     parse_report: dict | None = None  # local_files.parse_file_with_report's report; None for older rows
+    parser_version: str | None = None  # the label it is stored under
 
 
 def ensure_columns(conn: sqlite3.Connection) -> None:
@@ -172,7 +173,8 @@ class ParsedContentCache:
             conn.commit()
             return None
         return ParsedContent(content_key=content_key, full_text=full_text, page_breaks=page_breaks,
-                             text_sha256=text_sha256, table_spans=table_spans, parse_report=parse_report)
+                             text_sha256=text_sha256, table_spans=table_spans, parse_report=parse_report,
+                             parser_version=parser_version)
 
     def lookup(self, content_key: str, parser_version: str) -> ParsedContent | None:
         """Read-only half of get_or_compute: checks the cache and returns
@@ -224,7 +226,8 @@ class ParsedContentCache:
         text_sha256 = hashlib.sha256(text.encode("utf-8")).hexdigest()
         table_spans = table_spans or []
         result = ParsedContent(content_key=content_key, full_text=text, page_breaks=page_breaks,
-                               text_sha256=text_sha256, table_spans=table_spans, parse_report=parse_report)
+                               text_sha256=text_sha256, table_spans=table_spans, parse_report=parse_report,
+                               parser_version=parser_version)
 
         if self.enabled and len(text) <= _MAX_CACHED_CHARS:
             conn = self._connect()

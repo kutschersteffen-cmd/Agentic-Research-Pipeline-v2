@@ -5,7 +5,7 @@ import pytest
 from arp.holdings.intake import IntakeError
 from arp.portfolio.climate.esg_intake import ESG_TEMPLATE_COLUMNS, FIELD_IDS, ingest_esg_bytes, template
 from arp.schemas.portfolio import SecurityRef, SecurityResolution
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 pytestmark = pytest.mark.usefixtures("pg")  # every intake also records a provider load in Postgres
 ISIN = "US0378331005"
@@ -17,9 +17,9 @@ def _file(company_id: str) -> bytes:
 
 
 @pytest.fixture
-def store(tmp_path):
+def store(tmp_path, pg):
     """One uploaded security, matched by the security master to issuer `iss_a`; no registry company."""
-    store = PortfolioStore(tmp_path / "pf")
+    store = PostgresPortfolioStore(pg)
     store.save_security(SecurityRef(security_id=ISIN, isin=ISIN, name="Apple", asset_class="other", currency="EUR"))
     store.save_resolution(SecurityResolution(security_id=ISIN, company_id="iss_a", confidence=1.0, needs_review=False))
     return store

@@ -40,8 +40,6 @@ export function BackgroundAgents() {
   return (
     <div className="page scr-page scr-flat">
       <ScreenHead
-        workspace={["Home", "#/home"]}
-        crumbs={[["Runs", "#/argus/runs"], ["Background Agents"]]}
         title="Background Agents"
         lead="Two standing agents that run continuously. Both only propose: a Taxonomy Researcher proposal and a Calibration Agent drift flag each wait for a person to decide."
       />
@@ -144,7 +142,7 @@ function TaxonomyResearcherPanel() {
     <div>
       <p className="help-text">
         Re-derives each ratified taxonomy from current authority sources and proposes a new draft when new
-        activities appear. It never ratifies: review its proposals in Taxonomies before a run uses them.
+        activities appear. It never ratifies: review its proposals in <a href="#/rdLab">Themes &amp; Radar</a> before a run uses them.
       </p>
       {error && <p className="error-text" role="alert">{error}</p>}
 
@@ -196,7 +194,7 @@ function TaxonomyResearcherPanel() {
               )}
             </div>
           )}
-          <button onClick={saveSchedule} disabled={busy}>
+          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}>
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
@@ -207,7 +205,7 @@ function TaxonomyResearcherPanel() {
       <section className="card">
         <div className="section-heading">
           <h2>Runs</h2>
-          <button onClick={runNow} disabled={busy}>
+          <button onClick={runNow} disabled={busy} aria-busy={busy}>
             Scan now
           </button>
         </div>
@@ -379,7 +377,7 @@ function CalibrationPanel() {
             />
             {intervalError && <span className="error-text">{intervalError}</span>}
           </label>
-          <button onClick={saveSchedule} disabled={busy}>
+          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}>
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
@@ -390,7 +388,7 @@ function CalibrationPanel() {
       <section className="card">
         <div className="section-heading">
           <h2>Runs</h2>
-          <button onClick={runNow} disabled={busy}>
+          <button onClick={runNow} disabled={busy} aria-busy={busy}>
             Check now
           </button>
         </div>

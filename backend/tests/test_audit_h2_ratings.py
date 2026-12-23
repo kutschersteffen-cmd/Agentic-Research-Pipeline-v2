@@ -12,7 +12,8 @@ from sqlalchemy import select
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.domains.transition import ratings, scorecards
-from arp.domains.transition.argus_values import argus_companies
+from arp.domains.transition.argus_values import argus_companies, refs_of
+from arp.domains.transition.inputs import stored_inputs
 from tests import test_ratings_api_pg as base
 from tests import transition_alignment_helpers as helpers
 from tests.transition_alignment_helpers import publish
@@ -163,18 +164,13 @@ def test_analyst_inputs_follow_the_company_to_its_isin(api, seed_defaults, pg): 
     assert [r["issuer_ref"] for r in rows] == ["isin_DE0007654321"]
 
 
-def test_a_company_with_saved_inputs_keeps_its_framework_and_stored_fields_after_gaining_an_isin(api, seed_defaults, pg):  # AC-20d
-    from arp.domains.transition import framework_companies
-    from arp.domains.transition.argus_values import transition_field_ids as fields
+def test_a_company_keeps_its_stored_fields_after_gaining_an_isin(api, seed_defaults, pg):  # AC-20d
     ref = str(seed_defaults["C"])
     assert api.as_(ANALYST).put(f"{TP}/companies/{ref}/inputs", json={"indicators": {"tc_new_unabated_coal": True}, "coverage_pct": 40}).status_code == 200
-    framework = {"project_id": "climate_transition", "framework_id": "not_climate"}
-    assert list(framework_companies._members(framework, fields())) == [ref]
     with transaction(pg) as s:
         s.add(m.CompanyIdentifier(company_id=seed_defaults["C"], scheme=m.IdScheme.ISIN, value="DE0007654321"))
-    assert list(framework_companies._members(framework, fields())) == ["isin_DE0007654321"]
-    filled = scorecards.company_values("climate_transition", {"isin_DE0007654321": {}})
-    assert filled["isin_DE0007654321"].get("coverage_pct") == 40
+    stored = stored_inputs("climate_transition")  # saved under the id, read under the ISIN key
+    assert next(stored[k] for k in refs_of("isin_DE0007654321") if k in stored)["coverage_pct"] == 40
 
 
 def test_inputs_saved_under_the_id_and_the_isin_merge_the_same_way_every_time(api, seed_defaults, pg):  # AC-20e

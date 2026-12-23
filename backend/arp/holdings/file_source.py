@@ -76,6 +76,15 @@ def _records(data: bytes, suffix: str, mapping: Mapping, max_rows: int):
 
 
 def read_rows(data: bytes, filename: str, mapping: Mapping, max_rows: int = MAX_ROWS) -> list[dict]:
+    return [mapped_row(n, rec, mapping) for n, rec in read_sheet(data, filename, mapping, max_rows)]
+
+
+def mapped_row(n: int, rec: dict, mapping: Mapping) -> dict:
+    return {**{c: rec[h] for c, h in mapping.columns.items() if h in rec}, "_row": n}
+
+
+def read_sheet(data: bytes, filename: str, mapping: Mapping, max_rows: int = MAX_ROWS) -> list[tuple[int, dict]]:
+    """The rows that are not blank as (row number, cells by header)."""
     suffix = Path(filename).suffix.lower()
     if suffix not in (".csv", ".xlsx"):
         raise ValueError(f"unsupported file type: {suffix or filename!r}")
@@ -89,9 +98,7 @@ def read_rows(data: bytes, filename: str, mapping: Mapping, max_rows: int = MAX_
                 continue
             if len(rows) >= max_rows:
                 raise ValueError(f"too many rows (more than {max_rows})")
-            row = {c: rec[h] for c, h in mapping.columns.items() if h in rec}
-            row["_row"] = n
-            rows.append(row)
+            rows.append((n, rec))
     except ValueError:
         raise
     except Exception as exc:  # untrusted input: zip, csv, openpyxl and sheet-lookup errors all surface as one type

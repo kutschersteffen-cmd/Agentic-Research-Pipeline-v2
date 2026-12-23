@@ -72,10 +72,11 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' }}
     runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
+    timeout-minutes: 40  # a part takes 10-24 min; a hung test would otherwise hold the job for 6 hours (pytest-timeout names it after 5 min)
     strategy:
       fail-fast: false
       matrix:
-        part: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]  # keep in step with BACKEND_SHARDS in the job below
+        part: ["1/4", "2/4", "3/4", "4/4"]  # keep in step with BACKEND_SHARDS in the job below
     defaults:
       run:
         working-directory: backend
@@ -118,19 +119,20 @@ jobs:
 
       # Checks that do not depend on the part run once, in part 1.
       - name: Ruff lint
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/4'
         run: ruff check .
 
       - name: Dead code check (vulture)
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/4'
         run: vulture
 
       - name: API contract snapshot up to date
-        if: matrix.part == '1/6'
+        if: matrix.part == '1/4'
         run: python scripts/export_openapi.py --check
 
       # tests/conftest.py runs part K of the collected node ids (whole modules, balanced by tests/shard_weights.json)
-      # and writes part.txt, collected.txt, ran.txt and seconds.txt here.
+      # and writes part.txt, collected.txt, ran.txt and seconds.txt here. Four xdist workers per part, each on its own
+      # database (arp_test_gw0..3); `loadfile` keeps a module's tests in one worker, in file order.
       - name: Pytest (part ${{ matrix.part }})
         env:
           ARP_TEST_SHARD: ${{ matrix.part }}
@@ -138,7 +140,7 @@ jobs:
           COVERAGE_FILE: ${{ runner.temp }}/shard/coverage.db
         run: |
           mkdir -p "$ARP_TEST_IDS_DIR"
-          pytest -q --cov=arp --cov-report=
+          pytest -q -n 4 --dist loadfile --cov=arp --cov-report=
 
       - name: Hand the part to the aggregate job
         if: ${{ !cancelled() }}
@@ -155,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      BACKEND_SHARDS: 6
+      BACKEND_SHARDS: 4
     defaults:
       run:
         working-directory: backend
@@ -164,7 +166,8 @@ jobs:
         with:
           fetch-depth: 0  # diff-cover compares with the base branch
 
-      # `main` need not be merged into a PR, except one that adds or changes an Alembic revision: two of those merged side
+      # `main` need not be merged into a PR, except one that adds or changes an Alembic revision when main gained a
+      # revision since the PR branched: two of those merged side
       # by side make two heads. Checked against main as it is now; after main moves, re-run this job or merge main in.
       # PR run only: a queue entry is built on main already.
       - name: Migration PRs contain main
@@ -227,6 +230,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'push' && needs.changes.outputs.backend != 'false' && needs.changes.outputs.pyversions != 'false' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 75  # the whole suite takes about 47 min
     strategy:
       fail-fast: false
       matrix:
@@ -270,7 +274,7 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: Pytest
-        run: pytest -q
+        run: pytest -q -n 4 --dist loadfile
 
   frontend:
     name: Frontend (build + lint)
@@ -385,126 +389,16 @@ jobs:
           npm test
           ARP_SANDBOX_BACKEND=node ARP_SANDBOX_PYTHON=/usr/bin/python3 node --test test/node*.test.mjs
 
+      # A few browser tests reuse unit-test fixtures that take the `pg` fixture, which empties its tables for each test;
+      # they get a database of their own, so the running stack's arp_test is not touched.
       - name: Browser tests
         working-directory: backend
         env:
           ARP_E2E_URL: http://localhost:5173
-        run: pytest -q -m e2e tests/e2e
-
-      - name: Stack logs on failure
-        if: failure()
-        run: tail -n 50 "${TMPDIR:-/tmp}"/arp-e2e/*.log
-
-  # The user journeys of the audit (F4) on the real demo pack, in a real browser at 1440 and 390 px, with the model stand-ins
-  # (no key) and no mocked API: run results -> review, Glasbox, Portfolios, Theme Lab, Design Studio, a new Argus run, the
-  # RWE ledger, Ask. After every save it reloads and reads the stored state. Not a required check yet: it is red until the
-  # crash and data fixes of audit bundles H1, H5, H6, H7 and H13 land. After a week green it goes into main's required checks.
-  # On a PR that touches the screens, the routers or these tests; nightly on main; by hand (Actions -> CI -> Run workflow).
-  # The pack is the private repo arp-demo-data: the secret DEMO_DATA_TOKEN (read access to that repo) fetches it.
-  journeys:
-    name: Journeys (demo pack)
-    needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.changes.outputs.journeys != 'false')) }}
-    runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
-    timeout-minutes: 60
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
-        env:
-          POSTGRES_USER: arp
-          POSTGRES_PASSWORD: arp
-          POSTGRES_DB: arp_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
-      ARP_AUTH_MODE: local  # as in the corporate install: every request needs its Bearer token (dev mode signs loopback in, which hides 401s)
-      ARP_STANDINS_DIR: /tmp/arp-journey-standins  # model answers from files: no key, same answers every run
-      ARP_JOURNEY_URL: http://localhost:5173
-      ARP_JOURNEY_OUT: /tmp/arp-journeys
-      FASTEMBED_CACHE_PATH: /home/runner/.cache/huggingface/fastembed  # default is $TMPDIR, outside the cache
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      # Only the pack parts and the script that joins them, not the source folders of the data repo.
-      - name: Fetch the demo pack
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: kutschersteffen-cmd/arp-demo-data
-          token: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
-          persist-credentials: false
-          filter: blob:none
-          sparse-checkout: |
-            parts
-            reassemble.py
-            SHA256SUMS
-          path: .demo-data
-
-      - name: Set up Python and the backend (extras all, with embeddings)
-        id: backend
-        uses: ./.github/actions/backend-env
-
-      - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
-
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.backend.outputs.playwright }}
-
-      # The local embedding model (fastembed): a run on an uploaded report indexes it.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ env.FASTEMBED_CACHE_PATH }}
-          key: fastembed-journeys-v1
-
-      - name: Install frontend and Chromium
+          ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_e2e_fixtures
         run: |
-          . .github/scripts/private_nltk_data.sh
-          (cd frontend && npm ci)
-          python -m playwright install --with-deps chromium
-
-      # Tier B of the sandbox (Deno + Pyodide); the version must equal sandbox/py/versions.json, else the proxy exits.
-      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
-        with:
-          deno-version: "2.5.6"
-
-      - name: Import the demo pack
-        working-directory: backend
-        run: |
-          mkdir -p "$ARP_STANDINS_DIR" && cp -r tests/e2e/journeys/standins/. "$ARP_STANDINS_DIR"/
-          python ../.demo-data/reassemble.py
-          psql postgresql://arp:arp@localhost:5432/arp_test -qc "create extension if not exists vector"
-          python scripts/demo_pack.py import ../.demo-data/arpv2-demo-pack.tar.gz
-
-      - name: Start the app stack (model stand-ins)
-        run: bash backend/scripts/e2e_stack.sh up
-
-      - name: Journeys
-        working-directory: backend
-        run: pytest -q -m journey tests/e2e/journeys -p no:cacheprovider
-
-      - name: What failed (job summary)
-        if: ${{ !cancelled() }}
-        run: test -f "$ARP_JOURNEY_OUT/journeys.jsonl" && python3 backend/tests/e2e/journeys/summary.py "$ARP_JOURNEY_OUT/journeys.jsonl" >>"$GITHUB_STEP_SUMMARY" || true
-
-      - name: Upload screenshots and step log
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: journeys
-          path: /tmp/arp-journeys
-          retention-days: 14
-          if-no-files-found: ignore
+          python -c "import psycopg; c = psycopg.connect('postgresql://arp:arp@localhost:5432/arp_test', autocommit=True); c.execute('CREATE DATABASE arp_e2e_fixtures')"
+          pytest -q -m e2e tests/e2e
 
       - name: Stack logs on failure
         if: failure()

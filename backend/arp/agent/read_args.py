@@ -13,6 +13,7 @@ from arp.config import Settings
 from arp.core.auth import Principal
 from arp.db.postgres_models import PortfolioModel
 from arp.db.session import transaction
+from arp.db.strata_dataset import shown_ids, stored_args
 from arp.platform.agent.catalog import catalog
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import MetricDef, merge_catalog, search_catalog
@@ -86,7 +87,7 @@ def _metric_id(value: str, metrics: list[MetricDef]) -> str:
     if len(found) > 1 and len(builtin) == 1:
         return builtin[0].field_id
     if found:
-        raise ReadArgError(f'Several metrics are called "{value}": {", ".join(m.field_id for m in found)}')
+        raise ReadArgError(f'Several metrics are called "{value}": {", ".join(shown_ids(m.field_id) for m in found)}')
     return value
 
 
@@ -96,7 +97,7 @@ def similar_metrics_suffix(error: str) -> str:
         return ""
     value = error[len(UNKNOWN_METRIC):]
     found = search_metrics(SearchMetricsRequest(query=value.replace("_", " "), limit=SIMILAR_LIMIT)).metrics
-    return ". Metrics with a similar name: " + ", ".join(f"{m.field_id} ({m.name})" for m in found) if found else ""
+    return ". Metrics with a similar name: " + ", ".join(f"{shown_ids(m.field_id)} ({m.name})" for m in found) if found else ""
 
 
 def _entity_id(value: str, kind: str, label: str) -> str:
@@ -127,6 +128,10 @@ def _company_id(value: str) -> str:
         return _entity_id(value, "company", "company")
 
 
+def _portfolio_id(value: str) -> str:
+    return _entity_id(value, "portfolio", "portfolio")
+
+
 def _each(args: dict[str, Any], key: str, resolve) -> None:
     value = args.get(key)
     if isinstance(value, list) and all(isinstance(v, str) for v in value):
@@ -140,14 +145,18 @@ def resolve_read_args(capability_id: str, args: dict[str, Any], _principal: Prin
     raises `ReadArgError` when a name matches nothing or several. A value that is already an id is kept."""
     cap = next((c for c in catalog() if c.id == capability_id), None)
     fields = cap.input_model.model_fields if cap else {}
-    out = dict(args)
+    out = stored_args(args)
     if "company_ids" in fields:
         _each(out, "company_ids", _company_id)
     for key in _PORTFOLIO_ID_ARGS:
         if key in fields:
-            _each(out, key, lambda v: _entity_id(v, "portfolio", "portfolio"))
+            _each(out, key, _portfolio_id)
     if "taxonomy_id" in fields:
         _each(out, "taxonomy_id", lambda v: _entity_id(v, "taxonomy", "theme"))
+    if capability_id == "aggregate_holdings" and isinstance(out.get("filters"), dict):
+        out["filters"] = dict(out["filters"])
+        _each(out["filters"], "company_id", _company_id)
+        _each(out["filters"], "portfolio_id", _portfolio_id)
     if "field_ids" in fields and isinstance(out.get("field_ids"), list) and all(isinstance(v, str) for v in out["field_ids"]):
         out["field_ids"] = _metric_field_ids(out["field_ids"], _registered_metrics())
     if "metric_id" in fields and isinstance(out.get("metric_id"), str):
@@ -179,7 +188,7 @@ def portfolios_line() -> str:
 def stored_themes(settings: Settings) -> list[tuple[str, str]]:
     """`(id, name)` of the taxonomies with a ratified version (that version's name), sorted by id, at most 50."""
     try:
-        store = TaxonomyStore(settings.taxonomies_dir, dsn=settings.postgres_dsn)
+        store = TaxonomyStore(settings.postgres_dsn)
         found = []
         for taxonomy in sorted(store.list_all(), key=lambda t: t.taxonomy_id):
             ratified = store.latest_ratified(taxonomy.taxonomy_id)

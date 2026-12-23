@@ -28,7 +28,10 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from arp.config import Settings, get_settings
+from arp.config import REPO_ROOT, Settings, get_settings
+from arp.domains.stewardiq import vote_cube
+from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
+from arp.platform.storage.indexing_config import IndexingConfig
 
 # Settings fields whose folders a prepared demo writes to (the caches are left out; document_store holds parsed text,
 # so the target does not have to parse the reports again)
@@ -89,16 +92,14 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
     if pyodide is not None and not pyodide.is_file():
         print(f"FAIL pyodide: {pyodide} is not a file")
         return 1
-    from arp.storage.portfolio_store_factory import build_portfolio_store
 
-    build_portfolio_store(settings).import_files()  # old portfolio files into the database first: the dump carries them
     with tempfile.TemporaryDirectory() as tmp:
         pack = Path(tmp) / "demo-pack"
         (pack / "folders").mkdir(parents=True)
         if pyodide is not None:
             (pack / "pyodide").mkdir()
             shutil.copy2(pyodide, pack / "pyodide" / pyodide.name)
-        dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", _libpq(dsn)],
+        dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", "--exclude-table=schema_migrations", _libpq(dsn)],
                               capture_output=True, text=True)
         if dump.returncode:
             print(f"FAIL pg_dump: {dump.stderr.strip()}")
@@ -108,7 +109,7 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
         for field in FOLDERS:
             src = Path(getattr(settings, field)).resolve()
             if src.is_dir() and any(src.iterdir()):
-                skip = shutil.ignore_patterns(*OBSERVATION_FILES) if field == "portfolios_dir" else None
+                skip = {"portfolios_dir": shutil.ignore_patterns(*OBSERVATION_FILES), "runs_dir": shutil.ignore_patterns("snapshots")}.get(field)  # run snapshots are rows of `run_snapshots`
                 shutil.copytree(src, pack / "folders" / field, ignore=skip)
                 folders[field] = str(src)
         blob_copies = _leave_out_blob_copies(pack)
@@ -196,6 +197,16 @@ def _index_stale(settings: Settings) -> bool:
     return True
 
 
+def _store_proxy_statements(settings: Settings) -> int:
+    """Proxy Desk shows the filing next to the facts read from it; the pack holds the facts, this repository the filings."""
+    files = sorted((REPO_ROOT / "data" / "voting" / "proxy_2026" / "documents").glob("*.htm"))
+    blobs = blob_store_for(IndexingConfig.from_settings(settings))
+    for file in files:
+        raw = file.read_bytes()
+        upload_or_fail(blobs, hashlib.sha256(raw).hexdigest(), raw)
+    return len(files)
+
+
 def _link_votes() -> None:
     """Links the pack's N-PX meetings to registry companies; prints one `ok|FAIL vote links` line."""
     link = subprocess.run([sys.executable, "-m", "arp", "stewardship", "link-meetings", "--apply"], capture_output=True, text=True)
@@ -246,6 +257,7 @@ def import_pack(settings: Settings, archive: Path) -> int:
                                  encoding="utf-8", errors="surrogateescape")
             shutil.copytree(src, dest, dirs_exist_ok=True)
             print(f"ok folder {field}: {dest}")
+        print(f"ok proxy statements: {_store_proxy_statements(settings)} originals in the blob store")
         files = subprocess.run([sys.executable, "-m", "arp", "runs", "import-files", "--runs-dir", str(settings.runs_dir)], capture_output=True, text=True)
         print(f"{'ok' if files.returncode == 0 else 'FAIL'} run files: {(files.stdout + files.stderr).strip().splitlines()[-1:]}")
         policies = subprocess.run([sys.executable, "-m", "arp", "stewardship", "import-files", "--streams-dir", str(settings.stewardship_streams_dir)], capture_output=True, text=True)
@@ -268,6 +280,8 @@ def import_pack(settings: Settings, archive: Path) -> int:
             home.mkdir(parents=True, exist_ok=True)
             shutil.copy2(tarball, home / tarball.name)
             print(f"ok pyodide: {home / tarball.name}")
+    vote_cube.screen_data(dsn)  # last, because the linked companies are part of it
+    print("ok voting figures: stored for Voting Analytics")
     failed = not _index_stale(settings)
     for table, expected in manifest["counts"].items():
         n = int(_psql(dsn, f"select count(*) from {table}"))

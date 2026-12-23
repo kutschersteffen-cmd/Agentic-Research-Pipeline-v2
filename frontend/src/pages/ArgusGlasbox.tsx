@@ -2,6 +2,7 @@ import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
+import { reviewHref } from "../lib/argusFlow";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { queryKeys } from "../lib/queryClient";
@@ -9,6 +10,7 @@ import { GLYPH, STAGE_LABEL, STAGES, isActive, pickRun, type CompanyProgress, ty
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import { useResume } from "../lib/useResume";
+import { useStopRun } from "../lib/useStopRun";
 import { useStableCallback } from "../lib/useStableCallback";
 import "../styles/argusGlasbox.css";
 
@@ -132,6 +134,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
   const currentRunId = activeRun?.run_id ?? runId ?? null;
   const running = isActive(activeRun ?? undefined);
+  const { stopping, error: stopError, stop } = useStopRun(activeRun);
 
   const progressQuery = useQuery({
     queryKey: currentRunId ? queryKeys.runProgress(currentRunId) : ["runProgress", "none"],
@@ -180,7 +183,12 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
   const onRestart = useStableCallback(() => {
     if (!currentRunId) return;
     void resume(currentRunId, async () => {
-      await runsQuery.refetch();
+      // The run keeps its old state until the worker takes it, so the button says "Restarting…" until then (20 s at most).
+      for (let i = 0; i < 20; i++) {
+        const run = (await runsQuery.refetch()).data?.find((r) => r.run_id === currentRunId);
+        if (!run || isActive(run) || run.updated_at !== activeRun?.updated_at) break;
+        await new Promise((done) => setTimeout(done, 1000));
+      }
       await progressQuery.refetch();
     });
   });
@@ -241,8 +249,8 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         actions: (
           <div className="gb-panel-actions">
             {failedStage && (
-              <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
-                {busyId === currentRunId ? "Restarting…" : "Restart run"}
+              <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+                Restart run
               </button>
             )}
             <a className="btn-ghost" href={`#/argus/inspector/${encodeURIComponent(currentRunId)}/${encodeURIComponent(c.company_id)}`}>Open in Inspector</a>
@@ -292,8 +300,8 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         detail: `${here.length} active · ${companies.filter((c) => c.stages[stage]?.status === "done").length} done of ${companies.length}`,
         clearOnEscape: () => setSelected(null),
         actions: st === "failed" ? (
-          <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
-            {busyId === currentRunId ? "Restarting…" : "Restart run"}
+          <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+            Restart run
           </button>
         ) : undefined,
         tabs: {},
@@ -318,7 +326,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       };
     }
     return {
-      title: "Glasbox",
+      title: "Progress",
       detail: `${buckets.done.length} done · ${activeCompanies.length} running · ${failedCompanies.length} failed`,
       tabs: {},
       panes: [
@@ -332,7 +340,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
   return (
     <section className="scr gb-page" data-testid="argus-glasbox">
-      <ScreenHead screen="Argus View" crumbs="Glasbox" />
+      <ScreenHead title="Progress" />
 
       <div className="gb-toolbar">
         <div className="gb-run-pick">
@@ -355,29 +363,30 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           </select>
         </div>
 
-        <div className="gb-mode" role="group" aria-label="Glasbox view mode">
-          <button type="button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow</button>
-          <button type="button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
+        <div className="wb-chips" role="group" aria-label="Glasbox view mode">
+          <button type="button" className="wb-chip-button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow</button>
+          <button type="button" className="wb-chip-button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
         </div>
 
         <div className="gb-summary mono muted">
-          <span>{companies.length} companies</span>
+          <span>{companies.length} {companies.length === 1 ? "company" : "companies"}</span>
           <span>· {buckets.done.length} done</span>
           {activeCompanies.length > 0 && <span className="gb-st-running">· {activeCompanies.length} running</span>}
           {failedCompanies.length > 0 && <span className="gb-st-failed">· {failedCompanies.length} failed</span>}
         </div>
 
         <div className="gb-actions">
+          {running && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}>Stop run</button>}
           {currentRunId && (hasFailure || activeRun?.status === "cancelled") && (
-            <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
-              {busyId === currentRunId ? "Restarting…" : "Restart run"}
+            <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+              Restart run
             </button>
           )}
-          {currentRunId && <a className="btn-ghost" href={`#/argus/run/${encodeURIComponent(currentRunId)}`}>Run results</a>}
-          <a className="btn-ghost" href="#/argus/new">New extraction</a>
+          {currentRunId && <a className="button-link" href={reviewHref(currentRunId)}>Continue to review</a>}
         </div>
       </div>
 
+      {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {resumeError && <p className="error-text" role="alert">{resumeError.message}</p>}
       {runsQuery.isError && <p className="error-text" role="alert">Runs could not be loaded: {runsQuery.error.message}.</p>}
       {progressQuery.isError && <p className="error-text" role="alert">Could not load run progress.</p>}
@@ -388,7 +397,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
       {mode === "flow" && (
         <div className="gb-flow-wrap" data-testid="glasbox-flow">
-          <div className="gb-chain">
+          <div className="gb-chain" data-finished={!running && companies.length > 0 && buckets.done.length === companies.length ? "" : undefined}>
             {STAGES.map((stage, idx) => {
               const st = stageNodeState(companies, stage);
               const inStage = buckets.byStage[stage];
@@ -403,6 +412,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
                     className={`gb-node gb-node-${st}${isSelected ? " gb-node-selected" : ""}`}
                     data-stage={stage}
                     data-state={st}
+                    data-box="node"
                   >
                     {idx > 0 && <span className={`gb-handle gb-handle-top gb-handle-${st}`} aria-hidden="true" />}
                     <button type="button" className="gb-node-head" onClick={() => openStage(stage)}>
@@ -464,7 +474,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
               <button key={id} type="button" className="wb-chip-button" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>{text}</button>
             ))}
           </div>
-          <div className="wb-scroll">
+          <div className="wb-scroll wb-fixed" role="region" aria-label="Companies" tabIndex={0}>
             <table className="plain-table gb-matrix-table">
               <thead>
                 <tr>
@@ -494,7 +504,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
                       <td className="mono">{c.percent != null ? `${Math.round(c.percent)}%` : "—"}</td>
                       <td>
                         {cFailed && (
-                          <button type="button" className="link-button" disabled={busyId === currentRunId} onClick={(e) => { e.stopPropagation(); onRestart(); }}>
+                          <button type="button" className="link-button" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={(e) => { e.stopPropagation(); onRestart(); }}>
                             Retry
                           </button>
                         )}
@@ -508,13 +518,13 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
       )}
 
-      <section className="gb-stream ag-eng-drawer" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
-        <button type="button" className="gb-stream-toggle ag-eng-head" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
-          <span>ENGINE ROOM LOG</span>
-          <span className="mono muted">{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
+      <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
+        <button type="button" className="gb-stream-toggle" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
+          <span>Engine room log</span>
+          <span>{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
         </button>
         {streamOpen && (
-          <ul className="gb-stream-list ag-eng-log mono">
+          <ul className="gb-stream-list">
             {streamEntries.length === 0 ? (
               <li className="muted">
                 {currentRunId

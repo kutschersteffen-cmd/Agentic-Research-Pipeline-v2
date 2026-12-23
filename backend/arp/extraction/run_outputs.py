@@ -15,7 +15,7 @@ from arp.config import Settings
 from arp.core.atomic_io import atomic_write_bytes, atomic_write_text
 from arp.core.csv_safe import csv_row
 from arp.db.runs import RunStore
-from arp.job_runtime.review_queue import effective_decisions
+from arp.job_runtime.review_queue import effective_decisions, latest_decisions
 from arp.retrieval.index import EMBED_MODEL, indexed_content_keys
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.review import results_field_key
@@ -25,6 +25,7 @@ RunOutput = Literal["database", "excel", "csv"]
 CSV_HEADER = [
     "company_id", "ticker", "name", "field_name", "value", "confidence", "grounded", "needs_review", "verifier_notes",
     "value_state", "unit", "canonical_value", "canonical_unit", "period_start", "period_end", "basis", "review_status",
+    "qualifiers", "fx_rate_ref",
 ]
 
 
@@ -51,18 +52,31 @@ def reviewed_value(record: dict, f: dict, decided: dict[str, dict], queued: dict
 
 def _as_corrected(f: dict, decision: dict | None, status: str) -> dict:
     """The field with the unit and period a reviewer's correction set next to its value (`CORRECTED_KEYS["value"]`),
-    so an export never shows a corrected number with the replaced unit or year."""
+    so an export never shows a corrected number with the replaced unit, year or exchange rate."""
     if status not in ("correct", "edit") or not decision:
         return f
     edit = decision.get("corrected_value") or decision.get("edited_value") or {}
-    return {**f, **{k: edit[k] for k in ("unit", "period_end") if edit.get(k) is not None}, "canonical_unit": None}
+    return {**f, **{k: edit[k] for k in ("unit", "period_end") if edit.get(k) is not None},
+            "canonical_unit": None, "fx_rate": None, "fx_rate_ref": None}
+
+
+def page_field(record: dict, f: dict, decided: dict[str, dict], queued: dict[str, dict]) -> dict:
+    """A field as the run page shows it: the value an export would give once a person has decided on it (a correction with
+    its unit and period, a rejection as no value), with `review_status` set to the decision. Undecided fields stay as extracted."""
+    key = results_field_key(record, f)
+    if key not in decided:
+        return f
+    value, _, status = reviewed_value(record, f, decided, queued, {key})
+    shown = _as_corrected(f, decided[key], status)
+    status = "" if status == "reject" and value is not None else status  # a rejected conflict keeps the accepted value: nothing to mark
+    return {**shown, "value": value, "value_state": "found" if value is not None else shown.get("value_state"), "review_status": status}
 
 
 def _fields(run_store: RunStore, run_id: str):
     """Every field of the run's results with its value as an export may show it: (record, field, value, canonical, status)."""
     decided = effective_decisions(run_store, run_id)
     queued = {r["item_key"]: r for r in run_store.read_review_queue(run_id) if r.get("item_key")}
-    decided_keys = {d["item_key"] for d in run_store.read_decisions(run_id)}
+    decided_keys = set(latest_decisions(run_store, run_id))
     for record in run_store.read_results(run_id):
         for f in record.get("fields", []):
             value, canonical, status = reviewed_value(record, f, decided, queued, decided_keys)
@@ -74,7 +88,8 @@ def csv_rows(run_store: RunStore, run_id: str) -> list[list]:
         [record["company_id"], record.get("ticker"), record["name"], f["field_name"], value,
          f["confidence"], f["grounded"], record["needs_review"], f.get("verifier_notes"),
          f.get("value_state"), f.get("unit"), canonical, f.get("canonical_unit"),
-         f.get("period_start"), f.get("period_end"), f.get("basis"), status]
+         f.get("period_start"), f.get("period_end"), f.get("basis"), status,
+         "; ".join(f.get("qualifiers") or []), f.get("fx_rate_ref")]
         for record, f, value, canonical, status in _fields(run_store, run_id)
     ]
 

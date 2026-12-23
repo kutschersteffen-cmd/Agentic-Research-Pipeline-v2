@@ -24,8 +24,8 @@ def _t(issuer="ACME", rule="r1"):
 
 
 @pytest.fixture
-def store(tmp_path):
-    return TriggerStore(tmp_path)
+def store(tmp_path, pg):
+    return TriggerStore(pg)
 
 
 def test_record_run_marks_first_run_triggers_new(store):
@@ -55,8 +55,7 @@ def test_transition_changes_status_and_keeps_history(store, tmp_path):
     tid = store.record_run("2026-09", [_t()])[0].trigger_id
     store.transition(tid, "acknowledged", "alice", "looking")
     assert store.transition(tid, "resolved", "bob").status == "resolved"
-    lines = (tmp_path / "triggers" / "events.jsonl").read_text().splitlines()
-    assert len(lines) == 3  # run + two transitions, nothing rewritten
+    assert len(store._rows()) == 3  # run + two transitions, nothing rewritten
 
 
 def test_unknown_trigger_id_raises_keyerror(store):
@@ -89,14 +88,14 @@ def test_issuer_fields_keeps_existing_keys_and_adds_total():
     assert f == {"alert.open_news_controversy": 1, "alert.open_threshold_breach": 1, "alert.open_total": 2}
 
 
-def test_trigger_routes(tmp_path, monkeypatch):
+def test_trigger_routes(tmp_path, monkeypatch, pg):
     from arp.api.deps import get_stream_store
     from arp.api.main import app
     from arp.stewardship.config_store import StreamStore
 
     app.dependency_overrides[get_stream_store] = lambda: StreamStore(tmp_path)
     try:
-        tid = TriggerStore(tmp_path).record_run("2026-09", [_t()])[0].trigger_id
+        tid = TriggerStore(pg).record_run("2026-09", [_t()])[0].trigger_id
         c = TestClient(app)
         assert [t["trigger_id"] for t in c.get("/api/stewardship/triggers?status=open").json()["triggers"]] == [tid]
         r = c.post(f"/api/stewardship/triggers/{tid}/transition", json={"status": "resolved", "decided_by": "a"})

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
-from arp.api.deps import get_llm_client, get_portfolio_store, settings_dep
+from arp.api.deps import before_first_release, get_llm_client, get_portfolio_store, settings_dep
 from arp.api.routers.ask import ERROR_DETAIL as ASK_ERROR_DETAIL
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
@@ -38,15 +38,15 @@ from arp.schemas.portfolio import (
     PortfolioGroup,
 )
 from arp.schemas.portfolio_monitoring import Alert, AlertRule, AlertStatus, AlertTransition
-from arp.storage.portfolio_store import PortfolioStore, holdings_date_label, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, holdings_date_label, portfolio_directories
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/demo/seed")
+@router.post("/demo/seed", dependencies=[Depends(before_first_release)])
 async def seed_demo_dataset(
-    store: PortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)
+    store: PostgresPortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)
 ) -> dict:
     """Seeds the built-in illustrative multi-portfolio demo dataset -- see
     `arp.portfolio.mock_data` for exactly what it contains. Safe to call
@@ -64,11 +64,12 @@ async def upload_esg(
     month: str = Form(...),
     _: Principal = Depends(current_user),
     settings: Settings = Depends(settings_dep),
-    store: PortfolioStore = Depends(get_portfolio_store),
+    store: PostgresPortfolioStore = Depends(get_portfolio_store),
 ) -> dict:
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    await run_in_threadpool(before_first_release, settings)
 
     def intake():
         return esg_intake.ingest_esg_bytes(
@@ -90,7 +91,7 @@ def esg_template(fmt: Literal["csv", "xlsx"] = Query("csv", alias="format")) -> 
 
 
 @router.get("/portfolios", response_model=list[Portfolio])
-def list_portfolios(store: PortfolioStore = Depends(get_portfolio_store)) -> list[Portfolio]:
+def list_portfolios(store: PostgresPortfolioStore = Depends(get_portfolio_store)) -> list[Portfolio]:
     return store.list_portfolios()
 
 
@@ -103,7 +104,7 @@ class GroupRequest(BaseModel):
 
 @router.post("/groups", response_model=PortfolioGroup)
 def save_group(
-    req: GroupRequest, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(require_role("analyst"))
+    req: GroupRequest, store: PostgresPortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(require_role("analyst"))
 ) -> PortfolioGroup:
     group = PortfolioGroup(
         **req.model_dump(exclude_none=True), created_by=principal.name  # never the user_id
@@ -113,12 +114,12 @@ def save_group(
 
 
 @router.get("/groups", response_model=list[PortfolioGroup])
-def list_groups(store: PortfolioStore = Depends(get_portfolio_store), _: Principal = Depends(current_user)) -> list[PortfolioGroup]:
+def list_groups(store: PostgresPortfolioStore = Depends(get_portfolio_store), _: Principal = Depends(current_user)) -> list[PortfolioGroup]:
     return store.list_groups()
 
 
 @router.get("/groups/{group_id}", response_model=PortfolioGroup)
-def get_group(group_id: str, store: PortfolioStore = Depends(get_portfolio_store), _: Principal = Depends(current_user)) -> PortfolioGroup:
+def get_group(group_id: str, store: PostgresPortfolioStore = Depends(get_portfolio_store), _: Principal = Depends(current_user)) -> PortfolioGroup:
     group = store.get_group(group_id)
     if group is None:
         raise HTTPException(404, f"Unknown group_id: {group_id}")
@@ -126,7 +127,7 @@ def get_group(group_id: str, store: PortfolioStore = Depends(get_portfolio_store
 
 
 @router.get("/companies", response_model=list[CompanyRef])
-def list_companies(store: PortfolioStore = Depends(get_portfolio_store)) -> list[CompanyRef]:
+def list_companies(store: PostgresPortfolioStore = Depends(get_portfolio_store)) -> list[CompanyRef]:
     return store.list_companies()
 
 
@@ -139,7 +140,7 @@ class HoldingsUniverseRequest(BaseModel):
 def holdings_universe(
     req: HoldingsUniverseRequest,
     settings: Settings = Depends(settings_dep),
-    store: PortfolioStore = Depends(get_portfolio_store),
+    store: PostgresPortfolioStore = Depends(get_portfolio_store),
 ) -> dict:
     """The companies held in the selected portfolios, saved as a universe file,
     so Transition Plan, Extraction or Discovery can run on them without an
@@ -168,7 +169,7 @@ class AskRequest(BaseModel):
     date_range: list[str] | None = Field(default=None, description="[start, end]: a trend, one point per snapshot date in it.")
 
 
-def _check_ask_request(req: AskRequest, store: PortfolioStore) -> None:
+def _check_ask_request(req: AskRequest, store: PostgresPortfolioStore) -> None:
     """Refuses what no answer could honour, before a model call or an audit row."""
     if req.as_of is not None and req.date_range is not None:
         raise HTTPException(422, "send as_of or date_range, not both")
@@ -196,7 +197,7 @@ class AskAnswer(qa_agent.QAAnswer):
 @router.post("/ask", response_model=AskAnswer, dependencies=[Depends(require_holdings_reader)])  # answers are exposures and weights
 async def ask(
     req: AskRequest,
-    store: PortfolioStore = Depends(get_portfolio_store),
+    store: PostgresPortfolioStore = Depends(get_portfolio_store),
     llm: LLMClient = Depends(get_llm_client),
     settings: Settings = Depends(settings_dep),
     principal: Principal = Depends(current_user),
@@ -234,14 +235,14 @@ def qa_audit_log(
 
 
 @router.get("/monitoring/rules", response_model=list[AlertRule])
-def list_monitoring_rules(store: PortfolioStore = Depends(get_portfolio_store)) -> list[AlertRule]:
+def list_monitoring_rules(store: PostgresPortfolioStore = Depends(get_portfolio_store)) -> list[AlertRule]:
     return store.list_rules()
 
 
 HOLDINGS_RULE_TYPES = ("concentration_threshold", "portfolio_aggregate_threshold")  # their alerts carry weights
 
 
-def _redacted(alerts: list[Alert], store: PortfolioStore, principal: Principal) -> list[Alert]:
+def _redacted(alerts: list[Alert], store: PostgresPortfolioStore, principal: Principal) -> list[Alert]:
     """Without the holdings grant, an alert of a holdings rule keeps its status and names but not its figures."""
     if "holdings_reader" in principal.roles:
         return alerts
@@ -255,9 +256,15 @@ def _redacted(alerts: list[Alert], store: PortfolioStore, principal: Principal) 
             if hides_weights(a) else a for a in alerts]
 
 
+def _require_grant_for_holdings_rule(rule: AlertRule | None, principal: Principal) -> None:
+    """A weight-limit rule is the holdings readers' to change, close or remove (a rule that is gone has no type to check)."""
+    if rule is not None and rule.rule_type in HOLDINGS_RULE_TYPES and "holdings_reader" not in principal.roles:
+        raise HTTPException(403, "Requires role 'holdings_reader'")
+
+
 @router.post("/monitoring/rules", response_model=AlertRule)
 def create_monitoring_rule(
-    rule: AlertRule, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
+    rule: AlertRule, store: PostgresPortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
 ) -> AlertRule:
     granted = "holdings_reader" in principal.roles
     stored = store.get_rule(rule.rule_id)
@@ -270,10 +277,14 @@ def create_monitoring_rule(
 
 
 @router.delete("/monitoring/rules/{rule_id}", status_code=204)
-def delete_monitoring_rule(rule_id: str, store: PortfolioStore = Depends(get_portfolio_store)) -> None:
+def delete_monitoring_rule(
+    rule_id: str, store: PostgresPortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
+) -> None:
     """Removes the rule only. Its alerts stay in the log, so they have to be closed first."""
-    if store.get_rule(rule_id) is None:
+    rule = store.get_rule(rule_id)
+    if rule is None:
         raise HTTPException(404, f"Unknown rule {rule_id}")
+    _require_grant_for_holdings_rule(rule, principal)
     live = len(monitoring_evaluator.live_alerts_of_rule(store, rule_id))
     if live:
         raise HTTPException(409, f"Rule has {live} live alerts: clear them first.")
@@ -289,17 +300,18 @@ class ClearAlertsRequest(BaseModel):
 def clear_monitoring_rule_alerts(
     rule_id: str,
     req: ClearAlertsRequest,
-    store: PortfolioStore = Depends(get_portfolio_store),
+    store: PostgresPortfolioStore = Depends(get_portfolio_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
     """Closes every live alert of one rule in one human decision. The rule need not exist any more."""
+    _require_grant_for_holdings_rule(store.get_rule(rule_id), principal)
     transition = AlertTransition(status=AlertStatus(req.status), decided_by=principal.name, reason=req.reason)
     return {"cleared": monitoring_evaluator.clear_rule_alerts(store, rule_id, transition)}
 
 
 @router.get("/monitoring/alerts", response_model=list[Alert])
 def list_monitoring_alerts(
-    status: AlertStatus | None = None, store: PortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
+    status: AlertStatus | None = None, store: PostgresPortfolioStore = Depends(get_portfolio_store), principal: Principal = Depends(current_user),
 ) -> list[Alert]:
     return _redacted(monitoring_evaluator.named_alerts(store, monitoring_evaluator.list_alerts(store, status=status)), store, principal)
 
@@ -315,7 +327,7 @@ def transition_monitoring_alert(
     scope_id: str,
     alert_id: str,
     req: AlertTransitionRequest,
-    store: PortfolioStore = Depends(get_portfolio_store),
+    store: PostgresPortfolioStore = Depends(get_portfolio_store),
     principal: Principal = Depends(current_user),
 ) -> Alert:
     """A human-decided status change -- `decided_by` required, mirrors the
@@ -331,7 +343,7 @@ def transition_monitoring_alert(
 
 
 @router.post("/monitoring/evaluate-now")
-def evaluate_monitoring_now(store: PortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)) -> dict:
+def evaluate_monitoring_now(store: PostgresPortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)) -> dict:
     """Manual trigger for demo/testing -- runs the exact same entrypoints
     the scheduler uses (see monitoring/scheduler.py), same discipline as
     discovery's manual-vs-scheduled split."""
@@ -349,7 +361,7 @@ class MonthlyRunRequest(BaseModel):
 @router.get("/monthly-run/status")
 def get_monthly_run_status(
     month: str, portfolio_ids: list[str] | None = Query(None), esg_provider: str | None = None,
-    store: PortfolioStore = Depends(get_portfolio_store),
+    store: PostgresPortfolioStore = Depends(get_portfolio_store),
 ) -> dict:
     """Read-only: the month's load statuses and what would block its run."""
     ids = portfolio_ids if portfolio_ids is not None else [p.portfolio_id for p in store.list_portfolios()]
@@ -360,7 +372,7 @@ def get_monthly_run_status(
 
 
 @router.get("/monthly-run/last")
-def get_last_monthly_run(store: PortfolioStore = Depends(get_portfolio_store)) -> dict | None:
+def get_last_monthly_run(store: PostgresPortfolioStore = Depends(get_portfolio_store)) -> dict | None:
     """The newest monthly run that ran (a blocked one is not recorded), or null."""
     runs = [e for e in store.list_governance_events() if e.get("event_type") == "monthly_run_recorded"]
     return {k: runs[-1][k] for k in ("month", "at", "alerts", "triggers")} if runs else None
@@ -368,7 +380,7 @@ def get_last_monthly_run(store: PortfolioStore = Depends(get_portfolio_store)) -
 
 @router.post("/monthly-run", response_model=MonthlyRunResult)
 def post_monthly_run(
-    body: MonthlyRunRequest, store: PortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)
+    body: MonthlyRunRequest, store: PostgresPortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)
 ) -> MonthlyRunResult:
     ids = body.portfolio_ids if body.portfolio_ids is not None else [p.portfolio_id for p in store.list_portfolios()]
     try:

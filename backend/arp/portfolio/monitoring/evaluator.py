@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from arp.platform.hooks import get_portfolio_emissions_provider
 from arp.portfolio import aggregation, datapoint_mapping
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import AggregationResult, Holding, SecurityRef
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory, AlertRule, AlertStatus, AlertTransition, BreachType
-from arp.storage.portfolio_store import PortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 _COMPARATORS = {
     "gt": lambda value, limit: value > limit,
@@ -12,6 +13,8 @@ _COMPARATORS = {
     "lt": lambda value, limit: value < limit,
     "lte": lambda value, limit: value <= limit,
 }
+
+FINANCED_EMISSIONS = "financed_emissions_tco2e"  # a rule field computed per portfolio, not observed per company
 
 _OPEN_STATUSES = (AlertStatus.OPEN, AlertStatus.ACKNOWLEDGED, AlertStatus.ESCALATED)
 """RESOLVED and FALSE_POSITIVE are the only two states a breach that's
@@ -44,12 +47,14 @@ def with_company_names(alerts: list[Alert], companies: dict[str, CompanyRef]) ->
     return named
 
 
-def named_alerts(store: PortfolioStore, alerts: list[Alert]) -> list[Alert]:
+def named_alerts(store: PostgresPortfolioStore, alerts: list[Alert]) -> list[Alert]:
     """The one way the API returns alerts, so the list and the status-change answer read the same."""
+    if not any(a.company_id for a in alerts):  # nothing to name: do not read every company for it
+        return list(alerts)
     return with_company_names(alerts, {c.company_id: c for c in store.list_companies()})
 
 
-def _has_open_alert(store: PortfolioStore, scope_id: str, rule_id: str) -> bool:
+def _has_open_alert(store: PostgresPortfolioStore, scope_id: str, rule_id: str) -> bool:
     """Dedup for recurring conditions (threshold rules): a breach that's
     still active never spawns a duplicate, but one that was resolved and
     then recurs opens a fresh alert (mirrors run_trigger_screen)."""
@@ -59,19 +64,19 @@ def _has_open_alert(store: PortfolioStore, scope_id: str, rule_id: str) -> bool:
     )
 
 
-def _already_alerted_flag(store: PortfolioStore, scope_id: str, flag_id: str) -> bool:
+def _already_alerted_flag(store: PostgresPortfolioStore, scope_id: str, flag_id: str) -> bool:
     """Dedup for a one-time event (a specific NewsRiskFlag): once alerted,
     never re-raised regardless of status -- resolving it should stick,
     unlike a threshold breach which can legitimately recur."""
     return any(alert.source_flag_id == flag_id for alert in _fold_scope_alerts(store, scope_id).values())
 
 
-def _raise_alert(store: PortfolioStore, alert: Alert) -> Alert:
+def _raise_alert(store: PostgresPortfolioStore, alert: Alert) -> Alert:
     store.append_alert_event(alert.scope_id, "alert_raised", {"alert": alert.model_dump(mode="json", exclude={"company_name"})})
     return alert
 
 
-def transition_alert(store: PortfolioStore, scope_id: str, alert_id: str, transition: AlertTransition) -> Alert:
+def transition_alert(store: PostgresPortfolioStore, scope_id: str, alert_id: str, transition: AlertTransition) -> Alert:
     """Records a human-decided status change -- `transition.decided_by` is
     required (mirrors engagement_store.set_escalation_stage's human
     checkpoint). Raises ValueError if the alert doesn't exist in that scope."""
@@ -82,11 +87,11 @@ def transition_alert(store: PortfolioStore, scope_id: str, alert_id: str, transi
     return alerts[alert_id].model_copy(update={"status": transition.status, "owner": transition.owner or alerts[alert_id].owner})
 
 
-def live_alerts_of_rule(store: PortfolioStore, rule_id: str) -> list[Alert]:
+def live_alerts_of_rule(store: PostgresPortfolioStore, rule_id: str) -> list[Alert]:
     return [a for a in list_alerts(store) if a.rule_id == rule_id and a.status in _OPEN_STATUSES]
 
 
-def clear_rule_alerts(store: PortfolioStore, rule_id: str, transition: AlertTransition) -> int:
+def clear_rule_alerts(store: PostgresPortfolioStore, rule_id: str, transition: AlertTransition) -> int:
     """Closes every live alert of one rule with the same human decision: one `status_changed` event appended
     per alert, nothing rewritten. Works for a rule that is no longer stored."""
     live = live_alerts_of_rule(store, rule_id)
@@ -95,7 +100,7 @@ def clear_rule_alerts(store: PortfolioStore, rule_id: str, transition: AlertTran
     return len(live)
 
 
-def _resolve_holdings_as_of(store: PortfolioStore, as_of: str | None) -> str | None:
+def _resolve_holdings_as_of(store: PostgresPortfolioStore, as_of: str | None) -> str | None:
     """This never raises --
     a scheduled evaluation pass with no holdings ingested yet should skip
     holdings-dependent rule types silently rather than fail the whole run
@@ -125,12 +130,12 @@ def _classify_aggregate_drift(prior: Alert | None, snapshot_date: str, data_poin
     return BreachType.UNKNOWN
 
 
-def _latest_alert_for(store: PortfolioStore, scope_id: str, rule_id: str) -> Alert | None:
+def _latest_alert_for(store: PostgresPortfolioStore, scope_id: str, rule_id: str) -> Alert | None:
     candidates = [a for a in _fold_scope_alerts(store, scope_id).values() if a.rule_id == rule_id]
     return max(candidates, key=lambda a: a.triggered_at, default=None)
 
 
-def _evaluate_field_threshold(store: PortfolioStore, rule: AlertRule, companies: dict[str, CompanyRef]) -> list[Alert]:
+def _evaluate_field_threshold(store: PostgresPortfolioStore, rule: AlertRule, companies: dict[str, CompanyRef]) -> list[Alert]:
     company_ids = rule.company_ids or list(companies.keys())
     raised: list[Alert] = []
     for company_id in company_ids:
@@ -161,14 +166,14 @@ def _evaluate_field_threshold(store: PortfolioStore, rule: AlertRule, companies:
     return raised
 
 
-def _is_cash(security: SecurityRef) -> bool:
+def is_cash(security: SecurityRef) -> bool:
     return security.asset_class == "cash" or any(
         (code or "").startswith("_CURRENCY") for code in (security.security_id, security.isin)
     )
 
 
 def _evaluate_concentration_threshold(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     rule: AlertRule,
     securities: dict[str, SecurityRef],
     companies: dict[str, CompanyRef],
@@ -189,7 +194,7 @@ def _evaluate_concentration_threshold(
         return []
     # A company's weight sums only its non-cash lines over a NAV of all lines, so a company held only through
     # cash/currency lines never alerts (owner, 15 Nov 2026: "Only non-cash lines").
-    result = by_company([h for h in holdings if not (h.security_id in securities and _is_cash(securities[h.security_id]))])
+    result = by_company([h for h in holdings if not (h.security_id in securities and is_cash(securities[h.security_id]))])
     raised: list[Alert] = []
     for row in result.rows:
         company_id = row.group_value
@@ -220,8 +225,43 @@ def _evaluate_concentration_threshold(
     return raised
 
 
+def _raise_portfolio_alert(
+    store: PostgresPortfolioStore, rule: AlertRule, portfolio_id: str, value: float, snapshot_date: str, values: dict[str, float], note: str
+) -> Alert:
+    scope_id = f"portfolio__{portfolio_id}"
+    prior = _latest_alert_for(store, scope_id, rule.rule_id)
+    return _raise_alert(
+        store,
+        Alert(
+            rule_id=rule.rule_id,
+            category=AlertCategory.THRESHOLD_BREACH,
+            scope_id=scope_id,
+            portfolio_id=portfolio_id,
+            observed_value=value,
+            threshold_value=rule.threshold_value,
+            breach_type=_classify_aggregate_drift(prior, snapshot_date, values),
+            snapshot_date=snapshot_date,
+            data_point_values=values,
+            rationale=f"{rule.name}: {portfolio_id} = {value} {rule.comparator} {rule.threshold_value}" + (f" {note}" if note else ""),
+        ),
+    )
+
+
+def _evaluate_financed_emissions(store: PostgresPortfolioStore, rule: AlertRule, as_of: str) -> list[Alert]:
+    """The figure is that of the Portfolios summary, so a user reads one number in both places."""
+    raised: list[Alert] = []
+    for portfolio_id, found in get_portfolio_emissions_provider()(store.dsn, as_of).items():
+        if rule.portfolio_ids and portfolio_id not in rule.portfolio_ids:
+            continue
+        if not _breaches(found.tco2e, rule) or _has_open_alert(store, f"portfolio__{portfolio_id}", rule.rule_id):
+            continue
+        note = "Simulated: the figure uses simulated ESG data, not real data." if found.simulated else ""
+        raised.append(_raise_portfolio_alert(store, rule, portfolio_id, round(found.tco2e, 1), found.as_of, found.per_eur_m, note))
+    return raised
+
+
 def _evaluate_portfolio_aggregate_threshold(
-    store: PortfolioStore,
+    store: PostgresPortfolioStore,
     rule: AlertRule,
     securities: dict[str, SecurityRef],
     companies: dict[str, CompanyRef],
@@ -243,36 +283,16 @@ def _evaluate_portfolio_aggregate_threshold(
         if not _breaches(row.weighted_avg_value, rule):
             continue
         portfolio_id = row.group_value
-        scope_id = f"portfolio__{portfolio_id}"
-        if _has_open_alert(store, scope_id, rule.rule_id):
+        if _has_open_alert(store, f"portfolio__{portfolio_id}", rule.rule_id):
             continue
-        prior = _latest_alert_for(store, scope_id, rule.rule_id)
-        breach_type = _classify_aggregate_drift(prior, as_of, values)
         held = sorted({securities[h.security_id].company_id for h in holdings
                        if h.portfolio_id == portfolio_id and h.security_id in securities and securities[h.security_id].company_id})
         note = datapoint_mapping.simulated_note(store, held, rule.field_id, as_of)
-        raised.append(
-            _raise_alert(
-                store,
-                Alert(
-                    rule_id=rule.rule_id,
-                    category=AlertCategory.THRESHOLD_BREACH,
-                    scope_id=scope_id,
-                    portfolio_id=portfolio_id,
-                    observed_value=row.weighted_avg_value,
-                    threshold_value=rule.threshold_value,
-                    breach_type=breach_type,
-                    snapshot_date=as_of,
-                    data_point_values=values,
-                    rationale=f"{rule.name}: {portfolio_id} = {row.weighted_avg_value} {rule.comparator} {rule.threshold_value}"
-                    + (f" {note}" if note else ""),
-                ),
-            )
-        )
+        raised.append(_raise_portfolio_alert(store, rule, portfolio_id, row.weighted_avg_value, as_of, values, note))
     return raised
 
 
-def evaluate_threshold_rules(store: PortfolioStore, *, as_of: str | None = None) -> list[Alert]:
+def evaluate_threshold_rules(store: PostgresPortfolioStore, *, as_of: str | None = None) -> list[Alert]:
     """Evaluates every enabled AlertRule, opening a new Alert for each
     breaching scope that doesn't already have one open for that
     (rule_id, scope_id) -- see _has_open_alert. Never raises: a rule type
@@ -290,12 +310,14 @@ def evaluate_threshold_rules(store: PortfolioStore, *, as_of: str | None = None)
             continue  # concentration_threshold / portfolio_aggregate_threshold need holdings
         elif rule.rule_type == "concentration_threshold":
             raised.extend(_evaluate_concentration_threshold(store, rule, securities, companies, resolved_as_of))
+        elif rule.field_id == FINANCED_EMISSIONS:
+            raised.extend(_evaluate_financed_emissions(store, rule, resolved_as_of))
         elif rule.rule_type == "portfolio_aggregate_threshold":
             raised.extend(_evaluate_portfolio_aggregate_threshold(store, rule, securities, companies, resolved_as_of))
     return raised
 
 
-def evaluate_news_triggers(store: PortfolioStore, *, min_severity: str = "medium") -> list[Alert]:
+def evaluate_news_triggers(store: PostgresPortfolioStore, *, min_severity: str = "medium") -> list[Alert]:
     """Event-driven triggers (spec item 2): a new NewsRiskFlag at/above
     min_severity becomes a category=news_controversy Alert. Dedup is by
     `source_flag_id`, not (rule_id, scope_id) -- there's no AlertRule

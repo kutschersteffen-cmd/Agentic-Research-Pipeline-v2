@@ -4,8 +4,6 @@ import bisect
 import re
 
 import nltk
-from llama_index.core.node_parser import SentenceSplitter
-from llama_index.core.schema import Document as LlamaDocument
 
 from arp.config import Settings, get_settings
 from arp.ingestion.chunk_spans import ChunkSpan, get_span_cache
@@ -70,6 +68,9 @@ def _sentence_aware_split(text: str, chunk_chars: int, overlap_chars: int) -> li
     """
     if not text:
         return []
+    from llama_index.core.node_parser import SentenceSplitter  # about 0.8 s to import: loaded on the first split, not at start-up
+    from llama_index.core.schema import Document as LlamaDocument
+
     splitter = SentenceSplitter(
         chunk_size=chunk_chars, chunk_overlap=overlap_chars, tokenizer=_CHAR_TOKENIZER, paragraph_separator="\n\n"
     )

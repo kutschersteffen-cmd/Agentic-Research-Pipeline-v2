@@ -82,7 +82,7 @@ def _fixture_s(store: TopicStateStore) -> None:
 
 @pytest.fixture
 def env(tmp_path, pg):
-    store = TopicStateStore(tmp_path / "topics")
+    store = TopicStateStore(pg)
     run_store = RunStore(pg, tmp_path / "runs")
     app.dependency_overrides[get_topic_store] = lambda: store
     app.dependency_overrides[get_run_store] = lambda: run_store
@@ -140,7 +140,7 @@ def test_fixture_h_plus(env):
 def test_missing_lineage_file_starts_a_new_theme(env):
     client, store, _ = env
     _fixture_h(store)
-    (store.lineage_dir / "2026-W43.jsonl").unlink()
+    store._lineage_repo.delete("2026-W43")
     t = _themes(client)
     assert t["a40"]["last_period"] == "2026-W42"
     assert (t["a43"]["first_period"], t["a43"]["last_period"]) == ("2026-W43", "2026-W45")
@@ -174,14 +174,14 @@ def test_source_counts_default():
     assert TopicCluster.model_validate({"period": "p", "representative_label": "x"}).source_counts == {}
 
 
-def test_eligible_cluster_ids(tmp_path):
-    store = TopicStateStore(tmp_path / "h")
+def test_eligible_cluster_ids(tmp_path, pg):
+    store = TopicStateStore(pg)
     _fixture_h(store)
     _candidate(store, "et_b1", "Bravo theme", "b42", "rh1", "2026-10-14T00:00:00Z")
     assert radar.eligible_cluster_ids(store, "2026-W45") == {"a45", "e45"}
     _candidate(store, "et_a", "A", "a43", "rh3", "2026-10-21T00:00:00Z")
     assert radar.eligible_cluster_ids(store, "2026-W45") == {"e45"}
-    s = TopicStateStore(tmp_path / "s")
+    s = TopicStateStore(pg)
     _fixture_s(s)
     assert radar.eligible_cluster_ids(s, "2026-W41") == {"m"}
 
@@ -220,10 +220,10 @@ def test_radar_imports_no_model_client():
     assert "arp.llm" not in source
 
 
-def test_split_and_merge_onto_one_theme_keep_one_candidate(tmp_path):
+def test_split_and_merge_onto_one_theme_keep_one_candidate(tmp_path, pg):
     """Code review on #753: a SPLIT winner and a MERGE from the same prior must not share a radar_id, so the
     theme keeps all its mentions and gets at most one candidate."""
-    store = TopicStateStore(tmp_path / "t")
+    store = TopicStateStore(pg)
     weeks = [f"2026-W{w}" for w in range(40, 46)]
     for i, week in enumerate(weeks[:-1]):
         clusters = [TopicCluster(cluster_id=f"{t}{week[-2:]}", period=week, representative_label=t, mention_count=n)

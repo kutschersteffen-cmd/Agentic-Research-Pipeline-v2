@@ -30,12 +30,12 @@ function TraceLines({ calls, last, live = false }: { calls: CallSummary[]; last?
  * `live` polls every `POLL_MS` and marks the newest line as the one the agent is on. */
 export function CallTrace({ runId, companyId, fieldId, last, live = false }: { runId: string; companyId?: string; fieldId?: string; last?: number; live?: boolean }) {
   const calls = useQuery({
-    queryKey: ["run", "calls", runId, companyId, fieldId],
+    queryKey: ["run", runId, "calls", companyId, fieldId],
     queryFn: () => api.getRunCalls(runId, { company_id: companyId, field_id: fieldId }),
     refetchInterval: live ? POLL_MS : false,
   });
   if (calls.isError) return <p className="error-text ctx-empty" role="alert">The model calls could not be loaded.</p>;
-  if (!calls.data) return <p className="muted ctx-empty" role="status">Loading…</p>;
+  if (!calls.data) return <p className="muted ctx-empty loading" role="status">Loading…</p>;
   return <TraceLines calls={calls.data} last={last} live={live} />;
 }
 

@@ -9,8 +9,10 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, Query
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_run_store, get_taxonomy_store
+from arp.api.deps import get_run_store, get_taxonomy_store, settings_dep
+from arp.config import Settings
 from arp.db.runs import RunStore
+from arp.db.session import require_dsn
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.public import (
     CodeIn,
@@ -34,6 +36,8 @@ from arp.domains.rd_lab.public import (
     TaxonomyStore,
     TraceResponse,
 )
+from arp.domains.rd_lab.theme_builder.approval import require_not_in_review
+from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.schemas.taxonomy import Taxonomy
 
 router = APIRouter(prefix="/api/theme-graph/{taxonomy_id}/{version}", tags=["theme-graph"])
@@ -43,8 +47,14 @@ def taxonomy_version(taxonomy_id: str, version: int, store: TaxonomyStore = Depe
     return rd_lab.load_taxonomy(store, taxonomy_id, version)
 
 
+def open_version(taxonomy: Taxonomy = Depends(taxonomy_version), settings: Settings = Depends(settings_dep)) -> Taxonomy:
+    """A version whose graph may change: not one that waits for a second person's approval in the Theme Builder."""
+    require_not_in_review(BuilderStore(require_dsn(settings)), taxonomy)
+    return taxonomy
+
+
 @router.post("/init", status_code=201, response_model=InitResult)
-def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depends(current_user),
+def init(taxonomy: Taxonomy = Depends(open_version), user: Principal = Depends(current_user),
          run_store: RunStore = Depends(get_run_store)) -> InitResult:
     result = rd_lab.init_graph(taxonomy, user.user_id)
     rd_lab.sync_after_graph_init(run_store, taxonomy.taxonomy_id, taxonomy.version)  # runs that finished before the graph existed
@@ -52,13 +62,14 @@ def init(taxonomy: Taxonomy = Depends(taxonomy_version), user: Principal = Depen
 
 
 @router.post("/synthesize", status_code=201, response_model=SynthesizeResult)
-def synthesize(body: SynthesizeRequest, taxonomy: Taxonomy = Depends(taxonomy_version)) -> SynthesizeResult:
+def synthesize(body: SynthesizeRequest, taxonomy: Taxonomy = Depends(open_version)) -> SynthesizeResult:
     return rd_lab.synthesize_graph(taxonomy, body)
 
 
 @router.get("", response_model=Graph)
 def read(taxonomy: Taxonomy = Depends(taxonomy_version)) -> Graph:
-    return rd_lab.read_graph(taxonomy)
+    """The graph of a version; one that never had a graph answers 200 with empty lists (the other routes answer 404 `no graph`)."""
+    return rd_lab.read_graph_or_empty(taxonomy)
 
 
 @router.get("/trace", response_model=TraceResponse)
@@ -78,17 +89,17 @@ def schema_preview(taxonomy: Taxonomy = Depends(taxonomy_version)) -> SchemaPrev
 
 
 @router.post("/nodes", status_code=201, response_model=GraphNode)
-def propose_node(body: NodeIn, taxonomy: Taxonomy = Depends(taxonomy_version)) -> GraphNode:
+def propose_node(body: NodeIn, taxonomy: Taxonomy = Depends(open_version)) -> GraphNode:
     return rd_lab.add_node(taxonomy, body)
 
 
 @router.post("/edges", status_code=201, response_model=GraphEdge)
-def propose_edge(body: EdgeIn, taxonomy: Taxonomy = Depends(taxonomy_version)) -> GraphEdge:
+def propose_edge(body: EdgeIn, taxonomy: Taxonomy = Depends(open_version)) -> GraphEdge:
     return rd_lab.add_edge(taxonomy, body)
 
 
 @router.post("/entries", status_code=201, response_model=GraphEntry)
-def propose_entry(body: EntryIn, taxonomy: Taxonomy = Depends(taxonomy_version)) -> GraphEntry:
+def propose_entry(body: EntryIn, taxonomy: Taxonomy = Depends(open_version)) -> GraphEntry:
     return rd_lab.add_entry(taxonomy, body)
 
 
@@ -99,7 +110,7 @@ def queue(taxonomy: Taxonomy = Depends(taxonomy_version)) -> list[QueueItem]:
 
 @router.post("/review", response_model=GraphNode | GraphEdge | GraphEntry)
 def review(
-    body: ReviewIn, user: Principal = Depends(require_role("approver")), taxonomy: Taxonomy = Depends(taxonomy_version)
+    body: ReviewIn, user: Principal = Depends(require_role("approver")), taxonomy: Taxonomy = Depends(open_version)
 ) -> GraphNode | GraphEdge | GraphEntry:
     return rd_lab.review_item(taxonomy, body, user.user_id)
 
@@ -118,4 +129,4 @@ def propose_code(body: CodeIn, taxonomy: Taxonomy = Depends(taxonomy_version), u
 def review_code(
     body: CodeReviewIn, user: Principal = Depends(require_role("approver")), taxonomy: Taxonomy = Depends(taxonomy_version)
 ) -> NodeCode:
-    return rd_lab.review_code(taxonomy, body, user.user_id)
+    return rd_lab.review_code(taxonomy, body, user.user_id, user.approves_own)

@@ -13,5 +13,5 @@ test("step 1 mounts CompanyPicker (AC-67)", () => {
 
 test("the company picker has step 1's controls and labels", () => {
   const picker = src("components/CompanyPicker.tsx");
-  for (const label of ["Upload a list", "Or pick a saved universe", "Add one company", "Name", "Ticker", ">Add<"]) assert.ok(picker.includes(label), label);
+  for (const label of ["Companies in your portfolios", "Find a company", "Upload a list", "Index, portfolio or saved universe", "Name", "Ticker", "Add {picked"]) assert.ok(picker.includes(label), label);
 });

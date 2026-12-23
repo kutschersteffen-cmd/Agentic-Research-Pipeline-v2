@@ -11,7 +11,7 @@ import { StewardReviewQueue } from "../src/features/stewardiq/review/StewardRevi
 import { beaconWaiting, kindLine, mayPress, needsLine, stagedLine, type ReviewItem, type ReviewQueue } from "../src/features/stewardiq/review/review";
 
 const item = (over: Partial<ReviewItem>): ReviewItem => ({
-  kind: "outreach_draft", ref: "drf_1", title: "letter on climate", company: "Test Corp", staged_by: "analyst1", staged_at: "2026-12-12T09:00:00Z",
+  kind: "outreach_draft", ref: "drf_1", engagement_id: "iss_1", title: "letter on climate", company: "Test Corp", staged_by: "analyst1", staged_at: "2026-12-12T09:00:00Z",
   authors: ["analyst1"], mandate_id: null, category_label: null, ...over,
 });
 const OVERRIDE = item({ kind: "vote_override", ref: "vrec_6", title: "Item 6 Approve Reverse Stock Split: refer → against", authors: ["analyst1", "analyst2"] });
@@ -53,6 +53,10 @@ describe("review helpers", () => {
     expect(needsLine(VERSION, as("analyst2", "analyst"))).toBe("Needs an approver");
     expect(needsLine(VERSION, null)).toBe("Needs an approver");
     expect(needsLine(item({}), as("approver2", "approver"))).toBeNull();
+    const dev = { ...as("approver1", "approver"), approves_own: true }; // signed in without a token: works alone
+    expect(mayPress(VERSION, "Activate", dev)).toBe(true);
+    expect(needsLine(VERSION, dev)).toBeNull();
+    expect(mayPress({ ...VERSION, kind: "triage_item" }, "Ratify", dev)).toBe(true);
   });
 });
 
@@ -63,18 +67,23 @@ const open = (title: string) => {
 };
 
 describe("Review Queue page", () => {
+  it("does not speak of a second person to the dev sign-in", async () => {
+    mount({ ...as("dev", "approver"), approves_own: true }, { items: [], ballots: 0 });
+    expect(await screen.findByText("Nothing waits for approval.")).toBeTruthy();
+  });
+
   it("lists the rows with the head, the count and the ProxyBeacon line, and opens one in the panel", async () => {
     mount(as("approver2", "approver"));
-    expect(await screen.findByRole("heading", { name: /StewardIQ \/ Review Queue/i, level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Review Queue", level: 1 })).toBeTruthy();
     expect(await screen.findByText("Awaiting review (5)")).toBeTruthy();
     expect(screen.getByText("Vote override")).toBeTruthy();
     expect(screen.getByText("Item 6 Approve Reverse Stock Split: refer → against")).toBeTruthy();
     expect(screen.getByText("Alpha AG")).toBeTruthy();
     expect(screen.getByText("Broken commitment")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "3 recommendations wait in ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon");
-    expect(screen.queryByRole("link", { name: "Open in Drafting" })).toBeNull();
+    expect(screen.getByRole("link", { name: "3 recommendations wait in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon");
+    expect(screen.queryByRole("link", { name: "Read the letter" })).toBeNull();
     const panel = open("letter on climate");
-    expect(panel.getByRole("link", { name: "Open in Drafting" }).getAttribute("href")).toBe("#/stewardship/drafting");
+    expect(panel.getByRole("link", { name: "Read the letter" }).getAttribute("href")).toBe("#/engagements/iss_1/letter");
     expect(panel.getByText("Outreach draft · Test Corp")).toBeTruthy();
     expect(screen.getAllByText("letter on climate").length).toBe(2); // the row and the panel's head
   });
@@ -134,6 +143,6 @@ describe("Review Queue page", () => {
     mount(as("approver2", "approver"), { items: [], ballots: 1 });
     expect(await screen.findByText("Awaiting review (0)")).toBeTruthy();
     expect(screen.getByText("Nothing waits for a second person.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "1 recommendation waits in ProxyBeacon" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "1 recommendation waits in Proxy Desk" })).toBeTruthy();
   });
 });

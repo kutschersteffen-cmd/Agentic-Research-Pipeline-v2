@@ -121,7 +121,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   if (error === "notfound") {
     return (
       <div className="page scr-page scr-flat">
-        <DataHubHead title="Company not found" crumbs={[["Companies", "#/companies"], ["Company not found"]]} />
+        <DataHubHead title="Company not found" />
         <p className="muted">
           No company matches <span className="mono">{companyRef}</span>. <a href="#/companies">Search for a company</a>
         </p>
@@ -135,7 +135,6 @@ function CompanyView({ companyRef }: { companyRef: string }) {
     <div className="page scr-page scr-flat company-page">
       <DataHubHead
         title={company?.name ?? companyRef}
-        crumbs={[["Companies", "#/companies"], [company?.name ?? companyRef, `#/companies/${encodeURIComponent(companyRef)}`], ["Facts"]]}
       />
       {error && <p className="error-text" role="alert">{error}</p>}
       {company && (
@@ -229,7 +228,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           )}
         </form>
         <p className="muted" role="status">
-          {rowsError ? "" : rows == null ? "Loading…" : `${rows.length}${rows.length === LIMIT ? "+" : ""} ${rows.length === 1 ? "fact" : "facts"}${filters.asOf ? ` as they stood on ${filters.asOf}` : ", current values"}`}
+          {rowsError ? "" : rows == null ? <span className="loading">Loading…</span> : `${rows.length}${rows.length === LIMIT ? "+" : ""} ${rows.length === 1 ? "fact" : "facts"}${filters.asOf ? ` as they stood on ${filters.asOf}` : ", current values"}`}
         </p>
         {rowsError && <p className="error-text" role="alert">{rowsError}</p>}
         {rows && rows.length > 0 && (

@@ -13,8 +13,7 @@ from tests.plan_fixtures import plan, ref, step, universe
 
 SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology_context", "query_facts", "query_operations",
            "query_stewardship", "query_stewardship_brief", "query_stewardship_policy", "query_theme_graph", "query_themes",
-           "query_vds_benchmarks", "query_vds_voting", "query_voice_ledger",
-           "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations"]
+           "query_voice_ledger", "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations"]
 PLAN = ["document_discovery", "extraction", "identity_resolution",
         "report_render", "universe_build", "xbrl_facts"]
 
@@ -24,9 +23,9 @@ def test_route_orders_sandbox_then_plan():  # AC-66 (was AC-11, AC-12)
     assert resp.status_code == 200
     body = resp.json()
     assert [c["id"] for c in body] == SANDBOX + PLAN + ["query_transition_plan"]  # agent-turn-router AC-1
-    assert all(c["lane"] == "sandbox" and c["effect"] == "read" and c["domain"] == "platform" for c in body[:19])
-    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[19:25])
-    assert body[25]["lane"] == "router"
+    assert all(c["lane"] == "sandbox" and c["effect"] == "read" and c["domain"] == "platform" for c in body[:17])
+    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[17:23])
+    assert body[23]["lane"] == "router"
     ext = next(c for c in body if c["id"] == "extraction")
     assert ext["input_schema"]["required"] == ["universe_run_id", "schema_id"]
     facts = next(c for c in body if c["id"] == "query_facts")

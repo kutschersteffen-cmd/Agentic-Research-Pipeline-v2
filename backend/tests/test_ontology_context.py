@@ -58,7 +58,7 @@ def add_run(run_id, minutes=0, status=m.RunStatus.COMPLETED) -> m.Run:
 def world(pg, tmp_path, monkeypatch):
     """Taxonomy ELEC v1 with an approved graph: theme -> activity a1 -> product p1 (also a proposed edge to p2), a
     proposed node q1, an approved NACE code on a1, a BoM on p1, and company A exposed to a1 (0.34) and excluded from p1."""
-    store = TaxonomyStore(tmp_path / "tax")
+    store = TaxonomyStore(pg)
     act = ActivityDefinition(activity_id="act_a1", name="Motors", in_scope_description="Making motors.",
                              out_of_scope_description="None.")
     tid = store.create("Elec", ThemeDefinition(name="Elec", description="d", activities=[act]),

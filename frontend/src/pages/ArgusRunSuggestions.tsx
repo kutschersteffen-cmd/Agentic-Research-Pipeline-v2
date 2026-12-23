@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { errorDetail } from "../lib/barrier";
-import { label } from "../lib/argusStart";
 import { KIND_LABEL, costShares, dollars, droppedText, isConflict } from "../lib/runReview";
 import { useMe } from "../lib/reviewer";
-import { useArgusRun } from "../lib/useArgusRun";
 import type { ReviewSuggestion, RunReviewSuggestions } from "../types";
 import "../styles/argusRunSuggestions.css";
 
@@ -14,7 +13,6 @@ const POLL_MS = 2000;
 
 /** `#/argus/run-review/<run_id>`: up to five suggestions for the next run of this run's schema (spec run-review-agent). */
 export function ArgusRunSuggestions({ runId }: { runId: string }) {
-  const { run } = useArgusRun(runId, "monitor");
   const me = useMe();
   const canAct = !!me && me.role !== "viewer";
   const client = useQueryClient();
@@ -33,9 +31,9 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
 
   return (
     <section className="scr rs">
-      <ScreenHead screen="Run review" crumbs={<span className="mono scr-run">{runId}{run ? ` · ${label(run)}` : ""}</span>}>
+      <ScreenHead title="Run review" what={<RunName runId={runId} />}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Back to the run</a>
-        {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} onClick={() => start.mutate()}>Review again</button>}
+        {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}>Review again</button>}
       </ScreenHead>
       {start.isError && <p className="decision-error" role="alert">{errorDetail(start.error)}</p>}
       {review.isError && <p className="decision-error" role="alert">{errorDetail(review.error)}</p>}
@@ -65,11 +63,11 @@ function Status({ data, canAct, starting, onStart }: { data: RunReviewSuggestion
     return (
       <div className="rs-start">
         <p>Suggestions for the next run, from this run's values, decisions and trace.</p>
-        {canAct && <button type="button" disabled={starting} onClick={onStart}>Suggest changes</button>}
+        {canAct && <button type="button" disabled={starting} aria-busy={starting} onClick={onStart}>Suggest changes</button>}
       </div>
     );
   }
-  if (data.status === "running") return <p className="rs-running" role="status"><i aria-hidden="true" />Reading the run…</p>;
+  if (data.status === "running") return <p className="rs-running loading" role="status">Reading the run…</p>;
   if (data.status === "failed") return <p className="decision-error" role="alert">{data.error}</p>;
   if (data.suggestions.length > 0) return null;
   return (
@@ -123,13 +121,13 @@ function Card({ runId, s, canAct }: { runId: string; s: ReviewSuggestion; canAct
       <p className="rs-effect">Expected effect: {s.expected_effect}</p>
       {open && canAct && (
         <div className="rs-buttons">
-          <button type="button" className="rs-primary" disabled={busy} onClick={() => void apply()}>{s.action.label}</button>
-          <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => record("dismissed"))}>Dismiss</button>
+          <button type="button" className="rs-primary" disabled={busy} aria-busy={busy} onClick={() => void apply()}>{s.action.label}</button>
+          <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => record("dismissed"))}>Dismiss</button>
         </div>
       )}
       {error && <p className="decision-error" role="alert">{errorDetail(new Error(error))}</p>}
       {error && isConflict(error) && <p className="muted">Use Review again for fresh suggestions.</p>}
-      {s.state === "applied" && <p className="rs-state">Applied by {s.state_by}{s.kind === "settings" && <> · <a href="#/argus/settings">Open Settings</a></>}</p>}
+      {s.state === "applied" && <p className="rs-state">Applied by {s.state_by}{s.kind === "settings" && <> · choose it as the settings template on Extraction Profile</>}</p>}
       {s.state === "dismissed" && <p className="rs-state">Dismissed by {s.state_by}</p>}
     </article>
   );

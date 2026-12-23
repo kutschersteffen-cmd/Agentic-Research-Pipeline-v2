@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listText, multipliersText, parseList, parseMultipliers, parseNumberList } from "../src/lib/draftInput.ts";
+import { listText, parseList } from "../src/lib/draftInput.ts";
 import { excerptView } from "../src/lib/sourceText.ts";
-import { earlierFailedLine, flowReviewHref, readEach } from "../src/lib/argusFlow.ts";
 import { waiting } from "../src/lib/argusStart.ts";
 import { refineDoc, rfpId } from "../src/lib/agent.ts";
 
@@ -12,17 +11,7 @@ test("parseList and listText", () => {
   assert.equal(listText([]), "");
 });
 
-test("parseNumberList keeps finite numbers only", () => {
-  assert.deepEqual(parseNumberList("0.5, -1, 2"), [0.5, -1, 2]);
-  assert.deepEqual(parseNumberList("2., -, 1e, x, , -0.25"), [2, -0.25]);
-});
 
-test("parseMultipliers and multipliersText", () => {
-  assert.deepEqual(parseMultipliers("Energy = 1.5\nUtilities=0.5"), { Energy: 1.5, Utilities: 0.5 });
-  assert.deepEqual(parseMultipliers("Energy\nUtilities = \nTech = 0\nBank = -1\n = 2\nOil = x\nGas = 1.2"), { Gas: 1.2 });
-  assert.deepEqual(Object.entries(parseMultipliers("Oil = 1\nGas = 2\nOil = 3")), [["Oil", 3], ["Gas", 2]]);
-  assert.equal(multipliersText({ Energy: 1.5, Oil: 2 }), "Energy = 1.5\nOil = 2");
-});
 
 const T = "Intro here. In 2025 revenue grew to €39bn, up 16%. Backlog hit €136bn. Outro.";
 const s = T.indexOf("revenue grew to €39bn");
@@ -47,14 +36,6 @@ test("waiting counts conflicts", () => {
   assert.deepEqual(waiting([R], [I("value"), I("conflict"), I("conflict"), I("quarantined_document")]),
     { total: 4, groups: [{ label: "Conflicts", count: 2 }, { label: "Values to review", count: 1 }, { label: "Documents to check", count: 1 }] });
   assert.deepEqual(waiting([R], [I("value"), I("value")]), { total: 2, groups: [{ label: "Values to review", count: 2 }] });
-});
-
-test("flowReviewHref, readEach, earlierFailedLine", async () => {
-  assert.equal(flowReviewHref({ kind: "schema" }, "run_1"), "#/review/extraction/run_1");
-  assert.equal(flowReviewHref(null, "run_1"), "#/review/extraction/run_1");
-  assert.deepEqual(await readEach(["a", "b", "c"], (id) => (id === "b" ? Promise.reject(new Error("x")) : Promise.resolve(id + "!"))),
-    { loaded: [{ runId: "a", value: "a!" }, { runId: "c", value: "c!" }], failed: ["b"] });
-  assert.equal(earlierFailedLine("run_7"), "Earlier results of run_7 could not be loaded.");
 });
 
 test("rfpId and refineDoc", () => {

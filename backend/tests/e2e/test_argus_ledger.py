@@ -32,7 +32,7 @@ def test_company_values_show_and_do_not_overflow(page, width, tab):  # noqa: F81
     _open(page, f"/#/companies/rwe/{tab}", width, 900)
     page.get_by_role("heading", name="RWE", exact=True).wait_for()
     if tab == "overview":
-        page.get_by_role("table", name="Values").wait_for()
+        page.get_by_role("table", name="Financials").wait_for()
     else:
-        page.get_by_role("group", name="Ledger section").wait_for()
+        page.get_by_role("searchbox", name="Search the ledger").wait_for()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (tab, width)

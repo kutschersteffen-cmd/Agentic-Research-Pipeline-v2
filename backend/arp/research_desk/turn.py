@@ -1,5 +1,6 @@
 """One Research Desk turn, run in the background: pick the scope's reports and saved rows (approved reviewed values,
-XBRL facts), search them, have the model write an answer from the numbered sources, then check every sentence in code."""
+XBRL facts), then for each company on its own search them, have the model write an answer from its numbered sources and
+check every sentence in code. One company never pushes another out of the answer."""
 
 from __future__ import annotations
 
@@ -8,31 +9,38 @@ import hashlib
 import logging
 import re
 import time
+from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 
 from sqlalchemy import func, select, text, update
 
 from arp.config import Settings, get_settings
+from arp.core.review_state import live_rows
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.company_view import risk_factors
 from arp.db.documents import derive_doc_id
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
-from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages, parser_version
+from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages, stored_reading
 from arp.ingestion.outline import text_page_breaks
 from arp.ingestion.xbrl import _ANNUAL_FORMS
 from arp.ingestion.xbrl_models import _full_year
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
 from arp.platform.llm.base import LLMClient
-from arp.research_desk.check import MAX_CALCULATIONS, DeskAnswer, DeskSubQuestions, check_answer
+from arp.research_desk.check import DeskAnswer, DeskSubQuestions
+from arp.research_desk.rows import CompanyRow, joined_answer
 from arp.research_desk.uploads import registry_keys, upload_docs
 from arp.retrieval.content_store_factory import content_store_for
 from arp.retrieval.evidence import EvidenceRequest, Passage, Profile, find_evidence
 from arp.retrieval.index import index_documents
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
+from arp.storage.document_store import DocumentContentStore
+from arp.storage.parsed_content_cache import ParsedContent
 from arp.storage.xbrl_models import FactView
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_saved_universe_file
@@ -42,9 +50,9 @@ log = logging.getLogger(__name__)
 STAGES = ("pick_sources", "split", "search", "rank", "write", "check")
 SUFFIXES = {".pdf", ".docx", ".xlsx", ".xlsm", ".html", ".htm", ".txt", ".md"}
 MAX_FILES = 100
+PARALLEL_SEARCHES, PARALLEL_ANSWERS = 4, 6  # companies searched and written at once in one turn
 QUICK_PASSAGES, THOROUGH_PASSAGES = 8, 12
 MAX_SAVED_ROWS = 20
-MAX_RISK_ROWS = 18
 MAX_RISK_PER_COMPANY = 3
 # words of the question's phrasing, and words every risk row holds (risk, factor, mitigation): they rank nothing
 _GENERIC_TERMS = set(["risk", "risks", "factor", "factors", "mitigate", "mitigates", "mitigated", "mitigation", "mitigations", "10k", "which", "who", "whom", "what", "how", "why", "when", "where", "do", "does", "did", "they", "them", "their", "it", "its", "name", "names", "named", "mention", "mentions", "mentioned", "say", "says", "said", "companies", "company", "firms", "firm", "us", "about", "any", "list", "show", "tell", "me", "with", "also", "are", "is", "was", "be", "as", "a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "by", "at", "from", "that", "this", "these", "those", "have", "has", "had", "can", "could", "should", "would", "will", "cite", "cites", "call", "calls", "identify", "state", "states", "describe", "describes"])
@@ -52,12 +60,15 @@ APPROVED = ("approve", "edit", "correct")
 MAX_SUB_QUESTIONS = 4
 HISTORY_TURNS = 5
 NO_SOURCES = "I found no reports or saved data in this chat's scope."
+UNREADABLE = "The reports in this chat's scope could not be read."
 
 _SYSTEM = """You answer an analyst's question about companies using only the numbered sources given. Write short
 sentences. Each sentence cites the sources it relies on, with a quote copied word for word from that source. When a
 sentence states a figure you worked out, give the calculation (an id, a label and an arithmetic expression using only
-numbers from the quotes and + - * / ( )), name its id on the sentence and write its result in the sentence. If the
-sources do not answer the question, say so."""
+numbers from the quotes and + - * / ( )), put its id in the sentence's `calculation` field, never in its text, and write
+its result in the sentence. All sources belong to the one company named: answer for that company only, and make the first
+sentence the whole answer in one line. If the sources do not answer the question, set `found` to false and say in one
+sentence what they hold instead."""
 _SPLIT = "Split the analyst's question into at most 4 short search questions, one per thing it asks about."
 
 
@@ -102,19 +113,22 @@ def review_values(allowed: dict[str, set[str] | None] | None) -> list[dict]:
     q = q.where(cid.is_not(None)) if allowed is None else q.where(func.upper(cid).in_(list(allowed)))
     with transaction() as s:
         items = s.execute(q).all()
-        latest = {i: (d, r, v) for i, d, r, v in s.execute(  # ordered by id: the last decision of an item wins
-            select(m.ReviewDecision.review_item_id, m.ReviewDecision.decision, m.ReviewDecision.row,
-                   m.ReviewDecision.edited_value)
-            .where(m.ReviewDecision.review_item_id.in_([i.id for i in items])).order_by(m.ReviewDecision.id))}
+        rows: dict[int, list[dict]] = defaultdict(list)
+        for i, decision, row, edited in s.execute(
+            select(m.ReviewDecision.review_item_id, m.ReviewDecision.decision, m.ReviewDecision.row, m.ReviewDecision.edited_value)
+            .where(m.ReviewDecision.review_item_id.in_([i.id for i in items])).order_by(m.ReviewDecision.id)):
+            rows[i].append({**row, "decision": decision, "edited_value": edited})
+    latest = {i: live[-1] for i, of_item in rows.items() if (live := live_rows(of_item))}
     out = []
     for item_id, run_id, item_key, p in items:
         runs = None if allowed is None else allowed[p["company_id"].upper()]
-        decision, decided, edited = latest.get(item_id, (None, {}, None))
+        decided = latest.get(item_id, {})
+        decision = decided.get("decision")
         if (runs is not None and run_id not in runs) or decision not in APPROVED:
             continue
         field = p.get("field") or {}
         # a staged-review correction sits in the decision row's `corrected_value`, an edit in `edited_value`
-        edit = decided.get("corrected_value") or edited
+        edit = decided.get("corrected_value") or decided.get("edited_value")
         value = field.get("value") if decision == "approve" else edit.get("value") if isinstance(edit, dict) else edit
         unit = (edit.get("unit") if isinstance(edit, dict) else None) or field.get("unit")
         out.append({"company_id": p["company_id"], "run_id": run_id, "item_key": item_key, "field_id": p.get("field_id"),
@@ -155,6 +169,13 @@ def _plain(v) -> str:
     return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
 
 
+def _field_labels(run_store: RunStore, run_id: str) -> dict[str, str]:
+    """{field_id: label} of the schema the run used; a yes/no field is labelled with its question, others by name."""
+    schema = run_store.get_input(run_id, "schema") or {}
+    return {f["field_id"]: (f.get("data_type") == "boolean" and f.get("description")) or f["name"]
+            for f in schema.get("fields", [])}
+
+
 def _saved_sources(pairs: list[tuple[str, str | None]], question: str) -> list[dict]:
     """The scope's saved rows as sources (without `n`), the best `MAX_SAVED_ROWS` for the question."""
     allowed: dict[str, set[str] | None] = {}
@@ -165,9 +186,14 @@ def _saved_sources(pairs: list[tuple[str, str | None]], question: str) -> list[d
             allowed.setdefault(key.upper(), set()).add(run)
     names = company_names()
     rows = []
-    for v in review_values(allowed):
+    values = [v for v in review_values(allowed) if v["value"] not in (None, "")]
+    settings = get_settings()
+    run_store = RunStore(require_dsn(settings), settings.runs_dir)
+    labels = {run: _field_labels(run_store, run) for run in {v["run_id"] for v in values}}
+    for v in values:
         name = names.get(v["company_id"].upper(), v["company_id"])
-        text = _line((name,), (v["field_id"],), (v["period_end"],), (v["value"], v["unit"]),
+        value = (v["value"], v["unit"]) if not isinstance(v["value"], bool) else ("Yes" if v["value"] else "No",)
+        text = _line((name,), (labels[v["run_id"]].get(v["field_id"], v["field_id"]),), (v["period_end"],), value,
                      (f"reviewed value, run {v['run_id']}",))
         rows.append({"kind": "review_value", **v, "company_name": name, "text": text, "used": False})
     for ids, facts in xbrl_facts(set(allowed)):
@@ -233,7 +259,7 @@ def _risk_rows(keys: list[str]) -> list[dict]:
 
 
 def _risk_sources(keys: list[str], question: str) -> list[dict]:
-    """The risks that best match the question: at most `MAX_RISK_PER_COMPANY` per company, `MAX_RISK_ROWS` in all."""
+    """The risks that best match the question: at most `MAX_RISK_PER_COMPANY` per company."""
     rows = _risk_rows(keys)
     chunks = [DocumentChunk(chunk_id=f"{i}:{hashlib.sha256(r['text'].encode()).hexdigest()}", doc_id="risk", company_id=r["company_id"],
                             doc_type=DocType.OTHER, text=r["text"], char_start=0, char_end=len(r["text"])) for i, r in enumerate(rows)]
@@ -248,7 +274,7 @@ def _risk_sources(keys: list[str], question: str) -> list[dict]:
     out = []
     for c in picked:
         row = rows[int(c.chunk_id.split(":")[0])]
-        if per_company.get(row["company_id"], 0) < MAX_RISK_PER_COMPANY and len(out) < MAX_RISK_ROWS:
+        if per_company.get(row["company_id"], 0) < MAX_RISK_PER_COMPANY:
             per_company[row["company_id"]] = per_company.get(row["company_id"], 0) + 1
             out.append(row)
     return out
@@ -278,25 +304,47 @@ def _save(turn_id: int, **values) -> None:
                   .values(**values, updated_at=func.now()))
 
 
-def _pick_sources(keys: list[str]) -> dict[str, SourceDocument]:
-    """The scope's report files, parsed and indexed (a document already in the index is skipped), by `doc_id`."""
+def _read_report(store: DocumentContentStore, path: Path, settings: Settings) -> tuple[ParsedContent, str]:
+    """The report's text and the parser version it was read with. A PDF the app has not parsed yet is read with the text
+    reader: docling takes minutes per report, and every company would wait for it. Once parsed, that parse is used."""
+    if path.suffix.lower() == ".pdf" and stored_reading(store, store.content_key_for_file(path), settings) is None:
+        settings = settings.model_copy(update={"pdf_parser": "text"})
+    parsed = cached_parse(store, path, partial(parse_file_to_text_with_pages, settings=settings), settings)
+    return parsed, parsed.parser_version
+
+
+def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]:
+    """The scope's report files, parsed and indexed (a document already in the index is skipped), by `doc_id`, and the
+    companies of whose files at least one could not be read. Over `MAX_FILES`, every company keeps its newest files."""
     settings = get_settings()
     store = content_store_for(settings)
-    files = sorted(((k, t, f) for k in keys for t, f in report_files(k)), key=lambda x: x[2].stat().st_mtime,
-                   reverse=True)[:MAX_FILES]
-    docs = {}
-    for key, doc_type, path in files:
-        parsed = cached_parse(store, path, parse_file_to_text_with_pages)
+    ranked = []
+    for key in keys:
+        newest = sorted(report_files(key), key=lambda x: x[1].stat().st_mtime, reverse=True)
+        ranked += [(i, key, doc_type, path) for i, (doc_type, path) in enumerate(newest)]
+    docs, unreadable = {}, set()
+    for _, key, doc_type, path in sorted(ranked, key=lambda x: x[0])[:MAX_FILES]:
+        try:
+            parsed, version = _read_report(store, path, settings)
+        except Exception:  # noqa: BLE001 -- each parser has its own errors; the other companies still get their answer
+            log.exception("Reading %s for the Research Desk failed", path)
+            unreadable.add(key)
+            continue
+        if not parsed.full_text.strip():  # a scan without text
+            unreadable.add(key)
+            continue
         # an HTML report has no pages: numbered text pages stand in, as in the document index
         page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if path.suffix.lower() in (".htm", ".html", ".xhtml") else [])
         doc = SourceDocument(
             doc_id=derive_doc_id(key, doc_type.value, parsed.content_key), company_id=key, doc_type=doc_type,
             title=path.name, local_path=str(path), full_text=parsed.full_text, page_breaks=page_breaks,
             table_spans=parsed.table_spans, content_key=parsed.content_key,
-            parser_version=parser_version())  # read after the parse: a failed docling run falls back to pypdf
+            parser_version=version)
         docs[doc.doc_id] = doc
-    index_documents(list(docs.values()), settings, embed=settings.evidence_profile != "fulltext")
-    return docs
+    # no vectors here: embedding one new report takes minutes, and every company would wait for it. A report without
+    # vectors is searched by its words.
+    index_documents(list(docs.values()), settings, embed=False)
+    return docs, unreadable
 
 
 def _search(docs: dict[str, SourceDocument], questions: list[str], thorough: bool) -> tuple[list[list[Passage]], int, bool]:
@@ -319,12 +367,20 @@ def _profile(thorough: bool, settings: Settings) -> Profile | None:
     return None  # the configured profile
 
 
-def _prompt(question: str, history: list[tuple[str, dict]], sources: list[dict]) -> str:
-    parts = [f"Question: {question}"]
+def _own_text(answer: dict, row: CompanyRow) -> str:
+    """What an earlier answer said about this row's company; an answer from before there was one per company, in full."""
+    sentences = answer.get("sentences", [])
+    if "companies" in answer:
+        own = {n for r in answer["companies"] if (r["company_id"], r["upload_id"]) == (row.company_id, row.upload_id) for n in r["sentences"]}
+        sentences = [s for s in sentences if s["n"] in own]
+    return " ".join(s["text"] for s in sentences)
+
+
+def _prompt(question: str, row: CompanyRow, history: list[tuple[str, dict]]) -> str:
+    parts = [f"Question: {question}", f"Company: {row.name}"]
     if history:
-        parts.append("Earlier in this chat:\n" + "\n".join(
-            f"Q: {q}\nA: {' '.join(s['text'] for s in a.get('sentences', []))}" for q, a in history))
-    parts.append("Sources:\n" + "\n".join(f"[{s['n']}] {s['text']}" for s in sources))
+        parts.append("Earlier in this chat:\n" + "\n".join(f"Q: {q}\nA: {_own_text(a, row)}" for q, a in history))
+    parts.append("Sources:\n" + "\n".join(f"[{s['n']}] {s['text']}" for s in row.sources))
     return "\n\n".join(parts)
 
 
@@ -357,118 +413,201 @@ def _merge_windows(passages: list[Passage]) -> list[Passage]:
     return kept
 
 
-def _build_turn_sources(passages: list[Passage], docs: dict[str, SourceDocument], uploads: dict[str, dict]) -> list[dict]:
-    """`uploads` maps the doc_id of an uploaded report to its `upload_id`, `company_id` and `company_name`."""
-    names = company_names()
-    out = []
-    for n, c in enumerate(passages, 1):
-        doc = docs[c.doc_id]
-        upload = uploads.get(c.doc_id)
-        out.append({
-            "n": n, "kind": "upload" if upload else "report",
-            **(upload or {"company_id": doc.company_id, "company_name": names.get(doc.company_id.upper(), doc.company_id)}),
+def _add_sources(row: CompanyRow, passages: list[Passage], first: int) -> None:
+    """Gives the row its passages and saved rows as sources, numbered from `first`."""
+    kind = {"kind": "report"} if row.upload_id is None else {"kind": "upload", "upload_id": row.upload_id}
+    for n, c in enumerate(passages, first):
+        doc = row.docs[c.doc_id]
+        row.sources.append({
+            "n": n, **kind, "company_id": row.company_id, "company_name": row.company_name,
             "filename": doc.title, "doc_type": doc.doc_type.value, "chunk_id": c.chunk_id,
             "text": doc.full_text[c.context_char_start:c.context_char_end],  # the passage with the text around it, as the model reads it
             "page": c.page, "scores": c.scores.model_dump(exclude_none=True),
             "used": False,
         })
-    return out
+        row.offsets[n] = (doc.page_breaks, c.context_char_start)
+    row.sources += [{"n": n, **r} for n, r in enumerate(row.saved, first + len(passages))]
+
+
+def _rows(pairs: list[tuple[str, str | None]], upload_ids: list[int], question: str) -> list[CompanyRow]:
+    """A row per company of the scope, then one per uploaded report, each with its documents and saved rows. A row with
+    nothing to read already has its final status."""
+    names = company_names()
+    keys = list(dict.fromkeys(k for k, _ in pairs))
+    docs, unreadable = _pick_sources(keys)
+    risks = _risk_sources(keys, question)
+    with_risks = risk_counts()
+    rows = []
+    for key in keys:
+        row = CompanyRow(key, names.get(key.upper(), key), docs={i: d for i, d in docs.items() if d.company_id == key})
+        row.saved = _saved_sources([p for p in pairs if p[0] == key], question)
+        row.saved += [r for r in risks if r["company_id"] == key.upper()]
+        if not row.docs and not row.saved:
+            row.status = "unreadable" if key in unreadable else "not_found" if key.upper() in with_risks else "no_report"
+        rows.append(row)
+    uploaded, labels = upload_docs(upload_ids)
+    for doc_id, doc in uploaded.items():
+        label = labels[doc_id]
+        rows.append(CompanyRow(label["company_id"], label["company_name"], upload_id=label["upload_id"], docs={doc_id: doc}))
+    return rows
+
+
+async def _gather(limit: int, work: list[Callable[[], Awaitable]]) -> list:
+    """The results of `work` in its order, at most `limit` running at once."""
+    slots = asyncio.Semaphore(limit)
+
+    async def run(job: Callable[[], Awaitable]):
+        async with slots:
+            return await job()
+
+    return await asyncio.gather(*(run(job) for job in work))
+
+
+class _Progress:
+    """The turn's stage records: each step is written onto the turn as it starts and ends, for the event stream."""
+
+    def __init__(self, turn_id: int, stages: list[dict]) -> None:
+        self.turn_id, self.stages = turn_id, {x["name"]: x for x in stages}
+        self.current: str | None = None
+        self.started = 0.0
+
+    def save(self, **values) -> None:
+        _save(self.turn_id, stages=list(self.stages.values()), **values)
+
+    def start(self, name: str) -> None:
+        self.current, self.started = name, time.monotonic()
+        self.stages[name]["status"] = "running"
+        self.save()
+
+    def show(self, detail: dict) -> None:
+        self.stages[self.current]["detail"] = detail
+        self.save()
+
+    def done(self, detail: dict) -> None:
+        self.stages[self.current].update(status="done", ms=int((time.monotonic() - self.started) * 1000), detail=detail)
+        self.current = None
+        self.save()
+
+    def skip(self, *names: str) -> None:
+        for name in names:
+            self.stages[name]["status"] = "skipped"
+
+    def fail(self, error: str) -> None:
+        if self.current:
+            self.stages[self.current]["status"] = "failed"
+        self.save(status="failed", error=error, finished_at=func.now())
+
+
+async def _model(llm: LLMClient, output_model, system: str, prompt: str):
+    try:
+        return (await llm.complete_structured(system=system, prompt=prompt, output_model=output_model))[0]
+    except Exception as exc:  # noqa: BLE001 -- any model failure fails the turn, or its company, with its reason
+        raise RuntimeError(f"The model call failed: {exc}") from exc
+
+
+def _finish_empty(progress: _Progress, rows: list[CompanyRow]) -> None:
+    """No company of the scope has anything to read: the turn says so without a model call."""
+    check = {"found": 0, "calculated": 0, "to_check": 1}
+    nothing = {"n": 1, "text": UNREADABLE if any(r.status == "unreadable" for r in rows) else NO_SOURCES, "status": "to_check", "citations": [], "calculation": None}
+    progress.skip("split", "search", "rank", "write")
+    progress.stages["check"].update(status="done", ms=0, detail=check)
+    progress.save(answer={**joined_answer(rows), "sentences": [nothing], "check": check}, status="done", finished_at=func.now())
+
+
+async def _find_sources(progress: _Progress, rows: list[CompanyRow], questions: list[str], thorough: bool) -> list[dict]:
+    """Searches each row's own documents, so every company gets its own passages; numbers all sources through."""
+    progress.start("search")
+    with_docs = [r for r in rows if r.docs]
+    found = await _gather(PARALLEL_SEARCHES, [partial(asyncio.to_thread, _search, r.docs, questions, thorough) for r in with_docs])
+    progress.done({"matched": sum(matched for _, matched, _ in found),
+                   "kept": sum(len({c.chunk_id for picked in lists for c in picked}) for lists, _, _ in found)})
+    if thorough:
+        progress.start("rank")
+        picked = [_round_robin_passages(lists) for lists, _, _ in found]
+        progress.done({"passages": sum(map(len, picked)), "reranked": any(reranked for _, _, reranked in found)})
+    else:
+        progress.skip("rank")
+        picked = [lists[0] for lists, _, _ in found]
+    passages = {id(r): _merge_windows(p) for r, p in zip(with_docs, picked, strict=True)}
+    sources: list[dict] = []
+    for row in rows:
+        _add_sources(row, passages.get(id(row), []), len(sources) + 1)
+        sources += row.sources
+    return sources
+
+
+async def _write_answers(progress: _Progress, rows: list[CompanyRow], ask: Callable[[CompanyRow], Awaitable[DeskAnswer]]) -> None:
+    """One model call per row; a row's answer shows as soon as it is there. A failed call fails its row only, and the
+    turn when every call failed."""
+    readable = [r for r in rows if r.status == "reading"]
+
+    async def write(row: CompanyRow) -> None:
+        try:
+            row.take(await ask(row))
+        except RuntimeError as exc:
+            row.status, row.error = "failed", str(exc)
+        progress.show({"companies": [r.as_dict() for r in rows]})
+
+    progress.start("write")
+    progress.show({"companies": [r.as_dict() for r in rows]})
+    await _gather(PARALLEL_ANSWERS, [partial(write, r) for r in readable])
+    if all(r.status == "failed" for r in readable):
+        raise RuntimeError(readable[0].error)
+    progress.done({"calculations": sum(len(r.checked["calculations"]) for r in readable if r.checked),
+                   "companies": [r.as_dict() for r in rows]})  # the page shows these until it has read the finished answer
+
+
+def _mark_cited(answer: dict, sources: list[dict]) -> None:
+    """Names each citation's source kind and marks the sources a sentence cites as used."""
+    kinds = {s["n"]: s["kind"] for s in sources}
+    citations = [c for s in answer["sentences"] for c in s["citations"]]
+    for c in citations:
+        c["source_kind"] = kinds.get(c["source"])
+    cited = {c["source"] for c in citations}
+    for s in sources:
+        s["used"] = s["n"] in cited
 
 
 async def run_turn(turn_id: int, llm: LLMClient) -> None:
     with transaction() as s:
         t = s.get(m.DeskTurn, turn_id)
-        chat_id, question, thorough, stages = t.chat_id, t.question, t.mode == "thorough", {x["name"]: x for x in t.stages}
+        chat_id, question, thorough, progress = t.chat_id, t.question, t.mode == "thorough", _Progress(turn_id, t.stages)
         scope = s.execute(select(m.DeskScope.kind, m.DeskScope.ref).where(m.DeskScope.chat_id == chat_id)
                           .order_by(m.DeskScope.id)).all()
         history = s.execute(select(m.DeskTurn.question, m.DeskTurn.answer).where(
             m.DeskTurn.chat_id == chat_id, m.DeskTurn.status == "done", m.DeskTurn.id != turn_id)
             .order_by(m.DeskTurn.id.desc()).limit(HISTORY_TURNS)).all()[::-1]
-    sources: list[dict] = []
-    current = {"name": None, "t0": 0.0}
-
-    def save(**values) -> None:
-        _save(turn_id, stages=list(stages.values()), sources=sources, **values)
-
-    def start(name: str) -> None:
-        current.update(name=name, t0=time.monotonic())
-        stages[name]["status"] = "running"
-        save()
-
-    def done(detail: dict) -> None:
-        stages[current["name"]].update(status="done", ms=int((time.monotonic() - current["t0"]) * 1000), detail=detail)
-        current["name"] = None
-        save()
-
-    async def model(output_model, system: str, prompt: str):
-        try:
-            return (await llm.complete_structured(system=system, prompt=prompt, output_model=output_model))[0]
-        except Exception as exc:  # noqa: BLE001 -- any model failure fails the turn with its reason
-            raise RuntimeError(f"The model call failed: {exc}") from exc
-
+    earlier = [(q, a or {}) for q, a in history]
     try:
-        start("pick_sources")
+        progress.start("pick_sources")
         pairs = [(k, ref if kind == "run" else None) for kind, ref in scope for k in scope_companies(kind, ref)]
-        keys = list(dict.fromkeys(k for k, _ in pairs))
-        docs = await asyncio.to_thread(_pick_sources, keys)
-        uploaded, upload_labels = await asyncio.to_thread(upload_docs, [int(ref) for kind, ref in scope if kind == "upload"])
-        docs |= uploaded
-        saved = await asyncio.to_thread(_saved_sources, pairs, question)
-        saved += await asyncio.to_thread(_risk_sources, keys, question)
-        done({"companies": len(keys), "documents": len(docs), "saved_rows": len(saved)})
-        if not docs and not saved:
-            for n in ("split", "search", "rank", "write"):
-                stages[n]["status"] = "skipped"
-            stages["check"].update(status="done", ms=0, detail={"found": 0, "calculated": 0, "to_check": 1})
-            answer = {"sentences": [{"n": 1, "text": NO_SOURCES, "status": "to_check", "citations": [], "calculation": None}],
-                      "calculations": [], "check": {"found": 0, "calculated": 0, "to_check": 1}}
-            save(answer=answer, status="done", finished_at=func.now())
+        rows = await asyncio.to_thread(_rows, pairs, [int(ref) for kind, ref in scope if kind == "upload"], question)
+        progress.done({"companies": sum(r.upload_id is None for r in rows), "documents": sum(len(r.docs) for r in rows),
+                       "saved_rows": sum(len(r.saved) for r in rows)})
+        readable = [r for r in rows if r.status == "reading"]
+        if not readable:
+            _finish_empty(progress, rows)
             return
 
         questions = [question]
         if thorough:
-            start("split")
-            out = await model(DeskSubQuestions, _SPLIT, question)
+            progress.start("split")
+            out = await _model(llm, DeskSubQuestions, _SPLIT, question)
             questions = [q for q in out.questions if q.strip()][:MAX_SUB_QUESTIONS] or [question]
-            done({"questions": questions})
+            progress.done({"questions": questions})
         else:
-            stages["split"]["status"] = "skipped"
+            progress.skip("split")
 
-        start("search")
-        lists, matched, reranked = await asyncio.to_thread(_search, docs, questions, thorough)
-        kept = list({c.chunk_id: c for picked in lists for c in picked}.values())
-        done({"matched": matched, "kept": len(kept)})
+        sources = await _find_sources(progress, readable, questions, thorough)
+        progress.save(sources=sources)
+        await _write_answers(progress, rows, lambda row: _model(
+            llm, DeskAnswer, _SYSTEM, _prompt(question, row, earlier)))
 
-        passages = lists[0]
-        if thorough:
-            start("rank")
-            passages = _round_robin_passages(lists)
-            done({"passages": len(passages), "reranked": reranked})
-        else:
-            stages["rank"]["status"] = "skipped"
-
-        passages = _merge_windows(passages)
-        sources.extend(_build_turn_sources(passages, docs, upload_labels))
-        sources += [{"n": n, **r} for n, r in enumerate(saved, len(sources) + 1)]
-
-        start("write")
-        out = await model(DeskAnswer, _SYSTEM, _prompt(question, [(q, a or {}) for q, a in history], sources))
-        done({"calculations": len(out.calculations[:MAX_CALCULATIONS])})
-
-        start("check")
-        answer = check_answer(out, {s["n"]: (s["text"], docs[passages[s["n"] - 1].doc_id].page_breaks,
-                                             passages[s["n"] - 1].context_char_start) if s["kind"] in ("report", "upload")
-                                    else (s["text"], [], 0) for s in sources})
-        kinds = {s["n"]: s["kind"] for s in sources}
-        for c in (c for s in answer["sentences"] for c in s["citations"]):
-            c["source_kind"] = kinds.get(c["source"])
-        cited = {c["source"] for s in answer["sentences"] for c in s["citations"]}
-        for s in sources:
-            s["used"] = s["n"] in cited
-        done(answer["check"])
-        save(answer=answer, status="done", finished_at=func.now())
+        progress.start("check")
+        answer = joined_answer(rows)
+        _mark_cited(answer, sources)
+        progress.done(answer["check"])
+        progress.save(answer=answer, sources=sources, status="done", finished_at=func.now())
     except Exception as exc:  # noqa: BLE001 -- nobody awaits the task: the turn records why it failed
         log.exception("Research Desk turn %s failed", turn_id)
-        if current["name"]:
-            stages[current["name"]]["status"] = "failed"
-        save(status="failed", error=str(exc), finished_at=func.now())
+        progress.fail(str(exc))

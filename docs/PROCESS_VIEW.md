@@ -64,7 +64,7 @@ amounts) get a pointer instead of a guess.
 | **Client reporting** | Quarterly | Steward · Client program → Client policy → Reporting → Reports | A client report of house activity plus the points where the client's policy differed |
 | **Extract and score** | Per universe | Universe → Companies → Identify → Documents → Schema (custom only) → Extract → Review → Score (optional) → Template in Decision Studio (optional); Universe is the landing page (`#/argusUniverse`) and the next five are the Extraction screen's own tabs (`#/extraction/<step>`) | Every company resolved and documented, every figure cited and reviewed; tiers from a ratified template |
 | **XBRL facts** | Per universe | Universe → Fetch → Facts → Verify; Facts hands over to Verify by hand (dashed) | Every company routed to the SEC or ESEF index or marked `no_source` / `unrouted`; filed facts stored and checked against an extraction run |
-| **Monthly monitoring** | Monthly | Holdings Intake → Monitoring & Alerts → Dashboards → Steward · Monitoring | Every breach and controversy on a holding is an alert with an owner |
+| **Monthly monitoring** | Monthly | Load holdings → Alerts → Steward · Monitoring | Every breach and controversy on a holding is an alert with an owner |
 | **Climate transition review** | Annual, plus ad hoc before committees | Risk Monitoring → Transition Barriers → Transition Plan → Decision Studio → Steward · Selection → Reports | A tiered list of issuers to engage, each with a walk-vs-talk verdict and sector context |
 | **Launch a thematic product** | Per product idea | Emerging Themes → Taxonomy Library → Thematic Universe → Review Queue → Decision Studio → Index Construction → Reports | A ratified theme, a reviewed universe and an effective-dated index calibration |
 | **Research a strategy** | Per paper or idea | Strategy Replication → Decision Studio → Index Construction → Reports | Tested out of sample, compared with alternatives, and built as an index if it holds |
@@ -89,22 +89,17 @@ Holdings are mapped as they load, so reload them after a master change. The Argu
 routing use the master the same way, read-only: it fills a company's missing LEI, CIK and ISIN (never country) before
 routing, and a CIK from the master counts like one on the row.
 
-**Data Hub · Feeds** (`#/feeds`, `GET /api/feeds`) lists every input feed (security master, portfolio holdings,
-index constituents, ESG data, news) with its data date, last load and whether it is behind: its latest good load
-is older than last month end, or nothing is loaded. It only reads the existing load records; loading stays on
-Holdings Intake and the Security Master screen. "Pull now" fetches from the API for API-fed holders, ESG and news
-(`POST /api/feeds/esg/pull`, `POST /api/feeds/news/pull`). News articles are tied to issuers through the security
-master only (ISIN or LEI); an article it cannot match is stored without a company. The news and ESG vendors' formats
-are assumed until known.
+**Data Hub · Overview** (`#/dataHub`, `GET /api/data-hub/state`) names the one thing to do next, shows how current each
+feed is, and lists every open point with the button that solves it. A point is solved, or accepted with a reason. The old
+Issues page (`#/issues`) leads here.
 
-**Data Hub · Issues** (`#/issues`, `GET /api/issues`) is every open data problem in one list, blocking first:
-feeds behind or whose last load failed, held securities the security master does not map, and failing checks
-(warn or block) on the latest extracted value of each field that no reviewer has decided yet. Nothing is re-run or
-guessed: it reads the feed overview, the identifier map and the check results stored with each extraction run. Within
-a severity, feed and master problems come before check findings, which may only be their symptom. Each issue links to
-where it is fixed (Feeds, Security Master, or the run in the Review Queue).
+**Data Hub · Feeds** (`#/feeds`) lists every feed (Security Master, holdings, index weights, ESG data, news, Argus
+datasets) with its date in use, the date loaded and its status, then the last loads. `Load file` opens the wizard
+`#/feeds/load/<feed>`: it checks the file, asks for columns it does not know, shows what the file changes and loads it into
+the new state. A file counts only after a release. ESG data and news can also be fetched with `Pull now`. News articles are
+tied to issuers through the security master only (ISIN or LEI); an article it cannot match is stored without a company.
 
-**Data Hub · Outputs** (`#/outputs`, `GET /api/outputs?kind=`) is the output catalog: every stored result one step
+**Outputs** (`GET /api/outputs?kind=`; the screen is now the kind Results of the Data Library, `#/library?kind=results`) is the output catalog: every stored result one step
 produces and another can use (saved universes, runs, published scores, taxonomies, index calibrations) in one shape,
 newest first, with its status, author and **Used by**: what has already read it. Nothing is copied: it reads the
 existing stores and the links consumers record (a run's universe and taxonomy, a Decision Studio table's source run,

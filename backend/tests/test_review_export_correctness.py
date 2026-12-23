@@ -119,7 +119,7 @@ def _flow_row(rs, pg, tmp_path, company):
     flow = ArgusFlow(flow_id="f", created_at="t", updated_at="t", started_by="u", started_by_name="U", companies=[company])
     with Session(engine(pg)) as session:
         [row] = flow_rows(flow, session=session, run_store=rs, content_store=Docs(), xbrl_store=XbrlStore(tmp_path / "xbrl"),
-                          idmap=IdentifierMapStore(tmp_path / "idmap.jsonl"), principal=PRINCIPAL, documents_dir=tmp_path / "d")
+                          idmap=IdentifierMapStore(pg), principal=PRINCIPAL, documents_dir=tmp_path / "d")
     return row.extracted_before
 
 
@@ -157,3 +157,15 @@ def test_value_item_context_is_unchanged(rs):
                                  "period_end": D, "field": f})
     body = TestClient(app).get(f"/api/review/runs/R2/items/ISS:w:{D}/context").json()
     assert (body["item"]["kind"], body["value"]["value"]) == ("value", 1.0)
+
+
+def test_the_export_ends_with_the_qualifiers_and_the_rates_source(rs):  # spec page-reading-fact-vocabulary, AC-26
+    rs.save_manifest(RunManifest(run_id="R9", run_type="extraction", params=PARAMS))
+    converted = {"qualifiers": ["estimated", "restated"], "fx_rate": 1.0824, "fx_rate_ref": "fx_v2:EUR->USD:2024"}
+    fields = [{**_field(fid, 1.0, "auto_accept"), **converted} for fid in ("kept", "fixed")]
+    rs.append_result("R9", {"company_id": "c1", "issuer_key": "ISS", "name": "N", "needs_review": False, "fields": fields})
+    rs.append_decision_row("R9", _decision(f"ISS:fixed:{D}", "correct", corrected_value={"value": 2.0}))
+    rows = _export("R9")
+    assert list(rows[0])[-3:] == ["review_status", "qualifiers", "fx_rate_ref"]
+    assert [(r["qualifiers"], r["fx_rate_ref"]) for r in rows] == [
+        ("estimated; restated", "fx_v2:EUR->USD:2024"), ("estimated; restated", "")]  # a corrected value was not converted

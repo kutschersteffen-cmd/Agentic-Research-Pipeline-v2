@@ -24,6 +24,8 @@ class ReasonCode(StrEnum):
     AUTO_CORRECTED = "auto_corrected"
     PERIOD_MISSING = "period_missing"
     EXTRACTION_FAILED = "extraction_failed"  # the model's answer never fit the field type
+    CITES_EXCLUDED_KEYWORD = "cites_excluded_keyword"  # the quote contains a word the field excludes
+    EXCLUDED_NOT_READ = "excluded_not_read"  # nothing found, and excluded keywords left out passages the field would have read
     NO_DOCUMENTS = "no_documents"  # a discovery run found no document for the company
 
 
@@ -70,6 +72,11 @@ def field_item_key(issuer_key: str, field_id: str, period: str = "unspecified") 
     return f"{issuer_key}:{field_id}:{period}"
 
 
+def input_item_key(issuer_key: str):
+    """`(field_id, period_end) -> item key` of a computed row's inputs (rows without a basis)."""
+    return lambda field_id, period_end: field_item_key(issuer_key, field_id, period_key({"period_end": period_end}))
+
+
 def results_field_key(record: dict, f: dict) -> str:
     """The review item key of a results field; a record without `issuer_key` falls back to `<company_id>:<field_id>`."""
     if record.get("issuer_key"):
@@ -77,12 +84,12 @@ def results_field_key(record: dict, f: dict) -> str:
     return f"{record['company_id']}:{f.get('field_id')}"
 
 
-LIST_ITEM_BASES = ("action:", "region:", "target:", "phaseout:")
+LIST_ITEM_BASES = ("action:", "region:", "target:", "phaseout:", "segment:", "activity:", "object:")
 
 
 def period_key(f) -> str:
     """`period_end` of an ExtractedField (model or dict), else "unspecified"; a list-item basis
-    (`action:`, `region:`, `target:`, `phaseout:`) is appended as `|<basis>`, its ':' as '|', so each item gets its own review item (P4)."""
+    (`action:`, `region:`, `target:`, `phaseout:`, `segment:`, `activity:`, `object:`) is appended as `|<basis>`, its ':' as '|', so each item gets its own review item (P4)."""
     end, basis = (f.get("period_end"), f.get("basis")) if isinstance(f, dict) else (f.period_end, f.basis)
     key = end or "unspecified"
     # no ':' (item keys split on it from the right) and no '/' (item keys are path params)
@@ -121,6 +128,8 @@ class ReviewItem(BaseModel):
     escalated: bool = False
     high_risk: bool = False
     decision: dict | None = None  # a public_decision; None when blind or undecided
+    reviewers: list[str | None] = Field(default=[], exclude=True)  # user ids of the live decisions, oldest first; never leaves the server
+    decided_at: str | None = Field(default=None, exclude=True)  # time of the last live decision; internal, as whether there is one may be hidden
 
 
 class ItemDecisionRequest(BaseModel):
