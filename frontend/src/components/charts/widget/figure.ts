@@ -41,7 +41,7 @@ export type Figure = {
   /** The labels have an order of their own (grades, months), so parts of a whole are not sorted by size. */
   ordered?: boolean;
   /** `color` is the index of a palette colour; `format` is for series that each have their own scale. */
-  series: { name: string; color: number; format?: (value: number) => string }[];
+  series: { name: string; color: number; format?: (value: number) => string; /** A line of dashes without dots or numbers, for example a target. */ dashed?: boolean }[];
   format: (value: number) => string;
   /** What stands on a narrow bar instead, for example without the decimal. */
   short?: (value: number) => string;

@@ -6,7 +6,7 @@ function Due({ date }: { date: string }) {
 }
 
 /** The five steps with the day each was reached; the ones still to come are rings. */
-function Steps({ engagement: e }: { engagement: Engagement }) {
+export function Steps({ engagement: e }: { engagement: Pick<Engagement, "steps"> & { step: string | null } }) {
   const at = e.steps.findIndex((s) => s.name === e.step);
   return (
     <ol className="st-steps" aria-label="Steps">

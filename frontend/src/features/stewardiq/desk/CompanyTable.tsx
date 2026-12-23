@@ -4,8 +4,8 @@ import { useListSearch } from "../../../lib/useListSearch";
 import { useListChange } from "./api";
 import { engagedText, isPastYear, millions, resultText, themesText, type Listed } from "./engagementList";
 import { StageDots } from "./StageDots";
+import { useThemeNames } from "./standardsApi";
 
-const searched = (c: Listed) => [c.name, c.isin, c.lei, themesText(c), c.lead, c.sector, c.region].join(" ");
 const ROWS_DRAWN = 300; // of the many held companies; search and filters bring up the rest
 const SEARCH_FROM = 10; // rows; counted before the filters, so that the search field stays where it is
 
@@ -31,6 +31,7 @@ function WhyNot({ year, company: c, mayChange }: { year: number; company: Listed
       {!c.not_engaged_reason && <span className="dk-amber">Reason missing</span>}
       {mayChange && <input aria-label={`Why ${c.name} was not engaged`} value={reason} onChange={(e) => setReason(e.target.value)} />}
       {mayChange && <button type="submit" className="wg-button" disabled={!reason.trim() || save.isPending}>Save</button>}
+      {c.not_engaged_reason && <button type="button" className="link-button" onClick={() => setEditing(false)}>Cancel</button>}
       {save.isError && <span className="error-text" role="alert">{detailOf(save.error)}</span>}
     </form>
   );
@@ -43,6 +44,8 @@ type Props = {
 
 /** The companies of a year. Beside an open profile only the columns that tell them apart stay. */
 export function CompanyTable({ year, companies, total, openId, mayChange, seesHoldings, onOpen }: Props) {
+  const names = useThemeNames();
+  const searched = (c: Listed) => [c.name, c.isin, c.lei, themesText(c, names), c.lead, c.sector, c.region].join(" ");
   const { shown, search } = useListSearch(companies, searched, "Search companies", total > SEARCH_FROM);
   const past = isPastYear(year);
   const wide = !past && !openId;
@@ -68,7 +71,7 @@ export function CompanyTable({ year, companies, total, openId, mayChange, seesHo
               <tr key={c.company_uuid} aria-selected={c.company_uuid === openId || undefined} onClick={(e) => { if (!(e.target as HTMLElement).closest("form, button")) onOpen(c.company_uuid); }}>
                 <td><button type="button" className="link-button" onClick={() => onOpen(c.company_uuid)}>{c.name}</button></td>
                 {wide && <td className="mono dk-wide">{c.isin ?? "—"}</td>}
-                <td className="dk-of">{themesText(c) || "—"}</td>
+                <td className="dk-of">{themesText(c, names) || "—"}</td>
                 <td><Engaged company={c} year={year} /></td>
                 {past && <td className="dk-of">{c.state === "engaged" || c.themes.length === 0 ? resultText(c) : <WhyNot year={year} company={c} mayChange={mayChange} />}</td>}
                 {wide && <><td className="r dk-wide">{c.contacts[year - 1] ?? 0}</td><td className="r dk-wide">{c.contacts[year - 2] ?? 0}</td><td className="dk-wide"><StageDots stage={c.stage} /></td></>}

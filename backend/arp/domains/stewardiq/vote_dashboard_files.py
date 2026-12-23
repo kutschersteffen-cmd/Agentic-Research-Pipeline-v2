@@ -145,7 +145,7 @@ def _column_widths(needed: list[float], total: float) -> list[float]:
     return [w * total / sum(widths) for w in widths]
 
 
-_PERCENT = re.compile(r"-?\d+(\.\d+)?%")
+_PERCENT = re.compile(r"-?\d+(\.\d+)? ?%")
 _DAY = re.compile(r"\d{1,2} [A-Z][a-z]{2} \d{4}")
 _SIGNED = re.compile(r"[+−]\d+(\.\d+)?")
 _NUMBER_LIKE = re.compile(r"[+−-]?\d[\d,]*(\.\d+)?%?")
