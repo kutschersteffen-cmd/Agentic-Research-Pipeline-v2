@@ -26,7 +26,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("aria-label"))).toEqual(
       ["ARP home", "Home", "Inbox", "Companies", "Portfolios", "Agent ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
-    expect(within(nav).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Search", "Theme", "Account", "Panel"]);
+    expect(within(nav).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Menu", "Search", "Theme", "Account", "Panel"]); // CSS shows Menu on a phone only
     for (const a of within(nav).getAllByRole("link")) expect(a.getAttribute("title")).toBe(a.getAttribute("aria-label"));
   });
 
@@ -71,6 +71,21 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([
       "Argus View", "Overview", "New extraction", "Progress", "Open reviews", "Run history", "Inspector", "Research Desk", "Documents",
     ]);
+  });
+
+  it("Menu holds every area the phone bar does not show, and closes on Escape and on a choice", () => {
+    rail("#/argus");
+    const button = screen.getByRole("button", { name: "Menu" });
+    expect(button.getAttribute("data-here")).toBe("true"); // the page on screen is one of them
+    fireEvent.click(button);
+    const menu = () => screen.queryByRole("group", { name: "All areas" });
+    expect(within(menu()!).getAllByRole("link").map((a) => a.textContent)).toEqual(["Companies", "Portfolios", "Agent ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    fireEvent.click(within(menu()!).getByRole("link", { name: "Portfolios" }));
+    expect(menu()).toBeNull();
   });
 
   it("opens the account popover with the signed-in line, and Escape closes it", () => {

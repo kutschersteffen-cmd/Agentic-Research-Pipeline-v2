@@ -49,6 +49,8 @@ export const RUN_TYPE_LABEL: Record<string, string> = {
   calibration: "Calibration Agent",
   identity: "Identity resolution",
   emerging_themes: "Emerging themes",
+  rfp: "RFP answers",
+  authority_taxonomy: "Taxonomy from official sources",
 };
 
 /** A run's timestamp as tables show it: date and minute, no seconds. */
