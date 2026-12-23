@@ -33,9 +33,10 @@ from arp.schemas.common import JobStatus, RunManifest
 # --- Failed runs -------------------------------------------------------------------------------------------------
 
 FAILED_DAYS = 7
-# The workspace of a run type; one that is not here belongs to Agent ARP. Same grouping as frontend/src/lib/processes.ts.
+# The workspace of a run type; one that is not here belongs to Agent ARP. Same grouping as `workspaceOf` in frontend/src/lib/runningNow.ts.
 RUN_WORKSPACE: dict[str, Workspace] = {
-    **dict.fromkeys(("extraction", "transition_plan", "xbrl_fetch", "identity", "discovery"), "Argus View"),
+    **dict.fromkeys(("extraction", "transition_plan", "xbrl_fetch"), "Argus View"),
+    **dict.fromkeys(("identity", "discovery"), "Data Hub"),
     **dict.fromkeys(("transition_barrier_refresh", "transition_barrier_derivation"), "Design Studio"),
     **dict.fromkeys(("emerging_themes", "taxonomy_research", "theme", "calibration"), "Theme Lab"),
 }
