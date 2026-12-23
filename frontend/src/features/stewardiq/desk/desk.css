@@ -124,7 +124,7 @@
 .dk-goal-cell { min-width: 180px; }
 .dk-day { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dk-table small, .dk-next small, .dk-log small, .dk-add small { display: block; color: var(--arp-ink2); font-size: 13px; }
-.dk-next small.dk-amber { color: var(--arp-amber); }
+.dk-next small.dk-amber, .dk-tracker td small.dk-amber { color: var(--arp-amber); }
 .dk-plain tbody tr { cursor: default; }
 .wb-page .dk-plain tbody tr:hover { background: none; }
 
