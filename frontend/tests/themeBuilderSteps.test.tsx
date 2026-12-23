@@ -148,6 +148,14 @@ describe("Themes & Radar", () => {
     window.location.hash = "#/rdLab/theme/t1";
     await waitFor(() => expect(window.location.hash).toBe("#/rdLab/activities/t1/2"));
   });
+  it("opens the companies of the version a run belongs to, and says when a link leads nowhere", async () => {
+    answers["GET /api/theme-builder/themes"] = [approved({ next_step: "results" }), theme({ version: 2, next_step: "activities" })];
+    answers["GET /api/runs/r1"] = { run_id: "r1", params: { taxonomy_id: "t1", taxonomy_version: 1 } };
+    open("#/rdLab/run/r1");
+    await waitFor(() => expect(window.location.hash).toBe("#/rdLab/companies/t1/1"));
+    window.location.hash = "#/rdLab/theme/gone";
+    expect(await screen.findByText(/a theme or a run that Theme Lab does not have/)).toBeTruthy();
+  });
   it("says what the server refused", async () => {
     answers["GET /api/theme-builder/themes"] = new Refused(500, "The store is down.");
     open("#/rdLab");
