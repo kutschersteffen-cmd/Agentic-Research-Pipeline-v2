@@ -9,14 +9,14 @@ SPACES = " \u00a0\u202f\u2009"
 
 
 def _whole_number(spaces: str) -> re.Pattern:
-    # The lookahead: "7 950,000" is a mark and 950,000, not one number.
-    grouped = rf"[1-9]\d{{0,2}}(?:[{spaces}]\d{{3}})+(?!\d)(?![.,]\d{{3}}(?!\d))(?:[.,]\d+)?"
+    grouped = rf"(?<![^\W\d_])[1-9]\d{{0,2}}(?:[{spaces}]\d{{3}})+(?!\d)(?:[.,]\d+)?"  # not the 2 of "CO2 500"
     return re.compile(rf"(?:{grouped}|\d+(?:[.,']\d+)*)")
 
 
 _WHOLE, _WHOLE_ANY_SPACE = _whole_number(SPACES.replace(" ", "")), _whole_number(SPACES)
 _PLAIN_GROUPED = re.compile(r"(?<![\d.,'])[1-9]\d{0,2}(?: \d{3})+(?!\d)")
-_MARKED_GROUPED = re.compile(r"(?<![\d.,'])[1-9]\d{0,2}(?:[.,']\d{3})+(?!\d)")
+_MARKED_GROUPED = re.compile(r"(?<![\d.,'])[1-9]\d{0,2}([.,'])\d{3}(?:\1\d{3})*(?!\d)")
+_DECIMAL = re.compile(r"(?<![\d.,'])\d+([.,])(?:\d\d?|\d{4,})(?![.,']?\d)")
 _NUMBER_CHARS = frozenset("0123456789.,'" + SPACES)
 
 
@@ -24,7 +24,10 @@ _NUMBER_CHARS = frozenset("0123456789.,'" + SPACES)
 def spaced_thousands(document: str) -> bool:
     """Whether this document sets thousands apart by a plain space ("3 700 000") more often than by comma, point or
     apostrophe. In one that does not, digits beside each other are a number and a footnote mark, or two numbers."""
-    return len(_PLAIN_GROUPED.findall(document)) > len(_MARKED_GROUPED.findall(document))
+    marked = [m.group(1) for m in _MARKED_GROUPED.finditer(document)]
+    # A mark that mostly sets decimals ("13,5", "0,0405") does not set thousands: "3,114" is a decimal there.
+    decimal = [m.group(1) for m in _DECIMAL.finditer(document)]
+    return len(_PLAIN_GROUPED.findall(document)) > sum(marked.count(c) for c in ".,'" if marked.count(c) >= decimal.count(c))
 
 
 def whole_numbers(plain_space: bool) -> re.Pattern:

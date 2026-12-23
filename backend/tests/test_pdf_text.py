@@ -12,6 +12,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from reportlab.pdfgen import canvas
 
 from arp.core.pdf_text import page_text, pymupdf_page_text
+from arp.core.whole_numbers import spaced_thousands
 from arp.discovery.doc_check import check_document
 from arp.ingestion.local_files import _pypdf_pages
 from arp.research.taxonomy_sources.fetch import extract_pdf_pages
@@ -191,3 +192,11 @@ def test_a_quote_that_stops_inside_the_reports_number_is_refused():  # AC-21
              "pdf": pdf_line([("Storage capacity will reach 592 GW", 12, 0)])}
     with pytest.raises(FactRefused, match="Number not in quote"):
         check_fact(fact, value="59", **typed)
+
+
+@pytest.mark.parametrize("read", ["pypdf", "pymupdf"])
+def test_the_fueleu_regulation_writes_thousands_with_a_space(read):  # AC-25
+    path = REPORTS / "eu-reg-2023-1805-fueleu-maritime.pdf"
+    pages = PdfReader(path).pages if read == "pypdf" else pymupdf.open(path)
+    text = "\n".join((page_text if read == "pypdf" else pymupdf_page_text)(p) for p in pages)
+    assert "200 000" in text and spaced_thousands(text)

@@ -73,6 +73,14 @@ def test_a_number_the_quote_leaves_unclear_goes_to_a_person():  # spec pdf-raise
     assert (out.counted, out.reason) == (False, "Number not in quote")
 
 
+def test_the_stored_document_decides_how_its_thousands_are_written():  # spec pdf-raised-digits, AC-27
+    quote = "The carbon price floor for heavy industry was set at USD 5 000 per tonne of CO2."
+    out, _ = run("price", {**doc("D1"), "content_key": "key-spaced", "page_texts": [quote]}, pv(5000, quote))
+    assert (out.value, out.counted, out.reason) == (5000, True, None)
+    out, _ = run("price", {**doc("D1"), "content_key": "key-comma", "page_texts": [quote + " It was 4,210 and 5,310 before."]}, pv(5000, quote))
+    assert (out.counted, out.reason) == (False, "Number not in quote")
+
+
 def test_number_not_in_quote():  # AC-28
     out, _ = run("price", doc("D1"), pv(72, QUOTES["D1"][4]))
     assert (out.counted, out.reason, out.page) == (False, "Number not in quote", 4)

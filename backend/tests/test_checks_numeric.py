@@ -190,3 +190,21 @@ def test_a_quote_that_ends_at_a_number_is_not_widened():
 @pytest.mark.parametrize("text,numbers", [("100 114", []), ("3 700 000", []), ("4,210", [4210.0]), ("2023 89", [2023.0, 89.0])])
 def test_without_the_report_an_unclear_number_counts_as_none(text, numbers):  # AC-24
     assert candidates(text, None) == numbers
+
+
+DECIMAL_COMMA = "Ships below 5 000 GT. Fewer than 200 000 permanent residents. Emission factors 3,114 and 2,750 and 1,913, shares 13,5 and 0,0405, 6,0 and 2,2.\n"
+
+
+@pytest.mark.parametrize("quote,value,outcome", [  # AC-25: "3,114" is a decimal in a report that also writes "13,5"
+    ("Fewer than 200 000 permanent residents", 200000, "pass"), ("Fewer than 200 000 permanent residents", 200, "fail"),
+    ("Ships below 5 000 GT", 5000, "pass"), ("Ships below 5 000 GT", 5, "fail"),
+])
+def test_three_place_decimals_are_not_thousands(quote, value, outcome):
+    assert _checked(DECIMAL_COMMA, quote, value) == outcome
+
+
+@pytest.mark.parametrize("text,numbers", [
+    ("12 345,678 t", [12345.678]), ("3\u00a0700\u00a0000,500 t", [3700000.5]), ("CO2 500 t", [2.0, 500.0]),
+])
+def test_thousands_with_decimals_and_labels(text, numbers):  # AC-26
+    assert candidates(text) == numbers
