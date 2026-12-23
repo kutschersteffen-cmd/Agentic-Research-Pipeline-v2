@@ -267,7 +267,7 @@ it("the left pane has five pages, what waits on them, and the state in use", asy
   show(<DataHubPane hash="#/feeds/holdings" onPick={() => undefined} />);
   await screen.findByText("State of 31 Oct 2026");
   expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("aria-current")])).toEqual(
-    [["Data Hub", null], ["Overview 2", null], ["Feeds", "true"], ["Security Master 3", null], ["Release 1", null], ["Data Library", null]]);
+    [["Overview 2", null], ["Feeds", "true"], ["Security Master 3", null], ["Release 1", null], ["Data Library", null]]);
 });
 
 it.each([
