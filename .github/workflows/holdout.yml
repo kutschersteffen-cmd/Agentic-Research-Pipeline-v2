@@ -5,7 +5,7 @@ name: Holdout acceptance
 # - A PR runs only its own rows: `Spec: <slug>` in the description runs that spec's rows (`run.py --spec <slug>
 #   --no-regression`); a `Rows: AC-1, AC-4` line narrows them to one slice. A PR without `Spec:` runs no rows.
 # - The full suite runs nightly and on manual runs, and on a PR whose description has a line that is exactly
-#   `Holdout: full`: 6 jobs `Holdout shard K/6`, each `run.py --shard K/6`, all on the same holdout commit.
+#   `Holdout: full`: 8 jobs `Holdout shard K/8`, each `run.py --shard K/8`, all on the same holdout commit.
 # - The job `Holdout acceptance` (the required check) is green only when every job this run needs is green
 #   and, for a full run, the shards reported exactly the rows of `run.py --list`.
 # - On a PR whose body does not contain `Holdout: full` (the usual case), `Holdout acceptance` plans and runs the
@@ -31,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       drill_fail:
-        description: "Drill: run no tests; Holdout shard 1/6 fails with 'drill AC-1: fail' and a 'Holdout drill failed' issue opens"
+        description: "Drill: run no tests; Holdout shard 1/8 fails with 'drill AC-1: fail' and a 'Holdout drill failed' issue opens"
         type: boolean
         default: false
 
@@ -85,7 +85,7 @@ jobs:
           token: ${{ secrets.HOLDOUT_TOKEN }}
           drill: ${{ github.event_name == 'workflow_dispatch' && inputs.drill_fail }}
 
-  # One job per part: `own` (this PR's own rows) and/or the shards `K/6` of the full suite.
+  # One job per part: `own` (this PR's own rows) and/or the shards `K/8` of the full suite.
   test:
     name: ${{ matrix.part == 'own' && 'Holdout own rows' || format('Holdout shard {0}', matrix.part) }}
     needs: setup
@@ -121,7 +121,7 @@ jobs:
         if: env.DRILL == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/results"
-          if [ "$PART" = 1/6 ]; then echo "drill AC-1: fail" | tee "$RUNNER_TEMP/results/out.txt"; exit 1; fi
+          if [ "$PART" = 1/8 ]; then echo "drill AC-1: fail" | tee "$RUNNER_TEMP/results/out.txt"; exit 1; fi
           echo "Drill: no tests in this part."
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
