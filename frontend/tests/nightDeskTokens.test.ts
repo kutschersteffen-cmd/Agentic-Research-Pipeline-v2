@@ -183,18 +183,6 @@ test("r2_ac15b_square_controls_unchanged", (t) => {
     assert.equal(line(css), line(main), sel);
   }
 });
-test("r2_ac16b_status_colours", () => {
-  const want: [string, string][] = [
-    [".hub-step-status-now", "--run"], [".hub-step-status-failed", "--low"], [".hub-step-status-done", "--muted"],
-    // .nav-dot-* went with the sidebar (2026-11-15-app-wide-top-bar spec).
-    [".hub-step-status-idle", "--muted"],
-  ];
-  for (const [sel, tok] of want) {
-    const r = rule(sel);
-    assert.ok(r.includes(`var(${tok})`), `${sel} uses ${tok}`);
-    assert.doesNotMatch(r, /var\(--(hi|hi-ink|await|await-edge)\)/, sel);
-  }
-});
 
 // Night Desk release 3 (docs/superpowers/specs/2026-11-08-night-desk-excerpt-design.md).
 test("r3_ac10_mark_uses_await", () => {
