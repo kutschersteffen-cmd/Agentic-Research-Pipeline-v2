@@ -6,7 +6,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Any
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
@@ -231,11 +233,17 @@ class _Newest:
         return new
 
 
+_LATEST = text("""
+    SELECT kind, portfolio_id, as_of_date, COUNT(*) FROM holdings h
+    WHERE as_of_date = (SELECT MAX(as_of_date) FROM holdings l WHERE l.kind = h.kind AND l.portfolio_id = h.portfolio_id) GROUP BY 1, 2, 3""")
+
+
 def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[views.HubLoad]:
     """The `load_recorded` events of the old uploads and imports. Those a release wrote belong to its loads."""
     store = PostgresPortfolioStore(session.connection())  # type: ignore[arg-type]  # a connection works as the DSN
     holders = {h.holder_id: h for h in store.list_holders()}
     names = {p.portfolio_id: p.name for p in store.list_portfolios()}
+    held = {("index" if kind == "index" else "holdings", holder): (as_of, count) for kind, holder, as_of, count in session.execute(_LATEST)}
     events = [e for e in store.list_governance_events() if e.get("event_type") == "load_recorded" and not e.get("load_id")]
     newest, found = _Newest(replaced), []
     for number, event in reversed(list(enumerate(events))):
@@ -243,10 +251,21 @@ def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[v
         is_index = event["kind"] == "holdings" and source_id not in names and holder is not None and holder.kind == "index"
         feed = "index" if is_index else _FEED_OF_RECORD[event["kind"]]
         good = event["status"] == "ok"
-        rows = re.search(r"\d+", event.get("detail") or "")
+        as_of, rows, there = _date_and_rows(event, held.get((feed, source_id)))
+        in_use = good and there and newest.is_newest((feed, source_id))
         found.append(views.HubLoad(
             load_id=f"record-{number}", state_id=None, feed=feed, source_id=source_id, name=names.get(source_id) or (holder.name if holder else "") or source_id,
-            as_of=month_end(event["month"]) if feed != "security_master" else None, file_name=None, rows=int(rows[0]) if good and rows else 0,
-            status="rejected" if not good else "in_use" if newest.is_newest((feed, source_id)) else "earlier",
+            as_of=as_of if feed != "security_master" else None, file_name=None, rows=rows if good else 0,
+            status="rejected" if not good else "in_use" if in_use else "earlier",
             loaded_by=None, loaded_at=event["at"], detail="" if good else event.get("detail") or ""))  # type: ignore[arg-type]
     return found
+
+
+def _date_and_rows(event: dict[str, Any], held: tuple[str, int] | None) -> tuple[str, int, bool]:
+    """The date and rows of a recorded load, and whether its data can be the one in use. An event knows its month, and not always
+    its rows; for holdings of that month, the ones in use know both."""
+    if event["kind"] == "holdings" and held and held[0].startswith(event["month"]):
+        return *held, True
+    counted = re.match(r"(\d+) (rows|identifiers|new stories)", event.get("detail") or "")
+    rows = int(counted[1]) if counted else 0
+    return month_end(event["month"]), rows, rows > 0 and event["kind"] != "holdings"

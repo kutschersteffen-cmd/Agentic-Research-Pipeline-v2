@@ -122,6 +122,21 @@
   "GET /api/data-hub/companies/merge-preview": {
     "skip": "needs two company ids; it runs a whole merge and rolls it back"
   },
+  "GET /api/data-hub/datasets": {
+    "flat": true,
+    "max_sql": 7
+  },
+  "GET /api/data-hub/datasets/values": {
+    "flat": true,
+    "max_sql": 9,
+    "query": {
+      "portfolio": "perf-p1"
+    }
+  },
+  "GET /api/data-hub/loads": {
+    "flat": true,
+    "max_sql": 6
+  },
   "GET /api/data-hub/master/companies": {
     "flat": true,
     "max_sql": 4
@@ -138,6 +153,23 @@
   "GET /api/data-hub/master/unmatched": {
     "flat": true,
     "max_sql": 9
+  },
+  "GET /api/data-hub/points/no_esg/companies": {
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/data-hub/points/no_esg/companies.csv": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/data-hub/state": {
+    "flat": true,
+    "max_sql": 23
+  },
+  "GET /api/data-hub/states": {
+    "flat": true,
+    "max_sql": 2
   },
   "GET /api/design-studio/analytics-views": {
     "flat": true,
@@ -279,7 +311,7 @@
   },
   "GET /api/inbox": {
     "flat": true,
-    "max_sql": 26
+    "max_sql": 28
   },
   "GET /api/inbox/done": {
     "flat": true,

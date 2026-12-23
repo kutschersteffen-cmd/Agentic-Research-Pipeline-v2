@@ -24,6 +24,7 @@ from arp.domains.data_hub.semantic.operations import DataHubOperationsSource
 from arp.domains.data_hub.semantic.resolver import PostgresEntityResolver, legacy_keys, stw_company_uuid
 from arp.domains.data_hub.states.matching import decided_companies
 from arp.domains.data_hub.states.pulls import scheduled_esg_pull
+from arp.domains.data_hub.states.released_values import released_values
 from arp.domains.data_hub.states.steps import JOB as RELEASE_JOB
 from arp.domains.data_hub.states.steps import STOPPED as RELEASE_STOPPED
 from arp.domains.data_hub.states.steps import apply_release, fail_release
@@ -88,6 +89,7 @@ __all__ = [
     "security_master_twice",
     "stw_company_uuid",
     "refuse_after_release",
+    "released_values",
     "scheduled_esg_pull",
     "start_due_releases",
     "undo_change",

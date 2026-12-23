@@ -29,12 +29,14 @@ from arp.domains.data_hub.states.store import (
     State,
     changing,
     collect_again,
+    day,
     get_state,
     loads_of,
     lock,
     read_states,
     save_accepted_between,
     save_state,
+    state_date,
     state_name,
     state_with,
 )
@@ -309,7 +311,8 @@ def _refuse_own(author: Person | None, by: Principal) -> None:
 def _name_before(session: Session, state: State) -> str:
     if state.before in (None, START):
         return "the data loaded before the first release"
-    return f"the {state_name(loads_of(session, state.before))}"  # type: ignore[arg-type]
+    as_of = state_date(loads_of(session, state.before))  # type: ignore[arg-type]
+    return day(as_of) if as_of else "the state before"
 
 
 def _note(reason: str, by: Principal) -> views.ReturnNote:

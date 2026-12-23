@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime
-from typing import Annotated, NoReturn
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 
+from arp.api import data_hub_datasets
 from arp.api.auth import ROLE_RANK, Principal, current_user, require_holdings_reader, require_role
 from arp.api.deps import Limit, Offset, settings_dep
 from arp.config import Settings
-from arp.domains.data_hub.states import accept, compare, loads, overview, pulls, steps, views
+from arp.domains.argus.projects import datasets, store
+from arp.domains.data_hub.states import accept, compare, loads, overview, pulls, released_values, steps, views
 from arp.domains.data_hub.states.files import Upload
 from arp.domains.data_hub.states.store import Person
 from arp.domains.data_hub.states.tables import table_csv
@@ -24,10 +26,6 @@ analyst, approver = Depends(require_role("analyst")), Depends(require_role("appr
 
 User = Annotated[Principal, Depends(current_user)]
 Config = Annotated[Settings, Depends(settings_dep)]
-
-
-def _not_built() -> NoReturn:
-    raise HTTPException(501, "Not built yet.")
 
 
 def _today() -> date:
@@ -127,9 +125,11 @@ def pull_esg_data(user: User, settings: Config, month: str | None = None, provid
 
 
 @router.post("/feeds/datasets/take", status_code=201, dependencies=[analyst])
-def take_dataset(body: views.TakeDataset) -> views.HubLoads:
+def take_dataset(body: views.TakeDataset, user: User, settings: Config) -> views.HubLoads:
     """Takes in a dataset version an Argus project handed over earlier."""
-    _not_built()
+    project, dataset = store.get_project(body.project_id), datasets.get_dataset(body.project_id, body.version, settings)
+    loaded, _ = data_hub_datasets.take(project, dataset, user, settings)
+    return views.HubLoads(loads=loaded)
 
 
 # --- open points ---
@@ -254,12 +254,18 @@ def withdraw_going_back(state_id: str, settings: Config) -> views.HubState:
 
 
 @datasets_router.get("")
-def list_received_datasets() -> views.ReceivedDatasets:
+def list_received_datasets(settings: Config) -> views.ReceivedDatasets:
     """Per project, add-on and year: the version in use and the newest one handed over."""
-    _not_built()
+    return views.ReceivedDatasets(datasets=data_hub_datasets.received(settings))
 
 
 @datasets_router.get("/values")
-def list_released_values(company: str | None = None, portfolio: str | None = None) -> views.ReleasedValues:
-    """The values in use of one company, or of the companies a portfolio holds."""
-    _not_built()
+def list_released_values(user: User, settings: Config, company: str | None = None, portfolio: str | None = None) -> views.ReleasedValues:
+    """The values in use of one company, or of the companies a portfolio holds; the latter needs the grant for holdings."""
+    if company:
+        return views.ReleasedValues(values=released_values.values_of_company(settings.postgres_dsn, company))
+    if not portfolio:
+        raise HTTPException(422, "Choose a company or a portfolio.")
+    if "holdings_reader" not in user.roles:
+        raise HTTPException(403, "Requires role 'holdings_reader'")
+    return views.ReleasedValues(values=released_values.values_of_portfolio(settings.postgres_dsn, portfolio))

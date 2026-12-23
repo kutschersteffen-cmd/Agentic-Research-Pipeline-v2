@@ -38,6 +38,7 @@ break: it is not a proof.
 | `test_project_readiness.py` | a run with `require_ready`: values of not-ready fields never auto-accepted, any mix of lists, routes and values | R1 |
 | `test_rfp_project.py` | an RFP project's answers: copies by code, the check of similar answers, drafting, people editing, approving or leaving blank meanwhile | F1, F2 |
 | `test_data_changes.py` | company merges, their undo in any order and edits by hand in between | J1..J3 |
+| `test_data_states.py` | a data state of the Data Hub: files loaded, replaced and undone, points accepted, a security matched, sent, released (works, fails, worker lost), going back | DS1..DS7 |
 
 ## Run
 

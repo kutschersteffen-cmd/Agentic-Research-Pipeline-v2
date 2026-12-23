@@ -300,3 +300,9 @@ def state_date(loads: list[Load] | list[LoadHead]) -> str | None:
 def state_name(loads: list[Load] | list[LoadHead]) -> str:
     as_of = state_date(loads)
     return f"State of {day(as_of)}" if as_of else "New state"
+
+
+def name_in_text(loads: list[Load] | list[LoadHead]) -> str:
+    """After `the`: `state of 30 Nov 2026`."""
+    name = state_name(loads)
+    return name[0].lower() + name[1:]
