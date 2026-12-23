@@ -130,6 +130,20 @@ it("a dropped questionnaire opens the list with the file chosen, whichever RFP i
   expect(create).not.toHaveBeenCalled();
 });
 
+it("leaves a file dropped on the side panel to the panel, as the Library tab has its own place for it", async () => {
+  signIn("analyst");
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(three() as never);
+  render(<Page />);
+  await screen.findByRole("textbox", { name: "Answer" });
+  const panel = document.createElement("div");
+  panel.className = "ctx-panel";
+  document.body.append(panel);
+  fireEvent.drop(panel, { dataTransfer: { files: [new File(["x"], "new.xlsx")], types: ["Files"] } });
+  expect(screen.queryByLabelText("Investor")).toBeNull();
+  expect(answer()).toBeTruthy();
+  panel.remove();
+});
+
 it("refuses other file types and a drop while text is unsaved, and a viewer cannot drop (AC-13, AC-77)", async () => {
   signIn("analyst");
   vi.spyOn(api, "getRfpProject").mockResolvedValue(three() as never);

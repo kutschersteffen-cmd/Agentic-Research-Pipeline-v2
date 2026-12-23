@@ -98,7 +98,7 @@ export function RfpAnswers({ projectId, onOpen, onSelection, refine, onQuestion,
       e.preventDefault(); // else the browser opens the file
       setDragging(false);
       const file = e.dataTransfer?.files?.[0];
-      if (!canEdit || !file) return;
+      if (!canEdit || !file || (e.target as Element | null)?.closest?.(".ctx-panel")) return; // the panel has its own drop places (Library)
       if (unsaved.current) return refuse(UNSAVED);
       if (!/\.(xlsx|docx)$/i.test(file.name)) return refuse(WRONG_TYPE);
       setNotice(null);
