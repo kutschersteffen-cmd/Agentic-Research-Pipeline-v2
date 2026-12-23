@@ -46,7 +46,7 @@
 
 .wg-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-/* The grid (WidgetGrid.tsx): six columns, one below 820 px of its own width. */
+/* The grid (WidgetGrid.tsx): six columns, one below 760 px of its own width. */
 .wg-grid-place { container-type: inline-size; }
 .wg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 32px; }
 .wg-cell { position: relative; min-width: 0; grid-column: span 3; }
@@ -68,7 +68,7 @@
 .wg-corner:hover::after { border-color: var(--arp-ink2); }
 .wg-width { position: absolute; right: 12px; bottom: -4px; padding: 3px 8px; border-radius: var(--r-xs); background: var(--arp-ink); color: var(--arp-ground); font-size: 13px; }
 .wg-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@container (max-width: 820px) {
+@container (max-width: 760px) {
   .wg-grid .wg-cell { grid-column: 1 / -1; }
   .wg-corner { display: none; }
   :root:root .wg .wg-grip { width: 40px; height: 40px; margin: -5px -4px 0 -12px; }
