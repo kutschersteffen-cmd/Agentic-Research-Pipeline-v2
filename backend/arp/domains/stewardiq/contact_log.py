@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
+from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
@@ -111,7 +112,8 @@ def add_objective(store: PostgresEngagementStore, company_id: str, engagement_id
 
 
 def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn, by: str) -> str:
-    """Writes the contact, its promise, the next step and the new stage together or not at all."""
+    """Writes the contact, its promise, the next step and the new stage together or not at all, then the new version of
+    the case study."""
     engagement_id, day = body.engagement_id, body.date.isoformat()
     with store.lock(company_id):
         before = _open_issue(store, company_id, engagement_id).milestone_stage
@@ -136,4 +138,5 @@ def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn
             store.set_next_step(company_id, engagement_id, body.next_step.text, body.next_step.due)
         if after != before:
             store.set_milestone_stage(company_id, engagement_id, after, reason=body.title, changed_at=day)
+    CaseStudies(store.dsn, store).keep_version(engagement_id, body.title)
     return entry.entry_id

@@ -54,6 +54,7 @@ from arp.api.routers import (
     emerging_themes,
     engagement,
     engagement_desk,
+    engagement_desk_case_studies,
     engagement_desk_engagements,
     engagement_desk_figures,
     engagement_desk_standards,
@@ -250,6 +251,7 @@ app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
 app.include_router(company_stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_case_studies.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_engagements.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_figures.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_standards.router, dependencies=[Depends(authorize)])

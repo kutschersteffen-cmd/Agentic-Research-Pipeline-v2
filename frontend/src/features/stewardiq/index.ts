@@ -10,6 +10,7 @@ export const ProxyBeacon = lazy(() => import("./proxybeacon/ProxyBeacon").then((
 export const WhatIf = lazy(() => import("./proxybeacon/WhatIf").then((x) => ({ default: x.WhatIf })));
 export const StewardCockpit = lazy(() => import("./cockpit/StewardCockpit").then((x) => ({ default: x.StewardCockpit })));
 export const EngagementCompanies = lazy(() => import("./desk/CompaniesPage").then((x) => ({ default: x.CompaniesPage })));
+export const EngagementCaseStudies = lazy(() => import("./case_studies/CaseStudiesPage").then((x) => ({ default: x.CaseStudiesPage })));
 export const EngagementFigures = lazy(() => import("./desk/figures/FiguresPage").then((x) => ({ default: x.FiguresPage })));
 export const DeskStandards = lazy(() => import("./desk/StandardsPage").then((x) => ({ default: x.StandardsPage })));
 export const DeskSettings = lazy(() => import("./desk/SettingsPage").then((x) => ({ default: x.SettingsPage })));

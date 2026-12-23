@@ -43,6 +43,8 @@ ISIN_RE = re.compile(r"(?<![A-Z0-9])[A-Z]{2}[A-Z0-9]{9}\d(?![A-Z0-9])")
 LEI_RE = re.compile(r"(?<![A-Z0-9])[A-Z0-9]{18}\d{2}(?![A-Z0-9])")
 NUMBER_RE = re.compile(r"(?<!\w)\d+(?:,\d{3})*(?:\.\d+)?(?!\d)")  # "45kt" counts, the digits inside an id or "CO2" do not
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# The next word starts with a capital or a digit, and the full stop is not that of an initial or a title.
+SENTENCE_END_RE = re.compile(r"(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b(?:Dr|Mr|Ms|No|St)\.)(?<!\bMrs\.)(?<!\bProf\.)\s+(?=[^\W_a-z])|\n")
 WORD_RE = re.compile(r"[^\W\d_]+")
 CHANGE_UNKNOWN = "n/a"
 THE_COMPANY = "the company"
@@ -199,9 +201,16 @@ def _record_texts(inp: Inputs, anonymous: bool) -> dict[str, str]:
     }
 
 
-def _entry(stamp: str, kind: str, text: str) -> tuple[str, int, str, str, str]:
-    """(day, order within the day, full timestamp, kind, text): sorted as it stands."""
-    return (_day(stamp), _DAY_ORDER[kind], stamp, kind, text)
+def _entry(stamp: str, kind: str, text: str, detail: str = "") -> tuple[str, int, str, str, str, str]:
+    """(day, order within the day, full timestamp, kind, text, detail of a contact): sorted as it stands."""
+    return (_day(stamp), _DAY_ORDER[kind], stamp, kind, text, detail)
+
+
+def _first_sentence(summary: str, inp: Inputs) -> str:
+    """What the timeline says about a contact. Nobody can edit it there, so a sentence that still names a person after
+    `scrub` is left out."""
+    sentence = scrub(SENTENCE_END_RE.split(summary.strip(), maxsplit=1)[0], inp.record, inp.issue)
+    return "" if person_hits(sentence, inp.record, inp.issue) else sentence
 
 
 def _timeline(inp: Inputs) -> tuple[list[dict], str | None]:
@@ -214,7 +223,7 @@ def _timeline(inp: Inputs) -> tuple[list[dict], str | None]:
     for c in issue.correspondence:
         if not c.summary.startswith(OUTCOME) and c.date:
             kind = (c.activity_type or c.type).value.replace("_", " ").capitalize()
-            rows.append(_entry(c.date, "activity", kind))
+            rows.append(_entry(c.date, "activity", kind, _first_sentence(c.summary, inp)))
     for c in issue.commitments:
         rows.append(_entry(c.made_at, "commitment", "Commitment made"))
         if c.status != CommitmentStatus.OPEN and c.validated_at:
@@ -223,7 +232,7 @@ def _timeline(inp: Inputs) -> tuple[list[dict], str | None]:
         rows.append(_entry(inp.closed_on, "closed", issue.status.value.capitalize()))
     rows.sort()
     if issue.status in CLOSED and not inp.closed_on:
-        rows.append(("", _DAY_ORDER["closed"], "", "closed", "Closed, date not recorded"))
+        rows.append(("", _DAY_ORDER["closed"], "", "closed", "Closed, date not recorded", ""))
     more = None
     if len(rows) > TIMELINE_MAX:
         middle = list(range(1, len(rows) - 1))
@@ -231,7 +240,7 @@ def _timeline(inp: Inputs) -> tuple[list[dict], str | None]:
         kept = sorted({0, len(rows) - 1, *ranked[: TIMELINE_MAX - 2]})
         more = f"and {len(rows) - TIMELINE_MAX} further entries"
         rows = [rows[i] for i in kept]
-    return [{"date": row[0], "text": row[4]} for row in rows], more
+    return [{"date": row[0], "text": row[4], **({"detail": row[5]} if row[3] == "activity" else {})} for row in rows], more
 
 
 def _period(inp: Inputs) -> str:
@@ -407,9 +416,14 @@ def sector_of(inp: Inputs) -> str | None:
     return (inp.record.sector or inp.register_sector or "").strip() or None
 
 
+def record_texts(inp: Inputs) -> dict[str, str]:
+    """What each part says when nobody wrote it by hand."""
+    return _record_texts(inp, anonymous=False)
+
+
 def build(inp: Inputs, doc: dict, anonymous: bool) -> Version:
     """The content of one version from the record and the stored texts and figure choice of `doc`, with its problems.
-    Computed on every read, never stored."""
+    Computed on every read; `versions.py` keeps a copy whenever it changed."""
     base = _record_texts(inp, anonymous)
     overrides = {p: o["value"] for p, o in doc.get("texts", {}).items() if p in LIMITS}
     texts = {**base, **overrides}
@@ -431,11 +445,19 @@ def build(inp: Inputs, doc: dict, anonymous: bool) -> Version:
     if not anonymous:
         return Version(content, problems)
     anonymise = _anonymiser(inp)
+
+    def anonymous_entry(entry: dict) -> dict:
+        shown = {**entry, "text": anonymise(entry["text"])}
+        if "detail" in entry:
+            detail = anonymise(entry["detail"])
+            shown["detail"] = "" if _name_problems({"detail": detail}, inp, sector) else detail
+        return shown
+
     header = {**header, "company": f"{sector} company" if sector else "A company", "theme": anonymise(texts["theme"])}
     content = {
         "header": header,
         **{p: anonymise(t) for p, t in parts.items()},
-        "timeline": [{"date": e["date"], "text": anonymise(e["text"])} for e in timeline],
+        "timeline": [anonymous_entry(e) for e in timeline],
         "timeline_more": more,
         "figure": figure,
     }
