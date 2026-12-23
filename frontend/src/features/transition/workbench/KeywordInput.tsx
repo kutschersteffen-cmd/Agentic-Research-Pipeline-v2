@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { parseList } from "../../../lib/draftInput";
+import { keepFocusInGroup } from "./useKeepFocus";
 
 /** A list of words as tags: each can be removed, `+ Add` opens an input that takes one word (Enter) or a
  * comma-separated list; with `whole` a comma belongs to the entry. */
@@ -12,12 +13,12 @@ export function KeywordInput({ label, words, whole, onChange }: { label: string;
     setTyped(then);
   };
   return (
-    <div role="group" aria-label={label}>
+    <div role="group" aria-label={label} tabIndex={-1}>
       <span className="swb-label">{label}</span>
       <ul className="swb-words">
         {words.map((w) => (
           <li key={w} className="swb-word">
-            {w}<button type="button" className="link-button" aria-label={`Remove ${w}`} onClick={() => onChange(words.filter((x) => x !== w))}>×</button>
+            {w}<button type="button" className="link-button" aria-label={`Remove ${w}`} onClick={(e) => { keepFocusInGroup(e.currentTarget); onChange(words.filter((x) => x !== w)); }}>×</button>
           </li>
         ))}
         <li>

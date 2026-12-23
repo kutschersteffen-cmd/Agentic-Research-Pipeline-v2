@@ -20,7 +20,12 @@ from arp.db.models import Company
 from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.runs import RunStore
 from arp.db.session import transaction
+from arp.db.trace_store import newest_by_company
 from arp.extraction.check_report import check_report, compare_reference, flat_rows, totals, with_baseline
+from arp.extraction.trial_answers import CompanyRows, TrialAnswers, trial_answers, trial_state
+from arp.job_runtime.job_manager import JobManager
+from arp.job_runtime.jobs import cancel_queued
+from arp.job_runtime.run_progress import run_company_progress
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import CompanyRef, JobStatus, new_id
 from arp.schemas.datapoints import DataPointSchema
@@ -134,6 +139,31 @@ def store_trial(settings: Settings, trial: dict) -> dict:
 
 def latest_trial(settings: Settings, schema_id: str, version: int) -> dict | None:
     return _repo(settings).get(_key(schema_id, version))
+
+
+def answers_of(trial: dict, schema: DataPointSchema, run_store: RunStore) -> TrialAnswers:
+    """The answers of a stored trial of `schema`, as far as its companies are read."""
+    run_id = trial["run_id"]
+    manifest = run_store.load_manifest(run_id)
+    records = {r["company_id"]: r for r in run_store.read_results(run_id)}
+    errors = {e.get("key") for e in run_store.read_errors(run_id)}
+    with transaction(run_store.dsn) as s:
+        events = newest_by_company(s, run_id)
+        done = {key: run_company_progress(key, "", rows, len(schema.fields)).stages["check"].done_fields for key, rows in events.items()}
+    companies = [
+        CompanyRows(c, records.get(c.company_id), failed=c.company_id in errors and c.company_id not in records, fields_done=done.get(c.company_id))
+        for c in run_store.load_companies(run_id) or []
+    ]
+    return trial_answers(trial, trial_state(manifest.status, cancel_requested=manifest.cancel_requested, companies=companies), schema, companies)
+
+
+def stop_trial(trial: dict, run_store: RunStore) -> None:
+    """Ends the runs of a trial that are not over; what they have not read stays unread."""
+    jobs = JobManager(run_store)
+    for run_id in filter(None, (trial["run_id"], trial["baseline_run_id"])):
+        if run_store.load_manifest(run_id).status in (JobStatus.RUNNING, JobStatus.PENDING):
+            cancel_queued(run_store.dsn, run_id)
+            jobs.mark_cancelled(run_id)
 
 
 def report_of(trial: dict, run_store: RunStore, registry: SchemaRegistry, cases: Callable[[], list[dict]]) -> dict:

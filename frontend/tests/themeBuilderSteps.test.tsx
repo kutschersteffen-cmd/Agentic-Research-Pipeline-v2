@@ -307,7 +307,7 @@ describe("step 3, Schema", () => {
     expect(await screen.findByText("Makes electrolysers, 2 values")).toBeTruthy();
     expect(screen.getByText("Added in the Schema Workbench, 1 values")).toBeTruthy();
     expect(screen.getByText(/schema version 2 is released/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/definitions/extraction/sch_t1_v1");
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
     await press("Revenue share");
     expect(await screen.findByText("Find Makes electrolysers: revenue share.")).toBeTruthy();
   });
@@ -350,6 +350,22 @@ describe("step 4, Companies", () => {
     await press("Upload report for Company c");
     fireEvent.change(await screen.findByLabelText("Choose a PDF or drop it here"), { target: { files: [new File(["%PDF"], "r.pdf", { type: "application/pdf" })] } });
     await waitFor(() => expect(calls.some((c) => c.what.startsWith("POST /api/") && c.what.includes("upload"))).toBe(true));
+  });
+  it("takes a newer report for a company whose filing is too old, and names the filing that is there", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = list();
+    open("#/rdLab/companies/t1/1");
+    await press("Upload report for Company a");
+    expect(await screen.findByText(/^There is already: .+\. If it is too old/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Upload report for Company b" })).toBeNull();
+  });
+  it("tells a viewer what a run will do with each company, without an upload", async () => {
+    setMe({ user_id: "vi", display_name: "Vi", role: "viewer" } as never);
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+    answers[`GET ${T}/companies`] = list({ rows: [row("a", "read", { new_filing: true }), row("c", "missing")] });
+    open("#/rdLab/companies/t1/1");
+    expect(await screen.findByText("New filing, will be read again")).toBeTruthy();
+    expect(screen.getByText("Left out")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Upload report/ })).toBeNull();
   });
   it("lets a person decide the unclear companies before the results", async () => {
     answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });

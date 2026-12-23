@@ -46,3 +46,12 @@ def test_the_run_in_numbers(client):  # AC-43
 
 def test_an_unknown_run_is_404(client):
     assert client.get("/api/argus/runs/nope/walkthrough").status_code == 404
+
+
+def test_a_run_of_another_type_is_404(client):
+    """Each page reads the rows of its own run type; another type's rows ended in a server error."""
+    rs = app.dependency_overrides[get_run_store]()
+    rs.save_manifest(RunManifest(run_id="t1", run_type="theme", created_at="2026-11-30T10:00:00+00:00"))
+    rs.append_result("t1", {"theme_id": "x"})
+    for path in ("argus/runs/t1/walkthrough", "identity/runs/t1/enriched-universe", "emerging-themes/runs/t1/candidates"):
+        assert client.get(f"/api/{path}").status_code == 404, path

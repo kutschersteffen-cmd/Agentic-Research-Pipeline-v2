@@ -74,6 +74,7 @@
 .tb-table :is(button, a.button-link):not(.tb-link) { min-height: 28px; }
 .tb-table .tb-number, .tb-table .tb-w-number { text-align: right; font-variant-numeric: tabular-nums; }
 .tb-table .tb-actions { justify-content: flex-end; flex-wrap: nowrap; }
+.tb-table .tb-actions > span { margin-right: auto; }
 .tb-table :is(.tb-w-action, .tb-w-actions) { padding-right: 0; }
 .tb-table td:last-child:has(> :is(button, a.button-link)) { padding-right: 0; text-align: right; }
 .tb-w-status, .tb-w-rating { width: 170px; }

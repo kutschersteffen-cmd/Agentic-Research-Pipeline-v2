@@ -195,15 +195,21 @@ def install_preset_endpoint(
     return {"schema_id": saved.schema_id, "version": saved.version}
 
 
+class ReleaseRequest(BaseModel):
+    expected: DataPointSchema | None = Field(default=None, description="The version as the page shows it; 409 when other content is stored.")
+
+
 @router.post("/schemas/{schema_id}/versions/{version}/release", response_model=DataPointSchema)
 def release_schema(
-    schema_id: str, version: int, registry: SchemaRegistry = Depends(_registry_for),
+    schema_id: str, version: int, body: ReleaseRequest | None = None, registry: SchemaRegistry = Depends(_registry_for),
     principal: Principal = Depends(require_role("approver")),
 ) -> DataPointSchema:
     try:
-        return registry.release(schema_id, version, released_by=principal.user_id)
+        return registry.release(schema_id, version, released_by=principal.user_id, expected=body and body.expected)
     except KeyError:
         raise HTTPException(404, "Schema not found") from None
+    except SchemaVersionConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.post("/fields/{field_id}/versions/{version}/first-audit", response_model=FieldQuality)
@@ -253,8 +259,11 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
     params = req.profile_params.manifest_params() if req.profile_params else {}
     params["outputs"] = req.outputs
     build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: a missing key answers 503 before any run exists
-    run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
-                                   already_registered=req.schema_ref is not None, extra_params=params, run_rules=req.run_rules)
+    try:
+        run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
+                                       already_registered=req.schema_ref is not None, extra_params=params, run_rules=req.run_rules)
+    except SchemaVersionConflict as exc:
+        raise HTTPException(409, str(exc)) from None
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     return run_id, companies
 
