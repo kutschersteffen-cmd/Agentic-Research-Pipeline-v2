@@ -15,7 +15,8 @@ export function FindTheme({ address }: { address: LookupAddress }) {
     queryFn: async () => unwrap(await typedApi.GET("/api/runs/{run_id}", { params: { path: { run_id: runId! } } })),
   });
   const error = themes.error ?? run.error;
-  if (!error && (!themes.data || (runId && !run.data))) return <Loading />;
+  if (!error && (!themes.isFetchedAfterMount || // the list of an earlier page may miss a new theme or a newer version
+    !themes.data || (runId && !run.data))) return <Loading />;
   const params = run.data?.params as { taxonomy_id?: string; taxonomy_version?: number | null } | undefined;
   const id = "run" in address ? params?.taxonomy_id : address.theme;
   const newest = themes.data?.filter((t) => t.taxonomy_id === id).at(-1);

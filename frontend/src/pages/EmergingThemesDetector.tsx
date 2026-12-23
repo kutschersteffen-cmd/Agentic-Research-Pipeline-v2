@@ -104,7 +104,8 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
 
   return (
     <div className="page scr-page">
-      <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans." />
+      <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans."
+        actions={<a className="button-link secondary" href="#/drivers">Drivers</a>} />
 
       <div className="radar-layout">
         <section className="card radar-card">

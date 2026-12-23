@@ -140,6 +140,14 @@ describe("Themes & Radar", () => {
     expect(within(signals).getByRole("link", { name: "New theme from Fast one" }).getAttribute("href")).toBe("#/rdLab/graph?signal=r2");
     expect(screen.getByRole("link", { name: "New theme" }).getAttribute("href")).toBe("#/rdLab/graph");
   });
+  it("opens the newest version from a link without one, also when the list was read before that version", async () => {
+    answers["GET /api/theme-builder/themes"] = [approved({ next_step: "companies" })];
+    open("#/rdLab");
+    await screen.findByRole("link", { name: "Electrolyser makers" });
+    answers["GET /api/theme-builder/themes"] = [approved({ next_step: "companies" }), theme({ version: 2, next_step: "activities" })];
+    window.location.hash = "#/rdLab/theme/t1";
+    await waitFor(() => expect(window.location.hash).toBe("#/rdLab/activities/t1/2"));
+  });
   it("says what the server refused", async () => {
     answers["GET /api/theme-builder/themes"] = new Refused(500, "The store is down.");
     open("#/rdLab");

@@ -142,7 +142,7 @@ function TaxonomyResearcherPanel() {
     <div>
       <p className="help-text">
         Re-derives each ratified taxonomy from current authority sources and proposes a new draft when new
-        activities appear. It never ratifies: review its proposals in Taxonomies before a run uses them.
+        activities appear. It never ratifies: review its proposals in <a href="#/rdLab">Themes &amp; Radar</a> before a run uses them.
       </p>
       {error && <p className="error-text" role="alert">{error}</p>}
 
