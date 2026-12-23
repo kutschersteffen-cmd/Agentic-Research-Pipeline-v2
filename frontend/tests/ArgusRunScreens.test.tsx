@@ -121,6 +121,19 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
 describe("the run page (AC-41, AC-42)", () => {
   const results = { total: 3, results: [record("c1", [1, 2, 3, null]), record("c2", [1, 2, null, null]), record("c3", [1, null, null, null])] };
 
+  it("many fields get a search that leaves only the matching columns", async () => {
+    const wide = { total: 1, results: [record("c1", Array.from({ length: 12 }, (_, i) => i))] };
+    stub([run("rA", { status: "completed" })], { "GET /api/extraction/runs/rA/results": wide });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText("12 fields, scroll sideways")).toBeTruthy();
+    const name = within(screen.getByRole("table")).getAllByRole("columnheader")[12].textContent!;
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find a field" }), { target: { value: name } });
+    expect(within(screen.getByRole("table")).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", name]);
+    expect(screen.getByText("1 of 12 fields")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find a field" }), { target: { value: "zzz" } });
+    expect(screen.getByText("No field matches.")).toBeTruthy();
+  });
+
   it("AC-41: counts the values found, one row per company, one column per field, no cell fill", async () => {
     stub([run("rA", { status: "running" })], { "GET /api/extraction/runs/rA/results": results });
     mount(<ArgusRunPage runId="rA" />);

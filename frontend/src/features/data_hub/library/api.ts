@@ -37,7 +37,7 @@ function form(source: Source, more: Record<string, string> = {}): FormData {
 }
 
 /** The generated body type names the form's fields; a `FormData` goes out as it is. */
-const sent = (body: FormData) => ({ body: body as never, bodySerializer: (b: unknown) => b as FormData });
+export const sent = (body: FormData) => ({ body: body as never, bodySerializer: (b: unknown) => b as FormData });
 
 export const checkDocument = async (source: Source): Promise<Check> => unwrap(await typedApi.POST("/api/data-hub/library/documents/check", sent(form(source))));
 

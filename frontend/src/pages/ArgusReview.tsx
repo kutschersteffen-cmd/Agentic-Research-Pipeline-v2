@@ -282,7 +282,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
           </div>
           {list.isError && <p className="rv-error" role="alert">Open items could not be loaded.</p>}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
-            <table className="plain-table rv-grid">
+            <table className="plain-table rv-grid phone-rows">
               <thead>
                 <tr>
                   <th scope="col">Company</th><th scope="col">Field</th><th scope="col">Period</th><th scope="col">Value</th><th scope="col">Conf</th><th scope="col">Verifier</th><th scope="col">Review reason</th>

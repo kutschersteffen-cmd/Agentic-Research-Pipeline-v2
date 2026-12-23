@@ -1,7 +1,13 @@
 import type { DataIssue, FeedRow, OutputItem, SmartSearchAnswer } from "../types";
-import { fixHref } from "../pages/Issues";
 
-/** The rows a Smart Search filter matched, as issues, outputs or feeds (Smart Search page and the Ask ARP panel). */
+/** Where an open data problem is put right. */
+function fixHref(i: DataIssue): string {
+  if (i.source === "feed") return "#/feeds";
+  if (i.source === "security_master") return "#/securityMaster";
+  return `#/review/extraction/${encodeURIComponent(i.run_id ?? "")}`;
+}
+
+/** The rows a Smart Search filter matched, as issues, outputs or feeds (the Ask ARP panel). */
 export function SmartSearchRows({ answer: a }: { answer: SmartSearchAnswer }) {
   if (!a.filter) return null;
   return (

@@ -167,7 +167,8 @@ describe("Results, Prior year", () => {
     expect(await screen.findByText("No values yet. They appear once a run has read them and a person has decided the open ones.")).toBeTruthy();
     cleanup();
     open("results", { matrix: matrix({ years: [], default_year: null, cells: [], companies: [] }) });
-    expect(await screen.findByText("This project has no companies yet. Choose them in Setup.")).toBeTruthy();
+    expect(await screen.findByText(/This project has no companies yet\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Setup" })).toBeTruthy();
   });
 
   it("says when the values could not be loaded", async () => {

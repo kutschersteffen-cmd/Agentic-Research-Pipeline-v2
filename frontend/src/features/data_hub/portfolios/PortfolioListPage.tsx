@@ -42,7 +42,7 @@ export function PortfolioListPage() {
   );
 }
 
-const LoadHoldingsLink = () => <a className="button-link btn-primary" href="#/portfolios/load">Load holdings</a>;
+const LoadHoldingsLink = () => <a className="button-link btn-primary" href="#/feeds/load/holdings">Load holdings</a>;
 
 /** What a user without holdings access sees: the names and labels, no figure (spec decision 8). */
 function NamesOnly() {
