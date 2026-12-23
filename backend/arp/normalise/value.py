@@ -90,9 +90,15 @@ def _split(text: str) -> tuple[float, bool, str | None]:
     return scale, amb, base or None
 
 
-def unit_from_raw(raw: str | None) -> str | None:
+def _is_duration(unit: str | None) -> bool:
+    info = lookup_unit(unit) if unit else None
+    return info is not None and info.dimension == "duration"
+
+
+def unit_from_raw(raw: str | None, *, duration: bool = False) -> str | None:
     """Unit text read around a number in raw_value_text: "12.5%" -> "%", "$1.2bn" -> "$ bn",
-    "1,234 thousand tonnes" -> "thousand tonnes". Longest readable run of words wins."""
+    "1,234 thousand tonnes" -> "thousand tonnes". Longest readable run of words wins.
+    A time ("over 3 years 45%") stands beside the value and is its unit only where the field holds a `duration`."""
     for m in _NUMBER.finditer(raw or ""):
         before = raw[: m.start()].split()
         info = lookup_unit(before[-1]) if before else None
@@ -103,6 +109,8 @@ def unit_from_raw(raw: str | None) -> str | None:
             if not text:
                 continue
             _, _, base = _split(text)
+            if not duration and _is_duration(base):
+                continue
             if base is not None and is_known(base):
                 return text
     return None
@@ -131,7 +139,9 @@ def printed_amount(value: float, unit_text: str | None, raw_text: str | None) ->
 
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
-    unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text)
+    if field.unit is None and _is_duration(pv.unit_text):  # a year takes no scale: "cut 5 million tonnes by 2030"
+        return value, pv.unit_text, 1.0, None
+    unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text, duration=_is_duration(field.unit))
     scale, base = _stated_scale(unit_text, pv.raw_value_text)
     is_money = field.data_type == FieldDataType.CURRENCY_AMOUNT
     if scale != 1.0 and not is_money and _CURRENCY_NAME.fullmatch(base or ""):
