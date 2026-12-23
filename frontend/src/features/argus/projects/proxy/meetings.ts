@@ -1,6 +1,6 @@
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../../api/typedClient";
-import { projectHref } from "../../../../lib/argusProjects";
+import { projectHref, projectKeys } from "../../../../lib/argusProjects";
 import type { S } from "../../../../types";
 import { DIRECTION, checks, factName, factText, ruleId, ruleName } from "../../../stewardiq/proxybeacon/reviews";
 import { dateText, votesApi, withUnit, type MeetingFact, type TraceEntry } from "../../../stewardiq/proxybeacon/votes";
@@ -14,7 +14,7 @@ export type MissingFact = S["MissingFact"];
 
 export const PROXY = "proxy-usa";
 const P = "/api/argus/projects/proxy-usa/meetings";
-const ALL = ["argus", "projects", PROXY, "meetings"] as const;
+const ALL = [...projectKeys.one(PROXY), "meetings"] as const;
 const at = (meeting_id: string) => ({ params: { path: { meeting_id } } });
 
 export const meetingApi = {
