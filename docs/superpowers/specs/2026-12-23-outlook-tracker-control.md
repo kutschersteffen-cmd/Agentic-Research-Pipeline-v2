@@ -68,3 +68,5 @@ Not part of it: writing to the calendar, changing or deleting an entry in Aladdi
 | TC-35 | a past missing meeting is made private or cancelled | check | it is gone; no mail | unit |
 | TC-36 | a colleague with another domain that is in the team list | check | the meeting is `to_check`; no mail | unit |
 | TC-37 | a dismissed meeting that is also in a loaded calendar file | `GET /desk/today` | it is not listed | unit |
+| TC-38 | an entry in Aladdin, or a calendar entry, whose day is not an ISO date, or without an id | check | nothing of it is stored, the page answers 200, its connection says what is wrong; no mail | unit |
+| TC-39 | a meeting a person gave to company Y | Y is merged into X in the Data Hub | the meeting belongs to X | unit |

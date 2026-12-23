@@ -14,7 +14,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 from urllib.parse import quote
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from arp.config import Settings
 from arp.domains.stewardiq.tracker.outlook import Person
@@ -35,6 +35,8 @@ class Code(BaseModel):
 
 class Entry(BaseModel):
     """An engagement in the tracker. Its text stays in Aladdin."""
+
+    model_config = ConfigDict(coerce_numbers_to_str=True)
 
     id: str
     subject: str
@@ -71,7 +73,7 @@ class _ResearchNotes:
     def entry(self, raw: dict) -> Entry:
         field = self._settings.aladdin_date_field
         held = field and ((raw.get("customFields") or {}).get(field) or {}).get("fieldDate")
-        return Entry(id=raw["id"], subject=raw.get("subject") or "Without a title", author=raw.get("author"), day=(held or raw["publishTime"])[:10],
+        return Entry(id=raw["id"], subject=raw.get("subject") or "Without a title", author=raw.get("author"), day=_day(held or raw["publishTime"]),
                      day_of_meeting=bool(held), codes=[c for e in raw.get("entities") or [] for c in _codes(e)])
 
     def body(self, new: NewEntry) -> dict:
@@ -100,7 +102,7 @@ class _Engagements:
 
     def entry(self, raw: dict) -> Entry:
         held = raw.get("engagementDate")
-        return Entry(id=raw["id"], subject=raw.get("subject") or "Without a title", author=raw.get("author"), day=(held or raw["publishTime"])[:10],
+        return Entry(id=raw["id"], subject=raw.get("subject") or "Without a title", author=raw.get("author"), day=_day(held or raw["publishTime"]),
                      day_of_meeting=bool(held), codes=_codes(raw.get("entity") or {}))
 
     def body(self, new: NewEntry) -> dict:
@@ -111,12 +113,17 @@ class _Engagements:
                 **({"category": s.aladdin_category} if s.aladdin_category else {}), **({"templateName": s.aladdin_template_id} if s.aladdin_template_id else {})}
 
 
+def _day(value: str) -> str:
+    """The day of an ISO 8601 date or time; everything after this compares and counts days."""
+    return date.fromisoformat(value[:10]).isoformat()
+
+
 def _range(first: date, last: date) -> dict:
     return {"startDate": first.isoformat(), "endDate": last.isoformat()}
 
 
 def _codes(entity: dict) -> list[Code]:
-    return [Code(kind=k, value=entity[k]) for k in ("issuer", "assetId") if entity.get(k)]
+    return [Code(kind=k, value=str(entity[k])) for k in ("issuer", "assetId") if entity.get(k)]
 
 
 class Aladdin:
@@ -148,8 +155,8 @@ class Aladdin:
     def _entry(self, raw: dict) -> Entry:
         try:
             return self._api.entry(raw)
-        except (KeyError, TypeError, AttributeError):
-            raise RemoteError("Aladdin sent an entry without an id or a date.") from None
+        except (KeyError, TypeError, AttributeError, ValueError):  # a ValidationError is a ValueError
+            raise RemoteError("Aladdin sent an entry without an id or with a date that is not written like 2026-12-31.") from None
 
     def entries(self, first: date, last: date) -> list[Entry]:
         """All entries of these days, or an error: a cut answer would make meetings look forgotten, so a span whose answer may be
@@ -178,4 +185,4 @@ class Aladdin:
         entry_id = body.get(self._api.one, body).get("id")
         if not entry_id:
             raise RemoteError("Aladdin took the entry but gave no id.")
-        return entry_id
+        return str(entry_id)

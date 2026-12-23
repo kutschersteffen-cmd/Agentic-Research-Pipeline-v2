@@ -7,7 +7,7 @@ Both can be limited to these mailboxes in Exchange Online (RBAC for Applications
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import NamedTuple
 from urllib.parse import quote, urlsplit
 
@@ -103,9 +103,9 @@ def _person(raw: dict | None) -> Person | None:
 
 def _event(raw: dict) -> Event:
     try:
-        start, end = raw["start"]["dateTime"], raw["end"]["dateTime"]
+        start, end = (datetime.fromisoformat(raw[side]["dateTime"][:19]).isoformat() for side in ("start", "end"))
         people = [p for p in (_person(raw.get("organizer")), *map(_person, raw.get("attendees") or [])) if p]
-        return Event(id=raw["id"], day=start[:10], start=f"{start[:19]}Z", end=f"{end[:19]}Z", title=(raw.get("subject") or "Meeting").strip() or "Meeting",
+        return Event(id=raw["id"], day=start[:10], start=f"{start}Z", end=f"{end}Z", title=(raw.get("subject") or "Meeting").strip() or "Meeting",
                      people=list({(p.email or p.name): p for p in reversed(people)}.values())[::-1], web_link=raw.get("webLink"))
-    except (KeyError, TypeError):
+    except (KeyError, TypeError, AttributeError, ValueError):  # a ValidationError is a ValueError
         raise RemoteError("Outlook sent a calendar entry without an id or a time.") from None

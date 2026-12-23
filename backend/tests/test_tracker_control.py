@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from uuid import UUID
 
 import pytest
 
 from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.db.company_merge import move_rows
+from arp.db.session import transaction
 from arp.domains.stewardiq.tracker import page
 from arp.domains.stewardiq.tracker.aladdin import Aladdin
 from arp.domains.stewardiq.tracker.control import run_check
@@ -360,6 +363,44 @@ def test_a_settled_meeting_does_not_come_back_from_a_loaded_file(control, stand,
 
 
 # --- the two connections
+
+
+@needs_pg
+@pytest.mark.parametrize("wrong", [{"publishTime": "12/18/2026"}, {"publishTime": None}, {"id": None}, {"id": {"value": 1}}])
+def test_an_entry_that_cannot_be_read_is_not_stored(control, stand, monkeypatch, wrong):  # TC-38
+    stand.events = [event("a", -8, "Company X", US, THEM)]
+    control.on()
+    good = note("N1", -1, "Company X")
+    monkeypatch.setattr(Aladdin, "_call", lambda *_: {"researchNotes": [good, {**good, **wrong}]})
+    errors = {c["name"]: c["reading"]["error"] for c in control.check()["connections"]}
+    assert errors["Aladdin"].startswith("Aladdin sent an entry without an id or with a date")
+    assert TrackerStore(control.dsn).entries() == [] and stand.mails == []
+
+
+@needs_pg
+def test_a_calendar_entry_that_cannot_be_read_is_not_stored(control, stand, monkeypatch):  # TC-38
+    wrong = {**event("a", -8, "Company X", US, THEM), "start": {"dateTime": "12/18/2026 13:00"}}
+    monkeypatch.setattr(Outlook, "_call", lambda *_, **__: {"value": [wrong]})
+    page_now = control.check()
+    assert "Outlook sent a calendar entry without an id or a time." in [c["reading"]["error"] for c in page_now["connections"]]
+    assert page_now["meetings"] == []
+
+
+def test_a_number_as_id_is_an_id(stand):  # TC-38
+    stand.notes = [note(20417, 0, "Some", entities=[{"assetId": 7}])]
+    [entry] = _aladdin(stand).entries(ON, ON)
+    assert (entry.id, entry.codes[0].value) == ("20417", "7")
+
+
+@needs_pg
+def test_a_meeting_moves_with_its_merged_company(control, stand, db, x, y):  # noqa: F811  # TC-39
+    stand.events = [event("a", -5, "Call on independence", US, THEM)]
+    control.check()
+    [m] = control.of("to_check")
+    control("POST", f"/meetings/{m['id']}/assign", json={"company_uuid": y})
+    with transaction(db) as session:
+        move_rows(session, UUID(x), UUID(y))
+    assert [m["company_uuid"] for m in control.of("missing")] == [x]
 
 
 def _aladdin(stand: StandIn, **more) -> Aladdin:
