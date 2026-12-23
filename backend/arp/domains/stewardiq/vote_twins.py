@@ -42,6 +42,15 @@ def _votes_by_name(s: Session, meeting_id: str) -> dict[tuple, str]:
     return {name: vote for name, vote in named if count[name] == 1}
 
 
+def _votes_on(s: Session, meeting_id: str) -> dict[str, str]:
+    """The vote on each item of the meeting; an item with different votes is left out."""
+    votes: dict[str, set[str]] = defaultdict(set)
+    for item_id, vote in s.execute(select(VoteDecisionModel.item_id, VoteDecisionModel.vote)
+                                   .join(VoteItemModel, VoteItemModel.item_id == VoteDecisionModel.item_id).where(VoteItemModel.meeting_id == meeting_id)):  # fmt: skip
+        votes[item_id].add(vote)
+    return {item_id: next(iter(cast)) for item_id, cast in votes.items() if len(cast) == 1}
+
+
 def _day(meeting: VoteMeetingModel) -> date | None:
     return meeting.meeting_date.astimezone(UTC).date() if meeting.meeting_date else None
 
@@ -67,6 +76,8 @@ def filing_votes(s: Session, meeting_ids: list[str]) -> dict[str, list[str]]:
     """Per item of our own meetings among these, what the index fund voted on it: its filed meeting has the same ISIN and day,
     and the item goes by the same name. A day with two filed meetings of the company is left out."""
     ours = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.meeting_id.in_(meeting_ids), VoteMeetingModel.source == HOUSE_SOURCE)).all()
+    if not ours:
+        return {}
     filed: dict[tuple, list[str]] = defaultdict(list)
     for m in s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.source == FILING_SOURCE, VoteMeetingModel.isin.in_({m.isin for m in ours if m.isin}))):
         filed[m.isin, _day(m)].append(m.meeting_id)
@@ -94,7 +105,9 @@ def others(s: Session, meeting_id: str) -> dict[str, dict]:
     """Per item `own` (our vote), `earlier` (our votes at the meetings of the years before) and `providers`."""
     meeting = _meeting(s, meeting_id)
     day, ours = _day(meeting), _own_meetings(s, meeting)
-    own = _votes_by_name(s, ours[day]) if day in ours else {}
+    is_own = meeting.source == HOUSE_SOURCE
+    cast = _votes_on(s, meeting_id) if is_own else {}
+    own = _votes_by_name(s, ours[day]) if day in ours and not is_own else {}
     before = {d.year: _votes_by_name(s, ours[d]) for d in sorted(ours) if day and day.year - EARLIER_YEARS <= d.year < day.year}
     items = s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id)).all()
     provided = s.scalars(select(VoteProviderRecommendationModel).where(VoteProviderRecommendationModel.item_id.in_([i.item_id for i in items]))).all()
@@ -103,7 +116,7 @@ def others(s: Session, meeting_id: str) -> dict[str, dict]:
         names = _names(item)
         earlier = {str(year): _first(votes, names) for year, votes in sorted(before.items(), reverse=True)}
         out[item.item_id] = {
-            "own": _first(own, names),
+            "own": cast.get(item.item_id) if is_own else _first(own, names),
             "earlier": {year: vote for year, vote in earlier.items() if vote},
             "providers": {p.provider: p.recommendation for p in provided if p.item_id == item.item_id and p.recommendation},
         }

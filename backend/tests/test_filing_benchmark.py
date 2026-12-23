@@ -66,6 +66,17 @@ def test_a_policy_is_compared_with_the_fund_and_with_our_own_vote(both):  # AC-4
     assert next(i["vote"] for i in compare(versions=[0], against="own")["items"] if i["item_id"] == "M1-1") == "for"
 
 
+def test_our_own_vote_is_the_one_on_the_item_itself(both):
+    """A second meeting of ours on the same day (289 such days in the pack) does not make our vote unclear."""
+    seed_facts()
+    evaluate()
+    with both.begin() as conn:
+        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date) VALUES ('OWN2', 'vds', :i, '2025-05-14T00:00:00+00')"), {"i": ISIN})
+        conn.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, description) VALUES ('OWN2-1', 'vds', 'OWN2', 'Elect Director Anna Berg')"))
+        conn.execute(text("INSERT INTO vote_decisions (decision_id, source, item_id, vote) VALUES ('OWN2-1', 'vds', 'OWN2-1', 'against')"))
+    assert next(i["vote"] for i in compare(versions=[0], against="own")["items"] if i["item_id"] == "M1-1") == "for"
+
+
 def test_an_unclear_match_with_the_fund_is_not_compared(both):
     seed_facts()
     evaluate()

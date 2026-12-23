@@ -513,7 +513,7 @@
   },
   "GET /api/stewardship/voting/check": {
     "flat": true,
-    "max_sql": 5
+    "max_sql": 6
   },
   "GET /api/stewardship/voting/comparisons": {
     "flat": true,
