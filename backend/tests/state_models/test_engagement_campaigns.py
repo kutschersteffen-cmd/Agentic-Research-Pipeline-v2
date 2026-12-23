@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 from hypothesis import settings
 from hypothesis import strategies as st
-from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, precondition, rule, run_state_machine_as_test
+from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, rule, run_state_machine_as_test
 
 from arp.domains.stewardiq.desk import campaign_actions as act
 from arp.domains.stewardiq.desk.campaign_sending import mark_sent, set_reply
@@ -34,6 +34,7 @@ SYNC = "62bb1a88"
 ACTORS = {name: Actor(name, name, role, False, True) for name, role in (("a1", "analyst"), ("p1", "approver"), ("p2", "approver"))}
 WHO, APPROVERS = st.sampled_from(sorted(ACTORS)), st.sampled_from(["p1", "p2"])
 WRITER = st.sampled_from(["a1", "p1"])  # never `p2`, so that somebody can always approve
+CHANGES = st.sampled_from(["common", "passage", "to_us", "to_de", "leave_out"])
 FIXED_STATES = ("in_review", "approved", "sent")
 TODAY = datetime.now(UTC).date()
 
@@ -83,12 +84,6 @@ class CampaignMachine(RuleBasedStateMachine):
             self.for_legal = None
         return True
 
-    @precondition(lambda self: self.at_sending is not None)
-    @rule(steps=st.integers(0, 5))
-    def write_new_letters(self, steps):
-        self.begin()
-        self.start_further_on(steps)
-
     @initialize(steps=st.integers(0, 5))
     def start_further_on(self, steps):
         """Chance alone seldom gets the letters as far as sent."""
@@ -107,7 +102,7 @@ class CampaignMachine(RuleBasedStateMachine):
     def content(self, page) -> tuple:
         return page.common_text, [p.text for p in page.passages], [(c.recipient, c.left_out, c.own_text) for c in page.letters]
 
-    @rule(who=WRITER, change=st.sampled_from(["common", "passage", "to_us", "to_de", "leave_out"]), other=st.booleans())
+    @rule(who=WRITER, change=CHANGES, other=st.booleans())
     def write(self, who, change, other):
         """Changes one text or puts back what it was."""
         if change == "common":
@@ -144,9 +139,12 @@ class CampaignMachine(RuleBasedStateMachine):
         parts = ["common", "transition", *(c.company_uuid for c in self.now.letters if c.to_read)]
         self.do(lambda: self.desk(who).read(self.id, act.ReadIn(version=self.now.version, parts=parts)))
 
-    @rule(who=APPROVERS, legal=st.sampled_from([False, True]))
-    def all_steps_to_approval(self, who, legal):
-        """The steps in a row, which chance alone seldom makes; without Legal when somebody forgets it."""
+    @rule(writer=WRITER, who=APPROVERS, change=CHANGES, legal=st.booleans())
+    def new_letters_from_text_to_approval(self, writer, who, change, legal):
+        """The steps in a row, which chance alone seldom makes: a text changes after Legal read it, and Legal reads it again or not."""
+        self.begin()
+        self.start_further_on(1)
+        self.write(writer, change, True)
         if legal:
             self.legal_reads()
         self.send_for_reading("a1")
