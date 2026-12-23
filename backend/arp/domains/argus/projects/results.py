@@ -137,6 +137,14 @@ def _holds(c: GridCell) -> bool:
     return c.value is not None or c.status == "not_disclosed"
 
 
+def _newest_years(cells: list[GridCell], count: int, default_year: int | None) -> list[int]:
+    """The newest years with a value. When planned values for coming years would push the default year out, the years up to it."""
+    held = sorted({c.year for c in cells if _holds(c)}, reverse=True)
+    if default_year in held[:count]:
+        return held[:count]
+    return [y for y in held if y <= default_year][:count]
+
+
 def _year_shown(cells: list[GridCell]) -> int | None:
     """The year with the most values, the newer on a tie."""
     return busiest_year(c.year for c in cells if _holds(c))
@@ -201,7 +209,7 @@ class MatrixCell(BaseModel):
 
 
 class ProjectMatrix(BaseModel):
-    years: list[int] = Field(description="The newest years that hold a value, newest first.")
+    years: list[int] = Field(description="The newest years that hold a value, newest first; always with `default_year`.")
     default_year: int | None = Field(description="The year of `results`: the one with the most cells, the newer on a tie.")
     companies: list[MatrixCompany]
     fields: list[MatrixField]
@@ -228,12 +236,13 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
     universe = _universe(project)
     sectors = _sector_of_companies(universe)
     cells = _cells(ref, run_store, flows, universe, _inputs(schema)) if schema else []
-    shown = sorted({c.year for c in cells if _holds(c)}, reverse=True)[:years]
+    default_year = _year_shown(cells)
+    shown = _newest_years(cells, years, default_year)
     versions: dict[str, int | None] = {}
     row = {rid: n for n, (rid, _, _) in enumerate(universe)}
     column = {f.field_id: n for n, f in enumerate(schema.fields)} if schema else {}
     return ProjectMatrix(
-        years=shown, default_year=_year_shown(cells),
+        years=shown, default_year=default_year,
         companies=[MatrixCompany(company_id=i, name=n, sector=sectors.get(i)) for i, n, _ in universe],
         fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type)
                 for f in (schema.fields if schema else [])],

@@ -35925,7 +35925,7 @@
       "type": "array"
      },
      "years": {
-      "description": "The newest years that hold a value, newest first.",
+      "description": "The newest years that hold a value, newest first; always with `default_year`.",
       "items": {
        "type": "integer"
       },

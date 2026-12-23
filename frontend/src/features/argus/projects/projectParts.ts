@@ -4,12 +4,18 @@ import type { SetupDraft } from "./setupDraft";
 
 /** What one project shows beyond the pages every project shares. A part left out keeps the shared page. */
 export interface ProjectParts {
-  /** A section of its own on Setup, after Schema. Its edits go through `draft.editOwn`, its values come from `draft.own`. */
-  setup?: { title: string; what: string; Part: ComponentType<{ draft: SetupDraft; disabled: boolean }> };
+  /** Sections of its own on Setup, after Schema. Their edits go through `draft.editOwn`, their values come from `draft.own`. */
+  setup?: { title: string; what: string; Part: ComponentType<{ draft: SetupDraft; disabled: boolean }> }[];
   /** Above `Get started`, while the project has no values. */
   Notice?: ComponentType<{ project: Project }>;
   /** In place of the shared overview, once the project has values. */
   Overview?: ComponentType<{ project: Project; summary: ProjectSummary }>;
+  /** Shows `Overview` from the start, in place of `Get started`: for a project with something to show before its first value. */
+  overviewFirst?: true;
+  /** In place of the shared review. */
+  Review?: ComponentType<{ project: Project; page: string | undefined; search: string }>;
+  /** Below the shared calibration page, whatever that page shows. */
+  Calibration?: ComponentType<{ project: Project }>;
   /** In place of the shared results; it also answers the addresses below `results/` except `results/handover`. */
   Results?: ComponentType<{ project: Project; page: string | undefined; search: string }>;
 }

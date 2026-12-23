@@ -39,17 +39,17 @@ function ProjectHead({ project, tab, open, phone }: { project: Project; tab: str
 function ProjectPage({ project, tab, page, search }: { project: Project; tab: string; page: string | undefined; search: string }) {
   const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === project.project_id);
   const parts = partsOf(project.project_id);
-  const Results = parts.Results;
+  const { Results, Review, Calibration } = parts;
   switch (tab) {
     case "": return <ProjectOverview project={project} summary={summary} parts={parts} />;
     case "setup": return <ProjectSetup project={project} page={page} own={parts.setup} />;
     case "workbench": return <ArgusProjectWorkbench project={project} search={search} />;
     case "runs": return <ProjectRuns project={project} search={search} />;
-    case "review": return <ArgusReview runId={null} itemKey={null} project={project} />;
+    case "review": return Review ? <Review project={project} page={page} search={search} /> : <ArgusReview runId={null} itemKey={null} project={project} />;
     case "results":
       if (page === "handover") return <Handover project={project} />;
       return Results ? <Results project={project} page={page} search={search} /> : <ArgusProjectResults project={project} search={search} />;
-    case "calibration": return <ArgusProjectCalibration project={project} />;
+    case "calibration": return <><ArgusProjectCalibration project={project} />{Calibration && <Calibration project={project} />}</>;
     default: return <p className="scr-empty">There is no such page. <a href={projectHref(project.project_id)}>Back to the overview</a>.</p>;
   }
 }

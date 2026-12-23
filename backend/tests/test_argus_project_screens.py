@@ -34,3 +34,14 @@ def test_the_reviewed_values_are_counted_by_decision_and_run(client, settings, r
     status = client.get(f"{ESG}/calibration/status").json()
     assert (status["reviewed"], [(r["run_id"], r["values"], r["review"], r["share_pct"]) for r in status["runs"]]) == (3, [("old", 3, 3, 100.0), ("new", 1, 0, 0.0)])
     assert client.get(f"{ESG}/decisions").json() == {"approved": 1, "overridden": 1, "rejected": 1}
+
+
+def test_planned_years_do_not_push_the_default_year_out_of_the_matrix(client, settings, run_store):  # decision 9
+    a = _company("Alpha")
+    client.patch(ESG, json={"universe": [a]})
+    _copy(client, _source(settings))
+    planned = [_field("f1", 1, year=y) for y in (2026, 2027, 2028)]
+    _run(run_store, "r1", [a], {a: [*planned, *(_field(f, 2, year=y) for y in (2025, 2024) for f in ("f1", "f2")), _field("f3", 3)]})
+    table = client.get(f"{ESG}/matrix", params={"years": 3}).json()
+    assert (table["default_year"], table["years"]) == (2025, [2025, 2024])
+    assert client.get(f"{ESG}/matrix", params={"years": 4}).json()["years"] == [2028, 2027, 2026, 2025]

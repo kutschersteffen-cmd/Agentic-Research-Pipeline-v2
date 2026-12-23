@@ -117,7 +117,7 @@ function SaveBar({ draft }: { draft: SetupDraft }) {
   );
 }
 
-function SetupSections({ draft, disabled, own }: { draft: SetupDraft; disabled: boolean; own: ProjectParts["setup"] }) {
+function SetupSections({ draft, disabled, own = [] }: { draft: SetupDraft; disabled: boolean; own: ProjectParts["setup"] }) {
   const { project, now, edit, errors, schemas } = draft;
   const error = (s: SetupSection) => errors[s];
   return (
@@ -127,7 +127,9 @@ function SetupSections({ draft, disabled, own }: { draft: SetupDraft; disabled: 
       <Section id="companies" title="Companies" what="Whose reports to read" error={error("companies")}><CompaniesPart draft={draft} disabled={disabled} /></Section>
       <Section id="documents" title="Documents" what="What to read, and when" error={error("documents")}><DocumentsPart draft={draft} disabled={disabled} /></Section>
       <Section id="schema" title="Schema" what="Which fields to extract"><SchemaSection draft={draft} disabled={disabled} /></Section>
-      {own && <Section id="own" title={own.title} what={own.what} error={error("own")}><own.Part draft={draft} disabled={disabled} /></Section>}
+      {own.map(({ title, what, Part }, i) => (
+        <Section key={title} id={`own-${i}`} title={title} what={what} error={i === 0 ? error("own") : undefined}><Part draft={draft} disabled={disabled} /></Section>
+      ))}
       <Section id="checks" title="Checks" what="Applied to each value" error={error("checks")}><ChecksPart draft={draft} disabled={disabled} /></Section>
       <Section id="review" title="Review" what="What a person must see" error={error("review")}>
         {schemas[MAIN] ? (
