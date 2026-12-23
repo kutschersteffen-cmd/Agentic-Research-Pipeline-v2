@@ -58,8 +58,7 @@ def test_the_ways_to_add_companies_span_the_page_above_the_table(page, width):
     page.get_by_role("table", name="Companies").get_by_text("Unknown Holding SE").wait_for()
     add, table, flow = (loc.bounding_box() for loc in (band, page.locator(".stp-main .table-wrap"), page.locator(".argus-flow .stp")))
     assert abs(add["width"] - flow["width"]) <= 1 and abs(table["width"] - flow["width"]) <= 1
-    first, second = (table, add) if width == 390 else (add, table)  # a phone shows the companies first
-    assert first["y"] + first["height"] <= second["y"]
+    assert add["y"] + add["height"] <= table["y"]  # also on a phone: first the lists to pick from, then the table to confirm
     assert page.evaluate("(() => { const t = document.querySelector('.stp-main .table-wrap'); return t.scrollWidth - t.clientWidth })()") <= 0
     assert page.evaluate("document.documentElement.scrollWidth") <= width
 
