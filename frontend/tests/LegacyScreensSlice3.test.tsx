@@ -42,13 +42,15 @@ const barTitle = () => [...document.querySelector(".page-bar")!.childNodes].filt
 const base = { "/api/agent/turn-threads": [], "/api/agent/ask-threads": [], "/api/agent/explorations": [], "/api/agent/inbox": [], "/api/waiting": { total: 0 }, "/api/refine/threads": [], "/api/agent/presentations": [] };
 
 describe("Agent (AC-20b, AC-20c, AC-27, AC-28)", () => {
-  it("has the shared head with the plan's title alone, and frames the open decision only", async () => {
+  /** Everything the page frames; the chat box always is (AC-28). */
+  const frames = (page: Element) => [...page.querySelectorAll<HTMLElement>("[data-box]")].map((e) => e.dataset.box);
+  it("has the shared head with the plan's title alone, and frames the open decision and the chat box only", async () => {
     routeFetch({ ...base, "/api/plans": [plan("draft", [])], "/api/plans/p1": plan("draft", []) });
     const { container } = render(<Screen />);
     await screen.findByText("Run this plan?");
     expect(barTitle()).toBe("Compare A and B");
     expect(container.querySelectorAll(".page-bar button, .page-sub")).toHaveLength(0); // the panel is open, so the head is the title alone
-    expect([...container.querySelectorAll("[data-box]")].map((e) => (e as HTMLElement).dataset.box)).toEqual(["decision"]);
+    expect(frames(container)).toEqual(["decision", "chat"]);
   });
 
   it("names a running step as ARP's work and a done one as done, without a frame", async () => {
@@ -61,6 +63,6 @@ describe("Agent (AC-20b, AC-20c, AC-27, AC-28)", () => {
     const { container } = render(<Screen />);
     await waitFor(() => expect(container.querySelectorAll(".ag-plan li")).toHaveLength(2));
     expect([...container.querySelectorAll(".ag-plan-state")].map((e) => e.textContent)).toEqual(["Running", "Done"]);
-    expect(container.querySelectorAll("[data-box]")).toHaveLength(0);
+    expect(frames(container)).toEqual(["chat"]);
   });
 });

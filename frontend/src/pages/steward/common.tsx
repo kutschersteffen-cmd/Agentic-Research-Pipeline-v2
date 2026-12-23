@@ -58,10 +58,9 @@ export function DataTable({ rows, empty = "Nothing to show." }: { rows: Record<s
 }
 
 /** A studio section: one step of review, design, calibration or versions. */
-export function Section({ step, title, children, planned }: { step: string; title: string; children: ReactNode; planned?: boolean }) {
+export function Section({ title, children, planned }: { title: string; children: ReactNode; planned?: boolean }) {
   return (
     <section className={`card studio-section${planned ? " planned" : ""}`}>
-      <p className="studio-step">{step}</p>
       <h2>
         {title}
         {planned && <span className="chip chip-not-built">Not built yet</span>}

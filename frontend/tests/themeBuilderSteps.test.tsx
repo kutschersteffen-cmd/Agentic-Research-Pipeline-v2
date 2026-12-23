@@ -502,6 +502,16 @@ describe("step 4, Companies", () => {
     fireEvent.change(await screen.findByLabelText("Choose a PDF or drop it here"), { target: { files: [new File(["%PDF"], "r.pdf", { type: "application/pdf" })] } });
     await waitFor(() => expect(calls.some((c) => c.what.startsWith("POST /api/") && c.what.includes("upload"))).toBe(true));
   });
+  it("takes a report that is dropped on the upload card", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = list();
+    open("#/rdLab/companies/t1/1");
+    await press("Upload report for Company c");
+    const card = (await screen.findByLabelText("Choose a PDF or drop it here")).closest<HTMLElement>(".tb-drop")!;
+    expect(card.dataset.box).toBe("card");
+    expect(fireEvent.dragOver(card)).toBe(false); // else the browser would open the file
+    fireEvent.drop(card, { dataTransfer: { files: [new File(["%PDF"], "r.pdf", { type: "application/pdf" })] } });
+    await waitFor(() => expect(calls.some((c) => c.what.startsWith("POST /api/") && c.what.includes("upload"))).toBe(true));
+  });
   it("takes a newer report for a company whose filing is too old, and names the filing that is there", async () => {
     answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = list();
     open("#/rdLab/companies/t1/1");

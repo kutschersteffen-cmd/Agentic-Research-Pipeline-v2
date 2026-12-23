@@ -159,7 +159,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
             </span>
           )}
         </div>
-        <div className="argus-drop" data-drop-active={over === "" ? "true" : undefined}>
+        <div className="argus-drop" data-box="card" data-drop-active={over === "" ? "true" : undefined}>
           <p>
             <strong>Drop many documents here at once</strong>
             <span className="muted">ARP reads the company from each file name. You choose it for the rest.</span>

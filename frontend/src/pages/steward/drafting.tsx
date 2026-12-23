@@ -167,7 +167,7 @@ function Compose({ actor, onCreated }: { actor: string; onCreated: () => void })
       </label>
       {text.trim() && (
         <>
-          <p className="studio-step">Style check (E8), as you type</p>
+          <h3>Style check, as you type</h3>
           <FlagList flags={flags} />
         </>
       )}
@@ -293,7 +293,7 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
   return (
     <>
       <ActorField />
-      <Section step="Review" title="Outreach drafts">
+      <Section title="Outreach drafts">
         {error && <p className="error-text" role="alert">{error}</p>}
         {drafts === null ? (
           <p className="status-text loading">Loading…</p>
@@ -340,17 +340,17 @@ export function DraftingStudio({ onChanged }: { onChanged?: () => void }) {
         )}
         <p className="muted">Marking a draft sent logs it on the engagement, with its interaction type.</p>
       </Section>
-      <Section step="Construct" title="New outreach draft">
+      <Section title="New outreach draft">
         <Compose actor={actor} onCreated={refresh} />
       </Section>
-      <Section step="Design" title="Phrase blocklist (E8)">
+      <Section title="Phrase blocklist">
         <p className="help-text">
           Phrases flagged in outreach and client-facing text: case-insensitive, whole words. The check flags, a person rewrites; nothing
           is removed automatically.
         </p>
         <BlocklistEditor actor={actor} onActivated={refresh} />
       </Section>
-      <Section step="Review" title="Sent outreach by interaction type">
+      <Section title="Sent outreach by interaction type">
         <DataTable
           rows={TAGS.map((t) => ({ "interaction type": t, sent: (drafts ?? []).filter((d) => d.status === "sent" && d.interaction_type === t).length }))}
         />
