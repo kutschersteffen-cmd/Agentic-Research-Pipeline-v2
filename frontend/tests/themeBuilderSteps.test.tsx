@@ -167,6 +167,19 @@ describe("the graph in Theme Lab", () => {
     expect(cards()).toHaveLength(1);
     expect(cards()[0]).toContain("Makes electrolysers");
   });
+  it("counts the boxes it can draw, without the theme itself and its links", async () => {
+    answers["GET /api/theme-graph/t1/1"] = { nodes: [...NODES, node("t", "Theme", "Hydrogen")], edges: [...EDGES, edge("use", "t")], entries: [] };
+    answers[`GET ${T}`] = theme({ boxes: 4 });
+    open("#/rdLab/activities/t1/1");
+    expect(await screen.findByText(new RegExp(`^4 nodes · ${EDGES.length} edges`))).toBeTruthy();
+  });
+  it.each([["ana", "ana"], ["strata-pilot", "ARP"], ["system", "ARP"]])("says who proposed a box: %s is shown as %s", async (id, shown) => {
+    answers["GET /api/theme-graph/t1/1"] = { nodes: NODES.map((n) => ({ ...n, proposer: { kind: "user", id } })), edges: EDGES, entries: [] };
+    answers[`GET ${T}`] = theme({ boxes: 4 });
+    open("#/rdLab/activities/t1/1");
+    await press(/PEM electrolyser/);
+    expect(await screen.findByText(new RegExp(`Proposed by ${shown} on`))).toBeTruthy();
+  });
   it("says when nothing comes before the chosen box", async () => {
     answers[`GET ${T}`] = theme({ boxes: 4 });
     answers[TRACE] = traceOf({ act: 0 });
@@ -191,6 +204,12 @@ describe("the overview of a theme", () => {
     window.dispatchEvent(new Event("focus"));
     expect(await button("Submit ratings")).toBeTruthy();
     expect(await screen.findByText("Alpha Hydrogen")).toBeTruthy();
+  });
+  it("leaves out a description that only names an internal file", async () => {
+    answers[`GET ${T}`] = theme({ description: "Golden-set taxonomy for tests/golden/exposure/makers." });
+    open("#/rdLab/overview/t1/1");
+    await stands();
+    expect(document.body.textContent).not.toContain("tests/golden");
   });
   it("asks for a theme when none is open", async () => {
     open("#/rdLab/overview");

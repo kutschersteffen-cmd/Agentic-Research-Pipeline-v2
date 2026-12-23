@@ -182,7 +182,8 @@ def company_report(dsn: str, ref: str, today: date, holdings=None, one_page: boo
         segment_year, segments = _segments(session, company_id, wanted)
         metrics = {k: _latest_per_year(wanted, k) for k in _METRICS}
         meetings = war_room.meetings(session, company_id)
-        votes, against = overview_inputs.votes(meetings, row.name)
+        ours = [x for x in meetings if x["source"] != war_room.FILING_SOURCE]  # the filed votes of the index fund are only a benchmark
+        votes, against = overview_inputs.votes(ours, row.name)
         inputs = company.CompanyInputs(
             name=row.name, country=row.country, sector=row.sector, metrics=metrics,
             segment_year=segment_year, segments=segments, votes=votes,

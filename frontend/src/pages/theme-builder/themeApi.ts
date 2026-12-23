@@ -21,6 +21,8 @@ export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = 
 const POLL_MS = 3000;
 const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
+/** What the theme is about, without a note that only names an internal file. */
+export const aboutOf = (s: ThemeState): string => (/\btests\//.test(s.description) ? "" : s.description);
 export const refOf = (s: ThemeState): ThemeRef => ({ taxonomyId: s.taxonomy_id, version: s.version });
 
 const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status === "pending";
