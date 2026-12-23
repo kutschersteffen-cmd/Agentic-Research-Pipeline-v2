@@ -6,7 +6,6 @@ import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { centreStep } from "../src/pages/ProcessHub";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
-import { TaxonomyLibrary } from "../src/pages/TaxonomyLibrary";
 import { AgentScreen } from "./AgentScreen";
 import { PanelHost } from "./PanelHost";
 import { ReviewControls } from "../src/components/ReviewControls";
@@ -45,18 +44,6 @@ describe("StewardIQ page titles (F8)", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })));
     render(<StewardWorkflow />);
     expect(screen.getByRole("heading", { level: 1, name: /Drafting/ })).toBeTruthy();
-  });
-});
-
-describe("Taxonomies (F13)", () => {
-  it("shows the status as text with a marker", async () => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({
-      taxonomies: [{ taxonomy_id: "t1", name: "Electrolyser makers", derivation_method: "manual", version: 1, status: "ratified", ratified_by: "approver1", theme: { activities: [] } }],
-    } as never);
-    const { container } = render(<TaxonomyLibrary />);
-    await screen.findByText("ratified by approver1");
-    expect(container.querySelector(".status-dot[data-state='ratified']")).not.toBeNull();
-    expect(container.querySelector("td a")?.getAttribute("href")).toBe("#/taxonomy/theme/t1"); // the row opens the stepper instead of expanding
   });
 });
 

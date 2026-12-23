@@ -96,7 +96,7 @@ data, the provider's recommendation before a file is loaded, revenue shares with
    `matrix` and datasets; the global ledger keeps its rule.
 9. **Matrix.** `GET .../matrix?years=N&addon=` (N 1 to 5, default 3) returns `{"years": int[], "default_year": int | null, "companies": [{"company_id","name","sector"}],
    "fields": [{"field_id","source_field_id","name","unit","data_type"}], "cells": [{"company_id","field_id","year","value","unit","status","run_id","item_key","schema_version"}]}`:
-   the newest N years with a value, newest first (`default_year` is the year of `results`: the one with the most cells, the newer on a tie); companies in universe order, fields in schema order; `status` as in the
+   N years with a value back from `default_year`, and every later (planned) year with one, newest first (`default_year` is the year of `results`: the one with the most cells, the newer on a tie); companies in universe order, fields in schema order; `status` as in the
    ledger grid (`approved`, `calculated`, `not_disclosed`, `needs_you`, `unreviewed`), with one difference: a computed value is `calculated` only when every
    input it was computed from is `approved` or `calculated` for the same company and year; otherwise it is `unreviewed`.
 10. **Schema comparison.** `GET .../schema/compare` returns `{"source_schema_id", "taken_version", "newest_version", "same": int, "fields":

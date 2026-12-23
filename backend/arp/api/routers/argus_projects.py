@@ -22,7 +22,19 @@ from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.companies import register_refs
-from arp.domains.argus.projects import addons, calibration, datasets, readiness, rules, runs, schema_compare, setup, store
+from arp.domains.argus.projects import (
+    addons,
+    calibration,
+    datasets,
+    readiness,
+    reviewed,
+    rules,
+    run_companies,
+    runs,
+    schema_compare,
+    setup,
+    store,
+)
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.documents import StoredDocument, register_upload
 from arp.domains.argus.projects.model import Name, NewProject, Project, ProjectPatch, ReviewRules, SetupPatch
@@ -126,6 +138,16 @@ def start_project_run(  # not async: the start holds a database lock while it wa
         return await start_extraction(req, settings=settings, run_store=run_store, principal=principal)
 
     return runs.start_run(project_id, body, settings, run_store, lambda req: from_thread.run(start, req)["run_id"])
+
+
+@router.get("/{project_id}/runs/{run_id}/companies", dependencies=[Depends(current_user)])
+async def get_run_companies(project_id: str, run_id: str, run_store: RunStore = Depends(get_run_store)) -> run_companies.RunCompanies:
+    return await asyncio.to_thread(run_companies.run_companies, project_id, run_id, run_store)
+
+
+@router.get("/{project_id}/decisions", dependencies=[Depends(current_user)])
+async def get_decision_counts(project_id: str, run_store: RunStore = Depends(get_run_store)) -> reviewed.DecisionCounts:
+    return await asyncio.to_thread(lambda: reviewed.decision_counts(store.get_project(project_id), run_store))
 
 
 @router.get("/{project_id}/schema/compare", dependencies=[Depends(current_user)])
@@ -306,6 +328,12 @@ async def start_calibration(
 @router.get("/{project_id}/calibration/latest", dependencies=[Depends(current_user)])
 async def latest_calibration(project_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
     return await asyncio.to_thread(calibration.latest, project_id, settings)
+
+
+@router.get("/{project_id}/calibration/status", dependencies=[Depends(current_user)])
+async def get_calibration_status(project_id: str, run_store: RunStore = Depends(get_run_store)) -> reviewed.CalibrationStatus:
+    """Whether enough values are reviewed for an analysis, and what share of each run's values went to a person."""
+    return await asyncio.to_thread(lambda: reviewed.calibration_status(store.get_project(project_id), run_store))
 
 
 @router.get("/{project_id}/calibration/{calibration_id}", dependencies=[Depends(current_user)])

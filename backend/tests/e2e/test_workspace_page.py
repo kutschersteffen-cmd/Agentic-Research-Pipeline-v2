@@ -10,10 +10,6 @@ pytestmark = [
 ]
 
 WORKSPACES = {"transitionIntel": "Design Studio", "dataHub": "Data Hub"}  # Theme Lab is a list page since research-workbench slice 6
-FAILED = {"run_id": "r_failed", "run_type": "theme", "status": "failed", "review_count": 0, "company_count": 0,
-          "completed_count": 0, "failed_count": 0, "params": {}, "created_at": "2026-11-30T08:00:00Z", "updated_at": "2026-11-30T08:00:00Z"}
-
-
 # Design Studio and Data Hub have their own overview (research-workbench slice 9): what they hold, one table per kind.
 INVENTORY = {"transitionIntel": ["Schemas", "Taxonomies"], "dataHub": ["Security master", "Feeds", "Data issues", "Exports"]}
 BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY]
@@ -58,17 +54,6 @@ def test_ask_opens_the_panel_and_escape_closes_it_below_1280(page):  # noqa: F81
     assert field["y"] + field["height"] <= 900, field
     page.keyboard.press("Escape")
     assert page.get_by_role("complementary", name="Context").count() == 0
-
-
-def test_a_failed_run_can_be_resumed_from_activity(page):  # noqa: F811  AC-52
-    page.route("**/api/runs", lambda route: route.fulfill(json={"runs": [FAILED]}))
-    page.route("**/api/runs/r_failed", lambda route: route.fulfill(json=FAILED))
-    posted = []
-    page.route("**/api/runs/r_failed/resume", lambda route: (posted.append(route.request.method), route.fulfill(json={})))
-    _open(page, "/#/rdLab/match/r_failed")  # the Match companies page of a failed run offers Resume (research-workbench slice 6)
-    page.get_by_role("button", name="Resume").click()
-    page.wait_for_function("true")
-    assert posted == ["POST"]
 
 
 @pytest.mark.parametrize("ws", WORKSPACES)

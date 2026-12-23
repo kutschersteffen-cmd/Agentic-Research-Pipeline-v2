@@ -120,8 +120,8 @@ describe("the palette's list (AC-6, AC-7)", () => {
   const items = paletteItems([{ label: "Needs you", href: "#/review" }, { label: "Feeds", href: "#/feeds" }], []);
   it("lists the four actions first, going to their new pages", () => {
     expect(items.slice(0, 4)).toEqual([
-      { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/rdLab/new" },
-      { label: "Match companies", href: "#/rdLab/match" }, { label: "New note", href: "#/agent" }]);
+      { label: "Start extraction", href: "#/argus/new" }, { label: "New theme", href: "#/rdLab/graph" },
+      { label: "Match companies", href: "#/rdLab/companies" }, { label: "New note", href: "#/agent" }]);
   });
   it("sends each old name to the page that does its job now", () => {
     const href = (list: typeof items, label: string) => list.filter((i) => i.label === label).map((i) => i.href);
@@ -130,7 +130,7 @@ describe("the palette's list (AC-6, AC-7)", () => {
     expect(href(items, "Portfolio analytics")).toEqual(["#/portfolios"]);
     expect(href(items, "Walkthrough")).toEqual(["#/argus/inspector"]);
     expect(href(items, "Inspector")).toEqual(["#/argus/inspector"]);
-    expect(href(items, "Define theme")).toEqual(["#/rdLab/new"]);
+    expect(href(items, "Define theme")).toEqual(["#/rdLab/graph"]);
     expect(href(items, "Presentations & Reports")).toEqual(["#/agent?mode=presentation"]);
     expect(href(items, "RFP Answers")).toEqual(["#/agent?mode=rfp"]);
     expect(href(items, "Feeds")).toEqual(["#/feeds"]);

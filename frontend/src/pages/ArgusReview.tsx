@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
 import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
+import { ReviewDone } from "../features/argus/projects/ReviewDone";
 import { SignedInAs } from "../components/SignedInAs";
 import { isProjectRun } from "../lib/argusProjects";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
@@ -228,6 +229,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, busy, error, card, quickOnly, runId, reviewer, act]);
   useContextSelection(selection);
 
+  if (project && list.isSuccess && open.length === 0) return <ReviewDone project={project} />;
   return (
     <section className="rv" aria-label="Review">
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}

@@ -22,8 +22,9 @@ const OLD_NAMES: { name: string; to: string }[] = [
   { name: "Inspector", to: "#/argus/inspector" },
   { name: "Walkthrough", to: "#/argus/inspector" },
   { name: "Theme Radar", to: "#/emergingThemes" },
-  { name: "Define theme", to: "#/rdLab/new" },
-  { name: "Theme Builder", to: "#/rdLab/match" },
+  { name: "Define theme", to: "#/rdLab/graph" },
+  { name: "Theme Builder", to: "#/rdLab" },
+  { name: "Taxonomies", to: "#/rdLab" },
   { name: "Review Queue", to: "#/stewardship/review" },
   { name: "Presentations & Reports", to: "#/agent?mode=presentation" },
   { name: "RFP Answers", to: "#/agent?mode=rfp" },
@@ -34,8 +35,8 @@ const OLD_NAMES: { name: string; to: string }[] = [
 // The actions that open the palette's list.
 const ACTIONS: { name: string; to: string }[] = [
   { name: "Start extraction", to: "#/argus/new" },
-  { name: "New theme", to: "#/rdLab/new" },
-  { name: "Match companies", to: "#/rdLab/match" },
+  { name: "New theme", to: "#/rdLab/graph" },
+  { name: "Match companies", to: "#/rdLab/companies" },
   { name: "New note", to: "#/agent" },
 ];
 

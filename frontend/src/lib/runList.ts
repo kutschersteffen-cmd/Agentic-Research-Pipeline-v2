@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { projectKeys } from "./argusProjects";
 import type { RunManifest } from "../types";
 import { holdBeat, pollAfter } from "./poll";
 import { queryKeys } from "./queryClient";
@@ -25,7 +26,11 @@ export function useRunBeat() {
   const live = useRef(new Set<string>());
   useEffect(() => {
     const now = new Set((list.data ?? []).filter(isActive).map((r) => r.run_id));
-    for (const id of live.current) if (!now.has(id)) void queryClient.invalidateQueries({ queryKey: ["run", id] });
+    for (const id of live.current) {
+      if (now.has(id)) continue;
+      void queryClient.invalidateQueries({ queryKey: ["run", id] });
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all }); // its values count in the project it belongs to
+    }
     live.current = now;
   }, [list.data, queryClient]);
 
