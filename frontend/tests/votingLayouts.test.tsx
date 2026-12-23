@@ -51,6 +51,16 @@ describe("a widget after a change of its settings", () => {
   it("has widths that fit its content", () => expect([widthsOf("vote_lines"), widthsOf("key_figures"), widthsOf("chart")]).toEqual([[4, 6], [3, 4, 6], [2, 3, 4, 6]]));
 });
 
+describe("charts of parts", () => {
+  it("need groups that add up: a meeting has several categories", () => {
+    expect(changed(chart("", "category", "ranking", { measure: "meetings" }), { chart: "donut" })).toMatchObject({ chart: "donut", measure: "items" });
+    expect(changed(chart("", "sector", "donut", { measure: "meetings" }), { group_by: "category" })).toMatchObject({ chart: "ranking", measure: "meetings" });
+    expect(changed(chart("", "sector", "donut"), { measure: "meetings" })).toMatchObject({ chart: "donut", measure: "meetings" });
+    expect(changed(chart("", "fund", "donut"), { measure: "fund_votes" })).toMatchObject({ chart: "donut", measure: "fund_votes" });
+    expect(changed(chart("", "category", "donut"), { measure: "fund_votes" })).toMatchObject({ chart: "ranking", measure: "fund_votes" });
+  });
+});
+
 describe("layouts", () => {
   it("saves a widget without its id on the screen and reads it back", () => {
     const { id: _, ...saved } = { ...chart("T", "region", "heatmap", { then_by: "year" }) };

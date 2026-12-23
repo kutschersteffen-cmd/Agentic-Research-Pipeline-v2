@@ -68,6 +68,7 @@ snapshots; a portfolio without holdings gives `as_of` null and `positions` `[]`.
 | `intensity` | `climate_carbon_intensity`, tCO2e per EUR m revenue |
 | `universe_keys` | the universe ids of the company, by which alerts name it; empty for cash (added with slice 7) |
 | `financed_12`, `financed_3` | tCO2e per EUR m held: (scope 1 + scope 2) / EVIC and scope 3 / EVIC |
+| `simulated` | true when one of its facts comes from the source `simulated`; its company panel then says so |
 
 - Company, sector and country come from the same joins as `portfolio_monitor/monitor.py::_ROLLUP_SQL`, with its sector
   names; no sector, or the sector `Unknown`, is `Unclassified`, no country `Not linked`; `country` is the English name, an ISO-2

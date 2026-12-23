@@ -21,9 +21,21 @@ export type Breach = {
 
 const allYears = (filters: Filters): Filters => ({ ...filters, year: undefined, month: undefined, source: [OWN] });
 
+const known = new WeakMap<Votes, Map<string, Breach[]>>();
+/** The year does not change them, so they are looked for once per other filters. */
 export function breachesOf(votes: Votes, filters: Filters): Breach[] {
+  const asked = allYears(filters);
+  const done = known.get(votes) ?? new Map<string, Breach[]>();
+  known.set(votes, done);
+  const id = JSON.stringify(asked);
+  const breaches = done.get(id) ?? breachesIn(votes, asked);
+  done.set(id, breaches);
+  return breaches;
+}
+
+function breachesIn(votes: Votes, filters: Filters): Breach[] {
   const found = new Map<string, Breach>();
-  for (const { keys: [company, area, year], counts } of fold(select(votes, allYears(filters)), ["company", "area", "year"])) {
+  for (const { keys: [company, area, year], counts } of fold(select(votes, filters), ["company", "area", "year"])) {
     if (!counts.against || !year || CASE_BY_CASE.includes(area)) continue;
     const key = `${company}\u0001${area}`;
     const breach = found.get(key) ?? { company, area, years: {}, items: 0 };
@@ -61,8 +73,3 @@ export function repeatsIn(votes: Votes, repeats: Repeats, filters: Filters): Rep
     && (!category?.length || r.category.some((c) => category.includes(c))));
 }
 export const timesAgainst = (r: Repeat) => r.meetings.filter((m) => m.against).length;
-
-/** Every year with a stored own vote. */
-export function ownYears(votes: Votes): string[] {
-  return [...new Set(votes.meetings.flatMap((m) => (m.source === OWN && m.date ? [m.date.slice(0, 4)] : [])))].sort();
-}
