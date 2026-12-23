@@ -3,6 +3,7 @@ through identifier aliases (`company_identifiers`)."""
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from uuid import UUID
 
@@ -159,17 +160,18 @@ def ensure_universe_company(session: Session, universe_id: str, *, name: str | N
     return res.company_id
 
 
-def merge(session: Session, keep: UUID, drop: UUID) -> None:
+def merge(session: Session, keep: UUID, drop: UUID) -> Counter:
     """Re-points every row that references `drop` at `keep` (see `company_merge.move_rows`), then records `keep`
-    MERGED_INTO-aliased by `drop`'s id. Raises ValueError, changing nothing, when the pair cannot be merged."""
+    MERGED_INTO-aliased by `drop`'s id. Returns the row counts of `move_rows`. Raises ValueError, changing nothing, when the pair cannot be merged."""
     refuse_unless_mergeable(session, keep, drop)
-    move_rows(session, keep, drop)
+    moved = move_rows(session, keep, drop)
     session.add(
         CompanyIdentifier(
             company_id=keep, scheme=IdScheme.MERGED_INTO, value=normalise_identifier(IdScheme.MERGED_INTO, str(drop))
         )
     )
     session.flush()
+    return moved
 
 
 def resolve_universe(companies: list[CompanyRef], session) -> tuple[list[CompanyRef], list[dict]]:
