@@ -55,6 +55,8 @@ export function namesOf(votes: Votes, guidelines: Guidelines): NameOf {
 }
 
 export const count = (n: number) => Math.round(n).toLocaleString("en-US");
+/** With its sign, for a distance in percentage points. */
+export const points = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(1)}`;
 export const percent = (n: number) => `${n.toFixed(1)}%`;
 export function dateText(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);

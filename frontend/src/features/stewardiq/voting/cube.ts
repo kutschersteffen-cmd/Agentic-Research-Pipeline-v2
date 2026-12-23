@@ -110,6 +110,12 @@ export function select(votes: Votes, filters: Filters): Selected {
   return { votes, meetings };
 }
 
+/** The filters after a click on one group of a chart. */
+export function narrowed(filters: Filters, group: Dimension, key: string): Filters {
+  if (key === FILED) return { ...filters, source: [FILED] }; // the index fund is a source, not one of the funds
+  return { ...filters, [group]: [key], ...(group === "guideline" && { against_only: true }) }; // a guideline is counted for votes against
+}
+
 /** Which votes are read: the chosen source; else our own and not also the filed ones of the index fund (null: every source). */
 function sourcesOf(votes: Votes, filters: Pick<Filters, "source">): string[] | null {
   if (filters.source?.includes("all")) return null;

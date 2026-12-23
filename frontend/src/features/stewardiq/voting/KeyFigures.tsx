@@ -1,7 +1,7 @@
 import { averageOf, filedShare, shareOf, type Company } from "./company";
 import { FILED, totals, type Selected } from "./cube";
 import type { Page, Widget } from "./layouts";
-import { count, percent } from "./names";
+import { count, percent, points } from "./names";
 
 const FIGURES = ["Meetings", "Items voted", "Against management", "Share against"];
 const FUND_VOTES = "Fund votes";
@@ -19,7 +19,7 @@ export function KeyFigures({ widget, selected, company, year }: { widget: Widget
   const apart = own !== null && average !== null ? own - average : null;
   const values: Record<string, { value: string; hint?: string }> = {
     "Meetings": { value: count(c.meetings) }, "Items voted": { value: count(c.items) }, "Against management": { value: count(c.against) },
-    "Share against": { value: share(own), ...(apart !== null && { hint: `${apart < 0 ? "−" : "+"}${Math.abs(apart).toFixed(1)} points to our average` }) },
+    "Share against": { value: share(own), ...(apart !== null && { hint: `${points(apart)} points to our average` }) },
     [FUND_VOTES]: { value: count(c.fundVotes), hint: "funds × meetings" },
     ...(company && { [SAME_MEETINGS]: { value: company.source === FILED ? "–" : share(filedShare(selected.votes, company, selected)) } }),
   };

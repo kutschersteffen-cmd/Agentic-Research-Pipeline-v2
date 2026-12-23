@@ -137,6 +137,14 @@ def test_sort(client, own):  # AC-98  # noqa: F811
     assert [client.get(BASE, params={"month": m}).status_code for m in (0, 1, 12, 13)] == [422, 200, 200, 422]
 
 
+def test_companies_sort_by_letter_not_by_capitals(client, own):  # AC-83  # noqa: F811
+    _add_meeting(own, "vds", ["1"])
+    with transaction(own) as s:
+        s.execute(update(VoteMeetingModel).where(VoteMeetingModel.meeting_id == "m").values(issuer_name="bAKER plc"))
+    names = [i["company"] for i in _votes(client, sort="company")["items"]]
+    assert list(dict.fromkeys(names)) == ["Alpha AG", "bAKER plc", "Beta Inc"]
+
+
 def test_agenda_order_reads_numbers_by_value(client, pg):  # AC-96  # noqa: F811
     _add_meeting(pg, "vds", ["10", "2", None, "4.10", "4.2", "4.2b", "4.2a"])
     expected = ["2", "4.2", "4.2a", "4.2b", "4.10", "10", None]

@@ -3,7 +3,7 @@ import type { Line } from "./api";
 import { meetingsOf, type MeetingVotes } from "./company";
 import type { Votes } from "./cube";
 import { DataTable, VoteDot, type Column, type Row } from "./DataTable";
-import { useDetails, type Detail } from "./openDetails";
+import { useDetails, useOpenPage, type Detail } from "./openDetails";
 import { dateText, voteText, type NameOf } from "./names";
 import { useVotesOf } from "./useVotesOf";
 
@@ -12,11 +12,12 @@ import { useVotesOf } from "./useVotesOf";
 type Props = { votes: Votes; names: NameOf };
 type Facts = [string, ReactNode][];
 
-export function DetailsPanel({ detail, company, votes, names }: Props & { detail: Detail; company: Parameters<typeof useVotesOf>[0] }) {
+/** `company`: whose votes stand beside this one. `elsewhere`: the panel is open on another page than that of the company. */
+export function DetailsPanel({ detail, company, elsewhere, votes, names }: Props & { detail: Detail; elsewhere: boolean; company: Parameters<typeof useVotesOf>[0] }) {
   const { lines, error } = useVotesOf(company);
   const meetings = meetingsOf(lines ?? []);
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (detail.kind === "vote") return <VoteDetails line={detail.line} meetings={meetings} votes={votes} names={names} />;
+  if (detail.kind === "vote") return <VoteDetails line={detail.line} meetings={meetings} elsewhere={elsewhere} votes={votes} names={names} />;
   if (!lines) return <p className="wg-note" role="status">Loading votes…</p>;
   if (detail.kind === "reason") return <ReasonDetails {...detail} meetings={meetings} names={names} />;
   const meeting = meetings.find((m) => m.id === detail.id);
@@ -46,8 +47,9 @@ const fundsAt = (votes: Votes, source: string, date: string | null, company: str
   return meeting?.funds.map((f) => votes.funds[f].name).join(", ") || "Not in the data";
 };
 
-function VoteDetails({ line, meetings, votes, names }: Props & { line: Line; meetings: MeetingVotes[] }) {
+function VoteDetails({ line, meetings, elsewhere, votes, names }: Props & { line: Line; meetings: MeetingVotes[]; elsewhere: boolean }) {
   const open = useDetails();
+  const openPage = useOpenPage();
   const all = meetings.flatMap((m) => m.lines);
   const others = all.filter((l) => l.issue === line.issue && l.meeting_id !== line.meeting_id);
   const ids = line.guidelines.map((g) => g.id);
@@ -73,7 +75,10 @@ function VoteDetails({ line, meetings, votes, names }: Props & { line: Line; mee
         {others.length ? <VoteTable label="The same item at other meetings" lines={others} first={dateOf} firstName="Meeting" names={names} /> : <p className="wg-note">No other meeting with this item is in the data.</p>}
       </section>
       {sameReason.length > 0 && <section><h3>Voted against for the same reason</h3><VoteTable label="Voted against for the same reason" lines={sameReason} first={dateOf} firstName="Meeting" names={names} /></section>}
-      <div className="va-actions"><button type="button" className="va-button" onClick={() => open({ kind: "meeting", id: line.meeting_id })}>Open the meeting</button></div>
+      <div className="va-actions">
+        <button type="button" className="va-button" onClick={() => open({ kind: "meeting", id: line.meeting_id })}>Open the meeting</button>
+        {elsewhere && <button type="button" className="va-button" onClick={() => openPage("company", { company: [line.isin ?? line.company] })}>Open the company page</button>}
+      </div>
     </div>
   );
 }

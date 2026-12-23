@@ -64,10 +64,11 @@ function crossed(w: Widget & { then_by: Dimension }, selected: Selected, names: 
 
 const splitWidget = (w: Widget): w is Widget & { then_by: Dimension } => w.then_by !== null;
 
-export function drawingOf(w: Widget, selected: Selected, names: NameOf): Drawn {
+/** `onOpen`: what a click on a group does. */
+export function drawingOf(w: Widget, selected: Selected, names: NameOf, onOpen?: (key: string) => void): Drawn {
   const all = totals(selected);
   const title = w.title;
-  const row = (g: Group, values: (number | null)[], more: Partial<FigureRow> = {}): FigureRow => ({ key: g.keys[0], label: names(w.group_by, g.keys[0]), values, ...more });
+  const row = (g: Group, values: (number | null)[], more: Partial<FigureRow> = {}): FigureRow => ({ key: g.keys[0], label: names(w.group_by, g.keys[0]), values, ...(onOpen && { onOpen: () => onOpen(g.keys[0]) }), ...more });
 
   if (w.chart === "diverging") {
     const found = groupsOf(selected, w.group_by);

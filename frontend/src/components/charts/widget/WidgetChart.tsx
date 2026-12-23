@@ -61,6 +61,7 @@ export function ChartPlace({ children }: { children: (width: number) => ReactNod
         setTip(text ? { text, x: e.clientX, y: e.clientY } : null);
       }}
       onPointerLeave={() => setTip(null)}
+      onClick={() => setTip(null)}
       onFocus={(e) => {
         const mark = e.target.querySelector("[data-tip]");
         const at = mark?.getBoundingClientRect();

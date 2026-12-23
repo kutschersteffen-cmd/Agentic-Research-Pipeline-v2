@@ -26,10 +26,12 @@
 .wg-axis { stroke: var(--arp-line); }
 .wg-dot { stroke: var(--arp-ground); stroke-width: 1.5; }
 .wg-hit { fill: transparent; }
-.wg-chart g[role="button"] { cursor: pointer; }
+.wg-chart :is(g[role="button"], g[data-opens]) { cursor: pointer; }
 .wg-chart g[role="button"]:hover > .wg-hit { fill: var(--arp-hover); }
 .wg-chart g[role="button"]:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -1px; }
 .wg-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 10px; color: var(--arp-ink2); font-size: 14px; }
+:root:root .wg-legend button { min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }
+:root:root .wg-legend button:hover { color: var(--arp-ink); text-decoration: underline; text-underline-offset: 3px; }
 .wg-chart svg + .wg-legend { margin-top: 12px; }
 .wg-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 2px; vertical-align: -1px; }
 .wg-tip { position: fixed; z-index: 80; max-width: 300px; padding: 7px 10px; border-radius: 5px; background: var(--arp-ink); color: var(--arp-ground); font: 400 13.5px/1.35 var(--font-sans); white-space: pre-line; pointer-events: none; }

@@ -4,7 +4,7 @@ import { cut, percent, textWidth, twoLines } from "./text";
 
 /** Charts of parts of a whole: donut, waffle and 100 % stacked. The treemap has its own module. */
 
-type Share = { key: string; label: string; value: number; tip: string; color: string };
+type Share = { key: string; label: string; value: number; tip: string; color: string; /** For the pointer only: the row in the list beside it is the button. */ onOpen?: () => void };
 
 const rowColor = (row: FigureRow, i: number) => partColor(row.color ?? i);
 
@@ -23,7 +23,7 @@ function Ring({ shares, radius, total }: { shares: Share[]; radius: number; tota
         const offset = -start;
         start += length;
         return s.value > 0 && (
-          <circle key={s.key} cx={radius} cy={radius} r={middle} fill="none" stroke={s.color} strokeWidth={thickness} data-tip={s.tip}
+          <circle key={s.key} cx={radius} cy={radius} r={middle} fill="none" stroke={s.color} strokeWidth={thickness} data-tip={s.tip} onClick={s.onOpen}
             strokeDasharray={`${Math.max(length - gap, 0.5)} ${around}`} strokeDashoffset={offset} transform={`rotate(-90 ${radius} ${radius})`} />
         );
       })}
@@ -47,7 +47,7 @@ function Squares({ shares, radius }: { shares: Share[]; radius: number }) {
   const counts = squares(shares.map((s) => s.value));
   const cells = counts.flatMap((count, part) => Array.from({ length: count }, () => part));
   return cells.map((part, i) => (
-    <Box key={i} x={(i % 10) * step} y={Math.floor(i / 10) * step} width={step - 3} height={step - 3} fill={shares[part].color} tip={`${shares[part].label}\n${counts[part]} of 100`} />
+    <Box key={i} x={(i % 10) * step} y={Math.floor(i / 10) * step} width={step - 3} height={step - 3} fill={shares[part].color} tip={`${shares[part].label}\n${counts[part]} of 100`} onClick={shares[part].onOpen} />
   ));
 }
 
@@ -66,12 +66,12 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
     return `${r.label}${many ? `, ${series[j].name}` : ""}\n${format(value)}${share ? "" : ` · ${percent(value, totals[j])}`}`;
   };
   const pictures = series.map((s, j) => {
-    const shares = rows.map((r, i) => ({ key: r.key, label: r.label, value: r.values[j] ?? 0, tip: tip(r, j), color: rowColor(r, i) }));
+    const shares = rows.map((r, i) => ({ key: r.key, label: r.label, value: r.values[j] ?? 0, tip: tip(r, j), color: rowColor(r, i), onOpen: r.onOpen }));
     return (
       <g key={j}>
         {many && <Box x={j * step} y={1} width={11} height={11} fill={seriesColor(figure, j)} tip={s.name} />}
         {many && <text x={j * step + 17} y={12}>{cut(s.name, 2 * radius - 20)}</text>}
-        <g transform={`translate(${j * step} ${top})`}>
+        <g transform={`translate(${j * step} ${top})`} data-opens={rows.some((r) => r.onOpen) || undefined}>
           {as === "donut" ? <Ring shares={shares} radius={radius} total={share ? "" : format(totals[j])} /> : <Squares shares={shares} radius={radius} />}
         </g>
       </g>
@@ -84,7 +84,7 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
     return (
       <>
         <Svg title={title} width={Math.min(width, drawn)} height={height}>{pictures}</Svg>
-        <Legend names={rows.map((r) => `${r.label} ${series.map((_, j) => shareOf(r, j)).join(" | ")}`)} color={(i) => rowColor(rows[i], i)} />
+        <Legend names={rows.map((r) => `${r.label} ${series.map((_, j) => shareOf(r, j)).join(" | ")}`)} color={(i) => rowColor(rows[i], i)} onOpen={(i) => rows[i].onOpen} />
       </>
     );
   }
@@ -99,11 +99,11 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
       {rows.map((r, i) => {
         const y = (many ? 36 : 16) + i * line;
         return (
-          <g key={r.key}>
+          <RowMarks figure={figure} key={r.key} row={r} area={[listLeft - 6, y - line / 2, width - listLeft + 6, line]}>
             <Box x={listLeft} y={y - 6} width={12} height={12} fill={rowColor(r, i)} tip={r.label} />
             <Label x={listLeft + 22} y={y} text={r.label} max={room} />
             {series.map((_, j) => <Value key={j} x={columnEnd(j)} y={y + 5} anchor="end">{shareOf(r, j)}</Value>)}
-          </g>
+          </RowMarks>
         );
       })}
     </Svg>

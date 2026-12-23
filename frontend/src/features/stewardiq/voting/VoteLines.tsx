@@ -4,6 +4,7 @@ import { DataTable, VoteDot } from "./DataTable";
 import type { Filters } from "./filters";
 import type { Widget } from "./layouts";
 import { count, dateText, type NameOf } from "./names";
+import { useDetails } from "./openDetails";
 
 const LINES = 200;
 
@@ -20,6 +21,7 @@ const COLUMNS = [
 
 /** The newest votes of the selection, one row per item. */
 export function VoteLines({ widget, filters, names, againstOnly }: { widget: Widget; filters: Filters; names: NameOf; againstOnly: boolean }) {
+  const open = useDetails();
   const asked = { ...filters, against_only: filters.against_only || againstOnly || undefined };
   const lines = useQuery({ queryKey: votingKeys.lines(asked, { limit: LINES }), queryFn: () => votingApi.lines(asked, { limit: LINES }), placeholderData: keepPreviousData });
   if (lines.isError) return <p className="error-text" role="alert">{(lines.error as Error).message}</p>;
@@ -27,7 +29,7 @@ export function VoteLines({ widget, filters, names, againstOnly }: { widget: Wid
   const { items, total } = lines.data;
   if (!items.length) return <p className="wg-note">No vote in this selection.</p>;
   const rows = items.map((line) => ({
-    key: line.item_id,
+    key: line.item_id, onOpen: () => open({ kind: "vote", line }),
     cells: [
       line.meeting_date ? dateText(line.meeting_date) : "–", line.company, line.description || "–", line.categories.map((c) => names("category", c)).join(", ") || "–",
       <span key="vote"><VoteDot against={line.against_management} name={line.against_management ? "Against management" : undefined} />{line.vote ? names("vote", line.vote) : "–"}</span>, <Reason key="reason" line={line} names={names} />,

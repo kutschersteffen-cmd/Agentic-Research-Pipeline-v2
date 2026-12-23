@@ -10,7 +10,8 @@ const LAYOUTS = `${VOTES}/dashboards` as const;
 
 export type FundGroup = S["FundGroup"];
 export type Line = S["VoteLine"];
-export type LineQuery = { limit?: number; offset?: number };
+export type LineSort = "date" | "company" | "item" | "category" | "vote";
+export type LineQuery = { limit?: number; offset?: number; sort?: LineSort; desc?: boolean };
 
 export const votingKeys = {
   cube: ["stewardiq", "votes", "cube"] as const,

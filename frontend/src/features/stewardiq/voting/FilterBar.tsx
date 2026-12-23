@@ -103,11 +103,11 @@ export function YearSwitch({ years, filters, onChange }: { years: string[]; filt
 /** What has a control of its own beside the chips. */
 const SHOWN_ELSEWHERE: FilterKey[] = ["year", "fund", "legal_entity"];
 
-/** Every other filter as a chip; a click removes it. */
-export function Chips({ filters, names, onChange }: { filters: Filters; names: NameOf; onChange: Change }) {
+/** Every other filter as a chip; a click removes it. `withBox`: `Against management only` has a tick box beside the chips. */
+export function Chips({ filters, names, onChange, withBox = false }: { filters: Filters; names: NameOf; onChange: Change; withBox?: boolean }) {
   const chips = FILTER_KEYS.filter((key) => !SHOWN_ELSEWHERE.includes(key)).flatMap((key) =>
     (filters[key] ?? []).map((value) => ({ id: `${key} ${value}`, label: names(key, value), without: { ...filters, [key]: filters[key]!.filter((v) => v !== value) } as Filters })));
-  if (filters.against_only) chips.push({ id: "against", label: "Against management only", without: { ...filters, against_only: undefined } });
+  if (filters.against_only && !withBox) chips.push({ id: "against", label: "Against management only", without: { ...filters, against_only: undefined } });
   if (!chips.length) return null;
   const { year, fund, legal_entity, source } = filters;
   return (
