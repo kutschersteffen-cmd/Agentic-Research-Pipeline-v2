@@ -64,6 +64,16 @@ class ReasonIn(_Body):
     reason: str = Field(min_length=1, max_length=2000)
 
 
+class ApproveIn(_Body):
+    """`submission` names the submit the approver was shown; when it was submitted again since, the answer is 409."""
+
+    submission: str
+
+
+class SendBackIn(ReasonIn, ApproveIn):
+    pass
+
+
 class BoxDecisionIn(_Body):
     decision: approval.BoxDecision
     reason: str = ""
@@ -107,18 +117,18 @@ class Bench:
 
     def newest_run(self, taxonomy: Taxonomy) -> RunView | None:
         runs = self.runs_of(taxonomy)
-        rows = overview.ratings_now(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy))
+        rows = ratings.ratings_now(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy))
         return run_view(self.runs, runs[0], rows) if runs else None
 
     def ratings(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
-        return overview.ratings_now(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy))
+        return ratings.ratings_now(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy))
 
     def state(self, taxonomy: Taxonomy) -> ThemeState:
         runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
         key = (taxonomy.taxonomy_id, taxonomy.version)
         return overview.theme_state(
             taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
-            overview.ratings_now(self.runs, runs, workspace), workspace)
+            ratings.ratings_now(self.runs, runs, workspace), workspace)
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -218,15 +228,15 @@ def take_back(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
 
 
 @router.post("/themes/{taxonomy_id}/{version}/send-back", response_model=ThemeState)
-def send_back(body: ReasonIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
-    approval.send_back(t.taxonomy, t.b.builder, user.user_id, body.reason)
+def send_back(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+    approval.send_back(t.taxonomy, t.b.builder, user.user_id, body.submission, body.reason)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/approve", response_model=ThemeState)
-def approve(t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+def approve(body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
     """Approves the theme, then generates and releases its schema."""
-    return t.b.state(approval.approve_theme(t.b.taxonomies, t.b.builder, SchemaRegistry(t.b.dsn), t.taxonomy, user.user_id))
+    return t.b.state(approval.approve_theme(t.b.taxonomies, t.b.builder, SchemaRegistry(t.b.dsn), t.taxonomy, user.user_id, body.submission))
 
 
 # --- step 3, Schema ----------------------------------------------------------------------------------------------
@@ -349,27 +359,27 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-submit", response_model=ThemeState)
 def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
-    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.ratings(t.taxonomy), t.b.user.user_id)
+    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-take-back", response_model=ThemeState)
 def take_back_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
-    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, None, t.b.user.user_id)
+    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.user.user_id)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-send-back", response_model=ThemeState)
-def send_back_ratings(body: ReasonIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
-    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, body.reason, user.user_id)
+def send_back_ratings(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, user.user_id, body.submission, body.reason)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-approve", response_model=ThemeState)
 def approve_ratings(
-    t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver")), snapshots=Depends(get_snapshot_repo),
+    body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver")), snapshots=Depends(get_snapshot_repo),
 ) -> ThemeState:
-    ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, t.b.ratings(t.taxonomy), user.user_id)
+    ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, user.user_id, body.submission)
     return t.b.state(t.taxonomy)
 
 

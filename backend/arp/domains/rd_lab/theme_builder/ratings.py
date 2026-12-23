@@ -2,7 +2,8 @@
 
 A run rates every company x activity pair. A company's rating is its best activity; the newest run that read the company
 counts, so a run over the companies that are new or failed adds to the list instead of replacing it. Corrections and the
-approval live in the version's `ThemeWorkspace` (same four-eyes rules and audit log as before).
+approval live in the version's `ThemeWorkspace` (same four-eyes rules and audit log as before). A submit stores the list as it
+is; from then on that stored list counts, so what the second person approves cannot change any more.
 """
 
 from __future__ import annotations
@@ -30,16 +31,18 @@ from arp.domains.rd_lab.governance import (
     return_to_draft,
     submit_for_review,
 )
+from arp.domains.rd_lab.theme_builder.approval import CHANGED
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, builder_key
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace, ThemeWorkspaceStore
 from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, decided_results
-from arp.schemas.common import RunManifest
+from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.taxonomy import Taxonomy
 
 Tier = Literal["High", "Medium", "Low", "None"]
 Decision = Literal["open", "belongs", "left_out"]
 RatingsState = Literal["draft", "in_review", "sent_back", "approved"]
 _TIER = {estimate: tier for tier, estimate in ESTIMATE_OF_TIER.items()}
+UNFINISHED = {JobStatus.PENDING, JobStatus.RUNNING, JobStatus.CANCELLED, JobStatus.FAILED}
 _RANK = {"High": 3, "Medium": 2, "Low": 1, "None": 0}
 
 
@@ -104,12 +107,13 @@ def _decision(matches: list[dict]) -> Decision | None:
 
 
 def _rating(run_id: str, matches: list[dict]) -> CompanyRating:
+    """The best activity's rating. A company a person left out has none, whatever its other activities say."""
     best = max(matches, key=lambda m: (_RANK[_tier(m)], m["confidence"]))
     decision = _decision(matches)
     return CompanyRating(
         company_id=best["company_id"], name=best["name"], run_id=run_id,
-        rated_at=max(best.get("decided_at") or "", best["generated_at"]), activity_id=best["activity_id"], activity=best["activity_name"],
-        rating=_tier(best), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision)
+        rated_at=max(best["generated_at"], *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
+        rating="None" if decision == "left_out" else _tier(best), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision)
 
 
 def without_report(matches: list[dict]) -> bool:
@@ -129,12 +133,12 @@ def rated_companies(run_store: RunStore, runs: list[RunManifest]) -> list[Compan
 
 
 def corrected(ratings: list[CompanyRating], workspace: ThemeWorkspace) -> list[CompanyRating]:
-    """The ratings with each company's latest correction, unless the company was rated or decided again after it."""
+    """The ratings with each company's latest correction, unless the company was left out, or rated or decided again after it."""
     latest = {entry["company_id"]: entry for entry in workspace.override_log}
     rows = []
     for row in ratings:
         entry = latest.get(row.company_id)
-        if entry is None or entry["new_tier"] not in _RANK or entry["at"][:19] < row.rated_at[:19]:
+        if entry is None or row.decision == "left_out" or entry["new_tier"] not in _RANK or entry["at"][:19] < row.rated_at[:19]:
             rows.append(row)
             continue
         if entry["new_tier"] == row.rating:  # an undone correction
@@ -143,6 +147,13 @@ def corrected(ratings: list[CompanyRating], workspace: ThemeWorkspace) -> list[C
         rows.append(row.model_copy(update={"rating": entry["new_tier"], "correction": Correction(
             before=row.rating, reason=entry["rationale"], by=entry["actor"], non_public=entry.get("mnpi", False))}))
     return rows
+
+
+def ratings_now(run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace) -> list[CompanyRating]:
+    """The submitted or approved list as it was submitted; before that, what the runs and the people say now."""
+    if workspace.submitted_ratings is not None:
+        return [CompanyRating.model_validate(row) for row in workspace.submitted_ratings]
+    return corrected(rated_companies(run_store, runs), workspace) if runs else []
 
 
 def workspace_of(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy) -> ThemeWorkspace:
@@ -172,31 +183,48 @@ def correct(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy, row: CompanyRat
         new_tier=tier, rationale=reason, mnpi=non_public), actor=user)
 
 
-def submit_ratings(workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, rows: list[CompanyRating], user: str) -> None:
+def submit_ratings(
+    workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, run_store: RunStore, runs: list[RunManifest], user: str,
+) -> None:
+    if runs and runs[0].status in UNFINISHED:
+        raise GovernanceError("The run is not finished, so the list is not complete.", 409)
+    workspace = workspace_of(workspaces, taxonomy)  # read before the ratings: a correction in between makes this version stale
+    rows = ratings_now(run_store, runs, workspace)
     still_open = sum(r.decision == "open" for r in rows)
     if still_open:
         raise GovernanceError(f"{still_open} unclear assignments are still to decide.", 409)
     if not _rated(rows):
         raise GovernanceError("No company has a rating, so there is nothing to submit.", 409)
-    workspace = workspace_of(workspaces, taxonomy)
     submit_for_review(workspaces, workspace.taxonomy_id, SubmitReviewRequest(
-        expected_version=workspace.version, company_count=_rated(rows)), actor=user)
+        expected_version=workspace.version, company_count=_rated(rows)), actor=user, ratings=[r.model_dump(mode="json") for r in rows])
     builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "ratings_reason", None))
 
 
-def approve_ratings(workspaces: ThemeWorkspaceStore, snapshots, taxonomy: Taxonomy, rows: list[CompanyRating], user: str) -> None:
+def submission_of(workspace: ThemeWorkspace) -> str | None:
+    """Names the submitted list: every change of the workspace, so also taking back and submitting again, gives a new one."""
+    return str(workspace.version) if workspace.lifecycle_state == "in_review" else None
+
+
+def _require_submission(workspace: ThemeWorkspace, submission: str | None) -> None:
+    if workspace.lifecycle_state != "in_review":
+        raise GovernanceError("The ratings do not wait for approval.", 409)
+    if submission_of(workspace) != submission or workspace.submitted_ratings is None:
+        raise GovernanceError(CHANGED, 409)
+
+
+def approve_ratings(workspaces: ThemeWorkspaceStore, snapshots, taxonomy: Taxonomy, user: str, submission: str) -> None:
     workspace = workspace_of(workspaces, taxonomy)
     if workspace.submitted_by == user:
         raise GovernanceError("You submitted these ratings. Another person has to approve them.", 403)
+    _require_submission(workspace, submission)
     ratify_workspace(workspaces, snapshots, workspace.taxonomy_id, RatifyWorkspaceRequest(
-        expected_version=workspace.version, company_count=_rated(rows)), approver_id=user)
+        expected_version=workspace.version, company_count=sum(r["rating"] != "None" for r in workspace.submitted_ratings or [])), approver_id=user)
 
 
-def return_ratings(workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, reason: str | None, user: str) -> None:
-    """Back to draft: the submitter takes the ratings back (`reason` None), or the second person sends them back with a reason."""
+def return_ratings(workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, user: str, submission: str | None = None, reason: str | None = None) -> None:
+    """Back to draft: the submitter takes the ratings back (no `reason`), or the second person sends them back with a reason."""
     workspace = workspace_of(workspaces, taxonomy)
-    if workspace.lifecycle_state != "in_review":
-        raise GovernanceError("The ratings do not wait for approval.", 409)
+    _require_submission(workspace, submission if reason is not None else submission_of(workspace))
     mine = workspace.submitted_by == user
     if reason is None and not mine:
         raise GovernanceError("Only the person who submitted the ratings can take them back.", 403)

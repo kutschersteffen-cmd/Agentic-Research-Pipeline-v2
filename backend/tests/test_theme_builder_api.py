@@ -14,6 +14,7 @@ from sqlalchemy import delete, select
 from arp.api import deps, run_scheduling
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
+from arp.api.review_endpoints import submit_review
 from arp.api.routers import theme_builder as router
 from arp.config import get_settings
 from arp.db.companies import ensure_universe_company
@@ -93,6 +94,12 @@ class Env:
     def decide(self, state: dict, name: str, decision: str, reason: str = "", status: int = 200):
         return self.call("POST", f"{at(state)}/boxes/{self.boxes(state)[name]['node_id']}", {"decision": decision, "reason": reason}, status)
 
+    def judge(self, state: dict, action: str, status: int = 200, **body):
+        """The second person's approval or send-back of what waits now."""
+        now = self.call("GET", at(state))
+        shown = now["ratings"]["submission"] if action.startswith("ratings-") else now["submission"]
+        return self.call("POST", f"{at(state)}/{action}", {"submission": shown or "none", **body}, status)
+
     def new_theme(self) -> dict:
         return self.propose(self.call("POST", "/themes", FORM, 201))
 
@@ -103,12 +110,12 @@ class Env:
         self.user = ANA
         self.call("POST", f"{at(state)}/submit")
         self.user = BEN
-        state = self.call("POST", f"{at(state)}/approve")
+        state = self.judge(state, "approve")
         self.user = ANA
         return state
 
-    def finished_run(self, state: dict, results: dict[str, tuple[str, bool]], failed: tuple[str, ...] = ()) -> str:
-        """A finished run with one match per company: (exposure, flagged as unclear)."""
+    def finished_run(self, state: dict, results: dict[str, tuple[str, bool]], failed: tuple[str, ...] = (), also_sure: str = "") -> str:
+        """A finished run with one match per company: (exposure, flagged as unclear). `also_sure` has a second activity, rated High for sure."""
         companies = [c for c in REFS if c.company_id in {*results, *failed}]
         manifest = JobManager(self.runs).create_run(
             "theme", {"taxonomy_id": state["taxonomy_id"], "taxonomy_version": state["version"]}, len(companies), companies=companies)
@@ -124,7 +131,8 @@ class Env:
                 "verdict": "exclude" if exposure == "none" else "include", "exposure_estimate": exposure, "confidence": 0.6 if unclear else 0.9,
                 "adjudicator_rationale": "Because.", "flagged_for_review": unclear, "evidence_status": evidence, "generated_at": now_iso(),
                 "citations": [{"doc_id": "d1", "doc_type": "10-K", "quote": "We make electrolysers.", "page": 3, "company_id": ref.company_id, "source_filename": "report.pdf"}]}
-            self.runs.append_result(manifest.run_id, {"company_id": ref.company_id, "company_matches": [match]})
+            sure = match | {"activity_id": "other", "exposure_estimate": "pure_play", "verdict": "include", "flagged_for_review": False}
+            self.runs.append_result(manifest.run_id, {"company_id": ref.company_id, "company_matches": [match, sure] if ref.company_id == also_sure else [match]})
             if unclear:
                 self.runs.append_review_item(manifest.run_id, {"item_key": f"{ref.company_id}:{activity.activity_id}", **match})
         JobManager(self.runs).finish_run(manifest.run_id)
@@ -253,25 +261,39 @@ def test_a_second_person_approves_the_theme_and_its_schema_is_released(env):
     state = env.call("POST", f"{at(state)}/submit")
     assert (state["status"], state["submitted_by"]) == ("in_review", "ana")
     assert env.decide(state, "Iridium", "approve", status=409)["detail"] == "This theme waits for approval. Take it back before you change it."
-    assert "Another person" in env.call("POST", f"{at(state)}/approve", status=403)["detail"]
+    assert "Another person" in env.judge(state, "approve", status=403)["detail"]
     assert env.call("GET", f"{at(state)}/schema") is None
     env.user = VIC
-    env.call("POST", f"{at(state)}/approve", status=403)  # an analyst does not approve
+    env.judge(state, "approve", status=403)  # an analyst does not approve
     env.user = BEN
     env.call("POST", f"{at(state)}/take-back", status=403)
-    state = env.call("POST", f"{at(state)}/send-back", {"reason": "Check iridium"})
+    state = env.judge(state, "send-back", reason="Check iridium")
     assert (state["status"], state["reason"], state["next_text"]) == ("sent_back", "Check iridium", "Change what the approver asked for")
     env.user = ANA
     env.call("POST", f"{at(state)}/submit")
     assert env.call("POST", f"{at(state)}/take-back")["status"] == "draft"
     env.call("POST", f"{at(state)}/submit")
     env.user = BEN
-    state = env.call("POST", f"{at(state)}/approve")
+    state = env.judge(state, "approve")
     assert (state["status"], state["approved_by"], state["next_step"], state["next_text"]) == ("approved", "ben", "companies", "Choose companies")
     schema = SchemaRegistry(env.dsn).latest_released(schema_id_for(state["taxonomy_id"], 1))
     assert len(schema.fields) == 16 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
     assert env.call("POST", f"{at(state)}/schema")["version"] == schema.version  # nothing new to build
     assert env.call("GET", f"{at(state)}/schema")["version"] == schema.version
+
+
+def test_an_approval_covers_only_the_submit_the_approver_was_shown(env):
+    state = env.new_theme()
+    for name in ("PEM electrolyser", "Iridium", "Green hydrogen"):
+        env.decide(state, name, "approve")
+    shown = env.call("POST", f"{at(state)}/submit")["submission"]
+    env.call("POST", f"{at(state)}/take-back")
+    env.decide(state, "Iridium", "reject", "No")
+    env.call("POST", f"{at(state)}/submit")
+    env.user = BEN
+    for action, body in (("approve", {}), ("send-back", {"reason": "No"})):
+        assert "submitted again" in env.call("POST", f"{at(state)}/{action}", {"submission": shown, **body}, 409)["detail"]
+    assert env.judge(state, "approve")["status"] == "approved"
 
 
 def test_the_old_ratify_route_does_not_skip_the_second_person(env):
@@ -299,7 +321,7 @@ def test_an_approved_activity_box_becomes_an_activity_of_the_next_version_too(en
     env.decide(state, "Stack repair", "approve")
     env.call("POST", f"{at(state)}/submit")
     env.user = BEN
-    env.call("POST", f"{at(state)}/approve")
+    env.judge(state, "approve")
     repair = env.taxonomies.get(state["taxonomy_id"], 1).theme.activities[1]
     assert (repair.name, repair.out_of_scope_description, repair.seed_keywords) == ("Stack repair", "Operating electrolysers", ["Stack repair", "stack service"])
 
@@ -309,6 +331,8 @@ def test_an_approved_activity_box_becomes_an_activity_of_the_next_version_too(en
     assert "Add membranes" in env.model.prompts[0]
     assert [(t["version"], t["status"]) for t in env.call("GET", "/themes")] == [(1, "approved"), (2, "draft")]
     assert env.call("POST", f"{at(v2)}/versions", {"instruction": "x"}, 409)["detail"].startswith("Only an approved theme")
+    again = env.call("POST", f"{at(state)}/versions", {"instruction": "x"}, 409)["detail"]  # a second person was slower
+    assert again == "Version 2 has been started already. Work on that one."
 
 
 def test_extending_a_graph_copies_its_approved_boxes_and_leaves_the_original(env):
@@ -388,8 +412,19 @@ def test_an_unclear_company_is_decided_as_a_whole_and_can_be_undone(env):
     assert [(r["company_id"], r["rating"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", None), ("GHS", "None", "left_out")]
     assert env.call("POST", assignment, {"decision": "open"})["ratings"]["unclear"] == 1
     assert env.call("POST", assignment, {"decision": "belongs"})["ratings"] | {"reason": None} == {
-        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "sent_at": None, "sent_count": 0}
+        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "submission": None, "sent_at": None, "sent_count": 0}
     env.call("POST", f"{at(state)}/companies/NEL/assignment", {"decision": "belongs"}, 409)
+
+
+def test_a_company_that_was_left_out_has_no_rating_even_with_another_sure_activity(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("pure_play", False), "SAP": ("minor", True)}, also_sure="SAP")
+    env.call("POST", f"{at(state)}/ratings/SAP/correction", {"rating": "Medium", "reason": "Before the decision"})
+    env.call("POST", f"{at(state)}/companies/SAP/assignment", {"decision": "left_out"})
+    env.call("POST", f"{at(state)}/ratings-submit")
+    env.user = BEN
+    assert env.judge(state, "ratings-approve")["ratings"]["rated"] == 1
+    assert [r["company_id"] for r in env.call("POST", f"{at(state)}/export", {})["rows"]] == ["NEL"]
 
 
 def test_a_company_without_a_report_is_not_read_and_has_no_rating(env):
@@ -413,9 +448,9 @@ def test_ratings_go_through_correction_four_eyes_export_and_the_project(env):
     env.call("POST", f"{at(state)}/export", {}, 409)
     env.call("POST", f"{at(state)}/ratings-submit")
     env.call("POST", f"{at(state)}/ratings/NEL/correction", {"rating": "High", "reason": "x"}, 409)
-    env.call("POST", f"{at(state)}/ratings-approve", status=403)
+    env.judge(state, "ratings-approve", status=403)
     env.user = BEN
-    state = env.call("POST", f"{at(state)}/ratings-send-back", {"reason": "Check Nel"})
+    state = env.judge(state, "ratings-send-back", reason="Check Nel")
     assert (state["ratings"]["state"], state["ratings"]["reason"]) == ("sent_back", "Check Nel")
     env.user = ANA
     assert env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["reason"] is None
@@ -423,7 +458,7 @@ def test_ratings_go_through_correction_four_eyes_export_and_the_project(env):
     env.call("POST", f"{at(state)}/ratings-submit")
     env.call("POST", f"{at(state)}/send", status=409)
     env.user = BEN
-    state = env.call("POST", f"{at(state)}/ratings-approve")
+    state = env.judge(state, "ratings-approve")
     assert (state["ratings"]["state"], state["next_text"]) == ("approved", "Send to project Themes")
 
     public = env.call("POST", f"{at(state)}/export", {"audience": "public"})
@@ -441,12 +476,39 @@ def test_ratings_go_through_correction_four_eyes_export_and_the_project(env):
     assert (again.universe, again.addons) == (project.universe, [])
 
 
+def test_submitted_ratings_do_not_change_until_they_are_taken_back(env):
+    state = env.approved_theme()
+    run_id = env.finished_run(state, {"NEL": ("pure_play", False), "GHS": ("minor", True)})
+    env.call("POST", f"{at(state)}/companies/GHS/assignment", {"decision": "belongs"})
+    first = env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["submission"]
+    rows = env.call("GET", f"{at(state)}/ratings")
+    item = next(i["item_key"] for i in env.runs.read_review_queue(run_id))
+    submit_review(env.runs, run_id, item_key=item, decision="reject", principal=ANA, edited_value=None, comment="No")  # the older Match review
+    assert env.call("GET", f"{at(state)}/ratings") == rows
+    env.call("POST", f"{at(state)}/ratings-take-back")
+    assert env.call("GET", f"{at(state)}/ratings") != rows  # a draft follows the decision
+    env.call("POST", f"{at(state)}/ratings-submit")
+    env.user = BEN
+    assert "submitted again" in env.call("POST", f"{at(state)}/ratings-approve", {"submission": first}, 409)["detail"]
+    assert env.judge(state, "ratings-approve")["ratings"]["rated"] == 1
+
+
+def test_ratings_are_submitted_only_through_their_step_and_after_the_run(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("pure_play", False)})
+    key = f"{state['taxonomy_id']}:v1"
+    assert env.http.post(f"/api/rd-lab/workspaces/{key}/submit", json={"expected_version": 0, "company_count": 1}).status_code == 409
+    env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})
+    env.call("POST", f"{at(state)}/run", {"company_ids": ["GHS"]}, 201)
+    assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "The run is not finished, so the list is not complete."
+
+
 def test_a_later_run_adds_to_the_list_and_opens_the_approved_ratings_again(env):
     state = env.approved_theme()
     env.finished_run(state, {"NEL": ("pure_play", False)})
     env.call("POST", f"{at(state)}/ratings-submit")
     env.user = BEN
-    env.call("POST", f"{at(state)}/ratings-approve")
+    env.judge(state, "ratings-approve")
     env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})
     env.call("POST", f"{at(state)}/run", {"company_ids": ["GHS"]}, 201)
     after = env.call("GET", at(state))

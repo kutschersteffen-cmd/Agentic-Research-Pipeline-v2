@@ -137,7 +137,7 @@ def put_workspace(
         )
     kept = {
         k: getattr(stored, k)
-        for k in ("override_log", "mnpi_doc_ids", "submitted_by", "ratified_by", "ratified_at", "lifecycle_state")
+        for k in ("override_log", "mnpi_doc_ids", "submitted_by", "ratified_by", "ratified_at", "lifecycle_state", "submitted_ratings")
     }
     kept.update(back_to_draft(stored))
     theme = taxonomies.get(taxonomy_id)
@@ -196,6 +196,8 @@ def submit_workspace(
     user: Principal = Depends(current_user),
     store: ThemeWorkspaceStore = Depends(get_workspace_store),
 ) -> ThemeWorkspace:
+    if ":v" in taxonomy_id:  # the Theme Builder's ratings of one version: its own submit stores the list that gets approved
+        raise HTTPException(status_code=409, detail="Submit these ratings in Theme Lab, step Results.")
     try:
         return submit_for_review(store, taxonomy_id, body, actor=user.user_id)
     except WorkspaceConflictError as exc:

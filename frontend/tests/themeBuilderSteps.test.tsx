@@ -149,8 +149,8 @@ describe("step 1, Theme Graph", () => {
     type("Name", "Electrolysers"); type("What is this theme about?", "Machines that split water.");
     await press("Find sources"); await press("Add Hydrogen Review");
     type("Activity", "Makes electrolysers"); await press("Add activity");
-    type("Activity", "Buys electrolysers"); fireEvent.change(screen.getByRole("combobox", { name: "Belongs to the theme" }), { target: { value: "no" } }); await press("Add activity");
-    await press("Build the graph");
+    type("Activity", "Buys electrolysers"); fireEvent.change(screen.getByRole("combobox", { name: "Belongs to the theme" }), { target: { value: "no" } });
+    await press("Build the graph"); // the typed activity counts without "Add activity"
     expect(await sent("POST /api/theme-builder/themes")).toEqual({
       name: "Electrolysers", description: "Machines that split water.", signal_id: null, sources: [{ title: "Hydrogen Review", publisher: "iea.org", url: "https://www.iea.org/h.pdf" }],
       activities: [{ name: "Makes electrolysers", belongs: true }, { name: "Buys electrolysers", belongs: false }],
@@ -200,6 +200,16 @@ describe("step 1, Theme Graph", () => {
     open("#/rdLab/graph/t1/1");
     expect((await screen.findByRole("link", { name: "Start version 2" })).getAttribute("href")).toBe("#/rdLab/graph/version/t1/1");
     expect(screen.queryByLabelText("Name")).toBeNull();
+    cleanup();
+    answers["GET /api/theme-builder/themes"] = [approved(), theme({ version: 2, next_step: "activities" })];
+    open("#/rdLab/graph/t1/1");
+    expect((await screen.findByRole("link", { name: "Open version 2" })).getAttribute("href")).toBe("#/rdLab/activities/t1/2");
+    expect(screen.queryByRole("link", { name: "Start version 2" })).toBeNull();
+  });
+  it("says that the graph is ready", async () => {
+    answers[`GET ${T}`] = theme({ boxes: 11, boxes_open: 10 });
+    open("#/rdLab/graph/t1/1");
+    expect(await screen.findByText("The graph is ready: 11 boxes, 10 to check. You see it under Activities.")).toBeTruthy();
   });
 });
 
@@ -232,7 +242,7 @@ describe("step 2, Activities", () => {
   });
   it("submits; the submitter can only take it back, another approver approves or sends back", async () => {
     answers[`GET ${T}`] = checking({ boxes_open: 0 });
-    answers[`POST ${T}/submit`] = () => (answers[`GET ${T}`] = checking({ boxes_open: 0, status: "in_review", submitted_by: "ana" }));
+    answers[`POST ${T}/submit`] = () => (answers[`GET ${T}`] = checking({ boxes_open: 0, status: "in_review", submitted_by: "ana", submission: "s1" }));
     open("#/rdLab/activities/t1/1");
     await press("Submit theme");
     expect(await button("Take back")).toBeTruthy();
@@ -244,7 +254,7 @@ describe("step 2, Activities", () => {
     open("#/rdLab/activities/t1/1");
     await press("Send back");
     type("What has to change?", "Add nickel"); fireEvent.click(screen.getAllByRole("button", { name: "Send back" }).at(-1)!);
-    expect(await sent(`POST ${T}/send-back`)).toEqual({ reason: "Add nickel" });
+    expect(await sent(`POST ${T}/send-back`)).toEqual({ submission: "s1", reason: "Add nickel" });
     await press("Approve theme");
     await waitFor(() => expect(window.location.hash).toBe("#/rdLab/schema/t1/1"));
   });
@@ -392,6 +402,21 @@ describe("step 5, Results", () => {
     expect(await sent(`POST ${T}/export`)).toEqual({ audience: "internal" });
     await press("Send to project Themes"); await press("Send");
     expect(await screen.findByText("Sent: 2 companies are now in the project Themes in Argus.")).toBeTruthy();
+  });
+  it("shows the new list when the ratings were submitted again since the approver opened them", async () => {
+    const waiting = (submission: string) => finished({ ratings: { rated: 1, state: "in_review", submitted_by: "ana", submission } });
+    answers[`GET ${T}`] = waiting("3");
+    answers[`POST ${T}/ratings-approve`] = () => {
+      answers[`GET ${T}`] = waiting("5");
+      answers[`GET ${T}/ratings`] = [{ ...RATING, company_id: "z", name: "Zeta" }];
+      return new Refused(409, "It was changed and submitted again since you opened it. Check what is new, then decide.");
+    };
+    asApprover();
+    open("#/rdLab/results/t1/1");
+    await press("Approve ratings");
+    expect(await sent(`POST ${T}/ratings-approve`)).toEqual({ submission: "3" });
+    expect(await screen.findByText("Zeta")).toBeTruthy();
+    expect(screen.getByText(/submitted again since you opened it/)).toBeTruthy();
   });
   it("cannot be submitted while an assignment is open, and says so without a run", async () => {
     answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });

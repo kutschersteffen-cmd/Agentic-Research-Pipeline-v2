@@ -94,7 +94,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
 }
 
 function DecidePanel({ theme, row, busy, error, onDecide, onClose }: { theme: ThemeState; row: Row; busy: boolean; error: unknown; onDecide: (d: "belongs" | "left_out") => void; onClose: () => void }) {
-  const ratings = useRatings(refOf(theme));
+  const ratings = useRatings(refOf(theme), theme.ratings.submission);
   const rating = ratings.data?.find((r) => r.company_id === row.company_id);
   return (
     <SidePanel title={row.name} onClose={onClose}>

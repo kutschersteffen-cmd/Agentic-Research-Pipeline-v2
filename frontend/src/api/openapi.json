@@ -2771,6 +2771,21 @@
     "title": "ApproveDraftRequest",
     "type": "object"
    },
+   "ApproveIn": {
+    "additionalProperties": false,
+    "description": "`submission` names the submit the approver was shown; when it was submitted again since, the answer is 409.",
+    "properties": {
+     "submission": {
+      "title": "Submission",
+      "type": "string"
+     }
+    },
+    "required": [
+     "submission"
+    ],
+    "title": "ApproveIn",
+    "type": "object"
+   },
    "ArbitrationContribution": {
     "description": "One signal that fed into an ArbitrationResult's composite score.",
     "properties": {
@@ -37987,6 +38002,17 @@
       "title": "State",
       "type": "string"
      },
+     "submission": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submission"
+     },
      "submitted_by": {
       "anyOf": [
        {
@@ -38111,22 +38137,6 @@
      "ready"
     ],
     "title": "ReadyCount",
-    "type": "object"
-   },
-   "ReasonIn": {
-    "additionalProperties": false,
-    "properties": {
-     "reason": {
-      "maxLength": 2000,
-      "minLength": 1,
-      "title": "Reason",
-      "type": "string"
-     }
-    },
-    "required": [
-     "reason"
-    ],
-    "title": "ReasonIn",
     "type": "object"
    },
    "RecipeIn": {
@@ -45838,6 +45848,27 @@
     "title": "Selection",
     "type": "object"
    },
+   "SendBackIn": {
+    "additionalProperties": false,
+    "properties": {
+     "reason": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "submission": {
+      "title": "Submission",
+      "type": "string"
+     }
+    },
+    "required": [
+     "submission",
+     "reason"
+    ],
+    "title": "SendBackIn",
+    "type": "object"
+   },
    "SentRequest": {
     "properties": {},
     "title": "SentRequest",
@@ -49827,6 +49858,17 @@
       "title": "Status",
       "type": "string"
      },
+     "submission": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submission"
+     },
      "submitted_by": {
       "anyOf": [
        {
@@ -50122,6 +50164,21 @@
       ],
       "title": "Submitted By"
      },
+     "submitted_ratings": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted Ratings"
+     },
      "taxonomy_id": {
       "title": "Taxonomy Id",
       "type": "string"
@@ -50368,6 +50425,21 @@
        }
       ],
       "title": "Submitted By"
+     },
+     "submitted_ratings": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted Ratings"
      },
      "taxonomy_version": {
       "default": 1,
@@ -86511,6 +86583,16 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApproveIn"
+       }
+      }
+     },
+     "required": true
+    },
     "responses": {
      "200": {
       "content": {
@@ -86929,6 +87011,16 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApproveIn"
+       }
+      }
+     },
+     "required": true
+    },
     "responses": {
      "200": {
       "content": {
@@ -86984,7 +87076,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/ReasonIn"
+        "$ref": "#/components/schemas/SendBackIn"
        }
       }
      },
@@ -87499,7 +87591,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/ReasonIn"
+        "$ref": "#/components/schemas/SendBackIn"
        }
       }
      },

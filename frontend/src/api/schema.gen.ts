@@ -13384,6 +13384,14 @@ export interface components {
             note: string;
         };
         /**
+         * ApproveIn
+         * @description `submission` names the submit the approver was shown; when it was submitted again since, the answer is 409.
+         */
+        ApproveIn: {
+            /** Submission */
+            submission: string;
+        };
+        /**
          * ArbitrationContribution
          * @description One signal that fed into an ArbitrationResult's composite score.
          */
@@ -25432,6 +25440,8 @@ export interface components {
              * @enum {string}
              */
             state: "draft" | "in_review" | "sent_back" | "approved";
+            /** Submission */
+            submission?: string | null;
             /** Submitted By */
             submitted_by?: string | null;
             /** Unclear */
@@ -25467,11 +25477,6 @@ export interface components {
             items: number;
             /** Ready */
             ready: number;
-        };
-        /** ReasonIn */
-        ReasonIn: {
-            /** Reason */
-            reason: string;
         };
         /** RecipeIn */
         RecipeIn: {
@@ -28224,6 +28229,13 @@ export interface components {
             /** Weights Version */
             weights_version: number;
         };
+        /** SendBackIn */
+        SendBackIn: {
+            /** Reason */
+            reason: string;
+            /** Submission */
+            submission: string;
+        };
         /** SentRequest */
         SentRequest: Record<string, never>;
         /**
@@ -29686,6 +29698,8 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "in_review" | "sent_back" | "approved";
+            /** Submission */
+            submission?: string | null;
             /** Submitted By */
             submitted_by?: string | null;
             /** Taxonomy Id */
@@ -29793,6 +29807,10 @@ export interface components {
             sources?: string[];
             /** Submitted By */
             submitted_by?: string | null;
+            /** Submitted Ratings */
+            submitted_ratings?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Taxonomy Id */
             taxonomy_id: string;
             /**
@@ -29894,6 +29912,10 @@ export interface components {
             sources?: string[];
             /** Submitted By */
             submitted_by?: string | null;
+            /** Submitted Ratings */
+            submitted_ratings?: {
+                [key: string]: unknown;
+            }[] | null;
             /**
              * Taxonomy Version
              * @default 1
@@ -51740,7 +51762,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -51982,7 +52008,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -52016,7 +52046,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonIn"];
+                "application/json": components["schemas"]["SendBackIn"];
             };
         };
         responses: {
@@ -52317,7 +52347,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonIn"];
+                "application/json": components["schemas"]["SendBackIn"];
             };
         };
         responses: {

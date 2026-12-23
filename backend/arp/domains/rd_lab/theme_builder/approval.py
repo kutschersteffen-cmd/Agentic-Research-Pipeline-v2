@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Literal
+from uuid import uuid4
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -77,9 +78,12 @@ def submit_theme(taxonomy: Taxonomy, builder: BuilderStore, user: str) -> None:
         raise Conflict("Approve at least one activity first: a run looks for activities in the filings.")
 
     def edit(record: BuilderRecord) -> None:
-        record.sign_off = SignOff(state="in_review", submitted_by=user)
+        record.sign_off = SignOff(state="in_review", submitted_by=user, submission=uuid4().hex)
 
     builder.change(taxonomy.taxonomy_id, taxonomy.version, edit)
+
+
+CHANGED = "It was changed and submitted again since you opened it. Check what is new, then decide."
 
 
 def _in_review(record: BuilderRecord) -> None:
@@ -97,18 +101,20 @@ def take_back(taxonomy: Taxonomy, builder: BuilderStore, user: str) -> None:
     builder.change(taxonomy.taxonomy_id, taxonomy.version, edit)
 
 
-def _second_person(record: BuilderRecord, user: str) -> None:
+def _second_person(record: BuilderRecord, user: str, submission: str) -> None:
     _in_review(record)
     if record.sign_off.submitted_by == user:
         raise GovernanceError("You submitted this theme. Another person has to approve it.", 403)
+    if record.sign_off.submission != submission:
+        raise Conflict(CHANGED)
 
 
-def send_back(taxonomy: Taxonomy, builder: BuilderStore, user: str, reason: str) -> None:
+def send_back(taxonomy: Taxonomy, builder: BuilderStore, user: str, submission: str, reason: str) -> None:
     if not reason.strip():
         raise Invalid("Say what has to change.")
 
     def edit(record: BuilderRecord) -> None:
-        _second_person(record, user)
+        _second_person(record, user, submission)
         record.sign_off = SignOff(state="sent_back", reason=reason.strip())
 
     builder.change(taxonomy.taxonomy_id, taxonomy.version, edit)
@@ -149,10 +155,10 @@ def ensure_schema(taxonomy: Taxonomy, registry: SchemaRegistry, user: str) -> Da
     return registry.release(draft.schema_id, draft.version, released_by=user)
 
 
-def approve_theme(taxonomies: TaxonomyStore, builder: BuilderStore, registry: SchemaRegistry, taxonomy: Taxonomy, user: str) -> Taxonomy:
+def approve_theme(taxonomies: TaxonomyStore, builder: BuilderStore, registry: SchemaRegistry, taxonomy: Taxonomy, user: str, submission: str) -> Taxonomy:
     require_writable(taxonomy)
     record = builder.get(taxonomy.taxonomy_id, taxonomy.version)
-    _second_person(record, user)
+    _second_person(record, user, submission)
     theme = taxonomy.theme.model_copy(update={"activities": _approved_activities(taxonomy, record.not_in_theme)})
     taxonomies.replace_draft(taxonomy.taxonomy_id, taxonomy.version, taxonomy.name, theme)
     approved = taxonomies.ratify(taxonomy.taxonomy_id, taxonomy.version, user)

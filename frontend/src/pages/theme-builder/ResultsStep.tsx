@@ -4,7 +4,7 @@ import { downloadCsv } from "../../lib/portfolioAnalytics";
 import { stepHref } from "./address";
 import { Failure, Field, Loading, Note, Pill, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RatingEvidence } from "./RatingEvidence";
-import { act, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
+import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
 
 const QUESTION = "Is the result right?";
 const TIERS = ["High", "Medium", "Low", "None"] as const;
@@ -24,9 +24,9 @@ const NoRun = ({ theme }: { theme: ThemeState | null }) => (
 );
 
 function ApprovedTheme({ theme }: { theme: ThemeState }) {
-  const ratings = useRatings(refOf(theme));
+  const ratings = useRatings(refOf(theme), theme.ratings.submission);
   if (!ratings.data) return <StepPage title="Results" theme={theme} question={QUESTION}><Failure of={ratings.error} />{ratings.isPending && <Loading />}</StepPage>;
-  return ratings.data.length === 0 ? <NoRun theme={theme} /> : <CheckRatings theme={theme} rows={ratings.data} />;
+  return ratings.data.length === 0 ? <NoRun theme={theme} /> : <CheckRatings theme={theme} rows={ratings.data} old={ratings.isPlaceholderData} />;
 }
 
 const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
@@ -46,7 +46,8 @@ function counts(rows: CompanyRating[]) {
   return `${count(rows.length, "company", "companies")}: ${parts.join(", ")}.`;
 }
 
-function CheckRatings({ theme, rows }: { theme: ThemeState; rows: CompanyRating[] }) {
+/** `old`: the rows are of the submit before, the new ones are on their way. */
+function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRating[]; old: boolean }) {
   const ref = refOf(theme);
   const { canEdit, mayApprove, submitted } = useRights();
   const { picked, pick, close } = usePick<Panel>();
@@ -54,7 +55,9 @@ function CheckRatings({ theme, rows }: { theme: ThemeState; rows: CompanyRating[
   const unread = run.data?.rows.filter((r) => r.status === "no_report").length ?? 0;
   const [saved, setSaved] = useState<string | null>(null);
   const step = useThemeAction((action: PlainAction) => act(ref, action), close);
-  const back = useThemeAction((reason: string) => sendBack(ref, "ratings-send-back", reason), close);
+  const submission = theme.ratings.submission ?? "";
+  const accept = useThemeAction(() => approve(ref, "ratings-approve", submission), close);
+  const back = useThemeAction((reason: string) => sendBack(ref, "ratings-send-back", submission, reason), close);
   const correct = useThemeAction(({ id, ...body }: Correction) => correctRating(ref, id, body), (_, c) => { setSaved(c.reason === UNDONE ? null : c.id); close(); });
 
   const { state, submitted_by, reason, unclear, sent_at, sent_count } = theme.ratings;
@@ -72,12 +75,12 @@ function CheckRatings({ theme, rows }: { theme: ThemeState; rows: CompanyRating[
       {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
       {state === "in_review" && mayApprove(submitted_by) && <>
         <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>
-        <button type="button" disabled={step.isPending} onClick={() => step.mutate("ratings-approve")}>Approve ratings</button>
+        <button type="button" disabled={accept.isPending || old} onClick={() => accept.mutate(undefined)}>Approve ratings</button>
       </>}
       {state === "approved" && !sent_at && canEdit && <button type="button" onClick={() => pick({ kind: "send" })}>Send to project Themes</button>}
       {sent_at && <a className="button-link" href="#/rdLab">All themes</a>}
     </>}>
-      <Failure of={step.error} />
+      <Failure of={step.error ?? accept.error} />
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && <Note tone="warn">Waiting for approval. Approvers find the theme under Themes &amp; Radar.</Note>}
       {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
