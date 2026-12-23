@@ -8,7 +8,7 @@ import { count, dateText, type NameOf } from "./names";
 const LINES = 200;
 
 /** The published reason as it stands; without one the guideline that follows from the type of item, in italics. */
-function Reason({ line, names }: { line: Line; names: NameOf }) {
+export function Reason({ line, names }: { line: Line; names: NameOf }) {
   if (line.rationale) return <span title={line.rationale}>{line.rationale}</span>;
   const [derived] = line.guidelines;
   return derived ? <em title={`Derived from the type of item. Our guideline expects: ${derived.expects}`}>{names("guideline", derived.id)}</em> : <>–</>;
@@ -38,14 +38,5 @@ export function VoteLines({ widget, filters, names, againstOnly }: { widget: Wid
       <DataTable label={widget.title} columns={COLUMNS} rows={rows} />
       <p className="wg-note">{total > items.length ? `The newest ${count(items.length)} of ${count(total)} vote lines. The CSV file under Export holds all of them.` : `${count(total)} vote lines.`} A filled dot is a vote against management. A reason in italics is derived from the type of item, all others are published.</p>
     </>
-  );
-}
-
-export function LinesSwitch({ againstOnly, onChange }: { againstOnly: boolean; onChange: (againstOnly: boolean) => void }) {
-  return (
-    <span className="wg-switch" role="group" aria-label="Votes shown">
-      <button type="button" aria-pressed={!againstOnly} onClick={() => onChange(false)}>All votes</button>
-      <button type="button" aria-pressed={againstOnly} onClick={() => onChange(true)}>Against management</button>
-    </span>
   );
 }

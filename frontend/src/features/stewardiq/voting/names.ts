@@ -60,3 +60,9 @@ export function dateText(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
+
+/** `Against management`, or what we voted where that word alone does not say it. */
+export const voteText = (line: Pick<S["VoteLine"], "vote" | "against_management">, names: NameOf) => {
+  const vote = line.vote ? names("vote", line.vote) : "No vote";
+  return !line.against_management ? vote : line.vote === "against" ? "Against management" : `${vote}, against management`;
+};
