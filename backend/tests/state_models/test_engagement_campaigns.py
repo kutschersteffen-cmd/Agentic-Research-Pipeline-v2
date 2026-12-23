@@ -140,8 +140,9 @@ class CampaignMachine(RuleBasedStateMachine):
         self.do(lambda: self.desk(who).read(self.id, act.ReadIn(version=self.now.version, parts=parts)))
 
     @rule(writer=WRITER, who=APPROVERS, change=CHANGES, legal=st.booleans())
-    def new_letters_from_text_to_approval(self, writer, who, change, legal):
-        """The steps in a row, which chance alone seldom makes: a text changes after Legal read it, and Legal reads it again or not."""
+    def new_letters_from_text_to_sent(self, writer, who, change, legal):
+        """The steps in a row, which chance alone seldom makes: a text changes after Legal read it, and Legal reads it again or not;
+        at the end somebody takes the change back."""
         self.begin()
         self.start_further_on(1)
         self.write(writer, change, True)
@@ -150,6 +151,8 @@ class CampaignMachine(RuleBasedStateMachine):
         self.send_for_reading("a1")
         self.read_everything(who)
         self.approve(who)
+        self.mark_as_sent()
+        self.write(writer, change, False)
 
     @rule(who=WHO)
     def approve(self, who):
