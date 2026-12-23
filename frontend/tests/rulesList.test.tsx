@@ -18,7 +18,7 @@ let stored: DataPointSchema;
 function List({ first }: { first: DataPointSchema }) {
   const [schema, setSchema] = useState(first);
   stored = schema;
-  return <RulesList schema={schema} waiting={[]} busy={false} onChange={(c) => setSchema(c.schema)} />;
+  return <RulesList schema={schema} onChange={setSchema} />;
 }
 const open = (rules: FieldRule[] = [], fields = FIELDS) => render(<List first={{ schema_id: "s", name: "F", version: 1, fields: fields.map((f) => (f.field_id === "ambition" ? { ...f, rules } : f)) } as DataPointSchema} />);
 const rules = () => within(screen.getByRole("list", { name: "Rules" }));

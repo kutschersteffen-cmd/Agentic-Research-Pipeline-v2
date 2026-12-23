@@ -108,9 +108,9 @@ it("the older rules list takes a deleted rule's mark along", () => {
   const change = vi.fn();
   const rule = { rule_id: "r1", kind: "requires" as const, field: "a" };
   const held = { ...B, rules: [rule], during_extraction: ["rule:r1", "le_of:a"], check_config: { ...CHECK, le_of: ["a"] } };
-  render(<RulesList schema={schema({ fields: [A, held] })} waiting={[]} onChange={change} onSuggestAgain={() => {}} busy={false} disabled={false} />);
+  render(<RulesList schema={schema({ fields: [A, held] })} onChange={change} disabled={false} />);
   fireEvent.click(screen.getByRole("button", { name: /^Drop/ }));
-  expect(change.mock.calls[0][0].schema.fields[1]).toMatchObject({ rules: [], during_extraction: ["le_of:a"] });
+  expect(change.mock.calls[0][0].fields[1]).toMatchObject({ rules: [], during_extraction: ["le_of:a"] });
 });
 
 // --- the screen ----------------------------------------------------------------------------------------------------

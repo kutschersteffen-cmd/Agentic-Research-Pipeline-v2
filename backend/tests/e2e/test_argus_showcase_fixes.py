@@ -158,9 +158,9 @@ def test_saved_universes_with_the_same_name_differ_by_their_time(page):
              "status": "saved", "by": None, "count": 3, "used_by": []} for i in (0, 1)]
     page.route("**/api/outputs?kind=universe", lambda route: route.fulfill(json={"outputs": outs}))
     page.goto(f"{URL}/#/argus/{_flow(page.request)}/1")
-    options = page.get_by_label("Or pick a saved universe").locator("option")
-    options.nth(2).wait_for(state="attached")
-    texts = options.all_inner_texts()[1:]
+    options = page.get_by_label("Index, portfolio or saved universe").locator("optgroup[label='Saved universes'] option")
+    options.nth(1).wait_for(state="attached")
+    texts = options.all_inner_texts()
     assert len(set(texts)) == 2 and all(re.search(r" \d{2}:\d{2}$", t) for t in texts), texts  # AC-61
 
 
@@ -409,6 +409,7 @@ def test_settings_are_disabled_while_a_save_is_in_flight(page):
     page.goto(f"{URL}/#/argus/{fid}/3")
     held = []  # the save stays in flight until continued
     page.route(f"**/api/argus/flows/{fid}", lambda route: held.append(route) if route.request.method == "PATCH" else route.continue_())
+    page.locator('details[aria-label="Settings"] > summary').click()
     speed = page.locator("#fs-batch")
     speed.select_option("batch")
     page.wait_for_function("() => document.querySelector('#fs-mode').disabled")  # AC-101

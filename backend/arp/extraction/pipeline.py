@@ -27,6 +27,7 @@ from arp.extraction.pre_steps import prepare_company
 from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.routing import route
 from arp.extraction.run_outputs import write_documents, write_outputs
+from arp.extraction.run_rules import RunRules
 from arp.extraction.second_reading import read_again, rules_to_keep, with_rules
 from arp.extraction.segment_extraction import extract_segments
 from arp.extraction.steps import StepSettings
@@ -714,11 +715,11 @@ async def _extract_company(
 
 def create_extraction_run(
     schema: DataPointSchema, companies: list[CompanyRef], settings: Settings, run_store: RunStore, *, trial: bool = False,
-    extra_params: dict | None = None, already_registered: bool = False,
+    extra_params: dict | None = None, already_registered: bool = False, run_rules: RunRules | None = None,
 ) -> str:
     """Registers the schema, then refuses to start unless it is released
     (every field `released`) or the run is a `trial`. The registered copy
-    is the run's `schema` input (a snapshot); its `step_settings` input is what it runs with."""
+    is the run's `schema` input (a snapshot, with `run_rules` in place of the fields' own rules); its `step_settings` input is what it runs with."""
     registered = schema if already_registered else SchemaRegistry(settings.postgres_dsn).save(schema)
     if not trial:
         bad = [f.field_id for f in registered.fields if f.status != FieldStatus.RELEASED]
@@ -738,6 +739,7 @@ def create_extraction_run(
             "trial": trial,
             **({"batch": True} if settings.llm_batch else {}),
             **(extra_params or {}),
+            **(run_rules.manifest_params() if run_rules else {}),
         },
         len(companies),
         model=settings.llm_model,
@@ -745,7 +747,8 @@ def create_extraction_run(
         companies=companies,
         models=effective_models(settings),
     )
-    run_store.put_input(manifest.run_id, "schema", registered.model_dump(mode="json"))
+    used = run_rules.apply(registered) if run_rules else registered
+    run_store.put_input(manifest.run_id, "schema", used.model_dump(mode="json"))
     # What the run executes with, whoever created it: a resume keeps these settings (arp.orchestration.resume).
     run_store.put_input(manifest.run_id, "step_settings", StepSettings.effective(settings).model_dump(mode="json"))
     if already_registered and SchemaRegistry(settings.postgres_dsn).changed_since(registered):

@@ -2,6 +2,11 @@
    3:1 on the ground in dark and light), so it is seen without hovering.
    The page's own bar is always there, so nothing shifts when a page gets longer. */
 html { overflow-y: scroll; }
+/* Argus and Theme Lab scroll beside the right panel: there the bar stands at the content, not a second one at the window's edge. */
+@media (min-width: 760px) {
+  html:has(.ag-pd-main, .tl-pd-center-body) { overflow-y: auto; }
+  html :is(.ag-pd-main, .tl-pd-center-body) { overflow-y: scroll; }
+}
 * { scrollbar-width: thin; scrollbar-color: var(--arp-scroll) transparent; }
 
 /* A long table or list has a fixed place on the page and scrolls inside it; its head stays in view. On a phone the page

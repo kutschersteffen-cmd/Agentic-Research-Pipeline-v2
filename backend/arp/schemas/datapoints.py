@@ -236,6 +236,12 @@ class FieldDefinition(BaseModel):
         }
         return [*(f"le_of:{i}" for i in c.le_of), *(key for key, on in checks.items() if on), *(f"rule:{r.rule_id}" for r in self.rules)]
 
+    def with_rules_replaced(self, **update) -> FieldDefinition:
+        """This field with other checks or rules; a rule taken away takes its "during extraction" mark with it."""
+        new = self.model_copy(update=update)
+        kept = new.rule_keys()
+        return new.model_copy(update={"during_extraction": [k for k in self.during_extraction if k in kept]})
+
     @model_validator(mode="after")
     def _during_names_rules(self) -> FieldDefinition:
         keys = self.rule_keys()
