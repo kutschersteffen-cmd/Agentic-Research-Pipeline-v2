@@ -7,7 +7,7 @@ from pathlib import Path
 
 from arp.core.safe_path import safe_id
 from arp.extraction.pipeline import _moved_from
-from arp.ingestion.local_files import parser_version
+from arp.ingestion.local_files import parser_version, stored_reading
 from arp.ingestion.outline import pages_in, text_page_breaks
 from arp.job_runtime.trace import read_trace
 from arp.presets import transition_plan_actions as plan_preset
@@ -71,7 +71,10 @@ def _not_recorded_reason(run_store, settings, run_id: str, company_id: str) -> s
 def _document(content_store, doc_id: str) -> dict:
     """A document the record does not list (Financials/TNFD records list none), from the document directory."""
     ref = content_store.resolve_document(doc_id) if content_store is not None else None
-    return {"title": ref.title, "content_key": ref.content_key, "parser_version": parser_version()} if ref else {}
+    if ref is None:
+        return {}
+    kept = stored_reading(content_store, ref.content_key)
+    return {"title": ref.title, "content_key": ref.content_key, "parser_version": kept.parser_version if kept else parser_version()}
 
 
 def _is_html(ref) -> bool:

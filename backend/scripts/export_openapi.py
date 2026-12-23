@@ -15,15 +15,51 @@ import json
 import sys
 from pathlib import Path
 
+from fastapi.openapi.utils import get_fields_from_routes, get_flat_models_from_fields
+
 from arp.api.main import app
 from arp.platform.semantic.openapi_sdk import PACKAGED, agent_semantic_subset
 
 OUT = Path(__file__).resolve().parents[2] / "frontend" / "src" / "api" / "openapi.json"
 
 
+def _sorted(node):
+    if isinstance(node, dict):
+        return {k: _sorted(node[k]) for k in sorted(node)}
+    if isinstance(node, list):
+        return [_sorted(x) for x in node]
+    return node
+
+
+def _module_of() -> dict[str, str]:
+    """Model name -> the module that defines it, from the models the API itself uses (the first module by name
+    when two classes of the API share a name)."""
+    models = get_flat_models_from_fields(get_fields_from_routes(app.routes), known_models=set())
+    return {m.__name__: m.__module__ for m in sorted(models, key=lambda m: m.__module__, reverse=True)}
+
+
+def by_module(schema: dict) -> dict:
+    """Keys sorted, except the models under components.schemas: those go by (module, name).
+
+    Two PRs from different areas then add their models in different places of the file instead of next to the same
+    alphabetical neighbour, where git can only report a conflict."""
+    module_of = _module_of()
+
+    def key(name: str) -> tuple[str, str]:
+        if name.startswith("arp__"):  # FastAPI's name for two classes that share a name: the module is in it
+            return ".".join(name.split("__")[:-1]), name
+        base = name.split("-")[0]  # `Thing-Input` and `Thing-Output` belong to Thing
+        return ("~body" if base.startswith("Body_") else module_of.get(base, "~")), name
+
+    models = schema["components"]["schemas"]
+    out = _sorted({**schema, "components": {**schema["components"], "schemas": {}}})
+    out["components"]["schemas"] = {name: _sorted(models[name]) for name in sorted(models, key=key)}
+    return out
+
+
 def render(schema: dict | None = None) -> str:
-    """The snapshot, keys sorted; the SDK subset keeps its field order (the generated TypedDicts follow it)."""
-    return json.dumps(schema or app.openapi(), indent=1, sort_keys=schema is None, ensure_ascii=False) + "\n"
+    """The snapshot; the SDK subset keeps its field order (the generated TypedDicts follow it)."""
+    return json.dumps(schema or by_module(app.openapi()), indent=1, ensure_ascii=False) + "\n"
 
 
 def main() -> int:

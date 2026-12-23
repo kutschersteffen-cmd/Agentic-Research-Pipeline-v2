@@ -50,6 +50,7 @@ from arp.normalise.units import lookup_scale
 from arp.platform.storage.indexing_config import IndexingConfig
 from arp.schemas.common import CompanyRef, DocType, SourceDocument, TableCell, TableSpan
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
+from arp.storage.parsed_content_cache import ParsedContent
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,24 @@ def parser_version(settings: Settings | None = None) -> str:
         if _parse_service_reads(settings):  # after a failed call the parse ran here: its key says so
             hybrid += f"|compute={settings.compute_parse_url}"
     return _docling_parser_version() + hybrid + (f"|raised={PAGE_TEXT_VERSION}|pdf=pypdf" if _plain_pdf else "")
+
+
+# Readings made by the docling on the right stay in use under the one on the left, with their own label, so an upgrade
+# does not read every report again. Only for a pair whose readings were compared (PR 1055: no number lost).
+_KEEPS_READINGS_OF = {"|docling=2.144.0|docling-core=2.105.0|": "|docling=2.140.0|docling-core=2.101.1|"}
+
+
+def earlier_version(version: str) -> str | None:
+    """The label before the docling upgrade whose stored readings stay in use under `version`; None when there is none."""
+    return next((version.replace(now, before) for now, before in _KEEPS_READINGS_OF.items() if now in version), None)
+
+
+def stored_reading(content_store: DocumentContentStore, content_key: str, settings: Settings | None = None) -> ParsedContent | None:
+    """The stored reading the app uses for a document: one from before the upgrade first, so the citations and the
+    index made from it keep matching; None when the document has to be read."""
+    version = parser_version(settings)
+    earlier = earlier_version(version)
+    return (earlier and content_store.lookup(content_key, earlier)) or content_store.lookup(content_key, version)
 
 
 def other_reader(settings: Settings | None) -> Settings | None:
@@ -756,8 +775,12 @@ class _ParsedAsPlain(Exception):
 
 def cached_parse(content_store: DocumentContentStore, path: Path, parse, settings: Settings | None = None):
     """The content store's parse of `path`, cached under the parser version that produced it: a docling run that failed
-    during `parse` left pypdf text, which is stored under the pypdf version and never under docling's."""
+    during `parse` left pypdf text, which is stored under the pypdf version and never under docling's. A reading kept
+    from before a docling upgrade is used as it is; the result's `parser_version` says which one it was."""
     version = parser_version(settings)
+    if (earlier := earlier_version(version)) and (
+            kept := content_store.lookup(content_store.content_key_for_file(path), earlier)):
+        return kept
 
     def run(p: Path) -> tuple:
         out = parse(p)
@@ -840,7 +863,7 @@ class LocalFileDocumentSource(DocumentSource):
                 "chart_pages": chart_pages_of(parsed.parse_report),
                 "sha256": parsed.text_sha256,
                 "content_key": parsed.content_key,
-                "parser_version": parser_version(self._settings),
+                "parser_version": parsed.parser_version,
             }
 
         text, page_breaks, table_spans, report = parse_file_with_report(file_path, settings=self._settings)

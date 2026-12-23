@@ -1,54 +1,161 @@
-/* The Inbox and Home tables (spec research-workbench, slice 2): plain tables with horizontal hairlines only, no cell or row fills.
-   A chosen row is marked by a 2 px bar and its text, never a background. */
+/* Home and the Inbox (spec home-inbox-tasks): plain tables with hairlines, a list window of fixed height, and the panel that decides.
+   Amber: a person must act. Blue: running, or changed by a person. Green: approved. Grey: settled. */
 .inbox { min-width: 0; }
-.inbox-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-.inbox-chips button { margin: 0; height: 28px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
-.inbox-chips button[aria-pressed="true"] { border-color: var(--arp-ink2); color: var(--arp-ink); }
-.inbox-chips span { margin-left: 4px; color: var(--arp-ink3); font-family: var(--font-mono); }
-
-.inbox-table, .home-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 14px; }
-.inbox-table th, .home-table th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-align: left; text-transform: uppercase; }
-.inbox-table td, .home-table td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink2); vertical-align: top; }
+.inbox-table, .home-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.inbox-table th, .home-table th { padding: 8px; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-align: left; text-transform: uppercase; }
+.inbox-table td, .home-table td { padding: 8px; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink2); vertical-align: middle; overflow-wrap: anywhere; }
+.inbox-table :is(th, td):not(:first-child), .home-tasks :is(th, td):not(:first-child) { width: 132px; }
+.inbox-table[data-list="Parts"] :is(th, td):not(:first-child) { width: 20%; }
+.home-tasks :is(th, td):last-child, .inbox-table[data-list="For you"] :is(th, td):nth-last-child(-n + 2), .inbox-table:not([data-list="Parts"], [data-list="For you"]) :is(th, td):last-child { width: 84px; }
+:is(.inbox-table, .home-table) :is(b, td:first-child a) { color: var(--arp-ink); font-weight: 500; }
+:is(.inbox-table, .home-table) small { display: block; color: var(--arp-ink3); font-size: 13px; line-height: 18px; }
 .inbox-table tbody tr, .home-table tbody tr[data-href] { cursor: pointer; }
-.inbox-table tbody tr:hover td, .home-table tbody tr[data-href]:hover td { color: var(--arp-ink); }
-.inbox-table td:first-child, .home-table td:first-child { padding-left: 10px; }
-.inbox-table th:first-child, .home-table th:first-child { padding-left: 12px; }
-.inbox-table tr[aria-selected="true"] td { color: var(--arp-ink); }
-.inbox-table tr[aria-selected="true"] td { background: var(--arp-sel); }
-/* A phone: the company and the reason of each row are in the panel or on its page, so the table drops those columns and fits. */
-@media (max-width: 759px) {
-  .inbox-table :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
-  .inbox-table th, .inbox-table td, .home-table th, .home-table td { padding-right: 8px; }
-}
-.inbox-age { white-space: nowrap; }
-.inbox-kind { color: var(--arp-ink3); font: 12px var(--font-mono); }
-.inbox-table button.inbox-pick:is(:hover, :focus-visible, :active) { background: none; box-shadow: none; color: var(--arp-ink); }
-.inbox-pick { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.inbox-nofind { height: 32px; margin: 0 0 8px; } /* the place of the search, so the list does not move when it comes or goes */
-.inbox-empty { margin: 16px 0; color: var(--arp-ink3); }
-.inbox-decision { display: grid; gap: 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--arp-amber); border-radius: var(--r-md); }
-.inbox-results table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.inbox-results th, .inbox-results td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--arp-line); text-align: left; background: none; }
-.inbox-results { padding: 16px; }
-/* The panel is 340 px wide: the three decisions share one row. */
-.inbox-foot .decision-bar { flex-wrap: nowrap; margin: 8px 0; }
-.inbox-foot .decision-bar button { flex: 1; margin: 0; padding: 0 4px; height: 34px; white-space: nowrap; }
+.inbox-table tbody tr:hover td, .home-table tbody tr[data-href]:hover td { background: var(--arp-hover); }
+.inbox-table tr[aria-selected="true"] td, .inbox-table tr[aria-selected="true"]:hover td { background: var(--arp-sel); color: var(--arp-ink); }
+.inbox-table button.inbox-pick, .inbox-table button.inbox-pick:is(:hover, :focus-visible, :active) { display: block; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.home-table td:first-child a { text-decoration: none; }
+.home-table td:last-child a { color: var(--arp-run); text-decoration: none; }
+.home-table td:last-child a:hover, .home-head a:hover { text-decoration: underline; }
+.ibx-due { color: var(--arp-amber); }
+.home-table td.ibx-due { color: var(--arp-amber); }
 
-/* Home: the five workspaces and what runs. */
+/* A status or decision: a small square in its colour, then the word. */
+.ibx-status { display: inline-flex; align-items: center; gap: 7px; color: var(--arp-ink3); }
+.ibx-status::before { content: ""; flex: none; width: 7px; height: 7px; background: currentColor; }
+.ibx-status[data-tone="open"] { color: var(--arp-amber); }
+.ibx-status[data-tone="good"] { color: var(--arp-green); }
+.ibx-status[data-tone="changed"] { color: var(--arp-run); }
+
+/* The tabs of the Inbox: the chosen one is underlined, as in the panel. */
+.inbox .step-tabs { display: flex; flex-wrap: nowrap; gap: 18px; margin: -16px 0 14px; border-bottom: 1px solid var(--arp-line); }
+.inbox .step-tabs .nav-tab, .inbox .step-tabs .nav-tab:is(:hover, .active, .active:hover) { flex: none; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--arp-ink2); font-size: 14px; font-weight: 400; }
+.inbox .step-tabs .nav-tab:hover { color: var(--arp-ink); }
+.inbox .step-tabs .nav-tab:is(.active, .active:hover) { border-bottom-color: var(--arp-ink); color: var(--arp-ink); }
+.inbox .step-tabs .tab-badge { padding: 0; background: none; color: var(--arp-ink3); font: 13px var(--font-mono); }
+.inbox .step-tabs [data-tab="you"] .tab-badge { color: var(--arp-amber); }
+
+.inbox-back { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+.inbox-back h2 { min-width: 0; margin: 0; overflow: hidden; font: 600 14.5px/1.3 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
+.inbox-back + .list-search + .inbox-list { --scroll-h: max(318px, calc(100dvh - 268px)); }
+.inbox-nothing { display: grid; justify-items: start; gap: 10px; padding: 32px 0; }
+.inbox-nothing h2 { margin: 0; font: 600 20px/1.3 var(--font-sans); }
+.inbox-nothing p { margin: 0 0 8px; color: var(--arp-ink2); }
+.inbox-failed { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-block: 1px solid var(--arp-line); }
+.inbox-failed p { margin: 2px 0 0; color: var(--arp-ink2); }
+.inbox-skeleton { display: grid; border-top: 1px solid var(--arp-line); }
+.inbox-skeleton i { display: flex; align-items: center; box-sizing: border-box; height: 56px; border-bottom: 1px solid var(--arp-line); }
+.inbox-skeleton i::before { content: ""; width: 38%; height: 10px; border-radius: 3px; background: var(--arp-hover); }
+.inbox-skeleton i:nth-child(even)::before { width: 52%; }
+
+/* Buttons of Home, the Inbox and its panel: one filled, the rest outlined. */
+.ibx-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.ibx-buttons button { flex: 1 1 auto; }
+:is(.ibx-buttons, .ibx-steps) button, button.ibx-ghost, .ibx-link { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 32px; min-height: 0; margin: 0; padding: 0 12px; border: 1px solid var(--arp-btn); border-radius: var(--r-lg); background: var(--arp-btn); color: var(--arp-onBtn); font: 500 14px var(--font-sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
+:is(.ibx-buttons, .ibx-steps) button.ibx-ghost, button.ibx-ghost, .ibx-link:not(.ibx-primary) { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
+:is(.ibx-buttons, .ibx-steps) button.ibx-ghost:hover:not(:disabled), button.ibx-ghost:hover:not(:disabled), .ibx-link:not(.ibx-primary):hover { background: var(--arp-hover); }
+:is(.ibx-buttons, .ibx-steps) button:disabled { opacity: 0.5; cursor: default; }
+.ibx-foot[data-resting] button:disabled { opacity: 1; } /* half a second only: no flicker */
+
+/* The panel of a task: one page and its decision, no tabs and no frame around them. */
+.ctx-panel:has(.ibx-part) .ctx-tabs:not(:has(button + button)) { display: none; }
+.ctx-panel .ctx-unit:has(.ibx-part) { margin: 0; border: 0; border-radius: 0; }
+.ibx-part { display: grid; gap: 16px; font-size: 14px; }
+.ibx-part :is(h3, h4, p, dl, figure, blockquote) { margin: 0; }
+.ibx-part h3 { font: 600 18px/1.35 var(--font-sans); overflow-wrap: anywhere; }
+.ibx-part h3:focus-visible { outline-offset: 4px; }
+.ibx-part h4 { color: var(--arp-ink); font: 600 14px/1.4 var(--font-sans); }
+.ibx-part section { display: grid; gap: 8px; }
+.ibx-part p { color: var(--arp-ink2); overflow-wrap: anywhere; }
+.ibx-steps { display: flex; align-items: center; gap: 8px; }
+.ibx-steps button { width: 32px; padding: 0; }
+.ibx-steps span { min-width: 72px; color: var(--arp-ink2); font: 13px var(--font-mono); text-align: center; }
+.ibx-steps button.link-button { width: auto; margin-left: auto; border: 0; background: none; color: var(--arp-run); font-weight: 400; }
+.ibx-undo { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--arp-line); }
+.ibx-undo .link-button { margin: 0; padding: 0; color: var(--arp-run); font-size: inherit; font-weight: 400; }
+.ibx-facts { border-top: 1px solid var(--arp-line); }
+.ibx-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--arp-line); }
+.ibx-facts dt { flex: none; color: var(--arp-ink2); }
+.ibx-facts dd { margin: 0; color: var(--arp-ink); text-align: right; overflow-wrap: anywhere; }
+.ibx-quote { display: grid; gap: 6px; }
+.ibx-quote blockquote { padding: 14px 16px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-paper); color: var(--arp-paper-ink); font: 15px/1.6 "Source Serif 4", Georgia, serif; overflow-wrap: anywhere; }
+.ibx-quote figcaption { color: var(--arp-ink3); font-size: 13px; }
+
+.ctx-panel .ctx-foot .ibx-foot:is(div) { display: grid; gap: 10px; padding: 14px 16px; font-size: 14px; }
+.ibx-foot p { margin: 0; }
+.ibx-note { color: var(--arp-ink2); }
+.ibx-decided { display: grid; gap: 2px; }
+.ibx-decided b { font-weight: 600; }
+.ibx-decided span { color: var(--arp-ink2); overflow-wrap: anywhere; }
+.ibx-open { justify-self: start; color: var(--arp-run); text-decoration: none; }
+.ibx-open:hover { text-decoration: underline; }
+.ibx-form { display: grid; gap: 12px; margin: 0; }
+.ibx-field { display: grid; gap: 5px; margin: 0; padding: 0; border: 0; color: var(--arp-ink2); }
+.ibx-field legend { padding: 0 0 5px; }
+.ibx-field :is(input[type="text"], select, textarea) { box-sizing: border-box; width: 100%; margin: 0; padding: 6px 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 14px/1.45 var(--font-sans); }
+.ibx-field textarea { resize: vertical; }
+.ibx-choice { display: flex; border: 1px solid var(--arp-segLine); border-radius: var(--r-lg); overflow: hidden; }
+.ibx-choice label { position: relative; flex: 1 1 auto; margin: 0; padding: 5px 10px; border-left: 1px solid var(--arp-segLine); color: var(--arp-ink2); text-align: center; white-space: nowrap; cursor: pointer; }
+.ibx-choice label:first-child { border-left: 0; }
+.ibx-choice label:has(:checked) { background: var(--arp-sel); color: var(--arp-ink); }
+.ibx-choice label:has(:focus-visible) { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
+.ibx-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+/* Home */
 .home { min-width: 0; }
-.home h2 { display: flex; align-items: baseline; gap: 10px; margin: 40px 0 12px; color: var(--arp-ink); font: 500 19px/1.2 var(--font-display); }
-.home h2 span { color: var(--arp-amber); font-family: var(--font-mono); font-size: 15px; }
-.home .page-bar + h2 { margin-top: 24px; }
+.home h2 { display: flex; align-items: baseline; gap: 8px; margin: 28px 0 10px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-sans); }
+.home h2 .count { color: var(--arp-amber); font: 500 14px var(--font-mono); }
+.home .page-bar + h2, .home .page-bar + .home-head h2 { margin-top: 4px; }
+.home-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.home-head a { color: var(--arp-run); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.home-head + .inbox-skeleton { height: 296px; } /* the head and five rows of the table that comes */
 .home-none { margin: 0; color: var(--arp-ink3); }
-.home-decisions td a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
-.home-decisions td a:hover { color: var(--arp-ink); text-decoration: underline; }
-.home-decisions td a svg { flex: none; }
-.ws-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; border-top: 1px solid var(--arp-line); }
-@media (max-width: 1180px) { .ws-links { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .ws-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ws-link { display: grid; align-content: start; gap: 8px; padding: 14px 0; border-radius: 0; background: none; color: inherit; text-decoration: none; transition: background 140ms; }
+.home-runs { --scroll-h: 320px; }
+.home-runs :is(th, td):nth-child(2) { width: 150px; }
+.home-runs :is(th, td):nth-child(3) { width: 330px; }
+.home-runs :is(th, td):nth-child(4) { width: 120px; }
+.home-progress { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 14px; }
+.home-progress > i { height: 6px; border-radius: 2px; background: var(--arp-band); overflow: hidden; }
+.home-progress i i { display: block; height: 100%; background: var(--arp-run); }
+.home-start { margin: 0; padding: 0; border-top: 1px solid var(--arp-line); list-style: none; counter-reset: step; }
+.home-start li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; padding: 14px 8px; border-bottom: 1px solid var(--arp-line); counter-increment: step; }
+.home-start li::before { content: counter(step); color: var(--arp-ink3); font: 500 15px var(--font-mono); }
+.home-start b { font-weight: 500; }
+.home-start p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
+.ws-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-block: 1px solid var(--arp-line); }
+.ws-link { display: grid; grid-template-rows: auto auto 1fr auto; gap: 5px; padding: 14px 16px; border-left: 1px solid var(--arp-line); color: inherit; font-size: 14px; text-decoration: none; }
+.ws-link:first-child { border-left: 0; }
 .ws-link:hover { background: var(--arp-hover); }
-.ws-link:hover .ws-link-name { color: var(--arp-ink); text-decoration: underline; }
-.ws-link-name { color: var(--arp-ink); font: 500 16px/1.25 var(--font-display); }
-.ws-link-running { color: var(--arp-run); font: 12px var(--font-mono); }
-.ws-link-purpose { color: var(--arp-ink2); font-size: 13.5px; line-height: 1.45; }
+.ws-link svg { margin-bottom: 4px; color: var(--arp-ink2); }
+.ws-link-name { color: var(--arp-ink); font-weight: 600; }
+.ws-link-purpose { color: var(--arp-ink2); line-height: 1.45; }
+.ws-link-state { display: flex; gap: 12px; min-height: 24px; padding-top: 4px; }
+.ws-link-waiting { color: var(--arp-amber); }
+.ws-link-running { color: var(--arp-run); }
+
+@media (max-width: 1180px) {
+  .ws-links { grid-template-columns: 1fr; }
+  .ws-link { grid-template: "icon name state" auto "icon purpose purpose" auto / 24px 1fr auto; gap: 2px 14px; padding: 12px 0; border-left: 0; }
+  .ws-link + .ws-link { border-top: 1px solid var(--arp-line); }
+  .ws-link svg { grid-area: icon; align-self: center; margin: 0; }
+  .ws-link-name { grid-area: name; }
+  .ws-link-purpose { grid-area: purpose; }
+  .ws-link-state { grid-area: state; min-height: 0; padding: 0; }
+}
+/* A phone keeps Task and Open (Done: Task and Decision; Home's runs: Run and Progress); Home shows four tasks. */
+@media (max-width: 759px) {
+  .inbox-table:not([data-list="Parts"], [data-list="Done"]) :is(th, td):not(:first-child, :nth-child(3)), .home-tasks :is(th, td):not(:first-child, :nth-child(3)),
+  .inbox-table[data-list="Done"] :is(th, td):is(:nth-child(2), :nth-child(4)), .home-runs :is(th, td):is(:nth-child(2), :nth-child(4)),
+  .inbox-table[data-list="Parts"] :is(th, td):not(:first-child, :last-child) { display: none; }
+  .inbox-table :is(th, td):not(:first-child), .home-tasks :is(th, td):not(:first-child), .inbox-table[data-list="Parts"] :is(th, td):not(:first-child) { width: 108px; }
+  .home-runs :is(th, td):nth-child(3) { width: 150px; }
+  .home-progress { grid-template-columns: 1fr; gap: 4px; }
+  .home-tasks tbody tr:nth-child(n + 5) { display: none; }
+  .home-head + .inbox-skeleton { height: auto; }
+  .home-start li { grid-template-columns: 20px 1fr; }
+  .home-start li a { grid-column: 2; justify-self: start; }
+  .inbox .step-tabs { overflow-x: auto; }
+  .ibx-buttons button, .ibx-steps button, button.ibx-ghost, .ibx-link { height: 44px; }
+  .ibx-open, .home-head a { margin: -10px 0; padding: 10px 0; } /* a finger needs more than the line of text; nothing moves */
+  .ibx-steps button { width: 44px; }
+  .ibx-choice label { padding-block: 11px; }
+}

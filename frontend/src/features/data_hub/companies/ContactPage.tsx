@@ -3,6 +3,7 @@ import { PANEL_DOCKED, useContextSelection, useShowPanel, type PanelSelection } 
 import { dayMonth } from "../../../lib/issuer360";
 import { useMe } from "../../../lib/reviewer";
 import { useReportScreenTitle } from "../../../lib/screenTitle";
+import { AddAnswers } from "./AddAnswers";
 import { useLedgerTab, useStewardshipPage } from "./companyQueries";
 import { Details } from "./Details";
 import { ExportStewardship } from "./ExportStewardship";
@@ -98,17 +99,21 @@ function Loaded({ companyRef, companyId, name, page, meetings, contactId }: { co
   const at = page.contacts.findIndex((c) => c.contact_id === contactId);
   const contact: Contact | undefined = page.contacts[at];
   const engagement = page.engagements.find((e) => e.engagement_id === contact?.engagement_id);
-  const [exported, setExported] = useState<string>(); // the contact whose export is open
-  const exporting = !!contact && exported === contact.contact_id;
+  const [form, setForm] = useState<{ kind: "export" | "answers"; contactId: string }>(); // the form open in the panel
+  const shownForm = form?.contactId === contactId ? form.kind : undefined;
   const selection = useMemo<PanelSelection | null>(() => {
     if (!contact || !engagement) return null;
-    if (!exporting) return { title: "Details", detail: name, tabs: {}, panes: [{ id: "contact", label: "Details", content: <ContactDetails contact={contact} engagement={engagement} /> }] };
-    const done = () => setExported(undefined);
+    if (!shownForm) return { title: "Details", detail: name, tabs: {}, panes: [{ id: "contact", label: "Details", content: <ContactDetails contact={contact} engagement={engagement} /> }] };
+    const done = () => setForm(undefined);
+    if (shownForm === "answers") {
+      return { title: "Add answers", detail: name, tabs: {}, clearOnEscape: done, panes: [{ id: "answers", label: "Answers", content: <AddAnswers companyId={companyId} contact={contact} onDone={done} /> }] };
+    }
     const content = <ExportStewardship companyId={companyId} name={name} contact={{ id: contact.contact_id, date: contact.date }} onCancel={done} />;
     return { title: "Export", detail: name, tabs: {}, clearOnEscape: done, panes: [{ id: "export", label: "File", content }] };
-  }, [contact, engagement, exporting, companyId, name]);
+  }, [contact, engagement, shownForm, companyId, name]);
   useContextSelection(selection);
   const showPanel = useShowPanel();
+  const openForm = (kind: "export" | "answers") => { setForm({ kind, contactId }); showPanel(); };
   const me = useMe();
   const mayAct = !!me && me.role !== "viewer";
   const shownId = selection && contactId;
@@ -123,11 +128,12 @@ function Loaded({ companyRef, companyId, name, page, meetings, contactId }: { co
   const summary = summaryOf(contact);
   return (
     <div className="cs-page">
-      <div className="st-head st-contact-nav">{back}<div className="scr-actions">{mayAct && <button type="button" className="secondary" aria-pressed={exporting} onClick={() => { setExported(contact.contact_id); showPanel(); }}>Export</button>}{go("Earlier", page.contacts[at + 1])}{go("Later", page.contacts[at - 1])}</div></div>
+      <div className="st-head st-contact-nav">{back}<div className="scr-actions">{mayAct && <button type="button" className="secondary" aria-pressed={shownForm === "export"} onClick={() => openForm("export")}>Export</button>}{go("Earlier", page.contacts[at + 1])}{go("Later", page.contacts[at - 1])}</div></div>
       <p className="muted">{[kindText(contact), contact.date && dayMonth(contact.date)].filter(Boolean).join(", ")}</p>
       <h2 className="st-title">{titleOf(contact)}</h2>
       {summary && <p className="st-summary">{summary}</p>}
       <Points points={contact.points} />
+      {mayAct && engagement.open && contact.points.some((p) => !p.answer) && <p><button type="button" className="secondary" aria-pressed={shownForm === "answers"} onClick={() => openForm("answers")}>Add answers later</button></p>}
       <WordForWord title="Notes" text={contact.notes} by={[contact.logged_by && `Written by ${contact.logged_by}`, contact.date && dayMonth(contact.date)].filter(Boolean).join(", ")} />
       <WordForWord title={SENT_TEXT[contact.kind] ?? "Text"} text={contact.sent_text} />
       <HowWeVoted contact={contact} meetings={meetings} />

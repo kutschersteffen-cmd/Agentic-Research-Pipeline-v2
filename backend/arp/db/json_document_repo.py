@@ -7,7 +7,7 @@ for document-like application state that previously lived as loose JSON files.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from typing import Any
 
@@ -113,15 +113,18 @@ class JsonDocumentRepo:
         with _tx(self.dsn) as session:
             return session.execute(stmt).scalar_one_or_none() is not None
 
-    def update(self, doc_key: str, updater: Callable[[dict[str, Any] | None], dict[str, Any]]) -> dict[str, Any]:
-        """Atomically read, transform, and upsert `(namespace, doc_key)` under a transaction-scoped advisory lock."""
+    def update(
+        self, doc_key: str, updater: Callable[[dict[str, Any] | None], dict[str, Any]], session: Session | None = None,
+    ) -> dict[str, Any]:
+        """Atomically read, transform, and upsert `(namespace, doc_key)` under a transaction-scoped advisory lock.
+        With `session` it joins the caller's transaction and is stored when that one commits."""
         key = _require_non_empty(doc_key, "doc_key")
-        with _tx(self.dsn) as session:
+        with nullcontext(session) if session else _tx(self.dsn) as session:
             session.execute(
                 text("SELECT pg_advisory_xact_lock(hashtext(:ns), hashtext(:k))"),
                 {"ns": self.namespace, "k": key},
             )
-            row = session.get(AppDocument, (self.namespace, key))
+            row = session.get(AppDocument, (self.namespace, key), populate_existing=True)
             current = dict(row.payload) if row is not None else None
             updated = dict(updater(current))
             now = datetime.now(UTC)

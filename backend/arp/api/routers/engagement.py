@@ -31,6 +31,7 @@ from arp.domains.stewardiq.agents.triggers import (
     run_trigger_screen,
     scan_for_stalled_issues,
 )
+from arp.domains.stewardiq.desk.engagements import open_on_named_theme
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import Contact, EscalationStage, IssueSeverity, IssueStatus, TriggerSource
@@ -145,8 +146,12 @@ def open_engagement(store: EngagementStore, company: RegistryCompany, req: Start
 def start_engagement(
     ref: str, req: StartEngagementRequest, settings: Settings = Depends(settings_dep), store: EngagementStore = Depends(get_engagement_store),
 ) -> StartedEngagement:
-    """Starts an engagement with a registry company (any ref the ledger takes) from its company page."""
-    return StartedEngagement(engagement_id=open_engagement(store, registry_company(settings, ref), req))
+    """Starts an engagement with a registry company (any ref the ledger takes) from its company page; one per desk theme."""
+    company = registry_company(settings, ref)
+    with store.lock(company.stewardship_id) as session:
+        if open_on_named_theme(session, str(company.registry_id), req.theme):
+            raise HTTPException(409, f"There is already an open engagement on {req.theme}.")
+        return StartedEngagement(engagement_id=open_engagement(store, company, req))
 
 
 @router.get("/records/{company_id}/issues/{issue_id}/next-action")

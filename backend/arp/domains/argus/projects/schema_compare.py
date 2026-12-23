@@ -180,7 +180,7 @@ def take(project_id: str, body: TakeChanges, by: str) -> Project:
             raise Conflict(CHANGED_MEANWHILE)
 
     def without_gone(setup: ProjectSetup) -> ProjectSetup:
-        return setup.model_copy(update={"revenue_share_field": None}) if setup.revenue_share_field in gone else setup
+        return setup.model_copy(update={"revenue_share_fields": {t: f for t, f in setup.revenue_share_fields.items() if f not in gone}})
 
     review = project.review.model_copy(update={"always_review_fields": [i for i in project.review.always_review_fields if i not in gone]})
     return store.update_project(

@@ -18,10 +18,21 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 
+# The tables an identity sequence belongs to, for the sequences that were used since the last RESTART IDENTITY.
+_USED_SEQUENCE_TABLES = """
+    SELECT t.relname FROM pg_sequences ps
+    JOIN pg_class s ON s.relname = ps.sequencename
+    JOIN pg_namespace ns ON ns.oid = s.relnamespace AND ns.nspname = ps.schemaname
+    JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i')
+    JOIN pg_class t ON t.oid = d.refobjid
+    WHERE ps.last_value IS NOT NULL"""
+
 
 def reset_postgres_tables(dsn: str) -> None:
-    """Empties every table the models define in one TRUNCATE, leaving the
-    schema in place. `alembic_version` is not a model table, so it stays."""
+    """Empties every table the models define, leaving the schema in place. `alembic_version` is not a model table,
+    so it stays. Only the tables that hold rows, or whose identity sequence moved (a rolled-back insert does that),
+    are truncated: with 145 tables, truncating all of them took 0.3 s per test and the rest of the test often
+    wrote to three."""
     from sqlalchemy import inspect, text
 
     import arp.db.models  # noqa: F401  (register every table on Base)
@@ -34,8 +45,16 @@ def reset_postgres_tables(dsn: str) -> None:
     with engine.begin() as conn:
         existing = set(inspect(conn).get_table_names())
         names = [t.name for t in Base.metadata.sorted_tables if t.name in existing]
-        if names:
-            conn.execute(text(f"TRUNCATE {', '.join(names)} RESTART IDENTITY CASCADE"))
+        if not names:
+            return
+        # A write another connection still has open (a thread the test started) would be missed by the row check below;
+        # TRUNCATE used to wait for it. SHARE MODE waits the same way and lets this connection read.
+        conn.execute(text(f"LOCK TABLE {', '.join(names)} IN SHARE MODE"))
+        has_rows = " UNION ALL ".join(f"SELECT '{n}' WHERE EXISTS (SELECT 1 FROM {n})" for n in names)
+        dirty = {row[0] for row in conn.execute(text(has_rows))} | {row[0] for row in conn.execute(text(_USED_SEQUENCE_TABLES))}
+        dirty &= set(names)
+        if dirty:
+            conn.execute(text(f"TRUNCATE {', '.join(n for n in names if n in dirty)} RESTART IDENTITY CASCADE"))
 
 
 def pg_dsn() -> str:
