@@ -15,6 +15,8 @@ from decimal import Decimal
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
+from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
+
 
 @dataclass(frozen=True)
 class Barriers:
@@ -143,14 +145,15 @@ def _sector_barriers(session: Session, sector: str | None, src: Barriers) -> dic
 
 
 def _votes(session: Session, cuuid: uuid.UUID, stw: list[str], isins: list[str]) -> list[dict]:
+    """Our own votes; the filed votes of the index fund are only a benchmark."""
     votes = _rows(session, """
         SELECT vd.decision_id, vm.meeting_date, vi.item_number, vi.description, vd.vote, vd.against_management,
                vd.decided_by, vi.item_id
         FROM vote_decisions vd JOIN vote_items vi ON vi.item_id = vd.item_id
         JOIN vote_meetings vm ON vm.meeting_id = vi.meeting_id
-        WHERE vm.company_uuid = :u OR vm.company_id IN :stw OR vm.isin IN :isins
+        WHERE (vm.company_uuid = :u OR vm.company_id IN :stw OR vm.isin IN :isins) AND vm.source <> :filing
         ORDER BY vm.meeting_date DESC NULLS LAST, vi.item_number, vd.decision_id""",
-        u=cuuid, stw=stw or [""], isins=isins or [""])
+        filing=FILING_SOURCE, u=cuuid, stw=stw or [""], isins=isins or [""])
     links: dict[str, list[str]] = {}
     if votes:
         for r in _rows(session, "SELECT vote_item_id, objective_id FROM stw_objective_vote_links WHERE vote_item_id IN :i",
