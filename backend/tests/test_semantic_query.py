@@ -920,6 +920,20 @@ def test_a_filter_takes_a_list_of_values(pg, client, weights):
     assert _weight(client, filters={"portfolio_id": ["P"], "company_id": weights})["value"] == 30.0
 
 
+def test_two_names_of_one_sector_are_one_group(pg, client, weights):
+    from sqlalchemy import select
+
+    from arp.db import models as m
+    from arp.db.session import transaction
+
+    with transaction(pg) as session:
+        for name, sector in {"A": "Tech", "B": "Information Technology"}.items():
+            session.scalars(select(m.Company).where(m.Company.name == name)).one().sector = sector
+    body = _weight(client, portfolio_ids=["P"], group_by="sector")
+    assert {g["key"]: g["value"] for g in body["groups"]} == {"Information Technology": 100.0}
+    assert _weight(client, portfolio_ids=["P"], filters={"sector": "Tech"})["value"] == 100.0
+
+
 @pytest.mark.parametrize("empty", [[], ""])
 def test_an_empty_filter_is_refused(client, weights, empty):
     r = _post(client, "aggregate-holdings", {"metric_id": "portfolio_weight_pct", "filters": {"company_id": empty}})

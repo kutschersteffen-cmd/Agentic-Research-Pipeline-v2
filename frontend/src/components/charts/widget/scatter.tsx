@@ -24,7 +24,7 @@ function names(points: Point[], width: number) {
   for (const p of points.slice(0, 40)) {
     if (placed.length === MOST_NAMES) break;
     if (seen.has(p.row.key)) continue;
-    const text = cut(p.row.label, 130);
+    const text = cut(p.row.label, 170);
     const wide = textWidth(text);
     const away = p.r + 5;
     const spots = [[p.x + away, p.y + 5], [p.x - away - wide, p.y + 5], [p.x - wide / 2, p.y - away], [p.x - wide / 2, p.y + away + 11]];
@@ -47,9 +47,9 @@ export function Scatter({ figure, width }: Drawing) {
   if (!shown.length) return <p className="wg-note">{scatter.empty}</p>;
   const from = Math.floor(Math.min(...shown.map((p) => p.dot.x)));
   const to = Math.max(from + 1, Math.ceil(Math.max(...shown.map((p) => p.dot.x))));
-  const top = Math.ceil(Math.max(...shown.map((p) => p.dot.y), 1) / 100) * 100;
+  const top = scatter.top ?? Math.ceil(Math.max(...shown.map((p) => p.dot.y), 1) / 100) * 100;
   const biggest = shown[0].dot.size || 1;
-  const xAt = (v: number) => LEFT + 14 + ((width - LEFT - 34) * (v - from)) / (to - from);
+  const xAt = (v: number) => LEFT + 14 + ((width - LEFT - 42) * (v - from)) / (to - from);
   const yAt = (v: number) => 16 + (HEIGHT - 76) * (1 - Math.sqrt(Math.max(v, 0) / top));
   const points: Point[] = shown.map((p) => ({ ...p, x: xAt(p.dot.x), y: yAt(p.dot.y), r: 4 + Math.sqrt(p.dot.size / biggest) * 11 }));
   return (
@@ -63,7 +63,7 @@ export function Scatter({ figure, width }: Drawing) {
             <text x={LEFT - 8} y={yAt(part * top) + 5} textAnchor="end">{scatter.formatY(part * top)}</text>
           </g>
         ))}
-        {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((v) => <text key={v} x={xAt(v)} y={HEIGHT - 36} textAnchor="middle">{v}</text>)}
+        {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((v) => <text key={v} x={xAt(v)} y={HEIGHT - 36} textAnchor="middle">{scatter.formatX?.(v) ?? v}</text>)}
         <text x={(width + LEFT) / 2} y={HEIGHT - 10} textAnchor="middle">{scatter.across}</text>
         {points.map((p) => (
           <RowMarks figure={figure} key={`${p.row.key} ${p.j}`} row={p.row} area={[p.x - p.r, p.y - p.r, 2 * p.r, 2 * p.r]}>
