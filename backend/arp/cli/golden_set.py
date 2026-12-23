@@ -259,6 +259,26 @@ def golden_set_refine(
         raise typer.Exit(1)
 
 
+@golden_set_app.command("rule-questions")
+def golden_set_rule_questions(
+    cases: Path = typer.Option(..., exists=True, dir_okay=False, help="One JSON object per line: document, company, question, answer (yes, no or unclear)."),
+    min_correct: float = typer.Option(..., "--min-correct", help="Exit 1 below this share of right answers."),
+) -> None:
+    """Asks the real model the questions formula rules ask the report. A `no` answered with `yes` always fails: it would keep a broken rule."""
+    from arp.golden_set.rule_questions import run_rule_questions
+
+    settings = get_settings()
+    results = asyncio.run(run_rule_questions(cases, build_llm_client(settings), settings))
+    for case, got in results:
+        if got != case.answer:
+            typer.echo(f"[FAIL] {case.company}: {case.question} expected {case.answer}, got {got}")
+    correct = sum(got == case.answer for case, got in results)
+    wrong_yes = sum((case.answer, got) == ("no", "yes") for case, got in results)
+    typer.echo(f"correct {correct}/{len(results)}, no answered with yes {wrong_yes}")
+    if not results or correct / len(results) < min_correct or wrong_yes:
+        raise typer.Exit(1)
+
+
 @golden_set_app.command("run-roles")
 def golden_set_run_roles(
     cases_file: Path = typer.Option(

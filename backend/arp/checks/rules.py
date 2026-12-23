@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import operator
+from itertools import product
 from typing import TYPE_CHECKING
 
 from arp.checks.formulas import apply as apply_formula
@@ -12,6 +13,7 @@ from arp.schemas.datapoints import (
     DataPointSchema,
     ExtractedField,
     FieldDefinition,
+    RuleQuestionAnswer,
     Severity,
     ValueState,
 )
@@ -276,7 +278,13 @@ def facts_for(row: ExtractedField, ctx: CheckContext) -> Facts:
         same_basis = [r for r in rows if r.basis == row.basis]
         return same_basis if len(rows) > 1 and len(same_basis) == 1 else rows
 
-    return lambda read: [_fact(r, fields[read.field_id]) for r in rows_of(read)]
+    def facts(read: Read) -> list[Fact]:
+        if not read.question:
+            return [_fact(r, fields[read.field_id]) for r in rows_of(read)]
+        answer = ctx.answers.get((row.period_end, read.question))
+        return [Fact(answer.answer == "yes", page=answer.page)] if answer else []
+
+    return facts
 
 
 OTHER_SECTOR = Verdict("does_not_apply", detail="Other sector.")
@@ -289,8 +297,31 @@ def formula_verdict(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -
     return rule.verdict(ctx.formula_fields, facts_for(row, ctx)) if _found(row) else None
 
 
+def answers_read(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -> list[RuleQuestionAnswer]:
+    return [ctx.answers[key] for question in rule.questions() if (key := (row.period_end, question)) in ctx.answers]
+
+
+def question_to_ask(rule: FormulaRule, row: ExtractedField, ctx: CheckContext, asked: set[str]) -> str | None:
+    """The next question the result on this row depends on. `asked` holds the ones the report was already asked, with or without an answer."""
+    verdict = formula_verdict(rule, row, ctx)
+    if verdict is None or verdict.outcome != "not_checked":
+        return None
+    still_open = [q for q in rule.questions() if q not in asked]
+    facts = facts_for(row, ctx)
+    for guess in product((True, False), repeat=len(still_open)):
+        guessed = dict(zip(still_open, guess, strict=True))
+        would = rule.verdict(ctx.formula_fields, lambda read, g=guessed: [Fact(g[read.question])] if read.question in g else facts(read))
+        if would.outcome != "not_checked":
+            return still_open[0] if still_open else None
+    return None
+
+
 def _formula_result(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -> dict:
     """The parts of the stored check; a broken rule with `note` and an unchecked one without `review` leave the value's way alone."""
+    return {**_formula_outcome(rule, row, ctx), "answers": answers_read(rule, row, ctx)}
+
+
+def _formula_outcome(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -> dict:
     verdict = formula_verdict(rule, row, ctx)
     if verdict is None:
         return {"outcome": CheckOutcome.NOT_APPLICABLE}

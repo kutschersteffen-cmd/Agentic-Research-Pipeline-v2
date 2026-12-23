@@ -9,12 +9,12 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from arp.checks.field_rules import SchemaRule, rule_outcome, schema_rules
-from arp.checks.rules import OTHER_SECTOR, facts_for, formula_verdict, pick
-from arp.checks.types import CheckContext
+from arp.checks.rules import OTHER_SECTOR, answers_read, facts_for, formula_verdict, pick
+from arp.checks.types import Answers, CheckContext
 from arp.core.rule_formula import Read, Verdict, values_read
 from arp.core.rule_formula import Reason as Unchecked
 from arp.schemas.common import CompanyRef, JobStatus
-from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField, FieldDefinition, ValueState
+from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField, FieldDefinition, RuleQuestionAnswer, ValueState
 from arp.schemas.rules import FormulaRule
 
 Reason = Literal[
@@ -83,6 +83,7 @@ class RuleOutcome(BaseModel):
     values: list[RuleValue] = Field(default=[], description="The answers the outcome was read from: the period that breaks the rule, else the latest one.")
     reason: Unchecked | Literal["does_not_apply"] | None = Field(default=None, description="Formula rules only: why there is no answer.")
     detail: str | None = Field(default=None, description="Formula rules only: the values that break it, or what kept it from being checked.")
+    answers: list[RuleQuestionAnswer] = Field(default=[], description="Formula rules only: what the report answered to the rule's questions.")
     read_twice: bool = False
     first: Reading | None = None
     second: Reading | None = None
@@ -181,8 +182,13 @@ def _formula_outcome(rule: FormulaRule, field: FieldDefinition, ctx: CheckContex
     wanted = dict.fromkeys([Read(field.field_id), *rule.reads()])
     values = [
         RuleValue(field_id=read.field_id, name=label, value=fact.value, unit=fact.unit_text() or None, page=fact.page)
-        for read, label, fact in values_read(wanted, ctx.formula_fields, facts_for(row, ctx))]
-    return {**_spoken(verdict), "values": values}
+        for read, label, fact in values_read((r for r in wanted if not r.question), ctx.formula_fields, facts_for(row, ctx))]
+    return {**_spoken(verdict), "values": values, "answers": answers_read(rule, row, ctx)}
+
+
+def _stored_answers(rows: list[ExtractedField]) -> Answers:
+    """The report's answers the run checked its rules with: they stand in the checks, and no model is asked again."""
+    return {(row.period_end, a.question): a for row in rows for check in row.checks for a in check.answers}
 
 
 def _spoken(verdict: Verdict) -> dict:
@@ -193,7 +199,7 @@ def _spoken(verdict: Verdict) -> dict:
 def _outcome(rule: SchemaRule, field: FieldDefinition, c: CompanyRows, schema: DataPointSchema, names: dict[str, str]) -> RuleOutcome:
     if c.rows is None:
         return RuleOutcome(company_id=c.company_id, outcome="no_answer" if c.failed else "pending")
-    ctx = CheckContext(company=c.company, issuer_key="", schema=schema, documents_by_id={}, record_fields=c.rows)
+    ctx = CheckContext(company=c.company, issuer_key="", schema=schema, documents_by_id={}, record_fields=c.rows, answers=_stored_answers(c.rows))
     if formula := _formula_of(rule.key, field):
         return RuleOutcome(company_id=c.company_id, **_formula_outcome(formula, field, ctx), **_readings(rule, c.rows))
     by_outcome: dict[CheckOutcome, list[ExtractedField]] = {}

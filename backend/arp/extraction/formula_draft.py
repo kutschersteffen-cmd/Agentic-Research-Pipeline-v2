@@ -31,6 +31,7 @@ total([F])                        the sum of all rows of F
 falls([F], 5), rises([F], 5)      F has a value in each of the last 5 years and the last is lower (higher) than the first; 2 to 10 years
 found([F])                        F has a value
 abs(a)                            a without its sign
+answer("Is the exit firm?")       the report's answer to a question, yes or no; for what no field holds; at most 3 questions, 300 characters each
 
 % stands only as the last part of about(...). Percent fields hold 0 to 100. Dates and fields made from other fields cannot be used. \
 Units must fit: EUR is never compared with tCO2e.
@@ -66,9 +67,9 @@ def _field_line(f: FormulaField, fields: list[FormulaField]) -> str:
 def _checked(draft: FormulaDraft, fields: list[FormulaField]) -> FormulaDraft:
     """The draft without empty parts and without sectors that are no codes. Raises the parser's `FormulaError`."""
     only_if = (draft.only_if or "").strip() or None
-    parse(draft.formula, fields)
+    test = parse(draft.formula, fields)
     if only_if:
-        parse(only_if, fields)
+        parse(only_if, fields, beside=test)
     return FormulaDraft(formula=draft.formula.strip(), only_if=only_if, sectors=[s for s in draft.sectors if s.isdecimal()])
 
 

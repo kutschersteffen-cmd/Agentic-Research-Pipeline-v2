@@ -26,6 +26,8 @@ from arp.core.rule_formula.units import Unit, fit, read_unit, times
 from arp.core.rule_formula.writing import at_power, say, write
 
 MAX_CHARACTERS = 2000
+MAX_QUESTION = 300
+MAX_QUESTIONS = 3  # different ones, in the formula and its condition together
 MAX_NESTED = 50  # parentheses, functions, `not`, the minus sign and `^`
 
 EMPTY = "Write a formula, or pick a ready-made rule."
@@ -35,7 +37,8 @@ IS_NUMBER = "This gives a number. Compare it with something, for example <= 100.
 OTHER_KIND = "Both sides must be of the same kind."
 ONLY_EQUAL = "Yes, no and texts can only be compared with = or !=."
 PERCENT_SIGN = "Write % only as the last part of about(…). Percent fields hold 0 to 100."
-NO_QUESTIONS_YET = "Questions to the report are not available yet."
+LONG_QUESTION = "A question has at most 300 characters."
+MANY_QUESTIONS = "A rule can ask at most 3 questions."
 USAGE = {
     "about": "Write about(a, b, 2 %) or about(a, b, 0.5).",
     "year_before": "Write year_before([Field]).",
@@ -222,8 +225,8 @@ class _Parser:
         if parts is None:
             raise FormulaError(USAGE[name], (word.start, self.tokens[self.at - 1].end))
         node = self.node(word.start, call=name, **parts)
-        if name == "answer":
-            raise FormulaError(NO_QUESTIONS_YET, node.span)
+        if len(node.get("question", "")) > MAX_QUESTION:
+            raise FormulaError(LONG_QUESTION, args[0].span)
         if "field" in node:
             node.name_span = args[0].name_span
         return node
@@ -255,7 +258,7 @@ def _call_parts(name: str, args: list[_Node], percent: bool) -> dict[str, Any] |
     if len(args) != 1:
         return None
     if name == "answer":
-        return {"question": first["value"]} if isinstance(first.get("value"), str) and first["value"].strip() else None
+        return {"question": " ".join(first["value"].split())} if isinstance(first.get("value"), str) and first["value"].strip() else None
     return {"field": first["field"]} if set(first) == {"field"} else None
 
 
@@ -380,6 +383,8 @@ class _KindCheck:
             if name in ("total", "falls", "rises") and held.kind != "number":
                 raise FormulaError(USAGE[name], node.span)
             return _Kind("yes_no") if name in YES_NO_CALLS else held
+        if "question" in node:
+            return _Kind("yes_no")
         kinds = [self.kind_of(a) for a in node["args"]]
         if any(k.kind != "number" for k in kinds):
             raise FormulaError(USAGE[name], node.span)
@@ -389,8 +394,9 @@ class _KindCheck:
         return _Kind("yes_no") if name in YES_NO_CALLS else _Kind("number", unit)
 
 
-def parse(text: str, fields: list[FormulaField], *, limit: int | None = MAX_CHARACTERS) -> Tree:
-    """The tree of a typed formula; raises `FormulaError` with the one mistake to show: structure, then names, then kinds and units."""
+def parse(text: str, fields: list[FormulaField], *, limit: int | None = MAX_CHARACTERS, beside: Tree | None = None) -> Tree:
+    """The tree of a typed formula; raises `FormulaError` with the one mistake to show: structure, then names, then kinds and units.
+    `beside` is the other tree of the same rule: its questions count too."""
     if not text.strip():
         raise FormulaError(EMPTY)
     if limit is not None and len(text) > limit:
@@ -398,6 +404,12 @@ def parse(text: str, fields: list[FormulaField], *, limit: int | None = MAX_CHAR
     tree = _Parser(text).whole()
     if _too_deep(tree):
         raise FormulaError(TOO_LONG, (0, len(text)))
+    questions = {node["question"] for node in walk(beside or {}) if "question" in node}
+    for node in walk(tree):
+        if "question" in node:
+            questions.add(node["question"])
+            if len(questions) > MAX_QUESTIONS:
+                raise FormulaError(MANY_QUESTIONS, node.span)
     named, ids = by_name(fields), {f.id for f in fields}
     for node in walk(tree):
         if "field" in node:

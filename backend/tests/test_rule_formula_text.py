@@ -109,6 +109,7 @@ def test_a_field_is_named_by_its_id_where_its_name_is_shared():  # AC-23
     "1 > 2", {}, {"left": {"value": 1}, "op": "==", "right": {"value": 2}}, {"all": [{"call": "found", "field": "a"}]}, {"value": 'a"b'},
     {"calc": "^", "args": [{"value": 2}]}, {"call": "falls", "field": "a", "years": "5"}, {"call": "falls", "field": "a", "years": 5.0},
     {"call": "about", "args": [{"value": 1}, {"value": 1}], "pct": True}, {"call": "eval", "args": []}, {"value": -1},
+    {"call": "answer", "question": 'is "it" firm'}, {"call": "answer", "question": 5},
 ])
 def test_a_tree_no_text_gives_is_refused(tree):  # AC-26
     with pytest.raises(FormulaError, match="does not fit here"):

@@ -188,10 +188,15 @@ class FormulaRule(BaseModel):
         """What the rule reads, the condition first."""
         return reads(self.only_if, self.test)
 
+    def questions(self) -> list[str]:
+        """What it asks the report, the condition's questions first."""
+        return [r.question for r in self.reads() if r.question]
+
     def check(self, fields: list[FormulaField]) -> None:
         """Raises the `FormulaError` the formula or its condition would get as text."""
-        for tree in filter(None, (self.test, self.only_if)):
-            check_tree(tree, fields)
+        check_tree(self.test, fields)
+        if self.only_if:
+            check_tree(self.only_if, fields, beside=self.test)
 
     def sentence(self, fields: list[FormulaField]) -> str:
         return formula_sentence(self.test, self.only_if, self.sectors, fields)
@@ -232,7 +237,7 @@ def rule_inputs(rule: FieldRule) -> list[str]:
     elif isinstance(rule, ComputedRule):
         ids = rule.inputs
     elif isinstance(rule, FormulaRule):
-        ids = [r.field_id for r in rule.reads()]
+        ids = [r.field_id for r in rule.reads() if r.field_id]
     else:
         ids = [rule.field]
     return list(dict.fromkeys(ids))

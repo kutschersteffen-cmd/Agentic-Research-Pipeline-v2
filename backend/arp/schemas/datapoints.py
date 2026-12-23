@@ -61,6 +61,16 @@ class RouteKind(StrEnum):
     HOLD = "hold"
 
 
+class RuleQuestionAnswer(BaseModel):
+    """What the report says to a question a formula rule asks."""
+
+    question: str
+    answer: Literal["yes", "no"]
+    quote: str
+    page: int | None = None
+    document: str = Field(description="The title of the document the quote stands in.")
+
+
 class CheckResult(BaseModel):
     check_id: str
     layer: int = Field(ge=1, le=5)
@@ -69,12 +79,15 @@ class CheckResult(BaseModel):
     detail: str = ""
     threshold_ref: str | None = None
     reason: Reason | None = Field(default=None, description="Formula rules only: why the rule could not be checked.")
+    answers: list[RuleQuestionAnswer] = Field(default=[], description="Formula rules only: the report's answers the rule was checked with.")
 
     @model_serializer(mode="wrap")
     def _omit_unset(self, handler):
         out = handler(self)
         if self.reason is None:
             out.pop("reason", None)
+        if not self.answers:
+            out.pop("answers", None)
         return out
 
 
@@ -286,6 +299,8 @@ class FieldDefinition(BaseModel):
         for key in self.during_extraction:
             if key not in keys:
                 raise ValueError(f"during_extraction names no rule: {key}")
+        if any(isinstance(r, FormulaRule) and r.questions() and f"rule:{r.rule_id}" in self.during_extraction for r in self.rules):
+            raise ValueError("A rule with a question to the report applies after extraction.")
         return self
 
     @model_validator(mode="after")

@@ -12,11 +12,11 @@ export function formulaInputs({ test, only_if }: FormulaRule): string[] {
   return [...new Set([only_if, test].flatMap((tree) => (tree ? idsOf(tree) : [])))];
 }
 
-/** The rule with other field ids, in its trees and in the keys of its examples (`<id>`, `<id>@-1`, `<id>@all`). */
+/** The rule with other field ids, in its trees and in the keys of its examples (`<id>`, `<id>@-1`, `<id>@all`; `?<question>` stays). */
 export function renameFormula(rule: FormulaRule, rename: (id: string) => string): FormulaRule {
   const renamed = (tree: FormulaTree): FormulaTree =>
     JSON.parse(JSON.stringify(tree), (key, value: unknown) => (key === "field" ? rename(value as string) : value)) as FormulaTree;
-  const key = (k: string) => k.replace(/^[^@]*/, rename);
+  const key = (k: string) => (k.startsWith("?") ? k : k.replace(/^[^@]*/, rename));
   return {
     ...rule, test: renamed(rule.test), ...(rule.only_if && { only_if: renamed(rule.only_if) }),
     ...(rule.examples && { examples: rule.examples.map((e) => ({ ...e, values: Object.fromEntries(Object.entries(e.values).map(([k, v]) => [key(k), v])) })) }),
@@ -33,7 +33,7 @@ const ALONE = 5;
 /** How tightly a part holds together; 0: always in parentheses inside a calculation. */
 function levelOf(node: FormulaTree): number {
   if (node.calc) return LEVEL[node.calc];
-  const isStatement = node.all || node.any || node.not || node.op || ["about", "falls", "rises", "found", "abs"].includes(node.call ?? "");
+  const isStatement = node.all || node.any || node.not || node.op || ["about", "falls", "rises", "found", "abs", "answer"].includes(node.call ?? "");
   return isStatement ? 0 : ALONE;
 }
 
@@ -70,6 +70,7 @@ export function formulaSentence({ test, only_if, sectors }: FormulaRule, fields:
       case "year_before": return `${name(node.field)} a year earlier`;
       case "total": return `the total of all ${name(node.field)} rows`;
       case "found": return `${name(node.field)} is reported`;
+      case "answer": return `the report says yes to “${node.question}”`;
       default: return `${name(node.field)} ${node.call} over ${node.years} years`; // falls, rises
     }
   }

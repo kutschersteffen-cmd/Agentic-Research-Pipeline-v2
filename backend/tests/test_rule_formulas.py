@@ -73,11 +73,6 @@ def test_text_tree_sentence_and_examples_agree(case):  # AC-46
     assert got == [e["expect"] for e in case["examples"]]
 
 
-def test_questions_to_the_report_wait_for_their_part():  # AC-20d
-    with pytest.raises(FormulaError, match="Questions to the report are not available yet."):
-        _tree('answer("Is it firm?")')
-
-
 def test_chains_inside_chains_do_not_grow_without_end():
     """`a = b = c` keeps `b` twice: fifteen of them inside each other would already be 65,000 nodes."""
     text = "yes = [Claims progress] = yes"
