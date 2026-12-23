@@ -8,6 +8,7 @@ import { useContextSelection, useRowPick, type PanelSelection } from "../../../l
 import { queryKeys } from "../../../lib/queryClient";
 import { useListSearch } from "../../../lib/useListSearch";
 import { useMe } from "../../../lib/reviewer";
+import { engagementPath } from "../desk/engagements";
 import { errorDetail } from "../proxybeacon/votes";
 import { KIND_LABELS, VERBS, beaconWaiting, decide, kindLine, mayPress, needsLine, reviewApi, reviewKey, stagedLine, type ReviewItem, type ReviewQueue, type Verb } from "./review";
 
@@ -57,7 +58,7 @@ export function StewardReviewQueue() {
         content: (
           <>
             <p className="muted">{stagedLine(item)}</p>
-            {item.kind === "outreach_draft" && <a className="button-link" href="#/stewardship/drafting">Open in Drafting</a>}
+            {item.engagement_id && <a className="button-link" href={engagementPath(item.engagement_id, "letter")}>Read the letter</a>}
             <div data-box="decision">
               <div className="rq-actions">
                 {verbs.map((v, i) => (

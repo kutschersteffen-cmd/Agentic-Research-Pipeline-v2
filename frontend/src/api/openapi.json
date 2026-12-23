@@ -8538,6 +8538,55 @@
     "title": "NewTargetPath",
     "type": "object"
    },
+   "CampaignStarted": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "CampaignStarted",
+    "type": "object"
+   },
+   "ReplyIn": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "reply": {
+      "enum": [
+       "address_not_valid",
+       "waiting"
+      ],
+      "title": "Reply",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "reply"
+    ],
+    "title": "ReplyIn",
+    "type": "object"
+   },
+   "SentOn": {
+    "properties": {
+     "sent_on": {
+      "format": "date",
+      "title": "Sent On",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sent_on"
+    ],
+    "title": "SentOn",
+    "type": "object"
+   },
    "ReportSendBackIn": {
     "properties": {
      "reason": {
@@ -13202,6 +13251,17 @@
        }
       ],
       "title": "Seen Text"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
      }
     },
     "title": "ApproveDraftRequest",
@@ -13227,6 +13287,43 @@
       "title": "Issue Id",
       "type": "string"
      },
+     "kept": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kept"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
      "text": {
       "title": "Text",
       "type": "string"
@@ -13244,8 +13341,72 @@
     "title": "CreateDraftRequest",
     "type": "object"
    },
+   "LegalCheckRequest": {
+    "properties": {
+     "checked_by": {
+      "minLength": 1,
+      "title": "Checked By",
+      "type": "string"
+     },
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "checked_by",
+     "checked_on",
+     "note"
+    ],
+    "title": "LegalCheckRequest",
+    "type": "object"
+   },
+   "SendBackRequest": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "SendBackRequest",
+    "type": "object"
+   },
    "SentRequest": {
-    "properties": {},
+    "properties": {
+     "sent_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     }
+    },
     "title": "SentRequest",
     "type": "object"
    },
@@ -13274,6 +13435,43 @@
        }
       ]
      },
+     "kept": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kept"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
      "text": {
       "anyOf": [
        {
@@ -13284,6 +13482,17 @@
        }
       ],
       "title": "Text"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
      }
     },
     "title": "UpdateDraftRequest",
@@ -13777,6 +13986,17 @@
        }
       ],
       "title": "Company"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "kind": {
       "enum": [
@@ -42392,6 +42612,749 @@
     "title": "PointIn",
     "type": "object"
    },
+   "CampaignSendBack": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "CampaignSendBack",
+    "type": "object"
+   },
+   "CompanyLegalCheck": {
+    "properties": {
+     "checked_by": {
+      "minLength": 1,
+      "title": "Checked By",
+      "type": "string"
+     },
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "checked_by",
+     "checked_on",
+     "note",
+     "version",
+     "company_uuid"
+    ],
+    "title": "CompanyLegalCheck",
+    "type": "object"
+   },
+   "EditCampaign": {
+    "properties": {
+     "common_text": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Common Text"
+     },
+     "letters": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/LetterIn"
+      },
+      "title": "Letters",
+      "type": "array"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "passages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PassageIn"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "EditCampaign",
+    "type": "object"
+   },
+   "FindingIn": {
+    "description": "Only the fields that are sent change; null brings the words of the record back.",
+    "properties": {
+     "found": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Found"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "left_out": {
+      "default": false,
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FindingIn",
+    "type": "object"
+   },
+   "LetterIn": {
+    "description": "Only the fields that are sent change.",
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "findings": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FindingIn"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "left_out": {
+      "default": false,
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "own_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own Text"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "ticked": {
+      "default": true,
+      "title": "Ticked",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_uuid"
+    ],
+    "title": "LetterIn",
+    "type": "object"
+   },
+   "NewCampaign": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "year": {
+      "maximum": 2100.0,
+      "minimum": 2000.0,
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "kind",
+     "year"
+    ],
+    "title": "NewCampaign",
+    "type": "object"
+   },
+   "PassageIn": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "text"
+    ],
+    "title": "PassageIn",
+    "type": "object"
+   },
+   "ReadIn": {
+    "properties": {
+     "parts": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Parts",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "parts"
+    ],
+    "title": "ReadIn",
+    "type": "object"
+   },
+   "VersionIn": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "VersionIn",
+    "type": "object"
+   },
+   "CampaignOut": {
+    "properties": {
+     "common_read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Common Read By"
+     },
+     "common_text": {
+      "title": "Common Text",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "letters": {
+      "items": {
+       "$ref": "#/components/schemas/LetterOut"
+      },
+      "title": "Letters",
+      "type": "array"
+     },
+     "may_approve": {
+      "title": "May Approve",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passages": {
+      "items": {
+       "$ref": "#/components/schemas/PassageOut"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "send_back_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Send Back Reason"
+     },
+     "sent_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved",
+       "sent"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "name",
+     "kind",
+     "year",
+     "state",
+     "subject",
+     "common_text",
+     "common_read_by",
+     "passages",
+     "letters",
+     "may_approve",
+     "send_back_reason",
+     "sent_on"
+    ],
+    "title": "CampaignOut",
+    "type": "object"
+   },
+   "CampaignRow": {
+    "properties": {
+     "answered": {
+      "title": "Answered",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "letters": {
+      "title": "Letters",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sent_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved",
+       "sent"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "year",
+     "state",
+     "letters",
+     "answered",
+     "sent_on"
+    ],
+    "title": "CampaignRow",
+    "type": "object"
+   },
+   "CampaignsOut": {
+    "properties": {
+     "campaigns": {
+      "items": {
+       "$ref": "#/components/schemas/CampaignRow"
+      },
+      "title": "Campaigns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "campaigns"
+    ],
+    "title": "CampaignsOut",
+    "type": "object"
+   },
+   "FindingOut": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "boolean"
+     },
+     "expectation": {
+      "title": "Expectation",
+      "type": "string"
+     },
+     "found": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Found"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "passage": {
+      "title": "Passage",
+      "type": "string"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "required": [
+     "key",
+     "passage",
+     "expectation",
+     "found",
+     "source",
+     "request",
+     "left_out",
+     "changed"
+    ],
+    "title": "FindingOut",
+    "type": "object"
+   },
+   "LetterOut": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/FindingOut"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "legal_check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LegalCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "needs_legal": {
+      "title": "Needs Legal",
+      "type": "boolean"
+     },
+     "own_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own Text"
+     },
+     "read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read By"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "replied_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replied On"
+     },
+     "reply": {
+      "anyOf": [
+       {
+        "enum": [
+         "waiting",
+         "answered",
+         "address_not_valid"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reply"
+     },
+     "state": {
+      "enum": [
+       "recipient_missing",
+       "legal",
+       "own_text",
+       "ready"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "ticked": {
+      "title": "Ticked",
+      "type": "boolean"
+     },
+     "to_read": {
+      "title": "To Read",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "company",
+     "ticked",
+     "left_out",
+     "keys",
+     "reasons",
+     "findings",
+     "recipient",
+     "own_text",
+     "state",
+     "needs_legal",
+     "legal_check",
+     "to_read",
+     "read_by",
+     "reply",
+     "replied_on"
+    ],
+    "title": "LetterOut",
+    "type": "object"
+   },
+   "LetterText": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "LetterText",
+    "type": "object"
+   },
+   "PassageOut": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read By"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "text",
+     "read_by"
+    ],
+    "title": "PassageOut",
+    "type": "object"
+   },
    "ChangedFigureDashboard": {
     "additionalProperties": false,
     "properties": {
@@ -42566,6 +43529,13 @@
       "default": true,
       "title": "Second Reader Reports",
       "type": "boolean"
+     },
+     "stalled_days": {
+      "default": 180,
+      "maximum": 730.0,
+      "minimum": 30.0,
+      "title": "Stalled Days",
+      "type": "integer"
      },
      "version": {
       "default": 0,
@@ -46823,51 +47793,33 @@
     "title": "TargetPath",
     "type": "object"
    },
-   "Line": {
+   "LoadedCalendar": {
+    "description": "The calendar the person who asks has loaded.",
     "properties": {
-     "company": {
-      "title": "Company",
+     "events_read": {
+      "title": "Events Read",
+      "type": "integer"
+     },
+     "file_name": {
+      "title": "File Name",
       "type": "string"
      },
-     "company_uuid": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Company Uuid"
+     "kept": {
+      "title": "Kept",
+      "type": "integer"
      },
-     "due": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Due"
-     },
-     "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
-     },
-     "text": {
-      "title": "Text",
+     "loaded_at": {
+      "title": "Loaded At",
       "type": "string"
      }
     },
     "required": [
-     "company_uuid",
-     "company",
-     "engagement_id",
-     "text",
-     "due"
+     "loaded_at",
+     "file_name",
+     "events_read",
+     "kept"
     ],
-    "title": "Line",
+    "title": "LoadedCalendar",
     "type": "object"
    },
    "NextCompany": {
@@ -46894,62 +47846,6 @@
      "themes"
     ],
     "title": "NextCompany",
-    "type": "object"
-   },
-   "PlannedLine": {
-    "properties": {
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "company_uuid": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Company Uuid"
-     },
-     "due": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Due"
-     },
-     "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
-     },
-     "kind": {
-      "enum": [
-       "next_step",
-       "meeting"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company_uuid",
-     "company",
-     "engagement_id",
-     "text",
-     "due",
-     "kind"
-    ],
-    "title": "PlannedLine",
     "type": "object"
    },
    "Setup": {
@@ -46985,25 +47881,21 @@
    },
    "Today": {
     "properties": {
+     "calendar": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LoadedCalendar"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "next": {
       "items": {
        "$ref": "#/components/schemas/NextCompany"
       },
       "title": "Next",
-      "type": "array"
-     },
-     "planned": {
-      "items": {
-       "$ref": "#/components/schemas/PlannedLine"
-      },
-      "title": "Planned",
-      "type": "array"
-     },
-     "promises": {
-      "items": {
-       "$ref": "#/components/schemas/Line"
-      },
-      "title": "Promises",
       "type": "array"
      },
      "setup": {
@@ -47026,19 +47918,41 @@
     },
     "required": [
      "waiting",
-     "planned",
-     "promises",
      "next",
+     "calendar",
      "setup"
     ],
     "title": "Today",
     "type": "object"
    },
    "WaitingLine": {
-    "description": "A report stands under its title and belongs to no engagement.",
     "properties": {
      "action": {
       "title": "Action",
+      "type": "string"
+     },
+     "campaign_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Campaign Id"
+     },
+     "category": {
+      "enum": [
+       "missed",
+       "approaching",
+       "no_reply",
+       "stalled",
+       "shareholder_meetings",
+       "meetings",
+       "approvals"
+      ],
+      "title": "Category",
       "type": "string"
      },
      "company": {
@@ -47055,6 +47969,17 @@
        }
       ],
       "title": "Company Uuid"
+     },
+     "days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
      },
      "due": {
       "anyOf": [
@@ -47078,16 +48003,56 @@
       ],
       "title": "Engagement Id"
      },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Event Id"
+     },
      "kind": {
       "enum": [
        "next_step",
        "promise",
+       "goal",
        "no_reply",
+       "stalled",
        "joint_check",
-       "report"
+       "shareholder_meeting",
+       "meeting",
+       "unlogged",
+       "report",
+       "letter",
+       "legal_check"
       ],
       "title": "Kind",
       "type": "string"
+     },
+     "meeting_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Id"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      },
      "report_id": {
       "anyOf": [
@@ -47106,13 +48071,13 @@
      }
     },
     "required": [
+     "category",
+     "kind",
+     "action",
      "company_uuid",
      "company",
      "engagement_id",
-     "text",
-     "due",
-     "kind",
-     "action"
+     "text"
     ],
     "title": "WaitingLine",
     "type": "object"
@@ -72816,6 +73781,21 @@
     "title": "Body_load_file_api_data_hub_loads_post",
     "type": "object"
    },
+   "Body_post_calendar_api_engagement_desk_calendar_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_post_calendar_api_engagement_desk_calendar_post",
+    "type": "object"
+   },
    "Body_post_provider_file_api_stewardship_voting_provider_file_post": {
     "properties": {
      "file": {
@@ -87385,6 +88365,758 @@
      }
     },
     "summary": "Set Objective",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/calendar": {
+   "post": {
+    "operationId": "post_calendar_api_engagement_desk_calendar_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_post_calendar_api_engagement_desk_calendar_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoadedCalendar"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Calendar",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/calendar/events/{event_id}/dismiss": {
+   "post": {
+    "operationId": "dismiss_event_api_engagement_desk_calendar_events__event_id__dismiss_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "event_id",
+      "required": true,
+      "schema": {
+       "title": "Event Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dismiss Event",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns": {
+   "get": {
+    "operationId": "list_campaigns_api_engagement_desk_campaigns_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Campaigns",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "start_campaign_api_engagement_desk_campaigns_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewCampaign"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}": {
+   "get": {
+    "operationId": "get_campaign_api_engagement_desk_campaigns__campaign_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Campaign",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "edit_campaign_api_engagement_desk_campaigns__campaign_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditCampaign"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/approve": {
+   "post": {
+    "operationId": "approve_campaign_api_engagement_desk_campaigns__campaign_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/file": {
+   "get": {
+    "operationId": "get_campaign_file_api_engagement_desk_campaigns__campaign_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf",
+        "xlsx"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "each",
+      "required": false,
+      "schema": {
+       "default": true,
+       "title": "Each",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+       "application/zip": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Campaign File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/legal-check": {
+   "post": {
+    "operationId": "record_campaign_check_api_engagement_desk_campaigns__campaign_id__legal_check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyLegalCheck"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Campaign Check",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/letters/{company_uuid}": {
+   "get": {
+    "description": "The words of one letter; the campaign leaves them out, because there can be thousands.",
+    "operationId": "get_letter_text_api_engagement_desk_campaigns__campaign_id__letters__company_uuid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LetterText"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Letter Text",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/read": {
+   "post": {
+    "operationId": "tick_texts_api_engagement_desk_campaigns__campaign_id__read_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReadIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Tick Texts",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/remind": {
+   "post": {
+    "operationId": "remind_api_engagement_desk_campaigns__campaign_id__remind_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remind",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/reply": {
+   "post": {
+    "operationId": "set_campaign_reply_api_engagement_desk_campaigns__campaign_id__reply_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Campaign Reply",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/review": {
+   "post": {
+    "operationId": "send_for_reading_api_engagement_desk_campaigns__campaign_id__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send For Reading",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/send-back": {
+   "post": {
+    "operationId": "send_campaign_back_api_engagement_desk_campaigns__campaign_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampaignSendBack"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Campaign Back",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/sent": {
+   "post": {
+    "operationId": "mark_campaign_sent_api_engagement_desk_campaigns__campaign_id__sent_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SentOn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mark Campaign Sent",
     "tags": [
      "engagement"
     ]
@@ -103787,7 +105519,26 @@
   },
   "/api/stewardship/drafts": {
    "get": {
+    "description": "With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today.",
     "operationId": "list_drafts_api_stewardship_drafts_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "issue_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Issue Id"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -103800,6 +105551,16 @@
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "List Drafts",
@@ -103961,9 +105722,172 @@
     ]
    }
   },
+  "/api/stewardship/drafts/{draft_id}/file": {
+   "get": {
+    "description": "The letter to print or attach; ARP sends nothing. Before approval the file says `Draft`.",
+    "operationId": "get_draft_file_api_stewardship_drafts__draft_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft File",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/drafts/{draft_id}/legal-check": {
+   "post": {
+    "description": "Legal or Compliance read the letter: who, when and what they said. A later change of the text removes it.",
+    "operationId": "record_legal_check_api_stewardship_drafts__draft_id__legal_check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LegalCheckRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Record Legal Check Api Stewardship Drafts  Draft Id  Legal Check Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Legal Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/drafts/{draft_id}/send-back": {
+   "post": {
+    "operationId": "send_draft_back_api_stewardship_drafts__draft_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SendBackRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Send Draft Back Api Stewardship Drafts  Draft Id  Send Back Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Draft Back",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/drafts/{draft_id}/sent": {
    "post": {
-    "description": "Records that an approved draft went out: it is logged as correspondence with its interaction type.",
+    "description": "Records that a person sent an approved draft: it is logged as correspondence with its interaction type.",
     "operationId": "mark_draft_sent_api_stewardship_drafts__draft_id__sent_post",
     "parameters": [
      {

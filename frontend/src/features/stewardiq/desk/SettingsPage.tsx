@@ -25,13 +25,15 @@ const WHO: Partial<Record<EscalationStep, string>> = {
 function ChecksForm({ settings }: { settings: S["DeskSettings"] }) {
   const role = useMe()?.role;
   const [days, setDays] = useState(String(settings.no_reply_days));
+  const [stalled, setStalled] = useState(String(settings.stalled_days));
   const [second, setSecond] = useState(settings.second_reader_reports);
   const save = useStandardsChange();
-  const changed = Number(days) !== settings.no_reply_days || second !== settings.second_reader_reports;
+  const changed = Number(days) !== settings.no_reply_days || Number(stalled) !== settings.stalled_days || second !== settings.second_reader_reports;
   const mayApprove = role === "approver";
   return (
-    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(() => standards.settings({ version: settings.version, no_reply_days: Number(days), second_reader_reports: second })); }}>
+    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(() => standards.settings({ version: settings.version, no_reply_days: Number(days), stalled_days: Number(stalled), second_reader_reports: second })); }}>
       <Field label="No reply after, days" note="An unanswered letter or e-mail then asks for a decision."><input type="number" className="dk-days" required min={7} max={365} disabled={role === "viewer"} value={days} onChange={(e) => setDays(e.target.value)} /></Field>
+      <Field label="Stalled after, days" note="An engagement without a contact, a new step or a next date then stands under Stalled on Today."><input type="number" className="dk-days" required min={30} max={730} disabled={role === "viewer"} value={stalled} onChange={(e) => setStalled(e.target.value)} /></Field>
       <div className="dk-row"><span>Counts as engaged in a year</span><p>A meeting, a call or a shareholder meeting. A letter or an e-mail only with a reply.</p></div>
       <div className="dk-row"><span>Read by a second person</span>
         <div className="dk-choice">

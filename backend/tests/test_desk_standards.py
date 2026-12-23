@@ -319,7 +319,7 @@ def test_when_a_letter_counts_as_unanswered_is_a_setting(db, call, x):  # noqa: 
     started = call("POST", "/engagements", 201, company_uuid=x, purpose="change", goal="G", theme_id="ai", until=f"{Y0 + 1}-06-30", lead="L")["engagement_id"]
     _contact(db, "a1", started, "letter", (TODAY - timedelta(days=31)).isoformat())
     settings = call("GET", "/settings")
-    assert settings == {"version": 0, "no_reply_days": 60, "second_reader_reports": True}
+    assert settings == {"version": 0, "no_reply_days": 60, "stalled_days": 180, "second_reader_reports": True}
     assert call("GET", f"/engagements/{started}")["no_reply_days"] is None
     call("PUT", "/settings", 422, **{**settings, "no_reply_days": 6})
     assert call("PUT", "/settings", **{**settings, "no_reply_days": 30})["version"] == 1
@@ -330,7 +330,7 @@ def test_when_a_letter_counts_as_unanswered_is_a_setting(db, call, x):  # noqa: 
 @needs_pg
 def test_only_an_approver_changes_who_reads_reports(db, call):  # noqa: F811  # AC-166
     _sql(db, """INSERT INTO app_documents (namespace, doc_key, payload) VALUES ('engagement_settings', 'settings', '{"target_paths": {"version": 3}}')""")
-    off = {"version": 0, "no_reply_days": 60, "second_reader_reports": False}
+    off = {"version": 0, "no_reply_days": 60, "stalled_days": 180, "second_reader_reports": False}
     call("PUT", "/settings", 403, user=ANALYST, **off)
     assert call("PUT", "/settings", user=APPROVER, **off) == {**off, "version": 1}
     call("PUT", "/settings", user=ANALYST, **{**off, "version": 1, "no_reply_days": 45})

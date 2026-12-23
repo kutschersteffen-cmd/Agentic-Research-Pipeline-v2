@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -77,8 +78,16 @@ def test_a_report_needs_every_section_before_it_is_read(db, api, one, x):  # noq
     waits = api("GET", "/today")["waiting"][0]
     assert (waits["kind"], waits["company"], waits["text"], waits["action"], waits["report_id"]) == ("report", report["title"], "1 point is open", "Finish", report["id"])
     assert [w["kind"] for w in api("GET", "/today?scope=mine", user=ANALYST)["waiting"]] == []
+    assert waits["category"] == "approvals"
     read = _step(api, _filled(api, one_open), "review")
     assert (read["state"], read["open_points"]) == ("in_review", [])
+
+
+@needs_pg
+def test_a_report_past_its_day_is_a_missed_timeline(db, api):  # noqa: F811  # today-categories TC-21
+    for days in (-2, 0):
+        _new(api, "annual", due=(TODAY + timedelta(days=days)).isoformat())
+    assert [(w["category"], w["days"]) for w in api("GET", "/today")["waiting"]] == [("missed", 2), ("approvals", None)]
 
 
 @needs_pg

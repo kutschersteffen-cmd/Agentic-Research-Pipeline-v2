@@ -137,7 +137,7 @@ class Research:
         directions = [_side(line.direction) for line in self.lines]
         facts_missing = len({fact for line in self.lines for fact in line.missing}) if self.read else 0
         return {
-            "meeting_id": self.meeting.meeting_id, "company": self.company,
+            "meeting_id": self.meeting.meeting_id, "company_uuid": self.meeting.company_uuid, "company": self.company,
             "meeting_date": vote_store.utc(self.meeting.meeting_date), "cutoff_at": vote_store.utc(self.meeting.cutoff_at),
             "items": len(self.lines), **{side: directions.count(side) for side in ("for", "against", "abstain")},
             "open": sum(line.open for line in self.lines), "facts_missing": facts_missing,
