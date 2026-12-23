@@ -59,17 +59,6 @@ export const RD_LAB_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Portfolios: consolidated portfolio workbench + Alerts & Rules (Holdings Intake, Emissions, Profiles & Ask live as in-page tabs). */
-export const PORTFOLIO_GROUPS: SidebarGroup[] = [
-  {
-    title: "Portfolios",
-    links: [
-      ["#/portfolios", "All portfolios"],
-      ["#/portfolio-monitoring/monitoring", "Alerts & Rules"],
-    ],
-  },
-];
-
 /** Agent ARP: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
 export const NOTES_GROUPS: SidebarGroup[] = [
   {

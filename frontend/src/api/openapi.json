@@ -33610,6 +33610,17 @@
       ],
       "title": "Esg"
      },
+     "esg_coverage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Esg Coverage"
+     },
      "financed_emissions_tco2e": {
       "anyOf": [
        {
@@ -33684,6 +33695,17 @@
        }
       ],
       "title": "Waci"
+     },
+     "waci_coverage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waci Coverage"
      }
     },
     "required": [
@@ -33699,6 +33721,8 @@
      "financed_emissions_tco2e",
      "financed_per_eur_m",
      "coverage",
+     "esg_coverage",
+     "waci_coverage",
      "by_sector",
      "by_region",
      "simulated"

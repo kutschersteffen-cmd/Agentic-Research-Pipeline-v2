@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import { errorDetail } from "../lib/themeLayers";
-import { portfoliosQuery } from "../pages/portfolios/portfolioQueries";
+import { portfoliosQuery } from "../features/data_hub/portfolios/queries";
 import { ThemeConcentrationPanel } from "./ThemeConcentrationPanel";
 
 /** Cross-theme concentration of one portfolio: its held companies and what the newest theme runs say about them (review finding S3-09). */

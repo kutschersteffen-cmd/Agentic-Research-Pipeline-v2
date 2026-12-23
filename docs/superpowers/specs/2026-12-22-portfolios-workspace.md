@@ -85,8 +85,9 @@ snapshots; a portfolio without holdings gives `as_of` null and `positions` `[]`.
 - `simulated` is true when any fact returned comes from the source `simulated`; the page then says `ESG and climate values are simulated.`
 
 `GET /summary` (holdings_reader) returns one row per portfolio, largest volume first: `{portfolio_id, name, legal_entity,
-style, as_of, market_value_eur, holdings, esg, waci, financed_emissions_tco2e, financed_per_eur_m, coverage, by_sector,
-by_region, simulated}`; `by_*` are `{<name>: market_value_eur}`.
+style, as_of, market_value_eur, holdings, esg, waci, financed_emissions_tco2e, financed_per_eur_m, coverage, esg_coverage,
+waci_coverage, by_sector, by_region, simulated}`; `by_*` are `{<name>: market_value_eur}`. `esg_coverage` and `waci_coverage` are the
+share of the volume that has the value (null when the volume is 0); the list joins portfolios into a legal entity or a style with them.
 
 Formulas, the same on both sides. `mv` is a position's market value; sums run over the positions of the group:
 
@@ -137,6 +138,7 @@ from 12 to 24 columns; the other formats keep 1,000 and 12. For `pptx` and
 - List: key figures `Portfolios`, `Volume`, `Active`, `Passive`, `Legal entities`; `Search`, `Legal entity`, `Style`, `Group by`
   (`Portfolio`, `Legal entity`, `Active / passive`); one widget, a table at first. Columns: `Portfolio`, `Legal entity`,
   `Style`, `Volume`, `Holdings`, `ESG score`, `WACI`, `Financed emissions`, `Data as of`. A row opens the portfolio's Overview.
+  Chart types with a split show the volume, by sector or region. The buttons `Style` and `Export` come with slice 4.
 - Load holdings: the form of today's Holdings Intake (same upload, override, templates, monthly run and messages) plus
   `Legal entity` and `Style`, saved by the PATCH after a successful upload, ESG file, `What is loaded`, `Monthly run`.
 
