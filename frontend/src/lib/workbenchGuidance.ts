@@ -28,7 +28,6 @@ const SCREEN_META: Record<string, string> = {
   "#/stewardiq/review": "four-eyes queue",
   "#/stewardiq/reporting": "disclosures · exports",
   "#/transition": "overview · pillars",
-  "#/transition/plans": "assessments · barriers",
   "#/transition/drivers": "sector drivers",
   "#/definitions": "schemas · rules",
   "#/data": "feeds · security master",
