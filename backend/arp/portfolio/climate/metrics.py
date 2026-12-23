@@ -43,17 +43,20 @@ def compute_waci(
 
 
 class IssuerValues(NamedTuple):
-    """The PCAF inputs per company id, as of one date."""
+    """The PCAF inputs per company id, as of one date, and the companies with a simulated one among them."""
 
     evic: dict[str, float]
     scope1: dict[str, float]
     scope2: dict[str, float]
+    simulated: set[str]
 
 
 def load_issuer_values(store: PostgresPortfolioStore, securities: dict[str, SecurityRef], as_of: str) -> IssuerValues:
     company_ids = _company_ids(securities)
-    return IssuerValues(*(datapoint_mapping.resolve_field_values_for_universe(store, company_ids, field_id, as_of)
-                          for field_id in (FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2)))
+    histories = [store.load_field_observations(company_ids, field_id) for field_id in (FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2)]
+    resolved = [(cid, datapoint_mapping.resolve_observations(obs, as_of)) for history in histories for cid, obs in history.items()]
+    return IssuerValues(*(datapoint_mapping.numeric_values(history, as_of) for history in histories),
+                        simulated={cid for cid, obs in resolved if obs is not None and obs.source == "simulated"})
 
 
 def compute_financed_emissions(
@@ -74,7 +77,7 @@ def compute_financed_emissions(
     that compute many parts of one portfolio.
     """
     portfolio_set = set(portfolio_filter or [])
-    evic, scope1, scope2 = issuers or load_issuer_values(store, securities, as_of)
+    evic, scope1, scope2, _simulated = issuers or load_issuer_values(store, securities, as_of)
 
     financed_tco2e = 0.0
     covered_mv = 0.0
@@ -120,7 +123,7 @@ def financed_emissions_by_company(
     """`compute_financed_emissions` split per company (key: the security's `company_id`), unrounded: the same
     formula and the same exclusions over the holdings given (already scoped), so the values sum to its
     `financed_emissions_tco2e`. Returns the per-company tCO2e and the uncovered holding count."""
-    evic, scope1, scope2 = load_issuer_values(store, securities, as_of)
+    evic, scope1, scope2, _simulated = load_issuer_values(store, securities, as_of)
 
     per_company: dict[str, float] = {}
     uncovered_count = 0

@@ -53,6 +53,6 @@ export function AnalyticsHead({ shown, portfolio, compared, onPanel }: {
 }
 
 function details({ portfolio_id, name, legal_entity, style, as_of }: Portfolio, portfolios: number, named: boolean): string {
-  const what = portfolio_id === ALL ? [`${portfolios} portfolios`] : [legal_entity ?? "–", styleLabel(style) ?? "–"];
+  const what = portfolio_id === ALL ? [`${portfolios} portfolios`] : [legal_entity, styleLabel(style)].filter(Boolean);
   return [...(named ? [name] : []), ...what, as_of ? `holdings as of ${as_of}` : "no holdings"].join(" · ");
 }

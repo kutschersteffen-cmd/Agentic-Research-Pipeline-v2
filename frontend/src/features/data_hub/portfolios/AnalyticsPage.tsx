@@ -184,7 +184,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
       {panel?.kind === "style" && <StylePanel style={style} onChange={setStyle} onClose={close} />}
       {panel?.kind === "save" && <SaveDashboardPanel dashboard={dashboard} onOpen={setDashboard} onClose={close} />}
       {panel?.kind === "details" && portfolio && <DetailsPanel key={portfolioId} portfolio={portfolio} onClose={close} />}
-      {panel?.kind === "company" && portfolio && <CompanyPanel companyKey={panel.key} sides={sides} simulated={simulated(portfolio, compared)} onExclude={() => exclude(panel.key)} onClose={close} />}
+      {panel?.kind === "company" && portfolio && <CompanyPanel companyKey={panel.key} sides={sides} onExclude={() => exclude(panel.key)} onClose={close} />}
       {alert && <AlertPanel key={alert.key} row={alert} condition={alerts.conditionOf(alert.alert.rule_id)} onClose={close} />}
       {panel?.kind === "ask" && portfolio && <AskPanel key={portfolioId} portfolio={portfolio} onClose={close} />}
       {panel?.kind === "rules" && portfolio && (

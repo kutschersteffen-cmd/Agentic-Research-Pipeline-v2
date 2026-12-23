@@ -329,6 +329,7 @@ def test_leave_blank(env, tmp_path):  # AC-29
     project, a2 = _a2_drafted(env, tmp_path)
     r = env.as_("alice").post(_url(project, a2, "/leave-blank"))
     assert r.status_code == 200 and _q(r.json(), "RFP!A2")["status"] == "left blank"
+    assert r.json()["decided_count"] == 1 and r.json()["approved_count"] == 0
 
 
 def test_edit_keeps_sources_and_recomputes_flags(env, tmp_path):  # AC-50

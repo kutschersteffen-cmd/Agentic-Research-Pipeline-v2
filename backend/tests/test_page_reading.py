@@ -199,7 +199,8 @@ def test_input_settings_name_the_reading_only_for_pages():  # AC-19, AC-20
     default = input_settings(Settings())
     assert not {"evidence_reading", "evidence_max_pages"} & default.keys()
     assert input_settings(Settings(evidence_max_pages=9)) == default
-    assert input_settings(_pages()) == default | {"evidence_reading": "pages", "evidence_max_pages": 3}
+    passages = input_settings(_pages(evidence_reading="passages"))  # the search profile counts for both readings
+    assert input_settings(_pages()) == passages | {"evidence_reading": "pages", "evidence_max_pages": 3}
 
 
 async def test_a_run_with_pages_does_not_reuse_one_with_passages(fake_llm, tmp_path):  # AC-20

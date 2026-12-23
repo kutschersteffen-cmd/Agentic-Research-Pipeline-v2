@@ -4,8 +4,6 @@
 # each one it fixes or retires. The run prints `listed row no longer fails: <row>`: take that row off the list so it is guarded again.
 # One row ID per line, `<spec> AC-n`, optionally followed by `# reason`.
 argus-bench AC-18
-argus-profile-keys AC-27
-argus-profile-keys AC-28
 audit-package AC-24
 audit-package AC-26
 central-evidence-pipeline AC-12

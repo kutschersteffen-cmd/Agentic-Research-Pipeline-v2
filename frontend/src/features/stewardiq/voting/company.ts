@@ -74,7 +74,6 @@ export function sectorOf(votes: Votes, { sector, region, source }: Company, year
   return sector && region ? select(votes, { sector: [sector], region: [region], source: [source], year }) : null;
 }
 export const averageOf = (votes: Votes, { source }: Company, year?: string[]) => shareOf(totals(select(votes, { source: [source], year })));
-export const everyYear = (votes: Votes, { source }: Company) => [...new Set(votes.meetings.flatMap((m) => (m.source === source && m.date ? [m.date.slice(0, 4)] : [])))].sort();
 
 /** The share against of the filed votes of the index fund at the meetings of the selection. */
 export function filedShare(votes: Votes, { filters }: Company, { meetings }: Selected): number | null {

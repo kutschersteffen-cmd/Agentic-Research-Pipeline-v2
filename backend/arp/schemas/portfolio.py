@@ -7,6 +7,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 from arp.schemas.common import new_id, now_iso
 
 AssetClass = Literal["equity", "corporate_bond", "government_bond", "fund", "etf", "derivative", "cash", "other"]
+NOT_A_COMPANY: tuple[AssetClass, ...] = ("cash", "fund", "derivative")  # the company list has entries for some of them, with a country
 AggregationMetric = Literal["market_value_sum", "weighted_avg_datapoint", "count"]
 DataPointObservationSource = Literal["internal_api", "extracted", "catalogue", "estimated_proxy", "simulated"]
 
