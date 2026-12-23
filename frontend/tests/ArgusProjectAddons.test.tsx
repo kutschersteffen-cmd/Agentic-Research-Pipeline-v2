@@ -153,7 +153,7 @@ describe("add-on schemas on Setup", () => {
 describe("results and start", () => {
   it("AC-15: a switch shows the add-on's fields and asks the API for that add-on", async () => {
     const w = world({ project: project({ addons: [addon("a1", "Allocation")] }) });
-    mount(w, "results");
+    mount(w, "results", "?view=all");
     const table = await screen.findByRole("region", { name: "Results" });
     expect(within(table).getByRole("columnheader", { name: /Scope 1/ })).toBeTruthy();
     const group = screen.getByRole("group", { name: "Schema" });
@@ -165,7 +165,7 @@ describe("results and start", () => {
   });
 
   it("without add-ons there is no switch", async () => {
-    mount(world(), "results");
+    mount(world(), "results", "?view=all");
     await screen.findByRole("region", { name: "Results" });
     expect(screen.queryByRole("group", { name: "Schema" })).toBeNull();
   });
@@ -180,7 +180,7 @@ describe("results and start", () => {
     fireEvent.change(select, { target: { value: "power" } });
     expect(window.location.hash).toBe("#/argus/projects/esg/results?sector=power");
     fireEvent.change(select, { target: { value: "" } });
-    expect(window.location.hash).toBe("#/argus/projects/esg/results");
+    expect(window.location.hash).toBe("#/argus/projects/esg/results?view=all"); // not back to Prior year
   });
 
   it("AC-43: the chosen add-on is in the address next to the sector, so a reload or a shared link keeps both", async () => {
@@ -193,7 +193,7 @@ describe("results and start", () => {
     fireEvent.change(select, { target: { value: "power" } });
     expect(window.location.hash).toBe("#/argus/projects/esg/results?addon=a1&sector=power");
     fireEvent.click(screen.getByRole("button", { name: "Main schema" }));
-    expect(window.location.hash).toBe("#/argus/projects/esg/results");
+    expect(window.location.hash).toBe("#/argus/projects/esg/results?view=all"); // not back to Prior year
   });
 
   it("a link to a removed add-on drops its sector too, so the main schema is not asked for a sector it does not have", async () => {
@@ -211,7 +211,7 @@ describe("results and start", () => {
   });
 
   it("without sector fields there is no Sector select", async () => {
-    mount(world(), "results");
+    mount(world(), "results", "?view=all");
     await screen.findByRole("region", { name: "Results" });
     expect(screen.queryByRole("combobox", { name: "Sector" })).toBeNull();
   });
@@ -221,7 +221,7 @@ describe("results and start", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved.push(this.download); });
     const w = world({ project: project({ addons: [addon("a1", "Allocation")] }) });
-    mount(w, "results");
+    mount(w, "results", "?view=all");
     fireEvent.click(await screen.findByRole("button", { name: "Export CSV" }));
     await waitFor(() => expect(saved).toEqual(["esg-results.csv"]));
     fireEvent.click(screen.getByRole("button", { name: "Allocation" }));
