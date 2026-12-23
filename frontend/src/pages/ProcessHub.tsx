@@ -481,7 +481,7 @@ export function RunProcess({ p, compact = false }: { p: Process; compact?: boole
 
   return (
     <div className="hub-run">
-      <button title={MONTH_HINT} onClick={() => void runMonth()} disabled={running}>{running ? "Running…" : compact ? "Run" : "Run process"}</button>{" "}
+      <button title={MONTH_HINT} onClick={() => void runMonth()} disabled={running} aria-busy={running}>{compact ? "Run" : "Run process"}</button>{" "}
       {!compact && <span className="muted">{MONTH_HINT}</span>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {result?.status === "ran" && (

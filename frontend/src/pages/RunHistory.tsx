@@ -8,6 +8,7 @@ import { isTrialRun, resumableFailedRuns, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TI
 import { dollars } from "../lib/runReview";
 import { runListQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
+import { WorkButton } from "../components/WorkButton";
 
 const ALL = "All"; // the select reads "All" as its text and its value
 
@@ -36,14 +37,14 @@ export function RunHistory({ search }: { search: string }) {
             {Object.entries(RUN_TYPE_LABEL).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-        <button className="secondary" onClick={() => void list.refetch()}>Refresh</button>
+        <WorkButton className="secondary" onClick={() => list.refetch()}>Refresh</WorkButton>
         {resumable.length > 0 && (
-          <button className="secondary" disabled={busyId !== null} onClick={() => void resumeAll(resumable.map((r) => r.run_id), async () => { await list.refetch(); })}>
+          <button className="secondary" disabled={busyId !== null} aria-busy={busyId !== null} onClick={() => void resumeAll(resumable.map((r) => r.run_id), async () => { await list.refetch(); })}>
             Resume all failed ({resumable.length})
           </button>
         )}
         <span className="muted">
-          {runs.length} {runs.length === 1 ? "run" : "runs"} · estimated spend <span className="mono">{dollars(totalCost)}</span>
+          {list.isPending ? <span className="loading">Loading…</span> : <>{runs.length} {runs.length === 1 ? "run" : "runs"} · estimated spend <span className="mono">{dollars(totalCost)}</span></>}
         </span>
       </div>
       {shownError && <p className="error-text" role="alert">{shownError}</p>}

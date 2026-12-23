@@ -43,6 +43,7 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
         </form>
       )}
       {(error || list.isError) && <p className="error-text" role="alert">{error ?? apiMessage(list.error)}</p>}
+      {list.isPending && <p className="muted loading" role="status">Loading…</p>}
       {list.isSuccess && rows.length === 0 && (
         <p className="muted">No benchmarks yet.</p>
       )}

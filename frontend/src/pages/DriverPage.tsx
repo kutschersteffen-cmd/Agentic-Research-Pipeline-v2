@@ -42,7 +42,7 @@ export function DriverPage({ driverId }: { driverId: string }) {
     <div className="page scr-page drv-page">
       <RdLabHead title={d?.title ?? "Driver"}
         purpose={d ? [d.kind, d.jurisdiction, d.stage, d.stage_date].filter(Boolean).join(" · ") : "Loading the driver…"} />
-      {detail.isPending && <p className="muted" role="status">Loading the driver…</p>}
+      {detail.isPending && <p className="muted loading" role="status">Loading the driver…</p>}
       {detail.isError && <p className="error-text" role="alert">The driver could not be loaded: {errorDetail(detail.error)}</p>}
       {d && (
         <>
@@ -117,12 +117,12 @@ function Review({ driverId, link, me }: { driverId: string; link: Link; me: Me }
       {rejecting ? (
         <div className="drv-reason">
           <Field label="Reason"><input type="text" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-          <button type="button" disabled={reason.trim() === "" || decide.isPending} onClick={() => run("reject")}>Confirm reject</button>
+          <button type="button" disabled={reason.trim() === "" || decide.isPending} aria-busy={decide.isPending} onClick={() => run("reject")}>Confirm reject</button>
           <button type="button" className="secondary" onClick={() => setRejecting(false)}>Cancel</button>
         </div>
       ) : (
         <>
-          <button type="button" disabled={own || decide.isPending} title={title} onClick={() => run("approve")}>Approve</button>
+          <button type="button" disabled={own || decide.isPending} aria-busy={decide.isPending} title={title} onClick={() => run("approve")}>Approve</button>
           <button type="button" className="secondary" disabled={own || decide.isPending} title={title} onClick={() => setRejecting(true)}>Reject</button>
         </>
       )}
@@ -217,7 +217,7 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
       <Field label="Location"><input name="location" required placeholder="Art. 2" /></Field>
       {error && <p className="error-text drv-wide" role="alert">{error}</p>}
       <p className="drv-actions drv-wide">
-        <button type="submit" disabled={save.isPending}>Save link</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Save link</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </p>
     </form>
@@ -234,7 +234,7 @@ function ImpactSection({ driverId }: { driverId: string }) {
   return (
     <section className="drv-section">
       <h2>Impact</h2>
-      {impact.isPending && <p className="muted" role="status">Loading the impact…</p>}
+      {impact.isPending && <p className="muted loading" role="status">Loading the impact…</p>}
       {impact.isError && <p className="error-text" role="alert">The impact could not be loaded: {errorDetail(impact.error)}</p>}
       {data && data.nodes.length === 0 && data.companies.length === 0 && <p className="help-text">No approved links yet.</p>}
       {data && (data.nodes.length > 0 || data.companies.length > 0) && (

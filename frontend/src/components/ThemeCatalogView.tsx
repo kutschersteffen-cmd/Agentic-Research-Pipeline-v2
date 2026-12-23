@@ -40,8 +40,8 @@ export function ThemeCatalogView() {
           </select>
         </label>
         {candidates.isError && <p className="error-text" role="alert">The catalog could not be loaded: {errorDetail(candidates.error)}</p>}
-        {candidates.isPending && <p className="muted" role="status">Loading the catalog…</p>}
-        {tracking.isPending && <p className="muted" role="status">Loading the theme tracking…</p>}
+        {candidates.isPending && <p className="muted loading" role="status">Loading the catalog…</p>}
+        {tracking.isPending && <p className="muted loading" role="status">Loading the theme tracking…</p>}
         {tracking.isError && <p className="error-text" role="alert">The theme tracking could not be loaded: {errorDetail(tracking.error)}</p>}
         {candidates.data?.length === 0 && <p className="help-text">No candidates yet. Import some with <code>arp theme-catalog import --seed</code>.</p>}
         {candidates.data && candidates.data.length > 0 && (
@@ -86,7 +86,7 @@ export function ThemeCatalogView() {
       <section className="card">
         <h2>Sectors no taxonomy covers yet</h2>
         {gaps.isError && <p className="error-text" role="alert">The sector gaps could not be loaded: {errorDetail(gaps.error)}</p>}
-        {gaps.isPending && <p className="muted" role="status">Loading the sector gaps…</p>}
+        {gaps.isPending && <p className="muted loading" role="status">Loading the sector gaps…</p>}
         {gaps.data && (
           <>
             <ul className="plain-list" aria-label="Uncovered sectors">

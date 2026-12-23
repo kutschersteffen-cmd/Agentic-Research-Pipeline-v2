@@ -18,7 +18,7 @@ function CopySchema({ project, disabled, onCopied }: { project: Project; disable
       {!disabled && (
         <div className="aprj-copy">
           <ReleasedSelect pick={pick} onPick={setPick} disabled={copy.isPending} />
-          <button type="button" className="secondary" disabled={!chosen || copy.isPending} onClick={() => chosen && copy.mutate(chosen)}>Copy schema</button>
+          <button type="button" className="secondary" disabled={!chosen || copy.isPending} aria-busy={copy.isPending} onClick={() => chosen && copy.mutate(chosen)}>Copy schema</button>
         </div>
       )}
       {copy.isError && <p className="error-text" role="alert">{errorDetail(copy.error)}</p>}
@@ -33,7 +33,7 @@ function AddonRow({ project, addon, fields, disabled, onRemoved }: { project: Pr
       <td>{addon.label}{remove.isError && <span className="error-text" role="alert"> {errorDetail(remove.error)}</span>}</td>
       <td>Version <span className="mono">{addon.schema_ref.version}</span></td>
       <td className="mono">{fields ?? ""}</td>
-      <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${addon.label}`} disabled={remove.isPending} onClick={() => remove.mutate()}>Remove</button>}</td>
+      <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${addon.label}`} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate()}>Remove</button>}</td>
     </tr>
   );
 }
@@ -58,7 +58,7 @@ function AddSchema({ project, onAdded }: { project: Project; onAdded: (p: Projec
           Label
           <input type="text" maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
         </label>
-        <button type="button" className="secondary" disabled={!chosen || !label.trim() || add.isPending} onClick={() => chosen && add.mutate(chosen)}>Confirm</button>
+        <button type="button" className="secondary" disabled={!chosen || !label.trim() || add.isPending} aria-busy={add.isPending} onClick={() => chosen && add.mutate(chosen)}>Confirm</button>
         <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
       </div>
       {add.isError && <p className="error-text" role="alert">{errorDetail(add.error)}</p>}

@@ -38,7 +38,7 @@ interface Props {
 export function TaxonomyStepper({ taxonomyId, step, onUseInTheme }: Props) {
   const versions = useQuery({ queryKey: ["taxonomy-versions", taxonomyId], queryFn: () => api.listTaxonomyVersions(taxonomyId) });
   if (versions.isError) return <div className="page scr-page"><p className="error-text" role="alert">The theme could not be loaded: {errorDetail(versions.error)}</p></div>;
-  if (!versions.data?.versions.length) return <div className="page scr-page"><p className="muted" role="status">Loading the theme…</p></div>;
+  if (!versions.data?.versions.length) return <div className="page scr-page"><p className="muted loading" role="status">Loading the theme…</p></div>;
   return <Stepper taxonomyId={taxonomyId} versions={versions.data.versions} step={step} onUseInTheme={onUseInTheme} />;
 }
 
@@ -217,7 +217,7 @@ function ActivityDetail({ activity: a, out }: { activity: ActivityDefinition; ou
 export function GraphPanel({ latest, graph }: { latest: Taxonomy; graph: ReturnType<typeof useThemeGraph> }) {
   const [focus, setFocus] = useState<string | undefined>(undefined);
   const draft = latest.status === "draft";
-  if (graph.isPending) return <p className="muted" role="status">Loading the graph…</p>;
+  if (graph.isPending) return <p className="muted loading" role="status">Loading the graph…</p>;
   if (hasNoGraph(graph)) {
     return draft
       ? <NoGraph taxonomyId={latest.taxonomy_id} version={latest.version} draft />

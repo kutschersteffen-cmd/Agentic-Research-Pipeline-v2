@@ -49,7 +49,7 @@ export function SettingsTable({ settings, disabled, onChange }: { settings: Argu
   const profile = profiles.data?.find((p) => p.default) ?? profiles.data?.[0];
   const appSettings = useAppSettings(profile && effectiveSettings(profile.settings, settings));
   if (profiles.isError) return <p className="error-text" role="alert">The default profile could not be loaded: {profiles.error.message}.</p>;
-  if (!profile) return <p className="muted" role="status">Loading…</p>;
+  if (!profile) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="wb-scroll" role="region" aria-label="Extraction settings" tabIndex={0}>
       <table className="plain-table aprj-settings">

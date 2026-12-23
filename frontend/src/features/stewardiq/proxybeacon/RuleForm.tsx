@@ -295,7 +295,7 @@ export function RuleForm({ rule, position, positions, facts, tests, check, canEd
         </ul>
         <div className="pb-bar2">
           {canEdit && <button type="button" className="secondary" onClick={() => onTests([...tests, { rule_id: rule.rule_id, name: newTestName(own), facts: {}, expect: "passed" }])}>Add test</button>}
-          <button type="button" disabled={!canEdit || running} onClick={onRun}>Run tests</button>
+          <button type="button" disabled={!canEdit || running} aria-busy={running} onClick={onRun}>Run tests</button>
           {check && results.length > 0 && <span role="status">{passed} of {results.length} tests pass</span>}
         </div>
         {check && check.errors.length > 0 && <ul className="error-text" role="alert">{check.errors.map((e) => <li key={e}>{e}</li>)}</ul>}

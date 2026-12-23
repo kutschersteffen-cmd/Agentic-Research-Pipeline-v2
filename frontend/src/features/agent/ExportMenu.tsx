@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { scanTurnDisclosure } from "../../lib/disclosureGuard";
 import { copyTurnToClipboard, downloadTurnFile, type TurnFileFormat } from "../../lib/turnExport";
 import type { AgentTurn } from "../../types";
+import { markPressed } from "../../lib/pressedButton";
 
 const FILES: { fmt: TurnFileFormat; label: string }[] = [
   { fmt: "xlsx", label: "Excel" }, { fmt: "pptx", label: "PowerPoint" }, { fmt: "docx", label: "Word" }, { fmt: "pdf", label: "PDF" },
@@ -51,6 +52,7 @@ export function ExportMenu({ turn }: { turn: AgentTurn }) {
   async function run(work: () => Promise<unknown>, note?: string) {
     setOpen(false);
     button.current?.focus();
+    markPressed(button.current!); // the choice was made in the menu, which is closed now
     setState({ busy: true });
     try {
       await work();
@@ -66,9 +68,9 @@ export function ExportMenu({ turn }: { turn: AgentTurn }) {
   }, [state.note]);
   return (
     <span className="ag-export" ref={box}>
-      <button ref={button} type="button" className="secondary ag-btn" aria-expanded={open} aria-controls={menu} disabled={state.busy || scanTurnDisclosure(turn).hasBlock}
+      <button ref={button} type="button" className="secondary ag-btn" aria-expanded={open} aria-controls={menu} disabled={state.busy || scanTurnDisclosure(turn).hasBlock} aria-busy={state.busy}
         onClick={() => { setState({}); setOpen((v) => !v); }}>
-        {state.busy ? "Exporting…" : state.note ?? "Export"}
+        {state.note ?? "Export"}
       </button>
       {open && (
         <span className="ag-pop" id={menu} role="group" aria-label="Export as">

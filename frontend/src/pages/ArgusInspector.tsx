@@ -195,7 +195,7 @@ function StepDetail({ callId }: { callId: number }) {
   const detail = useQuery({ queryKey: ["model-call", callId], queryFn: () => api.getModelCall(callId), staleTime: Infinity });
   if (detail.isError) return <p className="error-text ctx-empty" role="alert">Could not load this call.</p>;
   const d = detail.data;
-  if (!d) return <p className="muted ctx-empty" role="status">Loading…</p>;
+  if (!d) return <p className="muted ctx-empty loading" role="status">Loading…</p>;
   if (d.redacted) return <p className="muted ctx-empty">Hidden for your role</p>;
 
   const chunks = d.chunks ?? [];

@@ -147,12 +147,12 @@ function CriterionDetail({ detail, refreshEnabled, onClose }: {
 
       <div className="section-heading">
         <h3>Ratings by region</h3>
-        <button type="button" className="secondary" disabled={outcome === "working"} onClick={() => void deriveAll()} aria-describedby={refreshEnabled ? undefined : "refresh-off-all"}>
+        <button type="button" className="secondary" disabled={outcome === "working"} aria-busy={outcome === "working"} onClick={() => void deriveAll()} aria-describedby={refreshEnabled ? undefined : "refresh-off-all"}>
           Derive all regions
         </button>
       </div>
       {!refreshEnabled && <p className="muted" id="refresh-off-all">{REFRESH_OFF_NOTE}</p>}
-      {derived && "runId" in derived && outcome === "working" && <p role="status">Deriving the regions… <span className="mono">{derived.runId}</span></p>}
+      {derived && "runId" in derived && outcome === "working" && <p className="loading" role="status">Deriving the regions… <span className="mono">{derived.runId}</span></p>}
       {derived && "runId" in derived && outcome === "finished" && (
         <p role="status">
           Derivation <span className="mono">{derived.runId}</span> finished. <a href={`#/review/transition_barrier_derivation/${encodeURIComponent(derived.runId)}`}>Review the results</a>
@@ -254,7 +254,7 @@ function BarrierMatrixPage() {
           barriers), not that the barrier is high.
         </>}
       />
-      {matrix.isPending && <p className="muted" role="status">Loading…</p>}
+      {matrix.isPending && <p className="muted loading" role="status">Loading…</p>}
       {matrix.isError && <p className="error-text" role="alert">{errorDetail(matrix.error)}</p>}
       {m && (
         <>

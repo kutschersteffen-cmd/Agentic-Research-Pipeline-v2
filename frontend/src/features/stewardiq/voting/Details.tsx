@@ -19,7 +19,7 @@ export function DetailsPanel({ detail, company, elsewhere, votes, names }: Props
   const meetings = meetingsOf(lines ?? []);
   if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
   if (detail.kind === "vote") return <VoteDetails line={detail.line} meetings={meetings} elsewhere={elsewhere} votes={votes} names={names} />;
-  if (!lines) return <p className="wg-note" role="status">Loading votes…</p>;
+  if (!lines) return <p className="wg-note loading" role="status">Loading votes…</p>;
   if (detail.kind === "reason") return <ReasonDetails {...detail} meetings={meetings} names={names} />;
   const meeting = meetings.find((m) => m.id === detail.id);
   return meeting ? <MeetingDetails meeting={meeting} votes={votes} names={names} /> : <p className="wg-note">This meeting is not in the data.</p>;

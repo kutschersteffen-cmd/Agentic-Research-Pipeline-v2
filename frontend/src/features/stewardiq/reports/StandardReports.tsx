@@ -94,7 +94,7 @@ export function StandardReports({ onSelection }: { onSelection?: (selection: Pan
   }, [onSelection, selection]);
 
   if (reports.isError) return <p className="error-text" role="alert">The reports could not be loaded: {reports.error.message}</p>;
-  if (!reports.data) return <p className="ag-lead" role="status">Loading the reports…</p>;
+  if (!reports.data) return <p className="ag-lead loading" role="status">Loading the reports…</p>;
   return (
     <>
       <p className="ag-lead">Fixed layout, filled with current data. The figures come from the data, not from a model.</p>
@@ -160,7 +160,7 @@ function ReportForm({ report, initial, onMade }: { report: Report; initial: Scop
         <label>File
           <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>{FORMATS.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select>
         </label>
-        <button className="ag-btn" disabled={missing || build.isPending}>{build.isPending ? "Creating…" : "Create report"}</button>
+        <button className="ag-btn" disabled={missing || build.isPending} aria-busy={build.isPending}>Create report</button>
       </form>
       {build.isError && <RefusedReport error={build.error} />}
     </section>

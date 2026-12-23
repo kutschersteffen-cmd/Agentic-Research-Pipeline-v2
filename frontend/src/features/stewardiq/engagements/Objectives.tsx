@@ -138,7 +138,7 @@ function EngageNext() {
     <section aria-labelledby="eng-next">
       <h2 id="eng-next">Who to engage next</h2>
       {worklist.isError && <p className="error-text" role="alert">{errorDetail(worklist.error)}</p>}
-      {worklist.isPending && <p className="muted" role="status">Loading…</p>}
+      {worklist.isPending && <p className="muted loading" role="status">Loading…</p>}
       {worklist.data && rows.length === 0 && <p className="muted">None yet.</p>}
       {rows.length > 0 && (
         <div className="table-wrap">
@@ -179,7 +179,7 @@ function OpenIssue({ row, onDone }: { row: WorklistRow; onDone: () => void }) {
   return (
     <form className="eng-form eng-open" onSubmit={(e) => { e.preventDefault(); open.mutate(); }}>
       <label>Theme for {row.company}<input value={theme} onChange={(e) => setTheme(e.target.value)} /></label>
-      <button type="submit" disabled={!theme.trim() || open.isPending}>Open issue</button>
+      <button type="submit" disabled={!theme.trim() || open.isPending} aria-busy={open.isPending}>Open issue</button>
       {open.isError && <p className="error-text" role="alert">{errorDetail(open.error)}</p>}
     </form>
   );

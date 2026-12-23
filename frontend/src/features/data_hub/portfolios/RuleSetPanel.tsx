@@ -35,7 +35,7 @@ export function RuleSetPanel({ inUse, positions, onSaved, onClose }: { inUse: Ru
         <ul className="pf-contains">{rules.map((rule) => <li key={`${rule.criterion} ${rule.value}`}>{ruleName(rule, positions)}</li>)}</ul>
         {taken && <p className="error-text" role="alert">A ready-made rule set has this name. Choose another one.</p>}
         {same && !save.isSuccess && <p className="muted">{`This replaces the saved rule set "${same.name}".`}</p>}
-        <button type="submit" className="wg-done" disabled={save.isPending || taken || !name}>Save</button>
+        <button type="submit" className="wg-done" disabled={save.isPending || taken || !name} aria-busy={save.isPending}>Save</button>
         {save.isSuccess && <p role="status">{`Saved as "${name}". You can pick it under Rule set.`}</p>}
         {save.isError && <p className="error-text" role="alert">{`The rule set was not saved. ${detailOf(save.error)}`}</p>}
       </form>

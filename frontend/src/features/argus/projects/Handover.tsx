@@ -48,7 +48,7 @@ function Versions({ project, versions }: { project: Project; versions: DatasetIn
                   <td className="mono">{d.counts.approved + d.counts.not_disclosed}</td>
                   <td className="mono">{when(d.created_at)}</td>
                   <td>{d.created_by}</td>
-                  <td><button type="button" className="btn-ghost" aria-label={`Export CSV of version ${d.version}`} disabled={download.isPending} onClick={() => download.mutate(d.version)}>Export CSV</button></td>
+                  <td><button type="button" className="btn-ghost" aria-label={`Export CSV of version ${d.version}`} disabled={download.isPending} aria-busy={download.isPending} onClick={() => download.mutate(d.version)}>Export CSV</button></td>
                 </tr>
               ))}
             </tbody>
@@ -83,7 +83,7 @@ export function Handover({ project }: { project: Project }) {
     <div className="aprj-body">
       <p className="aprj-back"><a href={projectHref(id, "results")}>← Results</a> <strong>Hand over a dataset</strong></p>
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
-      {(matrix.isPending || versions.isPending) && !error && <p className="muted" role="status">Loading…</p>}
+      {(matrix.isPending || versions.isPending) && !error && <p className="muted loading" role="status">Loading…</p>}
       {matrix.data && versions.data && (
         <>
           <div className="aprj-copy">
@@ -105,7 +105,7 @@ export function Handover({ project }: { project: Project }) {
           <p className="muted">Schema version <span className="mono">{ref?.version ?? "–"}</span>. Each value keeps its page, quote and reviewer. Open values follow with a later version.</p>
           {canEdit && (
             <div className="row-actions">
-              <button type="button" className="primary-button" disabled={nothing || create.isPending} onClick={() => create.mutate()}>Hand over</button>
+              <button type="button" className="primary-button" disabled={nothing || create.isPending} aria-busy={create.isPending} onClick={() => create.mutate()}>Hand over</button>
               <span className="muted">{nothing ? "No approved value yet." : `This becomes version ${next}.`}</span>
               {create.isError && <span className="error-text" role="alert">{errorDetail(create.error)}</span>}
             </div>

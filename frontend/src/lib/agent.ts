@@ -110,13 +110,13 @@ export function addressMode(selected: Selection, search: string): Mode {
   return param && param !== "rfp" && param !== "reports" ? param : "Ask";
 }
 
-/** The chat box per mode: its label, placeholder, submit button (and its text while sending) and the one line of help. */
-export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; sending: string; help: string; placeholder: string }> = {
-  Ask: { label: "Question", submit: "Ask", sending: "Asking…", help: "Every figure links to its source.",
+/** The chat box per mode: its label, placeholder, submit button and the one line of help. */
+export const COMPOSER_COPY: Record<Mode, { label: string; submit: string; help: string; placeholder: string }> = {
+  Ask: { label: "Question", submit: "Ask", help: "Every figure links to its source.",
     placeholder: "Ask about holdings, companies, reports, votes or engagements" },
-  Plan: { label: "Research brief", submit: "Draft plan", sending: "Drafting…", help: "Nothing runs until you approve the steps.",
+  Plan: { label: "Research brief", submit: "Draft plan", help: "Nothing runs until you approve the steps.",
     placeholder: "Describe what to find out, for which companies and from which documents" },
-  Present: { label: "Presentation brief", submit: "Draft storyline", sending: "Starting…", help: "Slides wait for your approval.",
+  Present: { label: "Presentation brief", submit: "Draft storyline", help: "Slides wait for your approval.",
     placeholder: "Describe the topic, the audience and the decision the slides should support" },
 };
 
@@ -265,23 +265,23 @@ export const refineControls = (canAsk: boolean): { composer: boolean; undo: bool
     : { composer: false, undo: false, picker: true, emptyLine: "No changes yet." };
 
 /** The composer on a Refine thread: no mode buttons, one label, button and help line. */
-export const REFINE_COPY = { label: "Instruction", submit: "Refine", sending: "Refining…",
+export const REFINE_COPY = { label: "Instruction", submit: "Refine",
   help: "Enter sends, Shift+Enter adds a line.", placeholder: "" };
 /** The composer on a presentation: the instruction goes to the storyline while it waits for approval, then to the slides. */
 export const PRESENT_TURN_COPY = {
-  storyline: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "Slides wait for your approval.", placeholder: "Describe a change, for example: put the risks first" },
+  storyline: { label: "Instruction", submit: "Change storyline", help: "Slides wait for your approval.", placeholder: "Describe a change, for example: put the risks first" },
   // Nothing can be changed while ARP works, or when there is nothing to change.
-  unknown: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "", placeholder: "" }, // not loaded yet, or not found
-  drafting: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "ARP is drafting the storyline.", placeholder: "" },
-  building: { label: "Instruction", submit: "Change slides", sending: "Changing…", help: "ARP is building the slides. You can change them after that.", placeholder: "" },
-  failed: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "There are no slides to change.", placeholder: "" },
-  deck: { label: "Instruction", submit: "Change slides", sending: "Changing…", help: "Changes this presentation. You can undo the last change.", placeholder: "Describe a change, for example: make slide 3 a bar chart" },
+  unknown: { label: "Instruction", submit: "Change storyline", help: "", placeholder: "" }, // not loaded yet, or not found
+  drafting: { label: "Instruction", submit: "Change storyline", help: "ARP is drafting the storyline.", placeholder: "" },
+  building: { label: "Instruction", submit: "Change slides", help: "ARP is building the slides. You can change them after that.", placeholder: "" },
+  failed: { label: "Instruction", submit: "Change storyline", help: "There are no slides to change.", placeholder: "" },
+  deck: { label: "Instruction", submit: "Change slides", help: "Changes this presentation. You can undo the last change.", placeholder: "Describe a change, for example: make slide 3 a bar chart" },
 };
 /** The composer on an RFP: the instruction is about the open question unless it names others. */
-export const RFP_TURN_COPY = { label: "Instruction", submit: "Change answer", sending: "Changing…", help: "Every change needs a new approval. You can undo it.",
+export const RFP_TURN_COPY = { label: "Instruction", submit: "Change answer", help: "Every change needs a new approval. You can undo it.",
   placeholder: "Describe a change to the answer, for example: make it shorter" };
 /** The composer while a draft plan's steps are changed: the person says what should be different. */
-export const PLAN_CHANGE_COPY = { label: "Change to the plan", submit: "Change plan", sending: "Changing…",
+export const PLAN_CHANGE_COPY = { label: "Change to the plan", submit: "Change plan",
   help: "ARP updates the steps. Nothing runs yet.", placeholder: "Describe the change, for example: also include BASF" };
 /** The composer while the stored steps are edited by hand: it waits, so that saving them undoes no change made in words. */
 export const PLAN_EDIT_COPY = { ...PLAN_CHANGE_COPY, help: "Save or cancel the steps above first.", placeholder: "The stored steps are open above" };

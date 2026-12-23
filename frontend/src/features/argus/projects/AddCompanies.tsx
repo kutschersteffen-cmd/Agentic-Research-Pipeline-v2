@@ -49,7 +49,7 @@ function SingleCompanies({ ids, names, onToggle }: { ids: string[]; names: Map<s
   return (
     <>
       {error && <p className="error-text" role="alert">The companies could not be loaded: {error.message}.</p>}
-      <SearchList label="Companies" placeholder="Name, ticker or ISIN" items={list} text={(c) => c.name} onSearch={setTyped}>
+      <SearchList label="Companies" placeholder="Name, ticker or ISIN" items={list} text={(c) => c.name} onSearch={setTyped} searching={hits.isFetching}>
         {(shown) => (
           <table className="plain-table aprj-ticks">
             <tbody>
@@ -135,7 +135,7 @@ export function AddCompanies({ draft }: { draft: SetupDraft }) {
             <input type="file" accept=".csv,.txt" disabled={upload.isPending} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) upload.mutate(file); }} />
           </label>
           <p className="muted">CSV or text, one name, ticker, ISIN or registry id per line.</p>
-          {upload.isPending && <p className="muted" role="status">Reading the file…</p>}
+          {upload.isPending && <p className="muted loading" role="status">Reading the file…</p>}
           {upload.isError && <p className="error-text" role="alert">{errorDetail(upload.error)}</p>}
           {upload.data && <FileAnswer answer={upload.data} />}
         </section>

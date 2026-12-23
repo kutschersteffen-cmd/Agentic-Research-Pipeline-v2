@@ -41,7 +41,7 @@ export function itemTabs(item: ReviewItem, ctx: ItemContext | undefined, loadFai
  * a link opens the item's document on a page of its own. */
 function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
   const flowId = useFlowOfRun(runId);
-  if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
+  if (!ctx) return <p className="rv-empty loading" role="status">Loading…</p>;
   return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey, runId) : null} />;
 }
 
@@ -173,10 +173,11 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
 
 /** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Override, Reject.
  * The note is typed here and read by `onNote`'s owner when the decision is made, so typing never re-publishes the panel. */
-export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
+export function ItemHead({ overriding, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   overriding: boolean;
   /** The context is loaded and no decision is in flight. */
   ready: boolean;
+  busy: boolean;
   error: string | null;
   loadFailed: boolean;
   onNote: (text: string) => void;
@@ -192,9 +193,9 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
         <textarea maxLength={1000} rows={1} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>
       <div className="rv-actions">
-        <button type="button" disabled={!ready} onClick={() => onDecide("approve")}>Approve</button>
+        <button type="button" disabled={!ready} aria-busy={busy} onClick={() => onDecide("approve")}>Approve</button>
         <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
-        <button type="button" className="rv-ghost rv-reject" disabled={!ready} onClick={() => onDecide("reject")}>Reject</button>
+        <button type="button" className="rv-ghost rv-reject" disabled={!ready} aria-busy={busy} onClick={() => onDecide("reject")}>Reject</button>
       </div>
       {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}
@@ -206,7 +207,7 @@ export function ItemHead({ overriding, ready, error, loadFailed, onNote, onDecid
 /** The panel's Checks tab: the field's definition, the checks that failed, the confidence and the decisions so far. */
 function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolean }) {
   if (error) return <p className="rv-error ctx-empty" role="alert">Could not load this item.</p>;
-  if (!ctx) return <p className="rv-empty" role="status">Loading…</p>;
+  if (!ctx) return <p className="rv-empty loading" role="status">Loading…</p>;
   const c = ctx.confidence;
   const failed = ctx.failed_checks ?? [];
   const decisions = ctx.decisions ?? [];

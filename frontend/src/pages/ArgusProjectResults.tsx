@@ -89,12 +89,12 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
         <div className="scr-actions">
           {hasValues && canEdit && <a className="button-link" href={projectHref(project.project_id, "results/handover")}>Hand over dataset</a>}
           {hasRows && <a className="btn-ghost" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}${sector ? `&sector=${encodeURIComponent(sector)}` : ""}`}>Export report</a>}
-          {hasRows && <button type="button" className="btn-ghost" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
+          {hasRows && <button type="button" className="btn-ghost" disabled={exportCsv.isPending} aria-busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
         </div>
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
-      {!data && !results.isError && <p className="muted" role="status">Loading…</p>}
+      {!data && !results.isError && <p className="muted loading" role="status">Loading…</p>}
       {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Setup."}</p>}
       {data && hasRows && (
         <>

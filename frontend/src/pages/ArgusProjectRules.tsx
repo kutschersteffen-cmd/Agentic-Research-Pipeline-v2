@@ -145,7 +145,7 @@ export function ReadinessSection({ project, review, disabled, onChange }: { proj
           </select>
         </label>
       )}
-      {ready.isPending && <p className="muted" role="status">Loading…</p>}
+      {ready.isPending && <p className="muted loading" role="status">Loading…</p>}
       {ready.isError && <p className="error-text" role="alert">The readiness could not be loaded: {errorDetail(ready.error)}</p>}
       {ready.data && !all.some((f) => f.decided > 0) && <p className="scr-empty">No decided values yet</p>}
       {ready.data && all.some((f) => f.decided > 0) && (

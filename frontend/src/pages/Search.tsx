@@ -83,7 +83,7 @@ export function Search() {
           </p>
         )}
         {error && <p className="error">{error}</p>}
-        {loading && <p className="muted">Searching...</p>}
+        {loading && <p className="muted loading">Searching...</p>}
         {!loading && !notConfigured && !error && q.trim() && hits.length === 0 && <p className="muted">No results.</p>}
         {hits.length > 0 && (
           <div className="table-wrap">

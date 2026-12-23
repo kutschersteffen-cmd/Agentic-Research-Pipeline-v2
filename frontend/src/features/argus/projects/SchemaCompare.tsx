@@ -26,7 +26,7 @@ export function SchemaCompare({ draft, disabled }: { draft: SetupDraft; disabled
     <div className="aprj-body">
       <p className="aprj-back"><a href={projectHref(id, "setup")}>← Setup</a> <strong>Compare with Design Studio</strong></p>
       {compare.isError && <p className="error-text" role="alert">{errorDetail(compare.error)}</p>}
-      {compare.isPending && <p className="muted" role="status">Loading…</p>}
+      {compare.isPending && <p className="muted loading" role="status">Loading…</p>}
       {data && data.fields.length === 0 && <p>The project's copy is the same as version <span className="mono">{data.newest_version}</span> in Design Studio.</p>}
       {data && data.fields.length > 0 && (
         <>
@@ -50,7 +50,7 @@ export function SchemaCompare({ draft, disabled }: { draft: SetupDraft; disabled
           <p className="muted"><span className="mono">{data.same}</span> {data.same === 1 ? "field is" : "fields are"} the same in both. Results so far keep their version; new runs use the next one.</p>
           {!disabled && (
             <div className="row-actions">
-              <button type="button" className="primary-button" disabled={chosen.size === 0 || checksChanged || take.isPending} onClick={() => take.mutate(data.newest_version)}>Take {chosen.size} {chosen.size === 1 ? "change" : "changes"}</button>
+              <button type="button" className="primary-button" disabled={chosen.size === 0 || checksChanged || take.isPending} aria-busy={take.isPending} onClick={() => take.mutate(data.newest_version)}>Take {chosen.size} {chosen.size === 1 ? "change" : "changes"}</button>
               {checksChanged && <span className="aprj-need">Save or discard your changes to the checks first.</span>}
               {take.isError && <span className="error-text" role="alert">{errorDetail(take.error)}</span>}
             </div>

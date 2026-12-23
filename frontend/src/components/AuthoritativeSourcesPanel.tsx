@@ -47,8 +47,8 @@ export function AuthoritativeSourcesPanel({ themeName, selectedSources, onToggle
         Discover official taxonomies, IEA/IRENA reports, and standards-body definitions to ground this theme.
       </p>
       <p>
-        <button type="button" onClick={discover} disabled={busy || !themeName.trim()}>
-          {busy ? "Discovering sources…" : "Discover authoritative sources"}
+        <button type="button" onClick={discover} disabled={busy || !themeName.trim()} aria-busy={busy}>
+          Discover authoritative sources
         </button>
       </p>
       {error && (

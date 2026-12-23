@@ -431,7 +431,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
           <p className="help-text">Load a saved taxonomy above first. Matching activities to file labels needs one.</p>
         )}
         {cataloguePath && loadedTaxonomy && (
-          <button onClick={suggestMapping} disabled={mappingBusy}>
+          <button onClick={suggestMapping} disabled={mappingBusy} aria-busy={mappingBusy}>
             Match activities to file labels
           </button>
         )}
@@ -464,7 +464,7 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
 
         <BatchToggle checked={batch} onChange={setBatch} />
         <div className="toolbar">
-          <button onClick={startRun} disabled={busy || !!runBlocked || !releasedSchema}>
+          <button onClick={startRun} disabled={busy || !!runBlocked || !releasedSchema} aria-busy={busy}>
             Run screen against {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
           </button>
           {releasedSchema && <span className="muted">{releasedSchema.name} · schema v{releasedSchema.version ?? 1}</span>}
@@ -581,12 +581,12 @@ export function ThemeBuilder({ onSendToArgus, pendingTaxonomyId, onPendingTaxono
           {results.length > 0 && (
             <>
               <div className="toolbar">
-                <button onClick={sendToExtraction} disabled={sendBusy || filteredResults.length === 0}>
+                <button onClick={sendToExtraction} disabled={sendBusy || filteredResults.length === 0} aria-busy={sendBusy}>
                   Save {companiesWord(new Set(filteredResults.map((m) => m.company_id)).size)} as a universe
                 </button>
                 {sentUniverse && (
                   <button
-                    disabled={sendBusy}
+                    disabled={sendBusy} aria-busy={sendBusy}
                     onClick={handOffToArgus}
                   >
                     Argus &rarr;

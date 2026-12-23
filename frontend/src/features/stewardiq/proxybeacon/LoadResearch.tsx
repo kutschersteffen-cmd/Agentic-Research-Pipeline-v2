@@ -38,12 +38,12 @@ export function LoadResearch() {
             {list.data?.map((m) => (
               <tr key={m.meeting_id}>
                 <td><strong>{m.company_name}</strong><span className="pd-quiet pd-line">{m.meeting_date ? dateText(m.meeting_date) : "No date"}, {nItems(m.items)}</span></td>
-                <td className="pd-n"><button type="button" className="secondary" disabled={load.isPending} aria-label={`Load ${m.company_name}, ${m.meeting_date ? dateText(m.meeting_date) : "no date"}`} onClick={() => start(m.meeting_id)}>{load.isPending && load.variables === m.meeting_id ? "Loading…" : "Load"}</button></td>
+                <td className="pd-n"><button type="button" className="secondary" disabled={load.isPending} aria-busy={load.isPending} aria-label={`Load ${m.company_name}, ${m.meeting_date ? dateText(m.meeting_date) : "no date"}`} onClick={() => start(m.meeting_id)}>Load</button></td>
               </tr>
             ))}
           </tbody>
         </table>
-        {list.isPending && <p className="pd-quiet">Loading meetings…</p>}
+        {list.isPending && <p className="pd-quiet loading">Loading meetings…</p>}
         {list.data?.length === 0 && <p className="pd-quiet">No meeting to load. ARP reads the proxy statements (DEF 14A) of companies that file with the SEC.</p>}
       </div>
     </div>

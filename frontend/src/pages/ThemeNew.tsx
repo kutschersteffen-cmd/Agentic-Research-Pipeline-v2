@@ -162,7 +162,7 @@ export function ThemeNew({ initialCandidate, initialName }: { initialCandidate?:
           </>
         )}
         <div className="toolbar">
-          <button type="submit" disabled={!ready}>{start === "promote" ? "Promote and draft" : "Draft theme"}</button>
+          <button type="submit" disabled={!ready} aria-busy={busy}>{start === "promote" ? "Promote and draft" : "Draft theme"}</button>
           <a href="#/rdLab">Cancel</a>
         </div>
         {error && <p className="error-text" role="alert">{error}</p>}

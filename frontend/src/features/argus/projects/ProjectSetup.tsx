@@ -96,7 +96,7 @@ function ChecksPart({ draft, disabled }: { draft: SetupDraft; disabled: boolean 
   const { project, schemas, editSchema, schemaError } = draft;
   if (!project.schema_ref) return <p className="muted">The checks come with the schema.</p>;
   if (schemaError) return <p className="error-text" role="alert">The project's schema could not be loaded: {schemaError.message}.</p>;
-  if (!schemas[MAIN]) return <p className="muted" role="status">Loading…</p>;
+  if (!schemas[MAIN]) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <>
       <SchemaChecks schema={schemas[MAIN]} disabled={disabled} onChange={(next) => editSchema(MAIN, next)} />
@@ -112,7 +112,7 @@ function SaveBar({ draft }: { draft: SetupDraft }) {
       <p className="page-what">Changes apply to new runs only.{saved && !dirty && <span role="status"> Saved.</span>}</p>
       <div className="scr-actions">
         <button type="button" className="btn-ghost" disabled={!dirty || saving} onClick={discard}>Discard</button>
-        <button type="button" className="primary-button" disabled={!dirty || saving} onClick={save}>Save</button>
+        <button type="button" className="primary-button" disabled={!dirty || saving} aria-busy={saving} onClick={save}>Save</button>
       </div>
     </div>
   );

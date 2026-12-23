@@ -308,7 +308,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
     );
   }
   if (t.status === "running" && (t.route === "code" || t.route === "plan")) {
-    return <p className="ask-working" role="status">{t.route === "code" ? "Running analysis…" : "Drafting plan…"}</p>;
+    return <p className="ask-working loading" role="status">{t.route === "code" ? "Running analysis…" : "Drafting plan…"}</p>;
   }
   if (t.route === "read") {
     const earlier = t.earlier_reads ?? [];
@@ -391,8 +391,8 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
           {copied ? "Copied!" : "Copy brief"}
         </button>
         {FILE_BUTTONS.map(({ fmt, label }) => (
-          <button key={fmt} type="button" className="ask-csv-btn" disabled={exporting !== null || blocked} onClick={() => void onFile(fmt)} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
-            {exporting === fmt ? "Exporting…" : label}
+          <button key={fmt} type="button" className="ask-csv-btn" disabled={exporting !== null || blocked} aria-busy={exporting !== null} onClick={() => void onFile(fmt)} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
+            {label}
           </button>
         ))}
         <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">

@@ -45,7 +45,7 @@ export function FlowRules({ flow, schema, busy, act, onDirty, unsaved }: {
       <ReviewSection fields={draft.fields} review={draftReview} disabled={fixed} onChange={setDraftReview} />
       {!readOnly && (
         <div className="row-actions aprj-save">
-          <button type="button" className="primary-button" disabled={busy || !dirty} onClick={() => save(draft, draftReview)}>Save rules</button>
+          <button type="button" className="primary-button" disabled={busy || !dirty} aria-busy={busy} onClick={() => save(draft, draftReview)}>Save rules</button>
           <button type="button" className="btn-ghost" disabled={busy || !(changed || dirty)} onClick={() => (changed ? save(schema, NO_REVIEW) : (setDraft(stored), setDraftReview(review)))}>Back to the schema's rules</button>
           <span className="muted" role="status">{dirty ? "Not saved yet." : changed ? "Saved for this extraction." : ""}</span>
         </div>

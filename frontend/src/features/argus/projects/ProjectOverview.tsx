@@ -80,7 +80,7 @@ function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }
 /** `#/argus/projects/<id>`: before the first value the steps to it, afterwards what the project holds and what needs a person. */
 export function ProjectOverview({ project, summary, parts: { Notice, Overview, overviewFirst } }: { project: Project; summary: ProjectSummary | undefined; parts: ProjectParts }) {
   const { runs, loaded, tested } = useProjectRuns(project.project_id);
-  if (!summary || !loaded) return <p className="muted" role="status">Loading…</p>;
+  if (!summary || !loaded) return <p className="muted loading" role="status">Loading…</p>;
   if (Overview && overviewFirst) return <Overview project={project} summary={summary} />;
   const open = summary.open_review;
   if (summary.covered === 0 && open === 0) {

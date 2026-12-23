@@ -68,7 +68,7 @@ function RunAgain({ project, run, companies: unread }: { project: Project; run: 
   return (
     <>
       {left.length > 0 && <span className="muted aprj-left" title={left.map((c) => c.name).join(", ")}>Not in the project any more, or without a document: {left.slice(0, 3).map((c) => c.name).join(", ")}{left.length > 3 && ` and ${left.length - 3} more`}</span>}
-      {ready.length > 0 && <button type="button" className="secondary" disabled={again.isPending} onClick={() => again.mutate()}>Run {ready.length} again</button>}
+      {ready.length > 0 && <button type="button" className="secondary" disabled={again.isPending} aria-busy={again.isPending} onClick={() => again.mutate()}>Run {ready.length} again</button>}
       {again.isError && <span className="error-text" role="alert">{errorDetail(again.error)}</span>}
     </>
   );

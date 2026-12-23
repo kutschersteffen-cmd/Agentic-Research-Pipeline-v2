@@ -111,7 +111,7 @@ function ActivityInspector({ activity }: { activity: EuTaxonomyActivity }) {
       <div className="rl-actions">
         {add.data
           ? <a href={schemaHref(add.data.schema_id ?? "")}>Open the schema</a>
-          : <button type="button" disabled={add.isPending} onClick={() => add.mutate()}>{add.isPending ? "Creating…" : "Create schema"}</button>}
+          : <button type="button" disabled={add.isPending} aria-busy={add.isPending} onClick={() => add.mutate()}>Create schema</button>}
         <span className="muted" role="status">
           {add.data ? "Saved as a draft in the Schema Workbench." : "Turns the criteria below into questions Argus can answer from company reports."}
         </span>
@@ -284,7 +284,7 @@ export function ReferenceLibrary() {
             <input type="search" aria-label="Search activities" placeholder="Search" value={activitySearch} onChange={(e) => setActivitySearch(e.target.value)} />
           </>
         )}
-        <span className="muted rl-count" role="status">{active.data ? `${count} shown` : active.isPending ? "Loading…" : ""}</span>
+        <span className="muted rl-count" role="status">{active.data ? `${count} shown` : active.isPending ? <span className="loading">Loading…</span> : ""}</span>
       </div>
       {active.isError && <p className="error-text" role="alert">This list could not be loaded: {(active.error as Error).message}</p>}
 

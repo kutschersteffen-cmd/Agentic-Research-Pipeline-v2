@@ -54,7 +54,7 @@ function StartRunDialog({ project, onClose }: { project: Project; onClose: () =>
           </label>
         )}
         {query.isError && <p className="error-text" role="alert">{errorDetail(query.error)}</p>}
-        {query.isPending && <p className="muted" role="status">Loading…</p>}
+        {query.isPending && <p className="muted loading" role="status">Loading…</p>}
         {plan && (
           <>
             <fieldset className="aprj-choice">
@@ -74,7 +74,7 @@ function StartRunDialog({ project, onClose }: { project: Project; onClose: () =>
         <p className="muted">Approved values stay until a person decides a new one.</p>
         {start.isError && <p className="error-text" role="alert">{errorDetail(start.error)}</p>}
         <div className="row-actions">
-          <button type="button" className="primary-button" disabled={!plan || plan.blocked.length > 0 || count === 0 || start.isPending} onClick={() => start.mutate()}>Start</button>
+          <button type="button" className="primary-button" disabled={!plan || plan.blocked.length > 0 || count === 0 || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}>Start</button>
           <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
         </div>
       </div>

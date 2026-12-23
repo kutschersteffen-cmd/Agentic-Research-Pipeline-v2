@@ -249,8 +249,8 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         actions: (
           <div className="gb-panel-actions">
             {failedStage && (
-              <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
-                {busyId === currentRunId ? "Restarting…" : "Restart run"}
+              <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+                Restart run
               </button>
             )}
             <a className="btn-ghost" href={`#/argus/inspector/${encodeURIComponent(currentRunId)}/${encodeURIComponent(c.company_id)}`}>Open in Inspector</a>
@@ -300,8 +300,8 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         detail: `${here.length} active · ${companies.filter((c) => c.stages[stage]?.status === "done").length} done of ${companies.length}`,
         clearOnEscape: () => setSelected(null),
         actions: st === "failed" ? (
-          <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
-            {busyId === currentRunId ? "Restarting…" : "Restart run"}
+          <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+            Restart run
           </button>
         ) : undefined,
         tabs: {},
@@ -376,10 +376,10 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
 
         <div className="gb-actions">
-          {running && <button type="button" className="secondary" disabled={stopping} onClick={() => void stop()}>{stopping ? "Stopping…" : "Stop run"}</button>}
+          {running && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}>Stop run</button>}
           {currentRunId && (hasFailure || activeRun?.status === "cancelled") && (
-            <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
-              {busyId === currentRunId ? "Restarting…" : "Restart run"}
+            <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+              Restart run
             </button>
           )}
           {currentRunId && <a className="button-link" href={reviewHref(currentRunId)}>Continue to review</a>}
@@ -504,7 +504,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
                       <td className="mono">{c.percent != null ? `${Math.round(c.percent)}%` : "—"}</td>
                       <td>
                         {cFailed && (
-                          <button type="button" className="link-button" disabled={busyId === currentRunId} onClick={(e) => { e.stopPropagation(); onRestart(); }}>
+                          <button type="button" className="link-button" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={(e) => { e.stopPropagation(); onRestart(); }}>
                             Retry
                           </button>
                         )}

@@ -212,11 +212,11 @@ export function RecipeForm({ rid, onTitle }: { rid: string | null; onTitle: (tit
           )}
           {canEdit && (
             <div className="toolbar">
-              <button type="button" onClick={save} disabled={busy}>
+              <button type="button" onClick={save} disabled={busy} aria-busy={busy}>
                 Save
               </button>
               {rid && (
-                <button type="button" className="secondary" onClick={remove} disabled={busy}>
+                <button type="button" className="secondary" onClick={remove} disabled={busy} aria-busy={busy}>
                   Delete
                 </button>
               )}

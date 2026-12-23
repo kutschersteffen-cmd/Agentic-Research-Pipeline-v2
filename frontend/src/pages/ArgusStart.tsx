@@ -64,7 +64,7 @@ export function ArgusNew({ preset, search = "" }: { preset: string | null; searc
           Could not start an extraction: {error}. <a href="#/argus">Back to Argus View</a>
         </p>
       ) : (
-        <p className="muted" role="status">Starting a new extraction…</p>
+        <p className="muted loading" role="status">Starting a new extraction…</p>
       )}
     </div>
   );
