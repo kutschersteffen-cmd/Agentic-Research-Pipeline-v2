@@ -11,13 +11,14 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
 from arp.db.companies import normalise_identifier
+from arp.db.company_universe import ANNUAL_DOC_TYPES
 from arp.db.models import CompanyIdentifier, Document, IdScheme
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.domains.rd_lab.universe_companies import country_region
-from arp.schemas.common import CompanyRef, JobStatus, RunManifest
+from arp.schemas.common import CompanyRef, DocType, JobStatus, RunManifest
 from arp.storage.document_store import files_on_disk
 
 Action = Literal["read", "has_result", "missing"]
@@ -64,8 +65,8 @@ class RunView(BaseModel):
 
 
 def latest_filings(company_ids: list[str]) -> dict[str, Filing]:
-    """The newest stored document of each company that has one, by the company id its files are kept under; `added_at` is
-    when its last document came in."""
+    """The newest stored report of each company that has one, by the company id its files are kept under: its annual report
+    before any other document. `added_at` is when its last report came in. Proxy statements say nothing about a theme."""
     wanted = {normalise_identifier(IdScheme.UNIVERSE, c): c for c in company_ids}
     value, seen = CompanyIdentifier.value, Document.first_seen_at
     with transaction() as session:
@@ -73,8 +74,8 @@ def latest_filings(company_ids: list[str]) -> dict[str, Filing]:
             select(value, Document.title, func.max(seen).over(partition_by=value))
             .join(Document, Document.company_id == CompanyIdentifier.company_id)
             .where(CompanyIdentifier.scheme == str(IdScheme.UNIVERSE), CompanyIdentifier.valid_to.is_(None),
-                   value.in_(list(wanted)))
-            .ext(distinct_on(value)).order_by(value, Document.published_at.desc().nulls_last(), seen.desc()))
+                   value.in_(list(wanted)), Document.doc_type != str(DocType.PROXY_DEF14A))
+            .ext(distinct_on(value)).order_by(value, Document.doc_type.in_(ANNUAL_DOC_TYPES).desc(), Document.published_at.desc().nulls_last(), seen.desc()))
         return {wanted[key]: Filing(title=title, added_at=added) for key, title, added in rows}
 
 

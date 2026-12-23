@@ -36,6 +36,8 @@ def _holdings_companies(store: PostgresPortfolioStore, holdings: list[Holding]) 
     out: dict[str, CompanyRef] = {}
     for h in holdings:
         resolution, security = resolutions.get(h.security_id), securities.get(h.security_id)
+        if security is not None and security.asset_class in ("cash", "derivative"):
+            continue  # a fund's currency lines are no companies
         company_id = resolution.company_id if resolution is not None else (security.company_id if security else None)
         if not company_id or company_id in out:
             continue

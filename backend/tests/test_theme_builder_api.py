@@ -18,7 +18,7 @@ from arp.api.routers import theme_builder as router
 from arp.config import get_settings
 from arp.db.companies import ensure_universe_company
 from arp.db.fields import SchemaRegistry
-from arp.db.models import Document
+from arp.db.models import CompanyIdentifier, Document
 from arp.db.postgres_models import Job
 from arp.db.runs import RunStore
 from arp.db.session import transaction
@@ -324,10 +324,10 @@ def test_extending_a_graph_copies_its_approved_boxes_and_leaves_the_original(env
 # --- step 4 ------------------------------------------------------------------------------------------------------
 
 
-def _store_document(dsn: str, company_id: str, title: str) -> None:
+def _store_document(dsn: str, company_id: str, title: str, doc_type: str = "10-K") -> None:
     with transaction(dsn) as session:
         session.add(Document(doc_id=f"doc-{company_id}-{title}", company_id=ensure_universe_company(session, company_id), universe_id=company_id,
-                             doc_type="10-K", title=title, content_key=title))
+                             doc_type=doc_type, title=title, content_key=title))
 
 
 def test_the_company_list_says_who_is_read_who_has_a_result_and_who_has_no_filing(env):
@@ -347,6 +347,21 @@ def test_the_company_list_says_who_is_read_who_has_a_result_and_who_has_no_filin
     row = env.call("GET", f"{at(state)}/companies")["rows"][0]
     assert (row["action"], row["new_filing"]) == ("read", True)
     assert env.call("GET", at(state))["next_text"] == "1 new filing: check the list again"
+
+
+def test_a_company_known_only_by_its_id_is_found_at_the_sec_and_a_proxy_statement_is_no_report(env, monkeypatch):
+    lilly, apple = CompanyRef(company_id="isin_US5324571083", name="Eli Lilly"), CompanyRef(company_id="isin_US0378331005", name="Apple")
+    monkeypatch.setattr(router, "source_companies", lambda *_: [lilly, apple])
+    with transaction(env.dsn) as session:
+        session.add(CompanyIdentifier(company_id=ensure_universe_company(session, lilly.company_id), scheme="CIK", value="0000059478"))
+    _store_document(env.dsn, apple.company_id, "Annual report 2024")
+    _store_document(env.dsn, apple.company_id, "Apple statement", "other")
+    _store_document(env.dsn, apple.company_id, "Apple DEF 14A", "DEF-14A")
+    _store_document(env.dsn, lilly.company_id, "Lilly DEF 14A", "DEF-14A")
+    state = env.approved_theme()
+    rows = env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})["rows"]
+    assert [(r["name"], r["filing"], r["action"]) for r in rows] == [
+        ("Eli Lilly", "Annual report from the SEC", "read"), ("Apple", "Annual report 2024", "read")]
 
 
 def test_a_run_starts_only_for_listed_companies_of_an_approved_theme(env):

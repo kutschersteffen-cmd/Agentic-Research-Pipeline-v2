@@ -74,9 +74,9 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
         </div>
       )}
       {(list.isPending || choose.isPending) && <Loading />}
-      {list.data && !scope?.source_id && <Note>Choose an index or portfolio to see its companies.</Note>}
-      {list.data && scope?.source_id && <Note>{summary(list.data)}</Note>}
-      {!!list.data?.rows.length && (
+      {list.data && !choose.isPending && !scope?.source_id && <Note>Choose an index or portfolio to see its companies.</Note>}
+      {list.data && !choose.isPending && scope?.source_id && <Note>{summary(list.data)}</Note>}
+      {!!list.data?.rows.length && !choose.isPending && (
         <div className="tb-table-wrap tb-long">
           <table className="tb-table" aria-label="Companies">
             <thead><tr><th>Company</th><th className="tb-w-filing">Filing</th><th className="tb-w-next">What happens</th></tr></thead>

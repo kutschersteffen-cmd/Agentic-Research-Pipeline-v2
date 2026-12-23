@@ -20,6 +20,7 @@ from arp.api.routers.themes import RunRequest, start_theme_run
 from arp.config import Settings
 from arp.core.safe_path import file_inside
 from arp.db.companies import company_for_ref
+from arp.db.company_universe import with_registry_ids
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
@@ -254,9 +255,11 @@ def _scope_companies(t: ThemeBench, portfolios: PostgresPortfolioStore) -> list[
     if scope.source_id is None:
         return []
     try:
-        return source_companies(portfolios, t.b.settings.runs_dir / "_universes", scope.source_id)
+        listed = source_companies(portfolios, t.b.settings.runs_dir / "_universes", scope.source_id)
     except rd_lab.UnknownUniverseSource:
         return []  # the list was removed since it was chosen
+    with transaction(t.b.dsn) as session:
+        return with_registry_ids(session, listed)  # an index names a company only by id; the SEC finds it by its CIK
 
 
 @router.get("/themes/{taxonomy_id}/{version}/companies", response_model=ThemeCompanies)
