@@ -123,7 +123,7 @@ def test_no_source_skipped_without_model_call(p):
     llm = Standin(grounded(p))
     _, out = run(p, [{"op": "rewrite", "question_ids": [p["Q4"]]}], llm)
     assert state(p["Q4"]) == before
-    assert out["not_changed"] == [{"id": p["Q4"], "reason": "no source; use Auto-fill on RFP Answers"}]
+    assert out["not_changed"] == [{"id": p["Q4"], "reason": "no source; use Draft open questions under Steps"}]
     assert llm.prompts == []
 
 

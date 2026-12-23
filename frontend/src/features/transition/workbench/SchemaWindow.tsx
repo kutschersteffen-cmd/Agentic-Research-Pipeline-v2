@@ -21,7 +21,7 @@ export function SchemaWindow({ rows, chosen, empty, onChoose }: { rows: WindowRo
         <tbody>
           {rows.map((r) => (
             <tr key={r.key} ref={r.key === chosen ? chosenRow : undefined} {...choosable(r.key === chosen, () => onChoose(r))}>
-              <td title={r.name}>{r.name}</td><td>{r.usedIn}</td><td>{r.fields}</td><td data-tone={r.tone}>{r.state}</td>
+              <td title={r.name}>{r.name}{r.technicalId && <span className="swb-id">Technical id <code>{r.technicalId}</code></span>}</td><td>{r.usedIn}</td><td>{r.fields}</td><td data-tone={r.tone}>{r.state}</td>
             </tr>
           ))}
           {!rows.length && <tr><td colSpan={4} className="muted">{empty}</td></tr>}

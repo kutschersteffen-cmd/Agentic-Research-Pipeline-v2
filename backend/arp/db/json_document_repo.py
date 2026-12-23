@@ -190,11 +190,12 @@ class JsonDocumentRepo:
             )
             return list(rows)
 
-    def list_items(self) -> list[tuple[str, dict[str, Any]]]:
+    def list_items(self, **where: str) -> list[tuple[str, dict[str, Any]]]:
+        """Every document by key; `where` keeps those whose payload has these texts at the top level."""
         with _tx(self.dsn) as session:
             rows = session.execute(
                 select(AppDocument.doc_key, AppDocument.payload)
-                .where(AppDocument.namespace == self.namespace)
+                .where(AppDocument.namespace == self.namespace, *(AppDocument.payload[key].astext == value for key, value in where.items()))
                 .order_by(AppDocument.doc_key)
             )
             return [(doc_key, dict(payload)) for doc_key, payload in rows]

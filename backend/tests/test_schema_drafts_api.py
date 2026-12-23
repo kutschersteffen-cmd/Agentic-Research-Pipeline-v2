@@ -260,6 +260,22 @@ def test_a_draft_expires_after_30_days(env):  # AC-27
     assert env.client.get("/api/extraction/schema-drafts").json() == {"drafts": []}
 
 
+def test_a_schema_names_the_file_it_was_drafted_from_for_good(env):  # schema-workbench-more-settings AC-25, AC-26
+    d = env.wait(env.upload(filename="Green guide.pdf", name="From a file").json()["draft_id"])
+    address, source = f"/api/extraction/schema-drafts/{d['draft_id']}", "/api/extraction/schemas/sch_from_a_file/source"
+    assert env.client.get(source).status_code == 404
+    env.client.post("/api/extraction/schemas", json=d["schema"])
+    assert (env.client.get(source).status_code, env.client.get(source).json()) == (200, None)  # not marked as saved yet
+    store = DraftStore(env.dsn)
+    old = (datetime.now(UTC) - timedelta(days=31)).isoformat()
+    store.repo.update(d["draft_id"], lambda r: {**r, "created_at": old})
+    assert env.client.get(f"{address}/document").status_code == 404  # an unsaved draft ends after 30 days, with its file
+    store.move(d["draft_id"], "saved", saved_schema_id="sch_from_a_file")
+    assert env.client.get(source).json() == {"draft_id": d["draft_id"], "file_name": "Green guide.pdf"}
+    assert env.client.get(f"{address}/document").status_code == 200
+    assert env.client.get(address).status_code == 404
+
+
 def test_a_source_ref_field_round_trips_through_the_registry(env):
     d = env.wait(env.upload(name="Round trip").json()["draft_id"])
     saved = env.client.post("/api/extraction/schemas", json=d["schema"]).json()

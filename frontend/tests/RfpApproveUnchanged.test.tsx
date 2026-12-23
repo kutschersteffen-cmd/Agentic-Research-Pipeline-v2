@@ -77,7 +77,7 @@ describe("RFP answers: approve all unchanged", () => {
     signIn("analyst");
     vi.spyOn(api, "getRfpProject").mockResolvedValue(project([question(1)]));
     render(<Harness />);
-    await screen.findByText(/Question 1\?/);
+    await screen.findByRole("button", { name: "Question 1?" });
     expect(screen.queryByRole("button", { name: /unchanged answer/ })).toBeNull();
   });
 
