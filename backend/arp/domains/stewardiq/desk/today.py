@@ -75,9 +75,10 @@ def today_page(dsn: str, viewer: Viewer) -> Today:
 def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[WaitingLine]:
     on, events = today(), [e for c in calendars for e in c.events]
     with transaction(dsn) as session:
-        engagements = [e for e in open_engagements(session) if not viewer.mine or (e.lead or "").lower() == viewer.name.lower()]
+        everyones = open_engagements(session)
+        engagements = [e for e in everyones if not viewer.mine or (e.lead or "").lower() == viewer.name.lower()]
         names = {k: v["name"] for k, v in registry_rows(session, sorted({e.company_uuid for e in events})).items()}
-        talks = talks_of(engagements, events, names)
+        talks = [t for t in talks_of(everyones, events, names) if t.event_id or t.engagement in engagements]
         records = records_of(session, sorted({t.company_uuid for t in talks}))
         shareholder = shareholder_lines(session, dsn, engagements, on)
         stalled_days = desk_settings(session).stalled_days

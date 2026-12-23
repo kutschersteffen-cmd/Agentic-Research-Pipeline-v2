@@ -75,10 +75,12 @@ def expected_vote(meeting: dict, engagements: list[OpenEngagement]) -> str:
 
 
 def talks_of(engagements: list[OpenEngagement], events: list[CalendarEvent], names: dict[str, str]) -> list[Talk]:
-    """Each meeting once, also when two people have it in their calendars."""
+    """Each meeting once, also when two people have it in their calendars or it is planned on the engagement too."""
     ours = by_company(engagements)
-    planned = [Talk(e.company_uuid, e.company, e.planned_meeting, e.goal or e.theme, e, None) for e in engagements if e.company_uuid and e.planned_meeting]
     found = {(v.company_uuid, v.day, v.title): v for v in events if v.company_uuid in names}
+    held = {(v.company_uuid, v.day) for v in found.values()}
+    planned = [Talk(e.company_uuid, e.company, e.planned_meeting, e.goal or e.theme, e, None) for e in engagements
+               if e.company_uuid and e.planned_meeting and (e.company_uuid, e.planned_meeting) not in held]
     return planned + [Talk(v.company_uuid, names[v.company_uuid], v.day, v.title, next(iter(ours[v.company_uuid]), None), v.id) for v in found.values()]
 
 
@@ -87,10 +89,13 @@ def talk_lines(talks: list[Talk], contact_days: dict[str, set[str]], on: date) -
     for t in talks:
         day = date.fromisoformat(t.day)
         near = {(day + timedelta(days=n)).isoformat() for n in (-1, 0, 1)}
+        logged = near & contact_days.get(t.company_uuid, set())
+        if day == on and logged:
+            continue
         if on <= day <= on + timedelta(days=PREPARE_DAYS):
             note = None if t.engagement else "No open engagement"
             yield _talk_line(t, "meeting", note, (day - on).days, "Prepare" if t.engagement else "New engagement")
-        elif on - BACK <= day < on and not near & contact_days.get(t.company_uuid, set()):
+        elif on - BACK <= day < on and not logged:
             yield _talk_line(t, "unlogged", "No entry yet", (on - day).days, ACTIONS["unlogged"])
 
 

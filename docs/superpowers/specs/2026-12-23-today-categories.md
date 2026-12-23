@@ -11,11 +11,11 @@ A row of counts on top filters the page. A short part `Approvals` stands below. 
 
 ## Decisions
 
-1. **Late starts the day after.** What is due today is approaching. Next steps, open promises and goals with a date count.
+1. **Late starts the day after.** What is due today is approaching. Next steps, open promises and goals with a date count; a goal at the step `Delivered` does not.
 2. **Approaching looks 30 days ahead**, with 60 and 90 to pick. The server always sends 90 days.
-3. **Stalled** is an open engagement without movement for at least the setting `Stalled after, days` (180; 30 to 730) and without a next step.
+3. **Stalled** is an open engagement without movement for at least the setting `Stalled after, days` (180; 30 to 730) and without a next step or a planned meeting; the date of its goal does not count as one.
 4. **Upcoming AGMs** are shareholder meetings of companies with an open engagement in the next 90 days, with the vote recommended so far. If the escalation step `Recommend a vote against` is planned and no vote against is recommended, the line says so.
-5. **Meetings** come from a calendar file (`.ics`) a person loads for themselves: coming ones for 30 days, past ones of the last 60 days without a logged contact on that day or the day before or after. An event belongs to a company if title or attendees name it. Only matching events are kept.
+5. **Meetings** come from a calendar file (`.ics`) a person loads for themselves: coming ones for 30 days, past ones of the last 60 days without a logged contact on that day or the day before or after. Private and confidential events are skipped. An event belongs to a company if title or attendees name it. Only matching events are kept.
 6. **Amber** is only for missed timelines.
 7. `GET /today` no longer sends `planned` and `promises`. Each line has a `category`.
 
@@ -38,3 +38,8 @@ Superseded in `engagement-desk`: the non-goal on calendars (for files), the head
 | TC-11 | a contact logged the day after a past meeting | `GET /today` | no line for that meeting | unit |
 | TC-12 | a past meeting | press `Not needed`, load the file again | the line is gone and stays gone | unit |
 | TC-13 | an event title with a word that only contains a company's short name | load it | it is not matched | unit |
+| TC-14 | `Mine`; my calendar has a meeting with a company whose engagement a colleague leads | `GET /today?scope=mine` | action `Prepare` with that engagement, not `New engagement` | unit |
+| TC-15 | an event with `CLASS:PRIVATE` that names a company | load the file | it is not kept | unit |
+| TC-16 | a colleague dismissed the meeting | load a file with the same event | it is not kept | unit |
+| TC-17 | an engagement stalled for 400 days with a goal due in 45 days | `GET /today` | one `approaching` and one `stalled` line | unit |
+| TC-18 | a goal at step `Delivered`, its date passed | `GET /today` | no line | unit |

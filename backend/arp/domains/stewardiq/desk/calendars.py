@@ -18,6 +18,9 @@ from arp.schemas.common import now_iso
 NAMESPACE = "engagement_calendars"
 BACK, AHEAD = timedelta(days=60), timedelta(days=365)
 _DAY = re.compile(r"\d{8}")
+_FIELD = re.compile(r'((?:[^":]|"[^"]*")*):(.*)')  # a time zone name in quotes may hold a colon
+_SHARE_CLASS = re.compile(r"\s+(?:class|cl|series)\.?\s+[a-z]$", re.IGNORECASE)
+_PRIVATE = ("PRIVATE", "CONFIDENTIAL")
 
 
 class CalendarEvent(BaseModel):
@@ -45,7 +48,7 @@ class RawEvent(BaseModel):
 
 
 def read_ics(data: bytes) -> list[RawEvent]:
-    """The events of a calendar file without cancelled ones. A series counts with its first day only."""
+    """The events of a calendar file without cancelled and private ones. A series counts with its first day only."""
     text = re.sub(r"\r?\n[ \t]", "", data.decode("utf-8-sig", errors="replace"))  # a long line goes on after a line break and a space
     if "BEGIN:VCALENDAR" not in text:
         raise DeskError(422, "This is not a calendar file (.ics).")
@@ -57,7 +60,8 @@ def _events(lines: list[str]) -> Iterator[RawEvent]:
     fields: dict[str, str] = {}
     people: list[str] = []
     for line in lines:
-        head, _, value = line.partition(":")
+        field = _FIELD.match(line)
+        head, value = field.groups() if field else (line, "")
         name = head.partition(";")[0].upper()
         if name == "BEGIN":
             inside.append(value.strip().upper())
@@ -74,7 +78,7 @@ def _events(lines: list[str]) -> Iterator[RawEvent]:
 
 def _event(fields: dict[str, str], people: list[str]) -> RawEvent | None:
     start = _DAY.match(fields.get("DTSTART", ""))
-    if not start or fields.get("STATUS", "").upper() == "CANCELLED":
+    if not start or fields.get("STATUS", "").upper() == "CANCELLED" or fields.get("CLASS", "").upper() in _PRIVATE:
         return None
     try:
         day = datetime.strptime(start.group(), "%Y%m%d").date()
@@ -90,8 +94,8 @@ def _words(text: str) -> str:
 
 
 def _short_name(name: str) -> str:
-    """As people write it: without the legal form and the `N` of registered shares (`SIEMENS N AG`)."""
-    return _words(name_variants((name,))[-1]).removesuffix(" n ").rstrip() + " "
+    """As people write it: without the share class, the legal form and the `N` of registered shares (`SIEMENS N AG`)."""
+    return _words(name_variants((_SHARE_CLASS.sub("", name),))[-1]).removesuffix(" n ").rstrip() + " "
 
 
 def match(events: list[RawEvent], companies: dict[str, str], on: date) -> list[CalendarEvent]:
@@ -120,8 +124,11 @@ class Calendars:
         return {person: Calendar.model_validate(doc) for person, doc in self._repo.list_items()}
 
     def load(self, person: str, file_name: str, events_read: int, events: list[CalendarEvent]) -> Calendar:
+        """What anybody dismissed stays away."""
+        anywhere = {event_id for calendar in self.all().values() for event_id in calendar.dismissed}
+
         def updated(doc: dict | None) -> dict:
-            dismissed = (doc or {}).get("dismissed", [])
+            dismissed = sorted(anywhere | set((doc or {}).get("dismissed", [])))
             return Calendar(loaded_at=now_iso(), file_name=file_name, events_read=events_read, dismissed=dismissed,
                             events=[e for e in events if e.id not in dismissed]).model_dump()
 

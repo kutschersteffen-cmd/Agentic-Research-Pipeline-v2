@@ -28,7 +28,7 @@ function Categories({ lines, picked, onPick }: { lines: Line[]; picked: Category
   );
 }
 
-function Rows({ category, lines }: { category: Category; lines: Line[] }) {
+function Rows({ category, lines, mayChange }: { category: Category; lines: Line[]; mayChange: boolean }) {
   const { shown, search } = useListSearch(lines, (l) => `${l.company} ${l.text}`, `Search ${CATEGORIES[category].toLowerCase()}`);
   const dismiss = useDismiss();
   return (
@@ -45,7 +45,7 @@ function Rows({ category, lines }: { category: Category; lines: Line[] }) {
                 <td className="dk-day">{l.due && <span className={category === "missed" ? "dk-amber" : undefined}>{dayMonth(l.due)}</span>}{l.days !== null && <small>{daysText(l)}</small>}</td>
                 <td className="dk-act">
                   <a className="wg-button" href={actPath(l)}>{l.action}</a>
-                  {l.kind === "unlogged" && l.event_id && <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(l.event_id!)}>Not needed</button>}
+                  {mayChange && l.kind === "unlogged" && l.event_id && <button type="button" className="link-button" disabled={dismiss.isPending} onClick={() => dismiss.mutate(l.event_id!)}>Not needed</button>}
                 </td>
               </tr>
             ))}
@@ -62,18 +62,18 @@ function CalendarFile({ loaded }: { loaded: S["LoadedCalendar"] | null }) {
   return (
     <div className="dk-calendar">
       <label className="wg-button">{load.isPending ? "Loading…" : "Load calendar"}<input type="file" accept=".ics,text/calendar" disabled={load.isPending} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) load.mutate(file); }} /></label>
-      <small>{loaded ? `${loaded.file_name}, ${dayMonth(loaded.loaded_at)}: ${loaded.kept} of ${loaded.events_read} entries are meetings with our companies.` : "An .ics file, for example from Outlook."} Only the day and title of these are kept, and the team sees them.</small>
+      <small>{loaded ? `${loaded.file_name}, ${dayMonth(loaded.loaded_at)}: ${loaded.kept} of ${loaded.events_read} entries are meetings with our companies.` : "An .ics file, for example from Outlook."} Only the day and title of these are kept, and the team sees them. Private entries are left out; a series counts with its first day only.</small>
       {load.isError && <p className="error-text" role="alert">{detailOf(load.error)}</p>}
     </div>
   );
 }
 
-function Section({ category, lines, children }: { category: Category; lines: Line[]; children?: ReactNode }) {
+function Section({ category, lines, mayChange, children }: { category: Category; lines: Line[]; mayChange: boolean; children?: ReactNode }) {
   return (
     <section>
       <h2>{CATEGORIES[category]}</h2>
       {children}
-      {lines.length > 0 ? <Rows category={category} lines={lines} /> : <p className="muted">{EMPTY[category]}</p>}
+      {lines.length > 0 ? <Rows category={category} lines={lines} mayChange={mayChange} /> : <p className="muted">{EMPTY[category]}</p>}
     </section>
   );
 }
@@ -129,7 +129,7 @@ function Loaded({ today, mayChange }: { today: S["Today"]; mayChange: boolean })
           <Categories lines={lines} picked={picked} onPick={setPicked} />
           {shown.length === 0 && <p>Nothing is waiting for you.</p>}
           {shown.map((c) => (
-            <Section key={c} category={c} lines={of(c)}>
+            <Section key={c} category={c} lines={of(c)} mayChange={mayChange}>
               {c === "approaching" && <Switch label="How far ahead" options={{ 30: "30 days", 60: "60 days", 90: "90 days" }} value={ahead} onChange={setAhead} />}
               {c === "meetings" && mayChange && <CalendarFile loaded={today.calendar} />}
             </Section>

@@ -64,7 +64,7 @@ def lines_of(e: OpenEngagement, on: date, stalled_days: int, talks: list[str]) -
         yield line_of(e, "no_reply", "no_reply", e.goal or e.theme, note=_standing(e), days=e.no_reply_days)
     if e.joint and e.joint.state == "waiting":
         yield line_of(e, "approvals", "joint_check", "The joint engagement waits for the check by Legal and Compliance")
-    if not timed and not e.no_reply_days and not _has_plan(e, on, talks) and (still := _days(e.moved_on, on)) >= stalled_days:
+    if all(line.kind == "goal" and line.category == "approaching" for line in timed) and not e.no_reply_days and not _has_plan(e, on, talks) and (still := _days(e.moved_on, on)) >= stalled_days:
         yield line_of(e, "stalled", "stalled", e.goal or e.theme, note=f"{e.step or 'Information talk'} · {_standing(e)}", days=still)
 
 
@@ -74,7 +74,7 @@ def _dated(e: OpenEngagement) -> Iterator[Dated]:
     for p in e.promises:
         if p.status == "open" and p.due:
             yield Dated("promise", p.text, p.due)
-    if e.goal and e.goal_due:
+    if e.goal and e.goal_due and e.step != "Delivered":
         yield Dated("goal", e.goal, e.goal_due)
 
 

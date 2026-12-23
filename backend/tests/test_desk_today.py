@@ -10,8 +10,11 @@ import pytest
 from docx import Document
 from pypdf import PdfWriter
 
+from arp.db.session import transaction
 from arp.domains.stewardiq.desk.calendars import match, read_ics
+from arp.domains.stewardiq.desk.engagements import open_engagements
 from arp.domains.stewardiq.desk.meetings import split_questions
+from arp.domains.stewardiq.desk.today_lines import lines_of
 from arp.domains.stewardiq.desk.today_meetings import expected_vote
 from arp.platform.llm.base import LLMUsage
 from tests.test_desk_engagements import GOAL, TODAY, UNTIL, call, one  # noqa: F401
@@ -170,10 +173,49 @@ def test_a_dismissed_meeting_does_not_come_back(db, api, one, x):  # noqa: F811 
     assert api("POST", "/calendar", 422, files={"file": ("a.ics", b"no calendar")}) == {"detail": "This is not a calendar file (.ics)."}
 
 
+@needs_pg
+def test_mine_knows_the_engagement_a_colleague_leads(db, api, one, x):  # noqa: F811  # TC-14
+    api("POST", "/calendar", files={"file": ("a.ics", _ics(_event("a", 3, "Company X")))})
+    _sql(db, "UPDATE stw_engagements SET planned_meeting_date = :d", d=_day(3))
+    for scope in ("mine", "team"):
+        [m] = _of(api("GET", f"/today?scope={scope}"), "meetings")  # planned and in the calendar is one meeting
+        assert (m["action"], m["engagement_id"], m["note"]) == ("Prepare", one.id, None)
+
+
+@needs_pg
+def test_what_a_colleague_dismissed_stays_away(db, api, one, x):  # noqa: F811  # TC-16
+    file = {"file": ("team.ics", _ics(_event("a", -5, "Company X")))}
+    api("POST", "/calendar", files=file)
+    api("POST", f"/calendar/events/{_of(api('GET', '/today'), 'meetings')[0]['event_id']}/dismiss", 204)
+    assert api("POST", "/calendar", files=file, user=ANALYST)["kept"] == 0
+
+
+@needs_pg
+def test_a_goal_ahead_does_not_hide_a_stall_and_a_delivered_one_is_not_late(db, api, one, x):  # noqa: F811  # TC-17, TC-18
+    for table, column in (("stw_engagements", "started_at"), ("stw_objectives", "started_at"), ("stw_transitions", "changed_at")):
+        _sql(db, f"UPDATE {table} SET {column} = :d", d=_day(-400))
+    _sql(db, "UPDATE stw_objectives SET target_date = :d", d=_day(45))
+    assert [w["category"] for w in api("GET", "/today")["waiting"]] == ["approaching", "stalled"]
+    [e] = _open_engagements(db)
+    late = e.model_copy(update={"goal_due": _day(-3)})
+    assert [w.category for w in lines_of(late, TODAY, 500, [])] == ["missed"]
+    assert list(lines_of(late.model_copy(update={"step": "Delivered"}), TODAY, 500, [])) == []
+
+
+def _open_engagements(db) -> list:  # noqa: F811
+    with transaction(db) as session:
+        return open_engagements(session)
+
+
+def test_private_events_and_quoted_time_zones():  # TC-15
+    zone = f'UID:1\r\nDTSTART;TZID="(UTC+01:00) Amsterdam, Berlin":{TODAY:%Y%m%d}T100000\r\nSUMMARY:RWE: call'
+    assert [e.title for e in read_ics(_ics(zone, _event("2", 1, "RWE", "\r\nCLASS:PRIVATE"), _event("3", 1, "RWE", "\r\nCLASS:CONFIDENTIAL")))] == ["RWE: call"]
+
+
 @pytest.mark.parametrize(("title", "found"), [
-    ("Siemens climate call", "s"), ("SIEMENS ENERGY pre-AGM", "e"), ("Simensa", None), ("Engie/E.ON sync", "o"), ("Lunch", None)])
+    ("Accenture, reporting", "a"), ("Siemens climate call", "s"), ("SIEMENS ENERGY pre-AGM", "e"), ("Simensa", None), ("Engie/E.ON sync", "o"), ("Lunch", None)])
 def test_an_event_belongs_to_the_company_it_names(title, found):  # TC-13
-    companies = {"s": "SIEMENS N AG", "e": "Siemens Energy AG", "o": "E.ON SE"}
+    companies = {"s": "SIEMENS N AG", "e": "Siemens Energy AG", "o": "E.ON SE", "a": "ACCENTURE PLC CLASS A"}
     events = read_ics(_ics(f"UID:1\r\nDTSTART:{TODAY:%Y%m%d}T090000Z\r\nSUMMARY:{title[:4]}\r\n {title[4:]}\r\nBEGIN:VALARM\r\nSUMMARY:Siemens\r\nEND:VALARM"))
     assert [e.company_uuid for e in match(events, companies, TODAY)] == ([found] if found else [])
 
