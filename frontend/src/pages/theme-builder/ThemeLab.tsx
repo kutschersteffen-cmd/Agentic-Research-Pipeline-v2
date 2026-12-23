@@ -20,7 +20,7 @@ export function ThemeLab({ shown }: { shown?: { pathname: string; search: string
   const { pathname, search } = shown ?? here;
   const address = parseAddress(pathname, search);
   const ref = address.screen === "start" ? null : address.theme;
-  const state = useThemeState(ref);
+  const state = useThemeState(ref, pathname);
   const theme = (ref && state.data) ?? null;
   const key = ref ? `${ref.taxonomyId}/${ref.version}` : "new"; // another theme starts with nothing picked or typed
   return (
