@@ -8,6 +8,7 @@ import { fieldTags, schemaChanges } from "../../data_hub/definitions/schemaEdit"
 import { FieldDetails } from "./FieldDetails";
 import { FieldEditor } from "./FieldEditor";
 import { deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField, type FieldForm } from "./fieldForm";
+import { settingsProblem, typeBlocked, type Problem } from "./fieldSettings";
 import { FieldTable } from "./FieldTable";
 import { useEarlier, useLatest } from "./queries";
 import { NextSteps, SchemaHead } from "./SchemaHead";
@@ -56,6 +57,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const [side, setSide] = useState<Side>(opens ? "edit" : "read");
   const [form, setForm] = useState<FieldForm>(opens ? formOf(asked) : EMPTY_FORM);
   const [missing, setMissing] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const { pane, moved } = useSidePane(error);
   const left = useKeepFocus(null, !!arrival.made);
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
@@ -71,7 +73,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const formChanged = side !== "read" && !sameForm(form, side !== "new" && field ? formOf(field) : EMPTY_FORM);
   const unsaved = formChanged || !!work?.changed;
 
-  const show = (next: Side, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setError(null); moved(); };
+  const show = (next: Side, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setProblem(null); setError(null); moved(); };
   const dropWork = () => { drop(); show("read"); };
   const { ask, question } = useLeaveQuestion(unsaved, dropWork);
   /** Runs `then`, after the question when the open form holds input that is not saved. */
@@ -85,12 +87,17 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   };
   const startWork = (from: DataPointSchema) => { start(from); choose(from, fieldId, true); };
 
-  /** Hands the fields with the open form's content to `save`, unless an input is still empty. */
+  const edited = side === "edit" && field ? field : null;
+  /** Hands the fields with the open form's content to `save`, unless an input is still empty or wrong. */
   const submit = async (save: typeof keep) => {
     const label = missingLabel(form);
+    const wrong = label ? null : settingsProblem(form);
+    const blocked = edited && typeBlocked(edited, form, shown.fields);
     setMissing(label);
-    if (label) return;
-    const fields = withField(shown, side === "edit" && field ? field : null, form);
+    setProblem(wrong);
+    setError(blocked);
+    if (label || wrong || blocked) return;
+    const fields = withField(shown, edited, form);
     if (!(await save(fields))) return;
     if (side === "new") setFieldId(fields[fields.length - 1].field_id);
     show("read");
@@ -158,14 +165,15 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
           <>
             {mayEdit && (work || !latest.release_flag) && <div className="toolbar"><button type="button" className="secondary" onClick={() => show("edit", formOf(field))}>Edit field</button></div>}
             <h2>{field.name}</h2>
-            <FieldDetails field={field} />
+            <FieldDetails field={field} fields={shown.fields} />
           </>
         )}
         {formOpen && (
           <>
             <h2>{side === "new" ? "New field" : "Edit field"}</h2>
             <FieldEditor
-              key={side === "new" ? "new" : field?.field_id} form={form} onForm={(next) => { setForm(next); setMissing(null); }} missing={missing} busy={busy} onSubmit={() => void submit(keep)}
+              key={side === "new" ? "new" : field?.field_id} field={edited} fields={shown.fields}
+              form={form} onForm={(next) => { setForm(next); setMissing(null); setProblem(null); }} missing={missing} problem={problem} busy={busy} onSubmit={() => void submit(keep)}
               preview={<PreviewHitsButton schemaId={latest.schema_id} version={latest.version ?? 1} keywords={form.seed_keywords} exclude={form.exclusion_keywords} docTypes={form.doc_types} />}
             >
               {error && <p className="error-text" role="alert">{error}</p>}

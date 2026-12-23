@@ -28,10 +28,6 @@ export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "un
   }
 }
 
-/** A schema may run for real only when flagged released and no field is still draft or retired. */
-export const isReleased = (s: { release_flag?: boolean; fields: { status?: string }[] }): boolean =>
-  !!s.release_flag && s.fields.every((f) => f.status === "released");
-
 /** Zero iff not a bool and the value reads as the number 0 ("0" is zero, false is not); the backend's _is_zero matches. */
 export const isZero = (v: unknown): boolean =>
   typeof v !== "boolean" && v != null && String(v).trim() !== "" && Number(v) === 0;

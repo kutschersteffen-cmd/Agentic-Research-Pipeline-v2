@@ -19,7 +19,7 @@ from arp.rfp.draft import APPROVED, DRAFTED, NO_SOURCE, STALE_SOURCE, Draft, Ent
 from arp.rfp.library import extract_pairs
 from arp.rfp.locations import Layout
 from arp.rfp.match import SAME, SIMILAR, Match, Matcher
-from arp.rfp.text import CHECK_FIGURE, SEVERAL_ANSWERS, SIMILAR_QUESTION, has_figures, normalise, plus_12_months
+from arp.rfp.text import CHECK_FIGURE, LEFT_BLANK, SEVERAL_ANSWERS, SIMILAR_QUESTION, has_figures, normalise, plus_12_months
 from arp.schemas.rfp import RfpLibraryEntryOut, RfpProjectOut, RfpProjectSummary, RfpQuestionOut, RfpRange, RfpSourceOut
 from arp.storage.factories import get_run_store
 
@@ -320,7 +320,8 @@ def approve_unchanged(s, project_id: int, question_ids: list[int], confirm_figur
 def _summary(p: m.RfpProject, questions: list[m.RfpQuestion]) -> dict:
     return dict(id=p.id, investor=p.investor, due_date=p.due_date, filename=p.filename, run_status=p.run_status,
                 not_located=p.not_located, question_count=len(questions),
-                approved_count=sum(q.status == APPROVED for q in questions))
+                approved_count=sum(q.status == APPROVED for q in questions),
+                decided_count=sum(q.status in (APPROVED, LEFT_BLANK) for q in questions))
 
 
 def questions_of(s, project_id: int) -> list[m.RfpQuestion]:

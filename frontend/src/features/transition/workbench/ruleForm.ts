@@ -48,7 +48,7 @@ const typedRule = (field: FieldDefinition, key: string) => field.rules?.find((r)
 
 // --- which fields can be chosen ----------------------------------------------------------------------------------
 
-const isMade = (f: FieldDefinition) => !!f.computed_from || !!f.derived_rule;
+export const isMade = (f: FieldDefinition) => !!f.computed_from || !!f.derived_rule;
 const sameUnit = (a: FieldDefinition, b: FieldDefinition) => a.data_type === b.data_type && (!unitOf(a) || !unitOf(b) || unitOf(a) === unitOf(b));
 
 /** One field in a picker; `note` is its unit, or why it cannot be chosen. */

@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../../../api/client";
+import { FileLink } from "../../../components/FileLink";
 import { schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
+import { useSource } from "./queries";
 import { WORKSPACE_NAMES } from "./tables";
 
 /** `v2 · draft · 3 fields`, for a released or read-only schema also where it is used. */
@@ -34,10 +37,14 @@ export function SchemaHead({ latest, row, holds, hint, message, children }: {
   message: ReactNode;
   children: ReactNode;
 }) {
+  const source = useSource(latest.schema_id);
   return (
     <>
       <h2>{latest.name}</h2>
-      <p className="swb-line">{headLine(latest, row, holds)}</p>
+      <p className="swb-line">
+        {headLine(latest, row, holds)}
+        {source && <> · read from <FileLink open url={api.schemaDraftDocumentUrl(source.draft_id)} name={source.file_name}>{source.file_name}</FileLink></>}
+      </p>
       <div className="toolbar">{children}</div>
       <div className="swb-note">
         <p className="muted" data-covered={!!message || undefined} aria-hidden={!!message}>{hint}</p>

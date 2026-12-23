@@ -16,6 +16,10 @@ const at = (schema_id: string) => ({ params: { path: { schema_id } } });
 export const useLatest = (schemaId: string) =>
   useQuery({ queryKey: ["schema", schemaId, "latest"], queryFn: () => api.getSchema(schemaId), staleTime: Infinity, gcTime: 0, refetchOnMount: "always" });
 
+/** The uploaded file a schema was drafted from, null when it was made another way. That never changes, so it is read once. */
+export const useSource = (schemaId: string) =>
+  useQuery({ queryKey: ["schema-source", schemaId], queryFn: async () => unwrap(await typedApi.GET("/api/extraction/schemas/{schema_id}/source", at(schemaId))), staleTime: Infinity }).data;
+
 /** An earlier version. Its content never changes, so it is read once; null or 0 reads nothing. */
 export const useEarlier = (schemaId: string, version: number | null) =>
   useQuery({ queryKey: ["schema", schemaId, version], queryFn: () => api.getSchema(schemaId, version ?? undefined), enabled: !!version, staleTime: Infinity });
