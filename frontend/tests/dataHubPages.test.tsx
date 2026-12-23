@@ -189,6 +189,14 @@ describe("loading a file", () => {
     expect(["feed", "source_id", "as_of", "replace", "remember"].map((k) => form.get(k))).toEqual(["holdings", "P1", "2026-11-30", "false", "false"]);
   });
 
+  it.each([["", "2026-12-31", "2026-11-30"], ["&date=2027-01-31", "2026-11-30", "2026-11-30"], ["", "2026-10-31", "2026-10-31"]])("suggests no day to come (%s, %s)", async (asked, state, date) => {
+    vi.useFakeTimers({ now: new Date("2026-12-23T12:00:00Z"), toFake: ["Date"] });
+    hub = { ...hub, new: { ...NEW, as_of: state }, feeds: [feed("holdings", { needed_as_of: "2026-11-30" })] };
+    feeds("load/holdings", `?source=P1${asked}`);
+    expect((await screen.findByLabelText("Date") as HTMLInputElement).value).toBe(date);
+    vi.useRealTimers();
+  });
+
   it("starts again when the next step leads to another portfolio", async () => {
     show(<><Link to="?source=P2">next</Link><Feeds params={["load", "holdings"]} /></>, "/feeds/load/holdings?source=P1&date=2026-11-30");
     fireEvent.change(await screen.findByLabelText("File"), { target: { files: [new File(["x"], "nov.csv")] } });

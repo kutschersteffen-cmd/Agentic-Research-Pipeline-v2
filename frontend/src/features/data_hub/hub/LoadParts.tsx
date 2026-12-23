@@ -3,6 +3,7 @@ import { formatRelative, formatVolume } from "../portfolios/format";
 import { percent } from "../release/format";
 import { Section } from "../release/parts";
 import type { Check, FeedName } from "./api";
+import { counted } from "./hubText";
 
 type Part = Check["parts"][number];
 /** From this distance to 100 on, a sum becomes an open point (spec decision 17). */
@@ -12,7 +13,7 @@ const SUM_IS_OFF = 0.1;
 export function Parts({ feed, parts }: { feed: FeedName; parts: Part[] }) {
   const { shown, search } = useListSearch(parts, (p) => p.name, feed === "index" ? "Search indices" : "Search portfolios");
   const positions = feed === "holdings" || feed === "index";
-  if (!positions) return <p>{parts.map((p) => `${p.name}: ${p.rows.toLocaleString("en")} rows`).join(", ")}.</p>;
+  if (!positions) return <p>{parts.map((p) => `${p.name}: ${counted(p.rows, "row")}`).join(", ")}.</p>;
   return (
     <>
       {search}

@@ -8,6 +8,7 @@ import { Section } from "../release/parts";
 import { refusalOf } from "../release/api";
 import type { Check, FileFeed, LoadOptions, Upload } from "./api";
 import { fieldName, FIELDS, stillNeeded } from "./columns";
+import { counted } from "./hubText";
 import { Parts } from "./LoadParts";
 
 type Props = {
@@ -33,7 +34,7 @@ export function CheckResult({ feed, check, loading, failure, onLoad }: Props) {
       {check.master ? <Master master={check.master} keepHeld={keepHeld} onKeepHeld={setKeepHeld} /> : <Parts feed={feed} parts={check.parts} />}
       {check.jumps.length > 0 && <p>{check.jumps.length} {check.jumps.length === 1 ? "value" : "values"} changed at least five times over. After the load each one is an open point to keep or to leave out.</p>}
       {leftOut.length > 0 && <p className="muted">Columns not used: {leftOut.join(", ")}.</p>}
-      {taken.map((p) => <p key={p.source_id}>{p.name} was loaded already, {when(p.same_slot!.at)}{p.same_slot!.by && ` by ${p.same_slot!.by}`}, with {p.same_slot!.rows.toLocaleString("en")} rows. This file replaces it.</p>)}
+      {taken.map((p) => <p key={p.source_id}>{p.name} was loaded already, {when(p.same_slot!.at)}{p.same_slot!.by && ` by ${p.same_slot!.by}`}, with {counted(p.same_slot!.rows, "row")}. This file replaces it.</p>)}
       {feed === "security_master" && !mayRelease
         ? <p>Only an approver can load the Security Master file.</p>
         : <span className="wg-actions"><button type="button" className="btn-primary" disabled={loading} aria-busy={loading} onClick={() => onLoad({ replace, keepHeld })}>{replace ? "Replace" : "Load"}</button><a className="button-link secondary" href="#/feeds">Cancel</a></span>}
@@ -110,7 +111,7 @@ function Master({ master, keepHeld, onKeepHeld }: { master: NonNullable<Check["m
   const { shown, search } = useListSearch(master.rows, (r) => `${r.name} ${CHANGE[r.kind]}`, "Search companies");
   return (
     <>
-      <p>{master.companies.toLocaleString("en")} companies: {master.new.toLocaleString("en")} new, {master.changed.toLocaleString("en")} changed, {master.gone.toLocaleString("en")} gone.</p>
+      <p>{counted(master.companies, "company", "companies")}: {master.new.toLocaleString("en")} new, {master.changed.toLocaleString("en")} changed, {master.gone.toLocaleString("en")} gone.</p>
       {master.gone_held > 0 && (
         <label className="dh-check"><input type="checkbox" checked={keepHeld} onChange={(e) => onKeepHeld(e.target.checked)} />Keep the {master.gone_held} {master.gone_held === 1 ? "company that is" : "companies that are"} gone from the file but still held</label>
       )}

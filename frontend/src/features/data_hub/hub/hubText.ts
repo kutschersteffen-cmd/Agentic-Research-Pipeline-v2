@@ -23,7 +23,9 @@ export const LOAD_STATUS: Record<Load["status"], string> = {
 };
 export const CHANNEL: Record<Feed["channel"], string> = { file: "File", api: "Provider", argus: "Argus View" };
 
-const points = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
+/** `1 row`, `2,124 rows`. */
+export const counted = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : more}`;
+const points = (n: number) => counted(n, "point");
 const SOLVED_ELSEWHERE: Partial<Record<Point["kind"], Way>> = {
   unmatched: { label: "Match", href: "#/securityMaster" },
   listed_twice: { label: "Compare", href: "#/securityMaster?tab=twice" },

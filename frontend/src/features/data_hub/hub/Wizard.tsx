@@ -12,7 +12,7 @@ import { Section } from "../release/parts";
 import { checkFile, loadFile, type FileFeed, type Load, type LoadOptions, type Overview, type Upload } from "./api";
 import { CheckResult, Columns } from "./CheckResult";
 import { FIELDS, stillNeeded } from "./columns";
-import { FILE_FEEDS, loadHref } from "./hubText";
+import { counted, FILE_FEEDS, loadHref } from "./hubText";
 import { NextStep, NoRole, WithOverview } from "./parts";
 
 /** `#/feeds/load/<feed>?source=&date=`: choose a file, answer what ARP cannot read from it, see what it changes, load it. */
@@ -84,9 +84,11 @@ function Steps({ feed, overview }: { feed: FileFeed; overview: Overview }) {
 
 const Back = ({ children }: { children?: React.ReactNode }) => <p className="dh-back"><a href="#/feeds">Back to Feeds</a>{children}</p>;
 
-/** The date asked for in the address, else the one the feed should reach. */
+/** The date asked for in the address, else the one of the new state, else the one the feed should reach. Positions of a day to come do not exist. */
 function firstDate(feed: FileFeed, asked: string | null, overview: Overview): string {
-  const day = asked ?? overview.new?.as_of ?? overview.feeds.find((f) => f.feed === feed)?.needed_as_of;
+  const today = new Date().toISOString().slice(0, 10);
+  const days = [asked, overview.new?.as_of, overview.feeds.find((f) => f.feed === feed)?.needed_as_of].filter((d) => !!d);
+  const day = days.find((d) => feed === "esg" || d! <= today);
   if (feed === "esg") return day?.slice(0, 7) ?? previousMonth(new Date());
   return feed === "security_master" ? "" : day ?? "";
 }
@@ -124,12 +126,12 @@ function Template({ feed }: { feed: FileFeed }) {
 function Loaded({ loads, overview, onAgain }: { loads: Load[]; overview: Overview; onAgain: () => void }) {
   const id = useId();
   const one = loads.length === 1 ? loads[0] : null;
-  const rows = loads.reduce((n, l) => n + l.rows, 0).toLocaleString("en");
+  const rows = loads.reduce((n, l) => n + l.rows, 0);
   const day = loads.find((l) => l.as_of)?.as_of;
   return (
     <>
       <div className="dr-status" role="status" aria-labelledby={id}>
-        <div><h2 id={id}>{one ? `${one.name} is loaded` : `${loads.length} loads are in the new state`}</h2><p>{rows} rows{day && ` for ${dayText(day)}`}. Everyone sees the data in use until the new state is released.</p></div>
+        <div><h2 id={id}>{one ? `${one.name} is loaded` : `${loads.length} loads are in the new state`}</h2><p>{counted(rows, "row")}{day && ` for ${dayText(day)}`}. Everyone sees the data in use until the new state is released.</p></div>
         <span className="wg-actions">
           <button type="button" className="secondary" onClick={onAgain}>Load another file</button>
           {one && <a className="button-link secondary" href={loadHref(one)}>Open the load</a>}

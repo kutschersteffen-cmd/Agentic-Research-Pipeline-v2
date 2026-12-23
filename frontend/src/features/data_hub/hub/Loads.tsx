@@ -38,7 +38,7 @@ function Row({ load }: { load: Load }) {
       <td>{page ? <a href={loadHref(load)}>{name}</a> : name}{load.file_name && load.file_name !== name && <small>{load.file_name}</small>}</td>
       <td data-head="When">{when(load.loaded_at)}</td>
       <td data-head="Data as of">{load.as_of ? dayText(load.as_of) : "–"}</td>
-      <td data-head="Rows">{load.rows.toLocaleString("en")}</td>
+      <td data-head="Rows">{load.rows > 0 ? load.rows.toLocaleString("en") : "–"}</td>
       <td data-head="Status"><LoadStatus load={load} />{load.detail && <small>{load.detail}</small>}</td>
       <td data-head="By">{load.loaded_by ?? "–"}</td>
     </tr>

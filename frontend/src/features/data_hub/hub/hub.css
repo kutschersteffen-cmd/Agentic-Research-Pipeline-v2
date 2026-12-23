@@ -55,6 +55,8 @@ td .dh-axis::before { content: ""; position: absolute; inset: 50% 0 auto; border
 .dh-panel h3 { color: var(--arp-ink); font: 500 14px/1.4 var(--font-sans); }
 .dh-panel section { display: grid; gap: 4px; }
 @media (pointer: fine) { .dh-panel .wg-actions > * { display: inline-flex; align-items: center; box-sizing: border-box; height: 30px; min-height: 0; padding: 0 10px; font-size: 13px; } }
+/* scroll.css gives a list its window under `#main` only; the panel stands beside it. */
+#root .dh-panel .scroll-box { max-height: var(--scroll-h); overflow: auto; }
 .dh-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .dh-companies, .dh-jumps, .dh-conflicts { margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .dh-panel .dh-companies { --scroll-h: max(240px, calc(100dvh - 460px)); }

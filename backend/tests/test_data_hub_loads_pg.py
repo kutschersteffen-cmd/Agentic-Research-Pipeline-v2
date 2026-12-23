@@ -84,6 +84,18 @@ def test_the_check_compares_with_the_snapshot_in_use_and_stores_nothing(hub):
     assert hub.state()["new"] is None
 
 
+@pytest.mark.parametrize("feed", ["holdings", "index"])
+def test_a_new_one_gets_its_id_from_its_name_and_keeps_the_name(hub, feed):
+    data = f"ISIN,Weight (%),Market value (local),Currency\n{SIEMENS},70,70000,EUR\n{SAP},30,30000,EUR\n".encode()
+    load = hub.load(data, feed, source_id="Zeta Fund (A)")[0]
+    assert (load["source_id"], load["name"]) == ("Zeta_Fund_A", "Zeta Fund (A)")
+    hub.release()
+    again = hub.upload("/loads/check", data, feed, source_id="zeta fund (a)").json()["parts"][0]
+    assert (again["source_id"], again["name"]) == ("Zeta_Fund_A", "Zeta Fund (A)")
+    refused = hub.upload("/loads/check", data, feed, source_id="Zeta Fund A")
+    assert (refused.status_code, refused.json()["detail"]) == (422, "'Zeta Fund A' is too close to 'Zeta Fund (A)', which ARP has already. Choose another name.")
+
+
 def test_a_file_without_names_shows_the_names_in_use(hub):
     data = f"ISIN,Weight (%),Market value (local),Currency\n{SIEMENS},70,70000,EUR\n{SAP},30,30000,EUR\n".encode()
     part = hub.upload("/loads/check", data, source_id="P1").json()["parts"][0]

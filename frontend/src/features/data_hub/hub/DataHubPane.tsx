@@ -7,7 +7,7 @@ import { useOverview } from "./useOverview";
 function waitsOn(href: string, { points, waiting, steps }: Overview): number {
   if (href === "#/dataHub") return points.length;
   if (href === "#/release") return waiting ? 1 : 0;
-  return href === "#/securityMaster" ? parseInt(steps.match.text.replace(",", ""), 10) || 0 : 0; // `3 to match`, `All matched`
+  return href === "#/securityMaster" ? parseInt(steps.match.text.replaceAll(",", ""), 10) || 0 : 0; // `3 to match`, `All matched`
 }
 
 /** The left pane of the Data Hub (spec data-hub, decision 37): its five pages, what waits on them, and the state in use. */

@@ -10,6 +10,7 @@ import { refusalOf, useStep } from "../release/api";
 import { dayText } from "../release/format";
 import { HubPage, NotRead, Section } from "../release/parts";
 import { loadQuery, undoLoad, type LoadDetail } from "./api";
+import { counted } from "./hubText";
 import { Jumps } from "./Jumps";
 import { LoadStatus } from "./Loads";
 import { Parts } from "./LoadParts";
@@ -39,7 +40,7 @@ function Content({ load }: { load: LoadDetail }) {
       <div className="dr-status">
         <div>
           <h2>{load.name || load.file_name || "File"}{load.as_of && ` of ${dayText(load.as_of)}`}</h2>
-          <p>{load.rows.toLocaleString("en")} rows{load.file_name && ` from ${load.file_name}`}, {when(load.loaded_at)}{load.loaded_by && ` by ${load.loaded_by}`}. <LoadStatus load={load} /></p>
+          <p>{counted(load.rows, "row")}{load.file_name && ` from ${load.file_name}`}, {when(load.loaded_at)}{load.loaded_by && ` by ${load.loaded_by}`}. <LoadStatus load={load} /></p>
           {load.detail && <p>{load.detail}</p>}
         </div>
         <span className="wg-actions">
@@ -58,7 +59,7 @@ function AskUndo({ load, onClose }: { load: LoadDetail; onClose: () => void }) {
   const undo = useStep(() => undoLoad(load.load_id), onClose);
   return (
     <Modal title="Undo this load?" onClose={onClose} compact noClose>
-      <p>{load.rows.toLocaleString("en")} rows leave the new state. The data in use does not change. The load stays in the history, and the file can be loaded again.</p>
+      <p>{load.rows === 1 ? "1 row leaves" : `${counted(load.rows, "row")} leave`} the new state. The data in use does not change. The load stays in the history, and the file can be loaded again.</p>
       <span className="wg-actions">
         <button type="button" className="btn-primary" disabled={undo.isPending} aria-busy={undo.isPending} onClick={() => undo.mutate()}>Undo load</button>
         <button type="button" className="secondary" onClick={onClose}>Keep it</button>
