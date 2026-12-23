@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 from hypothesis import settings
 from hypothesis import strategies as st
-from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, rule, run_state_machine_as_test
+from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, precondition, rule, run_state_machine_as_test
 
 from arp.domains.stewardiq.desk import campaign_actions as act
 from arp.domains.stewardiq.desk.campaign_sending import mark_sent, set_reply
@@ -33,6 +33,7 @@ SYNC = "62bb1a88"
 
 ACTORS = {name: Actor(name, name, role, False, True) for name, role in (("a1", "analyst"), ("p1", "approver"), ("p2", "approver"))}
 WHO, APPROVERS = st.sampled_from(sorted(ACTORS)), st.sampled_from(["p1", "p2"])
+WRITER = st.sampled_from(["a1", "p1"])  # never `p2`, so that somebody can always approve
 FIXED_STATES = ("in_review", "approved", "sent")
 TODAY = datetime.now(UTC).date()
 
@@ -45,11 +46,14 @@ class CampaignMachine(RuleBasedStateMachine):
         self.us, self.de = _company(dsn, "US Co", isin="US0000000001"), _company(dsn, "German Co", isin="DE0000000001")
         for company in (self.us, self.de):
             _fact(dsn, company, 38)
-        rule = FactRule(fact="women_board", op="at_least", value=50)
+        rule = FactRule(fact="women_board", op="at_least", value=50, unit="%")
         Expectations(dsn).add(ExpectationIn(text="Half are women", theme_id="transition", objective="Publish a plan", rule=rule), "a1")
         for version, company in enumerate((self.us, self.de)):
             entry = Entry(company_uuid=company, themes=["transition"])
             EngagementLists(dsn).change(this_year(), version, lambda lst, entry=entry: add(lst, entry, Change(by="a1", reason="R")))
+        self.begin()
+
+    def begin(self) -> None:
         self.id = self.desk("a1").start(act.NewCampaign(name="N", kind="themes", year=this_year()))
         self.writers = {"a1"}
         self.for_legal: str | None = None  # the letter to the US company as Legal read it
@@ -79,6 +83,12 @@ class CampaignMachine(RuleBasedStateMachine):
             self.for_legal = None
         return True
 
+    @precondition(lambda self: self.at_sending is not None)
+    @rule(steps=st.integers(0, 5))
+    def write_new_letters(self, steps):
+        self.begin()
+        self.start_further_on(steps)
+
     @initialize(steps=st.integers(0, 5))
     def start_further_on(self, steps):
         """Chance alone seldom gets the letters as far as sent."""
@@ -97,21 +107,18 @@ class CampaignMachine(RuleBasedStateMachine):
     def content(self, page) -> tuple:
         return page.common_text, [p.text for p in page.passages], [(c.recipient, c.left_out, c.own_text) for c in page.letters]
 
-    @rule(who=WHO, text=st.sampled_from(["Dear all,", "Dear {company},"]))
-    def write_the_common_text(self, who, text):
-        self.edit(who, common_text=text)
-
-    @rule(who=WHO, text=st.sampled_from(["We expect more.", ""]))
-    def write_the_passage(self, who, text):
-        self.edit(who, passages=[act.PassageIn(key="transition", text=text)])
-
-    @rule(who=WHO, to_us=st.booleans(), own_text=st.sampled_from([None, "One more thing."]))
-    def write_one_letter(self, who, to_us, own_text):
-        self.edit(who, letters=[act.LetterIn(company_uuid=self.us if to_us else self.de, own_text=own_text)])
-
-    @rule(who=WHO, left_out=st.booleans())
-    def leave_out_the_us_company(self, who, left_out):
-        self.edit(who, letters=[act.LetterIn(company_uuid=self.us, left_out=left_out)])
+    @rule(who=WRITER, change=st.sampled_from(["common", "passage", "to_us", "to_de", "leave_out"]), other=st.booleans())
+    def write(self, who, change, other):
+        """Changes one text or puts back what it was."""
+        if change == "common":
+            self.edit(who, common_text="Dear all," if other else "Dear {company},")
+        elif change == "passage":
+            self.edit(who, passages=[act.PassageIn(key="transition", text="We expect more." if other else "")])
+        elif change == "leave_out":
+            self.edit(who, letters=[act.LetterIn(company_uuid=self.us, left_out=other)])
+        else:
+            company = self.us if change == "to_us" else self.de
+            self.edit(who, letters=[act.LetterIn(company_uuid=company, own_text="One more thing." if other else None)])
 
     @rule(value=st.sampled_from([38, 45]))
     def a_new_fact(self, value):
@@ -136,6 +143,15 @@ class CampaignMachine(RuleBasedStateMachine):
     def read_everything(self, who):
         parts = ["common", "transition", *(c.company_uuid for c in self.now.letters if c.to_read)]
         self.do(lambda: self.desk(who).read(self.id, act.ReadIn(version=self.now.version, parts=parts)))
+
+    @rule(who=APPROVERS, legal=st.sampled_from([False, True]))
+    def all_steps_to_approval(self, who, legal):
+        """The steps in a row, which chance alone seldom makes; without Legal when somebody forgets it."""
+        if legal:
+            self.legal_reads()
+        self.send_for_reading("a1")
+        self.read_everything(who)
+        self.approve(who)
 
     @rule(who=WHO)
     def approve(self, who):
@@ -180,4 +196,4 @@ class CampaignMachine(RuleBasedStateMachine):
 
 @needs_pg
 def test_engagement_campaigns(db):  # noqa: F811
-    run_state_machine_as_test(lambda: CampaignMachine(db), settings=settings(settings.get_profile("state-models"), max_examples=30))
+    run_state_machine_as_test(lambda: CampaignMachine(db), settings=settings(settings.get_profile("state-models"), max_examples=40))

@@ -165,15 +165,39 @@ def test_a_letter_puts_each_finding_under_its_passage():
                 Finding(key="b", passage="t1", expectation="E2.", found=None, source=None, request=None),
                 Finding(key="c", passage="t2", expectation="E3.", found=NOTHING_PUBLISHED, source=None, request="R3.")]
     parts = LetterParts(kind="themes", common_text="Dear {company}, {count} points, {held}.", own_text="PS", signed_by="A. Lead",
-                        passages=[("t1", "One", "We expect: E1. E2."), ("t2", "Two", "We expect: E3.")],
+                        passages=[("t1", "One", "We expect: E1.\nWe expect: E2."), ("t2", "Two", "We expect: E3.")],
                         facts=CompanyFacts(company="X", findings=findings, held_eur=12_340_000), edits={"b": FindingEdit(left_out=True)})
     assert letter_text(parts).split("\n\n") == [
-        "Dear X, 2 points, EUR 12.3 million.", "One", "We expect: E1. E2.", "We found: 38 % (source: Report, page 2)\nWe ask you for this: R1.",
-        "Two", "We expect: E3.", f"{NOTHING_PUBLISHED}\nWe ask you for this: R3.", "PS", "Kind regards\nA. Lead"]
+        "Dear X, 2 points, EUR 12.3 million.", "One", "We expect: E2.", "We expect: E1.\nWe found: 38 % (source: Report, page 2)\nWe ask you for this: R1.",
+        "Two", f"We expect: E3.\n{NOTHING_PUBLISHED}\nWe ask you for this: R3.", "PS", "Kind regards\nA. Lead"]
     assert "12.3" not in letter_text(parts, with_held=False)
 
 
 # --- letters to many ---
+
+
+def _waiting(client, user) -> list[tuple]:  # noqa: F811
+    lines = client.get("/api/engagement/desk/today", headers=user).json()["waiting"]
+    return [(w["action"], w["engagement_id"] or w["campaign_id"]) for w in lines]
+
+
+@needs_pg
+def test_today_shows_the_letters_that_wait(db, client, desk, letter, letters, us, x):  # noqa: F811
+    first, second = letter(us), letter(x)
+    assert sorted(_waiting(client, APPROVER)) == sorted([("Record check", first.engagement), ("Read letter", second.engagement)])
+    assert _waiting(client, MONITOR) == [("Record check", first.engagement)]  # the author does not read it
+    first("POST", "/legal-check", **CHECK)
+    second("POST", "/send-back", user=APPROVER, reason="Shorter")
+    assert _waiting(client, MONITOR) == [("Read letter", second.engagement)]  # sent back to its author
+    _add(desk, x)
+    many = letters("themes")
+    _recipients(many, x)
+    assert _waiting(client, APPROVER) == [("Read letter", first.engagement)]
+    many("POST", "/review")
+    campaign = many.path.removeprefix("/campaigns/")
+    assert sorted(_waiting(client, APPROVER)) == sorted([("Read letter", first.engagement), ("Read letter", campaign)])
+    many("POST", "/send-back", user=APPROVER, reason="Shorter")
+    assert ("Read letter", campaign) in _waiting(client, MONITOR) and ("Read letter", campaign) not in _waiting(client, APPROVER)
 
 
 def _vote(dsn: str, item: str, company: str, year: int, reason: str, source="test", against=True) -> None:

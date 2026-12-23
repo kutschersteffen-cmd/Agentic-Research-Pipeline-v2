@@ -61,7 +61,7 @@ function ReplyTable({ campaign, mayChange }: { campaign: Campaign; mayChange: bo
     <div>
       {search}
       <div className="scroll-box" tabIndex={0} role="region" aria-label="Replies">
-        <table className="co-table dk-table dk-plain">
+        <table className="co-table dk-table dk-plain dk-letters-replies">
           <thead><tr><th scope="col">Company</th><th scope="col" className="dk-wide">Reasons</th><th scope="col">Reply</th><th scope="col">Date</th>{mayChange && <th scope="col" aria-label="Action" />}</tr></thead>
           <tbody>
             {shown.map((l) => (

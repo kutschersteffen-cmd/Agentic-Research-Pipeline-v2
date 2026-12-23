@@ -32734,8 +32734,15 @@
       "title": "Due"
      },
      "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "text": {
       "title": "Text",
@@ -38519,8 +38526,15 @@
       "title": "Due"
      },
      "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "kind": {
       "enum": [
@@ -65428,6 +65442,17 @@
       "title": "Action",
       "type": "string"
      },
+     "campaign_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Campaign Id"
+     },
      "company": {
       "title": "Company",
       "type": "string"
@@ -65455,15 +65480,24 @@
       "title": "Due"
      },
      "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "kind": {
       "enum": [
        "next_step",
        "promise",
        "no_reply",
-       "joint_check"
+       "letter",
+       "joint_check",
+       "legal_check"
       ],
       "title": "Kind",
       "type": "string"

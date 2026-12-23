@@ -64,7 +64,7 @@ def model() -> LLMClient:
 
 @router.get("/today")
 def get_today(scope: Literal["mine", "team"] = "team", user: DeskUser = Depends()) -> Today:
-    return today_page(user.dsn, user.name if scope == "mine" else None, user.held)
+    return today_page(user.dsn, user.actor, scope == "mine", user.held)
 
 
 @router.get("/search")

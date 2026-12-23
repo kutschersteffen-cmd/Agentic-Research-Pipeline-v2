@@ -10,13 +10,14 @@ import { DeskSearch } from "./DeskSearch";
 import { Frame, Waiting } from "./DeskPage";
 import { themeName } from "./engagementList";
 import { engagementPath } from "./engagements";
+import { campaignPath } from "./letters";
 import { useThemeNames } from "./standardsApi";
 import { useToday, type Scope } from "./todayApi";
 
 type Line = S["Line"];
 
 type Column<T> = { name: string; cell: (line: T) => ReactNode; className?: string };
-const COMPANY: Column<Line> = { name: "Company", cell: (l) => <a href={engagementPath(l.engagement_id)}>{l.company}</a>, className: "dk-company" };
+const COMPANY: Column<Line> = { name: "Company", cell: (l) => (l.engagement_id ? <a href={engagementPath(l.engagement_id)}>{l.company}</a> : l.company), className: "dk-company" };
 const due = (l: Line) => <span className={isLate(l.due) ? "dk-amber" : undefined}>{l.due ? dayMonth(l.due) : "—"}</span>;
 
 type PartProps<T> = { title: string; find: string; rows: T[]; columns: Column<T>[]; none: ReactNode };
@@ -40,10 +41,15 @@ function Part<T extends Line>({ title, find, rows, columns, none }: PartProps<T>
   );
 }
 
+function actHref({ kind, company_uuid, engagement_id, campaign_id }: S["WaitingLine"]): string {
+  if (campaign_id) return campaignPath(campaign_id);
+  if (kind === "next_step") return logPath({ company: company_uuid, engagement: engagement_id });
+  return engagementPath(engagement_id!, kind === "letter" || kind === "legal_check" ? "letter" : undefined);
+}
+
 /** The button of a waiting line leads to where it is done; the engagement's page holds everything but the contact form. */
 function Act({ line }: { line: S["WaitingLine"] }) {
-  const href = line.kind === "next_step" ? logPath({ company: line.company_uuid, engagement: line.engagement_id }) : engagementPath(line.engagement_id);
-  return <a className="wg-button" href={href}>{line.action}</a>;
+  return <a className="wg-button" href={actHref(line)}>{line.action}</a>;
 }
 
 function NextOnTheList({ companies }: { companies: S["NextCompany"][] }) {

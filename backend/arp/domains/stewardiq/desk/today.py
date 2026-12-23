@@ -3,7 +3,7 @@ from the open engagements and this year's list."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from datetime import date, timedelta
 from typing import Literal
 
@@ -11,30 +11,34 @@ from pydantic import BaseModel
 
 from arp.db.session import transaction
 from arp.domains.data_hub.public import HeldOn
+from arp.domains.stewardiq.desk.campaigns import Actor, Campaign
 from arp.domains.stewardiq.desk.engagements import OpenEngagement, open_engagements, today
 from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.list_view import list_view
 from arp.domains.stewardiq.desk.lists import EngagementLists, this_year
+from arp.domains.stewardiq.desk.today_letters import WaitingLetter, letters_waiting
 from arp.domains.stewardiq.war_room import _rows
 
 PLANNED_DAYS = 7
 NEXT_SHOWN = 5
 
-WaitingKind = Literal["next_step", "promise", "no_reply", "joint_check"]
+WaitingKind = Literal["next_step", "promise", "no_reply", "letter", "joint_check", "legal_check"]
 ACTIONS: dict[WaitingKind, str] = {
-    "next_step": "Log contact", "promise": "Check", "no_reply": "Decide", "joint_check": "Record check",
+    "next_step": "Log contact", "promise": "Check", "no_reply": "Decide", "letter": "Read letter",
+    "joint_check": "Record check", "legal_check": "Record check",
 }
 
 
 class Line(BaseModel):
     company_uuid: str | None  # null when the engagement belongs to no registry company
     company: str
-    engagement_id: str
+    engagement_id: str | None  # null for letters to many companies
     text: str
     due: str | None
 
 
 class WaitingLine(Line):
+    campaign_id: str | None = None  # of letters to many companies; `company` is then their name
     kind: WaitingKind
     action: str
 
@@ -65,12 +69,14 @@ class Today(BaseModel):
     setup: Setup | None  # only while there is no list for any year
 
 
-def today_page(dsn: str, lead: str | None, held: Callable[[], HeldOn | None]) -> Today:
-    """`lead` keeps the engagements this person leads; None is the whole team. `held` reads all holdings, so it is asked only when needed."""
+def today_page(dsn: str, actor: Actor, mine: bool, held: Callable[[], HeldOn | None]) -> Today:
+    """`mine` keeps the engagements this person leads and the letters they may read. `held` reads all holdings, so it is asked only when needed."""
     on = today()
     with transaction(dsn) as session:
-        engagements = [e for e in open_engagements(session) if lead is None or (e.lead or "").lower() == lead.lower()]
-    waiting = _by_due(line for e in engagements for line in _waiting(e, on.isoformat()))
+        everyone = open_engagements(session)
+    engagements = [e for e in everyone if not mine or (e.lead or "").lower() == actor.name.lower()]
+    letters = [w for w in letters_waiting(dsn, everyone, actor) if w.kind == "letter" or w.about in engagements]
+    waiting = _by_due([*(line for e in engagements for line in _waiting(e, on.isoformat())), *map(_letter_line, letters)])
     lists = EngagementLists(dsn)
     listed = bool(lists.all())
     return Today(
@@ -79,9 +85,9 @@ def today_page(dsn: str, lead: str | None, held: Callable[[], HeldOn | None]) ->
         next=_next(dsn, lists, held()) if listed and not waiting else [], setup=None if listed else _setup(dsn, held()))
 
 
-def _by_due(lines: Iterator[Line]) -> list:
+def _by_due(lines: Iterable[Line]) -> list:
     """By date, undated last."""
-    return sorted(lines, key=lambda line: (line.due or "9999", line.company.lower(), line.engagement_id))
+    return sorted(lines, key=lambda line: (line.due or "9999", line.company.lower(), line.engagement_id or ""))
 
 
 def _line(e: OpenEngagement, text: str, due: str | None, model: type[Line] = Line, **more) -> Line:
@@ -101,6 +107,13 @@ def _waiting(e: OpenEngagement, on: str) -> Iterator[Line]:
         yield line("no_reply", f"No reply for {e.no_reply_days} days")
     if e.joint and e.joint.state == "waiting":
         yield line("joint_check", "The joint engagement waits for the check by Legal and Compliance")
+
+
+def _letter_line(waiting: WaitingLetter) -> WaitingLine:
+    kind, about, text = waiting
+    if isinstance(about, Campaign):
+        return WaitingLine(company_uuid=None, company=about.name, engagement_id=None, campaign_id=about.id, text=text, due=None, kind=kind, action=ACTIONS[kind])
+    return _line(about, text, None, WaitingLine, kind=kind, action=ACTIONS[kind])
 
 
 def _planned(e: OpenEngagement, on: date) -> Iterator[Line]:

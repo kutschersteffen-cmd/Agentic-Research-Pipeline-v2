@@ -25445,7 +25445,7 @@ export interface components {
             /** Due */
             due: string | null;
             /** Engagement Id */
-            engagement_id: string;
+            engagement_id: string | null;
             /** Text */
             text: string;
         };
@@ -27435,7 +27435,7 @@ export interface components {
             /** Due */
             due: string | null;
             /** Engagement Id */
-            engagement_id: string;
+            engagement_id: string | null;
             /**
              * Kind
              * @enum {string}
@@ -36896,6 +36896,8 @@ export interface components {
         WaitingLine: {
             /** Action */
             action: string;
+            /** Campaign Id */
+            campaign_id?: string | null;
             /** Company */
             company: string;
             /** Company Uuid */
@@ -36903,12 +36905,12 @@ export interface components {
             /** Due */
             due: string | null;
             /** Engagement Id */
-            engagement_id: string;
+            engagement_id: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "next_step" | "promise" | "no_reply" | "joint_check";
+            kind: "next_step" | "promise" | "no_reply" | "letter" | "joint_check" | "legal_check";
             /** Text */
             text: string;
         };

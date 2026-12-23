@@ -11,7 +11,6 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store
 from arp.api.routers.engagement_desk import DeskUser
 from arp.api.routers.standard_reports import MEDIA, ZIP, download
@@ -26,7 +25,6 @@ from arp.domains.stewardiq.desk.campaign_view import (
     campaign_page,
     replies_of,
 )
-from arp.domains.stewardiq.desk.campaigns import Actor
 from arp.domains.stewardiq.desk.engagement_actions import Desk
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
@@ -51,8 +49,8 @@ class ReplyIn(BaseModel):
 class LetterDesk(act.CampaignDesk):
     """The campaigns of the signed-in user; every change answers with the campaign as `page` gives it."""
 
-    def __init__(self, user: DeskUser = Depends(), principal: Principal = Depends(current_user)) -> None:
-        super().__init__(user.dsn, Actor(principal.user_id, principal.name, principal.role, principal.approves_own, user.sees_holdings))
+    def __init__(self, user: DeskUser = Depends()) -> None:
+        super().__init__(user.dsn, user.actor)
         self.user = user
 
     def page(self, campaign_id: str) -> CampaignOut:
