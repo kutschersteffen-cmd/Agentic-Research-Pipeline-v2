@@ -4,7 +4,6 @@ import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
-import { ProcessBar } from "./pages/ProcessHub";
 import { WorkbenchOverview } from "./pages/WorkbenchOverview";
 import { singleFlight } from "./lib/argusFlow";
 import { projectKeys } from "./lib/argusProjects";
@@ -391,7 +390,6 @@ function App() {
         rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && areaOf(`#${location.pathname}`) !== "argus"} />}
       >
         {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
-        <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}

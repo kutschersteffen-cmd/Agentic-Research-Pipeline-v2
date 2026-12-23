@@ -31,6 +31,3 @@ test("F2/F13: the new status dots are square markers, as the design system says"
     assert.doesNotMatch(css.slice(i, css.indexOf("}", i)), /border-radius/);
   }
 });
-
-test("F3: a flow that fades at an edge draws its focus ring inside the box", () =>
-  assert.match(css, /\.hub-flow:is\(\[data-more-start\], \[data-more-end\]\):focus-visible \{ outline-offset: -2px; \}/));
