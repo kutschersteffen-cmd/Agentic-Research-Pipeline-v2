@@ -116,6 +116,7 @@ describe("the Overview", () => {
     expect(window.location.hash).toBe("#/portfolios/P2/overview");
     rerender(page("P2"));
     expect(await screen.findByText("ESG and climate values are simulated.")).toBeTruthy();
+    expect(screen.getByText("holdings as of 2026-09-30")).toBeTruthy(); // P2 has no legal entity and no style
     expect(titles()[0]).toBe("Every position by weight");
   });
 });
@@ -321,6 +322,16 @@ describe("the Holdings", () => {
     await panel().findByText("Fund Two");
     expect([fact("Fund One"), fact("Fund Two")]).toEqual(["62.50%", "40.00%"]);
     expect(panel().getByRole("link", { name: "Open company page" }).getAttribute("href")).toBe(`#/companies/${P1.positions[0].company_id}`);
+  });
+
+  it("say in the panel only of a company with simulated values that they are simulated", async () => {
+    const [first, ...rest] = P1.positions;
+    positions.P1 = { data: { ...P1, simulated: true, positions: [{ ...first, simulated: true }, ...rest] } };
+    await holdings();
+    fireEvent.click(screen.getByRole("button", { name: "Alpha Power" }));
+    expect(panel().getByText("ESG and climate values are simulated.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Beta Steel" }));
+    expect(panel().queryByText("ESG and climate values are simulated.")).toBeNull();
   });
 
   it("take extra columns, and saved views of them (AC-53)", async () => {

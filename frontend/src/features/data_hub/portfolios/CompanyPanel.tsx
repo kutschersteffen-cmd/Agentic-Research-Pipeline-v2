@@ -7,10 +7,9 @@ import { portfoliosQuery, positionsQuery } from "./queries";
 import { joinedRows, type Side } from "./widgets";
 
 /** A held company: its weight, its facts and the portfolios that hold it. */
-export function CompanyPanel({ companyKey, sides, simulated, onExclude, onClose }: {
+export function CompanyPanel({ companyKey, sides, onExclude, onClose }: {
   companyKey: string;
   sides: Side[];
-  simulated: boolean;
   onExclude: () => void;
   onClose: () => void;
 }) {
@@ -32,7 +31,7 @@ export function CompanyPanel({ companyKey, sides, simulated, onExclude, onClose 
         {/* the rules apply to the first portfolio only */}
         {row.sides[0].holdings ? <button type="button" className="wg-button" onClick={onExclude}>Exclude in simulation</button> : null}
         {position.company_id && <a className="button-link wg-button" href={`#/companies/${position.company_id}`}>Open company page</a>}
-        {simulated && <p className="wg-note">ESG and climate values are simulated.</p>}
+        {position.simulated && <p className="wg-note">ESG and climate values are simulated.</p>}
       </div>
     </SidePanel>
   );
