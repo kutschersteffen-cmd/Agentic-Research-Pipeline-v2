@@ -1,0 +1,59 @@
+import { valueLabel } from "../../../lib/fieldValue";
+import type { FieldDefinition, S } from "../../../types";
+import { docTypesOf, docTypesText } from "./fieldForm";
+
+// What the screens of a test say about its companies, answers and rules (spec schema-workbench-a, "Test").
+
+export type Answers = S["TrialAnswers"];
+export type Answer = S["TrialAnswer"];
+export type Outcome = S["RuleOutcome"];
+type Tone = "done" | "working" | "ready" | "failed" | undefined;
+
+export function companyState(c: S["TrialCompany"]): [text: string, tone: Tone] {
+  if (c.state === "waiting") return ["Waiting", undefined];
+  if (c.state === "failed") return ["Failed", "failed"];
+  return c.state === "done" ? [`Done, ${c.fields_done} of ${c.fields_total}`, "done"] : [`Reading, ${c.fields_done} of ${c.fields_total}`, "working"];
+}
+
+/** A cell that is not read yet: it still comes while the test runs. */
+const pending = (state: Answers["state"]): [string, Tone] => [state === "running" ? "Pending" : "Not read", undefined];
+
+export function answerState(a: Answer, state: Answers["state"]): [text: string, tone: Tone] {
+  if (a.state === "pending") return pending(state);
+  return a.state === "found" ? ["Found", "done"] : ["Not found", "ready"];
+}
+
+export function outcomeState(o: Outcome, state: Answers["state"]): [text: string, tone: Tone] {
+  if (o.outcome === "pending") return pending(state);
+  if (o.outcome === "no_answer") return ["No answer", undefined];
+  if (o.outcome === "broken") return ["Broken", "failed"];
+  return [o.read_twice ? "Kept, read twice" : "Kept", "done"];
+}
+
+/** `4.2 EUR, page 88`; a reading that found nothing says so. */
+export function readingText({ value, unit, page }: { value?: S["TrialAnswer"]["value"]; unit?: string | null; page?: number | null }): string {
+  if (value === null || value === undefined) return "Nothing found";
+  const text = valueLabel({ value, unit: unit ?? null, value_state: value === 0 ? "zero" : "found" });
+  return page ? `${text}, page ${page}` : text;
+}
+
+/** Where ARP looked for a field: its document types and section headings. */
+export function searchedText(field: FieldDefinition): string {
+  const sections = field.document_routing?.sections ?? [];
+  const types = docTypesText(docTypesOf(field));
+  return sections.length ? `${types}, sections with ${sections.map((s) => `“${s}”`).join(", ")}` : types;
+}
+
+const ADVICE: Record<string, string> = {
+  "The passages found do not give an answer.": "Make the extraction instructions clearer, then run the test again.",
+  "The reports are held back, because they may belong to another company.": "Check in Data Hub which company the reports belong to.",
+  "The fields it is made from were not found.": "Look at those fields first.",
+  "Reading failed.": "Run the test again.",
+  "Not asked for this company.": "Nothing. The field does not apply to this company.",
+};
+/** What a person can do about a missing answer. */
+export const adviceFor = (reason: string | null | undefined) => ADVICE[reason ?? ""] ?? "Add a keyword or a section heading, then run the test again.";
+
+/** The rule and company pairs with a broken rule. */
+export const brokenCount = (answers: Answers) => answers.rules.reduce((n, r) => n + r.outcomes.filter((o) => o.outcome === "broken").length, 0);
+export const brokenText = (n: number) => (n ? `${n} ${n === 1 ? "rule" : "rules"} broken.` : "No rule broken.");

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
-import { WORKSPACE_NAMES } from "./tables";
+import { schemaPath, WORKSPACE_NAMES } from "./tables";
 
 /** `v2 · draft · 3 fields`, for a released or read-only schema also where it is used. */
 function headLine(schema: DataPointSchema, row: SchemaOverviewRow | undefined, holds: string): string {
@@ -14,11 +14,11 @@ function headLine(schema: DataPointSchema, row: SchemaOverviewRow | undefined, h
 /** The next steps of a schema: test it, and release a draft. `quiet` where another button is the main one. */
 export function NextSteps({ latest, quiet }: { latest: DataPointSchema; quiet?: boolean }) {
   const navigate = useNavigate();
-  const toOldPage = () => void navigate(`/definitions/extraction/${encodeURIComponent(latest.schema_id)}`); // until their screens are here
+  const to = (part: string) => () => void navigate(`${schemaPath(latest.schema_id)}/${part}`);
   return (
     <>
-      <button type="button" className="secondary" onClick={toOldPage}>Test</button>
-      {!latest.release_flag && <button type="button" className={quiet ? "secondary" : undefined} onClick={toOldPage}>Release</button>}
+      <button type="button" className="secondary" onClick={to("test")}>Test</button>
+      {!latest.release_flag && <button type="button" className={quiet ? "secondary" : undefined} onClick={to("release")}>Release</button>}
     </>
   );
 }

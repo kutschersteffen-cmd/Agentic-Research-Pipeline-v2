@@ -16,11 +16,11 @@ export function useMayEdit(schemaId?: string): boolean {
 export interface Work { schema: DataPointSchema; changed: boolean }
 
 /** The content a person works on. A draft is stored with every change; a released schema gets a next version that stays in the browser until
- * it is saved. `shown` is that next version, else the stored latest one. */
-export function useSchemaWork(latest: DataPointSchema) {
+ * it is saved. `shown` is that next version, else the stored latest one. `firstNote` is a message from the screen before. */
+export function useSchemaWork(latest: DataPointSchema, firstNote: string | null = null) {
   const client = useQueryClient();
   const [work, setWork] = useState<Work | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState(firstNote);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const shown = work?.schema ?? latest;

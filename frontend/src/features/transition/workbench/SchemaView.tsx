@@ -10,9 +10,12 @@ import { deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField,
 import { FieldTable } from "./FieldTable";
 import { useEarlier, useLatest } from "./queries";
 import { NextSteps, SchemaHead } from "./SchemaHead";
+import { SchemaRelease } from "./SchemaRelease";
 import { SchemaRules } from "./SchemaRules";
+import { SchemaTest } from "./SchemaTest";
 import { countOf, HOME, schemaPath } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
+import { useArrival } from "./useArrival";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
@@ -27,9 +30,11 @@ function workNote(latest: DataPointSchema, from: number | undefined): string {
     : `These are the fields of v${from}. Save draft makes them the new draft.`;
 }
 
-/** One schema: its fields on the left, the chosen field or its form on the right. With `part` `versions` its versions instead. */
+/** One schema: its fields on the left, the chosen field or its form on the right. `part` is one of its other screens: `versions`, `rules`, `test` or `release`. */
 export function SchemaView({ schemaId, part, row }: { schemaId: string; part: string | undefined; row: SchemaOverviewRow | undefined }) {
   const latest = useLatest(schemaId);
+  if (latest.data && part === "test") return <SchemaTest key={latest.data.version} schema={latest.data} />;
+  if (latest.data && part === "release") return <SchemaRelease schema={latest.data} />;
   if (latest.data && part === "rules") return <SchemaRules stored={latest.data} row={row} />;
   if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
@@ -39,17 +44,20 @@ export function SchemaView({ schemaId, part, row }: { schemaId: string; part: st
 
 function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {
   const navigate = useNavigate();
+  const arrival = useArrival();
   const [latest, setLatest] = useState(stored);
-  const { shown, work, note, error, busy, setError, start, drop, keep, store, refresh } = useSchemaWork(latest);
-  const [fieldId, setFieldId] = useState(latest.fields[0]?.field_id ?? "");
-  const [side, setSide] = useState<Side>("read");
-  const [form, setForm] = useState<FieldForm>(EMPTY_FORM);
+  const { shown, work, note, error, busy, setError, start, drop, keep, store, refresh } = useSchemaWork(latest, arrival.note);
+  const mayEdit = useMayEdit(latest.schema_id);
+  const asked = latest.fields.find((f) => f.field_id === arrival.fieldId); // `Change the field` of a test
+  const opens = !!asked && !!arrival.edit && mayEdit && !latest.release_flag;
+  const [fieldId, setFieldId] = useState((asked ?? latest.fields[0])?.field_id ?? "");
+  const [side, setSide] = useState<Side>(opens ? "edit" : "read");
+  const [form, setForm] = useState<FieldForm>(opens ? formOf(asked) : EMPTY_FORM);
   const [missing, setMissing] = useState<string | null>(null);
   const { pane, moved } = useSidePane(error);
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
   if (stored !== latest && side === "read" && !work) setLatest(stored);
 
-  const mayEdit = useMayEdit(latest.schema_id);
   const field = shown.fields.find((f) => f.field_id === fieldId) ?? shown.fields[0];
   const before = useEarlier(latest.schema_id, latest.release_flag ? null : (latest.version ?? 1) - 1).data;
   const compared = latest.release_flag ? work && latest : before;

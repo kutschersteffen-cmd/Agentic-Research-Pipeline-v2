@@ -1,0 +1,113 @@
+import { useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { api } from "../../../api/client";
+import { apiMessage } from "../../../lib/apiError";
+import { useMe } from "../../../lib/reviewer";
+import type { DataPointSchema, SchemaRun } from "../../../types";
+import { schemaRules } from "../../../lib/fieldRules";
+import { answersQuery, release } from "./queries";
+import { countOf, schemaPath } from "./tables";
+import { brokenCount, type Answers } from "./testTexts";
+import type { Arrival } from "./useArrival";
+
+const RUNS_LISTED = 50; // the runs endpoint names no more
+
+function rulesText(schema: DataPointSchema, test: Answers | null): string {
+  const n = schemaRules(schema.fields).length;
+  const checked = test?.rules.some((r) => r.outcomes.some((o) => o.outcome === "kept" || o.outcome === "broken"));
+  if (!test || !checked) return String(n);
+  const broken = brokenCount(test);
+  return broken ? `${n}, ${broken} broken in the last test` : `${n}, all kept in the last test`;
+}
+
+function testText(test: Answers | null): string {
+  if (!test) return "No test yet";
+  if (test.state === "running") return "Running";
+  return test.state === "failed" ? "Failed" : `${test.found} of ${test.total} answers found`;
+}
+
+function neverFound(test: Answers | null): string {
+  if (!test || test.state === "running" || test.state === "failed") return "—";
+  return test.fields.filter((f) => f.answers.every((a) => a.state === "not_found")).map((f) => f.name).join(", ") || "None";
+}
+
+/** How many runs used any version; a test is no run. */
+function usedText(runs: SchemaRun[]): string {
+  const n = runs.filter((r) => !r.trial).length;
+  if (runs.length >= RUNS_LISTED) return n ? `${n} or more runs` : `No run among the last ${RUNS_LISTED}`;
+  return n ? countOf(n, "run") : "No run yet";
+}
+
+function warning(test: Answers | null): string | null {
+  if (!test) return "No test for this version. You can still release.";
+  if (test.state === "running") return "A test is still running.";
+  const missing = test.fields.flatMap((f) => f.answers).filter((a) => a.state === "not_found").length;
+  return missing ? `${missing} ${missing === 1 ? "answer was" : "answers were"} not found in the test. You can still release.` : null;
+}
+
+/** `#/transition/workbench/<schema id>/release`: what is known about the draft, and the button that releases it. */
+export function SchemaRelease({ schema }: { schema: DataPointSchema }) {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const me = useMe();
+  const [id, version] = [schema.schema_id, schema.version ?? 1];
+  const answers = useQuery(answersQuery(id, version));
+  const test = answers.data ?? null;
+  const report = useQuery({ queryKey: ["schema-check-report", id, version, test?.trial_id], queryFn: () => api.checkReport(id, version), enabled: test?.state === "done" });
+  const runs = useQuery({ queryKey: ["schema-runs", id], queryFn: () => api.schemaRuns(id) });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const back = (arrival?: Arrival) => void navigate(schemaPath(id), { state: arrival ?? null });
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      const released = await release(schema);
+      client.setQueryData(["schema", id, "latest"], released);
+      void client.invalidateQueries({ queryKey: ["schema-overview"] });
+      void client.invalidateQueries({ queryKey: ["schema", id, "versions"] });
+      back({ note: "Released. You can now choose it in Argus View." });
+    } catch (err) {
+      setError(apiMessage(err));
+      setBusy(false);
+    }
+  }
+
+  const reference = report.data?.reference;
+  const read = (query: { isError: boolean; error: unknown; isPending: boolean }, text: () => string): ReactNode =>
+    query.isError ? <span className="error-text">{apiMessage(query.error)}</span> : query.isPending ? "Loading…" : text();
+  const rows: [string, ReactNode][] = [
+    ["Fields", schema.fields.length],
+    ["Rules", read(answers, () => rulesText(schema, test))],
+    ["Last test", read(answers, () => testText(test))],
+    ["Not found in any report", read(answers, () => neverFound(test))],
+    ...(reference?.cases ? [["Reference cases", `${reference.matched_version} of ${reference.cases} match`] as [string, string]] : []),
+    ["Used by", read(runs, () => usedText(runs.data ?? []))],
+  ];
+  if (schema.release_flag) return <p>v{version} is released. <a href={`#${schemaPath(id)}`}>Back to the schema</a></p>;
+  const warn = answers.isSuccess ? warning(test) : null;
+  return (
+    <div className="swb-split swb-split-wide">
+      <section className="swb-left" aria-label="Release">
+        <h2>Release {schema.name} v{version}?</h2>
+        <p className="swb-line">After the release, Argus runs can use this version. A released version never changes.</p>
+        <div className="swb-steps swb-checks">
+          <table className="plain-table" aria-label="Before the release">
+            <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+            <tbody>{rows.map(([name, result]) => <tr key={name}><td>{name}</td><td>{result}</td></tr>)}</tbody>
+          </table>
+        </div>
+        {warn && <p className="swb-line" data-tone="ready">{warn}</p>}
+        {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}
+        {error && <p className="error-text" role="alert">{error}</p>}
+        <div className="toolbar">
+          {me?.role === "approver" && <button type="button" disabled={busy} onClick={() => void submit()}>Release</button>}
+          <button type="button" className="secondary" disabled={busy} onClick={() => back()}>Back to the draft</button>
+        </div>
+      </section>
+      <section className="swb-right"><h2>What happens next</h2><p className="muted">Argus View offers the schema for new runs. Older versions stay available.</p></section>
+    </div>
+  );
+}
