@@ -49,8 +49,9 @@ describe("Barriers keeps its head while loading and on error", () => {
     pending();
     render(<TransitionBarrierAssessment params={["cell", "PWR-T1", "European Union"]} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
-    expect(screen.getByRole("link", { name: "Transition Barriers" }).getAttribute("href")).toBe("#/transitionBarrier");
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toContain("PWR-T1 — European Union");
+    expect(screen.getByRole("link", { name: "Back to Transition Barriers" }).getAttribute("href")).toBe("#/transitionBarrier");
+    expect(screen.getByText(/PWR-T1 — European Union/)).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
   });
 
   it("cell page: error", async () => {

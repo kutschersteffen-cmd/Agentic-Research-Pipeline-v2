@@ -170,6 +170,8 @@ describe("Company page", () => {
   it("shows all five tabs and switches between them and companies", async () => {
     renderAt("/transition/company/iss_volt");
     expect(await screen.findByText("Net-zero target?")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to Plan Assessments" }).getAttribute("href")).toBe("#/transition/plans");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
     expect(screen.getByText("1.5C aligned").closest("details")?.open).toBe(false);
     expect(screen.getByText("Partly")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Capex & Pathway" }));
