@@ -266,10 +266,21 @@ describe("Earlier states and going back (AC-75)", () => {
 
   it("names later changes that are in the way", async () => {
     states = [{ ...RELEASED, going_back: { by: "S. Weber", at: "2026-12-23T10:00:00", reason: "Wrong file" } }];
-    refusals["/approve"] = '409: {"message":"1 later changes are in the way.","blocked_by":[]}';
+    refusals["/approve"] = '409: {"message":"1 later changes are in the way.","blocked_by":[{"change_id":"c1","kind":"merge","title":"Merged Alpha into Beta"}]}';
     open("states/s2");
     await press("Go back");
-    expect((await screen.findByRole("alert")).textContent?.trim()).toBe("1 later changes are in the way.");
+    expect((await screen.findByRole("alert")).textContent?.trim()).toBe("1 later changes are in the way. Merged Alpha into Beta");
+    expect(screen.getByRole("button", { name: "Go back" })).toBeTruthy();
+  });
+
+  it("says when going back is not possible any more", async () => {
+    states = [{ ...RELEASED, going_back: { by: "S. Weber", at: "2026-12-23T10:00:00", reason: "Wrong file" } }];
+    refusals["/approve"] = '409: {"message":"1 later changes are in the way.","blocked_by":[{"change_id":null,"kind":null,"title":"Edited in portfolio_positions"}]}';
+    open("states/s2");
+    await press("Go back");
+    expect((await screen.findByRole("alert")).textContent).toBe("Going back is not possible any more. Load the right files and release them as a new state.");
+    expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Withdraw" })).toBeTruthy();
   });
 
   it("blocks sending while going back is open", async () => {

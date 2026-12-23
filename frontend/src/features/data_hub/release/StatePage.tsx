@@ -5,7 +5,7 @@ import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
 import { formatCount } from "../portfolios/format";
 import { useHubAccess } from "./access";
-import { approveGoingBack, askToGoBack, compareQuery, refusalOf, refuseGoingBack, stateQuery, statesQuery, useStep, withdrawGoingBack, type HubState } from "./api";
+import { approveGoingBack, askToGoBack, compareQuery, neverGoesBack, refusalOf, refuseGoingBack, stateQuery, statesQuery, useStep, withdrawGoingBack, type HubState } from "./api";
 import { dayText } from "./format";
 import { HubPage, NotRead, Section } from "./parts";
 import { ReasonPanel } from "./ReasonPanel";
@@ -67,6 +67,7 @@ function GoingBack({ state, request, before }: { state: HubState; request: S["Re
   const decides = mayDecide(request.by);
   const refused = approve.error ?? withdraw.error;
   const inTheWay = state.error ?? (refused && refusalOf(refused));
+  const impossible = !!inTheWay && neverGoesBack(inTheWay);
   return (
     <div className="dr-status" data-box={decides ? "decision" : undefined}>
       <div>
@@ -74,11 +75,11 @@ function GoingBack({ state, request, before }: { state: HubState; request: S["Re
         <p>{`Asked by ${request.by}, ${when(request.at)}: “${request.reason}”`}</p>
       </div>
       <span className="wg-actions">
-        {decides && <button type="button" className="btn-primary" disabled={busy} aria-busy={approve.isPending} onClick={() => approve.mutate()}>Go back</button>}
+        {decides && !impossible && <button type="button" className="btn-primary" disabled={busy} aria-busy={approve.isPending} onClick={() => approve.mutate()}>Go back</button>}
         {decides && <button type="button" disabled={busy} onClick={() => setRefusing(true)}>Refuse</button>}
         {mayPrepare && <button type="button" disabled={busy} aria-busy={withdraw.isPending} onClick={() => withdraw.mutate()}>Withdraw</button>}
       </span>
-      {inTheWay && <p className="error-text" role="alert">{inTheWay} {state.error && <a href="#/securityMaster">Open the changes</a>}</p>}
+      {inTheWay && <p className="error-text" role="alert">{impossible ? "Going back is not possible any more. Load the right files and release them as a new state." : <>{inTheWay} {state.error && <a href="#/securityMaster">Open the changes</a>}</>}</p>}
       {refusing && <ReasonPanel title="Refuse to go back" explanation={`${state.name} stays in use.`} action="Refuse" onSend={(reason) => refuseGoingBack(state.state_id, reason)} onClose={() => setRefusing(false)} />}
     </div>
   );

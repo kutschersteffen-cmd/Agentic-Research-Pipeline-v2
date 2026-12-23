@@ -59,9 +59,15 @@ export function useStep<A = void>(run: (input: A) => Promise<unknown>, onDone?: 
   return useMutation({ mutationFn: run, onSuccess: onDone, onSettled: () => cache.invalidateQueries() });
 }
 
-/** The sentence of a refused request. A refusal because of later changes comes as an object with its `message`. */
+type InTheWay = { message: string; blocked_by: { title: string }[] };
+
+/** The sentence of a refused request. A refusal because of later changes comes as an object that names them. */
 export function refusalOf(error: unknown): string {
   const detail = detailOf(error);
   if (!detail.startsWith("{")) return detail;
-  return (JSON.parse(detail) as { message?: string }).message ?? detail;
+  const { message, blocked_by } = JSON.parse(detail) as InTheWay;
+  return [message, ...blocked_by.map((change) => change.title)].join(" ");
 }
+
+/** A row edited outside a change is in the way for good: there is nothing to undo first (spec decision 25). */
+export const neverGoesBack = (refusal: string) => refusal.includes("Edited in ");
