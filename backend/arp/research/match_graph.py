@@ -9,7 +9,7 @@ from typing import TypedDict
 from langgraph.graph import END, StateGraph
 
 from arp.config import Settings
-from arp.domains.argus.public import document_evidence
+from arp.domains.argus.public import document_evidence, merge_evidence
 from arp.grounding import _page_for_offset, ground_citations
 from arp.job_runtime import trace
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -22,7 +22,7 @@ from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.matcher_agents import run_adjudicator, run_advocate, run_opposing
 from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company_activity_rd_exposure
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
-from arp.research.search_words import words_not_found
+from arp.research.search_words import plain_words, words_not_found
 from arp.schemas.common import CompanyRef, DocumentChunk, SourceDocument
 from arp.schemas.exposure import IndirectExposureResult
 from arp.schemas.rd_exposure import RDExposureResult
@@ -220,6 +220,13 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     if state["phrase_hits"]:  # risk themes: a passage counts only with a whole seed keyword, not one of its words
         phrases = [re.compile(rf"\b{re.escape(k)}s?\b", re.I) for k in activity.seed_keywords]
         chunks = [c for c in chunks if any(p.search(c.text) for p in phrases)]
+    elif words := plain_words(activity.seed_keywords):
+        # In the ranking above every word of every phrase counts ("water", "production"), so a long report can fill all places
+        # without a passage that names the activity. Those passages take every second place.
+        by_word: dict = {}
+        naming = document_evidence(state["documents"], " ".join(words), words, state["settings"], by_word)
+        chunks = merge_evidence([naming, chunks], state["settings"].evidence_max_chunks)
+        explain["scores"] = {**by_word["scores"], **explain["scores"]}
     return chunks, explain
 
 
