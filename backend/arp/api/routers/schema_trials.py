@@ -17,13 +17,16 @@ from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.extraction.reference_cases import reference_cases
 from arp.extraction.schema_trials import (
+    answers_of,
     baseline_version,
     company_refs,
     latest_trial,
     report_of,
+    stop_trial,
     store_trial,
     trial_sample,
 )
+from arp.extraction.trial_answers import TrialAnswers
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 
 log = logging.getLogger(__name__)
@@ -84,12 +87,35 @@ async def start_trial(
     })
 
 
+def _latest_trial(settings: Settings, schema_id: str, version: int) -> dict:
+    trial = latest_trial(settings, schema_id, version)
+    if trial is None:
+        raise HTTPException(404, "No trial run for this version yet.")
+    return trial
+
+
+@router.get("/trial-answers", response_model=TrialAnswers)
+def get_trial_answers(schema_id: str, version: int, settings: Settings = Depends(settings_dep),
+                      run_store: RunStore = Depends(get_run_store), registry: SchemaRegistry = Depends(_registry)) -> TrialAnswers:
+    """The latest trial of the version: how far each company is, every answer so far and how the schema's rules fared."""
+    _version(schema_id, version, registry)
+    return answers_of(_latest_trial(settings, schema_id, version), run_store, registry)
+
+
+@router.post("/trials/stop", response_model=TrialAnswers)
+def stop_latest_trial(schema_id: str, version: int, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+                      _: Principal = Depends(require_role("analyst")), registry: SchemaRegistry = Depends(_registry)) -> TrialAnswers:
+    """Ends the runs of the version's latest trial now, without waiting for the readings in flight; what is read stays."""
+    _version(schema_id, version, registry)
+    trial = _latest_trial(settings, schema_id, version)
+    stop_trial(trial, run_store)
+    return answers_of(trial, run_store, registry)
+
+
 @router.get("/check-report")
 def get_check_report(schema_id: str, version: int, settings: Settings = Depends(settings_dep),
                      run_store: RunStore = Depends(get_run_store), registry: SchemaRegistry = Depends(_registry)) -> dict:
     """The latest trial of the version: its state, and once it is done the counts per field next to the baseline's."""
     _version(schema_id, version, registry)
-    trial = latest_trial(settings, schema_id, version)
-    if trial is None:
-        raise HTTPException(404, "No trial run for this version yet.")
+    trial = _latest_trial(settings, schema_id, version)
     return report_of(trial, run_store, registry, lambda: reference_cases(settings, run_store, schema_id))

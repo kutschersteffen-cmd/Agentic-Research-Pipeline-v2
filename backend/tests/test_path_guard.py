@@ -70,6 +70,7 @@ LISTED = {
     ("POST /api/themes/runs", "source_refs"): "not a server path: FieldDefinition.source_refs, a document id, title, page and quote",
     ("PUT /api/authority-taxonomy/runs/{run_id}/draft", "source_refs"): "not a server path: FieldDefinition.source_refs, a document id, title, page and quote",
     ("PUT /api/extraction/schemas/{schema_id}/draft", "source_refs"): "not a server path: FieldDefinition.source_refs, a document id, title, page and quote",
+    ("POST /api/extraction/schemas/{schema_id}/versions/{version}/release", "source_refs"): "not a server path: FieldDefinition.source_refs, a document id, title, page and quote",
     ("PATCH /api/argus/schedules/{schedule_id}", "esrs_refs"): "not a server path: ESRS reference tags (e.g. ESRS E1-6)",
     ("POST /api/argus/schedules", "esrs_refs"): "not a server path: ESRS reference tags (e.g. ESRS E1-6)",
     ("POST /api/extraction/batches", "esrs_refs"): "not a server path: ESRS reference tags (e.g. ESRS E1-6)",
@@ -82,6 +83,7 @@ LISTED = {
     ("POST /api/themes/runs", "esrs_refs"): "not a server path: ESRS reference tags (e.g. ESRS E1-6)",
     ("PUT /api/authority-taxonomy/runs/{run_id}/draft", "esrs_refs"): "not a server path: ESRS reference tags (e.g. ESRS E1-6)",
     ("PUT /api/extraction/schemas/{schema_id}/draft", "esrs_refs"): "not a server path: ESRS reference tags (e.g. ESRS E1-6)",
+    ("POST /api/extraction/schemas/{schema_id}/versions/{version}/release", "esrs_refs"): "not a server path: ESRS reference tags (e.g. ESRS E1-6)",
 }
 
 

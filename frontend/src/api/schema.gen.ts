@@ -4587,6 +4587,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/versions/{version}/trial-answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trial Answers
+         * @description The latest trial of the version: how far each company is, every answer so far and how the schema's rules fared.
+         */
+        get: operations["get_trial_answers_api_extraction_schemas__schema_id__versions__version__trial_answers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/versions/{version}/trial-sample": {
         parameters: {
             query?: never;
@@ -4621,6 +4641,26 @@ export interface paths {
          * @description A trial run of the version on these companies and, when an older version is released, of that baseline too.
          */
         post: operations["start_trial_api_extraction_schemas__schema_id__versions__version__trials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Latest Trial
+         * @description Ends the runs of the version's latest trial now, without waiting for the readings in flight; what is read stays.
+         */
+        post: operations["stop_latest_trial_api_extraction_schemas__schema_id__versions__version__trials_stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24981,6 +25021,15 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** Reading */
+        Reading: {
+            /** Page */
+            page: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: string | number | boolean | null;
+        };
         /** ReadyCount */
         ReadyCount: {
             /** Items */
@@ -25666,6 +25715,11 @@ export interface components {
             in: components["schemas"]["RelationRow"][];
             /** Out */
             out: components["schemas"]["RelationRow"][];
+        };
+        /** ReleaseRequest */
+        ReleaseRequest: {
+            /** @description The version as the page shows it; 409 when other content is stored. */
+            expected?: components["schemas"]["DataPointSchema"] | null;
         };
         /** ReopenIn */
         ReopenIn: {
@@ -26667,6 +26721,29 @@ export interface components {
             /** Value */
             value?: string | number | null;
         };
+        /** RuleOutcome */
+        RuleOutcome: {
+            /** Company Id */
+            company_id: string;
+            first?: components["schemas"]["Reading"] | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "kept" | "broken" | "no_answer" | "pending";
+            /**
+             * Read Twice
+             * @default false
+             */
+            read_twice: boolean;
+            second?: components["schemas"]["Reading"] | null;
+            /**
+             * Values
+             * @description The answers the outcome was read from: the period that breaks the rule, else the latest one.
+             * @default []
+             */
+            values: components["schemas"]["RuleValue"][];
+        };
         /** RuleSuggestion */
         RuleSuggestion: {
             /**
@@ -26699,6 +26776,19 @@ export interface components {
             ok: boolean;
             /** Rule Id */
             rule_id: string;
+        };
+        /** RuleValue */
+        RuleValue: {
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Page */
+            page: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: string | number | boolean | null;
         };
         /** RulesBody */
         RulesBody: {
@@ -29821,6 +29911,81 @@ export interface components {
              */
             comment: string;
         };
+        /** TrialAnswer */
+        TrialAnswer: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Document
+             * @description The title of the document the answer is cited from.
+             */
+            document?: string | null;
+            /** Page */
+            page?: number | null;
+            /** Period End */
+            period_end?: string | null;
+            /**
+             * Reason
+             * @description Why there is no answer.
+             */
+            reason?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "found" | "not_found" | "pending";
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value?: string | number | boolean | null;
+        };
+        /** TrialAnswers */
+        TrialAnswers: {
+            /** Companies */
+            companies: components["schemas"]["TrialCompany"][];
+            /** Fields */
+            fields: components["schemas"]["TrialField"][];
+            /** Found */
+            found: number;
+            /** Rules */
+            rules: components["schemas"]["TrialRule"][];
+            /** Run Id */
+            run_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed" | "stopped";
+            /** Total */
+            total: number;
+            /** Trial Id */
+            trial_id: string;
+        };
+        /** TrialCompany */
+        TrialCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Fields Done */
+            fields_done: number;
+            /** Fields Total */
+            fields_total: number;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "reading" | "done" | "failed";
+        };
+        /** TrialField */
+        TrialField: {
+            /** Answers */
+            answers: components["schemas"]["TrialAnswer"][];
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+        };
         /** TrialRequest */
         TrialRequest: {
             /**
@@ -29828,6 +29993,22 @@ export interface components {
              * @description Registry company ids (`companies.id`).
              */
             companies: string[];
+        };
+        /** TrialRule */
+        TrialRule: {
+            /**
+             * Applies
+             * @enum {string}
+             */
+            applies: "during" | "after";
+            /** Field Id */
+            field_id: string;
+            /** Key */
+            key: string;
+            /** Outcomes */
+            outcomes: components["schemas"]["RuleOutcome"][];
+            /** Sentence */
+            sentence: string;
         };
         /** TriggerCounts */
         TriggerCounts: {
@@ -40549,7 +40730,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -40558,6 +40743,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trial_answers_api_extraction_schemas__schema_id__versions__version__trial_answers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialAnswers"];
                 };
             };
             /** @description Validation Error */
@@ -40632,6 +40849,38 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_latest_trial_api_extraction_schemas__schema_id__versions__version__trials_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialAnswers"];
                 };
             };
             /** @description Validation Error */

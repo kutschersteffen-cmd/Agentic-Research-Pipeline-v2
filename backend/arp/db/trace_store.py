@@ -130,6 +130,15 @@ def stage_rows(s: Session, run_id: str, attempt_no: int | None = None) -> list[S
     return list(s.scalars(query))
 
 
+def newest_by_company(s: Session, run_id: str) -> dict[str, list[StageEvent]]:
+    """The stage events of each company's newest attempt, oldest first; one finished in an earlier attempt keeps that one."""
+    rows: dict[str, list[StageEvent]] = {}
+    for e in stage_rows(s, run_id):
+        rows.setdefault(e.company_key, []).append(e)
+    newest = {key: max(e.attempt_no for e in events) for key, events in rows.items()}
+    return {key: [e for e in events if e.attempt_no == newest[key]] for key, events in rows.items()}
+
+
 def calls(s: Session, run_id: str, *, company_key: str | None, field_id: str | None, stage: str | None,
           attempt_no: int | None) -> list[tuple[ModelCall, list[ModelCallChunk]]]:
     """The run's model calls in the order they were made, each with its chunks (sent first, then by rank)."""
