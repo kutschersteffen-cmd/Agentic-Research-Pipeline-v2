@@ -78,7 +78,9 @@ function Filing({ fact, onEnlarge }: { fact: MeetingFact; onEnlarge?: () => void
 /** Lay the filing out as a page and scale it to the frame, so that its tables keep their shape in a narrow column. */
 function fit(doc: Document): void {
   const style = doc.createElement("style");
-  style.textContent = `html{background:#fff;color:#000}body{box-sizing:content-box;width:${PAGE_WIDTH}px;margin:0 auto!important;padding:${MARGIN}px!important}mark{background:rgb(42 111 191 / .3);color:inherit}`;
+  // The filing's pictures are not stored. Their alternative text ("[MISSING IMAGE: …]") would stand in for an icon and
+  // make a table several times wider than the page.
+  style.textContent = `img:not([src]){display:none}html{background:#fff;color:#000}body{box-sizing:content-box;width:${PAGE_WIDTH}px;margin:0 auto!important;padding:${MARGIN}px!important}mark{background:rgb(42 111 191 / .3);color:inherit}`;
   doc.head.append(style);
   const root = doc.documentElement;
   const zoom = Math.min(1.25, root.clientWidth / Math.max(PAGE_WIDTH + 2 * MARGIN, root.scrollWidth));
