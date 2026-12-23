@@ -5,6 +5,9 @@ companies (`legacy_companies`), holdings snapshots and security resolutions in P
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from uuid import UUID
+
 from arp.db.engine import get_engine
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import (
@@ -213,11 +216,13 @@ class PostgresPortfolioStore(PortfolioRecords):
 
     # --- holdings snapshots -------------------------------------------------
 
-    def save_snapshot(self, holder_id: str, as_of_date: str, holdings: list[Holding], *, kind: HoldingKind = "portfolio") -> None:
+    def save_snapshot(self, holder_id: str, as_of_date: str, holdings: list[Holding], *, kind: HoldingKind = "portfolio",
+                      companies: Mapping[str, UUID] | None = None) -> None:
         """Replaces any existing rows for this exact (kind, holder_id,
         as_of_date) before inserting -- makes re-running an ingestion for
         the same date idempotent (matches PostgresPortfolioStore.save_snapshot's
         file-overwrite semantics) rather than accumulating duplicate rows.
+        `companies`: the registry company by security id where it is known; the others are looked up.
         """
         from functools import cache
 
@@ -227,6 +232,7 @@ class PostgresPortfolioStore(PortfolioRecords):
         from arp.db.postgres_models import HoldingModel
 
         with self._session() as session:
+            known = companies or {}
             company = cache(lambda key, scheme, isin: company_for(session, issuer_key=key, issuer_scheme=scheme, isin=isin))
             session.execute(
                 delete(HoldingModel).where(
@@ -241,7 +247,7 @@ class PostgresPortfolioStore(PortfolioRecords):
                         source_ref=h.source_ref, currency=h.currency, quantity=h.quantity, price=h.price,
                         market_value=h.market_value, fx_rate_to_eur=h.fx_rate_to_eur,
                         market_value_eur=h.market_value_eur, shares=h.shares, free_float=h.free_float,
-                        weight_pct=h.weight_pct, company_id=company(h.issuer_key, h.issuer_scheme, h.isin),
+                        weight_pct=h.weight_pct, company_id=known.get(h.security_id) or company(h.issuer_key, h.issuer_scheme, h.isin),
                     )
                     for h in holdings
                 ]

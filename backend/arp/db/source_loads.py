@@ -13,7 +13,7 @@ class LoadRecord(BaseModel):
     kind: Literal["holdings", "esg", "security_master", "news"]
     source_id: str
     month: str
-    status: Literal["ok", "failed"]
+    status: Literal["ok", "failed", "taken_back"]  # taken_back: its data state was released and is not in use any more
     content_hash: str
     detail: str = ""
     at: str = ""

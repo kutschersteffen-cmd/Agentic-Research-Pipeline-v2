@@ -1361,7 +1361,7 @@ export interface paths {
         put?: never;
         /**
          * Create Dataset
-         * @description Freezes the project's settled values of one year as its next dataset version.
+         * @description Freezes the project's settled values of one year as its next dataset version and hands it to the Data Hub's new state.
          */
         post: operations["create_dataset_api_argus_projects__project_id__datasets_post"];
         delete?: never;
@@ -2764,6 +2764,994 @@ export interface paths {
         get: operations["preview_merge_api_data_hub_companies_merge_preview_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Received Datasets
+         * @description Per project, add-on and year: the version in use and the newest one handed over.
+         */
+        get: operations["list_received_datasets_api_data_hub_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/datasets/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Released Values
+         * @description The values in use of one company, or of the companies a portfolio holds; the latter needs the grant for holdings.
+         */
+        get: operations["list_released_values_api_data_hub_datasets_values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/feeds/datasets/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Dataset
+         * @description Takes in a dataset version an Argus project handed over earlier.
+         */
+        post: operations["take_dataset_api_data_hub_feeds_datasets_take_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/feeds/esg/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pull Esg Data
+         * @description Fetches a month's ESG file (last month) into the new state.
+         */
+        post: operations["pull_esg_data_api_data_hub_feeds_esg_pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Library
+         * @description One search over the four kinds, newest first; every word must be found. Without `kind` each holds its first 10 rows,
+         *     with it up to 100 from `offset`. `status` filters `values`, `results` and, with `Hidden`, `documents` when `kind`
+         *     names them. A list belongs to no company, so `company` leaves none.
+         */
+        get: operations["search_library_api_data_hub_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Document
+         * @description Stores the file with the company's others, registers it and starts reading it as a job. 422 with the reason for a file
+         *     ARP cannot read, 409 for bytes it already has.
+         */
+        post: operations["add_document_api_data_hub_library_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Document
+         * @description Reads the first pages of a file or web address and proposes company, kind and year. Stores nothing.
+         */
+        post: operations["check_document_api_data_hub_library_documents_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Library Document */
+        get: operations["library_document_api_data_hub_library_documents__doc_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find In Library Document */
+        get: operations["find_in_library_document_api_data_hub_library_documents__doc_id__find_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide Document
+         * @description Out of the library's lists and search. It stays readable behind its values, and runs still use it.
+         */
+        post: operations["hide_document_api_data_hub_library_documents__doc_id__hide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Document Reading
+         * @description How far reading an added document is; still answers after an unreadable one was taken out again.
+         */
+        get: operations["library_document_reading_api_data_hub_library_documents__doc_id__reading_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show Document */
+        post: operations["show_document_api_data_hub_library_documents__doc_id__show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Document Text
+         * @description The stored text of one page.
+         */
+        get: operations["library_document_text_api_data_hub_library_documents__doc_id__text_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/values/{fact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Library Value */
+        get: operations["library_value_api_data_hub_library_values__fact_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Loads
+         * @description Newest first; `before` is the `loaded_at` of the last row seen.
+         */
+        get: operations["list_loads_api_data_hub_loads_get"];
+        put?: never;
+        /**
+         * Load File
+         * @description Puts the file into the new state, one load per portfolio or index it holds. A Security Master file needs an approver.
+         */
+        post: operations["load_file_api_data_hub_loads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check File
+         * @description What the file holds and what is wrong with it; nothing is stored.
+         */
+        post: operations["check_file_api_data_hub_loads_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/{load_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Load */
+        get: operations["get_load_api_data_hub_loads__load_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/{load_id}.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Load */
+        get: operations["export_load_api_data_hub_loads__load_id__csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/{load_id}/jumps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Jump
+         * @description Keeps a value that changed a lot, or leaves it out.
+         */
+        post: operations["decide_jump_api_data_hub_loads__load_id__jumps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/{load_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Load
+         * @description Takes a load out of the new state.
+         */
+        post: operations["undo_load_api_data_hub_loads__load_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Master Companies
+         * @description By name; `q` finds names, ISIN, LEI, CIK and ticker, also ended ones.
+         */
+        get: operations["list_master_companies_api_data_hub_master_companies_get"];
+        put?: never;
+        /**
+         * Create Company
+         * @description A company with at least one identifier; with `security_id` that security is matched to it, as a change of its own.
+         */
+        post: operations["create_company_api_data_hub_master_companies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Master Companies */
+        get: operations["export_master_companies_api_data_hub_master_companies_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Master Company
+         * @description Master data, identifiers with their validity and, for readers of holdings, where it is held.
+         */
+        get: operations["get_master_company_api_data_hub_master_companies__company_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Company Changes */
+        get: operations["list_company_changes_api_data_hub_master_companies__company_id__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}/identifiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Identifier */
+        post: operations["add_identifier_api_data_hub_master_companies__company_id__identifiers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}/identifiers/{identifier_id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct Identifier
+         * @description A typing error is replaced; a value that changed ends on its day and the new one starts there.
+         */
+        post: operations["correct_identifier_api_data_hub_master_companies__company_id__identifiers__identifier_id__correct_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/keep-apart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep Companies Apart
+         * @description These are different companies: they get names that say so and are not asked about again.
+         */
+        post: operations["keep_companies_apart_api_data_hub_master_keep_apart_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match Security
+         * @description The security belongs to the company, in every holding stored and in every later file.
+         */
+        post: operations["match_security_api_data_hub_master_match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/set-aside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Securities Aside
+         * @description These securities need no company, also in later files.
+         */
+        post: operations["set_securities_aside_api_data_hub_master_set_aside_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/twice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Companies Twice
+         * @description Groups of companies of one name, with what ARP advises.
+         */
+        get: operations["list_companies_twice_api_data_hub_master_twice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/twice/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow Advice
+         * @description Merges or keeps apart every group as ARP advises, each as changes of its own.
+         */
+        post: operations["follow_advice_api_data_hub_master_twice_follow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/unmatched": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Unmatched
+         * @description Held securities without a company, with ARP's suggestion, and what is set aside.
+         */
+        get: operations["list_unmatched_api_data_hub_master_unmatched_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/points/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Points */
+        post: operations["accept_points_api_data_hub_points_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/points/no_esg/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Companies Without Esg
+         * @description The companies of the point `no_esg`, the largest weight first.
+         */
+        get: operations["list_companies_without_esg_api_data_hub_points_no_esg_companies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/points/no_esg/companies.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Companies Without Esg */
+        get: operations["export_companies_without_esg_api_data_hub_points_no_esg_companies_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/points/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Point */
+        post: operations["reopen_point_api_data_hub_points_reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description The state in use, the new one, the one that waits, and what is open.
+         */
+        get: operations["get_overview_api_data_hub_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List States
+         * @description The released states: the one in use, then the earlier ones, the newest first.
+         */
+        get: operations["list_states_api_data_hub_states_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get State */
+        get: operations["get_state_api_data_hub_states__state_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare State
+         * @description The state against the one in use, or a released one against the one before it.
+         */
+        get: operations["compare_state_api_data_hub_states__state_id__compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/go-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask To Go Back
+         * @description Asks an approver to put the state before this one in use again.
+         */
+        post: operations["ask_to_go_back_api_data_hub_states__state_id__go_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/go-back/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Going Back */
+        post: operations["approve_going_back_api_data_hub_states__state_id__go_back_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/go-back/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuse Going Back */
+        post: operations["refuse_going_back_api_data_hub_states__state_id__go_back_refuse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/go-back/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Going Back */
+        post: operations["withdraw_going_back_api_data_hub_states__state_id__go_back_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Positions
+         * @description Positions that are new, sold, or changed by more than 0.1 points.
+         */
+        get: operations["list_positions_api_data_hub_states__state_id__positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/positions.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Positions */
+        get: operations["export_positions_api_data_hub_states__state_id__positions_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/preview/{portfolio}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Portfolio
+         * @description A portfolio as it will look once the state is released.
+         */
+        get: operations["preview_portfolio_api_data_hub_states__state_id__preview__portfolio__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release State
+         * @description Answers `applying`, or `scheduled` for a later date: the worker writes the data.
+         */
+        post: operations["release_state_api_data_hub_states__state_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Release */
+        post: operations["retry_release_api_data_hub_states__state_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send State */
+        post: operations["send_state_api_data_hub_states__state_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send State Back */
+        post: operations["send_state_back_api_data_hub_states__state_id__send_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take State Back */
+        post: operations["take_state_back_api_data_hub_states__state_id__take_back_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15834,10 +16822,33 @@ export interface components {
         CopySchema: {
             from: components["schemas"]["SchemaRef"];
         };
+        /** DataHubState */
+        DataHubState: {
+            /** State Name */
+            state_name: string;
+        };
         /** FlowStart */
         FlowStart: {
             /** Addon Id */
             addon_id?: string | null;
+        };
+        /** HandedOverDataset */
+        HandedOverDataset: {
+            /** Addon Id */
+            addon_id: string | null;
+            counts: components["schemas"]["DatasetCounts"];
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            data_hub?: components["schemas"]["DataHubState"] | null;
+            schema_ref: components["schemas"]["SchemaRef"];
+            /** Values */
+            values: components["schemas"]["DatasetValue"][];
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
         };
         /** ProjectList */
         ProjectList: {
@@ -16232,6 +17243,11 @@ export interface components {
              * Format: uuid
              */
             change_id: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
             /** Kind */
             kind: string;
             /** Title */
@@ -16265,6 +17281,50 @@ export interface components {
         MergePreview: {
             /** Moves */
             moves: components["schemas"]["MergeMove"][];
+        };
+        /** CompanyChanges */
+        CompanyChanges: {
+            /** Changes */
+            changes: components["schemas"]["DataChangeOut"][];
+        };
+        /** KeepApartIn */
+        KeepApartIn: {
+            /** Company Ids */
+            company_ids: string[];
+            /**
+             * Names
+             * @default {}
+             */
+            names: {
+                [key: string]: string;
+            };
+        };
+        /** MatchIn */
+        MatchIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Security Id */
+            security_id: string;
+        };
+        /** SetAsideIn */
+        SetAsideIn: {
+            /** Security Ids */
+            security_ids: string[];
+        };
+        /**
+         * LibraryAnswer
+         * @description Every kind carries its total; with `kind` only that kind carries rows. `passages` is null without a search.
+         */
+        LibraryAnswer: {
+            documents: components["schemas"]["LibraryDocuments"];
+            lists: components["schemas"]["LibraryLists"];
+            /** Passages */
+            passages: components["schemas"]["LibraryPassage"][] | null;
+            results: components["schemas"]["LibraryResults"];
+            values: components["schemas"]["LibraryValues"];
         };
         /** IndicatorSchemaDraft */
         IndicatorSchemaDraft: {
@@ -24507,6 +25567,555 @@ export interface components {
             /** Workbench Id */
             workbench_id: string;
         };
+        /** LibraryList */
+        LibraryList: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "Schema" | "Theme map" | "Portfolio" | "Argus dataset" | "Company list";
+            /** Name */
+            name: string;
+            /** Size */
+            size: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Used By */
+            used_by: components["schemas"]["LibraryUse"][];
+        };
+        /** LibraryLists */
+        LibraryLists: {
+            /** Rows */
+            rows: components["schemas"]["LibraryList"][];
+            /** Total */
+            total: number;
+        };
+        /** LibraryResult */
+        LibraryResult: {
+            /** Companies */
+            companies: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Running" | "Values to review" | "Finished" | "Stopped early" | "Never finished";
+            /** Used By */
+            used_by: components["schemas"]["LibraryUse"][];
+        };
+        /** LibraryResults */
+        LibraryResults: {
+            /** Rows */
+            rows: components["schemas"]["LibraryResult"][];
+            /** Total */
+            total: number;
+        };
+        /** LibraryUse */
+        LibraryUse: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /** LibraryDocumentPage */
+        LibraryDocumentPage: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** File Url */
+            file_url: string | null;
+            /** Format */
+            format: string;
+            /** Hidden */
+            hidden: boolean;
+            /** Kind */
+            kind: string;
+            /** Pages */
+            pages: number | null;
+            /** Published At */
+            published_at: string | null;
+            /** Read */
+            read: boolean;
+            /** Source Url */
+            source_url: string | null;
+            /** Title */
+            title: string;
+            /** Used By */
+            used_by: components["schemas"]["LibraryUse"][];
+            /** Value Rows */
+            value_rows: components["schemas"]["LibraryValue"][];
+            /** Values */
+            values: number;
+        };
+        /** LibraryMatch */
+        LibraryMatch: {
+            /** Page */
+            page: number;
+            /** Text */
+            text: string;
+        };
+        /** LibraryMatches */
+        LibraryMatches: {
+            /** Matches */
+            matches: components["schemas"]["LibraryMatch"][];
+        };
+        /** LibraryTextPage */
+        LibraryTextPage: {
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
+            /** Text */
+            text: string;
+        };
+        /** LibraryValuePage */
+        LibraryValuePage: {
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Current Fact Id */
+            current_fact_id: number | null;
+            /** Doc Id */
+            doc_id: string | null;
+            /** Document */
+            document: string | null;
+            /** Fact Id */
+            fact_id: number;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Page */
+            page: number | null;
+            /** Quote */
+            quote: string | null;
+            review: components["schemas"]["ReviewLink"] | null;
+            /** Source */
+            source: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Checked by a person" | "Taken over by ARP" | "To review";
+            /** Unit */
+            unit: string | null;
+            /** Used By */
+            used_by: components["schemas"]["LibraryUse"][];
+            /** Value */
+            value: unknown;
+            /** Withdrawn */
+            withdrawn: boolean;
+            /** Year */
+            year: number | null;
+        };
+        /** ReviewLink */
+        ReviewLink: {
+            /** Item Key */
+            item_key: string;
+            /** Run Id */
+            run_id: string;
+        };
+        /**
+         * DocumentCheck
+         * @description What the first pages say. `problem` set: the file cannot be added, and why.
+         */
+        DocumentCheck: {
+            /** Company */
+            company?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            existing?: components["schemas"]["ExistingDocument"] | null;
+            kind?: components["schemas"]["DocType"] | null;
+            /** Name */
+            name: string;
+            /** Problem */
+            problem?: string | null;
+            /** Size */
+            size: number;
+            /** Year */
+            year?: number | null;
+        };
+        /** DocumentReading */
+        DocumentReading: {
+            /** Doc Id */
+            doc_id: string;
+            /** Error */
+            error?: string | null;
+            /** Pages */
+            pages?: number | null;
+            /**
+             * Pages Read
+             * @default 0
+             */
+            pages_read: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "reading" | "ready" | "failed";
+            /** Title */
+            title: string;
+        };
+        /** ExistingDocument */
+        ExistingDocument: {
+            /** Doc Id */
+            doc_id: string;
+            /** Title */
+            title: string;
+        };
+        /** LibraryPassage */
+        LibraryPassage: {
+            /** Company */
+            company: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Document */
+            document: string;
+            /** Page */
+            page: number;
+            /** Text */
+            text: string;
+        };
+        /** LibraryDocument */
+        LibraryDocument: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Format */
+            format: string;
+            /** Kind */
+            kind: string;
+            /** Published At */
+            published_at: string | null;
+            /** Title */
+            title: string;
+            /** Values */
+            values: number;
+        };
+        /** LibraryDocuments */
+        LibraryDocuments: {
+            /** Rows */
+            rows: components["schemas"]["LibraryDocument"][];
+            /** Total */
+            total: number;
+        };
+        /** LibraryValue */
+        LibraryValue: {
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string | null;
+            /** Document */
+            document: string | null;
+            /** Fact Id */
+            fact_id: number;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Page */
+            page: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Checked by a person" | "Taken over by ARP" | "To review";
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: unknown;
+            /** Year */
+            year: number | null;
+        };
+        /** LibraryValues */
+        LibraryValues: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Rows */
+            rows: components["schemas"]["LibraryValue"][];
+            /** Total */
+            total: number;
+        };
+        /** HeldAs */
+        HeldAs: {
+            /** Portfolio */
+            portfolio: string;
+            /** Security */
+            security: string;
+            /** Value Eur */
+            value_eur: number | null;
+        };
+        /** IdentifierCorrection */
+        IdentifierCorrection: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "typo" | "changed";
+            /** On */
+            on?: string | null;
+            /** Value */
+            value: string;
+        };
+        /** MasterCompany */
+        MasterCompany: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Country */
+            country: string | null;
+            /** Held In */
+            held_in: components["schemas"]["HeldAs"][] | null;
+            /** Identifiers */
+            identifiers: components["schemas"]["MasterIdentifier"][];
+            /** Name */
+            name: string;
+            /** Restricted */
+            restricted: boolean;
+            /** Sector */
+            sector: string | null;
+        };
+        /** MasterIdentifier */
+        MasterIdentifier: {
+            /** Identifier Id */
+            identifier_id: number;
+            /**
+             * Scheme
+             * @enum {string}
+             */
+            scheme: "ISIN" | "LEI" | "CIK" | "TICKER";
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** Valid To */
+            valid_to: string | null;
+            /** Value */
+            value: string;
+        };
+        /** MasterPage */
+        MasterPage: {
+            /** Countries */
+            countries: string[];
+            /** Rows */
+            rows: components["schemas"]["MasterRow"][];
+            /** Sectors */
+            sectors: string[];
+            /** Total */
+            total: number;
+        };
+        /** MasterRow */
+        MasterRow: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Country */
+            country: string | null;
+            /** Identifiers */
+            identifiers: components["schemas"]["MasterIdentifier"][];
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string | null;
+        };
+        /** NewCompany */
+        NewCompany: {
+            /** Country */
+            country?: string | null;
+            /**
+             * Even So
+             * @default false
+             */
+            even_so: boolean;
+            /** Identifiers */
+            identifiers: components["schemas"]["NewIdentifier"][];
+            /** Name */
+            name: string;
+            /** Sector */
+            sector?: string | null;
+            /** Security Id */
+            security_id?: string | null;
+        };
+        /** NewIdentifier */
+        NewIdentifier: {
+            /**
+             * Scheme
+             * @enum {string}
+             */
+            scheme: "ISIN" | "LEI" | "CIK" | "TICKER";
+            /** Value */
+            value: string;
+        };
+        /** MatchSuggestion */
+        MatchSuggestion: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Reasons */
+            reasons: string[];
+        };
+        /** AsideSecurity */
+        AsideSecurity: {
+            /** Asset Class */
+            asset_class: string;
+            /** Held In */
+            held_in: components["schemas"]["Holder"][];
+            /** Isin */
+            isin: string | null;
+            /** Name */
+            name: string;
+            /** Security Id */
+            security_id: string;
+        };
+        /** CashLines */
+        CashLines: {
+            /** Currencies */
+            currencies: string[];
+            /** Lines */
+            lines: number;
+        };
+        /** Holder */
+        Holder: {
+            /** Portfolio */
+            portfolio: string;
+            /** Value Eur */
+            value_eur: number | null;
+        };
+        /** ToMatch */
+        ToMatch: {
+            cash: components["schemas"]["CashLines"];
+            /** Rows */
+            rows: components["schemas"]["UnmatchedSecurity"][];
+            /** Set Aside */
+            set_aside: components["schemas"]["AsideSecurity"][];
+        };
+        /** UnmatchedSecurity */
+        UnmatchedSecurity: {
+            /** Asset Class */
+            asset_class: string;
+            /** Held In */
+            held_in: components["schemas"]["Holder"][];
+            /** Isin */
+            isin: string | null;
+            /** Name */
+            name: string;
+            /** Security Id */
+            security_id: string;
+            suggestion: components["schemas"]["MatchSuggestion"] | null;
+        };
+        /** Followed */
+        Followed: {
+            /** Failed */
+            failed: components["schemas"]["NotApplied"][];
+            /** Kept Apart */
+            kept_apart: number;
+            /** Merged */
+            merged: number;
+        };
+        /** ListedTwice */
+        ListedTwice: {
+            /** Groups */
+            groups: components["schemas"]["TwinGroup"][];
+        };
+        /** NotApplied */
+        NotApplied: {
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+        };
+        /** TwinEntry */
+        TwinEntry: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Country */
+            country: string | null;
+            /** Engagements */
+            engagements: number;
+            /** Held In */
+            held_in: components["schemas"]["Holder"][];
+            /** Identifiers */
+            identifiers: components["schemas"]["MasterIdentifier"][];
+            /** Name */
+            name: string;
+            /** Name Apart */
+            name_apart: string;
+            /** Sector */
+            sector: string | null;
+            /** Votes */
+            votes: number;
+        };
+        /** TwinGroup */
+        TwinGroup: {
+            /**
+             * Advice
+             * @enum {string}
+             */
+            advice: "Merge" | "Keep apart";
+            /** Entries */
+            entries: components["schemas"]["TwinEntry"][];
+            /** Name */
+            name: string;
+        };
         /** ExclusionRule */
         ExclusionRule: {
             /** Criterion */
@@ -24761,6 +26370,671 @@ export interface components {
             waci: number | null;
             /** Waci Coverage */
             waci_coverage: number | null;
+        };
+        /** AcceptPoints */
+        AcceptPoints: {
+            /** Limit Pct */
+            limit_pct?: number | null;
+            /** Point Ids */
+            point_ids: string[];
+            /** Reason */
+            reason: string;
+            /**
+             * Valid
+             * @default state
+             * @enum {string}
+             */
+            valid: "state" | "standing";
+        };
+        /** AcceptedPoint */
+        AcceptedPoint: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "stops" | "decide";
+            /** Facts */
+            facts: components["schemas"]["PointFact"][];
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "missing_holdings" | "unmatched" | "sum_off" | "listed_twice" | "no_esg" | "esg_jump";
+            /** Limit Pct */
+            limit_pct: number | null;
+            /** Point Id */
+            point_id: string;
+            /** Reason */
+            reason: string;
+            /** Title */
+            title: string;
+            /**
+             * Valid
+             * @enum {string}
+             */
+            valid: "state" | "standing";
+            /** Weight Pct */
+            weight_pct: number | null;
+        };
+        /** BeforeNow */
+        BeforeNow: {
+            /** Before */
+            before: number;
+            /** Now */
+            now: number;
+        };
+        /** ChangedPosition */
+        ChangedPosition: {
+            /** Before Pct */
+            before_pct: number | null;
+            /** Company */
+            company: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "sold" | "changed";
+            /** Now Pct */
+            now_pct: number | null;
+            /** Portfolio */
+            portfolio: string;
+        };
+        /** ChangedPositions */
+        ChangedPositions: {
+            /** Rows */
+            rows: components["schemas"]["ChangedPosition"][];
+            /** Total */
+            total: number;
+        };
+        /** CompaniesWithoutEsg */
+        CompaniesWithoutEsg: {
+            /** Companies */
+            companies: components["schemas"]["CompanyWithoutEsg"][];
+        };
+        /** CompanyWithoutEsg */
+        CompanyWithoutEsg: {
+            /** Company Id */
+            company_id: string | null;
+            /** Name */
+            name: string;
+            /** Portfolios */
+            portfolios: string[];
+            /** Simulated */
+            simulated: boolean;
+            /** Weight Pct */
+            weight_pct: number;
+        };
+        /** EsgJump */
+        EsgJump: {
+            /** Before */
+            before: number;
+            /** Company Id */
+            company_id: string;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Keep */
+            keep?: boolean | null;
+            /** Name */
+            name: string;
+            /** Now */
+            now: number;
+            /** Unit */
+            unit: string;
+        };
+        /** ExpectedData */
+        ExpectedData: {
+            /** As Of */
+            as_of: string;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /** Title */
+            title: string;
+        };
+        /** HubFeed */
+        HubFeed: {
+            /** Can Pull */
+            can_pull: boolean;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "file" | "api" | "argus";
+            /** Detail */
+            detail: string;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /** In Use As Of */
+            in_use_as_of: string | null;
+            /** Name */
+            name: string;
+            /** Needed As Of */
+            needed_as_of: string | null;
+            /** New As Of */
+            new_as_of: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "failed" | "behind" | "new" | "waiting" | "current" | "empty";
+            /** Status Text */
+            status_text: string;
+        };
+        /** HubLoad */
+        HubLoad: {
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /** File Name */
+            file_name: string | null;
+            /** Load Id */
+            load_id: string;
+            /** Loaded At */
+            loaded_at: string;
+            /** Loaded By */
+            loaded_by: string | null;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Source Id */
+            source_id: string;
+            /** State Id */
+            state_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "waiting" | "in_use" | "earlier" | "undone" | "replaced" | "rejected";
+        };
+        /** HubLoadDetail */
+        HubLoadDetail: {
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /** File Name */
+            file_name: string | null;
+            /** Jumps */
+            jumps: components["schemas"]["EsgJump"][];
+            /** Load Id */
+            load_id: string;
+            /** Loaded At */
+            loaded_at: string;
+            /** Loaded By */
+            loaded_by: string | null;
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: components["schemas"]["LoadPart"][];
+            /** Rows */
+            rows: number;
+            /** Source Id */
+            source_id: string;
+            /** State Id */
+            state_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "waiting" | "in_use" | "earlier" | "undone" | "replaced" | "rejected";
+        };
+        /** HubLoads */
+        HubLoads: {
+            /** Loads */
+            loads: components["schemas"]["HubLoad"][];
+        };
+        /** HubOverview */
+        HubOverview: {
+            /** Accepted */
+            accepted: components["schemas"]["AcceptedPoint"][];
+            /** Coming Up */
+            coming_up: components["schemas"]["ExpectedData"][];
+            /** Feeds */
+            feeds: components["schemas"]["HubFeed"][];
+            in_use: components["schemas"]["HubState"] | null;
+            new: components["schemas"]["HubState"] | null;
+            /** Points */
+            points: components["schemas"]["HubPoint"][];
+            steps: components["schemas"]["HubSteps"];
+            waiting: components["schemas"]["HubState"] | null;
+        };
+        /** HubPoint */
+        HubPoint: {
+            /** Detail */
+            detail: string;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "stops" | "decide";
+            /** Facts */
+            facts: components["schemas"]["PointFact"][];
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "missing_holdings" | "unmatched" | "sum_off" | "listed_twice" | "no_esg" | "esg_jump";
+            /** Point Id */
+            point_id: string;
+            /** Title */
+            title: string;
+            /** Weight Pct */
+            weight_pct: number | null;
+        };
+        /** HubState */
+        HubState: {
+            /** As Of */
+            as_of: string | null;
+            counts: components["schemas"]["StateCounts"];
+            /** Effective On */
+            effective_on: string | null;
+            /** Error */
+            error: string | null;
+            going_back: components["schemas"]["ReturnNote"] | null;
+            /** Loads */
+            loads: components["schemas"]["HubLoad"][];
+            /** Name */
+            name: string;
+            /** Prepared By */
+            prepared_by: string | null;
+            /** Released At */
+            released_at: string | null;
+            /** Released By */
+            released_by: string | null;
+            returned: components["schemas"]["ReturnNote"] | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent Note */
+            sent_note: string | null;
+            /** State Id */
+            state_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "collecting" | "waiting" | "scheduled" | "applying" | "failed" | "in_use" | "earlier";
+        };
+        /** HubStates */
+        HubStates: {
+            /** States */
+            states: components["schemas"]["HubState"][];
+        };
+        /** HubStep */
+        HubStep: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "now" | "later";
+            /** Text */
+            text: string;
+        };
+        /** HubSteps */
+        HubSteps: {
+            check: components["schemas"]["HubStep"];
+            load: components["schemas"]["HubStep"];
+            match: components["schemas"]["HubStep"];
+            release: components["schemas"]["HubStep"];
+        };
+        /** JumpDecision */
+        JumpDecision: {
+            /** Company Id */
+            company_id: string;
+            /** Field Id */
+            field_id: string;
+            /** Keep */
+            keep: boolean;
+        };
+        /** LargestHolding */
+        LargestHolding: {
+            /** Company */
+            company: string;
+            /** Value Eur */
+            value_eur: number;
+            /** Weight Pct */
+            weight_pct: number;
+        };
+        /** LoadCheck */
+        LoadCheck: {
+            /** Columns */
+            columns: components["schemas"]["SheetColumn"][];
+            /** Errors */
+            errors: components["schemas"]["LoadError"][];
+            /** Jumps */
+            jumps: components["schemas"]["EsgJump"][];
+            /** Left Out */
+            left_out: number;
+            master: components["schemas"]["MasterCheck"] | null;
+            /** Needs Columns */
+            needs_columns: boolean;
+            /** Parts */
+            parts: components["schemas"]["LoadPart"][];
+        };
+        /** LoadError */
+        LoadError: {
+            /** Column */
+            column: string | null;
+            /** Fix */
+            fix: string | null;
+            /** Message */
+            message: string;
+            /** Row */
+            row: number | null;
+            /** Value */
+            value: string | null;
+        };
+        /**
+         * LoadPart
+         * @description One portfolio, index or source of a file.
+         */
+        LoadPart: {
+            /** Changes */
+            changes: components["schemas"]["WeightChange"][];
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            same_slot: components["schemas"]["SameSlot"] | null;
+            /** Source Id */
+            source_id: string;
+            /** Sum Pct */
+            sum_pct: number | null;
+            /** Unmatched */
+            unmatched: number;
+            /** Value Before */
+            value_before: number | null;
+            /** Value Eur */
+            value_eur: number | null;
+        };
+        /** MasterChange */
+        MasterChange: {
+            /** Held In */
+            held_in: string[];
+            /** Issuer Id */
+            issuer_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "changed" | "gone";
+            /** Name */
+            name: string;
+        };
+        /** MasterCheck */
+        MasterCheck: {
+            /** Changed */
+            changed: number;
+            /** Companies */
+            companies: number;
+            /** Conflicts */
+            conflicts: string[];
+            /** Gone */
+            gone: number;
+            /** Gone Held */
+            gone_held: number;
+            /** New */
+            new: number;
+            /** Rows */
+            rows: components["schemas"]["MasterChange"][];
+        };
+        /** PointFact */
+        PointFact: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** PortfolioChange */
+        PortfolioChange: {
+            /** As Of */
+            as_of: string | null;
+            /** As Of Before */
+            as_of_before: string | null;
+            /** Change Pct */
+            change_pct: number | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Value */
+            value: number | null;
+            /** Value Before */
+            value_before: number | null;
+        };
+        /** PositionCounts */
+        PositionCounts: {
+            /** Changed */
+            changed: number;
+            /** New */
+            new: number;
+            /** Sold */
+            sold: number;
+        };
+        /** ReceivedDataset */
+        ReceivedDataset: {
+            /** Addon Id */
+            addon_id: string | null;
+            /** Approved */
+            approved: number;
+            /** Companies */
+            companies: number;
+            /** In Use */
+            in_use: number | null;
+            /** Newest */
+            newest: number;
+            /** Not Disclosed */
+            not_disclosed: number;
+            /** Open */
+            open: number;
+            /** Project */
+            project: string;
+            /** Project Id */
+            project_id: string;
+            /** Unknown Companies */
+            unknown_companies: number;
+            /** Year */
+            year: number;
+        };
+        /** ReceivedDatasets */
+        ReceivedDatasets: {
+            /** Datasets */
+            datasets: components["schemas"]["ReceivedDataset"][];
+        };
+        /** ReleaseCheck */
+        ReleaseCheck: {
+            /** Detail */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /** Text */
+            text: string;
+        };
+        /** ReleasedValue */
+        ReleasedValue: {
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Item Key */
+            item_key: string;
+            /** Page */
+            page: number | null;
+            /** Project */
+            project: string;
+            /** Project Id */
+            project_id: string;
+            /** Quote */
+            quote: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
+        /** ReleasedValues */
+        ReleasedValues: {
+            /** Values */
+            values: components["schemas"]["ReleasedValue"][];
+        };
+        /** ReopenPoint */
+        ReopenPoint: {
+            /** Point Id */
+            point_id: string;
+        };
+        /** ReturnNote */
+        ReturnNote: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * SameSlot
+         * @description The load that already holds the slot.
+         */
+        SameSlot: {
+            /** At */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Rows */
+            rows: number;
+        };
+        /** SendState */
+        SendState: {
+            /** Effective On */
+            effective_on?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** SheetColumn */
+        SheetColumn: {
+            /** Example */
+            example: string;
+            /** Field */
+            field: string | null;
+            /** Header */
+            header: string;
+            /** Known */
+            known: boolean;
+        };
+        /** StateComparison */
+        StateComparison: {
+            /** Accepted */
+            accepted: components["schemas"]["AcceptedPoint"][];
+            /** Checks */
+            checks: components["schemas"]["ReleaseCheck"][];
+            companies: components["schemas"]["BeforeNow"];
+            esg_companies: components["schemas"]["BeforeNow"];
+            /** Portfolios */
+            portfolios: components["schemas"]["PortfolioChange"][];
+            position_counts: components["schemas"]["PositionCounts"];
+            positions: components["schemas"]["BeforeNow"];
+            /** Undecided */
+            undecided: components["schemas"]["HubPoint"][];
+        };
+        /** StateCounts */
+        StateCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Companies */
+            companies: number;
+            /** Esg Companies */
+            esg_companies: number;
+            /** Portfolios */
+            portfolios: number;
+            /** Positions */
+            positions: number;
+        };
+        /** StatePortfolio */
+        StatePortfolio: {
+            /** As Of */
+            as_of: string | null;
+            /** Largest */
+            largest: components["schemas"]["LargestHolding"][];
+            /** Name */
+            name: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Positions */
+            positions: number;
+            /** Value Eur */
+            value_eur: number;
+        };
+        /** StateReason */
+        StateReason: {
+            /** Reason */
+            reason: string;
+        };
+        /** TakeDataset */
+        TakeDataset: {
+            /** Project Id */
+            project_id: string;
+            /** Version */
+            version: number;
+        };
+        /** WeightChange */
+        WeightChange: {
+            /** Before Pct */
+            before_pct: number | null;
+            /** Name */
+            name: string;
+            /** Now Pct */
+            now_pct: number | null;
         };
         /** Bom */
         Bom: {
@@ -37943,6 +40217,18 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** Body_add_document_api_data_hub_library_documents_post */
+        Body_add_document_api_data_hub_library_documents_post: {
+            /** Company Id */
+            company_id: string;
+            /** File */
+            file?: string | null;
+            kind: components["schemas"]["DocType"];
+            /** Url */
+            url?: string | null;
+            /** Year */
+            year?: number | null;
+        };
         /** Body_add_fact_api_transition_barrier_cells__code___region__facts_post */
         Body_add_fact_api_transition_barrier_cells__code___region__facts_post: {
             /**
@@ -37994,6 +40280,35 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** Body_check_document_api_data_hub_library_documents_check_post */
+        Body_check_document_api_data_hub_library_documents_check_post: {
+            /** File */
+            file?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /** Body_check_file_api_data_hub_loads_check_post */
+        Body_check_file_api_data_hub_loads_check_post: {
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Columns
+             * @description JSON: {"<header>": "<field>" or null}
+             */
+            columns?: string | null;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg";
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Source Id */
+            source_id?: string | null;
+        };
         /** Body_check_list_file_api_engagement_desk_lists__year__check_post */
         Body_check_list_file_api_engagement_desk_lists__year__check_post: {
             /**
@@ -38043,6 +40358,43 @@ export interface components {
         Body_import_library_api_rfp_library_import_post: {
             /** Files */
             files: string[];
+        };
+        /** Body_load_file_api_data_hub_loads_post */
+        Body_load_file_api_data_hub_loads_post: {
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Columns
+             * @description JSON: {"<header>": "<field>" or null}
+             */
+            columns?: string | null;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg";
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Keep Held
+             * @default true
+             */
+            keep_held: boolean;
+            /**
+             * Remember
+             * @default false
+             */
+            remember: boolean;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+            /** Source Id */
+            source_id?: string | null;
         };
         /** Body_post_provider_file_api_stewardship_voting_provider_file_post */
         Body_post_provider_file_api_stewardship_voting_provider_file_post: {
@@ -40817,7 +43169,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Dataset"];
+                    "application/json": components["schemas"]["HandedOverDataset"];
                 };
             };
             /** @description Validation Error */
@@ -43436,6 +45788,1662 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MergePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_received_datasets_api_data_hub_datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedDatasets"];
+                };
+            };
+        };
+    };
+    list_released_values_api_data_hub_datasets_values_get: {
+        parameters: {
+            query?: {
+                company?: string | null;
+                portfolio?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasedValues"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_dataset_api_data_hub_feeds_datasets_take_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeDataset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pull_esg_data_api_data_hub_feeds_esg_pull_post: {
+        parameters: {
+            query?: {
+                month?: string | null;
+                provider?: string;
+                replace?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_library_api_data_hub_library_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: ("documents" | "values" | "results" | "lists") | null;
+                company?: string | null;
+                status?: string | null;
+                offset?: number;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_document_api_data_hub_library_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_document_api_data_hub_library_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReading"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_document_api_data_hub_library_documents_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_document_api_data_hub_library_documents_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_document_api_data_hub_library_documents__doc_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocumentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_in_library_document_api_data_hub_library_documents__doc_id__find_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryMatches"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_document_api_data_hub_library_documents__doc_id__hide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_document_reading_api_data_hub_library_documents__doc_id__reading_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReading"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_document_api_data_hub_library_documents__doc_id__show_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_document_text_api_data_hub_library_documents__doc_id__text_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryTextPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_value_api_data_hub_library_values__fact_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fact_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryValuePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_loads_api_data_hub_loads_get: {
+        parameters: {
+            query?: {
+                feed?: ("holdings" | "index" | "security_master" | "esg" | "news" | "dataset") | null;
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_file_api_data_hub_loads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_load_file_api_data_hub_loads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_file_api_data_hub_loads_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_file_api_data_hub_loads_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_load_api_data_hub_loads__load_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                load_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoadDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_load_api_data_hub_loads__load_id__csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                load_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_jump_api_data_hub_loads__load_id__jumps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                load_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JumpDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoadDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_load_api_data_hub_loads__load_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                load_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoad"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_master_companies_api_data_hub_master_companies_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                q?: string;
+                sector?: string | null;
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_company_api_data_hub_master_companies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCompany"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_master_companies_api_data_hub_master_companies_csv_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                sector?: string | null;
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_master_company_api_data_hub_master_companies__company_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterCompany"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_company_changes_api_data_hub_master_companies__company_id__changes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyChanges"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_identifier_api_data_hub_master_companies__company_id__identifiers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewIdentifier"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_identifier_api_data_hub_master_companies__company_id__identifiers__identifier_id__correct_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                identifier_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentifierCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_companies_apart_api_data_hub_master_keep_apart_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepApartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_security_api_data_hub_master_match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_securities_aside_api_data_hub_master_set_aside_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAsideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_companies_twice_api_data_hub_master_twice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListedTwice"];
+                };
+            };
+        };
+    };
+    follow_advice_api_data_hub_master_twice_follow_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Followed"];
+                };
+            };
+        };
+    };
+    list_unmatched_api_data_hub_master_unmatched_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToMatch"];
+                };
+            };
+        };
+    };
+    accept_points_api_data_hub_points_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptPoints"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_companies_without_esg_api_data_hub_points_no_esg_companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompaniesWithoutEsg"];
+                };
+            };
+        };
+    };
+    export_companies_without_esg_api_data_hub_points_no_esg_companies_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reopen_point_api_data_hub_points_reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenPoint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_data_hub_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubOverview"];
+                };
+            };
+        };
+    };
+    list_states_api_data_hub_states_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubStates"];
+                };
+            };
+        };
+    };
+    get_state_api_data_hub_states__state_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_state_api_data_hub_states__state_id__compare_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StateComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_to_go_back_api_data_hub_states__state_id__go_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StateReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_going_back_api_data_hub_states__state_id__go_back_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refuse_going_back_api_data_hub_states__state_id__go_back_refuse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StateReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_going_back_api_data_hub_states__state_id__go_back_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_positions_api_data_hub_states__state_id__positions_get: {
+        parameters: {
+            query?: {
+                portfolio?: string | null;
+                kind?: ("new" | "sold" | "changed") | null;
+                q?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangedPositions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_positions_api_data_hub_states__state_id__positions_csv_get: {
+        parameters: {
+            query?: {
+                portfolio?: string | null;
+                kind?: ("new" | "sold" | "changed") | null;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_portfolio_api_data_hub_states__state_id__preview__portfolio__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+                portfolio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatePortfolio"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_state_api_data_hub_states__state_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_release_api_data_hub_states__state_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_state_api_data_hub_states__state_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendState"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_state_back_api_data_hub_states__state_id__send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StateReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_state_back_api_data_hub_states__state_id__take_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
                 };
             };
             /** @description Validation Error */

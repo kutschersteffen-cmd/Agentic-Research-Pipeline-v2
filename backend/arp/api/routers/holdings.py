@@ -11,9 +11,10 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
-from arp.api.deps import get_identifier_map, get_portfolio_store, settings_dep
+from arp.api.deps import before_first_release, get_identifier_map, get_portfolio_store, settings_dep
 from arp.config import Settings
 from arp.core.safe_path import safe_id
+from arp.domains.data_hub.public import decided_companies
 from arp.holdings.file_source import file_ref, load_mapping, read_rows, template
 from arp.holdings.intake import IntakeError, holder_status, ingest, previous_month_end
 from arp.holdings.validate import validate
@@ -53,6 +54,7 @@ async def upload(
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    await run_in_threadpool(before_first_release, settings)
 
     headers: dict[str, str] = {}
 
@@ -65,6 +67,7 @@ async def upload(
         return ingest(
             store, validated, kind=kind, holder_id=holder_id, as_of=as_of, source="file", source_ref=file_ref(data),
             principal=user, override_reason=override_reason, idmap=idmap, known_holders_only=True,
+            companies=decided_companies(settings.postgres_dsn),
         )
 
     try:

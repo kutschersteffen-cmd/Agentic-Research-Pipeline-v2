@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
-from arp.api.deps import get_llm_client, get_portfolio_store, settings_dep
+from arp.api.deps import before_first_release, get_llm_client, get_portfolio_store, settings_dep
 from arp.api.routers.ask import ERROR_DETAIL as ASK_ERROR_DETAIL
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
@@ -44,7 +44,7 @@ router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/demo/seed")
+@router.post("/demo/seed", dependencies=[Depends(before_first_release)])
 async def seed_demo_dataset(
     store: PostgresPortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)
 ) -> dict:
@@ -69,6 +69,7 @@ async def upload_esg(
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    await run_in_threadpool(before_first_release, settings)
 
     def intake():
         return esg_intake.ingest_esg_bytes(
