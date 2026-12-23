@@ -71,7 +71,7 @@ describe("Review Queue page", () => {
     expect(screen.getByText("Item 6 Approve Reverse Stock Split: refer → against")).toBeTruthy();
     expect(screen.getByText("Alpha AG")).toBeTruthy();
     expect(screen.getByText("Broken commitment")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "3 recommendations wait in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon/ballots");
+    expect(screen.getByRole("link", { name: "3 recommendations wait in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon");
     expect(screen.queryByRole("link", { name: "Open in Drafting" })).toBeNull();
     const panel = open("letter on climate");
     expect(panel.getByRole("link", { name: "Open in Drafting" }).getAttribute("href")).toBe("#/stewardship/drafting");

@@ -56,7 +56,7 @@ describe("StewardIQ cockpit", () => {
     const voteLink = await within(votesSec).findByRole("link", { name: "Test Corp" });
     fireEvent.click(voteLink.closest("tr")!);
     expect(await screen.findByRole("tabpanel", { name: "Ballot" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open ballot in Proxy Desk" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open in Proxy Desk" })).toBeTruthy();
 
     const engSec = screen.getByRole("heading", { name: "Upcoming engagements" }).closest("section")!;
     const engCell = await within(engSec).findByText("Publish a target");

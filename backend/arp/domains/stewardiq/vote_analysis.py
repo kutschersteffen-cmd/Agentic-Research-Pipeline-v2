@@ -134,13 +134,19 @@ def require_item(s, item_id: str) -> VoteItemModel:
     return item
 
 
+def questions_of(s, item_id: str) -> tuple[str, list[dict]]:
+    """The kind of an item and the questions for it; none for a kind nobody wrote questions for."""
+    item = require_item(s, item_id)
+    kind, _ = voting_rules.classify(item.description, list(item.categories or []), item.proponent)
+    return kind, voting_analysis.questions(kind, vote_store.meeting_context(s, vote_store._meeting(s, item.meeting_id)).contested)
+
+
 def _load(dsn: str, item_id: str) -> tuple[list[dict], str, list[dict], str]:
     """(questions, the item text, documents, the meeting id) of an item; NotFound or VoteRefused 422."""
     with transaction(dsn) as s:
         item = require_item(s, item_id)
         meeting = vote_store._meeting(s, item.meeting_id)
-        kind, _ = voting_rules.classify(item.description, list(item.categories or []), item.proponent)
-        asked = voting_analysis.questions(kind, vote_store.meeting_context(s, meeting).contested)
+        kind, asked = questions_of(s, item_id)
         if not asked:
             raise VoteRefused(422, f"No analysis questions for {kind}")
         documents = _documents(s, meeting)

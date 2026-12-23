@@ -1,6 +1,6 @@
 """The Theme Builder API: the five steps of Theme Lab from a theme graph to approved ratings. The steps themselves are in
 `arp.domains.rd_lab.theme_builder`; here they meet the run start, the job queue and the Argus project Themes. Router auth is
-`authorize` (viewer reads, analyst writes); the two approvals need role `approver` and a person who did not submit."""
+`authorize` (viewer reads, analyst writes); the two approvals need role `approver` and a person who did not submit; the dev sign-in without a token may approve its own work."""
 
 from __future__ import annotations
 
@@ -236,7 +236,7 @@ def send_back(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Prin
 @router.post("/themes/{taxonomy_id}/{version}/approve", response_model=ThemeState)
 def approve(body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
     """Approves the theme, then generates and releases its schema."""
-    return t.b.state(approval.approve_theme(t.b.taxonomies, t.b.builder, SchemaRegistry(t.b.dsn), t.taxonomy, user.user_id, body.submission))
+    return t.b.state(approval.approve_theme(t.b.taxonomies, t.b.builder, SchemaRegistry(t.b.dsn), t.taxonomy, user.user_id, body.submission, user.approves_own))
 
 
 # --- step 3, Schema ----------------------------------------------------------------------------------------------
@@ -381,7 +381,7 @@ def send_back_ratings(body: SendBackIn, t: ThemeBench = Depends(theme_bench), us
 def approve_ratings(
     body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver")), snapshots=Depends(get_snapshot_repo),
 ) -> ThemeState:
-    ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, user.user_id, body.submission)
+    ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, user.user_id, body.submission, user.approves_own)
     return t.b.state(t.taxonomy)
 
 

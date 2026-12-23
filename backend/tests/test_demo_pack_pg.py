@@ -151,7 +151,8 @@ def test_ac15b_a_pack_with_no_live_run_marks_none(tmp_path, monkeypatch, capsys)
         _old_pack(source, tmp_path / "pack.tar.gz")
         monkeypatch.setenv("ARP_POSTGRES_DSN", target)
         assert demo_pack.import_pack(_settings(target, tmp_path), tmp_path / "pack.tar.gz") == 0
-        assert "ok interrupted runs: 0 marked failed" in capsys.readouterr().out
+        said = capsys.readouterr().out
+        assert "ok interrupted runs: 0 marked failed" in said and "ok voting figures: stored" in said
 
 
 def test_an_esef_package_missing_from_the_cache_is_restored_from_the_blob_store(tmp_path):  # F4-12

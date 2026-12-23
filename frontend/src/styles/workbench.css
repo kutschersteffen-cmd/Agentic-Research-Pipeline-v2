@@ -248,12 +248,6 @@
 .show-chips button[aria-pressed="true"] { border-color: var(--arp-navy); color: var(--arp-ink); font-weight: 600; }
 .wb-plain { margin: 0; padding: 0; list-style: none; }
 
-/* Argus View's list pane: a run, its id, its state and its steps in a row. */
-.wb-runs li a { display: grid; gap: 4px; height: auto; padding: 8px; }
-.wb-runs li a small { color: var(--arp-ink3); font-size: 12px; }
-.wb-runs .dot-stepper { gap: 4px 10px; }
-.wb-runs .dot-stepper li { font-size: 12px; }
-
 /* The run page: progress, fields, the results grid. */
 .run-progress { margin: 16px 0 4px; font: 500 20px/1.2 var(--font-display); }
 .run-grid td { white-space: nowrap; }
