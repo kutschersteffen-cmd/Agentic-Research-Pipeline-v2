@@ -71,7 +71,7 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
       {theme.build.state === "failed" && <Note tone="bad">No new boxes were proposed: {theme.build.error}</Note>}
       {theme.status === "sent_back" && theme.reason && <Note tone="warn">Reason: “{theme.reason}”</Note>}
       {editable && theme.boxes_open > 0 && <Note>{theme.boxes_open} of {theme.boxes} boxes {theme.boxes_open === 1 ? "is" : "are"} still to check. Click a box to see why ARP proposes it.</Note>}
-      {reviewing && mine && <Note tone="warn">Waiting for approval. Approvers find the theme under Themes &amp; Radar, marked In review. Until then nothing can be changed.</Note>}
+      {reviewing && mine && <Note tone="warn">Waiting for approval. You cannot approve your own theme: another approver signs in and finds it under Themes &amp; Radar, marked In review. Until then nothing can be changed.</Note>}
       {rejected.length > 0 && editable && (
         <Note action={<div className="tb-actions">{rejected.map((n) => <button key={n.node_id} type="button" className="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: n.node_id, decision: "reopen" })}>Undo {rejected.length > 1 ? n.name : ""}</button>)}</div>}>
           {rejected.map((n) => n.name).join(", ")} {rejected.length > 1 ? "were rejected and are" : "was rejected and is"} no longer in the graph.

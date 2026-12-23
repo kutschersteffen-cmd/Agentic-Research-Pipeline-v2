@@ -400,6 +400,23 @@ def test_the_company_list_says_who_is_read_who_has_a_result_and_who_has_no_filin
     assert env.call("GET", at(state))["next_text"] == "1 new filing: check the list again"
 
 
+def test_a_company_with_a_result_is_not_offered_again_under_its_other_id(env, monkeypatch):
+    state = env.approved_theme()
+    _store_document(env.dsn, "NEL", "Annual report 2025")
+    with transaction(env.dsn) as session:
+        session.add(CompanyIdentifier(company_id=ensure_universe_company(session, "NEL"), scheme="UNIVERSE", value="ISIN_NO0010081235"))
+    env.finished_run(state, {"NEL": ("pure_play", False)})
+    monkeypatch.setattr(router, "source_companies", lambda *_: [CompanyRef(company_id="ISIN_NO0010081235", name="Nel ASA"), REFS[1]])
+    rows = env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})["rows"]
+    assert [(r["company_id"], r["action"]) for r in rows] == [("ISIN_NO0010081235", "has_result"), ("GHS", "missing")]
+
+
+def test_ratings_that_are_all_none_cannot_be_submitted_and_the_reason_says_so(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("none", False)})
+    assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "Every company is rated None, so there is nothing to submit."
+
+
 def test_a_company_known_only_by_its_id_is_found_at_the_sec_and_a_proxy_statement_is_no_report(env, monkeypatch):
     lilly, apple = CompanyRef(company_id="isin_US5324571083", name="Eli Lilly"), CompanyRef(company_id="isin_US0378331005", name="Apple")
     monkeypatch.setattr(router, "source_companies", lambda *_: [lilly, apple])
