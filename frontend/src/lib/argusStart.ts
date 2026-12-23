@@ -61,7 +61,7 @@ export function argusRows(runs: RunManifest[], items: ReviewItem[], flows: Argus
   // a draft is listed once it has a company: "Start new extraction" and old links store a flow on every click or visit
   const drafts: ArgusRow[] = flows.filter((f) => !f.run_id && f.companies.length > 0).map((f) => ({
     runId: f.flow_id,
-    label: "New extraction",
+    label: f.name ?? "New extraction",
     companies: f.companies.length,
     step: f.step as ArgusStep,
     status: "Draft",

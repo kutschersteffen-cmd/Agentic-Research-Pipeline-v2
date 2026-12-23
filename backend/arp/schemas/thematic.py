@@ -308,6 +308,6 @@ class CompanyMatch(BaseModel):
     flagged_for_review: bool = False
     review_decision: str | None = Field(default=None, description="Set by the results route: the latest reviewer decision on this match (approve, edit or reject).")
     decided_at: str | None = Field(default=None, description="Set by the results route: when the reviewer last approved, edited or rejected this match.")
-    evidence_status: Literal["selected", "no_documents", "no_matching_chunks", "not_assessed"] | None = None
+    evidence_status: Literal["selected", "no_documents", "no_matching_chunks", "no_search_word", "not_assessed"] | None = None
     evidence: list[EvidenceRef] = Field(default_factory=list)
     generated_at: str = Field(default_factory=now_iso)

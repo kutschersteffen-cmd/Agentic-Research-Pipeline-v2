@@ -10,9 +10,11 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
+from arp.config import Settings
 from arp.core.fixed_model import refuse_latest
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
+from arp.retrieval.rerank import resolve_rerank_model
 
 Parser = Literal["docling", "hybrid", "text"]
 Reading = Literal["passages", "pages"]
@@ -122,8 +124,33 @@ class ProfileUpdate(BaseModel):
     settings: NewSettings
 
 
+class AppSettings(BaseModel):
+    """What a run uses for each key a profile leaves empty."""
+
+    parser: Parser
+    search: Search
+    reranker: Reranker
+    rerank_candidates: int
+    model: str
+    verifier_model: str
+    adjudicator_model: str
+    reading: Reading
+    pages_per_field: int
+
+
 class ProfileList(BaseModel):
     profiles: list[Profile]
+
+
+def app_settings(settings: Settings, mode: str) -> AppSettings:
+    """The app's own values under a mode, in the words of a profile."""
+    s = MODES[mode].apply(settings)
+    reranks = s.evidence_profile == "rerank" or (s.rerank_enabled and s.evidence_profile == "lean")
+    return AppSettings(
+        parser=s.pdf_parser, search="words" if s.evidence_profile == "fulltext" else "words_and_meaning",
+        reranker=resolve_rerank_model(s.rerank_model) if reranks else "off", rerank_candidates=s.evidence_rerank_top,
+        model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
+        reading=s.evidence_reading, pages_per_field=s.evidence_max_pages)
 
 
 class ProfileTemplate(BaseModel):

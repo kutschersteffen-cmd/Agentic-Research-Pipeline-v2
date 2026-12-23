@@ -107,11 +107,10 @@ _MANAGEMENT_CATEGORIES = (
 )
 
 
-def _is_shareholder(text: str, mgmt_rec: str, rationale: str) -> bool:
+def _is_shareholder(text: str, mgmt_rec: str) -> bool:
     low = text.lower()
     return (
         mgmt_rec == "against"
-        or "shareholder proposal" in rationale.lower()
         or "shareholder proposal" in low
         or (
             mgmt_rec in ("", "none", "abstain")
@@ -121,9 +120,10 @@ def _is_shareholder(text: str, mgmt_rec: str, rationale: str) -> bool:
     )
 
 
-def classify(text: str, mgmt_rec: str, rationale: str) -> tuple[str, str]:
-    """(proponent, N-PX category) of one proposal; the category is read from the proposal text only."""
-    if _is_shareholder(text, mgmt_rec, rationale):
+def classify(text: str, mgmt_rec: str) -> tuple[str, str]:
+    """(proponent, N-PX category) of one proposal, from its text and management's recommendation. The reason for the vote is
+    left out: published reasons often mention shareholder proposals under management items."""
+    if _is_shareholder(text, mgmt_rec):
         if _ENV_RE.search(text):
             return "shareholder", "ENVIRONMENT OR CLIMATE"
         return "shareholder", "OTHER SOCIAL ISSUES" if _SOC_RE.search(text) else "SHAREHOLDER RIGHTS AND DEFENSES"
@@ -253,7 +253,7 @@ def _read_ballots(data_dir: Path, years: Iterable[int], customer_id: int, meetin
                 text = str(p.get("proposal_text") or "").strip()
                 rec_text = str(p.get("mgmt_rec") or "").strip().lower()
                 rationale = str(p.get("rationale") or "").strip() or None
-                proponent, category = classify(text, rec_text, rationale or "")
+                proponent, category = classify(text, rec_text)
                 items[ext] = {
                     "meeting": mid,
                     "item_number": str(p.get("item_number") or "").strip() or None,

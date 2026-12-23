@@ -207,5 +207,14 @@ class JobManager:
 
         return self._update(run_id, fn)
 
+    def mark_cancelled(self, run_id: str) -> RunManifest:
+        """Someone stopped a run whose result is dropped: it ends now, without waiting for the call in flight."""
+
+        def fn(manifest: RunManifest) -> None:
+            manifest.cancel_requested = True
+            manifest.status = JobStatus.CANCELLED
+
+        return self._update(run_id, fn)
+
     def request_cancel(self, run_id: str) -> RunManifest:
         return self._update(run_id, lambda m: setattr(m, "cancel_requested", True))

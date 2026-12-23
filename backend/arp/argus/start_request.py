@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from arp.argus.profiles import RunParams
 from arp.extraction.run_outputs import RunOutput
+from arp.extraction.run_rules import RunRules
 from arp.extraction.steps import ExtractionProfile, StepSettings
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
@@ -30,6 +31,7 @@ class StartRequest(BaseModel):
     trial: bool = Field(default=False, description="custom: allow draft fields; the run is marked as a trial.")
     batch: bool = Field(default=False, description="Run through the Message Batches API: 50% cheaper, slower.")
     profile_params: RunParams | None = Field(default=None, description="Argus: the settings profile the run was started with.")
+    run_rules: RunRules | None = Field(default=None, description="Argus: rules this run uses instead of the schema's own.")
     outputs: list[RunOutput] = Field(
         default=["database"], description="What the run writes: facts to the database, an Excel file, a CSV file.",
     )

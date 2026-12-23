@@ -30,10 +30,10 @@ test("an open issue is upcoming by its earliest open commitment or objective due
 test("statistics count open engagements and votes against per region, sector or topic; a topic has no votes column", () => {
   const records = asRecords([record("Alpha", [issue(), issue({ issue_id: "i2", theme: "coal_exit" })]), record("Beta", [issue({ issue_id: "i3" })])]);
   const where = (_id: string | null | undefined, name: string | null | undefined) => (name === "Alpha" ? { sector: "Utilities", country: "DE" } : { sector: "Energy", country: "DE" });
-  const meetings = [{ company_name: "Alpha", against_items: 2 }, { company_name: "Beta", against_items: 1 }];
-  assert.deepEqual(statistics("Region", records, where, meetings), [{ group: "DE", engagements: 3, against: 3 }]);
-  assert.deepEqual(statistics("Sector", records, where, meetings), [{ group: "Utilities", engagements: 2, against: 2 }, { group: "Energy", engagements: 1, against: 1 }]);
-  assert.deepEqual(statistics("Topic", records, where, meetings), [{ group: "board governance", engagements: 2, against: null }, { group: "coal exit", engagements: 1, against: null }]);
+  const byCountry = [{ key: "US", against_management: 7 }, { key: "DE", against_management: 3 }, { key: "CH", against_management: 8 }, { key: "Switzerland", against_management: 1 }, { key: "NL", against_management: 0 }];
+  assert.deepEqual(statistics("Region", records, where, byCountry), [{ group: "Germany", engagements: 3, against: 3 }, { group: "Switzerland", engagements: 0, against: 9 }, { group: "United States", engagements: 0, against: 7 }]);
+  assert.deepEqual(statistics("Sector", records, where, [{ key: "Energy", against_management: 1 }, { key: "Utilities", against_management: 2 }]), [{ group: "Utilities", engagements: 2, against: 2 }, { group: "Energy", engagements: 1, against: 1 }]);
+  assert.deepEqual(statistics("Topic", records, where, []), [{ group: "board governance", engagements: 2, against: null }, { group: "coal exit", engagements: 1, against: null }]);
 });
 
 test("the pipeline counts open issues per milestone stage in order", () => {
