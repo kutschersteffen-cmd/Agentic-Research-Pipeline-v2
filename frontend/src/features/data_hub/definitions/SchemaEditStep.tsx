@@ -67,6 +67,7 @@ function FieldDetails({ field }: { field: FieldDefinition }) {
         <dt>Type and unit</dt><dd>{field.data_type}{field.unit ? ` · ${field.unit}` : ""}</dd>
         <dt>Extraction instructions</dt><dd>{field.extraction_instructions || "—"}</dd>
         <dt>Seed keywords</dt><dd>{field.seed_keywords.join(", ") || "—"}</dd>
+        <dt>Excluded keywords</dt><dd>{field.exclusion_keywords?.join(", ") || "—"}</dd>
         <dt>Document types</dt><dd>{(field.document_routing?.doc_types ?? field.source_doc_types).join(", ") || "All available types"}</dd>
         <dt>Section headings</dt><dd>{field.document_routing?.sections?.join(", ") || "All sections"}</dd>
         {field.document_routing && (
@@ -148,6 +149,7 @@ export function SchemaEditStep({ schema, saved, previous, fields, fieldId, onFie
             schemaId={schema.schema_id}
             version={saved ? schema.version : undefined}
             keywords={searchTerms(field, leftOut)}
+            exclude={field.exclusion_keywords}
             docTypes={(field.document_routing?.doc_types?.length ? field.document_routing.doc_types : field.source_doc_types).map(String)}
           />
         </section>

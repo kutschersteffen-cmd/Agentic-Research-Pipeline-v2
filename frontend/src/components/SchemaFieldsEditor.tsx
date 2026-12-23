@@ -1,3 +1,4 @@
+import { ExcludedNote } from "./ExcludedNote";
 import type { DocType, FieldDefinition } from "../types";
 import { DraftInput } from "./DraftInput";
 import { listText, parseList } from "../lib/draftInput";
@@ -128,6 +129,15 @@ export function SchemaFieldsEditor({
             onText={(t) => update(idx, { seed_keywords: parseList(t) })}
           />
         </label>
+        <label className="field-label">
+          Excluded keywords (comma-separated)
+          <DraftInput
+            value={listText(f.exclusion_keywords ?? [])}
+            placeholder="for example: target, forecast"
+            onText={(t) => update(idx, { exclusion_keywords: t.trim() ? parseList(t) : undefined })}
+          />
+        </label>
+        <ExcludedNote seeds={f.seed_keywords} excluded={f.exclusion_keywords ?? []} />
         <SourceRouting field={f} onChange={(patch) => update(idx, patch)} />
       </div>
     ))}

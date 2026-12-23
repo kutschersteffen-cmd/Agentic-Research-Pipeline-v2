@@ -10,12 +10,17 @@ export const valueText = (v: unknown): string =>
     ? Array.isArray(v) ? v.map(valueText).join(", ") : Object.entries(v).map(([k, x]) => `${k.replace(/_/g, " ")}: ${valueText(x)}`).join(" · ")
     : String(v);
 
+/** A value that is missing while excluded keywords left passages out: not the same as "not disclosed". */
+export const EXCLUDED_LABEL: Partial<Record<string, string>> = {
+  all_excluded: "not read: excluded keywords", some_excluded: "not found: some passages excluded",
+};
+
 /** What a field's value reads as: the state wins over the raw value; legacy fields have no state. */
-export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit">): string {
+export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">): string {
   // Only a number takes the unit: the extractor may leave "%" on a yes/no answer or "USD million" on a category.
   const withUnit = (v: string) => (f.unit && isNumeric(f.value) ? `${v} ${f.unit}` : v);
   switch (f.value_state) {
-    case "not_found": return "not disclosed";
+    case "not_found": return EXCLUDED_LABEL[f.not_found_reason ?? ""] ?? "not disclosed";
     case "not_applicable": return "not applicable";
     case "zero": return f.unit ? `0 ${f.unit}` : "0";
     case "found": return withUnit(valueText(f.value));

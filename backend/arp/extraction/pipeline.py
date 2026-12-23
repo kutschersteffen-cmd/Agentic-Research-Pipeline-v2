@@ -282,7 +282,10 @@ async def _extract_field_group(
 ) -> list[LLMUsage]:
     """One extract call for the group over its fields' merged evidence; each field is then verified,
     adjudicated and grounded on its own. A field the group call left out, or a failed group call,
-    falls back to the field's own extract call."""
+    falls back to the field's own extract call. A field with excluded keywords always gets its own call: the merged
+    evidence may hold a passage it must not read."""
+    own = [i for i in items if i[0].exclusion_keywords]
+    items = [i for i in items if not i[0].exclusion_keywords]
     explains = [None if traces is None else {} for _ in items]  # recorded only for the walkthrough trace
     evidence = await asyncio.gather(*(asyncio.to_thread(field_evidence, f, kept, settings, None, ex)
                                       for (f, _, _), ex in zip(items, explains, strict=True)))
@@ -305,6 +308,7 @@ async def _extract_field_group(
         record_call_cost(estimate_cost_usd(usage.model or settings.llm_model, usage))
     calls = [extract_field(f, h, slot, (drafts[f.field_id], shared, usage), shared_explain) if f.field_id in drafts
              else extract_field(f, h, slot) for f, h, slot in items]
+    calls += [extract_field(f, h, slot) for f, h, slot in own]
     return [*([usage] if usage else []), *(u for us in await _gather_all(*calls) for u in us)]
 
 
