@@ -134,11 +134,7 @@ metric tonnes,t,1,mass,0
 acres,m2,4046.856,area,0
 kilometres,km,1,distance,0
 kilometers,km,1,distance,0
-% of target,%,1,percent,0
-percent of target,%,1,percent,0
-% of the target,%,1,percent,0
-% of target award,%,1,percent,0
-year,year,1,duration,0
-years,year,1,duration,0
-month,year,0.08333333333333333,duration,0
-months,year,0.08333333333333333,duration,0
+year,years,1,duration,0
+years,years,1,duration,0
+month,years,0.08333333333333333,duration,0
+months,years,0.08333333333333333,duration,0

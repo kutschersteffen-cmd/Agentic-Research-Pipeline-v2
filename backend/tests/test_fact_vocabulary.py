@@ -66,16 +66,26 @@ def test_a_percentage_may_pass_100_only_where_the_field_allows_it(field_id, valu
 
 
 @pytest.mark.parametrize(("field_id", "value", "unit", "canonical"), [
-    ("fp_component_cap_pct_of_target", 200, "% of target", 200),
-    ("fp_component_cap_pct_of_target", 300, "% of base salary", None),  # another base: a person looks
+    ("fp_component_cap_pct_of_target", 200, "%", 200),
+    ("fp_component_cap_pct_of_target", 300, "% of base salary", None),  # the printed base gives a mix-up away: a person looks
+    ("fp_component_target_pct_of_base", 200, "% of target", None),
     ("fp_component_vesting_years", 18, "months", 1.5),
     ("fp_component_performance_years", 3, "year", 3),
     ("fc_project_abatement_t", 400_000, "t CO2", 400_000),
-    ("fc_project_abatement_t", 400_000, "t CO2 per year", None),  # the reading is told to leave "per year" out
+    ("fc_project_abatement_t", 400_000, "t CO2 per year", None),  # the reading is told to leave such words out
 ])
 def test_units_as_reports_print_them(field_id, value, unit, canonical):
     typed = typed_value(_field(field_id), PeriodValue(value=value, unit_text=unit), fiscal_year_end=None)
     assert typed.canonical_value == (canonical if canonical is None else pytest.approx(canonical))
+
+
+@pytest.mark.parametrize(("field_id", "raw", "value", "canonical"), [
+    ("fp_metric_weight_pct", "over 3 years 45%", 45, 45),  # the time stands beside the value
+    ("fp_component_performance_years", "3 years", 3, 3),  # here it is the value
+])
+def test_a_time_in_the_printed_text_is_the_unit_only_of_a_period(field_id, raw, value, canonical):
+    typed = typed_value(_field(field_id), PeriodValue(value=value, raw_value_text=raw), fiscal_year_end=None)
+    assert typed.canonical_value == canonical
 
 
 async def test_a_target_has_the_period_of_the_report(pg):  # AC-42a
