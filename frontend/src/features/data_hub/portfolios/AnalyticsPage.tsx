@@ -8,6 +8,7 @@ import type { S } from "../../../types";
 import { AlertPanel } from "./AlertPanel";
 import { AllocationView } from "./AllocationView";
 import { ALL, AnalyticsHead, addressOf, type Shown } from "./AnalyticsHead";
+import { ArgusDatasets } from "./ArgusDatasets";
 import { AskPanel } from "./AskPanel";
 import { useChartStyle } from "./chartStyle";
 import { ColumnsPanel } from "./ColumnsPanel";
@@ -170,6 +171,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
           )}
           {view === "allocation" && <AllocationView board={board} widgets={widgets.allocation} onChange={(next) => setWidgets("allocation", next)} />}
           {view === "esg" && <WidgetBoard {...board} widgets={widgets.esg} onChange={(next) => setWidgets("esg", next)} />}
+          {view === "esg" && portfolioId !== ALL && <ArgusDatasets portfolio={portfolio} />}
           {view === "emissions" && (
             <EmissionsView board={board} widgets={widgets.emissions} onChange={(next) => setWidgets("emissions", next)} scope3={scope3} onScope3={setScope3} history={history} />
           )}

@@ -83,3 +83,16 @@ def test_a_company_whose_only_answer_is_not_disclosed_is_covered(client, setting
     _run(run_store, "r1", [a, b], {a: [_field("f1", None, route="review")], b: [_field("f1", None, route="review")]})
     _decide(run_store, "r1", a, "f1")
     assert next(p for p in client.get("/api/argus/projects").json()["projects"] if p["project_id"] == "esg")["covered"] == 1
+
+
+def test_a_company_whose_every_value_was_rejected_is_not_covered(client, settings, run_store):
+    a, b, c = _company("Alpha"), _company("Beta"), _company("Gamma")
+    client.patch(ESG, json={"universe": [a, b, c]})
+    _copy(client, _source(settings))
+    _run(run_store, "old", [a, b, c], {x: [_field("f1", 1, route="review")] for x in (a, b, c)})
+    for x in (a, b):
+        _decide(run_store, "old", x, "f1", decision="reject")
+    _decide(run_store, "old", c, "f1")
+    # a later miss nobody decided: Beta has nothing else, Gamma keeps its approved value
+    _run(run_store, "new", [b, c], {x: [_field("f1", None)] for x in (b, c)}, started=NOW + timedelta(days=1))
+    assert next(p for p in client.get("/api/argus/projects").json()["projects"] if p["project_id"] == "esg")["covered"] == 1
