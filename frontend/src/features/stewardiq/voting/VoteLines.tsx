@@ -42,8 +42,8 @@ export function VoteLines({ widget, filters, names, againstOnly }: { widget: Wid
   }));
   return (
     <>
-      <DataTable label={widget.title} columns={COLUMNS} rows={rows} />
-      <p className="wg-note">{total > items.length ? `The newest ${count(items.length)} of ${count(total)} vote lines. “Vote lines” under Export holds all of them.` : `${count(total)} vote lines.`}<span data-screen> A filled dot is a vote against management. The reason is the guideline that our published reason names; in italics it is derived from the type of item.</span></p>
+      <DataTable label={widget.title} columns={COLUMNS} rows={rows} total={total} />
+      <p className="wg-note" data-screen>{total > items.length ? `The newest ${count(items.length)} of ${count(total)} vote lines. “Vote lines” under Export holds all of them.` : `${count(total)} vote lines.`} A filled dot is a vote against management. The reason is the guideline that our published reason names; in italics it is derived from the type of item.</p>
     </>
   );
 }

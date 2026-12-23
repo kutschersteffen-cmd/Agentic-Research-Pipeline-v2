@@ -15,7 +15,7 @@ from PIL import Image
 from pptx import Presentation
 from pypdf import PdfReader
 
-from arp.domains.stewardiq.vote_dashboard_files import ExportBody, _column_widths, to_docx, to_pdf_html, to_pptx
+from arp.domains.stewardiq.vote_dashboard_files import ExportBody, _column_widths, _slide_pictures, to_docx, to_pdf_html, to_pptx
 from arp.reporting.browser import BrowserUnavailable
 from tests.test_vote_funds_pg import BASE, client  # noqa: F401  (fixture)
 
@@ -302,14 +302,16 @@ def test_pptx_gives_a_wide_table_the_next_slide_and_cuts_no_short_column():
 def test_pptx_cuts_a_tall_chart_between_its_rows_so_that_it_stays_readable():
     chart = Image.new("RGB", (1600, 2000), "white")
     for y in range(0, 2000, 80):
-        chart.paste("black", (0, y, 1600, y + 40))  # rows of text, 40 pixels apart
+        chart.paste("#E6E8EB", (0, y, 1600, y + 60))  # boxes, 20 pixels apart
+        chart.paste("white", (2, y + 2, 1598, y + 58))
     out = io.BytesIO()
     chart.save(out, "PNG")
     widget = {**_linked_votes(), "png": base64.b64encode(out.getvalue()).decode()}
     slides = list(Presentation(io.BytesIO(to_pptx(ExportBody(title="T", widgets=[widget]), title_slide=False))).slides)
     parts = [Image.open(io.BytesIO(s.image.blob)) for slide in slides for s in slide.shapes if s.shape_type == 13]
     assert len(slides) == 3 and sum(p.height for p in parts) == 2000
-    assert parts[1].getpixel((0, 0)) == (255, 255, 255) and parts[0].getpixel((0, parts[0].height - 1)) == (255, 255, 255)
+    assert 60 <= parts[0].height % 80 < 80  # between two boxes, not inside one
+    assert len(_slide_pictures(b"", (1600, 1300))) == 1  # only a little too tall: made smaller
 
 
 def test_short_columns_get_what_they_need_and_long_ones_share_the_rest():

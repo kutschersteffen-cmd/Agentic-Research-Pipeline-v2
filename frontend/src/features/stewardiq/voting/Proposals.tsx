@@ -86,9 +86,9 @@ export function Proposals({ widget, filters, names, sort, onSort }: { widget: Wi
   const { total } = lines.data.pages[0];
   return (
     <>
-      <DataTable label={widget.title} columns={columns} rows={items.map((line) => ({ key: line.item_id, onOpen: () => open({ kind: "vote", line }), cells: cellsOf(line, names) }))} />
+      <DataTable label={widget.title} columns={columns} rows={items.map((line) => ({ key: line.item_id, onOpen: () => open({ kind: "vote", line }), cells: cellsOf(line, names) }))} total={total} />
       <div className="va-under">
-        <p className="wg-note">{total > items.length ? `${count(items.length)} of ${count(total)} are listed.` : ""}<span data-screen> A filled dot is a vote against management.</span></p>
+        <p className="wg-note" data-screen>{total > items.length ? `${count(items.length)} of ${count(total)} are listed.` : ""} A filled dot is a vote against management.</p>
         {lines.hasNextPage && <button type="button" className="va-link" disabled={lines.isFetchingNextPage} onClick={() => void lines.fetchNextPage()}>{lines.isFetchingNextPage ? "Loading…" : `List ${count(Math.min(page, total - items.length))} more`}</button>}
       </div>
     </>

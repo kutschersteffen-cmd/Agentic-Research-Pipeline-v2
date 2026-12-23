@@ -47,7 +47,7 @@ export function BreachesView({ widget, votes, filters, names, values }: Props) {
     const rows = breaches.slice(0, MOST_ROWS).map((b) => ({
       key: `${b.company} ${b.area}`, cells: [names("company", b.company), names("area", b.area), ...years.map((y) => b.years[y] ?? "–"), b.items, `${yearsOf(b)} of ${years.length}`],
     }));
-    return <>{sentence}<DataTable label={widget.title} columns={columns} rows={rows} />{breaches.length > MOST_ROWS && <p className="wg-note">{`The first ${MOST_ROWS} of ${count(breaches.length)}.`}</p>}{note}</>;
+    return <>{sentence}<DataTable label={widget.title} columns={columns} rows={rows} total={breaches.length} />{breaches.length > MOST_ROWS && <p className="wg-note" data-screen>{`The first ${MOST_ROWS} of ${count(breaches.length)}.`}</p>}{note}</>;
   }
   return <>{sentence}<ChartPlace>{(width) => <DotMatrix title={widget.title} width={width} companies={companies.slice(0, 12)} breaches={breaches} years={years} names={names} />}</ChartPlace>{note}</>;
 }
@@ -128,5 +128,5 @@ export function RepeatsView({ widget, votes, filters, names, values, repeats }: 
       return at.length ? <VoteDot key={y} against={against} name={against ? "Against" : "Not against"} /> : "–";
     }), timesAgainst(r)],
   }));
-  return <>{sentence}<DataTable label={widget.title} columns={columns} rows={rows} /><p className="wg-note"><span data-screen>A filled dot is a vote against, an open dot is not. </span>{cases.length > MOST_ROWS && `The first ${MOST_ROWS} of ${count(cases.length)} are listed.`}</p></>;
+  return <>{sentence}<DataTable label={widget.title} columns={columns} rows={rows} total={cases.length} /><p className="wg-note" data-screen>A filled dot is a vote against, an open dot is not. {cases.length > MOST_ROWS && `The first ${MOST_ROWS} of ${count(cases.length)} are listed.`}</p></>;
 }

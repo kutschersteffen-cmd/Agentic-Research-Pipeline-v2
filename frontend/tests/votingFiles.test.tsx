@@ -116,6 +116,8 @@ describe("reading a widget", () => {
     const sheet = sheetOf("T", ["About", ""], table, null, "pdf");
     expect([sheet.rows.length, sheet.subtitle]).toEqual([1000, "About. The first 1,000 of 1,200 rows."]);
     expect(["pdf", "docx", "xlsx"].map((format) => sheetOf("T", [], table, null, format as "pdf", false).rows.length)).toEqual([100, 100, 1200]); // one of several widgets
+    const first = tableIn(place(`<table data-total="5340"><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table><p class="wg-note" data-screen>The first of 5,340.</p>`));
+    expect(["docx", "pptx"].map((format) => sheetOf("T", [], first, null, format as "docx"))).toMatchObject([{ subtitle: "The first 1 of 5,340 rows.", total_rows: 5340 }, { subtitle: "", total_rows: 5340 }]);
   });
 
   it("puts the selection into words", () => {

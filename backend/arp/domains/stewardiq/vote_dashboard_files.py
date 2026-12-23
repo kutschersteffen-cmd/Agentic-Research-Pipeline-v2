@@ -42,6 +42,7 @@ INK, INK2, INK3, LINE, WASH = "071426", "455B6E", "526577", "E6E8EB", "F6F6F8"
 _CHAR, _CELL_SIDES = 0.068, 0.22  # inches: a character of 9 pt, and the space left and right of a cell's text
 _SLIDE_TOP, _SLIDE_HEIGHT, _SLIDE_WIDTH = 1.5, 5.3, 12.1  # inches: what a slide leaves under the title and above the footnote
 _READABLE = 1 / 200  # inches a pixel of a chart needs; the browser draws at twice the size, so 14 px become 10 pt
+_GAP_PIXELS = 16  # the least there is between two rows or two boxes of a chart, more than between two lines of one text
 _GAP, _ROW_HEIGHT, _LINE_HEIGHT = 0.3, 0.3, 0.15
 MAX_PICTURE_PIXELS = 16_000_000
 MAX_PICTURE_SIDE = 6000
@@ -59,6 +60,7 @@ class ExportWidget(BaseModel):
     subtitle: Annotated[Text, StringConstraints(max_length=500)] | None = None
     columns: Annotated[list[Annotated[Text, StringConstraints(max_length=100)]], Field(min_length=1, max_length=XLSX_MAX_COLUMNS)]
     rows: Annotated[list[list[Cell]], Field(max_length=XLSX_MAX_ROWS)]
+    total_rows: int | None = None  # when `rows` holds only the first ones
     png: str | None = None  # base64
 
     @model_validator(mode="after")
@@ -277,21 +279,21 @@ def _slide_rows(widget: ExportWidget, widths: list[float], cell_lines: int) -> t
 
 
 def _slide_pictures(data: bytes, size: tuple[int, int]) -> list[tuple[bytes, float]]:
-    """A chart that has whole slides for itself, as one picture and its width in inches per slide: a tall one is cut, so that its text
-    stays readable."""
+    """A chart that has whole slides for itself, as one picture and its width in inches per slide: one that is more than a third too tall
+    is cut, so that its text stays readable."""
     w, h = size
     scale = min(_SLIDE_WIDTH / w, max(_SLIDE_HEIGHT / h, _READABLE))
     room = int(_SLIDE_HEIGHT / scale)  # pixels a slide holds from top to bottom
-    if h <= room + 1:
-        return [(data, w * scale)]
+    if h <= room * 4 / 3:
+        return [(data, w * min(scale, _SLIDE_HEIGHT / h))]
     pictures, top = [], 0
     with Image.open(io.BytesIO(data)) as opened:
         picture = opened.convert("RGB")
-    light = picture.convert("L").resize((1, h), Image.Resampling.BOX).tobytes()  # how light each line of pixels is
+    marks = picture.convert("L").point(lambda v: 0 if v > 245 else 1).tobytes()
     while top < h:
         end = min(top + room, h)
         if end < h:
-            end = max(range(end - room // 8, end), key=lambda y: (light[y], y))  # between two rows of text
+            end = min(range(end - room // 3, end), key=lambda y: (marks.count(1, (y - _GAP_PIXELS) * w, y * w), -y)) - _GAP_PIXELS // 2
         out = io.BytesIO()
         picture.crop((0, top, w, end)).save(out, "PNG")
         pictures.append((out.getvalue(), w * scale))
@@ -358,8 +360,9 @@ def to_pptx(body: ExportBody, *, title_slide: bool = True) -> bytes:
                 # an empty cell would get the default 18 pt and a taller row
                 write(cell.text_frame.paragraphs[0], text or "\u00a0", Pt(9), INK3 if i == 0 else INK, bold=i == 0)
         shown = len(rows) - 1
-        if len(widget.rows) > shown:
-            textbox(slide, Inches(0.6), Inches(6.9), Inches(12.1), Inches(0.4), [(f"Showing the first {shown} of {len(widget.rows)} rows.", Pt(10), INK3, False)])
+        total = widget.total_rows or len(widget.rows)
+        if total > shown:
+            textbox(slide, Inches(0.6), Inches(6.9), Inches(12.1), Inches(0.4), [(f"Showing the first {shown} of {total:,} rows.", Pt(10), INK3, False)])
 
     if title_slide:
         slide = prs.slides.add_slide(blank)

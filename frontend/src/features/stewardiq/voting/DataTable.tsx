@@ -8,11 +8,11 @@ export type Column = { name: string; number?: boolean; /** Long text: cut in the
 export type Row = { key: string; cells: ReactNode[]; /** Makes the row clickable, and the text of its long cell (else its first one) a button. */ onOpen?: () => void };
 
 /** Ten rows are visible, the rest scrolls inside. */
-export function DataTable({ label, columns, rows }: { label: string; columns: Column[]; rows: Row[] }) {
+export function DataTable({ label, columns, rows, total }: { label: string; columns: Column[]; rows: Row[]; /** Of all rows, when `rows` are only the first ones; a file says so. */ total?: number }) {
   const main = Math.max(0, columns.findIndex((c) => c.long));
   return (
     <div className="va-table" tabIndex={0} role="region" aria-label={label} data-fixed={columns[0].width !== undefined || undefined}>
-      <table>
+      <table data-total={total}>
         {columns[0].width && <colgroup>{columns.map((c) => <col key={c.name} data-extra={c.extra || undefined} style={{ width: `${c.width}%` }} />)}</colgroup>}
         <thead><tr>{columns.map((c) => (
           <th key={c.name} scope="col" data-extra={c.extra || undefined} data-number={c.number || undefined} aria-sort={c.sorted}>

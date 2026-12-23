@@ -1,7 +1,7 @@
 import { API_BASE, downloadFile } from "../../../api/client";
 import { OWN } from "./cube";
 import { FILTER_KEYS, type Filters } from "./filters";
-import { inText, type NameOf } from "./names";
+import { count, inText, type NameOf } from "./names";
 
 /** Files of a page or of one widget: what a drawn widget says, read from the page as the rows of a sheet. */
 
@@ -10,7 +10,7 @@ export const FILE_FORMATS: Record<FileFormat, string> = { xlsx: "Excel", pptx: "
 
 type Cell = string | number | null;
 type Table = { columns: string[]; rows: Cell[][] };
-export type Sheet = Table & { title: string; subtitle: string; png: string | null };
+export type Sheet = Table & { title: string; subtitle: string; total_rows: number; png: string | null };
 
 /** The most the export takes per widget. */
 const MOST: Record<FileFormat, { rows: number; columns: number }> = { xlsx: { rows: 5000, columns: 24 }, pptx: { rows: 1000, columns: 12 }, pdf: { rows: 1000, columns: 12 }, docx: { rows: 1000, columns: 12 } };
@@ -37,13 +37,13 @@ function cellOf(cell: Element): Cell {
 const texts = (place: Element, selector: string) => Array.from(place.querySelectorAll(selector), textOf);
 
 /** What a widget drawn as a table, a list of facts or a text says; without any of them its message. */
-export function tableIn(place: Element): Table & { notes: string[] } {
-  const notes = texts(place, ".va-say, .wg-note, [role=alert]").filter(Boolean);
+export function tableIn(place: Element): Table & { total?: number; notes: string[] } {
+  const notes = texts(place, ".va-say, .wg-note:not([data-screen]), [role=alert]").filter(Boolean);
   const table = place.querySelector("table");
   if (table) {
     const rows = Array.from(table.querySelectorAll("tbody tr"), (row) => Array.from(row.children, cellOf));
     if (rows.some((row) => row.some((c) => typeof c === "string" && c.endsWith("(derived)")))) notes.push("A reason marked (derived) follows from the type of item, all others are published.");
-    return { columns: texts(table, "thead th"), rows, notes };
+    return { columns: texts(table, "thead th"), rows, total: Number(table.dataset.total ?? rows.length), notes };
   }
   const facts = Array.from(place.querySelectorAll("dl > div, .va-how > div"), (row) => Array.from(row.children, cellOf));
   if (!facts.length) return { columns: ["Result"], rows: notes.map((note) => [note]), notes: [] };
@@ -52,12 +52,13 @@ export function tableIn(place: Element): Table & { notes: string[] } {
 }
 
 /** One sheet of the file, cut to what the format takes. */
-export function sheetOf(title: string, about: string[], { columns, rows, notes }: ReturnType<typeof tableIn>, png: string | null, format: FileFormat, alone = true): Sheet {
+export function sheetOf(title: string, about: string[], { columns, rows, total = rows.length, notes }: ReturnType<typeof tableIn>, png: string | null, format: FileFormat, alone = true): Sheet {
   const most = { ...MOST[format], ...(!alone && format !== "xlsx" && { rows: MOST_ROWS_ON_PAPER }) };
-  const cut = rows.length > most.rows ? [`The first ${most.rows.toLocaleString("en-US")} of ${rows.length.toLocaleString("en-US")} rows.`] : [];
+  const kept = Math.min(rows.length, most.rows);
+  const cut = total > kept && format !== "pptx" ? [`The first ${count(kept)} of ${count(total)} rows.`] : []; // a slide says how many it shows
   const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
   return {
-    title, png, columns: columns.slice(0, most.columns), rows: rows.slice(0, most.rows).map((row) => row.slice(0, most.columns)),
+    title, png, total_rows: total, columns: columns.slice(0, most.columns), rows: rows.slice(0, kept).map((row) => row.slice(0, most.columns)),
     subtitle: [...about, ...cut, ...notes].filter(Boolean).map(sentence).join(" ").slice(0, MOST_SUBTITLE),
   };
 }
