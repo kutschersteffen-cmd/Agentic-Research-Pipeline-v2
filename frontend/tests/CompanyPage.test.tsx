@@ -575,6 +575,20 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     await waitFor(() => expect(posts[0][1]).toMatchObject({ next_step: null, next_step_done: true }));
   });
 
+  it("forgets a tick set by hand when another theme is chosen", async () => {
+    signIn("analyst");
+    const step = (text: string) => ({ next_step: { text, due: "2999-01-02" } });
+    stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), ...step("Call the chair") }, { ...engagement("E2", "Nature"), ...step("Read the plan") }] };
+    renderPage("stewardship");
+    await press("Log contact");
+    const tick = await screen.findByLabelText<HTMLInputElement>(/is done$/);
+    const other = field("Theme").value === "E1" ? "E2" : "E1";
+    fireEvent.click(tick);
+    expect(tick.checked).toBe(true);
+    type("Theme", other);
+    expect(screen.getByLabelText<HTMLInputElement>(/is done$/).checked).toBe(false);
+  });
+
   it("asks for an engagement first when none is open", async () => {
     signIn("analyst");
     renderPage("stewardship");

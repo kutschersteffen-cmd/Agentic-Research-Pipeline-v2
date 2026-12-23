@@ -74,7 +74,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
     <form className="co-form" onSubmit={submit}>
-      {field("Theme", <select {...bind("engagement")}>{engagements.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{e.theme}</option>)}</select>)}
+      {field("Theme", <select value={form.engagement} onChange={(e) => setForm({ ...form, engagement: e.target.value, stepDone: null })}>{engagements.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{e.theme}</option>)}</select>)}
       {field("Kind", <select {...bind("kind")}>{KINDS.map((k) => <option key={k} value={k}>{KIND_WORDS[k]}</option>)}</select>)}
       {field("Date", <input required type="date" max={today()} {...bind("date")} />)}
       {field("Title", <input required pattern=".*\S.*" {...bind("title")} />)}

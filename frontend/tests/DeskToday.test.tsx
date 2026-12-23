@@ -157,6 +157,15 @@ describe("Log contact", () => {
     expect(await screen.findByText(/^Ask again, /)).toBeTruthy();
     expect(lastBody()).toMatchObject({ next_step: null, next_step_done: true });
   });
+  it("forgets a tick set by hand when another engagement is chosen", async () => {
+    const step = (text: string) => ({ next_step: { text, due: "2999-01-02" } });
+    engagements = [{ ...OPEN, ...step("Ask again") }, { ...OPEN, engagement_id: "E-other", ...step("Read the plan") }];
+    open(LOG);
+    await press("Fill in by hand");
+    fireEvent.click(await screen.findByLabelText(/^Ask again, .* is done$/));
+    type("Engagement", "E-other");
+    expect((screen.getByLabelText(/^Read the plan, .* is done$/) as HTMLInputElement).checked).toBe(false);
+  });
   it("counts a letter only once the company answered", async () => { // AC-80
     answer = { "/contacts": { contact_id: "c9" } };
     open(LOG);
