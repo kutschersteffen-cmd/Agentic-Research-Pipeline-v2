@@ -24,6 +24,7 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.argus.companies import register_refs
 from arp.domains.argus.projects import (
     addons,
+    bonds,
     calibration,
     datasets,
     readiness,
@@ -141,6 +142,27 @@ async def upload_project_document(
         raise store.Invalid("Not in the project's companies.")
     stored = await upload_document(company_id, doc_type, file, settings)
     return await asyncio.to_thread(register_upload, company_id, doc_type, Path(stored["path"]), content)
+
+
+@router.get("/{project_id}/bonds", dependencies=[Depends(current_user)])
+async def get_bonds(project_id: str) -> bonds.Bonds:
+    """The bonds the project follows, what is held of them, and whether their issuer's report is overdue."""
+    return await asyncio.to_thread(lambda: bonds.project_bonds(store.get_project(project_id)))
+
+
+@router.get("/{project_id}/bonds/on-offer", dependencies=[Depends(current_user)])
+async def get_bonds_on_offer(project_id: str) -> bonds.BondsOnOffer:
+    """Every corporate and government bond a portfolio holds now, to pick from."""
+    await asyncio.to_thread(store.get_project, project_id)  # 404 for an unknown project
+    return await asyncio.to_thread(bonds.bonds_on_offer)
+
+
+@router.put("/{project_id}/bonds/{security_id}/accepted")
+async def accept_missing_report(
+    project_id: str, security_id: str, body: bonds.AcceptedYear, principal: Principal = Depends(require_role("analyst")),
+) -> Project:
+    """Accepts that no report comes for this fiscal year; the bond is not overdue for it."""
+    return await asyncio.to_thread(bonds.accept_without_report, project_id, security_id, body.fiscal_year, principal.user_id)
 
 
 @router.get("/{project_id}/run-plan", dependencies=[Depends(current_user)])

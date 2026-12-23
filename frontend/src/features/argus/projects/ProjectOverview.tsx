@@ -54,7 +54,7 @@ export function Figure({ label, value, href, need }: { label: string; value: str
   );
 }
 
-function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }) {
+export function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }) {
   return (
     <section aria-labelledby="aprj-newest">
       <h2 id="aprj-newest" className="aprj-sub">Newest runs</h2>
