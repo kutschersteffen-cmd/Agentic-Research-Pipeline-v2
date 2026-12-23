@@ -325,3 +325,31 @@ def test_a_later_edit_of_an_engagement_list(db, pair, client, edited):  # noqa: 
         return
     assert answer.status_code == 200
     assert payload == {"entries": [_entry(keep, "Pay"), _entry(drop, "Climate"), _entry(other, "Tax")], "history": [line, later]}
+
+
+def test_going_back_after_an_undone_merge(db, pair, client):  # noqa: F811
+    """The undo of the merge gives a holding the release wrote back to the dropped company; the release can still be undone."""
+    keep, drop = pair
+    before = _rows(db)
+    merged = _merge(client, keep, drop)
+    with transaction(db) as s:
+        with recording(s, RELEASE, "November 2026", ANA) as release:
+            _put_holding(s, "P-released", "DE000B000002", keep)
+        release_id = release.change_id
+    second = _merge(client, _company_of(db), keep)
+    with transaction(db) as s, pytest.raises(InTheWay) as refused:
+        undo(s, release_id, ANA)
+    assert [str(b.change_id) for b in refused.value.blocked_by] == [second["change_id"]]  # a merge that still counts blocks
+    assert _undo(client, second).status_code == 200 and _undo(client, merged).status_code == 200
+    with transaction(db) as s:
+        undo(s, release_id, ANA)
+        s.execute(text("DELETE FROM companies WHERE name = 'Gamma'"))
+    assert _rows(db) == before
+
+
+def _company_of(dsn):
+    with transaction(dsn) as s:
+        gamma = m.Company(name="Gamma")
+        s.add(gamma)
+        s.flush()
+        return gamma.id
