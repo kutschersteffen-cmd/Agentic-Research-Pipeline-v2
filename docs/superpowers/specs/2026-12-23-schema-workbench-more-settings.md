@@ -50,7 +50,7 @@ Opening and closing changes nothing. An untouched setting keeps its stored value
 
 ### Reading (not for a field made from other fields, by this rule or by a formula)
 
-- `Read the documents in this order`: the ticked document types with `Move up` and `Move down`. None ticked: `Any order. Tick document types above to set one.` With two or more, one line below says what happens:
+- `Read the documents in this order`: the ticked document types each with an arrow up and an arrow down. None ticked: `Any order. Tick document types above to set one.` With two or more, one line below says what happens:
   - no order set (types in `source_doc_types`, no routing): `All of these are read. Move one to set an order.`
   - order set (`document_routing`): `Only the first of these that a company has is read.`
 - `Read other documents and sections when these are missing` is `document_routing.fallback`. It is about the ticked types and the section headings: off, a company without such a document or heading gives no answer.
@@ -81,6 +81,15 @@ Opening and closing changes nothing. An untouched setting keeps its stored value
 
 Typed in percent, stored as a fraction. A comma counts as the decimal point. Not a number, below 0, or above 100 for the last two: `Enter a number from 0 to 100.`; for last year's value, which may exceed 100: `Enter a number of 0 or more.`
 On save with a wrong input in `More settings`, nothing is stored, the part opens and the first wrong input gets the focus. Inputs that do not show (another type) are not checked and keep their stored value.
+
+### Names of the controls (as a screen reader says them)
+
+- Groups with a heading: `Where the answer comes from`, `Reading`, `Applies to`, `Checks`, `Review`. The two answers of the first are radio buttons named by their text; `Yes when` is a select with the three texts as options; the number beside it is `How many`;
+  the fields to tick are checkboxes named by the field.
+- Number inputs: `from last year’s value`, `from another source`, `Accept without a person from a confidence of`.
+- Document order: buttons `Move <type> up` and `Move <type> down`, for example `Move Sustainability report up`; the visible sign is an arrow.
+- Text inputs: `Add a tag`, `Add a country`, `Find a sector`. A chosen tag, sector or country has a button `Remove <name>`, for example `Remove Germany`. The button `+ Choose` stands in a group named `Sectors`; the sectors in the list are checkboxes named by the sector.
+- Everything else is a checkbox or button named by its text above.
 
 ## Reading a field
 
@@ -133,7 +142,7 @@ Unless a row says otherwise: the app as `backend/scripts/e2e_stack.sh up` starts
 | AC-4 | B as after AC-3 | edit B | the closed line reads `High risk · 2 XBRL tags · 4 more` | holdout |
 | AC-5 | B as after AC-3 | choose B, not in the editor | heading `More settings`; `Sectors` `Iron and steel; also companies whose sector is not known`; `Countries` `Germany`; `Change from last year` `Sent to review above 30 %` | holdout |
 | AC-6 | `S` | choose A | no heading `More settings` | holdout |
-| AC-7 | B with `source_doc_types` [`annual_report`, `sustainability_report`], no routing | edit B, open, `Move up` at `Sustainability report`, `Save` | before the click `All of these are read. Move one to set an order.`, after it `Only the first of these that a company has is read.`; stored `document_routing` `{doc_types: [sustainability_report, annual_report], sections: [], fallback: true}` and `source_doc_types` [`sustainability_report`, `annual_report`] | holdout |
+| AC-7 | B with `source_doc_types` [`annual_report`, `sustainability_report`], no routing | edit B, open, `Move Sustainability report up`, `Save` | before the click `All of these are read. Move one to set an order.`, after it `Only the first of these that a company has is read.`; stored `document_routing` `{doc_types: [sustainability_report, annual_report], sections: [], fallback: true}` and `source_doc_types` [`sustainability_report`, `annual_report`] | holdout |
 | AC-8 | B as after AC-7 | edit B, open, untick `Read other documents and sections when these are missing`, `Save` | stored `fallback` false and the same `doc_types`; the closed line of the editor reads `Only these sources` | holdout |
 | AC-9 | B with `source_doc_types` as in AC-7 | edit B, change only the name, `Save` | stored `source_doc_types` unchanged, `document_routing` null (must not change) | holdout |
 | AC-10 | `S` | edit B, open, set the confidence to `150`, close `More settings`, `Save` | the part is open, `Enter a number from 0 to 100.` stands at the input, which has the focus; stored B is unchanged | holdout |

@@ -4331,6 +4331,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Schema Source
+         * @description The uploaded file the schema was drafted from, null for a schema made another way.
+         */
+        get: operations["get_schema_source_api_extraction_schemas__schema_id__source_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/versions": {
         parameters: {
             query?: never;
@@ -27893,6 +27913,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** SchemaSource */
+        SchemaSource: {
+            /** Draft Id */
+            draft_id: string;
+            /** File Name */
+            file_name: string;
+        };
         /** SchemaVersion */
         SchemaVersion: {
             /** Added */
@@ -40869,6 +40896,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_schema_source_api_extraction_schemas__schema_id__source_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaSource"] | null;
                 };
             };
             /** @description Validation Error */

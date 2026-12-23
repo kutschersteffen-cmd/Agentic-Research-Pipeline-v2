@@ -10,6 +10,9 @@ The Schema Workbench edits the field definitions that R&D Lab and Argus use. For
 | Extraction instructions, search terms | What counts as evidence, and the wording that points to the field in reports. |
 | Document types, sections, fallback | Where Argus looks first, and whether it may widen the search when a preferred source is missing. |
 | Checks and evidence | Values and quotes pass the existing type, plausibility and source checks. |
+| More settings (closed until opened) | The order of the document types, XBRL tags, the sectors, countries and regimes a field applies to, the limits from which a value is sent to review, high risk, and a yes or no made from other fields without the model. |
+
+With an order, only the first document type a company has is read; without one, all of them are. A schema drafted from a document keeps a link to that file. The search above the list also finds a schema by its technical id.
 
 ## From draft to run
 

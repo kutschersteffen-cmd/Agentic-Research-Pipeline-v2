@@ -76,6 +76,41 @@
 .swb-types input[type="checkbox"] { width: 14px; height: 14px; margin: 0; }
 .swb-form > .toolbar { position: sticky; bottom: -14px; margin: 0; padding: 10px 0 14px; background: var(--arp-ground); }
 
+/* More settings: groups with a hairline above each, no boxes. */
+.swb-more { border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
+.swb-more h3, .swb-more-read { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+.swb .swb-more h3 button { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--arp-ink); font: inherit; text-align: left; }
+.swb-more h3 button > :first-child { width: 12px; color: var(--arp-ink2); }
+.swb-more-line { flex: 1; min-width: 0; color: var(--arp-ink2); font-size: 13px; font-weight: 400; text-align: right; }
+.swb-group { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 12px 0 14px; border: 0; border-top: 1px solid var(--arp-line); font-size: 13px; line-height: 20px; }
+.swb-group > legend { float: left; width: 100%; margin: 0; padding: 0; font-size: 14px; font-weight: 600; }
+.swb-group p { margin: 0; font-size: 13px; line-height: 20px; }
+.swb-group > .error-text { margin-top: -8px; }
+.swb-form .swb-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 20px; }
+.swb-form .swb-check input { flex: none; width: 14px; height: 14px; margin: 3px 0 0; }
+.swb-form .swb-check:has(input:disabled) { color: var(--arp-ink3); }
+.swb-form .swb-percent { display: grid; grid-template-columns: minmax(0, 1fr) 76px 14px; align-items: center; gap: 8px; font-size: 13px; }
+.swb-percent input { text-align: right; }
+.swb-form [aria-invalid="true"] { border-color: var(--arp-red); }
+.swb-made { display: grid; gap: 8px; }
+.swb-form .swb-when, .swb-form .swb-when label { display: flex; align-items: center; gap: 8px; }
+.swb-form .swb-when select { width: 180px; }
+.swb-form .swb-when > input { width: 64px; }
+.swb-order { margin: 0 0 6px; padding: 0; list-style: none; }
+.swb-order li { display: flex; align-items: center; gap: 8px; min-height: 34px; border-bottom: 1px solid var(--arp-line); }
+.swb-order li > :nth-child(1) { width: 14px; }
+.swb-order li > :nth-child(2) { flex: 1; min-width: 0; }
+.swb .swb-order button { width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; color: var(--arp-ink); font-size: 14px; }
+.swb .swb-order button[aria-disabled="true"] { color: var(--arp-ink3); cursor: default; }
+.swb-form .swb-group .swb-words { align-items: center; }
+.swb-form .swb-group .swb-words input { width: 210px; height: 28px; min-height: 0; font-size: 13px; }
+.swb-regimes { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+#main .swb-sectors { height: calc(var(--rows) * 33px); overflow-y: auto; }
+.swb-form .swb-sectors .swb-check { align-items: center; min-height: 32px; border-bottom: 1px solid var(--arp-line); cursor: pointer; }
+.swb-form .swb-sectors .swb-check input { margin: 0; }
+.swb-more-read { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--arp-line); }
+.swb-id { display: block; padding-bottom: 6px; color: var(--arp-ink2); font-size: 13px; font-weight: 400; line-height: 18px; }
+
 /* New schema and its draft. */
 .swb-ways { display: grid; margin: 0; padding: 0; border: 0; }
 .swb-form .swb-ways label { display: grid; grid-template-columns: 14px 160px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; padding: 4px 10px; border-bottom: 1px solid var(--arp-line); font-size: 14px; line-height: 20px; cursor: pointer; }

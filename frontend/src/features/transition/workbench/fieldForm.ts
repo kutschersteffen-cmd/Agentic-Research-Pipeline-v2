@@ -2,6 +2,7 @@ import { DOC_KINDS } from "../../../lib/argusProjects";
 import { schemaRules } from "../../../lib/fieldRules";
 import { fieldPrefix, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import type { DataPointSchema, DocType, FieldDataType, FieldDefinition } from "../../../types";
+import { changedSettings, readsRest, settingsOf, type FieldSettings } from "./fieldSettings";
 
 // The field editor of the Schema Workbench without React: what the form holds, how it becomes a field again, and which
 // other fields read a field (spec schema-workbench-a, "Editing").
@@ -11,7 +12,7 @@ export const TYPE_NAMES: Record<FieldDataType, string> = {
   number: "Number", currency_amount: "Amount", percentage: "Percent", boolean: "Yes or no", string: "Text", enum: "Choice", date: "Date",
 };
 
-export interface FieldForm {
+export interface FieldForm extends FieldSettings {
   name: string;
   data_type: FieldDataType | "";
   unit: string;
@@ -25,14 +26,14 @@ export interface FieldForm {
 }
 
 export const EMPTY_FORM: FieldForm = {
-  name: "", data_type: "", unit: "", description: "", extraction_instructions: "", choices: [], seed_keywords: [], exclusion_keywords: [], sections: [], doc_types: [],
+  name: "", data_type: "", unit: "", description: "", extraction_instructions: "", choices: [], seed_keywords: [], exclusion_keywords: [], sections: [], doc_types: [], ...settingsOf({}),
 };
 
 /** The document types a field is read from; an empty list means all documents. */
 export const docTypesOf = (field: FieldDefinition): DocType[] =>
   field.document_routing?.doc_types?.length ? field.document_routing.doc_types : field.source_doc_types;
 
-export const docTypesText = (types: DocType[]) => types.map((t) => DOC_KINDS.find(([value]) => value === t)?.[1] ?? t).join(", ") || "All documents";
+export const docTypesText = (types: DocType[], between = ", ") => types.map((t) => DOC_KINDS.find(([value]) => value === t)?.[1] ?? t).join(between) || "All documents";
 
 export const formOf = (field: FieldDefinition): FieldForm => ({
   name: field.name,
@@ -45,6 +46,7 @@ export const formOf = (field: FieldDefinition): FieldForm => ({
   exclusion_keywords: field.exclusion_keywords ?? [],
   sections: field.document_routing?.sections ?? [],
   doc_types: docTypesOf(field),
+  ...settingsOf(field),
 });
 
 export const sameForm = (a: FieldForm, b: FieldForm) => JSON.stringify(a) === JSON.stringify(b);
@@ -60,16 +62,18 @@ export function missingLabel(form: FieldForm): string | null {
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/** Where the document types and section headings of the form are stored. Untouched ones leave both attributes as they are; with headings
- * they belong to the routing, because only the routing can hold headings. */
+/** Where the document types and section headings of the form are stored. Untouched ones leave both attributes as they are; with headings or
+ * an order they belong to the routing, because only the routing can hold those. */
 function sources(field: FieldDefinition, form: FieldForm): Partial<FieldDefinition> {
   const before = docTypesOf(field);
   const routing = field.document_routing;
   const kept = before.filter((t) => form.doc_types.includes(t));
-  const doc_types = [...kept, ...form.doc_types.filter((t) => !before.includes(t))];
-  if (sameList(doc_types, before) && sameList(form.sections, routing?.sections ?? [])) return {};
-  if (form.sections.length) return { document_routing: { ...routing, doc_types, sections: form.sections, fallback: routing?.fallback ?? true } };
-  return { source_doc_types: doc_types, ...(routing && { document_routing: { ...routing, doc_types, sections: [] } }) };
+  const doc_types = form.ordered ? form.doc_types : [...kept, ...form.doc_types.filter((t) => !before.includes(t))];
+  const { ordered, fallback } = settingsOf(field);
+  if (sameList(doc_types, before) && sameList(form.sections, routing?.sections ?? []) && form.ordered === ordered && form.fallback === fallback) return {};
+  const document_routing = { ...routing, doc_types, sections: form.sections, fallback: readsRest(form) };
+  if (form.sections.length) return { document_routing };
+  return { source_doc_types: doc_types, ...(form.ordered && { document_routing }) };
 }
 
 /** `field` with what the form holds; every setting the form does not show stays as it is. */
@@ -82,6 +86,7 @@ export function applyForm(field: FieldDefinition, form: FieldForm): FieldDefinit
     extraction_instructions: form.extraction_instructions.trim(),
     seed_keywords: form.seed_keywords,
     ...sources(field, form),
+    ...changedSettings(field, form),
   };
   if (form.unit.trim() !== (field.unit ?? "")) changed.unit = form.unit.trim() || null;
   if (form.data_type === "enum") changed.allowed_values = form.choices;

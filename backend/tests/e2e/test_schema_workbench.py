@@ -75,6 +75,26 @@ def test_a_suggested_rule_and_its_helper_field_reach_the_run(page):  # AC-71, an
     assert ids.count("pct") == 1 and "nz" not in ids
 
 
+def test_more_settings_are_stored_and_the_others_stay(page):  # schema-workbench-more-settings AC-3, AC-10
+    sid = _open(page)
+    before = _field(_stored(page, sid), "green")
+    page.get_by_role("cell", name="Green capex", exact=True).click()
+    _press(page, "Edit field")
+    page.get_by_role("button", name="More settings").click()
+    page.get_by_label("Add a country").fill("Germany")
+    page.get_by_label("Add a country").press("Enter")
+    confidence = page.get_by_label("Accept without a person from a confidence of")
+    confidence.fill("150")
+    _press(page, "Save")
+    page.get_by_text("Enter a number from 0 to 100.").wait_for()
+    confidence.fill("95")
+    _press(page, "Save")
+    page.get_by_role("button", name="Edit field").wait_for()
+    after = _field(_stored(page, sid), "green")
+    assert after["applicability_rules"]["countries"] == ["DE"] and after["auto_accept_min"] == 0.95
+    assert {k for k in before if before[k] != after[k]} == {"applicability_rules", "auto_accept_min"}
+
+
 def test_a_rule_typed_in_is_stored_and_a_deleted_one_is_not(page):  # AC-56
     sid = _open(page)
     _press(page, "Rules")

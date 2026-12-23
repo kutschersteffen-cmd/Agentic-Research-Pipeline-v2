@@ -23,9 +23,9 @@ export function keepOrigin(path: string, search: string, more: Record<string, st
 }
 
 /** One line of the schema window: a schema, or a draft ARP writes or has written. */
-export interface WindowRow { key: string; to: string; name: string; usedIn: string; fields: string; state: string; tone?: "working" | "ready" | "failed" }
+export interface WindowRow { key: string; to: string; name: string; usedIn: string; fields: string; state: string; tone?: "working" | "ready" | "failed"; technicalId?: string }
 
-export const schemaRow = (r: SchemaOverviewRow): WindowRow =>
+const schemaRow = (r: SchemaOverviewRow): WindowRow =>
   ({ key: r.schema_id, to: schemaPath(r.schema_id), name: r.name, usedIn: WORKSPACE_NAMES[r.workspace], fields: String(r.field_count), state: STATE_NAMES[r.state] });
 
 const DRAFT_STATES = { running: ["Writing…", "working"], done: ["Ready to open", "ready"], failed: ["Failed", "failed"] } as const;
@@ -39,6 +39,13 @@ export const draftRow = (d: SchemaDraftRow): WindowRow => {
 export function matching<T extends { name: string; field_names?: string[] }>(rows: T[], text: string): T[] {
   const wanted = text.trim().toLowerCase();
   return wanted ? rows.filter((r) => [r.name, ...(r.field_names ?? [])].some((name) => name.toLowerCase().includes(wanted))) : rows;
+}
+
+/** The rows of the schemas that `text` finds: by a name, or by the technical id, which is then shown. */
+export function schemaRows(rows: SchemaOverviewRow[], text: string): WindowRow[] {
+  const named = new Set(matching(rows, text));
+  const wanted = text.trim().toLowerCase();
+  return rows.flatMap((r) => (named.has(r) ? [schemaRow(r)] : r.schema_id.toLowerCase().includes(wanted) ? [{ ...schemaRow(r), technicalId: r.schema_id }] : []));
 }
 
 /** What a version changed: `1 added, 2 changed`, and whether runs use it today. */

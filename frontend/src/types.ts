@@ -364,6 +364,9 @@ export interface FieldDefinition {
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
+  /** XBRL concepts, tried in order before any model call. */
+  xbrl_tags?: string[];
+  high_risk?: boolean;
   computed_from?: S["ComputedFrom"] | null;
   source_field_id?: string | null;
   planned_field_id?: string | null;
