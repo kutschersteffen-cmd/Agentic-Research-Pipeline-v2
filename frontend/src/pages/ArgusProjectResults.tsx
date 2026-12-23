@@ -98,7 +98,7 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
                     {data.fields.map((f) => {
                       const cell = r.values[f.field_id];
                       if (!cell) return <td key={f.field_id} className="aprj-cell aprj-none">–</td>;
-                      const pick = () => { setPicked({ companyId: r.company_id, fieldId: f.field_id, year: data.year! }); showPanel(); };
+                      const pick = () => { setPicked({ companyId: r.company_id, fieldId: f.field_id, year: data.year! }); if (matrix.isError) void matrix.refetch(); showPanel(); };
                       return (
                         <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
                           <button type="button" className="aprj-cell-button" aria-pressed={picked?.companyId === r.company_id && picked.fieldId === f.field_id} onClick={pick}>
