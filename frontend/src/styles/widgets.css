@@ -1,0 +1,45 @@
+/* Widgets: the frame, the charts and the edit panel (components/charts/widget/). The chart colours --c0…--c5 and --d0…--d5 come from palettes.ts. */
+.wg { min-width: 0; padding-top: 16px; border-top: 1px solid var(--arp-line); }
+.wg-editing { outline: 2px solid var(--arp-navy); outline-offset: 8px; border-radius: var(--r-xs); }
+.wg-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.wg-head > div { flex: 1 1 130px; min-width: 0; }
+.wg .wg-head h2 { margin: 0; color: var(--arp-ink); font: 600 17px/1.3 var(--font-sans); letter-spacing: normal; }
+.wg-head p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
+.wg-note { margin: 8px 0; color: var(--arp-ink2); font-size: 14px; }
+
+/* The app's `button` is a filled one with a top margin; these are quiet. */
+.wg-button, .wg-switch button, .wg-types button { margin: 0; background: var(--arp-ground); color: var(--arp-ink); font: 400 14px/1.2 var(--font-sans); }
+.wg-button { height: 30px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); }
+.wg-switch { display: inline-flex; flex: none; justify-self: start; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); overflow: hidden; }
+.wg-switch button { height: 28px; padding: 0 10px; border-radius: 0; color: var(--arp-ink2); }
+.wg-switch button + button { border-left: 1px solid var(--arp-ghostEdge); }
+.wg-switch button:focus-visible { outline-offset: -2px; }
+:is(.wg-button, .wg-switch button, .wg-types button):hover:not(:disabled) { background: var(--arp-hover); }
+:is(.wg-button, .wg-switch button, .wg-types button)[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
+.wg-switch button[aria-pressed="true"] { font-weight: 500; }
+
+.wg-chart svg { display: block; max-width: 100%; overflow: visible; }
+.wg-chart text { fill: var(--arp-ink2); font: 400 14px/1 Geist, system-ui, sans-serif; pointer-events: none; }
+.wg-chart .wg-value { fill: var(--arp-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.wg-chart .wg-on-color { fill: #fff; font-weight: 500; }
+.wg-chart .wg-name { fill: var(--arp-ink); stroke: var(--arp-ground); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.wg-axis { stroke: var(--arp-line); }
+.wg-dot { stroke: var(--arp-ground); stroke-width: 1.5; }
+.wg-hit { fill: transparent; }
+.wg-chart g[role="button"] { cursor: pointer; }
+.wg-chart g[role="button"]:hover > .wg-hit { fill: var(--arp-hover); }
+.wg-chart g[role="button"]:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -1px; }
+.wg-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 10px; color: var(--arp-ink2); font-size: 14px; }
+.wg-chart svg + .wg-legend { margin-top: 12px; }
+.wg-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 2px; vertical-align: -1px; }
+.wg-tip { position: fixed; z-index: 80; max-width: 300px; padding: 7px 10px; border-radius: 5px; background: var(--arp-ink); color: var(--arp-ground); font: 400 13.5px/1.35 var(--font-sans); white-space: pre-line; pointer-events: none; }
+
+.wg-edit { display: grid; gap: 12px; }
+.wg-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wg-types button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px 6px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); color: var(--arp-ink2); font-size: 12.5px; }
+.wg-types svg { width: 34px; height: 24px; }
+.wg-types button[aria-pressed="true"] { border-color: var(--arp-ink); }
+.wg-types button:disabled { opacity: 0.4; cursor: default; }
+.wg-field { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
+.wg-edit .wg-field :is(select, input) { height: 32px; margin: 0; padding: 0 10px; font-size: 14px; }
+.wg-done { justify-self: start; height: 36px; margin: 0; padding: 0 14px; border-radius: var(--r-lg); background: var(--arp-btn); color: var(--arp-onBtn); }
