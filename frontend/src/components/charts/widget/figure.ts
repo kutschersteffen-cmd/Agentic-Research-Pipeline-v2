@@ -86,7 +86,7 @@ const PARTS: WidgetChartType[] = ["donut", "waffle", "treemap", "stacked"];
 const ONE_WHOLE_EACH: WidgetChartType[] = ["donut", "waffle", "treemap"];
 const SPLIT: WidgetChartType[] = ["stacked", "heatmap", "small"];
 
-const showsParts = (type: WidgetChartType) => PARTS.includes(type);
+export const showsParts = (type: WidgetChartType) => PARTS.includes(type);
 export const showsSplit = (type: WidgetChartType) => SPLIT.includes(type);
 
 /** Why a chart type cannot be chosen, or null when it can. */
@@ -120,6 +120,21 @@ export function withOther(rows: FigureRow[]): FigureRow[] {
   if (rows.length <= MOST_PARTS) return rows;
   const rest = rows.slice(MOST_PARTS - 1);
   return [...rows.slice(0, MOST_PARTS - 1), { key: "other", label: `Other (${rest.length})`, values: rows[0].values.map((_, j) => sum(rest.map((r) => r.values[j]))) }];
+}
+
+/** The series of a figure that is split by a second grouping, from the parts of each row: the largest parts first, at most six
+ * series, the rest together as `Other`. */
+export function splitSeries(rows: Record<string, number>[]): { names: string[]; values: number[][] } {
+  const totals = new Map<string, number>();
+  for (const parts of rows) for (const [name, value] of Object.entries(parts)) totals.set(name, (totals.get(name) ?? 0) + value);
+  const all = [...totals].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  const own = all.length > MOST_PARTS ? all.slice(0, MOST_PARTS - 1) : all;
+  const rest = all.slice(own.length);
+  const amount = (parts: Record<string, number>, names: string[]) => sum(names.map((name) => parts[name] ?? 0));
+  return {
+    names: rest.length ? [...own, `Other (${rest.length})`] : own,
+    values: rows.map((parts) => [...own.map((name) => parts[name] ?? 0), ...(rest.length ? [amount(parts, rest)] : [])]),
+  };
 }
 
 /** Rows become series and series become rows. */
