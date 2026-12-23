@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, type Dispatch, type SetStateAction } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { detailOf } from "../../../lib/board";
 import type { S } from "../../../types";
@@ -9,6 +9,7 @@ import { ReadOrFill } from "./Stored";
 import { fileText, readMeeting, splitQuestions, useModelReady } from "./todayApi";
 
 export type Proposal = { questions: string[]; read: S["MeetingRead"] };
+export const NO_TEXTS = { questions: "", statement: "", answers: "" };
 const NOTHING: S["MeetingRead"] = { summary: null, themes: [], question_themes: [], answers: [] };
 
 /** A text to paste or to take from a file. A file that cannot be read leaves the text as it is. */
@@ -28,9 +29,10 @@ function Source({ label, note, value, onChange }: { label: string; note?: string
   );
 }
 
+type Props = { company: Company | null; date: string; texts: typeof NO_TEXTS; setTexts: Dispatch<SetStateAction<typeof NO_TEXTS>>; onStored: () => void };
+
 /** A shareholder meeting: what we asked and said, then the check page with summary, themes and answers. */
-export function MeetingForm({ company, date, onStored }: { company: Company | null; date: string; onStored: () => void }) {
-  const [texts, setTexts] = useState({ questions: "", statement: "", answers: "" });
+export function MeetingForm({ company, date, texts, setTexts, onStored }: Props) {
   const set = (name: keyof typeof texts) => (text: string) => setTexts((t) => ({ ...t, [name]: text }));
   const ready = useModelReady();
   const propose = useMutation({

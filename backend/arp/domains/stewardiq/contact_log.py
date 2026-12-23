@@ -73,6 +73,7 @@ class ContactIn(BaseModel):
     sent_text: str | None = None
     promise: DatedText | None = None
     next_step: DatedText | None = None
+    next_step_done: bool = False  # the step planned before is done; a new `next_step` replaces it anyway
     place: OptionalText = None
     minutes: Annotated[int, Field(ge=1)] | None = None
     our_side: OptionalText = None
@@ -166,6 +167,8 @@ def store_contact(store: PostgresEngagementStore, company_id: str, body: Contact
             store.add_commitment(company_id, engagement_id, promise, source_activity_id=entry.entry_id)
         if body.next_step:
             store.set_next_step(company_id, engagement_id, body.next_step.text, body.next_step.due)
+        elif body.next_step_done:
+            store.finish_next_step(company_id, engagement_id)
         if after != before:
             store.set_milestone_stage(company_id, engagement_id, after, reason=body.title, changed_at=day)
     return entry.entry_id

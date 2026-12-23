@@ -23,7 +23,8 @@ MAX_FILE_BYTES = 20_000_000
 UNREADABLE = "This file has no readable text. Paste the text instead."
 _MARK = re.compile(r"^\s*(?:\(?\d{1,3}[.)]|\d{1,3}\s*[-–:]|[-–•*·▪])\s+")
 _NUMBER_AFTER_QUESTION = re.compile(r"\?\s+(?=\(?\d{1,3}[.)]\s)")
-_SENTENCE = re.compile(r"[^.!?]+(?:\.(?!\s)[^.!?]*)*[.!?]+|[^.!?]+$")
+_SENTENCE_END = re.compile(r"(?<=[?!])\s+|(\S+)(?<=\.)\s+(?=[^\Wa-z\d_]|[\"“„¿(])")
+_NOT_THE_END = re.compile(r"\W*(?:\d{1,2}|[^\W\d_]|(?:\w\.)+\w|mr|mrs|ms|dr|prof|st|nr|no|art|abs|sec|fig|vs|inc|ltd|corp|co|approx|ca|bzw)\.", re.IGNORECASE)
 
 
 class QuestionIn(PointIn):
@@ -127,7 +128,14 @@ def split_questions(text: str) -> list[str]:
 
 def _asked(lines: list[str]) -> list[str]:
     paragraphs = re.split(r"\n\s*\n", "\n".join(lines))
-    return [" ".join(s.split()) for p in paragraphs for s in _SENTENCE.findall(p) if s.strip().endswith("?")]
+    return [" ".join(s.split()) for p in paragraphs for s in _sentences(p) if s.endswith("?")]
+
+
+def _sentences(text: str) -> list[str]:
+    """A full stop ends one only before a capital, and not after an abbreviation or a day (`31. Dezember`): a question that
+    keeps too much is easier to correct than one that lost its beginning."""
+    ends = [m.end() for m in _SENTENCE_END.finditer(text) if not (m[1] and _NOT_THE_END.fullmatch(m[1]))]
+    return [text[a:b].strip() for a, b in zip([0, *ends], [*ends, len(text)], strict=True)]
 
 
 def save_meeting(desk: Desk, body: MeetingIn) -> list[StoredTheme]:
@@ -139,7 +147,7 @@ def save_meeting(desk: Desk, body: MeetingIn) -> list[StoredTheme]:
         stored = [_store(desk, company, body, theme_id, lead, shared_id) for theme_id in body.themes]
         if body.add_to_list:
             change = Change(by=desk.by, reason=body.add_to_list.reason)
-            EngagementLists(desk.store.dsn).add_themes(this_year(), str(body.company_uuid), body.add_to_list.themes, change)
+            EngagementLists(desk.store.dsn).add_themes(company.session, this_year(), str(body.company_uuid), body.add_to_list.themes, change)
     for contact in stored:
         CaseStudies(desk.store.dsn, desk.store).after_change(contact.engagement_id, body.title)
     return stored

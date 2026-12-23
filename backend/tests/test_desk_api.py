@@ -245,6 +245,14 @@ def test_slice3_reviewed_values_latest_decision_wins(env):  # AC-51, AC-52, AC-5
     assert (sentence["citations"][0]["source_kind"], sentence["citations"][0]["grounded"]) == ("review_value", True)
 
 
+def test_a_decision_taken_back_does_not_reach_the_desk(env):
+    back = ("escalate", None, {"step": "reopen"})
+    _review("r1", "beta", "capex_total", 6400, ("approve", None), back)
+    _review("r1", "beta", "capex_wind", 900, ("approve", None), ("edit", {"value": 950}), back)
+    out = env.wait(env.ask(env.chat(), "capex_total capex_wind"))
+    assert {s["field_id"]: (s["value"], s["decision"]) for s in _saved(out)} == {"capex_wind": (900, "approve")}
+
+
 def test_saved_values_read_as_words_and_empty_ones_are_left_out(env):
     from arp.db.runs import RunStore
 

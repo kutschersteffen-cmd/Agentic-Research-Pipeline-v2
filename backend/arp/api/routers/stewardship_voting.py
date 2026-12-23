@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_edgar_source, settings_dep
+from arp.api.inbox.records import end_send_back
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import (
@@ -852,7 +853,9 @@ def _act(settings: Settings, rec_id: str, action: str, principal: Principal, **a
 @router.post("/recommendations/{rec_id}/override", response_model=Recommendation)
 def post_override(rec_id: str, body: OverrideIn, settings: Settings = Depends(settings_dep),
                   principal: Principal = Depends(require_role("analyst"))) -> dict:  # fmt: skip
-    return _act(settings, rec_id, "override", principal, direction=body.direction, reason=body.reason)
+    out = _act(settings, rec_id, "override", principal, direction=body.direction, reason=body.reason)
+    end_send_back(settings.postgres_dsn, f"steward:vote_override:{rec_id}")
+    return out
 
 
 @router.post("/recommendations/{rec_id}/reject-override", response_model=Recommendation)
