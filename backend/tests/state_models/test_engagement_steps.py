@@ -28,7 +28,7 @@ COVERS = (
     "arp/domains/stewardiq/contact_log.py", "arp/domains/stewardiq/desk/engagement_actions.py",
     "arp/domains/stewardiq/desk/engagement_results.py",
 )
-SYNC = "46ca7483"
+SYNC = "ead669e8"
 
 KINDS = ["call", "meeting", "letter", "email", "shareholder_meeting"]
 
