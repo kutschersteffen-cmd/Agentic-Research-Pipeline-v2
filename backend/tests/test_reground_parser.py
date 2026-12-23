@@ -254,3 +254,11 @@ def test_daily_job_records_parser_version(world, tmp_path, monkeypatch, pg):
     assert config.last_results["parser_reground"]["status"] == "ok"
     assert len(_rows(run_store, "regrounds.jsonl")) == 1
     assert (settings.publish_state_dir / "parser_version.txt").read_text() == "new"
+
+
+def test_a_citation_from_before_an_upgrade_that_keeps_its_readings_is_left_alone(world, monkeypatch):
+    run_store, run, new_parser, *_ = world
+    new_parser("A new preface.\n" + OLD_TEXT)
+    monkeypatch.setattr(R, "earlier_version", lambda version: {"new": "old"}.get(version))
+    assert run().checked == 0
+    assert _rows(run_store, "regrounds.jsonl") == []

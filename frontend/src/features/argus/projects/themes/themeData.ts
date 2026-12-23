@@ -13,7 +13,7 @@ export const themeHref = (project: Project, theme: ProjectTheme) => `${projectHr
 export const companyHref = (project: Project, theme: ProjectTheme, companyId: string) =>
   `${projectHref(project.project_id, "results/company")}?${new URLSearchParams({ theme: theme.id, company: companyId })}`;
 
-const taxonomyOf = (theme: ProjectTheme) => theme.id.slice(0, theme.id.lastIndexOf(":"));
+export const taxonomyOf = (theme: ProjectTheme) => theme.id.slice(0, theme.id.lastIndexOf(":"));
 /** The version of a theme that is taken while `waiting` waits. */
 export const takenVersion = (themes: ProjectTheme[], waiting: ProjectTheme) => themes.find((t) => t.taken && taxonomyOf(t) === taxonomyOf(waiting));
 

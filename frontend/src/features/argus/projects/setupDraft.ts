@@ -7,7 +7,7 @@ import type { ArgusProfileOverrides, DataPointSchema, Project, ProjectSource, Re
 
 export type SetupSection = "companies" | "documents" | "own" | "checks" | "review" | "settings";
 /** The setup keys only some projects show, each in its own section (projectParts.ts). */
-export type OwnSetup = Pick<Project["setup"], "bonds" | "report_due_months" | "prior_years" | "evidence_months" | "revenue_share_field">;
+export type OwnSetup = Pick<Project["setup"], "bonds" | "report_due_months" | "prior_years" | "evidence_months" | "revenue_share_fields">;
 /** What Setup can change; a key is only there while it was edited and is not stored yet. */
 export interface SetupEdits {
   sources: ProjectSource[];
