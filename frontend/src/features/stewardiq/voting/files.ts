@@ -31,7 +31,7 @@ function cellOf(cell: Element): Cell {
   if (dot) return !text ? dot : text === "Against" ? text : `${text} (${dot.toLowerCase()})`;
   if (text === "–" || text === "") return null;
   if (cell.querySelector("em")) return `${text} (derived)`;
-  return cell.matches("[data-number], .va-figures *") && /^\d[\d,]*$/.test(text) ? Number(text.replaceAll(",", "")) : text;
+  return cell.matches("[data-number], .va-figures *, .fg-key *") && /^\d[\d,]*$/.test(text) ? Number(text.replaceAll(",", "")) : text;
 }
 
 const texts = (place: Element, selector: string) => Array.from(place.querySelectorAll(selector), textOf);
@@ -77,5 +77,5 @@ export function scopeText(filters: Filters, names: NameOf): string {
 }
 
 export type FileBody = { title: string; scope_text: string; widgets: Sheet[]; color: string };
-export const saveFile = (format: FileFormat, body: FileBody) =>
-  downloadFile(`${API_BASE}/api/stewardship/voting/votes/dashboards/export/${format}`, `voting.${format}`, { ...body, scope_text: body.scope_text.slice(0, MOST_SUBTITLE), layout: "report" });
+export const saveFile = (format: FileFormat, body: FileBody, name = "voting") =>
+  downloadFile(`${API_BASE}/api/stewardship/voting/votes/dashboards/export/${format}`, `${name}.${format}`, { ...body, scope_text: body.scope_text.slice(0, MOST_SUBTITLE), layout: "report" });

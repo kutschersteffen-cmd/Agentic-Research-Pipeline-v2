@@ -10,7 +10,9 @@ from typing import Any
 
 from arp.core.rule_formula import FormulaField
 from arp.schemas.common import CompanyRef, SourceDocument
-from arp.schemas.datapoints import CheckResult, DataPointSchema, ExtractedField, FieldDefinition
+from arp.schemas.datapoints import CheckResult, DataPointSchema, ExtractedField, FieldDefinition, RuleQuestionAnswer
+
+Answers = dict[tuple[str | None, str], RuleQuestionAnswer]  # by the period end of the checked row and the question
 
 
 @dataclass
@@ -22,6 +24,7 @@ class CheckContext:
     record_fields: list[ExtractedField]
     history: Any = None
     references: dict[str, list[Any]] = dc_field(default_factory=dict)  # item key -> other-source values
+    answers: Answers = dc_field(default_factory=dict)  # to the questions formula rules ask the report
 
     @cached_property
     def formula_fields(self) -> list[FormulaField]:

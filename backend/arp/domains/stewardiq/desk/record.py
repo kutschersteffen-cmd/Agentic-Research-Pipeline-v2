@@ -159,21 +159,31 @@ def records_of(session: Session, companies: list[str]) -> dict[str, CompanyRecor
     if not rows:
         return {}
     ids = sorted({r["engagement_id"] for r in rows})
-    contacts, objectives = defaultdict(list), defaultdict(list)
-    for r in _rows(session, _CONTACTS, engagements=ids):
-        if (contact := _contact(r)).kind != "other":
-            contacts[contact.engagement_id].append(contact)
-    for r in _rows(session, _OBJECTIVES, engagements=ids):
-        objectives[r["engagement_id"]].append(Objective(r["engagement_id"], _day(r["started_at"]), _day(r["closed_at"]), r["result"]))
+    contacts, objectives = contacts_of(session, ids), objectives_of(session, ids)
     owned, names = defaultdict(list), current_names(session)
     for r in rows:
-        owned[r["registry_id"]].append(_engagement(r, names))
+        owned[r["registry_id"]].append(engagement_of(r, names))
     return {
         registry_id: CompanyRecord(
             engagements,
-            sorted((c for e in engagements for c in contacts[e.engagement_id]), key=lambda c: c.day),
+            sorted((c for e in engagements for c in contacts[e.engagement_id] if c.kind != "other"), key=lambda c: c.day),
             [o for e in engagements for o in objectives[e.engagement_id]])
         for registry_id, engagements in owned.items()}
+
+
+def contacts_of(session: Session, engagements: list[str]) -> dict[str, list[Contact]]:
+    """By engagement, oldest first, with the kind `other`, which counts nowhere."""
+    found = defaultdict(list)
+    for r in _rows(session, _CONTACTS, engagements=engagements) if engagements else ():
+        found[r["engagement_id"]].append(_contact(r))
+    return found
+
+
+def objectives_of(session: Session, engagements: list[str]) -> dict[str, list[Objective]]:
+    found = defaultdict(list)
+    for r in _rows(session, _OBJECTIVES, engagements=engagements) if engagements else ():
+        found[r["engagement_id"]].append(Objective(r["engagement_id"], _day(r["started_at"]), _day(r["closed_at"]), r["result"]))
+    return found
 
 
 def _contact(row: dict) -> Contact:
@@ -182,7 +192,7 @@ def _contact(row: dict) -> Contact:
                    row["shared_id"], row["source"] in EXAMPLE_SOURCES)
 
 
-def _engagement(row: dict, names: dict[str, str]) -> Engagement:
+def engagement_of(row: dict, names: dict[str, str]) -> Engagement:
     is_open = row["status"] in OPEN_ENGAGEMENT
     return Engagement(
         row["engagement_id"], theme_of(row["theme_id"], row["theme"], row["fir_theme"], names), row["status"],

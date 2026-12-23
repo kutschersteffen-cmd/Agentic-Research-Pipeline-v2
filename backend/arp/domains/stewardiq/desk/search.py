@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from arp.db.session import transaction
 from arp.domains.stewardiq.company_stewardship import _day, _kind
-from arp.domains.stewardiq.desk.engagements import _ENGAGEMENTS
+from arp.domains.stewardiq.desk.engagements import ENGAGEMENTS
 from arp.domains.stewardiq.war_room import _rows
 from arp.reporting.standard.company_stewardship import KINDS
 
@@ -41,7 +41,7 @@ class Found(BaseModel):
 _CONTACTS = f"""
     SELECT a.activity_id, a.occurred_at, a.type, a.activity_type, a.participants, a.extension_metadata -> 'contact' ->> 'title' AS title,
            e.company_uuid, e.name
-    FROM ({_ENGAGEMENTS}) e JOIN stw_activities a ON a.engagement_id = e.engagement_id
+    FROM ({ENGAGEMENTS}) e JOIN stw_activities a ON a.engagement_id = e.engagement_id
     WHERE e.company_uuid IS NOT NULL"""
 
 

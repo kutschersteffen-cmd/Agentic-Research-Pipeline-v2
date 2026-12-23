@@ -925,6 +925,8 @@ dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 /* A pending answer from Argus under a watch item: set off from the item, quote in the reading voice. */
 .suggestion { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); display: grid; gap: var(--s-1); }
 .suggestion blockquote { margin: 0; font-style: italic; }
+.report-answers { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.report-answers :is(q, .muted) { display: block; margin-top: 4px; }
 
 .section-heading {
   display: flex;

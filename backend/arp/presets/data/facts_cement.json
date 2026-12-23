@@ -492,7 +492,7 @@
      "name": "CO2 cut per year",
      "type": "number",
      "unit": "tCO2e",
-     "definition": "Emissions the project captures or avoids per year once it runs, as the company states them.",
+     "definition": "Emissions the project captures or avoids per year once it runs, as the company states them. Give the unit without 'per year'.",
      "not_to_use": "A total over the project's lifetime.",
      "keywords": [
       "tonnes of CO2",
