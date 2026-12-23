@@ -58,9 +58,9 @@ def _cost(entry: dict) -> float | None:
 
 
 def run_walkthrough(run_store, run_id: str, cell_filter: CellFilter = CellFilter()) -> dict | None:
-    """None when the run does not exist. The tiles and `reads` cover the whole run; `cells` only what passes the filter."""
+    """None when there is no such extraction run. The tiles and `reads` cover the whole run; `cells` only what passes the filter."""
     m = run_store.load_manifest(run_id)
-    if m is None:
+    if m is None or m.run_type != "extraction":
         return None
     review = review_state(run_store, run_id)
     cells, companies, fields, disagreed, reads = [], [], {}, 0, {}

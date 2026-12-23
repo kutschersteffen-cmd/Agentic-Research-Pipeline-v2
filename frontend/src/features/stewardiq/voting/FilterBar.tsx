@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "../../../components/Modal";
+import { apiMessage } from "../../../lib/apiError";
+import { toggledList } from "../../../lib/toggledList";
 import { votingApi, votingKeys } from "./api";
 import { FILED, showsFiled, type Votes } from "./cube";
-import { FILTER_KEYS, type FilterKey, type Filters } from "./filters";
+import { BESIDE_CHIPS, FILTER_KEYS, cleared, type Filters } from "./filters";
 import { Caret, Menu, MenuItem } from "./Menu";
 import { INDEX_FUND, type NameOf } from "./names";
 
@@ -39,7 +41,7 @@ export function FundMenu({ votes, filters, onChange, onSay }: { votes: Votes; fi
                 <p>Choose funds</p>
                 {votes.funds.map((f) => (
                   <label key={f.fund_id} className="va-check">
-                    <input type="checkbox" checked={chosen.includes(f.fund_id)} onChange={(e) => choose({ fund: e.target.checked ? [...chosen, f.fund_id] : chosen.filter((id) => id !== f.fund_id) })} />
+                    <input type="checkbox" checked={chosen.includes(f.fund_id)} onChange={() => choose({ fund: toggledList(chosen, f.fund_id) })} />
                     {f.name}
                   </label>
                 ))}
@@ -72,7 +74,7 @@ function GroupForm({ funds, taken, onSave, onClose }: { funds: string[]; taken: 
       await onSave(wanted);
       onClose();
     } catch (e) {
-      setError((e as Error).message);
+      setError(apiMessage(e));
     }
   };
   return (
@@ -100,20 +102,16 @@ export function YearSwitch({ years, filters, onChange }: { years: string[]; filt
   );
 }
 
-/** What has a control of its own beside the chips. */
-const SHOWN_ELSEWHERE: FilterKey[] = ["year", "fund", "legal_entity"];
-
-/** Every other filter as a chip; a click removes it. */
-export function Chips({ filters, names, onChange }: { filters: Filters; names: NameOf; onChange: Change }) {
-  const chips = FILTER_KEYS.filter((key) => !SHOWN_ELSEWHERE.includes(key)).flatMap((key) =>
+/** Every other filter as a chip; a click removes it. `withBox`: `Against management only` has a tick box beside the chips. */
+export function Chips({ filters, names, onChange, withBox = false }: { filters: Filters; names: NameOf; onChange: Change; withBox?: boolean }) {
+  const chips = FILTER_KEYS.filter((key) => !BESIDE_CHIPS.includes(key)).flatMap((key) =>
     (filters[key] ?? []).map((value) => ({ id: `${key} ${value}`, label: names(key, value), without: { ...filters, [key]: filters[key]!.filter((v) => v !== value) } as Filters })));
-  if (filters.against_only) chips.push({ id: "against", label: "Against management only", without: { ...filters, against_only: undefined } });
+  if (filters.against_only && !withBox) chips.push({ id: "against", label: "Against management only", without: { ...filters, against_only: undefined } });
   if (!chips.length) return null;
-  const { year, fund, legal_entity, source } = filters;
   return (
     <span className="va-chips">
       {chips.map((c) => <button key={c.id} type="button" className="va-chip" aria-label={`Remove filter ${c.label}`} onClick={() => onChange(c.without)}>{c.label}<span aria-hidden="true">×</span></button>)}
-      <button type="button" className="va-link" onClick={() => onChange({ year, fund, legal_entity, source })}>Clear filters</button>
+      <button type="button" className="va-link" onClick={() => onChange(cleared(filters))}>Clear filters</button>
     </span>
   );
 }

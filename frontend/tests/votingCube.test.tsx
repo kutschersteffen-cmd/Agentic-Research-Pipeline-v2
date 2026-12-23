@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { fold, select, showsFiled, totals, votesOf, type Dimension } from "../src/features/stewardiq/voting/cube";
+import { OWN, fold, select, showsFiled, totals, votesOf, yearsOfSource, type Dimension } from "../src/features/stewardiq/voting/cube";
 import { both, filtersOf, queryOf, withFilters, type Filters } from "../src/features/stewardiq/voting/filters";
-import { breachesByCompany, breachesOf, isFiltered, ownYears, repeatsIn, timesAgainst } from "../src/features/stewardiq/voting/repeated";
+import { breachesByCompany, breachesOf, isFiltered, repeatsIn, timesAgainst } from "../src/features/stewardiq/voting/repeated";
 import { MEASURES } from "../src/features/stewardiq/voting/measures";
 import { KINDS, cube, filedOnly, repeats } from "./votingFixture";
 
@@ -70,7 +70,7 @@ describe("votes against that come back", () => {
     const found = (filters: Filters) => repeatsIn(votes, repeats, filters).length;
     expect([found({}), found({ year: ["2024"] }), found({ country: ["DE"] }), found({ country: ["US"] }), found({ area: ["audit.auditor_tenure"] }), found({ pillar: ["E"] }), found({ category: ["AUDIT-RELATED"] })]).toEqual([1, 1, 1, 0, 0, 0, 0]);
     expect([isFiltered({ year: ["2024"] }), isFiltered({ country: ["DE"] })]).toEqual([false, true]);
-    expect([timesAgainst(repeats.items[0]), ownYears(votes)]).toEqual([2, ["2024", "2025"]]);
+    expect([timesAgainst(repeats.items[0]), yearsOfSource(votes, OWN)]).toEqual([2, ["2024", "2025"]]);
   });
 });
 

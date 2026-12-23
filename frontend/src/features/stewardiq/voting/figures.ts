@@ -15,13 +15,12 @@ const RANKED_FROM = 20;
 const VOTE_ORDER = ["for", "against", "one_year", "withhold", "do_not_vote", "abstain"];
 const voteColor = (key: string) => { const i = VOTE_ORDER.indexOf(key); return i < 0 ? 2 : i; };
 
-const natural = (d: Dimension) => overTime(d);
 const byKey = (a: Group, b: Group) => a.keys[0].localeCompare(b.keys[0], "en", { numeric: true });
 
 /** The groups of a widget in the order they are shown: time runs forward, companies by their share against, all others by size. */
 function groupsOf(selected: Selected, dimension: Dimension): Group[] {
   const groups = fold(selected, [dimension]);
-  if (natural(dimension)) return groups.sort(byKey);
+  if (overTime(dimension)) return groups.sort(byKey);
   if (dimension === "company") {
     const ranked = groups.filter((g) => g.counts.items >= RANKED_FROM);
     const share = (c: Counts) => c.against / c.items;
@@ -51,7 +50,7 @@ function crossed(w: Widget & { then_by: Dimension }, selected: Selected, names: 
   const sizes = new Map<string, number>();
   for (const p of pairs) sizes.set(p.keys[1], (sizes.get(p.keys[1]) ?? 0) + p.counts.items);
   const order = w.then_by === "vote" ? (a: string, b: string) => voteColor(a) - voteColor(b)
-    : natural(w.then_by) ? (a: string, b: string) => a.localeCompare(b, "en", { numeric: true })
+    : overTime(w.then_by) ? (a: string, b: string) => a.localeCompare(b, "en", { numeric: true })
     : (a: string, b: string) => sizes.get(b)! - sizes.get(a)!;
   const splits = [...sizes.keys()].sort(order);
   return {
@@ -64,56 +63,77 @@ function crossed(w: Widget & { then_by: Dimension }, selected: Selected, names: 
 
 const splitWidget = (w: Widget): w is Widget & { then_by: Dimension } => w.then_by !== null;
 
-export function drawingOf(w: Widget, selected: Selected, names: NameOf): Drawn {
-  const all = totals(selected);
-  const title = w.title;
-  const row = (g: Group, values: (number | null)[], more: Partial<FigureRow> = {}): FigureRow => ({ key: g.keys[0], label: names(w.group_by, g.keys[0]), values, ...more });
+type RowOf = (group: Group, values: (number | null)[], more?: Partial<FigureRow>) => FigureRow;
 
-  if (w.chart === "diverging") {
-    const found = groupsOf(selected, w.group_by);
-    const groups = found.slice(0, MOST);
-    const refused = refusals(w.group_by, selected);
-    const share = (part: number, c: Counts) => (c.cast ? (100 * part) / c.cast : null);
-    return {
-      chart: "diverging", note: noteOf(w, groups.length, found.length),
-      figure: {
-        title, format: percent, compared: true, series: [{ name: "Against or withheld", color: 1 }, { name: "For", color: 0 }],
-        rows: groups.map((g) => row(g, [share(refused.get(g.keys[0]) ?? 0, g.counts), share(g.counts.for, g.counts)])),
-      },
-    };
-  }
-  const rule = MEASURES[w.measure];
-  if (splitWidget(w)) {
-    const { groups, series, at, of } = crossed(w, selected, names, w.chart === "heatmap" ? 15 : MOST);
-    const additive = addsUp(w.measure, [w.group_by, w.then_by]);
-    const value = (c: Counts | undefined) => (c ? rule.of(c, all) : rule.percent ? null : 0);
-    return {
-      chart: w.chart, note: noteOf(w, groups.length, of),
-      figure: { title, format: formatOf(w.measure), additive, share: w.measure === "share_pct", overTime: overTime(w.group_by) && (w.chart === "heatmap" || w.chart === "small"), series, rows: groups.map((g) => row(g, series.map((s) => value(at(g, s.key))))) },
-    };
-  }
+/** `onOpen`: what a click on a group does. */
+export function drawingOf(w: Widget, selected: Selected, names: NameOf, onOpen?: (key: string) => void): Drawn {
+  const row: RowOf = (g, values, more) => ({ key: g.keys[0], label: names(w.group_by, g.keys[0]), values, ...(onOpen && { onOpen: () => onOpen(g.keys[0]) }), ...more });
+  if (w.chart === "diverging") return forAndAgainst(w, selected, row);
+  if (splitWidget(w)) return split(w, selected, names, row);
+  return w.more.length ? sideBySide(w, selected, row) : plain(w, selected, row);
+}
+
+function forAndAgainst(w: Widget, selected: Selected, row: RowOf): Drawn {
   const found = groupsOf(selected, w.group_by);
-  const parts = ["donut", "waffle", "treemap"].includes(w.chart);
-  const shown = parts ? found : found.slice(0, MOST);
-  const values = (g: Group) => rule.of(g.counts, all);
-  const rows = natural(w.group_by) ? shown : [...shown].sort((a, b) => (values(b) ?? 0) - (values(a) ?? 0));
-  if (w.more.length) {
-    const measures: Measure[] = [w.measure, ...w.more];
-    return {
-      chart: "ranking", note: noteOf(w, shown.length, found.length),
-      figure: {
-        title, format: count, ownScales: true, rows: rows.map((g) => row(g, measures.map((m) => MEASURES[m].of(g.counts, all)))),
-        series: measures.map((m) => ({ name: MEASURES[m].short ?? MEASURES[m].label, color: m === "against_pct" || m === "against_management" ? 1 : 0, format: formatOf(m) })),
-      },
-    };
-  }
-  const time = overTime(w.group_by) && ["bar", "line"].includes(w.chart);
+  const groups = found.slice(0, MOST);
+  const refused = refusals(w.group_by, selected);
+  const share = (part: number, c: Counts) => (c.cast ? (100 * part) / c.cast : null);
   return {
-    chart: w.chart, note: noteOf(w, shown.length, found.length),
+    chart: "diverging", note: noteOf(w, groups.length, found.length),
     figure: {
-      title, format: formatOf(w.measure), additive: addsUp(w.measure, [w.group_by]), share: w.measure === "share_pct", overTime: time,
-      series: [{ name: rule.label, color: 0 }],
-      rows: rows.map((g) => row(g, [values(g)], { dots: [dotOf(g.counts)], ...(w.group_by === "vote" && { color: voteColor(g.keys[0]) }) })),
+      title: w.title, format: percent, compared: true, series: [{ name: "Against or withheld", color: 1 }, { name: "For", color: 0 }],
+      rows: groups.map((g) => row(g, [share(refused.get(g.keys[0]) ?? 0, g.counts), share(g.counts.for, g.counts)])),
+    },
+  };
+}
+
+function split(w: Widget & { then_by: Dimension }, selected: Selected, names: NameOf, row: RowOf): Drawn {
+  const all = totals(selected);
+  const rule = MEASURES[w.measure];
+  const { groups, series, at, of } = crossed(w, selected, names, w.chart === "heatmap" ? 15 : MOST);
+  const value = (c: Counts | undefined) => (c ? rule.of(c, all) : rule.percent ? null : 0);
+  return {
+    chart: w.chart, note: noteOf(w, groups.length, of),
+    figure: {
+      title: w.title, format: formatOf(w.measure), additive: addsUp(w.measure, [w.group_by, w.then_by]), share: w.measure === "share_pct",
+      overTime: overTime(w.group_by) && (w.chart === "heatmap" || w.chart === "small"),
+      series, rows: groups.map((g) => row(g, series.map((s) => value(at(g, s.key))))),
+    },
+  };
+}
+
+/** The groups a chart shows, by the size of the measure where they are not years or months. */
+function ranked(w: Widget, selected: Selected, most: number) {
+  const all = totals(selected);
+  const found = groupsOf(selected, w.group_by);
+  const shown = found.slice(0, most);
+  const value = (g: Group, measure = w.measure) => MEASURES[measure].of(g.counts, all);
+  return { found, value, groups: overTime(w.group_by) ? shown : shown.sort((a, b) => (value(b) ?? 0) - (value(a) ?? 0)) };
+}
+
+/** Several measures, each on its own scale. */
+function sideBySide(w: Widget, selected: Selected, row: RowOf): Drawn {
+  const { found, groups, value } = ranked(w, selected, MOST);
+  const measures: Measure[] = [w.measure, ...w.more];
+  return {
+    chart: "ranking", note: noteOf(w, groups.length, found.length),
+    figure: {
+      title: w.title, format: count, ownScales: true, rows: groups.map((g) => row(g, measures.map((m) => value(g, m)))),
+      series: measures.map((m) => ({ name: MEASURES[m].short ?? MEASURES[m].label, color: m === "against_pct" || m === "against_management" ? 1 : 0, format: formatOf(m) })),
+    },
+  };
+}
+
+function plain(w: Widget, selected: Selected, row: RowOf): Drawn {
+  const inParts = ["donut", "waffle", "treemap"].includes(w.chart); // the parts make up a whole, so none is left out
+  const { found, groups, value } = ranked(w, selected, inParts ? Infinity : MOST);
+  return {
+    chart: w.chart, note: noteOf(w, groups.length, found.length),
+    figure: {
+      title: w.title, format: formatOf(w.measure), additive: addsUp(w.measure, [w.group_by]), share: w.measure === "share_pct",
+      overTime: overTime(w.group_by) && ["bar", "line"].includes(w.chart),
+      series: [{ name: MEASURES[w.measure].label, color: 0 }],
+      rows: groups.map((g) => row(g, [value(g)], { dots: [dotOf(g.counts)], ...(w.group_by === "vote" && { color: voteColor(g.keys[0]) }) })),
       ...(w.chart === "scatter" && { scatter: scatterText(found) }),
     },
   };

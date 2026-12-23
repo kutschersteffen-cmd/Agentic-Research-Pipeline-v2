@@ -1,4 +1,4 @@
-// Standard reports page (spec fast-rfp-and-reports, slice 3): four cards, a download per format, the scope filled in by a link.
+// Standard reports page (spec fast-rfp-and-reports, slice 3): a list, one form, a file per format, the scope filled in by a link.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -43,15 +43,28 @@ function mount(search = "") {
   URL.revokeObjectURL = () => {};
   return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[`/reports${search}`]}><StandardReports /></MemoryRouter></QueryClientProvider>);
 }
-const card = async (name: string) => within(await screen.findByRole("region", { name }));
+/** Picks a report in the list and answers with its form. */
+const card = async (name: string) => {
+  fireEvent.click(within(await screen.findByRole("table", { name: "Standard reports" })).getByRole("button", { name }));
+  return within(await screen.findByRole("region", { name }));
+};
+type Form = Awaited<ReturnType<typeof card>>;
+const button = (c: Form) => c.getByRole("button", { name: "Create report" }) as HTMLButtonElement;
+const create = (c: Form, format: string) => {
+  fireEvent.change(c.getByLabelText("File"), { target: { value: format } });
+  fireEvent.click(button(c));
+};
 
 describe("standard reports page", () => {
-  it("shows the four reports, each with its four formats", async () => {
+  it("lists the four reports with what each needs, and offers its four formats", async () => {
     stub([]);
     mount();
+    const rows = within(await screen.findByRole("table", { name: "Standard reports" })).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getAllByRole("cell").map((c) => c.textContent))).toEqual([
+      ["Stewardship", "Year"], ["Voting season", "Year, fund (optional)"], ["Company", "Company"], ["Project results", "Project"]]);
     for (const name of ["Stewardship", "Voting season", "Company", "Project results"]) {
       const c = await card(name);
-      for (const f of ["PowerPoint", "Word", "PDF", "Excel"]) expect(c.getByRole("button", { name: f })).toBeTruthy();
+      expect(within(c.getByLabelText("File")).getAllByRole("option").map((o) => o.textContent)).toEqual(["PowerPoint", "Word", "PDF", "Excel"]);
     }
   });
 
@@ -62,12 +75,16 @@ describe("standard reports page", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { names.push(this.download); });
     mount();
     const company = await card("Company");
-    expect((company.getByRole("button", { name: "PowerPoint" }) as HTMLButtonElement).disabled).toBe(true); // no company chosen yet
+    expect(button(company).disabled).toBe(true); // no company chosen yet
     fireEvent.change(company.getByLabelText("Company"), { target: { value: "RWE" } });
-    await waitFor(() => expect((company.getByRole("button", { name: "PowerPoint" }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(company.getByRole("button", { name: "PowerPoint" }));
+    await waitFor(() => expect(button(company).disabled).toBe(false));
+    create(company, "pptx");
     await waitFor(() => expect(names).toEqual(["company.pptx"]));
     expect(posted).toEqual([{ path: `${API_BASE}/api/reports/standard/company`, body: { format: "pptx", scope: { company: "c-rwe" } } }]);
+    // the file stays below the form, and is saved again without a new report
+    fireEvent.click(within(await screen.findByRole("table", { name: "Files" })).getByRole("button", { name: "Download" }));
+    expect(names).toEqual(["company.pptx", "company.pptx"]);
+    expect(posted).toHaveLength(1);
   });
 
   it("fills the scope from the link of the company page", async () => {
@@ -77,7 +94,7 @@ describe("standard reports page", () => {
     mount("?report=company&company=c-rwe");
     const company = await card("Company");
     await waitFor(() => expect((company.getByLabelText("Company") as HTMLInputElement).value).toBe("RWE"));
-    fireEvent.click(company.getByRole("button", { name: "Excel" }));
+    create(company, "xlsx");
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0].body).toEqual({ format: "xlsx", scope: { company: "c-rwe" } });
   });
@@ -89,7 +106,7 @@ describe("standard reports page", () => {
     mount("?report=project-results&project=esg&addon=ad1");
     const results = await card("Project results");
     await waitFor(() => expect((results.getByLabelText("Project") as HTMLSelectElement).value).toBe("esg"));
-    fireEvent.click(results.getByRole("button", { name: "Word" }));
+    create(results, "docx");
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0].body).toEqual({ format: "docx", scope: { project: "esg", addon: "ad1" } });
   });
@@ -98,9 +115,9 @@ describe("standard reports page", () => {
     stub([], () => json({ detail: "This report needs real holdings. The house universe is set to the sample." }, 409));
     mount();
     const stewardship = await card("Stewardship");
-    fireEvent.click(stewardship.getByRole("button", { name: "PDF" }));
+    create(stewardship, "pdf");
     expect((await stewardship.findByRole("alert")).textContent).toContain("This report needs real holdings.");
-    await waitFor(() => expect((stewardship.getByRole("button", { name: "PDF" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(button(stewardship).disabled).toBe(false));
   });
 
   it("lists the figures the release check refused", async () => {
@@ -108,7 +125,7 @@ describe("standard reports page", () => {
     stub([], () => json({ detail: "The report was not released: 1 figures do not match the data.", misses }, 409));
     mount();
     const stewardship = await card("Stewardship");
-    fireEvent.click(stewardship.getByRole("button", { name: "Excel" }));
+    create(stewardship, "xlsx");
     const alert = await stewardship.findByRole("alert");
     expect(alert.textContent).toContain("The report was not released");
     expect(within(alert).getByRole("listitem").textContent).toBe('Sheet 1, B4: "32.8", the data says "38.2" (different)');

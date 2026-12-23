@@ -7,6 +7,11 @@ from pydantic import BaseModel, Field
 T = TypeVar("T", bound=BaseModel)
 
 
+class ModelTimeout(TimeoutError):
+    """The model service did not answer within its timeout, after the client's own retries. A `TimeoutError` still, so
+    existing handlers keep working; the API answers 502 for this class only, never for a plain `TimeoutError`."""
+
+
 class LLMUsage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0

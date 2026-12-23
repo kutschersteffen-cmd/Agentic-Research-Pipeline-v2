@@ -31813,6 +31813,11 @@
       "title": "Sector",
       "type": "string"
      },
+     "simulated": {
+      "default": false,
+      "title": "Simulated",
+      "type": "boolean"
+     },
      "tobacco": {
       "anyOf": [
        {
@@ -40989,6 +40994,10 @@
       "title": "Approved Count",
       "type": "integer"
      },
+     "decided_count": {
+      "title": "Decided Count",
+      "type": "integer"
+     },
      "due_date": {
       "anyOf": [
        {
@@ -41053,6 +41062,7 @@
      "not_located",
      "question_count",
      "approved_count",
+     "decided_count",
      "questions",
      "answered_count",
      "open_count",
@@ -41065,6 +41075,10 @@
     "properties": {
      "approved_count": {
       "title": "Approved Count",
+      "type": "integer"
+     },
+     "decided_count": {
+      "title": "Decided Count",
       "type": "integer"
      },
      "due_date": {
@@ -41112,7 +41126,8 @@
      "run_status",
      "not_located",
      "question_count",
-     "approved_count"
+     "approved_count",
+     "decided_count"
     ],
     "title": "RfpProjectSummary",
     "type": "object"

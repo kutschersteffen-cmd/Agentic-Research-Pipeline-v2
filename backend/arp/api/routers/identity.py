@@ -68,7 +68,7 @@ def get_enriched_universe(run_id: str, run_store: RunStore = Depends(get_run_sto
     approved/edited in the review queue. Feed straight into
     POST /api/discovery/runs as `companies`."""
     manifest = run_store.load_manifest(run_id)
-    if manifest is None:
+    if manifest is None or manifest.run_type != "identity":
         raise HTTPException(404, "Run not found")
     companies = enriched_universe(run_store, run_id)
     return {"companies": [c.model_dump(mode="json") for c in companies]}

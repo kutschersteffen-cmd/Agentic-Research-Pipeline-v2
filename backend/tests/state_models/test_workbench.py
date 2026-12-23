@@ -119,3 +119,20 @@ class WorkbenchMachine(RuleBasedStateMachine):
 
 def test_workbench(pg, tmp_path):
     run_state_machine_as_test(lambda: WorkbenchMachine(pg, tmp_path / "runs"), settings=settings.get_profile("state-models"))
+
+
+def test_a_project_already_equal_to_b_is_not_refused_after_it_changed(pg, tmp_path):
+    """W1: the project changed since the dry run, but it now holds exactly B's settings: adopting B changes nothing and is not
+    a conflict. The random model rarely reaches this (W1-3 survived 60 sequences), so it is written out."""
+    machine = WorkbenchMachine(pg, tmp_path / "runs")
+    machine.finish_run("A")
+    machine.finish_run("B")
+    store.update_project(PROJECT, "u2", patch=ProjectPatch(settings={"cost_limit_usd": 5}))
+    store.update_project(PROJECT, "u2", patch=ProjectPatch(settings=machine.candidate_settings.model_dump()))
+    before = store.get_project(PROJECT)
+    assert before.rev != machine.start_rev and machine.status() == "done"
+    try:
+        workbench.adopt(PROJECT, machine.wid, "u", machine.settings, machine.runs)
+    except ProjectError as exc:
+        raise AssertionError(f"W1: a finished dry run of a project equal to B was refused: {exc}") from exc
+    assert store.get_project(PROJECT) == before
