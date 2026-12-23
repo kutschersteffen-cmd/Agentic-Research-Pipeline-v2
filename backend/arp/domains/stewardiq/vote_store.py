@@ -318,6 +318,7 @@ def meeting_context(s: Session, meeting: VoteMeetingModel) -> voting_rules.Meeti
         contested=_contested(s, meeting.meeting_id), peer_pay=vote_context.peer_pay(s, meeting, sector),
         nominees=vote_context.nominees(s, meeting.meeting_id), missed_commitments=missed, months_without_progress=months,
         esg=vote_context.esg(meeting.company_uuid, day), not_found=vote_context.not_found(s, meeting.meeting_id),
+        years_against=vote_context.repeat_years_against(s, meeting),
     )  # fmt: skip
 
 
