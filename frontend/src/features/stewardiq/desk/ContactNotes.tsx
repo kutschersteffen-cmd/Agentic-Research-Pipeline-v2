@@ -42,6 +42,9 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
   const written = kind === "letter" || kind === "email";
   const answered = written && ticked;
   const engagement = open.find((e) => e.engagement_id === form.engagement);
+  const planned = engagement?.next_step;
+  const [doneTick, setDoneTick] = useState<boolean | null>(null);
+  const done = doneTick ?? (!!planned?.due && planned.due <= date); // a step that was due is what this contact was for
   const step = stepAfter(engagement?.step ?? FIRST_STEP, kind, answered, !!form.promise.trim());
   const start = useStart();
   const [startedId, setStartedId] = useState<string | null>(null); // so that a second try does not start another one
@@ -53,7 +56,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
     }
     const { contact_id } = await logContact(company.id, {
       engagement_id: id, kind, date, title: KIND_WORDS[kind], summary: form.summary, with_whom: form.with || null, notes: notes || null, points: [], answered,
-      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue),
+      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue), next_step_done: !!planned && done,
     });
     return { id, contact_id };
   });
@@ -65,6 +68,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
           ["Step", engagement && engagement.step !== step ? `${engagement.step}, now ${step}` : step],
           ...(form.promise.trim() ? [["Promise", withDay(form.promise, form.promiseDue)] as [string, string]] : []),
           ...(form.nextStep.trim() ? [["Next step", withDay(form.nextStep, form.nextStepDue)] as [string, string]] : []),
+          ...(planned && done && !form.nextStep.trim() ? [["Done", withDay(planned.text, planned.due ?? "")] as [string, string]] : []),
           ["Engagement list", countsText(kind, answered || !!form.promise.trim(), date)],
         ]}
         links={[["Open engagement", engagementPath(save.data.id)], ["Log another contact", logPath({ company: company.id })], ["Back to Today", "#/stewardiq"]]} />
@@ -88,6 +92,9 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
       {written && <div className="dk-row"><span>Answer</span><label className="dk-tick"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />The company answered</label></div>}
       <Field label="Promise" note={from("promise")}><input required={!!form.promiseDue} placeholder="Leave empty if there is none" {...bind("promise")} /></Field>
       <Field label="Promise due" note={from("promise_due")}><input type="date" {...bind("promiseDue")} /></Field>
+      {planned && !form.nextStep.trim() && (
+        <div className="dk-row"><span>Planned step</span><label className="dk-tick"><input type="checkbox" checked={done} onChange={(e) => setDoneTick(e.target.checked)} />{withDay(planned.text, planned.due ?? "")} is done</label></div>
+      )}
       <Field label="Next step" note={from("next_step")}><input required={!!form.nextStepDue} placeholder="Optional" {...bind("nextStep")} /></Field>
       <Field label="Next step due" note={from("next_step_due")}><input type="date" {...bind("nextStepDue")} /></Field>
       <div className="dk-row"><span>Step after this</span><p>{step}</p></div>
@@ -108,13 +115,12 @@ function KnownCompany({ proposed, ...shared }: Shared & { proposed: Proposed }) 
   return open ? <Fields {...shared} open={open} proposed={proposed} /> : <p className="muted loading" role="status">Loading…</p>;
 }
 
-type Props = { company: Company | null; date: string; group: Exclude<Group, "shareholder">; engagementId?: string; startKind: string | null; stored: boolean; onStored: () => void };
+type Props = { company: Company | null; date: string; notes: string; setNotes: (notes: string) => void; group: Exclude<Group, "shareholder">; engagementId?: string; startKind: string | null; stored: boolean; onStored: () => void };
 
 /** A call, a meeting, a letter or an e-mail: the notes, then the fields a model proposed from them or a person fills in. */
-export function ContactNotes({ company, date, group, engagementId, startKind, stored, onStored }: Props) {
+export function ContactNotes({ company, date, notes, setNotes, group, engagementId, startKind, stored, onStored }: Props) {
   const kinds = Object.keys(KINDS_OF[group]) as Kind[];
   const [kind, setKind] = useState<Kind>(kinds.find((k) => k === startKind) ?? kinds[0]);
-  const [notes, setNotes] = useState("");
   const [proposed, setProposed] = useState<Proposed | null>(null);
   const ready = useModelReady();
   const read = useMutation({ mutationFn: () => readNotes({ company_uuid: company!.id, notes, date }), onSuccess: setProposed });

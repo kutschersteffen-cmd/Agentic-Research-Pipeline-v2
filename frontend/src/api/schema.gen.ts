@@ -18910,6 +18910,11 @@ export interface components {
             /** Minutes */
             minutes?: number | null;
             next_step?: components["schemas"]["DatedText"] | null;
+            /**
+             * Next Step Done
+             * @default false
+             */
+            next_step_done: boolean;
             /** Notes */
             notes?: string | null;
             /** Our Side */
