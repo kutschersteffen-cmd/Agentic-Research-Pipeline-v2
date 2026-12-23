@@ -106,8 +106,8 @@ function IssuerRow({ r }: { r: CompanyRow }) {
       <td>
         <a className="ti-cell" href={companyHref(r.issuer_ref, "walk-talk")} aria-label={`${r.company}: walk ${fmtPct(walk)}, talk ${fmtPct(talk)}`}>
           <span className="ti-walktalk" aria-hidden="true">
-            <span className="ti-walk" style={{ flexGrow: walk ?? 0 }} />
-            <span className="ti-talk" style={{ flexGrow: talk ?? 0 }} />
+            <span className="ti-walk" style={{ width: `${walk ?? 0}%` }} />
+            <span className="ti-talk" style={{ width: `${talk ?? 0}%` }} />
           </span>
           <span className="mono">{fmtPct(walk)} · {fmtPct(talk)}</span>
         </a>

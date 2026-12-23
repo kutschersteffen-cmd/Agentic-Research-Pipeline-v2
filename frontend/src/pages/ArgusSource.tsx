@@ -1,3 +1,4 @@
+import { fieldTitle } from "../lib/fieldNames";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { PdfPageView } from "../components/PdfPageView";
@@ -104,7 +105,7 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
       <div className="argus-detail-bar">
         {back}
         <span className="argus-detail-sep" aria-hidden="true">|</span>
-        <span className="argus-detail-crumb">{company} / <strong>{ctx.value?.field_name ?? itemKey}</strong>{period ? ` · ${period}` : ""} / {found.title ?? found.source_filename}</span>
+        <span className="argus-detail-crumb">{company} / <strong>{ctx.value ? fieldTitle(ctx.value.field_name) : itemKey}</strong>{period ? ` · ${period}` : ""} / {found.title ?? found.source_filename}</span>
       </div>
       <div className="argus-source-grid">
         <aside className="argus-source-list" aria-label="Passages found">
