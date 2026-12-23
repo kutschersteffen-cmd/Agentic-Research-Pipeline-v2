@@ -34,10 +34,10 @@ test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () =>
 });
 
 // The list pane of the research workbench (spec research-workbench, slice 7) replaces the three groups of slice 8 of stewardiq-stewardos.
-test("the StewardIQ sidebar has the four consolidated workbench links", () => {
+test("the StewardIQ sidebar has the engagement list and the four consolidated workbench links", () => {
   const groups = sidebarGroupsFor(steward).map((g) => [g.title, g.links.map(([, l]) => l)]);
   assert.deepEqual(groups, [
-    ["StewardIQ", ["Engagements", "Proxy Desk", "Review Queue", "Reporting"]],
+    ["StewardIQ", ["Companies", "Engagements", "Proxy Desk", "Review Queue", "Reporting"]],
   ]);
 });
 
