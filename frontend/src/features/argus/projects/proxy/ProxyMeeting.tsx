@@ -37,7 +37,7 @@ function Reopen({ id }: { id: string }) {
       <label className="field-label">Why reopen it?<textarea rows={2} value={reason} autoFocus onChange={(e) => setReason(e.target.value)} /></label>
       <p className="muted">At least {MIN_REOPEN} characters. Proxy Desk sees the next release as a new version.</p>
       {reopen.isError && <p className="error-text" role="alert">{errorDetail(reopen.error)}</p>}
-      <div className="row-actions"><button type="submit" className="primary-button" disabled={reason.trim().length < MIN_REOPEN || reopen.isPending}>Reopen</button><button type="button" className="secondary" onClick={() => setReason(null)}>Cancel</button></div>
+      <div className="row-actions"><button type="submit" className="primary-button" disabled={reason.trim().length < MIN_REOPEN || reopen.isPending} aria-busy={reopen.isPending}>Reopen</button><button type="button" className="secondary" onClick={() => setReason(null)}>Cancel</button></div>
     </form>
   );
 }
@@ -54,10 +54,10 @@ function NextAction({ page }: { page: MeetingPage }) {
   const failed = evaluate.error ?? read.error ?? release.error;
   return (
     <>
-      {stand === "unread" && <button type="button" className="primary-button" disabled={read.isPending} onClick={() => read.mutate()}>{read.isPending ? "Reading the filing…" : "Read the filing"}</button>}
-      {stand === "apply" && <button type="button" className="primary-button" disabled={evaluate.isPending} onClick={() => evaluate.mutate()}>Apply the guidelines</button>}
+      {stand === "unread" && <button type="button" className="primary-button" disabled={read.isPending} aria-busy={read.isPending} onClick={() => read.mutate()}>Read the filing</button>}
+      {stand === "apply" && <button type="button" className="primary-button" disabled={evaluate.isPending} aria-busy={evaluate.isPending} onClick={() => evaluate.mutate()}>Apply the guidelines</button>}
       {stand === "facts" && <a className="button-link primary-button" href={factsHref(id)}>Decide {count(page.facts_missing, "fact")}</a>}
-      {stand === "ready" && <button type="button" className="primary-button" disabled={release.isPending} onClick={() => release.mutate()}>Release to Proxy Desk</button>}
+      {stand === "ready" && <button type="button" className="primary-button" disabled={release.isPending} aria-busy={release.isPending} onClick={() => release.mutate()}>Release to Proxy Desk</button>}
       {failed && <p className="error-text" role="alert">{errorDetail(failed)}</p>}
     </>
   );
@@ -127,7 +127,7 @@ export function ProxyMeeting({ id, itemId }: { id: string; itemId: string | null
   useContextSelection(selection);
 
   if (meeting.isError) return <p className="error-text" role="alert">{meeting.error.message.startsWith("404") ? "This meeting is not in the project." : `The meeting could not be loaded: ${meeting.error.message}.`} <a href={projectHref(PROXY, "results")}>All meetings</a></p>;
-  if (!page) return <p className="muted" role="status">Loading…</p>;
+  if (!page) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="aprj-body">
       <Head page={page} />

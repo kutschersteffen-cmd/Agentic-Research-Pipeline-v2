@@ -59,7 +59,7 @@ function FactForm({ page, row, entry }: { page: MeetingPage; row: Missing; entry
       <label className="field-label">Passage<textarea rows={4} value={quote} onChange={(e) => setQuote(e.target.value)} /></label>
       <p className="muted">Copy the passage word for word from the filing.</p>
       {save.isError && <p className="error-text" role="alert">{errorDetail(save.error)}</p>}
-      <div className="row-actions"><button type="submit" className="primary-button" disabled={!complete || save.isPending}>Save</button></div>
+      <div className="row-actions"><button type="submit" className="primary-button" disabled={!complete || save.isPending} aria-busy={save.isPending}>Save</button></div>
     </form>
   );
 }
@@ -116,7 +116,7 @@ function MissingFacts({ page }: { page: MeetingPage }) {
 function MeetingFacts({ id }: { id: string }) {
   const meeting = useQuery(meetingQuery(id));
   if (meeting.isError) return <p className="error-text" role="alert">The meeting could not be loaded: {meeting.error.message}.</p>;
-  if (!meeting.data) return <p className="muted" role="status">Loading…</p>;
+  if (!meeting.data) return <p className="muted loading" role="status">Loading…</p>;
   const page = meeting.data;
   return (
     <>
@@ -130,7 +130,7 @@ function MeetingFacts({ id }: { id: string }) {
 function WaitingMeetings() {
   const meetings = useQuery(meetingsQuery());
   if (meetings.isError) return <p className="error-text" role="alert">The meetings could not be loaded: {meetings.error.message}.</p>;
-  if (!meetings.data) return <p className="muted" role="status">Loading…</p>;
+  if (!meetings.data) return <p className="muted loading" role="status">Loading…</p>;
   const waiting = meetings.data.filter((m) => m.facts_missing > 0);
   if (waiting.length === 0) return <p className="scr-empty">No fact of the coming meetings waits for you. <a href={projectHref(PROXY)}>Back to the overview</a></p>;
   if (waiting.length === 1) return <MeetingFacts id={waiting[0].meeting_id} />;

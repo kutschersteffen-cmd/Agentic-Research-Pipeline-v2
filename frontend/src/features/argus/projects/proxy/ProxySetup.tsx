@@ -21,7 +21,7 @@ function whenText(rule: Rule, content: Guidelines): string {
 export function GuidelinesPart() {
   const policy = useQuery({ queryKey: voteKeys.policy, queryFn: votesApi.policy });
   if (policy.isError) return <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p>;
-  if (!policy.data) return <p className="muted" role="status">Loading…</p>;
+  if (!policy.data) return <p className="muted loading" role="status">Loading…</p>;
   const { active, active_version: version } = policy.data;
   return (
     <>
@@ -53,7 +53,7 @@ export function ProviderPart({ disabled }: { disabled: boolean }) {
       {providers.data && <p>{providers.data.length ? `Received from ${providers.data.join(", ")}.` : "No file yet. Until one arrives, the comparison shows “Not received”."}</p>}
       {!disabled && <><input ref={input} type="file" accept=".csv" className="visually-hidden" aria-label="Provider file" tabIndex={-1}
         onChange={(e) => { const file = e.target.files?.[0]; if (file) load.mutate(file); e.target.value = ""; }} />
-      <div className="row-actions"><button type="button" className="secondary" disabled={load.isPending} onClick={() => input.current?.click()}>{load.isPending ? "Loading…" : "Upload a file"}</button></div>
+      <div className="row-actions"><button type="button" className="secondary" disabled={load.isPending} aria-busy={load.isPending} onClick={() => input.current?.click()}>Upload a file</button></div>
       <p className="muted">CSV with the columns provider, isin, meeting_date, proposal_text and recommendation. It is stored at once, without Save.</p></>}
       {load.isSuccess && <p role="status">{load.data}</p>}
       {load.isError && <p className="error-text" role="alert">{errorDetail(load.error)}</p>}

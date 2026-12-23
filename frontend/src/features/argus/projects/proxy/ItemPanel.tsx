@@ -68,7 +68,7 @@ function ByHand({ page, line, onClose }: { page: MeetingPage; line: Line; onClos
       <p className="muted">At least {MIN_BY_HAND} characters. The reason goes to Proxy Desk with the item.</p>
       {save.isError && <p className="error-text" role="alert">{errorDetail(save.error)}</p>}
       <div className="row-actions">
-        <button type="submit" className="primary-button" disabled={!direction || reason.trim().length < MIN_BY_HAND || save.isPending}>Save</button>
+        <button type="submit" className="primary-button" disabled={!direction || reason.trim().length < MIN_BY_HAND || save.isPending} aria-busy={save.isPending}>Save</button>
         {onClose && <button type="button" className="secondary" onClick={onClose}>Cancel</button>}
       </div>
     </form>
@@ -86,7 +86,7 @@ function WhyDifferent({ page, line, onChange }: { page: MeetingPage; line: Line;
       <p className="muted">Suggested from the rule. Edit it if needed.</p>
       {save.isError && <p className="error-text" role="alert">{errorDetail(save.error)}</p>}
       <div className="row-actions">
-        <button type="submit" className="primary-button" disabled={text.trim().length < MIN_REASON || save.isPending}>Save reason</button>
+        <button type="submit" className="primary-button" disabled={text.trim().length < MIN_REASON || save.isPending} aria-busy={save.isPending}>Save reason</button>
         <button type="button" className="secondary" onClick={onChange}>Change recommendation</button>
       </div>
     </form>

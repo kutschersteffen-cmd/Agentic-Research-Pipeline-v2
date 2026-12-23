@@ -97,7 +97,7 @@ export function ProxyOverview({ project }: { project: Project }) {
   const meetings = useQuery(meetingsQuery());
   if (project.universe.length === 0) return <p className="scr-empty">This project has no companies yet. <a href={projectHref(PROXY, "setup")}>Choose them in Setup</a>.</p>;
   if (meetings.isError) return <p className="error-text" role="alert">The meetings could not be loaded: {meetings.error.message}.</p>;
-  if (!meetings.data) return <p className="muted" role="status">Loading…</p>;
+  if (!meetings.data) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="aprj-body">
       <p className="muted">{count(project.universe.length, "company", "companies")}. ARP gives a recommendation and never votes.</p>
