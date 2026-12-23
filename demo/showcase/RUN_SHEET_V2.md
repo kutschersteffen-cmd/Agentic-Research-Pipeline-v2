@@ -75,24 +75,22 @@ R0 (prepared, only if the radar scan was run, see `demo-data/prep/README.md` ste
 the Theme Radar page. The package has no scan unless prep ran it: the Overview then says "No scans yet", so skip R0.
 Fallback R0: skip it; do not start a scan live (it fetches news and SEC feeds and takes minutes).
 
-R1 (prepared). Thematic Universe (`#/theme`) → the run "Electrolyser makers" on 29 companies of the
-golden set's holdout split: verdict, evidence and confidence per company; the Run quality box shows the
-holdout precision and recall against the hand-checked labels (`backend/tests/golden/exposure/electrolyser_makers/`).
+R1 (prepared). Themes & Radar (`#/rdLab`) → "Electrolyser makers", step Results: the rating, evidence and
+confidence per company, from the 29 companies of the golden set's holdout split
+(labels: `backend/tests/golden/exposure/electrolyser_makers/`).
 Click one passage of Nel or ITM Power.
-Fallback R1: Taxonomy Library → "Electrolyser makers" and the scorecard numbers from `demo-data/rd-lab/README.md`.
+Fallback R1: the theme's step Activities and the scorecard numbers from `demo-data/rd-lab/README.md`.
 
 R2 (prepared, depends on WP9). Company page of Kinder Morgan or Marathon Petroleum (`#/companies/<ref>`) →
 Risk factors: each Item 1A risk with its quote and the mitigation quotes. Data: `demo-data/us-risk-factors/`
 (PR #129). Avoid ExxonMobil: its 10-K gives 2 risks (short headings count as categories).
 Fallback R2: `demo-data/us-risk-factors/summary.csv` and one `views/KMI/2025.json` in the Data Library.
 
-R3 (prepared and live). Taxonomy Library (`#/taxonomy`) → "Electrification value chain": 36 activities
+R3 (prepared). Themes & Radar (`#/rdLab`) → "Electrification value chain", step Activities: 36 activities
 along the chain (critical raw materials, components, grid technologies, storage, heat pumps, EV charging,
 industrial electrification), each with its role, keywords and the quote from its source (EU Net-Zero
 Industry Act, Critical Raw Materials Act, EU grid action plan, US DOE grid modernization, EC electrification
-page). Then the authority taxonomy run left in review: the raw draft with duplicates, how the analyst merges
-them and accepts. This is how a theme's activities get defined.
-Fallback R3: the ratified taxonomy alone.
+page). This is how a theme's activities get defined.
 
 ## 48 to 53 · Transition Intel
 

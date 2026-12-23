@@ -3,11 +3,11 @@ import { useState, type ReactNode } from "react";
 /** Up to this many rows a list is read at a glance: no search field. */
 const NO_SEARCH_UP_TO = 10;
 
-/** The search of a long list: the rows whose text has every word typed, and the field to put above the list (null for a short one).
+/** The search of a long list: the rows whose text has every word typed, and the field to put above the list (null for a short one, unless `always`).
  * The list itself goes into a scroll window (`.scroll-box`, styles/scroll.css). */
-export function useListSearch<T>(rows: T[], text: (row: T) => string, label: string): { shown: T[]; search: ReactNode } {
+export function useListSearch<T>(rows: T[], text: (row: T) => string, label: string, always = false): { shown: T[]; search: ReactNode } {
   const [typed, setTyped] = useState("");
-  if (rows.length <= NO_SEARCH_UP_TO) return { shown: rows, search: null };
+  if (!always && rows.length <= NO_SEARCH_UP_TO) return { shown: rows, search: null };
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = words.length === 0 ? rows : rows.filter((r) => { const t = text(r).toLowerCase(); return words.every((w) => t.includes(w)); });
   return {

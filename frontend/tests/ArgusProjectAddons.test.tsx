@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-// Argus projects extras, slice 8 (spec argus-projects-extras): add-on schemas on Rules, the schema switch and Export CSV on Results, the start menu.
+// Argus projects extras, slice 8 (spec argus-projects-extras): add-on schemas on Setup, the schema switch and Export CSV on Results, the start dialog.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
+import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { Addon, Project, ProjectResults } from "../src/lib/argusProjects";
@@ -20,7 +21,7 @@ const field = (id: string, name: string, max = 100): FieldDefinition => ({
 });
 const schema = (id: string, name: string, version: number, fields: FieldDefinition[]): DataPointSchema => ({ schema_id: id, name, description: "", fields, created_at: "2026-12-22T10:00:00Z", version, release_flag: true });
 const addon = (id: string, label: string, version = 1): Addon => ({ addon_id: id, label, schema_ref: { schema_id: `esg__${id}__src`, version }, source_schema_ref: { schema_id: "src", version: 3 } });
-const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1, ...over });
+const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1"], document_kinds: [], settings: NONE, setup: SETUP, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1, ...over });
 const results = (field_id: string, name: string, value: number): ProjectResults => ({
   year: 2025, fields: [{ field_id, name, unit: "t" }],
   rows: [{ company_id: "c1", name: "Acme", values: { [field_id]: { value, unit: "t", status: "approved", needs_review: false, schema_version: 1 } } }],
@@ -61,7 +62,8 @@ function stub(w: World) {
     if (remove && method === "DELETE") { w.project = { ...w.project, addons: w.project.addons.filter((x) => x.addon_id !== remove[1]) }; return json(w.project); }
     if (path === "/api/argus/projects/esg/results.csv") return w.csv ?? new Response("# project: ESG\r\n", { status: 200, headers: { "Content-Type": "text/csv; charset=utf-8" } });
     if (path === "/api/argus/projects/esg/results") return json({ ...(url.searchParams.get("addon") === "a1" ? results("esg__a1__g1", "Green share", 42) : results("esg__f1", "Scope 1", 1200)), sectors: w.sectors ?? [] });
-    if (path === "/api/argus/projects/esg/flows") return json({ flow_id: "flow-9" }, 201);
+    if (path === "/api/argus/projects/esg/run-plan") return json(PLAN);
+    if (path === "/api/argus/projects/esg/runs" && method === "POST") return json({ run_id: "run-9" }, 201);
     if (path === "/api/argus/projects/esg") return json(w.project);
     if (path === "/api/runs") return json({ runs: [] });
     if (path === "/api/argus/flows") return json({ flows: [] });
@@ -91,6 +93,8 @@ const mount = (w: World, tab = "", search = "") => {
 };
 const calls = (w: World, method: string, path: string) => w.calls.filter((c) => c.method === method && c.path === path);
 
+if (!HTMLDialogElement.prototype.showModal) HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); }; // jsdom has none
+
 afterEach(() => {
   setMe(null);
   cleanup();
@@ -98,13 +102,15 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-describe("add-on schemas on the Rules page", () => {
-  it("AC-14: Add schema, pick a version, a label and Confirm; the section then lists the add-on with Rules version 1", async () => {
+const PLAN = { blocked: [], schema_ref: { schema_id: "esg__s", version: 1 }, cost_limit_usd: 25, scopes: Object.fromEntries(["new", "all", "failed"].map((k) => [k, { companies: k === "failed" ? [] : [{ company_id: "c1", name: "Acme" }], documents: k === "failed" ? 0 : 1, expected_cost_usd: null }])) };
+
+describe("add-on schemas on Setup", () => {
+  const row = (label: string) => screen.findByRole("row", { name: new RegExp(`^${label}`) });
+
+  it("argus-project-screens AC-88: Add schema, pick a version, a label and Confirm; the Schema part then lists the add-on with version 1", async () => {
     const w = world();
-    mount(w, "rules");
-    await screen.findByRole("heading", { name: "Add-on schemas" });
-    expect(screen.getByText("No add-on schemas yet.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add schema" }));
+    mount(w, "setup");
+    fireEvent.click(await screen.findByRole("button", { name: "Add schema" }));
     const confirm = screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     const select = await screen.findByLabelText("Released schema version");
@@ -112,37 +118,35 @@ describe("add-on schemas on the Rules page", () => {
     fireEvent.change(select, { target: { value: "src@3" } });
     fireEvent.change(screen.getByLabelText("Label"), { target: { value: "Allocation" } });
     fireEvent.click(confirm);
-    const section = (await screen.findByRole("heading", { name: "Allocation", level: 3 })).closest("section")!;
-    expect(await within(section).findByText("Rules version 1")).toBeTruthy();
+    expect((await row("Allocation")).textContent).toContain("Version 1");
     expect(calls(w, "POST", "/api/argus/projects/esg/addons")[0].body).toEqual({ label: "Allocation", from: { schema_id: "src", version: 3 } });
   });
 
-  it("AC-38: a changed maximum is saved on the add-on alone and shown as Rules version 2; Remove drops the add-on", async () => {
+  it("AC-38: a changed maximum is saved on the add-on alone and shown as version 2; Remove drops the add-on", async () => {
     const w = world({ project: project({ addons: [addon("a1", "Allocation")] }) });
-    mount(w, "rules");
+    mount(w, "setup");
     const region = await screen.findByRole("region", { name: "Checks per field, Allocation" });
     fireEvent.change(within(region).getByLabelText("Maximum for Green share"), { target: { value: "80" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Allocation rules" }));
-    expect(await screen.findByText("Rules version 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(async () => expect((await row("Allocation")).textContent).toContain("Version 2"));
     expect(calls(w, "PUT", "/api/argus/projects/esg/addons/a1/rules")[0].body).toEqual({ fields: { esg__a1__g1: { check_config: { max_value: 80 } } } });
     expect(calls(w, "PUT", "/api/argus/projects/esg/schema/rules")).toHaveLength(0); // the main schema is untouched
     await waitFor(() => expect((within(screen.getByRole("region", { name: "Checks per field, Allocation" })).getByLabelText("Maximum for Green share") as HTMLInputElement).value).toBe("80"));
     fireEvent.click(screen.getByRole("button", { name: "Remove Allocation" }));
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "Allocation", level: 3 })).toBeNull());
-    expect(screen.getByText("No add-on schemas yet.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("row", { name: /^Allocation/ })).toBeNull());
   });
 
-  it("AC-3: with five add-ons Add schema is disabled and says so", async () => {
-    const w = world({ project: project({ addons: ["One", "Two", "Three", "Four", "Five"].map((label, i) => addon(`a${i + 1}`, label)) }) });
-    mount(w, "rules");
-    await screen.findByText("The project has 5 add-on schemas.");
-    expect((screen.getByRole("button", { name: "Add schema" }) as HTMLButtonElement).disabled).toBe(true);
+  it("AC-3: with five add-ons there is no Add schema, and the page says why", async () => {
+    mount(world({ project: project({ addons: ["One", "Two", "Three", "Four", "Five"].map((label, i) => addon(`a${i + 1}`, label)) }) }), "setup");
+    await screen.findByText("The project has 5 add-on schemas, the most it can hold.");
+    expect(screen.queryByRole("button", { name: "Add schema" })).toBeNull();
   });
 
   it("a viewer sees the add-ons but cannot add, save or remove", async () => {
-    mount(world({ role: "viewer", project: project({ addons: [addon("a1", "Allocation")] }) }), "rules");
-    await screen.findByRole("heading", { name: "Allocation", level: 3 });
-    for (const name of ["Add schema", "Save Allocation rules", "Remove Allocation"]) await waitFor(() => expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true));
+    mount(world({ role: "viewer", project: project({ addons: [addon("a1", "Allocation")] }) }), "setup");
+    await row("Allocation");
+    await screen.findByText("You can view this project.");
+    for (const name of ["Add schema", "Save", "Remove Allocation"]) expect(screen.queryByRole("button", { name })).toBeNull();
   });
 });
 
@@ -228,42 +232,17 @@ describe("results and start", () => {
     click.mockRestore();
   });
 
-  it("AC-16: with an add-on Start extraction is a menu; the add-on starts a flow with its id and opens step 1", async () => {
+  it("argus-project-screens AC-88: the dialog of Start a run offers the main schema and the add-ons, and starts the chosen one", async () => {
     const w = world({ project: project({ addons: [addon("a1", "Allocation")] }) });
-    mount(w);
-    fireEvent.click(await screen.findByRole("button", { name: "Start extraction" }));
-    const menu = screen.getByRole("menu", { name: "Start extraction with" });
-    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Main schema", "Allocation"]);
-    expect(calls(w, "POST", "/api/argus/projects/esg/flows")).toHaveLength(0);
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Allocation" }));
-    await waitFor(() => expect(window.location.hash).toBe("#/argus/flow-9/1"));
-    expect(calls(w, "POST", "/api/argus/projects/esg/flows")[0].body).toEqual({ addon_id: "a1" });
-  });
-
-  it("the main schema entry of the menu starts a flow without a body", async () => {
-    const w = world({ project: project({ addons: [addon("a1", "Allocation")] }) });
-    mount(w);
-    fireEvent.click(await screen.findByRole("button", { name: "Start extraction" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Main schema" }));
-    await waitFor(() => expect(window.location.hash).toBe("#/argus/flow-9/1"));
-    expect(calls(w, "POST", "/api/argus/projects/esg/flows")[0].body).toBeUndefined();
-  });
-
-  it("the start menu moves focus to its first entry, follows the arrow keys and Escape returns to the button", async () => {
-    const w = world({ project: project({ addons: [addon("a1", "Allocation")] }) });
-    mount(w);
-    const button = await screen.findByRole("button", { name: "Start extraction" });
-    fireEvent.click(button);
-    const [main, allocation] = screen.getAllByRole("menuitem");
-    expect(document.activeElement).toBe(main);
-    fireEvent.keyDown(document, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(allocation);
-    fireEvent.keyDown(document, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(main);
-    fireEvent.keyDown(document, { key: "ArrowUp" });
-    expect(document.activeElement).toBe(allocation);
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(button);
+    mount(w, "runs");
+    fireEvent.click(await screen.findByRole("button", { name: "Start a run" }));
+    const select = await screen.findByLabelText("Schema");
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Main schema", "Allocation"]);
+    fireEvent.change(select, { target: { value: "a1" } });
+    await waitFor(() => expect(w.calls.some((c) => c.path === "/api/argus/projects/esg/run-plan" && c.search === "?addon=a1")).toBe(true));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/projects/esg/runs?run=run-9"));
+    expect(calls(w, "POST", "/api/argus/projects/esg/runs")[0].body).toEqual({ scope: "new", addon_id: "a1" });
   });
 });

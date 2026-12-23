@@ -88,9 +88,9 @@ Stewardship Brief". Any other value is a 422 from request validation.
 2. `Records: <n> · Held pending validation: <h>` (`n` rows, `h` held rows per D2).
 3. If `engagement`: `## Engagement objectives`, then per row
    `- <issuer_name>: <objective_description or "Engagement objective"> (<derived_voice_category>, level <reportable_influence_level or "withheld">, gate: <reporting_gate_status>).`
-4. If `voting`: `## Proxy voting (SEC Form N-PX)`, then
-   `Linked resolutions: <sum linked_votes_count> (<sum votes_against_mgmt> against management). Accessions: <A>.`, where `<A>` is every non-null `sec_npx_accessions` value split on `'; '`, distinct, sorted,
-   joined with `, `, or `none linked` when there is none.
+4. If `voting`: `## Proxy voting`, then
+   `Linked resolutions: <sum linked_votes_count> (<sum votes_against_mgmt> against management).`
+   (Until 23 December 2026 the heading named SEC Form N-PX and the line listed accessions; our own votes are no such filing.)
 5. If `evidence_triad`: `## Evidence triad`, then per row
    `- <issuer_name>: outputs: <triad_investor_outputs>; outcomes: <triad_verifiable_outcomes>; confounders: <external_confounders>; rationale: <influence_rationale>.`
    For a held row all four values are `Held pending four-eyes validation`; for a row without assessment
@@ -208,7 +208,7 @@ rows exist. "Viewer", "analyst", "approver", "approver2" are the bearer tokens `
 | AC-12 | No `stw_engagements` rows | `GET /layer-a` as viewer | 200; `row_count` 0, `rows` `[]`, `column_count` 50 | holdout |
 | AC-13 | Seeded DB, analyst | `POST /layer-b` `{"framework": "fir_voice"}` | 200; `markdown` starts with `# FIR VOICE Stewardship Outcome Brief\n\nRecords: 5 · Held pending validation: 1`; `toggles` `{"engagement": true, "voting": true, "evidence_triad": true, "anonymise": false}` | holdout |
 | AC-14 | Seeded DB, analyst | `POST /layer-b` for `uksc`, `srd2`, `sfdr` | first line of `markdown` is `# ` + the D4 title of that framework | holdout |
-| AC-15 | Seeded DB, analyst | `POST /layer-b` `{"framework": "fir_voice"}` | `markdown` contains the headings `## Engagement objectives`, `## Proxy voting (SEC Form N-PX)`, `## Evidence triad` in that order, and does not contain `escalation` (any case) | holdout |
+| AC-15 | Seeded DB, analyst | `POST /layer-b` `{"framework": "fir_voice"}` | `markdown` contains the headings `## Engagement objectives`, `## Proxy voting`, `## Evidence triad` in that order, and does not contain `escalation` (any case) | holdout |
 | AC-16 | Seeded DB, analyst | `POST /layer-b` with `toggles` `{"voting": false, "evidence_triad": false}` | `markdown` contains `## Engagement objectives` and neither of the other two headings | holdout |
 | AC-17 | Seeded DB, analyst | `POST /layer-b` `{"framework": "fir_voice"}` | the engagement line of the `voice_demo_4` issuer ends with `(Pending Assessment, level withheld, gate: HELD - PENDING VALIDATION).`; its evidence-triad line contains `rationale: Held pending four-eyes validation` and not `Demo rationale for voice_demo_4.` | holdout |
 | AC-18 | Seeded DB, analyst | `POST /layer-b` `{"framework": "fir_voice"}` | `markdown` contains no `issuer_name` of the `voice_demo_6` (Dialogue) company | holdout |

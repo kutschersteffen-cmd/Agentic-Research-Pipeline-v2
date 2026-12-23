@@ -312,7 +312,7 @@ z-score with pinned cut-points.
 ## The indirect (input-output) exposure tier
 
 Disabled by default; enabling it requires the full-resolution EXIOBASE
-build the Value Chain Explorer reads (see below). When enabled, it runs alongside —
+build (see below). When enabled, it runs alongside —
 never instead of — the qualitative Advocate/Opposing/Adjudicator pipeline,
 and its main practical effect is on the *no-evidence* path: a company whose
 disclosures never mention an activity is normally excluded at full
@@ -337,7 +337,7 @@ region x sector (49 x 163 = 7,987 nodes) is a node, with its output `x`,
 GHG intensity, the Leontief inverse `L` and, when the archive has `Y.txt`,
 final demand per region of demand and category (`Y.npy`, `y_columns.csv`).
 `ARP_VALUE_CHAIN_DIR` points at it -- the same setting, and the same build,
-as the Value Chain Explorer, so the product has one input-output model.
+as the `/api/value-chain` endpoints, so the product has one input-output model.
 Unset, the tier is off; set to a directory without a build, a run fails with
 `value chain not built: run arp io build-full and set ARP_VALUE_CHAIN_DIR`.
 Only nodes with output take part in the arithmetic. `L` is copied into
@@ -662,8 +662,7 @@ synchronously while the real work runs via `asyncio.create_task`, exactly like
 /api/{agent}/runs/{run_id}/results`, `GET`/`PUT /api/{agent}/schedule`; and the same CLI
 shape: `arp {agent} run`, `arp {agent} schedule --interval-hours ... --enable/--no-enable`.
 Both also get a frontend panel under a single **Background Agents** tab
-(`frontend/src/pages/BackgroundAgents.tsx`, two page-local sub-tabs mirroring
-`TaxonomyLibrary.tsx`'s own sub-tab pattern) -- a schedule editor cloned from
+(`frontend/src/pages/BackgroundAgents.tsx`, two page-local sub-tabs) -- a schedule editor cloned from
 the schedule editor Document Discovery had at the time (that page was removed on 2026-10-25), a "run now" trigger wired to
 `RunProgress`, and a results table per agent. Findings/flags are rendered read-only, not
 routed through `ReviewQueue.tsx` -- neither a `TaxonomyResearchFinding` nor a `DriftFlag` is
@@ -884,22 +883,15 @@ extraction is the fallback for a genuinely novel theme with no existing
 reference to anchor to at all; merging is for once two or more of the
 above already exist and need reconciling into one canonical version.
 
-### The taxonomy library UI
+### The screens in Theme Lab
 
-`TaxonomyLibrary.tsx` is the browser-based front end for all of the
-above: a library list with inline edit-and-save-new-version and ratify
-actions; a new-taxonomy wizard covering all six creatable methods with
-method-specific inputs (source discovery cards with score/reasoning and
-an "Inspect" button opening the original-document viewer, for
-`authority_source`; a holdings-CSV upload for `etf_index_holdings`; the
-existing universe picker for `empirical`/`news_transcript_mining`); a
-compare & merge view; a universe builder (fund/sector search plus a
-holdings-CSV-to-universe upload); and an ETF holdings overlap view
-(upload two or more funds' holdings, compute overlap, inspect each
-fund's raw holdings client-side). Every draft the wizard or the merge
-view produces goes through the same editable `ActivityEditorTable`
-before being saved, so "the model proposed it" and "it's now part of the
-taxonomy" are always separated by an explicit human review-and-save step.
+Theme Lab (`frontend/src/pages/theme-builder/`) is the browser-based front end:
+Themes & Radar lists every theme, and five steps build one: Theme Graph (from an
+approved graph, an extended one, or a description and sources), Activities (a person
+checks each proposed box and the theme is approved), Schema, Companies and Results.
+"The model proposed it" and "it's now part of the taxonomy" stay separated by an
+explicit human check. The other creation methods, compare and merge, the universe
+builder and the ETF overlap have no screen any more; they remain in the API.
 
 ### Cross-referencing to NACE, NAICS, SIC and GICS
 

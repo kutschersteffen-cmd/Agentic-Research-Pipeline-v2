@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
+import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { DryRun } from "../src/lib/argusProjects";
@@ -13,7 +14,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
 const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileSettings;
 const NAMES: Record<string, string> = { c1: "Acme", c2: "Beta", c3: "Gamma" };
-const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2", "c3"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 5, always_review_fields: [] }, rev: 1, ...over });
+const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2", "c3"], document_kinds: [], settings: NONE, setup: SETUP, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 5, always_review_fields: [] }, rev: 1, ...over });
 
 const WIDEN: Proposal = { proposal_id: "cal_1.p1", kind: "widen_check", field_id: "esg__f1", sentence: "Raise the maximum from 100 to 130", evidence: ["6 failed, 5 approved"], change: { rules: { fields: { esg__f1: { check_config: { max_value: 130 } } } } } };
 const ALWAYS: Proposal = { proposal_id: "cal_1.p2", kind: "always_review", field_id: "esg__f2", sentence: "Always send this field to review", evidence: ["10 decided, 4 corrected or rejected", "5 decided, 2 corrected"], change: { review: { sample_pct: 5, always_review_fields: ["esg__f2"] } } };
@@ -25,7 +26,7 @@ const doneRun: DryRun = {
   rows: [],
 };
 
-interface World { current: Project; latest: Calibration | null; started?: Calibration; job?: "failed"; me?: string; calls: { method: string; path: string; body?: any }[] }
+interface World { reviewed?: number; current: Project; latest: Calibration | null; started?: Calibration; job?: "failed"; me?: string; calls: { method: string; path: string; body?: any }[] }
 function stub(w: World) {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
@@ -38,8 +39,9 @@ function stub(w: World) {
     if (path === "/api/me") return json({ user_id: "u1", role: w.me ?? "analyst", name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [] });
     if (path === "/api/argus/projects/esg") return json(w.current);
-    if (path === "/api/argus/projects/esg/results") return json({ year: 2025, fields: [{ field_id: "esg__f1", name: "Scope 1", unit: "t" }, { field_id: "esg__f2", name: "Scope 2", unit: "t" }], rows: [] });
+    if (path === "/api/argus/projects/esg/results") return json({ year: 2025, fields: [{ field_id: "esg__f1", name: "Scope 1", unit: "t" }, { field_id: "esg__f2", name: "Scope 2", unit: "t" }], rows: Object.entries(NAMES).map(([company_id, name]) => ({ company_id, name, values: {} })) });
     if (path === "/api/argus/projects/esg/calibration" && method === "POST") return json({ calibration_id: "cal_2", status: "running" }, 202);
+    if (path === "/api/argus/projects/esg/calibration/status") return json({ reviewed: w.reviewed ?? 20, needed: 20, runs: [{ run_id: "r1", created_at: "2026-12-21T10:00:00Z", values: 40, review: 10, share_pct: 25 }] });
     if (path === "/api/argus/projects/esg/calibration/latest") return w.latest ? json(w.latest) : json({ detail: "No analysis yet." }, 404);
     if (path === "/api/argus/projects/esg/calibration/cal_2") {
       if (w.job === "failed") return json({ calibration_id: "cal_2", status: "failed", proposals: [], runs_read: 0 });
@@ -54,8 +56,6 @@ function stub(w: World) {
       return json(w.current);
     }
     if (path === "/api/argus/projects/esg/workbench/wb_1") return json(doneRun);
-    const company = /^\/api\/companies\/(c\d)$/.exec(path);
-    if (company) return json({ id: company[1], name: NAMES[company[1]] });
     return json({});
   }));
 }
@@ -101,6 +101,18 @@ describe("the Calibration page", () => {
     mount(world());
     expect(await screen.findByText("No analysis yet.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Run analysis" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(within(screen.getByRole("region", { name: "Values sent to review per run" })).getByText("25 %")).toBeTruthy();
+  });
+
+  it("argus-project-screens AC-43, AC-90: below 20 reviewed values it counts them and offers no analysis; an analysis already made still shows", async () => {
+    mount(world({ reviewed: 12 }));
+    expect(await screen.findByText("Not enough decisions yet")).toBeTruthy();
+    expect(screen.getByText("12 of 20 reviewed values")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Run analysis" })).toBeNull();
+    cleanup();
+    mount(world({ reviewed: 6, latest: calibration([WIDEN, ALWAYS]) }));
+    expect(await screen.findAllByRole("button", { name: "Try in workbench" })).toHaveLength(2);
+    expect(screen.queryByText("Not enough decisions yet")).toBeNull();
   });
 
   it("Run analysis starts the job, waits for it and then shows its proposals", async () => {
@@ -128,8 +140,8 @@ describe("the Calibration page", () => {
   it("a viewer can read the analysis but not run it", async () => {
     mount(world({ me: "viewer", latest: calibration([WIDEN]) }));
     await screen.findByRole("region", { name: "Proposed rule changes" });
-    await waitFor(() => expect((screen.getByRole("button", { name: "Run analysis" }) as HTMLButtonElement).disabled).toBe(true));
-    expect(screen.getByText("Only analysts can run the analysis.")).toBeTruthy();
+    expect(await screen.findByText("You can view this project.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Run analysis" })).toBeNull();
   });
 
   it("without a schema the page says to copy one", async () => {
@@ -137,11 +149,11 @@ describe("the Calibration page", () => {
     expect(await screen.findByText("This project has no schema yet. Copy one first.")).toBeTruthy();
   });
 
-  it("the project head links to Calibration after Workbench", async () => {
+  it("argus-project-screens AC-30: the tabs in their order", async () => {
     mount(world({ latest: calibration([]) }));
     const nav = await screen.findByRole("navigation", { name: "ESG pages" });
     const labels = within(nav).getAllByRole("link").map((a) => a.textContent);
-    expect(labels.slice(-2)).toEqual(["Workbench", "Calibration"]);
+    expect(labels).toEqual(["Overview", "Setup", "Workbench", "Runs", "Review", "Results", "Calibration"]);
   });
 });
 

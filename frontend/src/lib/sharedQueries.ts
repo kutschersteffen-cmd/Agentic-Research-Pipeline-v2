@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { typedApi, unwrap } from "../api/typedClient";
 import { listAllRuns } from "./poll";
 import { queryKeys } from "./queryClient";
 
@@ -19,3 +20,5 @@ export const pendingActionsQuery = queryOptions({
   queryFn: () => api.listOntologyActions("PENDING_APPROVAL").catch(() => []),
   staleTime: 15_000,
 });
+/** The indices and portfolios a project or an extraction can take companies from, each with its number of companies. */
+export const companyListsQuery = queryOptions({ queryKey: ["argus", "company-lists"], queryFn: async () => unwrap(await typedApi.GET("/api/argus/company-lists")), staleTime: 300_000 });

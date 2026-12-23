@@ -58,7 +58,7 @@ export function DriverPage({ driverId }: { driverId: string }) {
 
 const targetCell = (l: Link) =>
   l.target === "node"
-    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0, l.node_id ?? "")}>{l.node_name ?? l.node_id}</a> <span className="muted">{versionText(l.taxonomy_id ?? "", l.taxonomy_version)}</span></div>
+    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0)}>{l.node_name ?? l.node_id}</a> <span className="muted">{versionText(l.taxonomy_id ?? "", l.taxonomy_version)}</span></div>
     : <div className="drv-target">{l.scheme} {l.code}{l.code_label ? <> · {l.code_label}</> : null}</div>;
 
 function LinksSection({ driverId, links, me }: { driverId: string; links: Link[]; me: Me | null }) {
@@ -247,7 +247,7 @@ function ImpactSection({ driverId }: { driverId: string }) {
               <tbody>
                 {data.nodes.map((n) => (
                   <tr key={`${n.taxonomy_id}/${n.taxonomy_version}/${n.node_id}/${n.direction}`}>
-                    <td data-label="Node"><a href={graphUrl(n.taxonomy_id, n.taxonomy_version, n.node_id)}>{n.node_name}</a></td>
+                    <td data-label="Node"><a href={graphUrl(n.taxonomy_id, n.taxonomy_version)}>{n.node_name}</a></td>
                     <td data-label="Theme">{versionText(n.taxonomy_id, n.taxonomy_version)}</td>
                     <td data-label="Step">{n.step}</td><td data-label="Direction">{n.direction}</td><td data-label="Mechanism">{n.mechanism}</td><td data-label="Band">{n.band}</td>
                   </tr>

@@ -7667,6 +7667,33 @@
     "title": "CalibrationStarted",
     "type": "object"
    },
+   "CalibrationStatus": {
+    "properties": {
+     "needed": {
+      "default": 20,
+      "title": "Needed",
+      "type": "integer"
+     },
+     "reviewed": {
+      "title": "Reviewed",
+      "type": "integer"
+     },
+     "runs": {
+      "description": "Finished runs with values, oldest first.",
+      "items": {
+       "$ref": "#/components/schemas/RunReviewShare"
+      },
+      "title": "Runs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "reviewed",
+     "runs"
+    ],
+    "title": "CalibrationStatus",
+    "type": "object"
+   },
    "CallChunk": {
     "properties": {
      "chunk_id": {
@@ -14563,6 +14590,29 @@
      "reason"
     ],
     "title": "DecideIn",
+    "type": "object"
+   },
+   "DecisionCounts": {
+    "properties": {
+     "approved": {
+      "title": "Approved",
+      "type": "integer"
+     },
+     "overridden": {
+      "title": "Overridden",
+      "type": "integer"
+     },
+     "rejected": {
+      "title": "Rejected",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "approved",
+     "overridden",
+     "rejected"
+    ],
+    "title": "DecisionCounts",
     "type": "object"
    },
    "DecisionKind": {
@@ -36684,7 +36734,7 @@
       "type": "array"
      },
      "years": {
-      "description": "The newest years that hold a value, newest first.",
+      "description": "The years that hold a value, newest first: the asked number back from `default_year`, and every later one.",
       "items": {
        "type": "integer"
       },
@@ -44508,6 +44558,22 @@
     "title": "RulesContent",
     "type": "object"
    },
+   "RunCompanies": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/RunCompanyResult"
+      },
+      "title": "Companies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies"
+    ],
+    "title": "RunCompanies",
+    "type": "object"
+   },
    "RunCompanyProgress": {
     "properties": {
      "company_id": {
@@ -44544,6 +44610,54 @@
      "percent"
     ],
     "title": "RunCompanyProgress",
+    "type": "object"
+   },
+   "RunCompanyResult": {
+    "properties": {
+     "company_id": {
+      "description": "The registry id: what `POST .../runs` takes as `company_ids`.",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "fields": {
+      "title": "Fields",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "open": {
+      "description": "Values that wait for a person.",
+      "title": "Open",
+      "type": "integer"
+     },
+     "ref_id": {
+      "description": "The id the run's progress and calls name the company by.",
+      "title": "Ref Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "waiting",
+       "running",
+       "completed",
+       "failed",
+       "not_read"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "ref_id",
+     "name",
+     "status",
+     "fields",
+     "open"
+    ],
+    "title": "RunCompanyResult",
     "type": "object"
    },
    "RunDetail": {
@@ -45165,6 +45279,40 @@
      "ref_id"
     ],
     "title": "RunRef",
+    "type": "object"
+   },
+   "RunReviewShare": {
+    "properties": {
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "review": {
+      "description": "Values the run sent to a person.",
+      "title": "Review",
+      "type": "integer"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "share_pct": {
+      "title": "Share Pct",
+      "type": "number"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "run_id",
+     "created_at",
+     "values",
+     "review",
+     "share_pct"
+    ],
+    "title": "RunReviewShare",
     "type": "object"
    },
    "RunReviewSuggestions": {
@@ -63707,6 +63855,49 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/calibration/status": {
+   "get": {
+    "description": "Whether enough values are reviewed for an analysis, and what share of each run's values went to a person.",
+    "operationId": "get_calibration_status_api_argus_projects__project_id__calibration_status_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalibrationStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Calibration Status",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/calibration/{calibration_id}": {
    "get": {
     "operationId": "get_calibration_api_argus_projects__project_id__calibration__calibration_id__get",
@@ -63941,6 +64132,48 @@
      }
     },
     "summary": "Get Dataset Csv",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/decisions": {
+   "get": {
+    "operationId": "get_decision_counts_api_argus_projects__project_id__decisions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DecisionCounts"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Decision Counts",
     "tags": [
      "argus"
     ]
@@ -64489,6 +64722,57 @@
      }
     },
     "summary": "Start Project Run",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/runs/{run_id}/companies": {
+   "get": {
+    "operationId": "get_run_companies_api_argus_projects__project_id__runs__run_id__companies_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunCompanies"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run Companies",
     "tags": [
      "argus"
     ]
