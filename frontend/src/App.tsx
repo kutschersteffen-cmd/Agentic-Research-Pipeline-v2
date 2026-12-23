@@ -28,7 +28,7 @@ import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { computeStatusDots } from "./lib/workbenchGuidance";
 import { AgentList } from "./features/agent/AgentList";
-import { useInboxCount } from "./lib/useInbox";
+import { useInboxCount, useOpenValues } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
 import { useNarrow } from "./lib/useNarrow";
@@ -184,6 +184,7 @@ function App() {
       return;
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems, refetchType: "none" }); // stale only: the 2 MB list is read when a screen that lists it mounts, not on every route change
@@ -192,6 +193,7 @@ function App() {
   useEffect(() => {
     const onDecided = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
@@ -201,9 +203,10 @@ function App() {
     return () => window.removeEventListener("arp:decided", onDecided);
   }, [queryClient]);
 
-  // The rail's Inbox count: the rows the Inbox shows, refreshed on every navigation and after every decision.
+  // The rail's Inbox count: the tasks for you, refreshed on every navigation, after every decision and every 30 s.
   const inbox = useInboxCount();
   const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
+  const openValues = useOpenValues(active === "argus" || active === "backgroundAgents");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
 
@@ -251,6 +254,12 @@ function App() {
     if (agent && !wasAgent.current) openForRoute();
     wasAgent.current = agent;
   }, [location.pathname, closeForRoute, openForRoute]);
+  // Over the page of the Inbox (a phone), the panel closes once the task it showed is gone: an empty one would only cover the list.
+  const hadSelection = useRef(false);
+  useEffect(() => {
+    if (active === "inbox" && hadSelection.current && !panel.selection) closeForRoute(true);
+    hadSelection.current = panel.selection !== null;
+  }, [active, panel.selection, closeForRoute]);
   const showList = !!list && !picked && !onAgent && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
@@ -392,7 +401,7 @@ function App() {
         listW={listW}
         onListW={updateListW}
         onPick={() => setPicked(true)}
-        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && areaOf(`#${location.pathname}`) !== "argus"} />}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && active !== "inbox" && areaOf(`#${location.pathname}`) !== "argus"} />}
       >
         {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
@@ -403,7 +412,7 @@ function App() {
           <ArgusMeridianShell
             hash={`#${location.pathname}`}
             search={location.search}
-            inboxCount={inbox.failed ? 0 : inbox.openValues}
+            inboxCount={openValues}
             onPick={() => setPicked(true)}
           >
             {active === "backgroundAgents" ? <BackgroundAgents /> : <>

@@ -286,7 +286,8 @@ async def test_caller_cancelled_before_flush_is_not_submitted(tmp_path):
 async def test_all_callers_cancelled_submits_nothing(tmp_path):
     client, fake = _client(tmp_path)
     gone = asyncio.create_task(_call(client, "gone"))
-    await _wait_for(lambda: client._pending)
+    while not client._pending:  # no timed polling: on a stalled machine the flush timer would empty the queue in between
+        await asyncio.sleep(0)
     gone.cancel()
     await asyncio.sleep(0.05)
     assert fake.creates == []

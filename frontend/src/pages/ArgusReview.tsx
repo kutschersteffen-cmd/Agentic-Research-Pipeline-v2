@@ -1,3 +1,4 @@
+import { RunName } from "../components/argus/RunName";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
@@ -203,7 +204,6 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     else if (k === "e") setOverriding(true);
   }
 
-  const run = runId ? (runs ?? []).find((r) => r.run_id === runId) : null;
   // "Needs you" does not count what I approved first: it waits for someone else, it no longer needs me (F4-14).
   const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).filter((i) => p !== "needs" || !waitsForSecond(i, me)).length;
   // Needs you's run filter: each run with open items, plus a run opened from elsewhere.
@@ -242,7 +242,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
           <div className="page-sub">
             <p className="page-what rv-what">
               <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs")} need you`}</span>
-              {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
+              {runId && <RunName runId={runId} />}
             </p>
             {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
           </div>

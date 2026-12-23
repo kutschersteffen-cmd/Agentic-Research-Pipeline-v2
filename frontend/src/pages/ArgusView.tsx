@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
-import { ARGUS_RUN_TYPES, companiesSummary } from "../lib/argusStart";
+import { ARGUS_RUN_TYPES, companiesSummary, label, runHeadline } from "../lib/argusStart";
 import { api } from "../api/client";
 import { useShowPanel } from "../lib/contextPanel";
 import { activatable } from "../lib/activatable";
@@ -36,7 +36,7 @@ export function ArgusView({ search }: { search: string }) {
 
   const runRow = (r: RunManifest) => (
     <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
-      <td className="mono">{r.run_id}</td>
+      <td className="run-name" title={r.run_id}>{label(r)}</td>
       <td>{runTypeLabel(r.run_type)}</td>
       <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
       <td className="mono">{r.completed_count + r.failed_count}/{r.company_count} · {runPercent(r)}%</td>
@@ -44,9 +44,9 @@ export function ArgusView({ search }: { search: string }) {
       <td>
         {ARGUS_RUN_TYPES.includes(r.run_type) && (
           <>
-            <a href={`#/argus/glasbox/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Progress of ${r.run_id}`}>Progress</a>
+            <a href={`#/argus/glasbox/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Progress of ${runHeadline(r)}`}>Progress</a>
             {" · "}
-            <a href={`#/argus/run/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Open run ${r.run_id}`}>Open</a>
+            <a href={`#/argus/run/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Open run ${runHeadline(r)}`}>Open</a>
           </>
         )}
       </td>
@@ -58,12 +58,6 @@ export function ArgusView({ search }: { search: string }) {
       <ScreenHead title="Overview">
         <a className="button-link" href="#/argus/new">Start extraction</a>
       </ScreenHead>
-      <div className="ag-pd-intro">
-        <div>
-          <h2>Extraction Runs &amp; Active Studies</h2>
-          <p>Monitor live pipelines, follow their progress, or launch a new evidence-grounded extraction.</p>
-        </div>
-      </div>
       <div className="wb-chips" role="group" aria-label="Filter runs by status">
         {([["all", `All (${runs.length})`], ["draft", `Drafts (${drafts.length})`], ["running", `Running (${activeCount})`], ["failed", `Failed (${failedCount})`], ["completed", `Completed (${doneCount})`]] as [StatusFilter, string][]).map(([id, text]) => (
           <button key={id} type="button" className="wb-chip-button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{text}</button>
@@ -79,7 +73,7 @@ export function ArgusView({ search }: { search: string }) {
             {visible.filter(isActive).map(runRow)}
             {(filter === "all" || filter === "draft") && drafts.map((d) => (
               <tr key={d.flow_id} {...activatable(() => { window.location.hash = `#/argus/${d.flow_id}/1`; })}>
-                <td>{companiesSummary(d.companies.map((c) => c.name))}</td>
+                <td className="run-name">{companiesSummary(d.companies.map((c) => c.name))}</td>
                 <td>{runTypeLabel("extraction")}</td>
                 <td><span className="status-pill">draft</span></td>
                 <td />

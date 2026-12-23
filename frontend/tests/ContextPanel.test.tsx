@@ -108,7 +108,7 @@ describe("the keys in the palette's footer (AC-40, spec research-workbench slice
     mount("/inbox");
     await screen.findByRole("heading", { level: 1 });
     fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
-    await waitFor(() => expect(keys()).toBe("J K move A approve O override R reject / ask ↑ ↓ move Enter open Esc close"));
+    await waitFor(() => expect(keys()).toBe("J K move A approve O change R reject / ask ↑ ↓ move Enter open Esc close"));
     cleanup();
     mount("/history");
     await screen.findByRole("heading", { level: 1 });

@@ -10,7 +10,7 @@ import { useRunProgress } from "../../lib/runList";
 import { queryKeys } from "../../lib/queryClient";
 import { canResumeRun, hasFailureDetails, isTrialRun, runTypeLabel, TRIAL_TITLE, waitingCount, when } from "../../lib/runs";
 import { reviewHref } from "../../lib/argusFlow";
-import { ARGUS_RUN_TYPES } from "../../lib/argusStart";
+import { ARGUS_RUN_TYPES, label } from "../../lib/argusStart";
 import { dollars } from "../../lib/runReview";
 import { runSteps, stageSteps } from "../../lib/runSteps";
 import { runPercent } from "../../lib/runTrace";
@@ -69,8 +69,8 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
 export function useRunSelection(run: RunManifest | null, full = false) {
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const selection = useMemo<PanelSelection | null>(() => run ? {
-    title: run.run_id,
-    detail: `${runTypeLabel(run.run_type)} · ${run.status.replace(/_/g, " ")}`,
+    title: label(run),
+    detail: `${when(run.created_at)} · ${run.status.replace(/_/g, " ")}`,
     tabs: ARGUS_RUN_TYPES.includes(run.run_type) ? { trace: <CallTrace key={run.run_id} runId={run.run_id} last={20} live={run.status === "running"} /> } : {},
     panes: [{ id: "run", label: "Run", content: <RunTab key={run.run_id} run={run} full={full} skipped={skipped.has(run.run_id)} onSkip={() => setSkipped((s) => new Set(s).add(run.run_id))} /> }],
   } : null, [run, full, skipped]);

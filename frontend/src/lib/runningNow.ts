@@ -1,62 +1,37 @@
 import type { RunManifest } from "../types";
-import { STAGES, type CompanyProgress, type RunProgress, type Stage } from "./runTrace";
-import { decisionRunType, runTypeLabel } from "./runs";
+import { isToday } from "./inbox";
 import { WORKSPACES } from "./processes";
+import { decisionRunType, progressUnit, runTypeLabel } from "./runs";
 
-// What Home's "Running now" table shows for one running run: its title and where it stands. Pure functions of the run and its `/progress`.
+// What Home's "Runs today" shows of a run.
 
-type Segment = "done" | "now" | "failed" | "todo";
-export type StepBar = { segments: Segment[]; text: string; failed: boolean };
+/** Runs that fill the list of companies and their reports; Data Hub's `runTypes` leaves them out. */
+const DATA_HUB_RUNS = ["identity", "discovery"];
 
-const MAX_UNTRACED_SEGMENTS = 10;
+/** The workspace a run belongs to, by its run type, as in the Inbox; undefined for a type no workspace lists. */
+export const workspaceOf = (run: RunManifest) => WORKSPACES.find((w) => (w.id === "dataHub" ? DATA_HUB_RUNS : w.runTypes).includes(decisionRunType(run)));
 
-/** A run is traced when some company has a stage that started. */
-const isTraced = (p: RunProgress | undefined): p is RunProgress =>
-  !!p && p.companies.some((c) => STAGES.some((s) => c.stages[s]?.status && c.stages[s].status !== "not_reached"));
-
-const some = (cs: CompanyProgress[], stage: Stage, status: string) => cs.some((c) => c.stages[stage]?.status === status);
-
-/** The stage a traced run is in: the last one running in any company, else the first failed one, else the first one
- * not finished in every company (the last stage when all are). */
-function currentStage(cs: CompanyProgress[]): { index: number; failed: boolean } {
-  const running = STAGES.map((s) => some(cs, s, "running")).lastIndexOf(true);
-  if (running >= 0) return { index: running, failed: false };
-  const failed = STAGES.findIndex((s) => some(cs, s, "failed"));
-  if (failed >= 0) return { index: failed, failed: true };
-  const open = STAGES.findIndex((s) => !cs.every((c) => ["done", "skipped"].includes(c.stages[s]?.status)));
-  return { index: open >= 0 ? open : STAGES.length - 1, failed: false };
+/** The runs that go now, newest first, then the ones that finished today. */
+export function runsToday(runs: RunManifest[]): RunManifest[] {
+  const newest = (a: RunManifest, b: RunManifest) => b.updated_at.localeCompare(a.updated_at);
+  return [...runs.filter((r) => r.status === "running").sort(newest), ...runs.filter((r) => r.status === "completed" && isToday(r.updated_at)).sort(newest)];
 }
 
-/** The step bar of a running or pending run, with its text (`extract 3/5`, `companies 4/10` or `queued`). */
-export function stepBar(run: RunManifest, progress: RunProgress | undefined): StepBar {
-  const traced = isTraced(progress);
-  const count = traced ? STAGES.length : Math.min(run.company_count, MAX_UNTRACED_SEGMENTS);
-  if (run.status === "pending") return { segments: Array(count).fill("todo"), text: "queued", failed: false };
-  if (traced) {
-    const { index, failed } = currentStage(progress.companies);
-    const at = (i: number): Segment => (i < index ? "done" : i > index ? "todo" : failed ? "failed" : "now");
-    return { segments: STAGES.map((_, i) => at(i)), text: failed ? `${STAGES[index]} failed` : `${STAGES[index]} ${index + 1}/${STAGES.length}`, failed };
-  }
-  const finished = run.completed_count + run.failed_count;
-  const done = Math.round((finished / run.company_count) * count);
-  return {
-    segments: Array.from({ length: count }, (_, i): Segment => (i < done ? "done" : i === done ? "now" : "todo")),
-    text: `companies ${finished}/${run.company_count}`,
-    failed: false,
-  };
+/** The name a run was given (its theme or schema), else what kind of run it is. */
+export function runName({ params, ...run }: RunManifest): string {
+  const given = params?.theme_name ?? params?.schema_name;
+  return typeof given === "string" && given ? given : runTypeLabel(decisionRunType({ ...run, params }));
 }
 
-/** The workspace a run belongs to, by its run type; undefined for a type no workspace lists. */
-export const workspaceOf = (run: RunManifest) => WORKSPACES.find((w) => w.runTypes.includes(decisionRunType(run)));
+/** Where a run and its result are read. */
+export function runHref(run: RunManifest): string {
+  const [type, id] = [decisionRunType(run), encodeURIComponent(run.run_id)];
+  if (type === "theme") return `#/theme/${id}`;
+  return type === "extraction" || type === "transition_plan" ? `#/argus/run/${id}` : `#/argus/runs?run=${id}`;
+}
 
-/** A run's title: `<workspace>: <run type>[, <schema name>]`, and where it links (the Monitor for extraction runs). */
-export function runTitle(run: RunManifest): { text: string; href: string } {
-  const type = decisionRunType(run);
-  const workspace = workspaceOf(run)?.name ?? "Agent";
-  const schema = run.params?.schema_name;
-  const id = encodeURIComponent(run.run_id);
-  return {
-    text: `${workspace}: ${runTypeLabel(type)}${typeof schema === "string" && schema ? `, ${schema}` : ""}`,
-    href: type === "extraction" || type === "transition_plan" ? `#/argus/run/${id}` : `#/argus/runs?run=${id}`,
-  };
+/** How far a running run is: `25 of 40 companies` and its share in percent. */
+export function runProgress(run: RunManifest): { percent: number; text: string } {
+  const [read, all] = [run.completed_count + run.failed_count, run.company_count];
+  return all > 0 ? { percent: Math.round((100 * read) / all), text: `${read} of ${all} ${progressUnit(run.run_type)}` } : { percent: 0, text: "Started" };
 }

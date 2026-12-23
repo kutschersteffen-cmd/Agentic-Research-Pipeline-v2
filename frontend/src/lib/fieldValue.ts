@@ -4,11 +4,11 @@ import type { CheckResult, ExtractedField } from "../types";
 export const isNumeric = (v: unknown): boolean =>
   typeof v === "number" ? Number.isFinite(v) : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v.replace(/,/g, "")));
 
-/** A raw value as text: a structured one (a theme verdict like {verdict, exposure_estimate}) as "key: value" pairs, not "[object Object]". */
+/** A raw value as text: true and false as Yes and No, a structured one (a theme verdict like {verdict, exposure_estimate}) as "key: value" pairs, not "[object Object]". */
 export const valueText = (v: unknown): string =>
   v !== null && typeof v === "object"
     ? Array.isArray(v) ? v.map(valueText).join(", ") : Object.entries(v).map(([k, x]) => `${k.replace(/_/g, " ")}: ${valueText(x)}`).join(" · ")
-    : String(v);
+    : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
 
 /** A value that is missing while excluded keywords left passages out: not the same as "not disclosed". */
 export const EXCLUDED_LABEL: Partial<Record<string, string>> = {
