@@ -76,6 +76,16 @@ def _verify(client, company, issue_id, body):
     return client.post(f"/api/engagement/records/{company}/issues/{issue_id}/verify-commitment", json=body)
 
 
+def test_an_unknown_company_or_issue_is_404(store):
+    client = _client(store)
+    client.post("/api/engagement/records", json={"company_id": "O404", "name": "O404"})
+    for company in ("nope", "O404"):
+        base = f"/api/engagement/records/{company}/issues/nope"
+        assert client.post(f"{base}/log-outreach-sent", json={"summary": "s"}).status_code == 404
+        assert client.post(f"{base}/log-meeting-summary-validated", json={"summary": "s"}).status_code == 404
+        assert _verify(client, company, "nope", {"commitment_id": "c", "evidence": "e"}).status_code == 404
+
+
 # --- G5: evidence on verify (AC-72..79) ---
 
 
