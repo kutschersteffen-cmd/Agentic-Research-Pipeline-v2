@@ -1,6 +1,7 @@
 # Home and Inbox as one list of tasks
 
-Status: Draft. The owner approved the prototype, not yet this text. Look and wording: the prototype the owner approved on 2026-12-23
+Status: The owner approved the prototype. The project coordinator approved this text (at 359c2f3) under the owner's standing delegation on
+2026-12-23; the five points of the independent review were added after that. Look and wording: the prototype the owner approved on 2026-12-23
 (https://claude.ai/artifact/6urzt7NqppzfEQvWhLXkkQ, 45 screens), with the landing page added the same day.
 Slug: `home-inbox-tasks`
 Risk: `risk:normal`. No table, column or Alembic revision, no new dependency.
@@ -91,6 +92,12 @@ With `approves_own` the last three rows do not apply. `can_decide` of a task is 
 | client_exception | Adopt (`approve` → Adopted), Decline (`reject` → Declined) |
 | returned | Got it (`got_it` → Read) |
 
+**Second person on a value, code or company the first person corrected** (`first_done`): the part shows the fact `Changed to`, the first
+person's value, and the section `Reason for the change`, and `approve` confirms that correction (today's "Agree": the same correction is stored as the
+second review, label `Approved`). After any other first decision the part has the fact `First decision` with its label; `approve` and `reject` mean what they say,
+and one that differs makes the item `disagreed`. Where today's rule hides the first decision (`blind_for`: high risk, the second
+person is not an approver), the part, the list and the buttons do not show it, and `approve` means ARP's value.
+
 A reason is needed for `change`, `reject` and `send_back`, except on a conflict and an action, and for `approve` of an
 outreach draft with open style flags (the flags are a section of the part; the reason is today's note). Without one: 422 `Write a reason`.
 
@@ -108,17 +115,19 @@ outreach draft with open style flags (the flags are a section of the part; the r
   Columns: values and restated values `Company`, `Field`, `Value`; theme `Company`, `ARP proposes`, `Confidence`; others `Item`. Unknown id → 404.
 - `GET /api/inbox/part?task=&key=` → `{"title", "facts": [{"label", "value"}], "sections": [{"title", "lines": [text]}],
   "quotes": [{"text", "place"}], "buttons": [{"verb", "label", "value", "reason": bool}], "change": Change | null, "note",
-  "decided": {"label", "reason", "reopen": bool} | null, "etag", "href"}`. A task without parts of its own has the one key `-`.
+  "decided": {"label", "reason", "reopen": bool, "at"} | null, "etag", "href"}`. A task without parts of its own has the one key `-`.
   `place` is `Page 102`, else the document's title, else empty. Unknown task or key → 404.
   `Change` = `{"kind": "choice" | "text", "options": [text], "value", "unit", "share": bool, "quote": bool}`. `share`: when `Belongs`
   is chosen, ask for the share of business. It is true when the verdict is uncertain or the exposure is none. `quote`: the
   part has no quote, so the form asks for the sentence right away.
 - `POST /api/inbox/decisions` `{"task", "key", "verb", "reason", "value", "share", "quote", "etag"}` →
-  `{"label", "reopen": bool, "waiting": bool}`. `waiting`: a second person still has to decide. A verb the part does not offer
+  `{"label", "reopen": bool, "waiting": bool, "note", "at"}`. `waiting`: somebody else still has to decide; `note` then says who:
+  `A second person confirms.` or `Two people disagree. A third person decides.`, else null. `at`: the time of the decision, which `reopen` takes. A verb the part does not offer
   the viewer: 403 with the part's `note` when it has one, else 422 `Not possible here`.
 - A decision is checked in this order: signed in as analyst (403), known task and key (404), etag (409), verb offered (403 or 422), then reason, share and quote (422).
 - **etag**: every part has one, a hash of what the panel shows and of the part's state. Missing or not the current one → 409
   `This changed in the meantime. Check it again.` Only a stale part gives this text; every other refusal keeps the text of today's function, except the three below.
+  For review items the check holds until the decision is stored (run lock), so nobody confirms a decision they did not see.
 - **Change on values and restated values** sends `value` as the corrected value, the unit and period stay, with the part's first quote as
   citation, or with `quote`, which is searched in the item's documents in their order. Refusals: a number that is not in the
   quote → 422 `This number is not in the quoted sentence. Paste the sentence that states it.`; a pasted sentence that is in no document → 422
@@ -134,16 +143,19 @@ outreach draft with open style flags (the flags are a section of the part; the r
   vote override also is today's reject of the override; an own policy also leaves the release. `reject` of a client exception stores the same record.
   While the content is the same the part is in nobody's list. Content: draft = its text; triage item = its title and detail; RFP answer = its answer; guideline = its release time;
   so a new text, a new answer or a new release brings it back. The record ends as well when the source item is decided on another page.
-  Its authors get a `returned` task; without a known author the person who sent it back gets it. `got_it` ends the task,
-  and so does a new override on the same recommendation.
-- `POST /api/inbox/reopen` `{"task", "key"}` → 204. Only for the person whose decision on the part is the last live one, else 403
+  Its authors get a `returned` task; without an author who can sign in the person who sent it back gets it. `got_it` ends the task for the person who
+  presses it; the part itself stays out of the other lists until its content changes. A new override on the same recommendation ends it for all.
+- `POST /api/inbox/reopen` `{"task", "key", "at"}` → 204. `at` (optional) names the decision; when it is no longer the last live one: 409 `This changed in the
+  meantime. Check it again.`, so a double click takes back one decision. Only for the person whose decision on the part is the last live one, else 403
   `Only the person who decided this can open it again`.
   - Review items: a new row in `review_decisions`: `decision` `escalate`, `step` `reopen`, the person, the time, no reason code or snapshot. The
-    fold skips it together with the last live row before it, so the item has the state it had before that decision. If that is a
-    final state, the facts take that earlier decision again; otherwise they keep their value until the next decision. No row is changed or deleted.
+    fold skips it together with the last live row before it, so the item has the state it had before that decision. The
+    company data goes back with it: the facts this decision wrote are closed, and the versions it had closed or replaced (computed values too) are current again, as new versions. A fact that something else
+    has replaced since stays. The gold case of a confirmed correction goes when the confirmation is taken back. No decision row is changed or deleted.
     `ItemState.rows` holds the live rows only. A **final** decision on `barrier_cell`, `quarantined_document`, `discovered_document` or `no_documents` → 409 below; while it is `first_done` it is reopened like any other.
   - Outreach draft approved and not sent → draft. Sent back vote override → `override_requested` as before, with a new audit
-    event `reopen`; not when the meeting is frozen or the recommendation changed since. RFP answer → the status it had before (`drafted` or `edited`), last editor unchanged, its library entry retired as an edit does today. Dismissed run → listed
+    event `reopen`; not when the meeting is frozen or the recommendation changed since. RFP answer → the status it had before (`drafted` or `edited`), last editor unchanged, its library entry retired as an edit does today, a renewed entry gets its old dates and owner back; 409 when the answer was edited or
+    approved by somebody else since. Dismissed run → listed
     again. Sent back → the record goes, an own policy is released again with its old time.
   - Everything else (approved vote recommendation, released policy, adopted or declined exception, ratified triage item, action, retried run, sent draft, frozen meeting) → 409
     `Already used elsewhere. Change it in <workspace>.`
@@ -158,7 +170,7 @@ outreach draft with open style flags (the flags are a section of the part; the r
 
 `item_state` (`arp/core/review_state.py`), `latest_decisions` and the item list (`arp/review/items.py`, which today calls an
 `other` item final as soon as it has a row) use the live rows, and so does every reader that asks whether an item is decided:
-`extraction/run_outputs.py`, `argus/ledger.py`, `argus/rows.py`. Review analytics, reviewer quality and the run review do not count `reopen` rows.
+`extraction/run_outputs.py`, `argus/ledger.py`, `argus/rows.py`, `research_desk/turn.py`, `observations.rejected_before`, the golden-set export. Review analytics, reviewer quality and the run review do not count `reopen` rows.
 
 ## Slice 2: Home, Inbox, landing page
 
@@ -208,8 +220,12 @@ facts, sections, quotes (a light paper box each); at the foot the buttons and `O
 **Landing page** (`#/welcome`): `Review what waits <n>` counts the `you` tasks; the five workspace lines use Home's
 sentences. Layout, headline and Orb stay (spec `linear-a-brand`).
 
+**Texts not listed here** are the prototype's (`ARP could not decide. What is right?`, `ARP found no sentence about this.`, the sentence under each step of the
+first day, the load error of the Inbox `The Inbox could not be loaded`). A decided part reached with the arrows shows the decision, its reason and `Open again`. Key `A` on a
+button that needs a reason opens its form and sends nothing.
+
 **Look**: `DESIGN.md`. Amber = a person must act, blue = work running or changed by a person, green = approved, grey = settled.
-390 px: the tables keep `Task` and `Open` (Done: `Task`, `Decision`), the panel covers the page.
+390 px: Home shows four tasks, the tables keep `Task` and `Open` (Done: `Task`, `Decision`), the panel covers the page.
 
 ## Defaults taken
 
@@ -257,6 +273,8 @@ Unless a row says otherwise requests are signed in as `approver1` and a decision
 | AC-10b | 1 | V | `change` to a number that is not in the quote | 422 `This number is not in the quoted sentence. Paste the sentence that states it.` | holdout |
 | AC-10c | 1 | V | The same with a `quote` that no document of the item has | 422 `This sentence is not in the report. Copy it exactly.` | holdout |
 | AC-10d | 1 | An open `conflict` item | Its part; `reject` without a reason | Button labels `Take the new value`, `Keep the old value`; 200, label `Kept` | holdout |
+| AC-10e | 1 | After AC-10 | The part as `approver2`, then `approve` | Facts contain `Changed to` with the new number; 200, `waiting` false, the item's state is `second_done` and its effective decision the correction | holdout |
+| AC-10f | 1 | AC-10e on a high-risk field, second person an analyst | The part | No fact `Changed to`, no `First decision`, no section `Reason for the change` | unit |
 | AC-11 | 1 | After AC-10 | `GET /api/inbox` as `approver1` | `values:<V>` is in `you` with open 1 and in `waiting` with open 1, `waits_for` `A second person`, `withdraw` true | holdout |
 | AC-11b | 1 | After AC-10 | The same as `approver2` | `values:<V>` is in `you` with open 2 and not in `waiting` | holdout |
 | AC-11c | 1 | A value item two people decided differently | The task and the part as one of the two, then as an uninvolved approver | `waiting`, no buttons, note `Two people disagree. A third person decides.`; then `you` with buttons | holdout |
@@ -264,9 +282,14 @@ Unless a row says otherwise requests are signed in as `approver1` and a decision
 | AC-13 | 1 | AC-7 | `reopen` of `c1:a` | 204; the task's open is 3; `c1:a` is under `pending` of the theme's review queue | holdout |
 | AC-13b | 1 | AC-13 | Read table `review_decisions` for `c1:a` | Two rows; the first is the approval, unchanged; the second has `row.step` `reopen` | holdout |
 | AC-14 | 1 | AC-7 | `reopen` of `c1:a` as `approver2` | 403 `Only the person who decided this can open it again` | holdout |
+| AC-14b | 1 | An item `approver1` approved, reopened with its `at` | `reopen` with the same `at` again | 409 `This changed in the meantime. Check it again.`, no new row | holdout |
 | AC-15 | 1 | V, an item corrected by `approver1`, confirmed by `approver2` | `reopen` as `approver2`, then `GET /api/review/items?run_id=<V>` | The item's state is `first_done` | holdout |
 | AC-15b | 1 | A value item approved for good, then rejected in a new round for good | `reopen` of the rejection | The item is final with decision `approve`, and its fact in `company_facts` is current with status `approved` | unit |
 | AC-15c | 1 | A value item approved, then reopened | The run's export | Its `review_status` is the one before the approval | unit |
+| AC-15d | 1 | A value item with a pending fact | Approve, reopen, reject (each final) | After the reopen the fact is current as `pending_review`; after the rejection no fact of the key is current | unit |
+| AC-15e | 1 | The same | Correct, reopen, reject | The corrected value is not current | unit |
+| AC-15f | 1 | A conflict on an accepted fact | Take the new value, reopen, keep the old value | The accepted value is current again after the reopen and after the last step | unit |
+| AC-15g | 1 | A computed value made from a value that was rejected for good | Reopen of the rejection | The computed fact is current again | unit |
 | AC-16 | 1 | State model `review_item` with the action reopen | Any sequence of decisions and reopens | R8: the state after a reopen equals the state before the decision it takes back, and no row is changed or removed | unit |
 | AC-17 | 1 | An outreach draft written by `analyst1` | `approver1` `send_back`, reason `Name the vote`; `GET /api/inbox` as `approver1` and `approver2` | Neither has the draft in a list, nor a task titled `Sent back: …` for it | holdout |
 | AC-17b | 1 | The same | `GET /api/inbox` as `analyst1` | A task with title starting `Sent back: ` and `why` `Name the vote`; `got_it` on it removes it | holdout |
@@ -287,11 +310,13 @@ Unless a row says otherwise requests are signed in as `approver1` and a decision
 | AC-23b | 1 | The same | `POST /decisions` | 403 | holdout |
 | AC-24 | 1 | An RFP answer edited last by `approver1` | Task and part as `approver1` | In `waiting`, not in `you`; `buttons` `[]`, `note` `You wrote this. A second person decides.` | holdout |
 | AC-24b | 1 | AC-24's answer | `approve` as `approver2`, then `reopen` | The question is `approved`, then `edited`; the library entry the approval made is `retired` | holdout |
+| AC-24c | 1 | AC-24's answer approved by `approver2`, edited by `analyst1`, approved by `approver1` on the RFP page | `reopen` as `approver2` | 409, the answer stays `approved` | unit |
 | AC-25 | 1 | AC-7, then AC-8, then `approve` of an outreach draft | `GET /api/inbox/done` | The three come newest first: `Approved`, `Changed` with reason `Belongs. Builds them`, `Approved`; all with `reopen` true | holdout |
 | AC-25b | 1 | The same | The same as `approver2` | None of the three | holdout |
 | AC-26 | 1 | AC-13 | `GET /api/inbox/done` | No row for `c1:a` of T | holdout |
 | AC-27 | 1 | Dev sign-in, a draft written by `dev` | `GET /api/inbox`, then `approve` | The draft is in `you`, `why` `You decide this alone.`; `waiting` is `[]`; approve is 200 | unit |
 | AC-28 | 1 | V, a part read, then decided by `approver2` | `approve` with the old `etag` | 409 `This changed in the meantime. Check it again.` | holdout |
+| AC-28c | 1 | V, a decision by `approver2` stored between the etag check of `approver1` and the write | `approve` as `approver1` | 409, one decision is stored | unit |
 | AC-28b | 1 | An outreach draft read, then its text edited | The same | The same | holdout |
 | AC-29 | 1 | Demo pack, dev sign-in | `GET /api/inbox` | Answers within 1 s; has `Electrolyser makers` with open 11, and `Transition plan indicators` and `Transition capex, R&D and redline facts` with together 256 open | evaluator |
 | AC-30 | 1 | AC-13 | `GET /api/review/analytics` for the month | The reopen adds no decision to a total | unit |
