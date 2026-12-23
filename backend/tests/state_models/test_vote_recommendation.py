@@ -21,7 +21,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/stewardship/voting.py", "arp/domains/stewardiq/vote_workflow.py")
-SYNC = "10c0197"
+SYNC = "972682d5"
 
 NOW = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 PEOPLE = {"A": "analyst", "B": "analyst", "C": "approver", "D": "approver"}
