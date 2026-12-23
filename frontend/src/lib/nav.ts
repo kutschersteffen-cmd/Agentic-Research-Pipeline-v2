@@ -24,8 +24,8 @@ const RETIRED: [string, string][] = [
   ["portfolioMonitor", "#/issuer360"],
   ["triage", "#/stewardship/review"],
   // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
-  ["stewardiq/overlay", "#/proxybeacon/policy"],
-  ["stewardship/mandates", "#/proxybeacon/policy"],
+  ["stewardiq/overlay", "#/proxybeacon/policy?view=guidelines"],
+  ["stewardship/mandates", "#/proxybeacon/policy?view=guidelines"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
@@ -117,6 +117,17 @@ function agentModeMoved(path: string): string | null {
   return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
 }
 
+/** Schemas have one place, the Schema Workbench, and benchmarks their own page (spec schema-workbench-a, "One workbench"). Definitions with
+ * its two tabs, the Schema Studio and Plan Indicators led there before. A draft or a theme in the query is for `New schema`. */
+function schemasMoved(path: string, query: string): string | null {
+  const [, head, second, ...rest] = path.split("/");
+  const old = head === "definitions" || (head === "transition" && (second === "schemas" || second === "indicators"));
+  if (!old) return null;
+  const kept = head === "definitions" ? rest.map((p) => `/${p}`).join("") : "";
+  if (second === "benchmarks") return `#/transition/benchmarks${kept}${query}`;
+  return `#/transition/workbench${kept || (/[?&](draft|theme)=/.test(query) ? "/new" : "")}${query}`;
+}
+
 const PORTFOLIO_MONITORING: Record<string, string> = {
   holdings: "#/portfolios/load",
   monitoring: "#/portfolios/alerts",
@@ -136,7 +147,7 @@ function portfoliosMoved(path: string, query: string): string | null {
 }
 
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
- * only the walkthrough keeps it, and the Agent's modes drop it. */
+ * the walkthrough and the schemas keep it, and the Agent's modes drop it. */
 export function redirectHash(full: string): string | null {
   const q = full.indexOf("?");
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
@@ -148,6 +159,8 @@ export function redirectHash(full: string): string | null {
   if (company) return company;
   const themeLab = themeLabMoved(hash);
   if (themeLab) return themeLab;
+  const schemas = schemasMoved(hash, query);
+  if (schemas) return schemas;
   const portfolios = portfoliosMoved(hash, query);
   if (portfolios) return portfolios;
   const review = reviewMoved(hash);

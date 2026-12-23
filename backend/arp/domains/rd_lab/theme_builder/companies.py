@@ -17,7 +17,7 @@ from arp.db.company_universe import ANNUAL_DOC_TYPES
 from arp.db.models import CompanyIdentifier, Document, IdScheme
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, without_report
+from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.domains.rd_lab.universe_companies import country_region
 from arp.schemas.common import CompanyRef, DocType, JobStatus, RunManifest
@@ -56,6 +56,7 @@ class RunRow(BaseModel):
     status: RowStatus
     rating: str | None = None
     confidence: float | None = None
+    not_read: NotRead | None = None
     error: str | None = None
 
 
@@ -158,7 +159,8 @@ def _plain_error(error: str | None) -> str:
 
 def _rated_row(rating: CompanyRating) -> RunRow:
     status: RowStatus = {None: "done", "open": "unclear"}.get(rating.decision, rating.decision)
-    return RunRow(company_id=rating.company_id, name=rating.name, status=status, rating=rating.rating, confidence=rating.confidence)
+    return RunRow(company_id=rating.company_id, name=rating.name, status=status, rating=rating.rating, confidence=rating.confidence,
+                  not_read=rating.not_read)
 
 
 def run_view(run_store: RunStore, run: RunManifest, ratings: list[CompanyRating]) -> RunView:

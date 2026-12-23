@@ -1,6 +1,7 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
+import { isNotFound } from "../../../lib/apiError";
 import { referenceLibraryApi } from "../../../lib/referenceLibrary";
 import { schemaDraftsQuery } from "../../data_hub/definitions/useSchemaDraft";
 import type { DataPointSchema, S, SchemaDraft, Served } from "../../../types";
@@ -27,6 +28,37 @@ export async function saveDraft(base: DataPointSchema, schema: DataPointSchema):
   const body = { base, schema } as S["SchemaDraftSave"]; // both are read from this API, whose request type asks for its defaults too
   return unwrap(await typedApi.PUT("/api/extraction/schemas/{schema_id}/draft", { ...at(base.schema_id), body })) as Served<S["DataPointSchema"]>;
 }
+
+/** After a write: `saved` is the latest version now, and everything else read about schemas is read again. */
+export function keepLatest(client: QueryClient, saved: DataPointSchema): void {
+  client.setQueryData(["schema", saved.schema_id, "latest"], saved);
+  void refreshSchema(client, saved.schema_id);
+}
+export const refreshSchema = (client: QueryClient, schemaId: string) =>
+  Promise.all([["schema", schemaId], ["schema-overview"]].map((queryKey) => client.invalidateQueries({ queryKey })));
+
+/** The extraction runs of any version, newest first. */
+export const useRuns = (schemaId: string) => useQuery({ queryKey: ["schema-runs", schemaId], queryFn: () => api.schemaRuns(schemaId) });
+
+const ofVersion = (schema_id: string, version: number) => ({ params: { path: { schema_id, version } } });
+
+/** The answers of the latest test of a version, null when it has none; read again while the test runs. */
+export const answersQuery = (schemaId: string, version: number) =>
+  queryOptions({
+    queryKey: ["schema-trial-answers", schemaId, version],
+    queryFn: async () => {
+      try {
+        return unwrap(await typedApi.GET("/api/extraction/schemas/{schema_id}/versions/{version}/trial-answers", ofVersion(schemaId, version)));
+      } catch (err) {
+        if (isNotFound(err)) return null;
+        throw err;
+      }
+    },
+    retry: false, refetchInterval: (q) => (q.state.data?.state === "running" ? 2000 : false),
+  });
+
+export const stopTest = async (schemaId: string, version: number) =>
+  unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop", ofVersion(schemaId, version)));
 
 const DAY = 86_400_000;
 

@@ -300,7 +300,7 @@ describe("step 3, Schema", () => {
     expect(await screen.findByText("Makes electrolysers, 2 values")).toBeTruthy();
     expect(screen.getByText("Added in the Schema Workbench, 1 values")).toBeTruthy();
     expect(screen.getByText(/schema version 2 is released/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/definitions/extraction/sch_t1_v1");
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
     await press("Revenue share");
     expect(await screen.findByText("Find Makes electrolysers: revenue share.")).toBeTruthy();
   });
@@ -450,6 +450,15 @@ describe("step 5, Results", () => {
     await screen.findByText(/Alpha is now Medium, before it was High/);
     await press("Undo");
     await waitFor(() => expect(calls.at(-1)?.body).toMatchObject({ rating: "High" }));
+  });
+  it("does not show a company that no model read as a model's rating", async () => {
+    answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "d", name: "Delta", rating: "None", confidence: 0, source: null, not_read: "no_search_word", rationale: "Searched for: electrolyser, 水電解." }];
+    open("#/rdLab/results/t1/1");
+    await screen.findByText(/2 companies: 1 High, 1 without a search word or a matching passage, not read by the model/);
+    expect(screen.getByText("No search word in the report")).toBeTruthy();
+    await press("Source for Delta");
+    expect(await screen.findByText("Searched for: electrolyser, 水電解.")).toBeTruthy();
+    expect(screen.queryByText(/Confidence 0/)).toBeNull();
   });
   it("needs a second person, then exports and sends to the project Themes", async () => {
     answers[`POST ${T}/ratings-submit`] = () => (answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "in_review", submitted_by: "ana" } }));

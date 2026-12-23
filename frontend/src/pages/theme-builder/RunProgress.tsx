@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
 import { Failure, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
-import { decideCompany, refOf, startRun, useRatings, useThemeAction, type RunView, type ThemeState } from "./themeApi";
+import { NOT_READ, decideCompany, refOf, startRun, useRatings, useThemeAction, type RunView, type ThemeState } from "./themeApi";
 import { RatingEvidence } from "./RatingEvidence";
 
 type Row = RunView["rows"][number];
 
 const STATUS: Record<Row["status"], { tone?: "good" | "warn" | "bad"; text: string; now: (r: Row) => string }> = {
-  done: { tone: "good", text: "Done", now: () => "Rating found" },
+  done: { tone: "good", text: "Done", now: (r) => (r.not_read ? NOT_READ[r.not_read] : "Rating found") },
   unclear: { tone: "warn", text: "Unclear", now: (r) => `Rating found, confidence ${(r.confidence ?? 0).toFixed(2)}` },
   belongs: { tone: "good", text: "Done", now: () => "Decided: it belongs to the theme" },
   left_out: { text: "Left out", now: () => "Decided: left out" },

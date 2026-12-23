@@ -48,9 +48,11 @@ class _Reads:
     def __init__(self, script: dict[str, list]) -> None:
         self.script, self.asked = script, {}
 
-    async def __call__(self, company_name, field, **_):
+    async def __call__(self, company_name, field, trace_sink=None, **_):
         asked = self.asked.setdefault(field.field_id, [])
         asked.append(field.extraction_instructions)
+        if trace_sink is not None:
+            trace_sink[field.field_id] = f"reading {len(asked)}"
         rows = self.script[field.field_id][len(asked) - 1]
         if isinstance(rows, Exception):
             raise rows
@@ -98,6 +100,14 @@ async def test_ac61_the_same_answer_twice_goes_to_review(tmp_path, monkeypatch):
     assert (b.value, b.route) == (4.2, RouteKind.REVIEW)
     assert _second(b) == {"used": False, "value": 4.2, "unit": None, "page": 3, "rules": ["le_of:A"]}
     assert reads.counts()["B"] == 2
+
+
+async def test_the_walkthrough_explains_the_reading_that_stands(tmp_path, monkeypatch):
+    for second, explained in ((2.4, "reading 2"), (4.2, "reading 1")):
+        traces: dict = {}
+        await _extract(tmp_path, monkeypatch, [_a(), _b()], {
+            "A": [[_row("A", 3.9, P24)]], "B": [[_row("B", 4.2, P24)], [_row("B", second, P24)]]}, traces=traces)
+        assert traces["fields"] == {"A": "reading 1", "B": explained}
 
 
 async def test_ac61b_an_empty_second_reading_never_replaces_a_value(tmp_path, monkeypatch):

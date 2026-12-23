@@ -26,7 +26,7 @@ from arp.db.session import transaction
 from arp.domains.argus import public as argus
 from arp.domains.argus.projects.store import get_project
 from arp.domains.rd_lab.theme_builder import proposals
-from arp.domains.rd_lab.theme_builder.proposals import ProposedBox, ProposedBoxes
+from arp.domains.rd_lab.theme_builder.proposals import ActivityWords, ProposedBox, ProposedBoxes
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.domains.rd_lab.theme_graph import load_taxonomy
 from arp.domains.rd_lab.universe_companies import UnknownUniverseSource
@@ -59,14 +59,14 @@ REFS = [CompanyRef(company_id=c, name=n, country=k, sector=s) for c, n, k, s in 
 
 
 class _Model:
-    def __init__(self, boxes=BOXES, fail: str | None = None) -> None:
-        self.boxes, self.fail, self.prompts = boxes, fail, []
+    def __init__(self, boxes=BOXES, fail: str | None = None, search_words=()) -> None:
+        self.boxes, self.fail, self.search_words, self.prompts = boxes, fail, list(search_words), []
 
     async def complete_structured(self, *, system, prompt, output_model, **_):
         self.prompts.append(prompt)
         if self.fail:
             raise RuntimeError(self.fail)
-        return ProposedBoxes(boxes=self.boxes), None
+        return ProposedBoxes(boxes=self.boxes, search_words=self.search_words), None
 
 
 class Env:
@@ -125,7 +125,7 @@ class Env:
                 self.runs.append_error(manifest.run_id, {"key": ref.company_id, "error": "The PDF has no readable text"})
                 continue
             exposure, unclear = results[ref.company_id]
-            evidence, exposure = ("no_documents", "none") if exposure == "no_documents" else ("selected", exposure)
+            evidence, exposure = (exposure, "none") if exposure in ("no_documents", "no_search_word") else ("selected", exposure)
             match = {
                 "company_id": ref.company_id, "name": ref.name, "activity_id": activity.activity_id, "activity_name": activity.name,
                 "verdict": "exclude" if exposure == "none" else "include", "exposure_estimate": exposure, "confidence": 0.6 if unclear else 0.9,
@@ -360,6 +360,37 @@ def test_an_approved_activity_box_becomes_an_activity_of_the_next_version_too(en
     assert env.call("POST", f"{at(v2)}/versions", {"instruction": "x"}, 409)["detail"].startswith("Only an approved theme")
     again = env.call("POST", f"{at(state)}/versions", {"instruction": "x"}, 409)["detail"]  # a second person was slower
     assert again == "Version 2 has been started already. Work on that one."
+
+
+def test_the_search_words_of_a_stated_activity_reach_its_box_and_the_run(env):
+    env.model = _Model(search_words=[
+        ActivityWords(activity="electrolyser manufacturing ", words=["electrolyser", "electrolyzer", "electrolyser", " ", "水電解"]),
+        ActivityWords(activity="No such box", words=["nothing"])])
+    state = env.approved_theme()
+    assert env.boxes(state)["Electrolyser manufacturing"]["synonyms"] == ["electrolyser", "electrolyzer", "水電解"]
+    activity = env.taxonomies.get(state["taxonomy_id"], 1).theme.activities[0]
+    assert activity.seed_keywords == ["Electrolyser manufacturing", "electrolyser", "electrolyzer", "水電解"]
+
+
+def test_search_words_are_added_without_cutting_the_ones_that_are_there(env):
+    first = [f"word{n}" for n in range(15)]
+    env.model = _Model(search_words=[ActivityWords(activity="Electrolyser manufacturing (BusinessActivity)", words=first)])
+    state = env.new_theme()
+    env.model = _Model([], search_words=[ActivityWords(activity="Electrolyser manufacturing", words=["word3", *(f"more{n}" for n in range(25))])])
+    env.propose(state)
+    words = env.boxes(state)["Electrolyser manufacturing"]["synonyms"]
+    assert words == [*first, *(f"more{n}" for n in range(20))]
+    env.model = _Model([])
+    env.propose(state)
+    assert env.boxes(state)["Electrolyser manufacturing"]["synonyms"] == words
+
+
+def test_a_company_whose_report_no_model_read_says_so(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("pure_play", False), "SAP": ("no_search_word", False)})
+    assert {r["name"]: (r["rating"], r["not_read"]) for r in env.call("GET", f"{at(state)}/ratings")} == {
+        "Nel ASA": ("High", None), "SAP": ("None", "no_search_word")}
+    assert {r["name"]: r["not_read"] for r in env.call("GET", f"{at(state)}/run")["rows"]} == {"Nel ASA": None, "SAP": "no_search_word"}
 
 
 def test_extending_a_graph_copies_its_approved_boxes_and_leaves_the_original(env):

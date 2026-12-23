@@ -1,4 +1,5 @@
 import type { components } from "../../api/schema.gen";
+import { schemaHref } from "../../lib/schemaAddress";
 import { stepHref } from "./address";
 import { Failure, Loading, Note, Section, SidePanel, StepPage, usePick, useRights } from "./parts";
 import { buildSchema, refOf, useSchema, useThemeAction, type ThemeState } from "./themeApi";
@@ -42,7 +43,7 @@ function ReadSchema({ theme }: { theme: ThemeState }) {
   const schema = useSchema(ref);
   const build = useThemeAction(() => buildSchema(ref));
   const { picked, pick, close } = usePick<string>();
-  const workbench = `#/definitions/extraction/${encodeURIComponent(`sch_${theme.taxonomy_id}_v${theme.version}`)}`;
+  const workbench = schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`);
   const fields = schema.data?.fields ?? [];
   const field = fields.find((f) => f.field_id === picked);
   return (
