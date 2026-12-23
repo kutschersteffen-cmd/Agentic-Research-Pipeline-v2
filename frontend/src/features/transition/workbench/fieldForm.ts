@@ -74,7 +74,7 @@ function sources(field: FieldDefinition, form: FieldForm): Partial<FieldDefiniti
   if (sameList(doc_types, before) && sameList(form.sections, routing?.sections ?? []) && form.ordered === ordered && form.fallback === fallback) return {};
   const document_routing = { ...routing, doc_types, sections: form.sections, fallback: readsRest(form) };
   if (form.sections.length) return { document_routing };
-  return { source_doc_types: doc_types, ...(form.ordered && { document_routing }) };
+  return { source_doc_types: doc_types, ...(form.ordered ? { document_routing } : routing && { document_routing: null }) };
 }
 
 /** `field` with what the form holds; every setting the form does not show stays as it is. */

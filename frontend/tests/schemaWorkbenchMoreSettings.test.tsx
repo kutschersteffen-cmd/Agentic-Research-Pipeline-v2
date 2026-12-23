@@ -50,6 +50,11 @@ describe("what is stored", () => {
     expect(saved(stored, { fallback: false, ordered: true }).document_routing).toMatchObject({ doc_types: stored.source_doc_types, fallback: false });
   });
 
+  it("takes an order away again", () => { // AC-40
+    const stored = field({ source_doc_types: ["annual_report"], document_routing: { doc_types: ["sustainability_report", "annual_report"], sections: [], fallback: false } });
+    expect(saved(stored, { ordered: false, fallback: true })).toMatchObject({ source_doc_types: ["sustainability_report", "annual_report"], document_routing: null });
+  });
+
   it("stores how a yes or no is made, and drops it with the type", () => {
     const rule = (when: "all" | "any" | "atLeast") => saved(yes("y", "Plan exists"), { derived: { when, least: "2", parts: ["y1", "y2"] } }).derived_rule;
     expect(rule("all")).toEqual({ all_of: ["y1", "y2"], any_of: [], min_true: null });
@@ -84,11 +89,17 @@ describe("what the lines say", () => {
     expect(settingsEntries(formOf(made), [yes("y1", "Target is set")])).toEqual([["Made from", "Yes when at least 2 of these are yes: Target is set, gone"]]);
   });
 
+  it("leaves out what is read for a field with a formula", () => {
+    const formula = formOf(field({ xbrl_tags: ["esrs:GreenCapex"], computed_from: { inputs: ["a"] } as FieldDefinition["computed_from"] }));
+    expect([settingsLine(formula), settingsEntries(formula, [])]).toEqual(["Standard", []]);
+  });
+
   it("finds the first input that cannot be stored, only among those that show", () => {
     const form = formOf(field());
     expect(settingsProblem(form)).toBeNull();
     expect(settingsProblem({ ...form, priorChange: "" })).toBeNull();
     expect(settingsProblem({ ...form, priorChange: "-1", acceptFrom: "x" })).toEqual({ input: "priorChange", text: "Enter a number of 0 or more." });
+    expect(settingsProblem({ ...form, unknownCountry: "Atlantis", acceptFrom: "x" })).toEqual({ input: "country", text: "No country named “Atlantis”." });
     expect(settingsProblem({ ...form, crossSource: "101" })?.input).toBe("crossSource");
     expect(settingsProblem({ ...form, data_type: "string", crossSource: "101" })).toBeNull();
     expect(settingsProblem({ ...form, acceptFrom: "" })?.input).toBe("acceptFrom");
@@ -136,6 +147,7 @@ describe("search and countries", () => {
 
   it("knows a country by its name or code", () => {
     expect([countryCode(" germany "), countryCode("fr"), countryCode("Atlantis"), countryCode("DD"), countryCode("EU")]).toEqual(["DE", "FR", null, null, null]);
+    expect(["Turkey", "USA", "UK"].map(countryCode)).toEqual(["TR", "US", "GB"]);
     expect(COUNTRY_NAMES).toContain("Germany");
     expect(new Set(COUNTRY_NAMES).size).toBe(COUNTRY_NAMES.length);
   });
@@ -181,6 +193,10 @@ describe("the form", () => {
     expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent).filter(Boolean)).toEqual(["Where the answer comes from", "Applies to", "Review"]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Year is named" }));
     expect(form.derived).toEqual({ when: "all", least: "2", parts: ["y2"] });
+    fireEvent.click(screen.getByRole("radio", { name: "Read it in the documents" }));
+    expect(form.derived).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Work it out/ }));
+    expect(form.derived?.parts).toEqual(["y2"]); // a change of mind loses nothing
   });
 
   it("moves a document type and keeps the button focusable at the end", () => {
@@ -192,6 +208,10 @@ describe("the form", () => {
     expect(screen.getByRole("status").textContent).toBe("Only the first of these that a company has is read.");
     press("Move Sustainability report up");
     expect(form.doc_types).toEqual(["sustainability_report", "annual_report"]);
+    press("Read all of these");
+    expect([form.ordered, screen.getByRole("status").textContent]).toEqual([false, "All of these are read. Move one to set an order."]);
+    expect(screen.queryByRole("button", { name: "Read all of these" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Read the documents in this order" }));
   });
 
   it("adds and removes tags, countries and sectors", () => {
@@ -200,6 +220,9 @@ describe("the form", () => {
     enter("Add a tag", " ifrs-full:Capex ");
     enter("Add a country", "Atlantis");
     expect(screen.getByRole("alert").textContent).toBe("No country named “Atlantis”.");
+    fireEvent.change(screen.getByLabelText("Add a country"), { target: { value: "" } });
+    fireEvent.blur(screen.getByLabelText("Add a country"));
+    expect(screen.queryByRole("alert")).toBeNull();
     enter("Add a country", "Germany");
     expect(screen.queryByRole("alert")).toBeNull();
     press("+ Choose");
