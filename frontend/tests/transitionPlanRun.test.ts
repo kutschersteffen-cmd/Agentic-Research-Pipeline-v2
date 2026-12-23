@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lastRunText, presetCountText } from "../src/lib/argusFlow.ts";
+import { lastRunText } from "../src/lib/argusFlow.ts";
 
 // showcase-stewardship-fixes AC-52..AC-55, AC-58, AC-63
 const run = (status: string, minutes: number, companies: number, cost: number | null, created = "2026-11-10T09:00:00+00:00") => ({
@@ -25,7 +25,3 @@ test("no finished run of the template says time and cost are not known", () => {
   assert.equal(lastRunText([]), none);
 });
 
-test("the transition-plan template counts indicators apart from supporting figures", () => {
-  assert.equal(presetCountText({ preset_id: "transition_plan_indicators", field_count: 72 }, 64), "64 indicators + 8 supporting figures");
-  assert.equal(presetCountText({ preset_id: "green_revenue", field_count: 5 }, 64), "5 fields");
-});

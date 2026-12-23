@@ -922,6 +922,7 @@ export const api = {
   },
   listSchemaDrafts: () => request<{ drafts: SchemaDraftRow[] }>("/api/extraction/schema-drafts"),
   getSchemaDraft: (draftId: string) => request<SchemaDraft>(`/api/extraction/schema-drafts/${encodeURIComponent(draftId)}`),
+  schemaDraftDocumentUrl: (draftId: string) => `${API_BASE}/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/document`,
   /** Marks a finished draft as saved once its schema is registered. */
   markSchemaDraftSaved: (draftId: string, schemaId: string) =>
     request<{ draft_id: string; status: "saved" }>(`/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/saved`, { method: "POST", body: JSON.stringify({ schema_id: schemaId }) }),

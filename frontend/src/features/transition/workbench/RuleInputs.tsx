@@ -2,7 +2,7 @@ import { useId } from "react";
 import { StepTabs } from "../../../components/StepTabs";
 import { unitOf } from "../../../lib/fieldRules";
 import type { FieldDefinition } from "../../../types";
-import { keepFocusInGroup } from "./useKeepFocus";
+import { TagList } from "./TagList";
 import { choices, KIND_NAMES, newRuleForm, type Choice, type RuleForm, type RuleKind } from "./ruleForm";
 
 const TABS = (Object.entries(KIND_NAMES) as [RuleKind, string][]).map(([id, label]) => ({ id, label }));
@@ -55,16 +55,7 @@ export function RuleInputs({ form, fields, pickKind, onForm }: {
       )}
       {form.kind === "sum" && (
         <>
-          <div role="group" aria-label="Parts" tabIndex={-1}>
-            <span className="swb-label">Parts</span>
-            <ul className="swb-words">
-              {form.parts.map((id) => (
-                <li key={id} className="swb-word">
-                  {nameOf(id)}<button type="button" className="link-button" aria-label={`Remove ${nameOf(id)}`} onClick={(e) => { keepFocusInGroup(e.currentTarget); set({ parts: form.parts.filter((p) => p !== id) }); }}>×</button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <TagList label="Parts" entries={form.parts} nameOf={nameOf} onChange={(parts) => set({ parts })} />
           <FieldPicker label="Add a part" value="" from={choices(form, "parts", fields)} onChange={(id) => set({ parts: [...form.parts, id] })} />
           <div className="swb-form-pair">
             {picker("Add up to", "field")}

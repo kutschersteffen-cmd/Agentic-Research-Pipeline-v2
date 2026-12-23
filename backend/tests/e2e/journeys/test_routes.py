@@ -19,7 +19,7 @@ ROUTES = (
     f"issuer360 issuer360/{OTHER} issues library outputs portfolios portfolios/alerts portfolios/load portfolios/all/overview "
     "portfolios/portfolio_msci_world portfolios/portfolio_ai_big_data/holdings portfolios/portfolio_msci_world/allocation portfolios/portfolio_msci_world/esg "
     "portfolios/portfolio_msci_world/emissions portfolios/portfolio_msci_world/exclusions portfolios/portfolio_msci_world/engagement "
-    "proxybeacon proxybeacon/analytics proxybeacon/ballots proxybeacon/corrections proxybeacon/lab proxybeacon/policy proxybeacon/shadow "
+    "proxybeacon proxybeacon/analytics proxybeacon/corrections proxybeacon/policy "
     "rdLab rdLab/graph rdLab/graph/new rdLab/activities rdLab/schema rdLab/companies rdLab/results "
     "rdLab/graph/tax_electrolyser_makers/1 rdLab/graph/extend/tax_electrolyser_makers/1 rdLab/graph/version/tax_electrolyser_makers/1 "
     "rdLab/activities/tax_electrolyser_makers/1 rdLab/schema/tax_electrolyser_makers/1 rdLab/companies/tax_electrolyser_makers/1 "

@@ -27,7 +27,8 @@
     "green": null,
     "intensity": 400.0,
     "financed_12": 100.0,
-    "financed_3": 300.0
+    "financed_3": 300.0,
+    "simulated": false
    },
    {
     "key": "00000000-0000-0000-0000-000000000002",
@@ -55,7 +56,8 @@
     "green": null,
     "intensity": 200.0,
     "financed_12": 50.0,
-    "financed_3": 50.0
+    "financed_3": 50.0,
+    "simulated": false
    },
    {
     "key": "cash",
@@ -81,7 +83,8 @@
     "green": null,
     "intensity": null,
     "financed_12": null,
-    "financed_3": null
+    "financed_3": null,
+    "simulated": false
    }
   ],
   "P2": [
@@ -111,7 +114,8 @@
     "green": null,
     "intensity": 10.0,
     "financed_12": null,
-    "financed_3": null
+    "financed_3": null,
+    "simulated": false
    },
    {
     "key": "00000000-0000-0000-0000-000000000001",
@@ -139,7 +143,8 @@
     "green": null,
     "intensity": 400.0,
     "financed_12": 100.0,
-    "financed_3": 300.0
+    "financed_3": 300.0,
+    "simulated": false
    }
   ]
  },

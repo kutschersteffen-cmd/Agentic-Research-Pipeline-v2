@@ -29,6 +29,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from arp.config import REPO_ROOT, Settings, get_settings
+from arp.domains.stewardiq import vote_cube
 from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
 from arp.platform.storage.indexing_config import IndexingConfig
 
@@ -279,6 +280,8 @@ def import_pack(settings: Settings, archive: Path) -> int:
             home.mkdir(parents=True, exist_ok=True)
             shutil.copy2(tarball, home / tarball.name)
             print(f"ok pyodide: {home / tarball.name}")
+    vote_cube.screen_data(dsn)  # last, because the linked companies are part of it
+    print("ok voting figures: stored for Voting Analytics")
     failed = not _index_stale(settings)
     for table, expected in manifest["counts"].items():
         n = int(_psql(dsn, f"select count(*) from {table}"))

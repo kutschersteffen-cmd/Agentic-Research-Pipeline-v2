@@ -4332,6 +4332,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Schema Source
+         * @description The uploaded file the schema was drafted from, null for a schema made another way.
+         */
+        get: operations["get_schema_source_api_extraction_schemas__schema_id__source_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/versions": {
         parameters: {
             query?: never;
@@ -9224,7 +9244,7 @@ export interface paths {
         };
         /**
          * Get Analysis
-         * @description The last analysis of the item, with the model that wrote it and when.
+         * @description The last analysis of the item, with the model that wrote it and when, and the number of questions there are for such an item.
          */
         get: operations["get_analysis_api_stewardship_voting_items__item_id__analysis_get"];
         put?: never;
@@ -9273,6 +9293,26 @@ export interface paths {
         post?: never;
         /** Delete Rating */
         delete: operations["delete_rating_api_stewardship_voting_items__item_id__rating_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/loadable-meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Loadable Meetings
+         * @description The newest 50 meetings `POST /meetings/{meeting_id}/lab` can load research for; `company` is a part of the name.
+         */
+        get: operations["get_loadable_meetings_api_stewardship_voting_loadable_meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -13343,6 +13383,8 @@ export interface components {
             item_id: string;
             /** Model */
             model: string | null;
+            /** Questions */
+            questions: number;
             /** Queued At */
             queued_at: string | null;
             /** Started By */
@@ -21975,6 +22017,22 @@ export interface components {
             /** Source Name */
             source_name: string;
         };
+        /** LoadableMeeting */
+        LoadableMeeting: {
+            /** Company Name */
+            company_name: string;
+            /** Items */
+            items: number;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+        };
+        /** LoadableMeetings */
+        LoadableMeetings: {
+            /** Meetings */
+            meetings: components["schemas"]["LoadableMeeting"][];
+        };
         /** LogOutreachSentRequest */
         LogOutreachSentRequest: {
             /** Doc Ref */
@@ -23656,6 +23714,11 @@ export interface components {
             region: string;
             /** Sector */
             sector: string;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Tobacco */
             tobacco?: number | null;
             /** Transition Grade */
@@ -24183,6 +24246,11 @@ export interface components {
         };
         /** Principal */
         Principal: {
+            /**
+             * Approves Own
+             * @default false
+             */
+            approves_own: boolean;
             /** Entitled Sources */
             entitled_sources?: string[] | null;
             /** Name */
@@ -26939,6 +27007,8 @@ export interface components {
             answered_count: number;
             /** Approved Count */
             approved_count: number;
+            /** Decided Count */
+            decided_count: number;
             /** Due Date */
             due_date: string | null;
             /** Filename */
@@ -26964,6 +27034,8 @@ export interface components {
         RfpProjectSummary: {
             /** Approved Count */
             approved_count: number;
+            /** Decided Count */
+            decided_count: number;
             /** Due Date */
             due_date: string | null;
             /** Filename */
@@ -27959,6 +28031,13 @@ export interface components {
             schema_id: string;
             /** Version */
             version: number;
+        };
+        /** SchemaSource */
+        SchemaSource: {
+            /** Draft Id */
+            draft_id: string;
+            /** File Name */
+            file_name: string;
         };
         /** SchemaVersion */
         SchemaVersion: {
@@ -40949,6 +41028,37 @@ export interface operations {
             };
         };
     };
+    get_schema_source_api_extraction_schemas__schema_id__source_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaSource"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_versions_api_extraction_schemas__schema_id__versions_get: {
         parameters: {
             query?: never;
@@ -50138,6 +50248,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_loadable_meetings_api_stewardship_voting_loadable_meetings_get: {
+        parameters: {
+            query?: {
+                company?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadableMeetings"];
+                };
             };
             /** @description Validation Error */
             422: {

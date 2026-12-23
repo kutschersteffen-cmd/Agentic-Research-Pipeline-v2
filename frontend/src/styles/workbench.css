@@ -193,11 +193,6 @@
 .slide-editor { display: grid; gap: 12px; padding: 12px 16px; }
 .agent-plan-dots { margin: 0 0 12px; padding: 12px 16px 0; }
 .agent-plan-dots[data-box] { padding: 12px 16px; }
-.rfp-page { display: grid; gap: 12px; }
-.rfp-questions tbody tr[aria-current="true"] { background: var(--arp-sel); }
-.rfp-question { display: grid; gap: 12px; padding: 12px 16px; }
-.rfp-decision { display: grid; gap: 8px; }
-.rfp-decision .decision-title { margin: 0; font-weight: 600; }
 .rfp-library { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 12px 16px; }
 .rfp-library :is(form, .inline-fields, .row-actions) { flex-wrap: wrap; }
 .rfp-library :is(input, select) { min-width: 0; max-width: 100%; }
@@ -252,12 +247,6 @@
 .show-chips button { height: 28px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
 .show-chips button[aria-pressed="true"] { border-color: var(--arp-navy); color: var(--arp-ink); font-weight: 600; }
 .wb-plain { margin: 0; padding: 0; list-style: none; }
-
-/* Argus View's list pane: a run, its id, its state and its steps in a row. */
-.wb-runs li a { display: grid; gap: 4px; height: auto; padding: 8px; }
-.wb-runs li a small { color: var(--arp-ink3); font-size: 12px; }
-.wb-runs .dot-stepper { gap: 4px 10px; }
-.wb-runs .dot-stepper li { font-size: 12px; }
 
 /* The run page: progress, fields, the results grid. */
 .run-progress { margin: 16px 0 4px; font: 500 20px/1.2 var(--font-display); }

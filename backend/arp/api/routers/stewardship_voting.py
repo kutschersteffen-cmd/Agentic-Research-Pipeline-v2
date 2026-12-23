@@ -591,6 +591,7 @@ class Analysis(BaseModel):
     error: str | None
     model: str | None
     answers: list[AnalysisAnswer]
+    questions: int  # 0: nobody wrote questions for this kind of item
 
 
 class GapResult(BaseModel):
@@ -798,10 +799,10 @@ def post_analysis(item_id: str, settings: Settings = Depends(settings_dep), prin
 
 @router.get("/items/{item_id}/analysis", response_model=Analysis)
 def get_analysis(item_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
-    """The last analysis of the item, with the model that wrote it and when."""
-    _run(settings, vote_analysis.require_item, item_id)
+    """The last analysis of the item, with the model that wrote it and when, and the number of questions there are for such an item."""
+    _, asked = _run(settings, vote_analysis.questions_of, item_id)
     doc = voting_analysis.get(require_dsn(settings), item_id) or {"answers": []}
-    return {"item_id": item_id, **{k: doc.get(k) for k in ("status", "started_by", "queued_at", "finished_at", "error", "model")}, "answers": doc["answers"]}
+    return {"item_id": item_id, **{k: doc.get(k) for k in ("status", "started_by", "queued_at", "finished_at", "error", "model")}, "answers": doc["answers"], "questions": len(asked)}
 
 
 @router.post("/meetings/{meeting_id}/gaps", status_code=202)

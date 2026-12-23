@@ -110,6 +110,15 @@ export function select(votes: Votes, filters: Filters): Selected {
   return { votes, meetings };
 }
 
+/** Every year with a stored vote of the source. */
+export const yearsOfSource = (votes: Votes, source: string) => [...new Set(votes.meetings.flatMap((m) => (m.source === source && m.date ? [m.date.slice(0, 4)] : [])))].sort();
+
+/** The filters after a click on one group of a chart. */
+export function narrowed(filters: Filters, group: Dimension, key: string): Filters {
+  if (key === FILED) return { ...filters, source: [FILED] }; // the index fund is a source, not one of the funds
+  return { ...filters, [group]: [key], ...(group === "guideline" && { against_only: true }) }; // a guideline is counted for votes against
+}
+
 /** Which votes are read: the chosen source; else our own and not also the filed ones of the index fund (null: every source). */
 function sourcesOf(votes: Votes, filters: Pick<Filters, "source">): string[] | null {
   if (filters.source?.includes("all")) return null;
@@ -123,9 +132,19 @@ export const showsFiled = (votes: Votes, filters: Pick<Filters, "source">) =>
 
 export type Group = { keys: string[]; counts: Counts };
 
+const folded = new WeakMap<Selected, Map<string, Group[]>>();
 /** The votes of each group, or of each pair of groups. An item with two categories, or a meeting of two funds, counts in both groups;
- * what has no value (an item without a topic) counts in none. */
-export function fold({ votes, meetings }: Selected, dimensions: Dimension[]): Group[] {
+ * what has no value (an item without a topic) counts in none. Counted once per selection, however many widgets ask for it. */
+export function fold(selected: Selected, dimensions: Dimension[]): Group[] {
+  const done = folded.get(selected) ?? new Map<string, Group[]>();
+  folded.set(selected, done);
+  const id = dimensions.join();
+  const groups = done.get(id) ?? counted(selected, dimensions);
+  done.set(id, groups);
+  return [...groups];
+}
+
+function counted({ votes, meetings }: Selected, dimensions: Dimension[]): Group[] {
   const kindValues = dimensions.map((d) => (ofKind[d] ? votes.kinds.map((k) => ofKind[d]!(k)) : null));
   const groups = new Map<string, Group>();
   const groupOf = (keys: string[]) => {
@@ -143,7 +162,8 @@ export function fold({ votes, meetings }: Selected, dimensions: Dimension[]): Gr
     });
     return keys.map(groupOf);
   };
-  // Many meetings share the same year, region and so on: their groups are looked up once per kind of item.
+  // Many meetings share the same year, region and so on: their groups are looked up once per kind of item, or once where the kind makes no difference.
+  const byKind = kindValues.some(Boolean);
   const known = new Map<string, Group[][]>();
   for (const m of meetings) {
     const meetingValues = dimensions.map((d) => (ofKind[d] ? null : [...new Set(ofMeeting(votes, d, m))]));
@@ -153,7 +173,7 @@ export function fold({ votes, meetings }: Selected, dimensions: Dimension[]): Gr
     const here = new Set<Group>();
     for (const [kind, count] of m.items) {
       const k = votes.kinds[kind];
-      for (const group of (ofKinds[kind] ??= groupsOf(kind, meetingValues))) {
+      for (const group of (ofKinds[byKind ? kind : 0] ??= groupsOf(kind, meetingValues))) {
         const c = group.counts;
         c.items += count;
         if (k.against) c.against += count;
