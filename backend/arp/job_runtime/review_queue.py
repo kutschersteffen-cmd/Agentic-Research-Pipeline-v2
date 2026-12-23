@@ -13,6 +13,7 @@ from arp.core.review_state import (  # noqa: F401
     agrees,
     cosign_rule,
     item_state,
+    live_rows,
     same_value,
 )
 from arp.db.runs import RunStore
@@ -75,12 +76,17 @@ def record_review_decision(
     run_store.append_decision_row(run_id, row)
 
 
+def live_decisions(run_store: RunStore, run_id: str) -> dict[str, list[dict]]:
+    """The run's decision rows by item, oldest first, without the ones a person took back; an item with none left is absent."""
+    rows: dict[str, list[dict]] = defaultdict(list)
+    for row in run_store.read_decisions(run_id):
+        if row.get("item_key"):  # a run log's own rows have none
+            rows[row["item_key"]].append(row)
+    return {key: live for key, of_item in rows.items() if (live := live_rows(of_item))}
+
+
 def latest_decisions(run_store: RunStore, run_id: str) -> dict[str, dict]:
-    rows = run_store.read_decisions(run_id)
-    latest: dict[str, dict] = {}
-    for row in rows:
-        latest[row["item_key"]] = row  # later rows overwrite earlier ones (JSONL append order)
-    return latest
+    return {key: rows[-1] for key, rows in live_decisions(run_store, run_id).items()}
 
 
 ESTIMATE_OF_TIER = {"High": "pure_play", "Medium": "significant", "Low": "minor", "None": "none"}

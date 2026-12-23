@@ -12,5 +12,7 @@ MUTANTS = [
     {"id": "V4-1", "file": "arp/domains/stewardiq/vote_workflow.py", "find": "if existing and existing[\"status\"] == \"override_requested\":", "replace": "if False:"},
     {"id": "V5-1", "file": "arp/domains/stewardiq/vote_workflow.py", "find": "    if rec[\"status\"] == \"refer\":\n        raise VoteRefused(409, \"A refer recommendation needs an override first\")\n", "replace": ""},
     {"id": "V6-1", "file": "arp/domains/stewardiq/vote_workflow.py", "find": "if existing and all(existing[k] == v for k, v in fresh.items()):", "replace": "if False:"},
+    {"id": 'V7-1', "file": 'arp/domains/stewardiq/vote_workflow.py', "find": 'for k in ("status", "final_direction", "override_by", "override_reason")', "replace": 'for k in ("status", "override_by", "override_reason")'},
+    {"id": 'V7-2', "file": 'arp/domains/stewardiq/vote_workflow.py', "find": 'or rec["override_by"] != actor:', "replace": ':'},
 ]
 # fmt: on

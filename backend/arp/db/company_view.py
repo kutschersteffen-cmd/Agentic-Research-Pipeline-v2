@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from arp.core.review_state import live_rows
 from arp.db import models as m
 from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import not_merged_away
@@ -387,13 +388,15 @@ def trail(session: Session, fact_id: int) -> FactTrail:
                 .join(m.SourceLoad, m.SourceLoad.source_id == m.DataSource.source_id)
                 .where(m.SourceLoad.load_id == obs.load_id)).one()
             load = LoadOut(source_name=shown_source(row[0], row[1]), fetched_at=row[2], payload_uri=row[3])
-        decisions = [
+        logged = session.scalars(
+            select(m.ReviewDecision)
+            .join(m.ReviewItemObservation, m.ReviewItemObservation.review_item_id == m.ReviewDecision.review_item_id)
+            .where(m.ReviewItemObservation.observation_id == obs.id)
+            .order_by(m.ReviewDecision.decided_at, m.ReviewDecision.id)).all()
+        live = {id(row) for item in {d.review_item_id for d in logged} for row in live_rows([d.row for d in logged if d.review_item_id == item])}
+        decisions = [  # without the ones that were taken back
             DecisionOut(decision=d.decision, reviewer=d.reviewer, decided_at=d.decided_at, comment=d.comment)
-            for d in session.scalars(
-                select(m.ReviewDecision)
-                .join(m.ReviewItemObservation, m.ReviewItemObservation.review_item_id == m.ReviewDecision.review_item_id)
-                .where(m.ReviewItemObservation.observation_id == obs.id)
-                .order_by(m.ReviewDecision.decided_at, m.ReviewDecision.id))
+            for d in logged if id(d.row) in live
         ]
         out.append(FactVersion(
             fact_id=v.id, status=v.status, value=v.value, valid_from=v.valid_from, valid_to=v.valid_to,
