@@ -78,11 +78,11 @@ def db(head_db, monkeypatch):
     engine.dispose()
 
 
-def _as(user_id: str, role: str = "approver") -> TestClient:
+def _as(user_id: str, role: str = "approver", approves_own: bool = False) -> TestClient:
     from arp.api.auth import authorize, current_user
     from arp.api.main import app
 
-    principal = Principal(user_id=user_id, name=user_id, role=role)
+    principal = Principal(user_id=user_id, name=user_id, role=role, approves_own=approves_own)
     app.dependency_overrides[current_user] = lambda: principal
     app.dependency_overrides[authorize] = lambda: principal
     return TestClient(app)
@@ -258,3 +258,19 @@ def test_broken_commitment_four_eyes_checks_who_declared_it_missed(db):  # audit
     assert (r.status_code, r.json()["detail"]) == (403, "Four-eyes rule: broken commitment confirmation needs an approver who is not an author")
     assert _as("analyst1", "approver").post("/api/stewardship/triage/commitment:tri_cm1/ratify", json={"comment": ""}).status_code == 403  # the recorder is still an author
     assert _as("approver2").post("/api/stewardship/triage/commitment:tri_cm1/ratify", json={"comment": ""}).status_code == 200
+
+
+def test_the_dev_sign_in_ratifies_its_own_items_and_the_rows_say_so(db):
+    with db.begin() as conn:
+        conn.exec_driver_sql("UPDATE stw_evidence_assessments SET assessed_by = 'dev' WHERE assessment_id = 'tri_va1'")
+        conn.exec_driver_sql("UPDATE stw_activities SET logged_by = 'dev' WHERE activity_id = 'tri_e6'")
+        conn.exec_driver_sql("UPDATE stw_commitments SET recorded_by = 'dev' WHERE commitment_id = 'tri_cm1'")
+    for item in ("voice:tri_va1", "e6:tri_e6", "commitment:tri_cm1"):
+        assert _as("dev", approves_own=True).post(f"/api/stewardship/triage/{item}/ratify", json={"comment": ""}).status_code == 200, item
+    assert _one(db, "SELECT validator_name, self_approved FROM stw_evidence_assessments WHERE assessment_id = 'tri_va1'") == ("dev", True)
+    assert _one(db, "SELECT approved_by, self_approved FROM stw_activities WHERE activity_id = 'tri_e6'") == ("dev", True)
+
+
+def test_a_second_person_is_not_marked_as_self_approval(db):
+    assert _as("approver2", approves_own=True).post("/api/stewardship/triage/e6:tri_e6/ratify", json={"comment": ""}).status_code == 200
+    assert _one(db, "SELECT self_approved FROM stw_activities WHERE activity_id = 'tri_e6'") == (False,)

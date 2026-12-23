@@ -121,6 +121,15 @@ def test_a_theme_node_takes_no_code(world):
     assert (res.status_code, res.json()["detail"]) == (422, "NACE2.1 codes do not attach to Theme nodes")
 
 
+def test_the_dev_sign_in_approves_its_own_code_and_the_row_says_so(world):
+    code_id = _propose(world).json()["code_id"]
+    _as(Principal(user_id="U1", name="U1", role="approver", approves_own=True))
+    ok = _review(world, code_id)
+    assert (ok.status_code, ok.json()["status"], ok.json()["reviewed_by"]) == (200, "approved", "U1")
+    with transaction() as session:
+        assert session.get(ThemeNodeCodeModel, code_id).self_approved is True
+
+
 def test_four_eyes_review(world):
     code_id = _propose(world).json()["code_id"]
     _as(U1_APPROVER)

@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0044_drop_vds_tables"
+HEAD_REV = "0045_self_approved"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0043_vote_funds"
+    assert head_script.down_revision == "0044_drop_vds_tables"
     assert script.get_revision("0036_iso_date_checks").down_revision == "0035_vds_neutral_vote_column"
     assert script.get_revision(VOTE_REV).down_revision == THEME_CODES_REV
     assert script.get_revision(THEME_CODES_REV).down_revision == EXPOSURES_REV
@@ -786,6 +786,41 @@ def test_0043_vote_funds_is_idempotent_and_roundtrips(pg):
         command.upgrade(cfg, "head")
         assert current_revision(pg) == HEAD_REV
         assert {"vote_funds", "vote_meeting_funds"} <= set(inspect(engine).get_table_names())
+    finally:
+        engine.dispose()
+        rebuild_database(pg)
+
+
+def test_0045_an_author_approves_only_with_the_mark_and_survives_a_downgrade(pg):
+    """0045: the four constraints still refuse the author, pass with `self_approved`, are re-runnable and roundtrip."""
+    cfg = alembic_config(pg)
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    insert = text(
+        "INSERT INTO driver_links (link_id, driver_id, target, scheme, code, direction, mechanism, band, rationale, evidence, "
+        "status, proposed_by, proposed_at, reviewed_by, reviewed_at, self_approved) VALUES (:id, 'd46', 'code', 'HS2022', :id, "
+        "'positive', 'cost', 'weak', 'r', '{}', 'approved', 'dev', now(), 'dev', now(), :own)")
+    four_eyes = text("SELECT conname, pg_get_constraintdef(oid) LIKE '%self_approved%' FROM pg_constraint WHERE conname IN "
+                     "('ck_stw_evidence_four_eyes', 'ck_stw_activities_e6_four_eyes', 'ck_theme_node_codes_four_eyes', 'ck_driver_links_four_eyes')")
+
+    def rules() -> list[bool]:
+        with engine.connect() as conn:
+            return [marked for _, marked in conn.execute(four_eyes)]
+
+    try:
+        command.stamp(cfg, "0044_drop_vds_tables")
+        command.upgrade(cfg, "head")  # 0045 runs again over its own result
+        assert rules() == [True] * 4
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO drivers (driver_id, kind, title, jurisdiction, stage, source, created_by, created_at) "
+                              "VALUES ('d46', 'regulation', 'D', 'EU', 'adopted', '{}', 'dev', now())"))
+            conn.execute(insert, {"id": "own", "own": True})
+        with pytest.raises(IntegrityError, match="ck_driver_links_four_eyes"), engine.begin() as conn:
+            conn.execute(insert, {"id": "refused", "own": False})
+        command.downgrade(cfg, "0044_drop_vds_tables")
+        assert rules() == [False] * 4
+        assert "self_approved" not in {c["name"] for c in inspect(engine).get_columns("driver_links")}
+        command.upgrade(cfg, "head")
+        assert current_revision(pg) == HEAD_REV and rules() == [True] * 4
     finally:
         engine.dispose()
         rebuild_database(pg)

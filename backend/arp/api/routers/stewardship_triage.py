@@ -62,7 +62,8 @@ def post_triage_ratify(
 ) -> dict:
     try:
         with transaction(require_dsn(settings)) as session:
-            return triage_ratify(session, item_id, user_id=principal.user_id, role=principal.role, comment=body.comment if body else "")
+            return triage_ratify(
+                session, item_id, user_id=principal.user_id, role=principal.role, comment=body.comment if body else "", approves_own=principal.approves_own)
     except UnknownTriageItem as exc:
         raise HTTPException(404, f"Unknown triage item {item_id}") from exc
     except ApprovalRefused as exc:

@@ -156,6 +156,17 @@ def test_a_node_link_is_proposed_then_reviewed_by_another_approver(world):  # AC
     assert [x["status"] for x in detail["links"]] == ["approved", "proposed", "rejected"]
 
 
+def test_the_dev_sign_in_approves_its_own_link_and_the_row_says_so(world):
+    c = world.client
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="dev", name="dev", role="approver", approves_own=True)
+    c.post("/api/drivers", json=CBAM)
+    link = c.post("/api/drivers/drv_cbam/links", json=node_link(world)).json()
+    r = c.post("/api/drivers/links/review", json={"link_id": link["link_id"], "decision": "approve"})
+    assert (r.status_code, r.json()["status"], r.json()["reviewed_by"]) == (200, "approved", "dev")
+    with transaction() as s:
+        assert s.get(DriverLinkModel, link["link_id"]).self_approved is True
+
+
 def test_a_proposer_cannot_review_their_own_link(world):  # AC-11
     c = world.client
     c.post("/api/drivers", json=CBAM)

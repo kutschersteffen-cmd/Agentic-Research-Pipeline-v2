@@ -11,7 +11,7 @@ import { BANDS, DIRECTIONS, MECHANISMS, NODE_KINDS, SCHEMES, throughText, versio
 import { useMe } from "../lib/reviewer";
 import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
-import type { Me } from "../lib/reviewKeys";
+import { needsOther, type Me } from "../lib/reviewKeys";
 import type { S } from "../types";
 
 type Link = S["DriverLink"];
@@ -100,7 +100,7 @@ function Review({ driverId, link, me }: { driverId: string; link: Link; me: Me }
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const own = link.proposed_by === me.user_id;
+  const own = needsOther(me, [link.proposed_by]);
   const decide = useMutation({
     mutationFn: async (decision: "approve" | "reject") =>
       unwrap(await typedApi.POST("/api/drivers/links/review", { body: { link_id: link.link_id, decision, reason: decision === "reject" ? reason.trim() : "" } })),
