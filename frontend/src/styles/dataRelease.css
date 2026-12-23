@@ -28,7 +28,7 @@
 .dr-list li[data-needs-you]::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--arp-amberDot); }
 .dr-list small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .page.dr-page a.button-link.secondary { border: 1px solid var(--arp-ghostEdge); background: none; color: var(--arp-ink); text-decoration: none; }
-.page.dr-page a.button-link.btn-primary { border: 1px solid transparent; background: var(--arp-teal); color: var(--arp-ground); text-decoration: none; }
+.page.dr-page a.button-link.btn-primary { border: 1px solid transparent; background: var(--arp-btn); color: var(--arp-onBtn); text-decoration: none; }
 
 .wb-page.dr-page .dr-wrap td { white-space: normal; }
 .dr-more { margin: 12px 0; }

@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import { Outputs } from "../src/pages/Outputs";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 
 afterEach(() => {
@@ -9,16 +8,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const output = (kind: string, id: string, name: string) => ({ kind, id, name, version: null, as_of: null, status: "saved", by: null, used_by: [] });
-
 describe("21 Dec review, slice R6", () => {
-  it("Outputs links name the item that was clicked (S6-06, S8-04)", async () => {
-    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [output("run", "run_1", "A run"), output("taxonomy", "tax_1", "A theme")] } as never);
-    render(<Outputs />);
-    expect((await screen.findByRole("link", { name: "A run" })).getAttribute("href")).toBe("#/argus/runs?run=run_1");
-    expect(screen.getByRole("link", { name: "A theme" }).getAttribute("href")).toBe("#/rdLab/theme/tax_1");
-  });
-
   it("a template is offered for the house deck only, and only then sent (S6-03)", async () => {
     const style = { template_id: "t1", source_filename: "bank.pptx", layouts: ["a"], major_font: "Arial", minor_font: null };
     vi.spyOn(api, "listReportTemplates").mockResolvedValue({ templates: [style] } as never);

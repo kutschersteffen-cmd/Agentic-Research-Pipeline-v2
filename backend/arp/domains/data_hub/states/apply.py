@@ -26,6 +26,7 @@ from arp.holdings import security_master
 from arp.holdings.intake import KnownCompany, ingest
 from arp.holdings.validate import Validated
 from arp.portfolio.climate.esg_intake import ValidatedEsg, ingest_esg
+from arp.schemas.portfolio import HolderConfig
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
@@ -100,7 +101,10 @@ def _register_issuers(session: Session, issuers: list[dict], today: date) -> Non
 
 def _write_holdings(store: ReleaseStore, load: Load, companies: dict[str, KnownCompany | None], by: Principal) -> None:
     rows = [{**row, "isin": row["security_id"]} for row in load.rows]
-    ingest(store, Validated(rows=rows), kind=KIND_OF_FEED[load.feed], holder_id=load.source_id, as_of=load.as_of or "", source="file", source_ref=load.file_ref,
+    kind = KIND_OF_FEED[load.feed]
+    if store.get_holder(kind, load.source_id) is None:  # a new one keeps the name it was given
+        store.save_holder(HolderConfig(holder_id=load.source_id, kind=kind, name=load.name))
+    ingest(store, Validated(rows=rows), kind=kind, holder_id=load.source_id, as_of=load.as_of or "", source="file", source_ref=load.file_ref,
            principal=by, override_reason=BY_THE_HUB, idmap=IdentifierMapStore(store.dsn), companies=companies, always_write=True)  # fmt: skip
 
 

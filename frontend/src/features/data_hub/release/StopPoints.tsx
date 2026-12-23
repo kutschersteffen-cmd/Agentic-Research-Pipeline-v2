@@ -9,10 +9,10 @@ function solutionsOf(point: Point, state: HubState): [label: string, href: strin
   if (point.kind === "missing_holdings") {
     const portfolio = point.point_id.slice("missing_holdings:".length);
     const query = new URLSearchParams({ source: portfolio, ...(state.as_of ? { date: state.as_of } : {}) });
-    return [["Load file", `#/feeds/load/holdings?${query}`], ["Accept with a reason", "#/dataHub"]];
+    return [["Load file", `#/feeds/load/holdings?${query}`], ["Accept with a reason", `#/dataHub?point=${encodeURIComponent(point.point_id)}`]];
   }
   if (point.kind === "unmatched") return [["Match", "#/securityMaster"]];
-  return [["Open", "#/dataHub"]];
+  return [["Open", `#/dataHub?point=${encodeURIComponent(point.point_id)}`]];
 }
 
 /** The points that stop the release, each with the way to solve it. */
