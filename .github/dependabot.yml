@@ -31,6 +31,11 @@ updates:
     groups:
       python-deps:
         update-types: ["minor", "patch"]
+    ignore:
+      # Later docling-parse versions read some reports worse, and CI does not see all of it (backend/pyproject.toml,
+      # PR 1055): raise it by hand, with a comparison.
+      - dependency-name: "docling-parse"
+        versions: [">=7.24"]
 
   - package-ecosystem: npm
     directories: ["/frontend", "/sandbox"]

@@ -293,10 +293,14 @@ def _registry_rows(dsn: str, companies: list[UUID] | None, *, stale: bool = Fals
 def _load(row: Document, store: DocumentContentStore) -> SourceDocument | None:
     """The document's parsed text from the content store, parsing its local file first when the cache has none.
     shortcut: a web-sourced document nobody parsed yet counts as unreadable; fetching it is `arp documents warm`."""
+    from arp.ingestion.local_files import earlier_version
+
     cached = store.latest(row.content_key) or _parse_local(row, store)
     if cached is None:
         return None
     version, parsed = cached
+    if (earlier := earlier_version(version)) and (kept := store.lookup(row.content_key, earlier)):
+        version, parsed = earlier, kept  # the reading the runs use (local_files.stored_reading)
     # An HTML filing has no pages: numbered text pages stand in, so a hit still says roughly where in the report it sits.
     page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if _is_html(row) else [])
     full_text = parsed.full_text.replace("\x00", " ")  # Postgres text cannot hold NUL; a space keeps every offset

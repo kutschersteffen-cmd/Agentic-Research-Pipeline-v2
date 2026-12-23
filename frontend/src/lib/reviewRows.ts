@@ -1,3 +1,4 @@
+import { fieldTitle } from "./fieldNames";
 import { valueLabel } from "./fieldValue";
 import type { EvidenceSpan, ExtractedField, ItemContext, ReviewItem, ReviewItemKind } from "../types";
 import type { Me } from "./reviewKeys";
@@ -48,7 +49,7 @@ export function reviewRow(item: ReviewItem): ReviewRow {
     key: `${item.run_id}/${item.item_key}`,
     item,
     company: typeof p.name === "string" ? p.name : "—",
-    field: field.field_name ?? (typeof p.field_id === "string" ? p.field_id : item.kind),
+    field: field.field_name ? fieldTitle(field.field_name) : typeof p.field_id === "string" ? p.field_id : item.kind,
     period: periodLabel(p.period_end),
     value,
     confidence: typeof field.confidence === "number" ? field.confidence.toFixed(2) : "—",

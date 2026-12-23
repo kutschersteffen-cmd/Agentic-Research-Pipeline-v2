@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { errorDetail } from "../lib/barrier";
-import { label } from "../lib/argusStart";
 import { KIND_LABEL, costShares, dollars, droppedText, isConflict } from "../lib/runReview";
 import { useMe } from "../lib/reviewer";
-import { useArgusRun } from "../lib/useArgusRun";
 import type { ReviewSuggestion, RunReviewSuggestions } from "../types";
 import "../styles/argusRunSuggestions.css";
 
@@ -14,7 +13,6 @@ const POLL_MS = 2000;
 
 /** `#/argus/run-review/<run_id>`: up to five suggestions for the next run of this run's schema (spec run-review-agent). */
 export function ArgusRunSuggestions({ runId }: { runId: string }) {
-  const { run } = useArgusRun(runId, "monitor");
   const me = useMe();
   const canAct = !!me && me.role !== "viewer";
   const client = useQueryClient();
@@ -33,7 +31,7 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
 
   return (
     <section className="scr rs">
-      <ScreenHead title="Run review" what={<span className="mono scr-run">{runId}{run ? ` · ${label(run)}` : ""}</span>}>
+      <ScreenHead title="Run review" what={<RunName runId={runId} />}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Back to the run</a>
         {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}>Review again</button>}
       </ScreenHead>
