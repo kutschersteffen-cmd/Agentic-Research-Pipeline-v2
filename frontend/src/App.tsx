@@ -64,7 +64,7 @@ import {
   DriverPage,
   ThemeLab,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataLibrary, ParsedDocuments, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataLibrary, ParsedDocuments, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -78,6 +78,7 @@ const TABS = [
   { id: "securityMaster", label: "Security Master" },
   { id: "feeds", label: "Feeds" },
   { id: "issues", label: "Issues" },
+  { id: "release", label: "Release" },
   { id: "smartSearch", label: "Smart Search" },
   { id: "outputs", label: "Outputs" },
   { id: "emergingThemes", label: "Theme Radar" },
@@ -436,6 +437,7 @@ function App() {
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}
         {active === "issues" && <Issues />}
+        {active === "release" && <ReleasePage params={route.params} search={location.search} />}
         {active === "smartSearch" && <SmartSearch />}
         {active === "outputs" && <Outputs />}
         {active === "emergingThemes" && <EmergingThemesDetector radarId={route.params[0] ?? null} />}
