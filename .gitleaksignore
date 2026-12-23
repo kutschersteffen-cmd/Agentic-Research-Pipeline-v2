@@ -60,3 +60,7 @@ ae3ec153cd214e4d059a983d42b5b93672e6cee5:backend/arp/domains/transition/canvas_t
 ae5fd154d426fd71ecc741c64ea85288a6dcef97:backend/arp/transition_barrier/data/criteria_schema.json:generic-api-key:318
 ae5fd154d426fd71ecc741c64ea85288a6dcef97:backend/arp/transition_barrier/data/criteria_schema.json:generic-api-key:833
 ae5fd154d426fd71ecc741c64ea85288a6dcef97:backend/arp/transition_barrier/data/criteria_schema.json:generic-api-key:1572
+
+# False positive: a dict comprehension over positions (`p.key` and an attribute name), no secret. The line is reworded in
+# the next commit; PR #947 merges with a merge commit, so this SHA survives.
+919b9d2e76a61f768c1a6277729fbd63959c2082:backend/arp/domains/data_hub/portfolios/summary.py:generic-api-key:124

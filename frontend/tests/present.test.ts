@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { composerRequest, presentChip, threadRows } from "../src/lib/agent.ts";
+import { presentChip, threadRows } from "../src/lib/agent.ts";
 import {
   attachKind, datasetLine, defaultPresentTab, findingGroups, findingSlide, fixPrompt, imageName, presentTurnKind, tokensLine,
 } from "../src/lib/present.ts";
@@ -17,14 +17,10 @@ test("a Present thread's chip names its report's status as a person reads it (AC
 
 test("Present threads join the rail, newest first by updated_at", () => {
   const row = (id: string, at: string, status: string) => ({ report_id: id, title: `T ${id}`, status, updated_at: at }) as PresentationRow;
-  const rows = threadRows([], [], [], [], [row("r1", "2026-11-29T01:00:00Z", "completed"), row("r2", "2026-11-29T02:00:00Z", "pending")]);
+  const rows = threadRows({ presentations: [row("r1", "2026-11-29T01:00:00Z", "completed"), row("r2", "2026-11-29T02:00:00Z", "pending")] });
   assert.deepEqual(rows.map((r) => [r.kind, r.id, r.title, r.status]), [
     ["presentation", "r2", "T r2", "gathering"], ["presentation", "r1", "T r1", "ready"],
   ]);
-});
-
-test("Present mode sends the brief as the prompt", () => {
-  assert.deepEqual(composerRequest("Present", "Q3 climate update", null), { path: "/api/agent/presentations", body: { prompt: "Q3 climate update" } });
 });
 
 test("the thread header reads input plus output tokens with thousands separators (AC-24b)", () => {

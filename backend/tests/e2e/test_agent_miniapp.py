@@ -86,10 +86,16 @@ def _seed(question, asks, html="<p>x</p>"):
     return row["id"]
 
 
+def _show_steps(page):
+    """The mini-app is in the Steps pane; where the panel does not stand beside the page, a button opens it."""
+    page.locator(".ag-foot").wait_for()
+    if page.locator("aside.ctx-panel").count() == 0:
+        page.get_by_role("button", name="Steps and sources").click()
+
+
 def _open_miniapp(page, exploration):
     page.goto(f"{URL}/#/agent/exploration/{exploration}")
-    page.get_by_role("button", name="Stage").click()  # the stage is the Trace tab of the context panel
-    page.get_by_role("tab", name="Mini-app").click()
+    _show_steps(page)
     page.locator("aside.ctx-panel iframe.agent-miniapp").wait_for()
 
 
@@ -114,7 +120,7 @@ def test_nothing_runs_in_the_frame_even_a_script_put_back(page, udp):  # AC-54c,
 
 def test_an_ask_chip_fills_the_composer_in_ask_mode_and_sends_nothing(page):  # AC-54d, AC-56, AC-56b, AC-56c
     _open_miniapp(page, _seed("miniapp chips e2e", ["why sector X?"]))
-    page.get_by_role("group", name="Mode").get_by_role("button", name="Research").click()
+    page.get_by_role("group", name="Result").get_by_role("button", name="Research plan").click()
     page.locator("#agent-brief").fill("old")
     assert page.frame_locator("aside.ctx-panel iframe.agent-miniapp").get_by_text("why sector X?").count() == 0
     seen = {log: log.stat().st_size for log in LOGS}
@@ -122,12 +128,12 @@ def test_an_ask_chip_fills_the_composer_in_ask_mode_and_sends_nothing(page):  # 
     time.sleep(2)
 
     assert page.locator("#agent-brief").input_value() == "why sector X?"
-    assert page.get_by_role("group", name="Mode").get_by_role("button", name="Ask").get_attribute("aria-pressed") == "true"
+    assert page.get_by_role("group", name="Result").get_by_role("button", name="Answer").get_attribute("aria-pressed") == "true"
     for log, start in seen.items():
         with log.open("rb") as f:
             f.seek(start)
             sent = f.read()
-        for route in (b"POST /api/agent/asks", b"POST /api/plans", b"POST /api/agent/explorations"):
+        for route in (b"POST /api/agent/turns", b"POST /api/plans", b"POST /api/agent/explorations"):
             assert route not in sent, (log.name, route)
 
 
@@ -135,7 +141,7 @@ def test_the_keyboard_can_scroll_a_mini_app_taller_than_its_frame(page):  # WCAG
     _open_miniapp(page, _seed("miniapp scroll e2e", ["next?"], '<div style="height:4000px">top</div><p>end</p>'))
     end = page.frame_locator("aside.ctx-panel iframe.agent-miniapp").get_by_text("end")
     before = end.bounding_box()["y"]
-    page.locator("aside.ctx-panel [data-tab='miniapp']").focus()
+    page.locator("#agent-show-miniapp").focus()
     page.keyboard.press("Tab")
     assert page.evaluate("document.activeElement.textContent") == "Scroll the mini-app"
     page.keyboard.press("Enter")
@@ -152,8 +158,7 @@ def test_below_1600px_an_ask_chip_closes_the_panel_and_focuses_the_composer(page
     exploration = _seed("miniapp panel chip e2e", ["why sector Y?"])
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(f"{URL}/#/agent/exploration/{exploration}")
-    page.get_by_role("button", name="Stage").click()
-    page.locator("aside.ctx-panel").get_by_role("tab", name="Mini-app").click()
+    _show_steps(page)
     page.locator("aside.ctx-panel").get_by_role("button", name="why sector Y?").click()
     page.wait_for_function("!document.querySelector('aside.ctx-panel')", timeout=5_000)
     page.wait_for_function("document.activeElement && document.activeElement.id === 'agent-brief'", timeout=5_000)
@@ -178,37 +183,33 @@ def _answer_miniapp(page, exploration, ok):
 
 
 @pytest.mark.parametrize("width", [1400, 390])
-def test_show_as_miniapp_moves_focus_to_the_selected_miniapp_tab(page, plain, width):  # WCAG 2.4.3
+def test_show_as_miniapp_adds_it_below_and_keeps_focus_on_the_button(page, plain, width):  # WCAG 2.4.3
     page.set_viewport_size({"width": width, "height": 900})
     _answer_miniapp(page, plain, ok=True)
     page.goto(f"{URL}/#/agent/exploration/{plain}")
+    _show_steps(page)
     assert page.locator("#agent-show-miniapp").inner_text() == "Show as mini-app"  # AC-55e
     page.locator("#agent-show-miniapp").focus()
     page.keyboard.press("Enter")
-    page.wait_for_function("document.activeElement && document.activeElement.dataset.tab === 'miniapp'", timeout=10_000)
-    focused = page.evaluate("""() => { const e = document.activeElement;
-        return {selected: e.getAttribute('aria-selected'), visible: !!e.offsetParent, inPanel: !!e.closest('aside.ctx-panel')}; }""")
-    assert focused == {"selected": "true", "visible": True, "inPanel": True}
-    shown = page.frame_locator("aside.ctx-panel iframe.agent-miniapp")
-    shown.locator("p").wait_for()  # the stored page shows in the stage that has focus
+    page.frame_locator("aside.ctx-panel iframe.agent-miniapp").locator("p").wait_for()
+    page.wait_for_function("document.activeElement && document.activeElement.id === 'agent-show-miniapp'", timeout=10_000)
     assert page.locator("#agent-show-miniapp").inner_text() == "Regenerate mini-app"  # AC-55f
 
 
-def test_closing_the_panel_show_as_miniapp_opened_returns_focus_to_the_button(page, plain):  # WCAG 2.4.3, below 1600 px
+def test_closing_the_panel_returns_focus_to_the_button_that_opened_it(page, plain):  # WCAG 2.4.3, on a phone
     page.set_viewport_size({"width": 390, "height": 844})
-    _answer_miniapp(page, plain, ok=True)
     page.goto(f"{URL}/#/agent/exploration/{plain}")
-    page.locator("#agent-show-miniapp").focus()
-    page.keyboard.press("Enter")
-    page.wait_for_function("document.activeElement && document.activeElement.dataset.tab === 'miniapp'", timeout=10_000)
+    _show_steps(page)
+    page.locator("aside.ctx-panel").wait_for()
     page.keyboard.press("Escape")
     page.wait_for_function("!document.querySelector('aside.ctx-panel')", timeout=5_000)
-    assert page.evaluate("document.activeElement.id") == "agent-show-miniapp"
+    page.wait_for_function("document.activeElement.textContent === 'Steps and sources'", timeout=5_000)
 
 
 def test_a_failed_show_as_miniapp_returns_focus_to_the_button(page, plain):
     _answer_miniapp(page, plain, ok=False)
     page.goto(f"{URL}/#/agent/exploration/{plain}")
+    _show_steps(page)
     page.locator("#agent-show-miniapp").focus()
     page.keyboard.press("Enter")
     page.get_by_role("alert").wait_for()

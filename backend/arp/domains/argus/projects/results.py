@@ -169,7 +169,8 @@ def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: s
 
 def results_csv(project: Project, run_store: RunStore, flows: FlowStore, addon_id: str | None = None, sector: str | None = None) -> str:
     """The results table as CSV (RFC 4180, CRLF): a comment line naming project, schema and year, the header, then one row
-    per universe company. Text goes through `csv_row`, so a cell never starts a spreadsheet formula."""
+    per universe company. Each value is followed by its own unit, since a report's "€ million" can differ from the field's
+    "EUR". Text goes through `csv_row`, so a cell never starts a spreadsheet formula."""
     ref = schema_ref_of(project, addon_id)
     if ref is None:
         raise Conflict("Copy a schema first.")
@@ -179,10 +180,10 @@ def results_csv(project: Project, run_store: RunStore, flows: FlowStore, addon_i
     out = io.StringIO()
     out.write(f"# project: {name}; schema: {ref.schema_id} v{ref.version}; year: {year or ''}\r\n")
     writer = csv.writer(out, lineterminator="\r\n")
-    writer.writerow(csv_row(["company_id", "company", *(f.name for f in data.fields)]))
+    writer.writerow(csv_row(["company_id", "company", *(h for f in data.fields for h in (f.name, f"{f.name} unit"))]))
     for row in data.rows:
-        cells = (row.values[f.field_id].value if f.field_id in row.values else None for f in data.fields)
-        writer.writerow(csv_row([row.company_id, row.name, *cells]))
+        cells = [row.values.get(f.field_id) for f in data.fields]
+        writer.writerow(csv_row([row.company_id, row.name, *(x for c in cells for x in ((c.value, c.unit) if c else (None, None)))]))
     return out.getvalue()
 
 

@@ -276,13 +276,14 @@ class PortfolioHead(NamedTuple):
     as_of: str | None  # its latest snapshot
 
 
-def portfolio_heads(session: Session, portfolio_id: str = ALL) -> list[PortfolioHead]:
-    """The portfolio `portfolio_id`, or every one for `all`."""
+def portfolio_heads(session: Session, portfolio_id: str = ALL, until: str | None = None) -> list[PortfolioHead]:
+    """The portfolio `portfolio_id`, or every one for `all`, with the latest snapshot (on or before `until`)."""
     rows = session.execute(text("""
         SELECT p.portfolio_id, p.name, p.tags, l.as_of FROM portfolios p
-        LEFT JOIN (SELECT portfolio_id, MAX(as_of_date) AS as_of FROM holdings WHERE kind = 'portfolio' GROUP BY portfolio_id) l
+        LEFT JOIN (SELECT portfolio_id, MAX(as_of_date) AS as_of FROM holdings
+                   WHERE kind = 'portfolio' AND (CAST(:until AS text) IS NULL OR as_of_date <= :until) GROUP BY portfolio_id) l
                ON l.portfolio_id = p.portfolio_id
-        WHERE :id = 'all' OR p.portfolio_id = :id ORDER BY p.portfolio_id"""), {"id": portfolio_id})
+        WHERE :id = 'all' OR p.portfolio_id = :id ORDER BY p.portfolio_id"""), {"id": portfolio_id, "until": until})
     heads = [PortfolioHead(*row) for row in rows]
     if not heads and portfolio_id != ALL:
         raise UnknownPortfolio(portfolio_id)
