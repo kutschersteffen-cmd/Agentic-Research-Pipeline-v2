@@ -173,7 +173,7 @@ export function AuthorityTaxonomyRun({ runId }: { runId?: string }) {
       {view === "not_found" && <p><a href={BASE}>Start a new run</a></p>}
       {run && view === "working" && (
         <div>
-          <p role="status">{run.stage === "discovering" ? `Looking for authority sources for ${run.theme_name}…` : `Reading the selected sources for ${run.theme_name} and drafting the taxonomy…`}</p>
+          <p className="loading" role="status">{run.stage === "discovering" ? `Looking for authority sources for ${run.theme_name}…` : `Reading the selected sources for ${run.theme_name} and drafting the taxonomy…`}</p>
           <button disabled={cancelling} onClick={async () => {
             setCancelling(true);
             try { await api.cancelAuthorityRun(run.run_id); setRun(await api.getAuthorityRun(run.run_id)); } catch (e) { setError(message(e)); } finally { setCancelling(false); }

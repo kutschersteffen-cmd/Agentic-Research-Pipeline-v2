@@ -45,7 +45,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
             <legend>Edit {company.name}</legend>
             <CompanyFields value={form} onChange={setForm} />
             {/* aria-disabled, not disabled: a disabled button loses the keyboard's focus, and a Save that fails never gets it back */}
-            <button type="submit" aria-disabled={busy}>Save</button>
+            <button type="submit" aria-disabled={busy} aria-busy={busy}>Save</button>
             <button type="button" className="link-button" onClick={onCancel}>Cancel</button>
           </fieldset>
         </form>

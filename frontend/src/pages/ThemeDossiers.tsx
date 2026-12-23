@@ -300,7 +300,7 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
           >
             <label htmlFor="dossier-reason">Reason</label>
             <input id="dossier-reason" value={reason} onChange={(e) => setReason(e.target.value)} required />
-            <button type="submit" className="secondary" aria-disabled={busy || !reason.trim()}>
+            <button type="submit" className="secondary" aria-disabled={busy || !reason.trim()} aria-busy={busy}>
               Shelve
             </button>
           </form>

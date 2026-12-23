@@ -47,7 +47,7 @@ function TextPart({ part, label, text, overridden, canEdit, onSave, saving, gapH
       {canEdit && !draft && (
         <span className="cs-actions">
           <button type="button" className="secondary" aria-label={`Edit ${label}`} onClick={() => setDraft({ value: text, base: text })}>Edit</button>
-          {overridden && <button type="button" className="secondary" disabled={saving} onClick={() => onSave(null, () => undefined)}>Back to the record</button>}
+          {overridden && <button type="button" className="secondary" disabled={saving} aria-busy={saving} onClick={() => onSave(null, () => undefined)}>Back to the record</button>}
         </span>
       )}
     </div>
@@ -76,7 +76,7 @@ function FigureBox({ figure, problems, canEdit, saving, onSave }: {
       {canEdit && !form && (
         <span className="cs-actions">
           <button type="button" className="secondary" onClick={start}>{figure || mine.length ? "Change figure" : "Choose figure"}</button>
-          {(figure || mine.length > 0) && <button type="button" className="secondary" disabled={saving} onClick={() => onSave(null, () => undefined)}>Remove figure</button>}
+          {(figure || mine.length > 0) && <button type="button" className="secondary" disabled={saving} aria-busy={saving} onClick={() => onSave(null, () => undefined)}>Remove figure</button>}
         </span>
       )}
       {form && (
