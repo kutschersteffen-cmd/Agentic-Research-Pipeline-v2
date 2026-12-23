@@ -499,6 +499,8 @@ class FieldObservation(Base):
     canonical_unit: Mapped[str | None] = mapped_column(Text)
     scale_applied: Mapped[float | None] = mapped_column(Float)
     fx_rate: Mapped[float | None] = mapped_column(Float)
+    fx_rate_ref: Mapped[str | None] = mapped_column(Text)  # null beside an fx_rate: the Federal Reserve table
+    qualifiers: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
     confidence: Mapped[float | None] = mapped_column(Float)
     checks: Mapped[list | dict | None] = mapped_column(JSONB)
     route: Mapped[Route | None] = mapped_column(_enum(Route, "route"))
