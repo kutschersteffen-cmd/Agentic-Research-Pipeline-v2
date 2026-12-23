@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Iterator
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 Tree = dict[str, Any]
@@ -72,6 +72,7 @@ class Read:
     years_back: int = 0
     all_rows: bool = False
     question: str | None = None
+    dated: bool = field(default=False, compare=False)  # the formula reads an earlier year too, so a row without a period will not do
 
     @property
     def key(self) -> str:
@@ -87,20 +88,29 @@ class Read:
         return name if not self.years_back else f"{name} a year earlier" if self.years_back == 1 else f"{name} {self.years_back} years earlier"
 
 
-def reads_of(node: Tree) -> list[Read]:
+def compared_over_years(tree: Tree) -> set[str]:
+    """The fields of which the tree reads an earlier year."""
+    return {node["field"] for node in walk(tree) if node.get("call") in ("falls", "rises", "year_before")}
+
+
+def reads_of(node: Tree, over_years: Collection[str]) -> list[Read]:
     if "question" in node:
         return [Read(None, question=node["question"])]
     if "field" not in node:
         return []
     call, field_id = node.get("call"), node["field"]
     if call in ("falls", "rises"):
-        return [Read(field_id, back) for back in reversed(range(node["years"]))]
-    return [Read(field_id, years_back=int(call == "year_before"), all_rows=call == "total")]
+        return [Read(field_id, back, dated=True) for back in reversed(range(node["years"]))]
+    return [Read(field_id, years_back=int(call == "year_before"), all_rows=call == "total", dated=field_id in over_years)]
 
 
 def reads(*trees: Tree | None) -> list[Read]:
     """Every value the trees read, each once, in the order of the text; the years of a series from old to new."""
-    return list(dict.fromkeys(read for tree in trees if tree for node in walk(tree) for read in reads_of(node)))
+    found: list[Read] = []
+    for tree in filter(None, trees):
+        over_years = compared_over_years(tree)
+        found += [read for node in walk(tree) for read in reads_of(node, over_years)]
+    return list(dict.fromkeys(found))
 
 
 def rename_fields(tree: Tree, new: Callable[[str], str]) -> Tree:
