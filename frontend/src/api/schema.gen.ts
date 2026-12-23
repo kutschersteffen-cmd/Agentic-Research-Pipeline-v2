@@ -4995,6 +4995,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/companies/{ref}/vote-gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge Gap
+         * @description Explains a vote that went with management although a topic said otherwise (spec `company-360`, decision 10).
+         */
+        post: operations["acknowledge_gap_api_engagement_companies__ref__vote_gaps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/calendar": {
         parameters: {
             query?: never;
@@ -17522,6 +17542,11 @@ export interface components {
             runs: {
                 [key: string]: string;
             };
+        };
+        /** AcknowledgedGap */
+        AcknowledgedGap: {
+            /** Item Id */
+            item_id: string;
         };
         /**
          * ExportRequest
@@ -31248,6 +31273,17 @@ export interface components {
             report_id?: string | null;
             /** Text */
             text: string;
+        };
+        /** GapIn */
+        GapIn: {
+            /** Engagement Id */
+            engagement_id: string;
+            /** Item Id */
+            item_id: string;
+            /** Next Item Id */
+            next_item_id?: string | null;
+            /** Reason */
+            reason: string;
         };
         /** HousePolicy */
         HousePolicy: {
@@ -50685,6 +50721,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetObjective"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_gap_api_engagement_companies__ref__vote_gaps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcknowledgedGap"];
                 };
             };
             /** @description Validation Error */
