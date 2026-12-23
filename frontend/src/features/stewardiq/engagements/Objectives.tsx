@@ -4,6 +4,7 @@ import { api } from "../../../api/client";
 import { EngagementIssuePanel } from "../../../components/EngagementIssuePanel";
 import { DotStepper } from "../../../components/workbench/DotStepper";
 import { useContextSelection, useRowPick, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
+import { useListSearch } from "../../../lib/useListSearch";
 import { useMe } from "../../../lib/reviewer";
 import type { EngagementRecord, WorklistRow } from "../../../types";
 import { errorDetail } from "../proxybeacon/votes";
@@ -25,6 +26,10 @@ export function Objectives({ records, focus }: { records: EngagementRecord[]; fo
   const open = useMemo(() => openIssues(records), [records]); // stable: the panel selection below depends on it
   const closed = useMemo(() => closedIssues(records), [records]);
   const calls = recentCalls(records);
+  const issueText = (r: IssueRef) => `${r.record.name} ${r.issue.theme.replace(/_/g, " ")} ${issueLine(r.issue)} ${r.issue.status}`;
+  const openList = useListSearch(open, issueText, "Search open issues");
+  const callList = useListSearch(calls, (c) => `${c.day} ${c.head} ${c.summary} ${c.loggedBy ?? ""}`, "Search calls");
+  const closedList = useListSearch(closed, issueText, "Search closed objectives");
   const sel = picked && [...open, ...closed].find((r) => r.record.company_id === picked.companyId && r.issue.issue_id === picked.issueId);
   // The open issue's stage, log and the actions on it are in the context panel's Engagement tab (spec research-workbench, slice 7).
   const selection = useMemo<PanelSelection | null>(() => {
@@ -60,11 +65,12 @@ export function Objectives({ records, focus }: { records: EngagementRecord[]; fo
       <section aria-labelledby="eng-open">
         <h2 id="eng-open">Open issues ({open.length})</h2>
         {open.length === 0 && <p className="muted">None yet.</p>}
+        {openList.search}
         {open.length > 0 && (
-          <table className="eng-table">
+          <div className="scroll-box"><table className="eng-table">
             <thead><tr><th>Company</th><th>Theme</th><th>Stage</th><th>Last contact</th><th>Status</th></tr></thead>
             <tbody>
-              {open.map((r) => {
+              {openList.shown.map((r) => {
                 const on = sel === r;
                 const contact = lastContact(r.issue);
                 return (
@@ -78,15 +84,16 @@ export function Objectives({ records, focus }: { records: EngagementRecord[]; fo
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
 
       <section aria-labelledby="eng-calls">
         <h2 id="eng-calls">Post-call documentation</h2>
         {calls.length === 0 && <p className="muted">None yet.</p>}
+        {callList.search}
         <ul className="eng-rows">
-          {calls.map((c) => (
+          {callList.shown.map((c) => (
             <li key={c.key} className="eng-call">
               <span className="muted">{c.day}</span>
               <span>
@@ -103,8 +110,9 @@ export function Objectives({ records, focus }: { records: EngagementRecord[]; fo
       <section aria-labelledby="eng-closed">
         <h2 id="eng-closed">Closed objectives ({closed.length})</h2>
         {closed.length === 0 && <p className="muted">None yet.</p>}
+        {closedList.search}
         <ul className="eng-rows">
-          {closed.map((r: IssueRef) => (
+          {closedList.shown.map((r: IssueRef) => (
             <li key={`${r.record.company_id}/${r.issue.issue_id}`} className="eng-closed">
               <span>
                 <button type="button" className="eng-issue" aria-expanded={sel === r} aria-label={`${r.record.name}: ${r.issue.theme}`} onClick={() => pick(sel === r, () => setPicked({ companyId: r.record.company_id, issueId: r.issue.issue_id }), () => setPicked(null))}>{r.record.name}: {r.issue.theme}</button>
