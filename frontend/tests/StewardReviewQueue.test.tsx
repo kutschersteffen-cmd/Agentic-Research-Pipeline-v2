@@ -68,6 +68,11 @@ const open = (title: string) => {
 };
 
 describe("Review Queue page", () => {
+  it("does not speak of a second person to the dev sign-in", async () => {
+    mount({ ...as("dev", "approver"), approves_own: true }, { items: [], ballots: 0 });
+    expect(await screen.findByText("Nothing waits for approval.")).toBeTruthy();
+  });
+
   it("lists the rows with the head, the count and the ProxyBeacon line, and opens one in the panel", async () => {
     mount(as("approver2", "approver"));
     expect(await screen.findByRole("heading", { name: "Review Queue", level: 1 })).toBeTruthy();
