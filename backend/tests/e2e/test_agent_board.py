@@ -50,9 +50,17 @@ def _store_raw(pid, kind, title, source):
     return BoardStore(DSN).create("plan", pid, kind, title, source)
 
 
+def _show_board(pg):
+    """The board is folded under the plan's steps; where the panel does not stand beside the page, a button opens it."""
+    pg.locator(".ag-foot").wait_for()
+    if pg.locator("aside.ctx-panel").count() == 0:
+        pg.get_by_role("button", name="Steps and sources").click()
+    pg.locator("aside.ctx-panel summary", has_text="Board").click()
+
+
 def _board(pg, pid, width=1440):
     _open(pg, f"/#/agent/{pid}", width=width)
-    pg.get_by_role("button", name="Stage").click()  # the Board is the Trace tab of the context panel
+    _show_board(pg)
     return pg.locator(".board").first
 
 
@@ -65,10 +73,9 @@ def _titles(pg):
     return pg.locator(".board-title").all_inner_texts()
 
 
-def test_board_is_the_first_tab_and_starts_empty(page):  # noqa: F811  AC-54
+def test_board_is_folded_under_the_steps_and_starts_empty(page):  # noqa: F811  AC-54
     board = _board(page, _plan())
-    assert page.get_by_role("tablist", name="Stage").get_by_role("tab").all_inner_texts()[:4] == ["Board", "Steps", "Diff", "Audit"]
-    assert page.get_by_role("tab", name="Board").get_attribute("aria-selected") == "true"
+    assert page.locator("aside.ctx-panel .ag-fold > summary").all_inner_texts() == ["Board", "Approval, models and cost", "Steps as ARP stores them"]
     expect(board.get_by_text("Nothing on the board yet. Ask for a chart, diagram, table or checklist.")).to_be_visible()
     assert board.get_by_role("textbox").get_attribute("placeholder") == "Ask the agent to draw something…"
 
@@ -81,7 +88,7 @@ def test_move_up_persists_and_undo_restores_an_edit(page):  # noqa: F811  AC-23,
     _menu(page, "Why", "Move up")
     page.wait_for_function("document.querySelector('.board-title')?.textContent === 'Why'")
     page.reload()
-    page.get_by_role("button", name="Stage").click()  # the panel is closed again after a reload
+    _show_board(page)  # the board is folded again after a reload
     page.locator(".board-title").first.wait_for()
     assert _titles(page) == ["Why", "One"]
     page.get_by_role("button", name="Actions for One").click()
@@ -173,7 +180,7 @@ def test_tiles_checklist_and_live_labels(page):  # noqa: F811  AC-50, AC-51, AC-
     with page.expect_response(lambda r: r.request.method == "PATCH"):
         page.get_by_label("Call vendor").check()
     page.reload()
-    page.get_by_role("button", name="Stage").click()  # the panel is closed again after a reload
+    _show_board(page)  # the board is folded again after a reload
     assert page.get_by_label("Call vendor").is_checked()
     _menu(page, "C", "Undo last change")
     page.wait_for_function("!document.querySelector('.board-checklist input').checked")

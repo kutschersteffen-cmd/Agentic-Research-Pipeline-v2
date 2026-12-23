@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from typing import Annotated, Literal
@@ -358,6 +359,12 @@ def _write_run_files(run_store: RunStore, run_id: str, req: StartRequest, compan
 
 
 async def _dispatch(req: StartRequest, settings: Settings, run_store: RunStore, principal, files: dict[str, str] | None = None) -> dict:
+    """In a thread, because the first run after a start loads the model client, seconds of work. All of it, so that a
+    request cancelled meanwhile leaves no run without a job."""
+    return await asyncio.to_thread(_create_and_enqueue, req, settings, run_store, principal, files)
+
+
+def _create_and_enqueue(req: StartRequest, settings: Settings, run_store: RunStore, principal, files: dict[str, str] | None) -> dict:
     companies = req.companies or (load_saved_universe(req.universe_path, settings) if req.universe_path else None)
     if not companies:
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
