@@ -120,7 +120,7 @@ describe("Schema line", () => {
     const dialog = await screen.findByText(/Releasing lets Theme Builder runs/);
     const buttons = within(dialog.closest("div")!.parentElement!).getAllByRole("button");
     fireEvent.click(buttons.find((b) => b.textContent === "Release schema")!);
-    await waitFor(() => expect(release).toHaveBeenCalledWith("sch_grid_v1", 1));
+    await waitFor(() => expect(release).toHaveBeenCalledWith(schema())); // the server compares it with what is stored
     expect(await screen.findByText(/Released by approver on 2026-12-06/)).toBeTruthy();
   });
 

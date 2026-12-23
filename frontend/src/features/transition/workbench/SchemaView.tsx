@@ -164,7 +164,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
             <h2>{side === "new" ? "New field" : "Edit field"}</h2>
             <FieldEditor
               key={side === "new" ? "new" : field?.field_id} form={form} onForm={(next) => { setForm(next); setMissing(null); }} missing={missing} busy={busy} onSubmit={() => void submit(keep)}
-              preview={<PreviewHitsButton schemaId={latest.schema_id} version={latest.version} keywords={form.seed_keywords} docTypes={form.doc_types} />}
+              preview={<PreviewHitsButton schemaId={latest.schema_id} version={latest.version ?? 1} keywords={form.seed_keywords} docTypes={form.doc_types} />}
             >
               {error && <p className="error-text" role="alert">{error}</p>}
               <div className="toolbar">

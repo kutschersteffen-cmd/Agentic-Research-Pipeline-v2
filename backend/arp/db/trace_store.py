@@ -123,8 +123,8 @@ def attempts(s: Session, run_id: str) -> list[RunAttempt]:
 
 
 def stage_rows(s: Session, run_id: str, attempt_no: int | None = None) -> list[StageEvent]:
-    """The run's stage events, oldest first; one attempt's when it is named, else every attempt's."""
-    query = select(StageEvent).where(StageEvent.run_id == run_id).order_by(StageEvent.event_id)
+    """The run's stage events, oldest first; one attempt's when it is named, else every attempt's. A field's stored answer is only loaded when read."""
+    query = select(StageEvent).options(defer(StageEvent.result)).where(StageEvent.run_id == run_id).order_by(StageEvent.event_id)
     if attempt_no is not None:
         query = query.where(StageEvent.attempt_no == attempt_no)
     return list(s.scalars(query))

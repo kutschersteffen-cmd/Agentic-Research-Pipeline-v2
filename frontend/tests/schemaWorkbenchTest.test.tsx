@@ -75,11 +75,12 @@ beforeEach(() => {
   vi.spyOn(api, "startTrial").mockImplementation(async () => { answers = running(); return {} as never; });
   vi.spyOn(api, "schemaRuns").mockResolvedValue([]);
   vi.spyOn(api, "checkReport").mockResolvedValue({ reference: null } as never);
-  vi.stubGlobal("fetch", vi.fn(async (request: Request) => {
+  vi.stubGlobal("fetch", vi.fn(async (input: Request | string, init?: RequestInit) => {
+    const request = input instanceof Request ? input : new Request(new URL(input, "http://x"), init);
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
     if (request.method === "POST") sent.push({ url: new URL(request.url, "http://x").pathname, body: await request.json().catch(() => null) });
     if (request.url.endsWith("/trial-answers")) return answers ? json(answers) : json({ detail: "No trial run for this version yet." }, 404);
-    if (request.url.endsWith("/trials/stop")) { answers = done({ state: "stopped" }); return json({}); }
+    if (request.url.endsWith("/trials/stop")) { answers = done({ state: "stopped" }); return json(answers); }
     if (request.url.endsWith("/release")) {
       if (released) return json({ detail: released.detail }, released.status);
       stored = { ...stored, release_flag: true };

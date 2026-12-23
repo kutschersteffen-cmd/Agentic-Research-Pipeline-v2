@@ -2,8 +2,7 @@
 .defs-new { display: grid; gap: 12px; }
 .defs-bench .step-tabs { margin: 16px 0 12px; }
 .defs-bench dd, .defs-bench p { max-width: 60ch; }
-.defs-bench-list, .defs-bench { padding: 16px 20px; min-width: 0; }
-.defs-bench-list > .row-actions { justify-content: space-between; }
+.defs-bench-list, .defs-bench { min-width: 0; }
 .defs-bench-back { display: inline-flex; align-items: center; min-height: 44px; }
 .defs-bench .setup-chain { margin: 8px 0 16px; }
 .defs-bench .setup-chain-item { white-space: nowrap; }

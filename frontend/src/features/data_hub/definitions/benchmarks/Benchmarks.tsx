@@ -11,7 +11,7 @@ export function Benchmarks({ params: [id, step] }: { params: string[] }) {
   const me = useMe();
   const canEdit = !!me && me.role !== "viewer";
   return (
-    <div className="page scr-page scr-flat ds-page defs-page">
+    <div className="page scr-page scr-flat ds-page">
       <ScreenHead title="Benchmarks" />
       {id ? <BenchmarkPage key={id} id={id} step={step} search={search} canEdit={canEdit} /> : <BenchmarkList canEdit={canEdit} />}
     </div>

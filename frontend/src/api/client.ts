@@ -946,8 +946,9 @@ export const api = {
   listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),
   installPreset: (presetId: string) =>
     request<{ schema_id: string; version: number }>(`/api/extraction/presets/${encodeURIComponent(presetId)}/install`, { method: "POST" }),
-  releaseSchema: (schemaId: string, version: number) =>
-    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/release`, { method: "POST" }),
+  /** Releases the version if the server still holds what the page shows. */
+  releaseSchema: (shown: DataPointSchema) =>
+    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(shown.schema_id)}/versions/${shown.version ?? 1}/release`, { method: "POST", body: JSON.stringify({ expected: shown }) }),
   compareTaxonomies: (body: unknown) => request("/api/taxonomies/compare", { method: "POST", body: JSON.stringify(body) }),
   mergeTaxonomies: (body: unknown) => request("/api/taxonomies/merge", { method: "POST", body: JSON.stringify(body) }),
   mapStandards: (taxonomyId: string, body: unknown) =>

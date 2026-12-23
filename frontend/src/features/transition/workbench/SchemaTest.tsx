@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
 import { schemaPath } from "../../../lib/schemaAddress";
+import { companies as companyCount } from "../../../lib/themeBuilder";
+import { useDebounced } from "../../../lib/useDebounced";
 import type { DataPointSchema, DocType, TrialCompany } from "../../../types";
 import { docTypesText } from "./fieldForm";
 import { answersQuery, stopTest } from "./queries";
@@ -11,6 +13,7 @@ import { countOf } from "./tables";
 import { TestResults } from "./TestResults";
 import { companyState, type Answers } from "./testTexts";
 import { useMayEdit } from "./useSchemaWork";
+import { WideSplit } from "./WideSplit";
 
 const MOST = 25; // companies in one test; the server refuses more
 const AT_FIRST = 3;
@@ -28,12 +31,11 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
   const [error, setError] = useState<string | null>(null);
   const answers = latest.data;
 
-  async function act(what: () => Promise<unknown>) {
+  async function act(what: () => Promise<void>) {
     setBusy(true);
     setError(null);
     try {
       await what();
-      await client.invalidateQueries({ queryKey: query.queryKey });
       setPicking(false);
     } catch (err) {
       setError(apiMessage(err));
@@ -41,7 +43,12 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
       setBusy(false);
     }
   }
-  const run = (companies: string[]) => void act(async () => { await api.startTrial(schema.schema_id, schema.version ?? 1, companies); setShowsEarly(false); });
+  const run = (companies: string[]) => void act(async () => {
+    await api.startTrial(schema.schema_id, schema.version ?? 1, companies);
+    await client.invalidateQueries({ queryKey: query.queryKey });
+    setShowsEarly(false);
+  });
+  const stop = () => void act(async () => { client.setQueryData(query.queryKey, await stopTest(schema.schema_id, schema.version ?? 1)); });
   const toSchema = () => void navigate(schemaPath(schema.schema_id));
   const problem = error && <p className="error-text" role="alert">{error}</p>;
 
@@ -57,7 +64,7 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
         {problem}
         <div className="toolbar">
           <button type="button" onClick={() => setShowsEarly(true)}>Show results</button>
-          {mayEdit && <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => stopTest(schema.schema_id, schema.version ?? 1))}>Stop</button>}
+          {mayEdit && <button type="button" className="secondary" disabled={busy} onClick={stop}>Stop</button>}
         </div>
       </RunningTest>
     );
@@ -76,25 +83,22 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
 
 function RunningTest({ schema, answers, children }: { schema: DataPointSchema; answers: Answers; children: ReactNode }) {
   return (
-    <div className="swb-split swb-split-wide">
-      <section className="swb-left" aria-label="Test">
-        <h2>Test is running</h2>
-        <p className="swb-line">{schema.name}, {answers.companies.length === 1 ? "1 company" : `${answers.companies.length} companies`}, {countOf(schema.fields.length, "field")} each</p>
-        <div className="swb-steps">
-          <table className="plain-table" aria-label="Progress">
-            <thead><tr><th scope="col">Company</th><th scope="col">State</th></tr></thead>
-            <tbody>
-              {answers.companies.map((c) => {
-                const [text, tone] = companyState(c);
-                return <tr key={c.company_id}><td>{c.name}</td><td data-tone={tone}>{text}</td></tr>;
-              })}
-            </tbody>
-          </table>
-        </div>
-        {children}
-      </section>
-      <section className="swb-right"><h2>What happens next</h2><p className="muted">Results appear company by company.</p></section>
-    </div>
+    <WideSplit label="Test" next="Results appear company by company.">
+      <h2>Test is running</h2>
+      <p className="swb-line">{schema.name}, {companyCount(answers.companies.length)}, {countOf(schema.fields.length, "field")} each</p>
+      <div className="swb-steps">
+        <table className="plain-table" aria-label="Progress">
+          <thead><tr><th scope="col">Company</th><th scope="col">State</th></tr></thead>
+          <tbody>
+            {answers.companies.map((c) => {
+              const [text, tone] = companyState(c);
+              return <tr key={c.company_id}><td>{c.name}</td><td data-tone={tone}>{text}</td></tr>;
+            })}
+          </tbody>
+        </table>
+      </div>
+      {children}
+    </WideSplit>
   );
 }
 
@@ -103,62 +107,61 @@ function PickCompanies({ schema, busy, problem, onRun, onCancel }: {
 }) {
   const [picked, setPicked] = useState<TrialCompany[] | null>(null); // null: the first of the proposal
   const [search, setSearch] = useState("");
-  const [id, version, wanted] = [schema.schema_id, schema.version ?? 1, search.trim()];
+  const typed = search.trim();
+  const wanted = useDebounced(typed, 250);
+  const [id, version] = [schema.schema_id, schema.version ?? 1];
   const proposal = useQuery({ queryKey: ["schema-trial-sample", id, version], queryFn: () => api.trialSample(id, version) });
   const found = useQuery({ queryKey: ["schema-trial-sample", id, version, wanted], queryFn: () => api.trialSample(id, version, wanted), enabled: !!wanted });
   const companies = picked ?? proposal.data?.companies.slice(0, AT_FIRST) ?? [];
-  const offered = wanted ? (found.data?.companies ?? []).filter((c) => !companies.some((x) => x.company_id === c.company_id)) : [];
+  const offered = wanted === typed ? (found.data?.companies ?? []).filter((c) => !companies.some((x) => x.company_id === c.company_id)) : [];
   const none = proposal.isSuccess && !proposal.data.companies.length;
   const add = (c: TrialCompany) => { setPicked([...companies, c]); setSearch(""); };
   return (
-    <div className="swb-split swb-split-wide">
-      <section className="swb-left" aria-label="Test">
-        <h2>Test on reports</h2>
-        <p className="swb-line">ARP answers the fields from the reports of a few companies. Nothing is saved to the company data.</p>
-        {proposal.isPending && <p className="muted" role="status">Loading…</p>}
-        {proposal.isError && <p className="error-text" role="alert">{apiMessage(proposal.error)}</p>}
-        {none && <p className="muted">No company has reports yet.</p>}
-        <form className="swb-form" onSubmit={(e) => { e.preventDefault(); onRun(companies.map((c) => c.company_id)); }}>
-          {!none && (
-            <>
-              <div role="group" aria-label="Companies">
-                <span className="swb-label">Companies</span>
-                <ul className="swb-words">
-                  {companies.map((c) => (
-                    <li key={c.company_id} className="swb-word">
-                      {c.name}<button type="button" className="link-button" aria-label={`Remove ${c.name}`} onClick={() => setPicked(companies.filter((x) => x !== c))}>×</button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <label><span className="swb-label">Add a company</span>
-                <input
-                  type="search" placeholder="Type a name" value={search} disabled={companies.length >= MOST} onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter" && wanted) { e.preventDefault(); if (offered[0]) add(offered[0]); } }}
-                /></label>
-              {wanted && (
-                <ul className="swb-offered" aria-label="Matching companies">
-                  {offered.map((c) => <li key={c.company_id}><button type="button" className="link-button" onClick={() => add(c)}>{c.name}</button></li>)}
-                  {!offered.length && <li className="muted">{found.isPending ? "Searching…" : found.isError ? apiMessage(found.error) : "No other company with reports has this name."}</li>}
-                </ul>
-              )}
-              {companies.length >= MOST && <p className="muted">A test reads at most {MOST} companies.</p>}
-              <div className="swb-steps">
-                <table className="plain-table" aria-label="Chosen companies">
-                  <thead><tr><th scope="col">Company</th><th scope="col">Report</th></tr></thead>
-                  <tbody>{companies.map((c) => <tr key={c.company_id}><td>{c.name}</td><td>{docTypesText(c.doc_types as DocType[])}</td></tr>)}</tbody>
-                </table>
-              </div>
-            </>
-          )}
-          {problem}
-          <div className="toolbar">
-            <button type="submit" disabled={busy || !companies.length}>Run test</button>
-            <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
-          </div>
-        </form>
-      </section>
-      <section className="swb-right"><h2>What happens next</h2><p className="muted">ARP reads the reports of these companies and shows per field whether it found an answer.</p></section>
-    </div>
+    <WideSplit label="Test" next="ARP reads the reports of these companies and shows per field whether it found an answer.">
+      <h2>Test on reports</h2>
+      <p className="swb-line">ARP answers the fields from the reports of a few companies. Nothing is saved to the company data.</p>
+      {proposal.isPending && <p className="muted" role="status">Loading…</p>}
+      {proposal.isError && <p className="error-text" role="alert">{apiMessage(proposal.error)}</p>}
+      {none && <p className="muted">No company has reports yet.</p>}
+      <form className="swb-form" onSubmit={(e) => { e.preventDefault(); onRun(companies.map((c) => c.company_id)); }}>
+        {!none && (
+          <>
+            <div role="group" aria-label="Companies">
+              <span className="swb-label">Companies</span>
+              <ul className="swb-words">
+                {companies.map((c) => (
+                  <li key={c.company_id} className="swb-word">
+                    {c.name}<button type="button" className="link-button" aria-label={`Remove ${c.name}`} onClick={() => setPicked(companies.filter((x) => x !== c))}>×</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <label><span className="swb-label">Add a company</span>
+              <input
+                type="search" placeholder="Type a name" value={search} disabled={companies.length >= MOST} onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && typed) { e.preventDefault(); if (offered[0]) add(offered[0]); } }}
+              /></label>
+            {typed && (
+              <ul className="swb-offered" aria-label="Matching companies">
+                {offered.map((c) => <li key={c.company_id}><button type="button" className="link-button" onClick={() => add(c)}>{c.name}</button></li>)}
+                {!offered.length && <li className="muted">{found.isPending || wanted !== typed ? "Searching…" : found.isError ? apiMessage(found.error) : "No other company with reports has this name."}</li>}
+              </ul>
+            )}
+            {companies.length >= MOST && <p className="muted">A test reads at most {MOST} companies.</p>}
+            <div className="swb-steps">
+              <table className="plain-table" aria-label="Chosen companies">
+                <thead><tr><th scope="col">Company</th><th scope="col">Report</th></tr></thead>
+                <tbody>{companies.map((c) => <tr key={c.company_id}><td>{c.name}</td><td>{docTypesText(c.doc_types as DocType[])}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </>
+        )}
+        {problem}
+        <div className="toolbar">
+          <button type="submit" disabled={busy || !companies.length}>Run test</button>
+          <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
+        </div>
+      </form>
+    </WideSplit>
   );
 }

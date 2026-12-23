@@ -29,7 +29,6 @@ const SCREEN_META: Record<string, string> = {
   "#/stewardiq/reporting": "disclosures · exports",
   "#/transition": "overview · pillars",
   "#/transition/drivers": "sector drivers",
-  "#/definitions": "schemas · rules",
   "#/data": "feeds · security master",
   "#/portfolios": "holdings · climate",
   "#/portfolio-monitoring/monitoring": "alerts · thresholds",

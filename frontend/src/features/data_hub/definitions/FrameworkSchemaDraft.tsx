@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal } from "../../../components/Modal";
+import { apiMessage } from "../../../lib/apiError";
 import { newSchemaHref } from "../../../lib/schemaAddress";
-import { DraftProgress } from "./SchemaDrafts";
 import { SchemaDraftForm } from "./SchemaDraftForm";
-import { schemaDraftsQuery } from "./useSchemaDraft";
+import { schemaDraftsQuery, useSchemaDraft } from "./useSchemaDraft";
 
 /** The caller's newest draft that was started from this framework and is not saved yet. */
 function useFrameworkDraft(frameworkId: string) {
@@ -14,12 +14,35 @@ function useFrameworkDraft(frameworkId: string) {
   }).data;
 }
 
+/** The dialog while a draft is drafting: what it is reading, until it is ready or has failed. */
+function DraftProgress({ draftId, title, onClose }: { draftId: string; title: string; onClose: () => void }) {
+  const draft = useSchemaDraft(draftId);
+  const data = draft.data;
+  useEffect(() => { if (data?.status === "done") onClose(); }, [data?.status, onClose]);
+  const reading = data?.document?.title ?? title;
+  return (
+    <div className="defs-new">
+      {draft.isError
+        ? <p className="error-text" role="alert">{apiMessage(draft.error)}</p>
+        : data?.status === "failed"
+          ? <p className="error-text" role="alert">Drafting failed. {data.message}</p>
+          : (
+            <>
+              <p role="status">{data?.progress ? `Reading ${reading}: ${data.progress.windows_done} of ${data.progress.windows_total} parts` : `Reading ${reading}…`}</p>
+              <p className="muted">You can close this; drafting goes on and the link to review it appears under the button.</p>
+            </>
+          )}
+      <div className="toolbar"><button type="button" className="secondary" onClick={onClose}>Close</button></div>
+    </div>
+  );
+}
+
 function DraftDialog({ name, frameworkId, onClose }: { name: string; frameworkId: string; onClose: () => void }) {
   const [started, setStarted] = useState<{ draftId: string; title: string } | null>(null);
   return (
     <Modal title="Draft from a document" onClose={onClose}>
       {started ? (
-        <DraftProgress draftId={started.draftId} title={started.title} where="the link to review it appears under the button" onReady={onClose} onClose={onClose} />
+        <DraftProgress draftId={started.draftId} title={started.title} onClose={onClose} />
       ) : (
         <SchemaDraftForm name={name} frameworkId={frameworkId} onStarted={setStarted} onCancel={onClose} />
       )}

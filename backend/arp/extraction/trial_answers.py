@@ -14,15 +14,20 @@ from arp.checks.types import CheckContext
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField, FieldDefinition, ValueState
 
-NO_ANSWER = "No answer found."
-READING_FAILED = "Reading failed."
-NOT_ASKED = "Not asked for this company."
-PARTS_MISSING = "The fields it is made from were not found."
-_REASONS = {
+Reason = Literal[
+    "No passage in the reports matches this field.",
+    "The passages found do not give an answer.",
+    "The reports are held back, because they may belong to another company.",
+    "Reading failed.",
+    "Not asked for this company.",
+    "The fields it is made from were not found.",
+    "No answer found.",
+]
+_REASONS: dict[str, Reason] = {
     "no_passage": "No passage in the reports matches this field.",
     "passages_silent": "The passages found do not give an answer.",
     "held": "The reports are held back, because they may belong to another company.",
-    "extraction_failed": READING_FAILED,
+    "extraction_failed": "Reading failed.",
 }
 _FOUND = {ValueState.FOUND, ValueState.ZERO}
 
@@ -45,7 +50,7 @@ class TrialAnswer(BaseModel):
     period_end: str | None = None
     page: int | None = None
     document: str | None = Field(default=None, description="The title of the document the answer is cited from.")
-    reason: str | None = Field(default=None, description="Why there is no answer.")
+    reason: Reason | None = Field(default=None, description="Why there is no answer.")
 
 
 class TrialField(BaseModel):
@@ -111,17 +116,17 @@ def _page(row: ExtractedField) -> int | None:
     return row.citations[0].page if row.citations else None
 
 
-def _reason(field: FieldDefinition, row: ExtractedField | None) -> str:
+def _reason(field: FieldDefinition, row: ExtractedField | None) -> Reason:
     if row is not None and row.not_found_reason:
         return _REASONS[row.not_found_reason]
     if row is not None and row.value_state == ValueState.NOT_APPLICABLE:
-        return NOT_ASKED
-    return PARTS_MISSING if field.computed_from or field.derived_rule else NO_ANSWER
+        return "Not asked for this company."
+    return "The fields it is made from were not found." if field.computed_from or field.derived_rule else "No answer found."
 
 
 def _answer(field: FieldDefinition, c: CompanyRows) -> TrialAnswer:
     if c.rows is None:
-        return TrialAnswer(company_id=c.company_id, state="not_found", reason=READING_FAILED) if c.failed else TrialAnswer(company_id=c.company_id, state="pending")
+        return TrialAnswer(company_id=c.company_id, state="not_found", reason="Reading failed.") if c.failed else TrialAnswer(company_id=c.company_id, state="pending")
     mine = [r for r in c.rows if r.field_id == field.field_id]
     row = _latest(r for r in mine if r.value_state in _FOUND)
     if row is None:

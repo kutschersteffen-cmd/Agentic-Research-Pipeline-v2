@@ -12,7 +12,7 @@ from arp.checks.field_rules import SchemaRule
 from arp.checks.prior_period import open_restatement_candidates
 from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
-from arp.db.fields import SchemaRegistry, UnreleasedFieldError
+from arp.db.fields import SchemaRegistry, SchemaVersionConflict, UnreleasedFieldError
 from arp.db.runs import RunStore
 from arp.extraction.aggregator import no_evidence_field
 from arp.extraction.computed import add_computed_rows, latest_past
@@ -748,6 +748,11 @@ def create_extraction_run(
     run_store.put_input(manifest.run_id, "schema", registered.model_dump(mode="json"))
     # What the run executes with, whoever created it: a resume keeps these settings (arp.orchestration.resume).
     run_store.put_input(manifest.run_id, "step_settings", StepSettings.effective(settings).model_dump(mode="json"))
+    if already_registered and SchemaRegistry(settings.postgres_dsn).changed_since(registered):
+        # A draft is replaced until a run uses it, and this one was between reading it and the run's row; now it no longer can be.
+        message = f"{registered.name} was changed while the run was starting. Start it again."
+        job_manager.finish_run(manifest.run_id, error=message)
+        raise SchemaVersionConflict(message)
     return manifest.run_id
 
 

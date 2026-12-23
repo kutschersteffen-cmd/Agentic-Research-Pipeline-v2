@@ -98,18 +98,18 @@ def _latest_trial(settings: Settings, schema_id: str, version: int) -> dict:
 def get_trial_answers(schema_id: str, version: int, settings: Settings = Depends(settings_dep),
                       run_store: RunStore = Depends(get_run_store), registry: SchemaRegistry = Depends(_registry)) -> TrialAnswers:
     """The latest trial of the version: how far each company is, every answer so far and how the schema's rules fared."""
-    _version(schema_id, version, registry)
-    return answers_of(_latest_trial(settings, schema_id, version), run_store, registry)
+    schema = _version(schema_id, version, registry)
+    return answers_of(_latest_trial(settings, schema_id, version), schema, run_store)
 
 
 @router.post("/trials/stop", response_model=TrialAnswers)
 def stop_latest_trial(schema_id: str, version: int, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
                       _: Principal = Depends(require_role("analyst")), registry: SchemaRegistry = Depends(_registry)) -> TrialAnswers:
     """Ends the runs of the version's latest trial now, without waiting for the readings in flight; what is read stays."""
-    _version(schema_id, version, registry)
+    schema = _version(schema_id, version, registry)
     trial = _latest_trial(settings, schema_id, version)
     stop_trial(trial, run_store)
-    return answers_of(trial, run_store, registry)
+    return answers_of(trial, schema, run_store)
 
 
 @router.get("/check-report")

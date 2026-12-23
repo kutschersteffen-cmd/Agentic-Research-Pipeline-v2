@@ -121,11 +121,11 @@ export interface CompanyDetail extends CompanyRow {
   companies: { issuer_ref: string; company: string }[];
 }
 
-export type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
-export type DataType = "boolean" | "percentage" | "number" | "currency_amount" | "enum";
+type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
+type DataType = "boolean" | "percentage" | "number" | "currency_amount" | "enum";
 /** A rule of `arp/schemas/rules.py`; the editor writes `requires` rules, the others are shown as stored. */
-export type IndicatorRule = { kind: "requires"; field: string; equals: string | number | boolean } | ({ kind: "threshold" | "series" } & Record<string, unknown>);
-export interface IndicatorFields {
+type IndicatorRule = { kind: "requires"; field: string; equals: string | number | boolean } | ({ kind: "threshold" | "series" } & Record<string, unknown>);
+interface IndicatorFields {
   category: IndicatorCategory | null;
   classification: "walk" | "talk" | null;
   data_type: DataType;
@@ -213,7 +213,6 @@ export const workbench = {
   ratifyPathway: (sector: string) =>
     typedApi.POST("/api/transition-projects/{project_id}/pathways/{sector}/ratify", { params: { path: { ...pid, sector } } })
       .then((r) => unwrap(r) as unknown as Pathway),
-  indicators: () => typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Indicator[]),
   /** The indicators of any project (a framework reads its own project's). */
   indicatorsOf: (project_id: string) =>
     typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: { project_id } } }).then((r) => unwrap(r) as unknown as Indicator[]),

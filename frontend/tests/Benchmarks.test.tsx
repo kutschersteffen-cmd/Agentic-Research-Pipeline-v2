@@ -63,7 +63,7 @@ describe("Benchmarks list", () => {
     const calls = stubApi({ "GET /api/benchmarks": { benchmarks: [] }, "POST /api/benchmarks": view() });
     render(<Benchmarks params={[]} />);
     expect(screen.getByRole("heading", { level: 1, name: "Benchmarks" })).toBeTruthy();
-    expect(await screen.findByText("No benchmarks yet. A benchmark compares a data provider's values with what ARP extracts.")).toBeTruthy();
+    expect(await screen.findByText("No benchmarks yet.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "New benchmark" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Pilot " } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));

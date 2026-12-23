@@ -1,7 +1,7 @@
 // Transition Intel workbench, slice 5: Screen 4 (Evidence & Action-Barriers)
 // against a stubbed API, as analyst and approver (AC-74, AC-75).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { AppEntry } from "../src/App";
@@ -49,9 +49,8 @@ beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal("matchMedia", vi.fn().mockImplementation((q: string) => ({ matches: false, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() })));
   vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:doc"), revokeObjectURL: vi.fn() }));
-  vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
     const u = urlOf(input);
-    const method = (input instanceof Request ? input.method : init?.method) ?? "GET";
     if (u.includes("/api/me")) return json({ user_id: role + "1", name: role, role });
     if (u.includes("/api/waiting")) return json({ total: 0, by_type: {} });
     if (u.includes("/api/runs")) return json({ runs: [] });

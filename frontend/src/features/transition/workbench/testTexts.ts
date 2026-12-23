@@ -1,6 +1,7 @@
 import { valueLabel } from "../../../lib/fieldValue";
 import type { FieldDefinition, S } from "../../../types";
 import { docTypesOf, docTypesText } from "./fieldForm";
+import { countOf } from "./tables";
 
 // What the screens of a test say about its companies, answers and rules (spec schema-workbench-a, "Test").
 
@@ -51,7 +52,11 @@ export function searchedText(field: FieldDefinition): string {
   return sections.length ? `${types}, sections with ${sections.map((s) => `“${s}”`).join(", ")}` : types;
 }
 
-const ADVICE: Record<string, string> = {
+type Reason = NonNullable<Answer["reason"]>;
+const MORE_WORDS = "Add a keyword or a section heading, then run the test again.";
+const ADVICE: Record<Reason, string> = {
+  "No passage in the reports matches this field.": MORE_WORDS,
+  "No answer found.": MORE_WORDS,
   "The passages found do not give an answer.": "Make the extraction instructions clearer, then run the test again.",
   "The reports are held back, because they may belong to another company.": "Check in Data Hub which company the reports belong to.",
   "The fields it is made from were not found.": "Look at those fields first.",
@@ -59,8 +64,8 @@ const ADVICE: Record<string, string> = {
   "Not asked for this company.": "Nothing. The field does not apply to this company.",
 };
 /** What a person can do about a missing answer. */
-export const adviceFor = (reason: string | null | undefined) => ADVICE[reason ?? ""] ?? "Add a keyword or a section heading, then run the test again.";
+export const adviceFor = (reason: Answer["reason"]) => ADVICE[reason ?? "No answer found."];
 
 /** The rule and company pairs with a broken rule. */
 export const brokenCount = (answers: Answers) => answers.rules.reduce((n, r) => n + r.outcomes.filter((o) => o.outcome === "broken").length, 0);
-export const brokenText = (n: number) => (n ? `${n} ${n === 1 ? "rule" : "rules"} broken.` : "No rule broken.");
+export const brokenText = (n: number) => (n ? `${countOf(n, "rule")} broken.` : "No rule broken.");

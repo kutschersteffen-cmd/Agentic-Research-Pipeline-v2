@@ -10,6 +10,7 @@ import { LibraryPicker } from "./LibraryPicker";
 import { NOTHING_PICKED, type Picked, type StartWith, type Way } from "./schemaStart";
 import { activitySchema, describeSchema, indicatorSchema, useVersions } from "./queries";
 import { keepOrigin } from "./tables";
+import { WideSplit } from "./WideSplit";
 
 const WAYS: [Way, string, string][] = [
   ["describe", "Describe it", "ARP writes the fields from your own words."],
@@ -92,60 +93,57 @@ export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverv
   }
 
   return (
-    <div className="swb-split swb-split-wide">
-      <section className="swb-left" aria-label="New schema">
-        <h2>New schema</h2>
-        <p className="swb-line">Choose how to start. The result is always a draft that you can read and change.</p>
-        <form className="swb-form" noValidate inert={busy} onSubmit={(e) => { e.preventDefault(); void create(); }}>
-          <fieldset className="swb-ways">
-            <legend className="visually-hidden">How to start</legend>
-            {WAYS.map(([value, title, what]) => (
-              <label key={value} data-chosen={way === value || undefined}>
-                <input type="radio" name="way" aria-label={title} aria-description={what} checked={way === value} onChange={() => { setWay(value); setError(null); }} /> <strong>{title}</strong> <span>{what}</span>
+    <WideSplit label="New schema" next={writtenByArp ? WRITTEN : AT_ONCE}>
+      <h2>New schema</h2>
+      <p className="swb-line">Choose how to start. The result is always a draft that you can read and change.</p>
+      <form className="swb-form" noValidate inert={busy} onSubmit={(e) => { e.preventDefault(); void create(); }}>
+        <fieldset className="swb-ways">
+          <legend className="visually-hidden">How to start</legend>
+          {WAYS.map(([value, title, what]) => (
+            <label key={value} data-chosen={way === value || undefined}>
+              <input type="radio" name="way" aria-label={title} aria-description={what} checked={way === value} onChange={() => { setWay(value); setError(null); }} /> <strong>{title}</strong> <span>{what}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div>
+          <label><span className="swb-label">Schema name</span><input type="text" value={shownName} onChange={(e) => setName(e.target.value)} /></label>
+          {taken && <span className="error-text" role="alert">A schema with id {id} exists. Choose another name.</span>}
+        </div>
+        {way === "describe" && (
+          <label><span className="swb-label">What do you want to know from the reports?</span>
+            <textarea rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} /></label>
+        )}
+        {way === "upload" && (
+          <>
+            <div>
+              <span className="swb-label">Document</span>
+              <label className="swb-file">
+                {file && <span>{file.name}</span>}
+                <input className="visually-hidden" type="file" aria-label="Document" accept=".pdf,.docx,.html,.htm" onChange={(e) => setFile(e.target.files?.[0] ?? file)} />
+                <span className="swb-file-button">{file ? "Choose another file" : "Choose a file"}</span>
               </label>
-            ))}
-          </fieldset>
-          <div>
-            <label><span className="swb-label">Schema name</span><input type="text" value={shownName} onChange={(e) => setName(e.target.value)} /></label>
-            {taken && <span className="error-text" role="alert">A schema with id {id} exists. Choose another name.</span>}
-          </div>
-          {way === "describe" && (
-            <label><span className="swb-label">What do you want to know from the reports?</span>
-              <textarea rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} /></label>
-          )}
-          {way === "upload" && (
-            <>
-              <div>
-                <span className="swb-label">Document</span>
-                <label className="swb-file">
-                  {file && <span>{file.name}</span>}
-                  <input className="visually-hidden" type="file" aria-label="Document" accept=".pdf,.docx,.html,.htm" onChange={(e) => setFile(e.target.files?.[0] ?? file)} />
-                  <span className="swb-file-button">{file ? "Choose another file" : "Choose a file"}</span>
-                </label>
-              </div>
-              <div className="swb-form-pair">
-                <label><span className="swb-label">Kind of document</span>
-                  <select value={kind} onChange={(e) => setKind(e.target.value as SchemaDraftKind)}>
-                    <option value="disclosures">Regulation or standard</option>
-                    <option value="criteria">Technical criteria</option>
-                  </select></label>
-                <label><span className="swb-label">Focus (optional)</span>
-                  <input type="text" maxLength={500} placeholder="Only the disclosure requirements" value={focus} onChange={(e) => setFocus(e.target.value)} /></label>
-              </div>
-              <p className="muted">PDF, Word or HTML. Use standards you may share, such as EU law, TPT or TNFD. ISO texts are not licensed.</p>
-            </>
-          )}
-          {way === "library" && <LibraryPicker picked={picked} onPicked={setPicked} />}
-          {way === "copy" && <SourceFields schemas={schemas} source={source} onSource={setSource} />}
-          <div className="toolbar">
-            {error && <p className="error-text" role="alert">{error}</p>}
-            <button type="submit" disabled={busy}>Create draft</button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => void navigate(WORKBENCH)}>Cancel</button>
-          </div>
-        </form>
-      </section>
-      <section className="swb-right"><h2>What happens next</h2><p className="muted">{writtenByArp ? WRITTEN : AT_ONCE}</p></section>
-    </div>
+            </div>
+            <div className="swb-form-pair">
+              <label><span className="swb-label">Kind of document</span>
+                <select value={kind} onChange={(e) => setKind(e.target.value as SchemaDraftKind)}>
+                  <option value="disclosures">Regulation or standard</option>
+                  <option value="criteria">Technical criteria</option>
+                </select></label>
+              <label><span className="swb-label">Focus (optional)</span>
+                <input type="text" maxLength={500} placeholder="Only the disclosure requirements" value={focus} onChange={(e) => setFocus(e.target.value)} /></label>
+            </div>
+            <p className="muted">PDF, Word or HTML. Use standards you may share, such as EU law, TPT or TNFD. ISO texts are not licensed.</p>
+          </>
+        )}
+        {way === "library" && <LibraryPicker picked={picked} onPicked={setPicked} />}
+        {way === "copy" && <SourceFields schemas={schemas} source={source} onSource={setSource} />}
+        <div className="toolbar">
+          {error && <p className="error-text" role="alert">{error}</p>}
+          <button type="submit" disabled={busy}>Create draft</button>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void navigate(WORKBENCH)}>Cancel</button>
+        </div>
+      </form>
+    </WideSplit>
   );
 }
 

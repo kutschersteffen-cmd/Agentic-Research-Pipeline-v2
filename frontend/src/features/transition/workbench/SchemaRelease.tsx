@@ -7,10 +7,11 @@ import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaRun } from "../../../types";
 import { schemaRules } from "../../../lib/fieldRules";
 import { schemaPath } from "../../../lib/schemaAddress";
-import { answersQuery, release } from "./queries";
+import { answersQuery, keepLatest, useRuns } from "./queries";
 import { countOf } from "./tables";
 import { brokenCount, type Answers } from "./testTexts";
 import type { Arrival } from "./useArrival";
+import { WideSplit } from "./WideSplit";
 
 const RUNS_LISTED = 50; // the runs endpoint names no more
 
@@ -56,8 +57,11 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
   const [id, version] = [schema.schema_id, schema.version ?? 1];
   const answers = useQuery(answersQuery(id, version));
   const test = answers.data ?? null;
-  const report = useQuery({ queryKey: ["schema-check-report", id, version, test?.trial_id], queryFn: () => api.checkReport(id, version), enabled: test?.state === "done" });
-  const runs = useQuery({ queryKey: ["schema-runs", id], queryFn: () => api.schemaRuns(id) });
+  const report = useQuery({
+    queryKey: ["schema-check-report", id, version, test?.trial_id], queryFn: () => api.checkReport(id, version), enabled: test?.state === "done",
+    refetchInterval: (q) => (q.state.data?.state === "running" ? 5000 : false), // it also waits for the run of the released version
+  });
+  const runs = useRuns(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,10 +70,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
     setBusy(true);
     setError(null);
     try {
-      const released = await release(schema);
-      client.setQueryData(["schema", id, "latest"], released);
-      void client.invalidateQueries({ queryKey: ["schema-overview"] });
-      void client.invalidateQueries({ queryKey: ["schema", id, "versions"] });
+      keepLatest(client, await api.releaseSchema(schema));
       back({ note: "Released. You can now choose it in Argus View." });
     } catch (err) {
       setError(apiMessage(err));
@@ -91,25 +92,22 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
   if (schema.release_flag) return <p>v{version} is released. <a href={`#${schemaPath(id)}`}>Back to the schema</a></p>;
   const warn = answers.isSuccess ? warning(test) : null;
   return (
-    <div className="swb-split swb-split-wide">
-      <section className="swb-left" aria-label="Release">
-        <h2>Release {schema.name} v{version}?</h2>
-        <p className="swb-line">After the release, Argus runs can use this version. A released version never changes.</p>
-        <div className="swb-steps swb-checks">
-          <table className="plain-table" aria-label="Before the release">
-            <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
-            <tbody>{rows.map(([name, result]) => <tr key={name}><td>{name}</td><td>{result}</td></tr>)}</tbody>
-          </table>
-        </div>
-        {warn && <p className="swb-line" data-tone="ready">{warn}</p>}
-        {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}
-        {error && <p className="error-text" role="alert">{error}</p>}
-        <div className="toolbar">
-          {me?.role === "approver" && <button type="button" disabled={busy} onClick={() => void submit()}>Release</button>}
-          <button type="button" className="secondary" disabled={busy} onClick={() => back()}>Back to the draft</button>
-        </div>
-      </section>
-      <section className="swb-right"><h2>What happens next</h2><p className="muted">Argus View offers the schema for new runs. Older versions stay available.</p></section>
-    </div>
+    <WideSplit label="Release" next="Argus View offers the schema for new runs. Older versions stay available.">
+      <h2>Release {schema.name} v{version}?</h2>
+      <p className="swb-line">After the release, Argus runs can use this version. A released version never changes.</p>
+      <div className="swb-steps swb-checks">
+        <table className="plain-table" aria-label="Before the release">
+          <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+          <tbody>{rows.map(([name, result]) => <tr key={name}><td>{name}</td><td>{result}</td></tr>)}</tbody>
+        </table>
+      </div>
+      {warn && <p className="swb-line" data-tone="ready">{warn}</p>}
+      {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <div className="toolbar">
+        {me?.role === "approver" && <button type="button" disabled={busy} onClick={() => void submit()}>Release</button>}
+        <button type="button" className="secondary" disabled={busy} onClick={() => back()}>Back to the draft</button>
+      </div>
+    </WideSplit>
   );
 }

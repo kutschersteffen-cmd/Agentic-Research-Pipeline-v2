@@ -256,13 +256,11 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
     params = req.profile_params.manifest_params() if req.profile_params else {}
     params["outputs"] = req.outputs
     build_llm_client(settings), build_verifier_llm_client(settings)  # fail fast: a missing key answers 503 before any run exists
-    run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
-                                   already_registered=req.schema_ref is not None, extra_params=params)
-    if req.schema_ref is not None and _registry_for(settings).changed_since(schema):
-        # A draft is replaced until a run uses it, and this one was between reading it and the run's row; now it no longer can be.
-        message = f"{schema.name} was changed while the run was starting. Start it again."
-        JobManager(run_store).finish_run(run_id, error=message)
-        raise HTTPException(409, message)
+    try:
+        run_id = create_extraction_run(schema, companies, settings, run_store, trial=req.trial,
+                                       already_registered=req.schema_ref is not None, extra_params=params)
+    except SchemaVersionConflict as exc:
+        raise HTTPException(409, str(exc)) from None
     JobManager(run_store).set_started_by(run_id, principal.user_id, principal.name)
     return run_id, companies
 

@@ -46,7 +46,7 @@ export function TaxonomySchemaLine({ taxonomy, flow = false }: { taxonomy: Taxon
         <ConfirmSignedIn
           title={`Release schema ${schema.schema_id}?`}
           confirmLabel="Release schema"
-          onConfirm={() => act(() => api.releaseSchema(schema.schema_id, schema.version ?? 1))}
+          onConfirm={() => act(() => api.releaseSchema(schema))}
           onCancel={() => setConfirming(false)}
         >
           <p>Releasing lets Theme Builder runs and extraction jobs use this schema for final results.</p>

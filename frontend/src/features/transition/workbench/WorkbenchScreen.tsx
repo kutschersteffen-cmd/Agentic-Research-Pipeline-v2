@@ -13,6 +13,7 @@ import { SchemaWindow } from "./SchemaWindow";
 import { draftKey, draftRow, matching, schemaRow } from "./tables";
 import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
+import { WideSplit } from "./WideSplit";
 
 /** `#/transition/workbench[/<schema id>[/versions|/rules|/test|/release]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
  * `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
@@ -47,14 +48,11 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
       <div className="swb-below">
         {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}
         {noMatch && (
-          <div className="swb-split swb-split-wide">
-            <section className="swb-left">
-              <h2>No schema named “{search.trim()}”</h2>
-              <p className="muted">Check the spelling, or build a new schema.</p>
-              <div className="toolbar">{newSchema}<button type="button" className="secondary" onClick={() => setSearch("")}>Show all schemas</button></div>
-            </section>
-            <section className="swb-right"><h2>What happens next</h2><p className="muted">The search looks at schema names and field names.</p></section>
-          </div>
+          <WideSplit next="The search looks at schema names and field names.">
+            <h2>No schema named “{search.trim()}”</h2>
+            <p className="muted">Check the spelling, or build a new schema.</p>
+            <div className="toolbar">{newSchema}<button type="button" className="secondary" onClick={() => setSearch("")}>Show all schemas</button></div>
+          </WideSplit>
         )}
         {/* Hidden, not removed: it may hold changes that are not saved. */}
         <div className="swb-chosen" hidden={noMatch}>

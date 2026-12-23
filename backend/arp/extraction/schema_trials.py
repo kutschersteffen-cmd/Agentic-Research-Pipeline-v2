@@ -141,11 +141,10 @@ def latest_trial(settings: Settings, schema_id: str, version: int) -> dict | Non
     return _repo(settings).get(_key(schema_id, version))
 
 
-def answers_of(trial: dict, run_store: RunStore, registry: SchemaRegistry) -> TrialAnswers:
-    """The answers of a stored trial, as far as its companies are read."""
+def answers_of(trial: dict, schema: DataPointSchema, run_store: RunStore) -> TrialAnswers:
+    """The answers of a stored trial of `schema`, as far as its companies are read."""
     run_id = trial["run_id"]
     manifest = run_store.load_manifest(run_id)
-    schema = registry.get(trial["schema_id"], trial["version"])
     records = {r["company_id"]: r for r in run_store.read_results(run_id)}
     errors = {e.get("key") for e in run_store.read_errors(run_id)}
     with transaction(run_store.dsn) as s:

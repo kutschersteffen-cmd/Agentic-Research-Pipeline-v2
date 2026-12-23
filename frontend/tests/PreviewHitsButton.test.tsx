@@ -25,14 +25,11 @@ describe("Preview hits", () => {
     expect(screen.getByText(/A PEM stack here/)).toBeTruthy();
   });
 
-  it("is disabled when no company is indexed, and for a draft that is not saved (AC-113)", async () => {
+  it("is disabled when no company is indexed (AC-113)", async () => {
     vi.spyOn(api, "trialSample").mockResolvedValue({ companies: [] });
     render(<PreviewHitsButton schemaId="sch_a" version={1} keywords={["x"]} docTypes={[]} />);
     expect(await screen.findByText("No indexed companies to preview.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Preview hits" }) as HTMLButtonElement).disabled).toBe(true);
-    cleanup();
-    render(<PreviewHitsButton schemaId="sch_a" version={undefined} keywords={["x"]} docTypes={[]} />);
-    expect(screen.getByText("Save this draft as a version to preview hits.")).toBeTruthy();
   });
 
   it("shows the server's message when the terms have no searchable word", async () => {
