@@ -25,6 +25,7 @@ RunOutput = Literal["database", "excel", "csv"]
 CSV_HEADER = [
     "company_id", "ticker", "name", "field_name", "value", "confidence", "grounded", "needs_review", "verifier_notes",
     "value_state", "unit", "canonical_value", "canonical_unit", "period_start", "period_end", "basis", "review_status",
+    "qualifiers", "fx_rate_ref",
 ]
 
 
@@ -51,11 +52,12 @@ def reviewed_value(record: dict, f: dict, decided: dict[str, dict], queued: dict
 
 def _as_corrected(f: dict, decision: dict | None, status: str) -> dict:
     """The field with the unit and period a reviewer's correction set next to its value (`CORRECTED_KEYS["value"]`),
-    so an export never shows a corrected number with the replaced unit or year."""
+    so an export never shows a corrected number with the replaced unit, year or exchange rate."""
     if status not in ("correct", "edit") or not decision:
         return f
     edit = decision.get("corrected_value") or decision.get("edited_value") or {}
-    return {**f, **{k: edit[k] for k in ("unit", "period_end") if edit.get(k) is not None}, "canonical_unit": None}
+    return {**f, **{k: edit[k] for k in ("unit", "period_end") if edit.get(k) is not None},
+            "canonical_unit": None, "fx_rate": None, "fx_rate_ref": None}
 
 
 def page_field(record: dict, f: dict, decided: dict[str, dict], queued: dict[str, dict]) -> dict:
@@ -86,7 +88,8 @@ def csv_rows(run_store: RunStore, run_id: str) -> list[list]:
         [record["company_id"], record.get("ticker"), record["name"], f["field_name"], value,
          f["confidence"], f["grounded"], record["needs_review"], f.get("verifier_notes"),
          f.get("value_state"), f.get("unit"), canonical, f.get("canonical_unit"),
-         f.get("period_start"), f.get("period_end"), f.get("basis"), status]
+         f.get("period_start"), f.get("period_end"), f.get("basis"), status,
+         "; ".join(f.get("qualifiers") or []), f.get("fx_rate_ref")]
         for record, f, value, canonical, status in _fields(run_store, run_id)
     ]
 

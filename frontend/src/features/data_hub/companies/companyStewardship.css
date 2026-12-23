@@ -1,10 +1,114 @@
-/* The company page's Stewardship tab (spec company-page): two facts, then engagements and meetings as lines that open. */
-.cs-page .key-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 16px; }
+/* The Stewardship page of a company (spec company-stewardship-page): facts, goals, the line per theme, contacts and meetings. */
+.cs-page { container: stewardship / inline-size; }
+.cs-page .key-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 16px; }
 .cs-page .key-figures > div { align-content: start; }
 .cs-page > p { font-size: 13px; }
-.cs-date { display: inline-block; min-width: 96px; color: var(--arp-ink3); font-variant-numeric: tabular-nums; }
-.cs-end { margin-left: auto; }
+.cs-page :is(p, h2, h3, td, b, dd) { overflow-wrap: anywhere; }
+.cs-page .wb-section { margin-bottom: 24px; }
+.cs-page .wb-section p { margin: 0; }
+
+.st-programmes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; }
+.st-programmes b { margin-right: 4px; font-weight: 500; }
+.st-tag { padding: 2px 8px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); font-size: 12px; }
+.st-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.st-head h2 { margin: 0; }
+
+/* Objectives */
+.st-objective { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--arp-line); }
+.cs-page .st-objective h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font: 500 14px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
+.st-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.st-objective .wb-title a { flex: none; }
+.cs-page p.st-goal { font-size: 16px; line-height: 1.4; text-wrap: pretty; }
+.cs-page p.st-facts { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 4px; color: var(--arp-ink2); font-size: 13px; }
+.st-facts b { color: var(--arp-ink); font-weight: 500; }
+.st-missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 13px; }
+.st-progress { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 28%); gap: 24px; }
+.st-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.st-steps li { position: relative; display: grid; align-content: start; gap: 2px; padding: 18px 8px 0 0; color: var(--arp-ink3); }
+.st-steps li::before { position: absolute; top: 0; left: 0; z-index: 1; box-sizing: border-box; width: 9px; height: 9px; border: 1.5px solid var(--arp-ink3); border-radius: 50%; background: var(--arp-ground); content: ""; }
+.st-steps li:not(:last-child)::after { position: absolute; top: 4px; right: 0; left: 9px; height: 1px; background: var(--arp-line); content: ""; }
+.st-steps li[data-done]::before { border-color: var(--arp-teal); background: var(--arp-teal); }
+.st-steps b { overflow-wrap: normal; font-weight: 400; }
+.st-steps li[data-done] b { color: var(--arp-ink); }
+.st-steps li[aria-current] b { font-weight: 500; }
+.st-steps span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.st-next { display: grid; align-content: start; gap: 10px; font-size: 13px; }
+.cs-page .st-next p { display: grid; gap: 1px; font-size: 13px; }
+.st-next b { font-weight: 500; }
+.st-late { color: var(--arp-amber); }
+
+/* Since 2024 */
+.st-timeline { overflow: hidden; }
+.st-timeline svg { display: block; }
+.st-timeline text { fill: var(--arp-ink2); font: 12px var(--font-sans); }
+.st-timeline .st-theme { fill: var(--arp-ink); font-size: 13px; font-weight: 500; }
+.st-timeline .st-axis { fill: var(--arp-ink3); }
+.st-year { stroke: var(--arp-line); }
+.st-point { stroke-width: 2; }
+.st-timeline a:is(:hover, :focus-visible) .st-point { stroke: var(--arp-ink); }
+.st-timeline a:focus-visible { outline: none; }
+.st-vote { fill: var(--arp-ink2); stroke: var(--arp-ink2); stroke-width: 1.5; }
+.st-vote[data-against] { fill: var(--arp-ground); }
+.st-mark { display: inline-block; box-sizing: border-box; width: 10px; height: 10px; border: 2px solid currentColor; border-radius: 50%; }
+.st-mark[data-filled] { background: currentColor; }
+.cs-page p.st-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--arp-ink2); font-size: 12px; }
+.st-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Interactions beside people and holding */
+.st-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 30%); gap: 0 32px; }
+.st-columns > :only-child, .st-columns > :has(+ div:empty) { grid-column: 1 / -1; }
+.st-filter { display: flex; }
+.wb-page .st-filter button { border-radius: 0; }
+.wb-page .st-filter button + button { margin-left: -1px; }
+.wb-page .st-filter button:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.wb-page .st-filter button:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.wb-page .st-filter button[aria-pressed="true"] { background: var(--arp-sel); }
+.st-contacts { margin: 0; padding: 0; list-style: none; }
+.st-contacts a { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 2px 12px; padding: 8px 4px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; text-decoration: none; }
+.st-contacts a:hover { background: var(--arp-hover); }
+.st-contacts a > :not(i) { grid-column: 2; }
+.st-contacts .st-mark { grid-row: 1; align-self: center; }
+.st-contacts .muted { font-size: 13px; }
+.st-contacts b { color: var(--arp-ink); font-weight: 500; }
+.st-contacts .st-reached { color: var(--arp-ink); font-size: 13px; }
+.st-plain tbody tr { cursor: default; }
+.wb-page .st-plain tbody tr:hover { background: none; }
+
+/* Shareholder meetings */
 .cs-items :is(th, td):first-child { width: 44px; }
-.cs-items :is(th, td):nth-child(n + 3) { width: 96px; }
+.cs-items :is(th, td):nth-last-child(-n + 2) { width: 96px; overflow-wrap: normal; }
+.cs-items .cs-reason { width: 32%; }
 .cs-items b { font-weight: 600; }
-@media (max-width: 640px) { .cs-items :is(th, td):is(:first-child, :nth-child(n + 3)) { width: 1%; } }
+.wb-fold-body .cs-items tbody tr { cursor: pointer; }
+.cs-result { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
+.cs-squares { display: inline-flex; flex-wrap: wrap; gap: 3px; max-width: 260px; }
+.cs-squares i { box-sizing: border-box; width: 9px; height: 9px; border: 1.5px solid var(--arp-ink2); border-radius: 2px; background: var(--arp-ink2); }
+.cs-squares i[data-against] { background: none; }
+
+/* One contact */
+.st-contact-nav { font-size: 14px; }
+.cs-page .st-title { margin: 2px 0 6px; font: 500 20px/1.3 var(--font-display); text-wrap: balance; }
+.cs-page > .st-summary { max-width: 72ch; margin: 0 0 24px; color: var(--arp-ink2); font-size: 14px; }
+.cs-page p.st-text { max-width: 72ch; font-size: 14px; line-height: 1.6; white-space: pre-line; }
+.st-halves { table-layout: fixed; }
+.st-followed a { color: var(--arp-teal); }
+.st-followed td:first-child { width: 130px; color: var(--arp-ink2); }
+.st-followed td:last-child { width: 110px; }
+.st-details { display: grid; gap: 10px; margin: 0 0 16px; font-size: 13px; }
+.st-details > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; }
+.st-details dt { color: var(--arp-ink3); }
+.st-details dd { margin: 0; overflow-wrap: anywhere; }
+
+@container stewardship (max-width: 860px) { .st-columns { grid-template-columns: minmax(0, 1fr); } }
+@container stewardship (max-width: 640px) {
+  .st-progress { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cs-squares { display: none; }
+  .cs-items .cs-reason { width: auto; }
+}
+@container stewardship (max-width: 480px) {
+  .st-steps { grid-template-columns: minmax(0, 1fr); }
+  .st-steps li { grid-template-columns: 1fr auto; padding: 0 0 10px 20px; }
+  .st-steps li::before { top: 4px; }
+  .st-steps li:not(:last-child)::after { top: 13px; right: auto; bottom: -4px; left: 4px; width: 1px; height: auto; }
+}
+@media (max-width: 640px) { .cs-items :is(th, td):is(:first-child, :nth-last-child(-n + 2)) { width: 1%; } }

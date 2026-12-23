@@ -177,6 +177,23 @@ async def test_prior_human_rejection_reextracts(tmp_path, fake_llm, pg):
     assert row2["value"] == 120.0 and row2["route"] == "review" and "check:prior.rejected" in row2["route_reasons"]
 
 
+async def test_a_rejected_converted_value_is_reviewed_again_after_the_rate_table_changed(tmp_path, fake_llm, pg, monkeypatch):
+    from arp.job_runtime.review_queue import record_review_decision
+    from arp.normalise import fx
+
+    euro = _field().model_copy(update={"unit": "EUR"})
+    with monkeypatch.context() as m:  # the first run read the Federal Reserve table
+        m.setattr(fx, "rate", lambda src, dst, year: fx.FxRate(0.887, f"fx_v1:{src}->{dst}:{year}"))
+        run1, row1, _ = await _run(tmp_path, euro, _doc(), fake_llm, _script())
+    store = RunStore(pg, tmp_path / "r")
+    (item,) = store.read_review_queue(run1)
+    record_review_decision(store, run1, item["item_key"], "reject", "reviewer", None)
+    _, row2, _ = await _run_docs(tmp_path, [_doc()], fake_llm, _script(), euro, audit=True)
+    assert (row1["fx_rate_ref"], row2["fx_rate_ref"]) == ("fx_v1:USD->EUR:2025", "fx_v2:USD->EUR:2025")
+    assert row1["canonical_value"] != row2["canonical_value"]
+    assert row2["route"] == "review" and "check:prior.rejected" in row2["route_reasons"]
+
+
 async def test_rejection_in_a_stale_run_still_reviews_the_reused_value(tmp_path, fake_llm, pg):
     """Run 1 queues X, run 2 reuses X, a human then rejects X in run 1: run 3 reviews X."""
     from arp.job_runtime.review_queue import record_review_decision

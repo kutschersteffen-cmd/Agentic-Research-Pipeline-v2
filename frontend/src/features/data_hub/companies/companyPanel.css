@@ -1,10 +1,14 @@
 /* The forms the company page opens in the right panel (spec company-page, slices 4 and 5). */
 .co-form { display: grid; gap: var(--s-4); }
 .co-form :is(p, .field-label) { margin: 0; }
-.co-form :is(input:not([type="radio"], [type="checkbox"]), textarea) { width: 100%; }
+.co-form :is(input:not([type="radio"], [type="checkbox"]), textarea) { width: 100%; max-width: none; }
 .co-form fieldset { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; padding: 0; border: 0; }
 .co-form legend { padding: 0; margin-bottom: var(--s-2); font-size: var(--text-sm); color: var(--muted); }
 .co-form fieldset label { display: inline-flex; align-items: center; gap: var(--s-2); }
+.co-tick { display: inline-flex; align-items: center; gap: var(--s-2); }
+.co-form details[open] > summary { margin-bottom: var(--s-4); }
+.co-form .co-points { display: grid; justify-items: start; gap: var(--s-3); }
+.co-form .co-points > div { display: grid; gap: var(--s-1); width: 100%; }
 /* The missing values: one under the other, each with the state of its extraction below it. */
 .co-form .co-gaps { display: grid; gap: var(--s-3); }
 .co-form .co-gaps p { margin: var(--s-1) 0 0 calc(13px + var(--s-2)); font-size: var(--text-sm); }

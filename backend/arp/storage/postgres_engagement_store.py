@@ -336,7 +336,10 @@ class PostgresEngagementStore:
             self._tx.get(StwEngagementModel, issue_id).status = status.value
             return self._write(company_id, "issue_status_changed", {"issue_id": issue_id, "status": status.value})
 
-    def add_correspondence(self, company_id: str, issue_id: str, entry: CorrespondenceEntry) -> EngagementRecord:
+    def add_correspondence(
+        self, company_id: str, issue_id: str, entry: CorrespondenceEntry, *, participants: str | None = None, contact: dict | None = None
+    ) -> EngagementRecord:
+        """`contact`: what the Stewardship page of the company shows beyond the columns (spec company-stewardship-page)."""
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
             self._add(
@@ -346,16 +349,30 @@ class PostgresEngagementStore:
                     activity_id=entry.entry_id,
                     engagement_id=issue_id,
                     occurred_at=entry.date,
+                    participants=participants,
+                    extension_metadata={"contact": contact} if contact else {},
                 )
             )
             return self._write(
                 company_id, "correspondence_added", {"issue_id": issue_id, "entry_id": entry.entry_id, "type": entry.type.value}
             )
 
-    def add_commitment(self, company_id: str, issue_id: str, commitment: Commitment) -> EngagementRecord:
+    def set_next_step(self, company_id: str, issue_id: str, step: str, due: date | None) -> EngagementRecord:
+        """What we do next on this engagement; it replaces the step set before."""
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
-            self._add(_row(StwCommitmentModel, commitment, engagement_id=issue_id))
+            next_step = {"text": step, "due": due.isoformat() if due else None}
+            row = self._tx.get(StwEngagementModel, issue_id)
+            row.extension_metadata = {**(row.extension_metadata or {}), "next_step": next_step}
+            return self._write(company_id, "next_step_set", {"issue_id": issue_id, **next_step})
+
+    def add_commitment(
+        self, company_id: str, issue_id: str, commitment: Commitment, *, source_activity_id: str | None = None
+    ) -> EngagementRecord:
+        with self.lock(company_id):
+            self._issue_in(company_id, issue_id)
+            self._tx.flush()  # the contact it came from must be there first
+            self._add(_row(StwCommitmentModel, commitment, engagement_id=issue_id, source_activity_id=source_activity_id))
             return self._write(company_id, "commitment_added", {"issue_id": issue_id, "commitment_id": commitment.commitment_id})
 
     def update_commitment_status(
@@ -383,15 +400,16 @@ class PostgresEngagementStore:
         self._add(_row(StwTransitionModel, transition, transition_id=new_id("trn"), engagement_id=issue_id, kind=kind))
 
     def set_milestone_stage(
-        self, company_id: str, issue_id: str, stage: MilestoneStage, reason: str = "", forward_only: bool = False
+        self, company_id: str, issue_id: str, stage: MilestoneStage, reason: str = "", forward_only: bool = False,
+        changed_at: str | None = None,
     ) -> EngagementRecord:
-        """`forward_only` leaves an issue that is already at or past `stage` where it is."""
+        """`forward_only` leaves an issue that is already at or past `stage` where it is; `changed_at` is now unless given."""
         with self.lock(company_id):
             issue = self._issue_in(company_id, issue_id)
             order = list(MilestoneStage)
             if forward_only and order.index(issue.milestone_stage) >= order.index(stage):
                 return self.get(company_id)
-            self._add_transition(issue_id, "milestone", MilestoneTransition(stage=stage, reason=reason))
+            self._add_transition(issue_id, "milestone", MilestoneTransition(stage=stage, reason=reason, changed_at=changed_at or now_iso()))
             self._tx.get(StwEngagementModel, issue_id).milestone_stage = stage.value
             return self._write(company_id, "milestone_changed", {"issue_id": issue_id, "stage": stage.value, "reason": reason})
 
