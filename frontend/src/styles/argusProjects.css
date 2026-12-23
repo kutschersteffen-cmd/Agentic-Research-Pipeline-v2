@@ -684,15 +684,6 @@
 .aprj-bar i {
   display: block;
   height: 100%;
-  background: var(--arp-ink3);
-}
-
-.aprj-bar i[data-kind="approved"] {
-  background: var(--arp-ink);
-}
-
-.aprj-bar i[data-kind="open"] {
-  background: var(--arp-amber);
 }
 
 /* The one action of a part stands at its start, under what it acts on. */
@@ -742,5 +733,201 @@
   .aprj-step-action {
     grid-column: 2 / -1;
     justify-self: start;
+  }
+}
+
+/* The colours of a status, the same in every bar and legend: settled in ink, a person's turn in amber. */
+.aprj :is(.aprj-bar, .aprj-stack, .aprj-legend, .aprj-diff) i {
+  background: var(--arp-ink3);
+}
+
+.aprj :is(.aprj-bar, .aprj-stack, .aprj-legend, .aprj-diff) i[data-kind="approved"] {
+  background: var(--arp-ink);
+}
+
+.aprj :is(.aprj-bar, .aprj-stack, .aprj-legend, .aprj-diff) i[data-kind="open"] {
+  background: var(--arp-amber);
+}
+
+.aprj :is(.aprj-stack, .aprj-legend) i[data-kind="unreviewed"] {
+  background: repeating-linear-gradient(135deg, var(--arp-ink3) 0 1px, var(--arp-line) 1px 4px);
+}
+
+/* A row per company or indicator: name, how its fields stand, how many are open. */
+.aprj-stacks,
+.aprj-next {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aprj-list:has(.aprj-stacks) {
+  --scroll-h: 320px;
+}
+
+.aprj-stacks li {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: 14px;
+  min-height: 28px;
+  font-size: 13px;
+}
+
+.aprj-stacks a {
+  overflow: hidden;
+  color: var(--arp-ink);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aprj-stacks a:hover {
+  text-decoration: underline;
+}
+
+.aprj-stack {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--arp-line);
+}
+
+.aprj-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+  color: var(--arp-ink2);
+  font-size: 13px;
+}
+
+.aprj-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aprj-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.aprj .aprj-legend i:not([data-kind]) {
+  background: var(--arp-line);
+}
+
+.aprj-next li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 52px;
+  padding: 8px 0;
+  border-top: 1px solid var(--arp-line);
+}
+
+/* The comparison tables: numbers right, a bar from zero with a line at zero or at the median. */
+.aprj-list:has(.aprj-compared) {
+  container-type: inline-size;
+}
+
+.ag-pd-main .aprj table.plain-table.aprj-compared :is(th, td) {
+  padding-inline: 8px;
+}
+
+.ag-pd-main .aprj table.plain-table.aprj-compared .aprj-num {
+  text-align: right;
+}
+
+.ag-pd-main .aprj table.plain-table.aprj-compared td {
+  white-space: nowrap;
+}
+
+.ag-pd-main .aprj table.plain-table.aprj-compared th[scope="row"] {
+  white-space: normal;
+}
+
+.ag-pd-main .aprj-compared .aprj-cell-button {
+  margin-right: -4px; /* the figure stands under its year, not its button's edge */
+  text-align: right;
+}
+
+.aprj-compared td small {
+  color: var(--arp-ink2);
+}
+
+.aprj-diff {
+  position: relative;
+  display: block;
+  min-width: 60px;
+  height: 10px;
+}
+
+.aprj-diff :is(i, b) {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+
+.aprj-diff i {
+  min-width: 2px;
+  border-radius: 2px;
+}
+
+.aprj .aprj-diff b {
+  top: -3px;
+  width: 1px;
+  height: 16px;
+  background: var(--arp-ink2);
+}
+
+.ag-pd-main .aprj table.plain-table.aprj-compared tr.aprj-group th {
+  padding-top: 18px;
+  color: var(--arp-ink);
+  font: 500 13px/1.4 var(--font-sans);
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+
+/* Beside the right panel and on a phone the unit goes under its number, so every column fits. */
+@container (max-width: 760px) {
+  .aprj-compared td small {
+    display: block;
+  }
+
+  .ag-pd-main .aprj table.plain-table.aprj-compared:has(.aprj-diff) td:last-child {
+    white-space: normal;
+  }
+}
+
+.aprj-value {
+  font-size: 13px;
+}
+
+.aprj-value > * + * {
+  margin-top: 14px;
+}
+
+.aprj-results-head .wb-chips {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .aprj-stacks li {
+    grid-template-columns: 118px minmax(0, 1fr) 54px;
+    gap: 10px;
+  }
+
+  .ag-pd-main .aprj table.plain-table.aprj-compared :is(th, td) {
+    padding-inline: 4px;
+  }
+
+  .ag-pd-main .aprj table.plain-table.aprj-compared thead th {
+    white-space: normal;
   }
 }

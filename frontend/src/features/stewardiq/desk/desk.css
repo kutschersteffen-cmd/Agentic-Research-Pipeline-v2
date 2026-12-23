@@ -1,0 +1,114 @@
+/* The Engagement Desk (spec engagement-desk). Controls come from `.pf-page` in workbench.css and the widgets' `wg-` classes. */
+.dk-bar { align-items: center; margin-bottom: 8px; }
+/* Beside the right panel the bar moves closer together and stays on one line, so that the list below does not move. */
+.dk-page { container-type: inline-size; }
+@container (max-width: 760px) {
+  .pf-filters.dk-bar { gap: 6px; }
+  .pf-filters.dk-bar .wg-actions { gap: 4px; }
+  .page.pf-page.dk-page .dk-bar :is(button, select) { padding: 0 6px; }
+}
+.page.dk-page .dk-bar select { flex: none; width: auto; }
+.dk-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
+.dk-filter .wb-filter-menu { font-size: 13px; }
+.page.dk-page .dk-filter .wb-filter-menu input { height: auto; min-height: 0; margin: 0; }
+.dk-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 30px; margin: 0 0 12px; font-size: 14px; }
+.dk-lead b { font-weight: 600; }
+.dk-lead > .wg-switch { margin-left: auto; }
+.dk-notice { display: inline-flex; gap: 10px; min-width: 0; }
+
+.co-table.dk-table { font-size: 13px; }
+.dk-table th { white-space: nowrap; }
+.dk-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.dk-table td { height: 38px; box-sizing: border-box; }
+.co-table.dk-table :is(th, td) { padding-right: 14px; }
+.co-table.dk-table :is(th, td):last-child { padding-right: 4px; }
+.dk-table tr[aria-selected="true"] td { background: var(--arp-sel); }
+.wb-page.pf-page .dk-table .link-button { color: var(--arp-ink); font: inherit; }
+.wb-page.pf-page .dk-table .dk-reason .link-button { color: var(--arp-teal); }
+.dk-check tbody tr { cursor: default; }
+.co-table.dk-check :is(th, td):last-child { text-align: right; }
+.page.dk-page .dk-check select { width: auto; }
+.dk-engaged, .dk-stage { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.dk-engaged:not([data-state="engaged"]) { color: var(--arp-ink2); }
+.dk-engaged[data-state="engaged"] .st-mark { color: var(--arp-teal); }
+.dk-who-leads { white-space: nowrap; }
+.dk-engaged .st-mark { flex: none; width: 9px; height: 9px; border-width: 1.5px; }
+.dk-stage > span { display: inline-flex; gap: 4px; }
+.dk-stage i { box-sizing: border-box; width: 7px; height: 7px; border: 1px solid var(--arp-ink3); border-radius: 50%; }
+.dk-stage i[data-filled] { border-color: var(--arp-teal); background: var(--arp-teal); }
+.dk-amber, .co-table td.dk-amber { color: var(--arp-amber); }
+.dk-reason { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.dk-reason input { flex: 1 1 120px; max-width: 280px; }
+
+.dk-back { margin: 12px 0 16px; font-size: 14px; }
+.dk-actions { display: flex; gap: 8px; margin-top: 16px; }
+
+/* Add company: the labels stand left of their fields. */
+.dk-add { display: grid; gap: 14px; max-width: 900px; font-size: 14px; }
+.dk-add > :is(.dk-row, label, fieldset) { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 4px 16px; align-items: start; margin: 0; padding: 0; border: 0; color: var(--arp-ink2); font-size: 14px; }
+.dk-add :is(p, dl) { margin: 0; color: var(--arp-ink); }
+.page.dk-page .dk-add :is(input:not([type="checkbox"]), textarea) { width: 100%; max-width: none; margin: 0; }
+.dk-themes { margin: 0; padding: 0; border: 0; }
+.dk-themes label { display: flex; margin: 0; align-items: center; gap: 8px; color: var(--arp-ink); font-size: 14px; }
+.page.dk-page .dk-themes input { height: auto; min-height: 0; margin: 0; }
+.dk-add > .dk-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-left: 200px; position: relative; }
+.dk-add > .dk-themes legend { position: absolute; left: -200px; padding: 0; }
+.dk-picked { display: flex; gap: 12px; }
+.dk-find ul { margin: 4px 0 0; padding: 0; border-top: 1px solid var(--arp-line); list-style: none; }
+.dk-find li { border-bottom: 1px solid var(--arp-line); }
+.dk-find li:not(:has(button)) { padding: 8px; }
+.page.pf-page.dk-page .dk-find li > button { display: flex; justify-content: space-between; gap: 12px; width: 100%; height: auto; min-height: 0; padding: 8px; border: 0; border-radius: 0; font-size: 14px; font-weight: 400; }
+.dk-holding div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.dk-holding dt { color: var(--arp-ink2); }
+.dk-holding dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  .dk-add > :is(.dk-row, label) { grid-template-columns: minmax(0, 1fr); }
+  .dk-add > .dk-themes { grid-template-columns: minmax(0, 1fr); margin-left: 0; }
+  .dk-add > .dk-themes legend { position: static; }
+  .dk-lead > .wg-switch { margin-left: 0; }
+  .dk-table .dk-wide { display: none; }
+  /* Each company is a small block, so that nothing lies outside the window. */
+  .dk-table:not(.dk-check) thead { display: none; }
+  .dk-table:not(.dk-check) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+  .co-table.dk-table:not(.dk-check) td:is(td, :last-child) { height: auto; padding: 2px 0; border: 0; overflow-wrap: anywhere; }
+  .dk-table .dk-of { grid-column: 1 / -1; }
+  .dk-table .dk-held { grid-area: 1 / 2; }
+  .dk-table .dk-held::before { content: "€"; }
+  .dk-table .dk-held::after { content: "m"; }
+  .dk-check thead { display: none; }
+  .dk-check tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+  .co-table.dk-check td:is(td, :last-child) { height: auto; padding: 2px 0; border: 0; text-align: left; }
+}
+
+/* Where the panel covers the page, the notice with Undo lies over both. */
+@media (max-width: 759px) {
+  .dk-notice { position: fixed; right: 12px; bottom: 68px; left: 12px; z-index: 70; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); background: var(--arp-rail); }
+}
+
+/* The right panel */
+.dk-form .dk-themes { display: grid; gap: 10px; }
+.dk-form h3, .dk-profile h3 { margin: 0; color: var(--arp-ink); font: 600 14px/1.4 var(--font-sans); }
+.dk-profile { display: grid; gap: 20px; font-size: 14px; }
+.dk-profile p { margin: 4px 0 0; }
+.dk-profile small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.dk-profile section > button { margin-top: 10px; }
+.dk-who { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.dk-who > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-sm); background: var(--arp-sel); font-weight: 600; }
+.dk-who p { margin: 0; line-height: 1.4; }
+.dk-who a { align-self: start; }
+.dk-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 10px 0; border-block: 1px solid var(--arp-line); }
+.dk-figures dd { margin: 0; font-size: 17px; font-weight: 600; }
+.dk-figures dt { color: var(--arp-ink2); font-size: 13px; }
+.dk-latest { display: flex; align-items: center; gap: 10px; }
+.dk-latest .st-mark, .dk-earlier .st-mark { color: var(--arp-teal); }
+.dk-profile h3.dk-title { margin-top: 6px; font-size: 17px; }
+.dk-profile .st-details { margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--arp-line); font-size: 14px; }
+.dk-profile h4 { margin: 10px 0 4px; color: var(--arp-ink2); font: 500 13px var(--font-sans); font-variant-numeric: tabular-nums; }
+.dk-earlier li { position: relative; }
+.dk-earlier li:not(:last-child)::after { position: absolute; top: 24px; bottom: -8px; left: 8px; width: 1px; background: var(--arp-line); content: ""; }
+.dk-earlier a { border-bottom: 0; }
+.dk-votes p { display: flex; justify-content: space-between; gap: 12px; }
+.dk-votes b { font-weight: 500; }
+.dk-votes ul, .dk-changes { margin: 6px 0 0; padding: 0; list-style: none; }
+.dk-votes li, .dk-changes li { padding: 6px 0; border-top: 1px solid var(--arp-line); overflow-wrap: anywhere; }
+.dk-changes .muted { display: block; font-size: 13px; }

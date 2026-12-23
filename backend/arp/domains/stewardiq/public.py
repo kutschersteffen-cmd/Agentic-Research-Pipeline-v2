@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import arp.domains.stewardiq.overlay as overlay
+import arp.domains.stewardiq.project_meetings as project_meetings
 from arp.domains.stewardiq.case_studies import document as case_study_document
 from arp.domains.stewardiq.case_studies import files as case_study_files
 from arp.domains.stewardiq.case_studies.store import CaseStudies
@@ -52,6 +53,7 @@ __all__ = [
     "load_sample",
     "normalize_actor_id",
     "overlay",
+    "project_meetings",
     "project_out",
     "project_summaries",
     "questions_of",

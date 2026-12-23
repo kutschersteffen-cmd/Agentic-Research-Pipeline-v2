@@ -53,6 +53,7 @@ MW,MW,1,power,0
 kW,MW,0.001,power,0
 GW,MW,1000,power,0
 PJ,MWh,277777.8,energy,0
+MJ,MWh,0.000277778,energy,0
 boe,boe,1,oil_equivalent,0
 bbl,boe,1,oil_equivalent,0
 barrel,boe,1,oil_equivalent,0

@@ -40,7 +40,7 @@ export function itemTabs(item: ReviewItem, ctx: ItemContext | undefined, loadFai
 
 /** The panel's Source tab: the quoted passage in its page text, marked, with a stepper over the item's passages and a zoom;
  * a link opens the item's document on a page of its own. */
-function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
+export function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
   const flowId = useFlowOfRun(runId);
   if (!ctx) return <p className="rv-empty loading" role="status">Loading…</p>;
   return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey, runId) : null} />;

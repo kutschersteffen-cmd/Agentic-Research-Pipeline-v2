@@ -15,6 +15,8 @@ from arp.config import get_settings
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.pipeline import load_run_schema
 from arp.golden_set.export import export_cases
+from arp.golden_set.fact_sample import sample_facts, score_sample, write_sample
+from arp.golden_set.facts import case_problems, run_facts
 from arp.golden_set.precision import load_record_cases, run_precision
 from arp.golden_set.retrieval import run_cases_retrieval_eval, run_retrieval_eval
 from arp.golden_set.role_runner import load_role_cases as load_role_golden_set_cases
@@ -28,7 +30,7 @@ from arp.review.items import list_open_items
 from arp.review.quality import seed_known_answers
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
-from arp.schemas.golden_set import TaggedReport
+from arp.schemas.golden_set import FactCase, FactReport, TaggedReport
 from arp.schemas.review import ReviewDecision
 
 golden_set_app = typer.Typer(help="Golden-set regression testing for the extraction pipeline -- run before every prompt/model change reaches a real batch.")
@@ -441,6 +443,81 @@ def golden_set_tagged(
         typer.echo(f"FAIL: {failure}", err=True)
     if failures:
         raise typer.Exit(1)
+
+
+@golden_set_app.command("facts")
+def golden_set_facts(
+    schema_id: str = typer.Option(..., "--schema", help="Preset id of a schema with object types."),
+    cases_file: Path = typer.Option(..., "--cases", exists=True, dir_okay=False, help="JSON array of FactCase objects (hand-checked facts)."),
+    documents_dir: Path = typer.Option(..., "--documents-dir", help="Directory holding <company_id>/ document folders."),
+    out: Path = typer.Option(..., "--out", help="Write the full report (JSON) here."),
+    min_found: float = typer.Option(0.0, "--min-found", min=0, max=1, help="Exit 1 below this share of cases found."),
+    min_grounded: float = typer.Option(0.0, "--min-grounded", min=0, max=1, help="Exit 1 below this share of rows whose quote was found."),
+    min_confirmed: float = typer.Option(0.0, "--min-confirmed", min=0, max=1, help="Exit 1 below this share of rows both readings have."),
+) -> None:
+    """Extracts a fact vocabulary for the companies of the cases and reports how many of the cases it found."""
+    if schema_id not in PRESETS:
+        typer.echo(f"Unknown preset: {schema_id}. Known: {', '.join(PRESETS)}", err=True)
+        raise typer.Exit(1)
+    schema = PRESETS[schema_id]()
+    cases = TypeAdapter(list[FactCase]).validate_json(cases_file.read_text(encoding="utf-8"))
+    if problems := case_problems(cases, schema) or ([] if cases else ["the case file is empty"]):
+        for problem in problems:
+            typer.echo(f"FAIL: {problem}", err=True)
+        raise typer.Exit(1)
+    settings = get_settings()
+    report = asyncio.run(run_facts(
+        cases, schema=schema, documents_dir=documents_dir, llm=build_llm_client(settings),
+        verifier_llm=build_verifier_llm_client(settings), settings=settings))
+    out.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    _echo_facts(report)
+    failures = [f"{c.company_id} could not be read" for c in report.companies if c.error]
+    failures += [f"{name} is below {_percent(minimum)}" for name, share, minimum in (
+        ("found", report.found / report.total, min_found), ("grounded", report.grounded or 0.0, min_grounded),
+        ("confirmed", report.confirmed or 0.0, min_confirmed)) if share < minimum]
+    for failure in failures:
+        typer.echo(f"FAIL: {failure}", err=True)
+    if failures:
+        raise typer.Exit(1)
+
+
+def _echo_facts(report: FactReport) -> None:
+    for c in report.cases:
+        if not c.found:
+            answers = "".join(f" {k}={v}" for k, v in c.distinguish.items())
+            typer.echo(f"NOT FOUND {c.company_id} {c.field_id} {c.year or ''}{answers}: expected {c.expected}, read {'; '.join(c.read) or 'nothing'}")
+    for c in report.companies:
+        typer.echo(f"{c.company_id}: {c.error or f'{c.rows} rows with a value'}, {c.cost_usd:.2f} USD")
+    typer.echo(f"{report.schema_id}: found {report.found} of {report.total}, {report.rows} rows with a value, "
+               f"grounded {_percent(report.grounded)}, confirmed {_percent(report.confirmed)}")
+
+
+@golden_set_app.command("fact-sample")
+def golden_set_fact_sample(
+    run_id: str = typer.Option(None, "--run", help="Extraction run to draw facts about objects from."),
+    size: int = typer.Option(150, "--size", min=1, help="Rows to draw; all of them when the run has fewer."),
+    seed: int = typer.Option(1, "--seed", help="The same seed draws the same rows."),
+    out: Path = typer.Option(None, "--out", help="CSV to write; a person fills its column `right` with yes or no."),
+    score: Path = typer.Option(None, "--score", exists=True, dir_okay=False, help="A filled CSV: print the share right instead of drawing."),
+) -> None:
+    """Draws facts for a person to check against the page, or scores a checked file."""
+    if score:
+        try:
+            result = score_sample(score)
+        except ValueError as exc:
+            typer.echo(f"FAIL: {exc}", err=True)
+            raise typer.Exit(1) from None
+        typer.echo(f"right {result.right}, checked {result.checked}, {_percent(result.right / result.checked)}, lower bound {_percent(result.lower_bound)}")
+        return
+    if not run_id or not out:
+        typer.echo("Pass --run and --out to draw a sample, or --score to score one.", err=True)
+        raise typer.Exit(1)
+    rows = sample_facts(_run_store().read_results(run_id), size, seed)
+    if not rows:
+        typer.echo(f"Run {run_id} has no facts about objects.", err=True)
+        raise typer.Exit(1)
+    write_sample(rows, out)
+    typer.echo(f"{len(rows)} facts written to {out}")
 
 
 def _decisions(run_store, run_id: str) -> list[ReviewDecision]:
