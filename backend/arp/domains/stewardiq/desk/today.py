@@ -89,8 +89,9 @@ def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[Waitin
         everyones = open_engagements(session)
         engagements = [e for e in everyones if not viewer.mine or (e.lead or "").lower() == viewer.name.lower()]
         names = {k: v["name"] for k, v in registry_rows(session, sorted({e.company_uuid for e in events})).items()}
-        own_first = [*engagements, *(e for e in everyones if e not in engagements)]
-        talks = [t for t in talks_of(own_first, events, names) if t.event_id or t.engagement in engagements]
+        own = {e.engagement_id for e in engagements}  # comparing whole engagements takes seconds with thousands of them
+        own_first = [*engagements, *(e for e in everyones if e.engagement_id not in own)]
+        talks = [t for t in talks_of(own_first, events, names) if t.event_id or t.engagement.engagement_id in own]
         records = records_of(session, sorted({t.company_uuid for t in talks}))
         shareholder = shareholder_lines(session, dsn, engagements, on)
         stalled_days = desk_settings(session).stalled_days
@@ -102,7 +103,7 @@ def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[Waitin
     return in_order([
         *(line for e in engagements for line in lines_of(e, on, stalled_days, talk_days[e.company_uuid])), *shareholder, *watched,
         *talk_lines(talks, {company: {c.day for c in r.contacts} for company, r in records.items()}, on),
-        *report_lines(dsn, viewer.actor, viewer.mine, on), *letter_lines(dsn, everyones, engagements, viewer.actor)])
+        *report_lines(dsn, viewer.actor, viewer.mine, on), *letter_lines(dsn, everyones, own, viewer.actor)])
 
 
 def load_calendar(dsn: str, person: str, file_name: str, data: bytes) -> LoadedCalendar:
