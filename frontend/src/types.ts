@@ -54,6 +54,8 @@ type StoredSource = Project["setup"]["sources"][number];
 /** The API leaves out what only a theme of Theme Lab has: the schema it brought and when it was sent. */
 export type ProjectSource = Omit<StoredSource, "schema_ref" | "sent_at"> & Partial<Pick<StoredSource, "schema_ref" | "sent_at">>;
 export type ProjectSetupPatch = S["SetupPatch"];
+export type Bond = Served<S["Bond"]>;
+export type HeldBond = Served<S["HeldBond"]>;
 export type SetupPreview = Served<S["SetupPreview"]>;
 export type ResolvedCompanies = Served<S["ResolvedCompanies"]>;
 export type RunPlan = Served<S["RunPlan"]>;
