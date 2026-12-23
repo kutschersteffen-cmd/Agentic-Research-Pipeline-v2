@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
 
 from arp.api.auth import current_user
 from arp.api.main import app
@@ -353,3 +353,22 @@ def _company_of(dsn):
         s.add(gamma)
         s.flush()
         return gamma.id
+
+
+def test_undo_takes_rows_added_to_two_tables_in_turn_table_by_table(db):  # noqa: F811
+    """As an ESG load writes them: a security and the holding that points at it, again and again."""
+    with transaction(db) as s:
+        company = _company(s, "Alpha", "DE000A000001")
+    before = _rows(db)
+    with transaction(db) as s, recording(s, "load", "Load", ANA) as change:
+        for n in range(30):
+            s.execute(text("INSERT INTO securities (security_id, name, asset_class, currency) VALUES (:sec, 'x', 'equity', 'EUR')"), {"sec": f"S{n}"})
+            s.execute(text(HOLDING), {"p": "P", "sec": f"S{n}", "c": company})
+        change_id = change.change_id
+    statements = []
+    with transaction(db) as s:
+        event.listen(s.connection().engine, "before_cursor_execute", count := lambda *args: statements.append(args[2]))
+        undo(s, change_id, ANA)
+        event.remove(s.connection().engine, "before_cursor_execute", count)
+    assert _rows(db) == before
+    assert sum("DELETE FROM" in statement for statement in statements) == 2

@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from arp.api.auth import Principal, require_role
 from arp.api.deps import settings_dep
 from arp.config import Settings
+from arp.core.errors import ClientInputError
 from arp.db.change_journal import recent
 from arp.db.session import require_dsn, transaction
 from arp.domains.data_hub import public as data_hub
@@ -51,6 +52,8 @@ def merge_companies(body: MergeIn, user: Principal = Depends(require_role("analy
     try:
         with transaction(require_dsn(settings)) as session:
             return DataChangeOut.model_validate(data_hub.merge_companies(session, body.keep, body.drop, user))
+    except ClientInputError:  # a ValueError too, with a status of its own: a release is being written
+        raise
     except ValueError as exc:  # the pair cannot be merged; nothing was changed
         raise HTTPException(422, str(exc)) from None
 

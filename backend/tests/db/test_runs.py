@@ -306,14 +306,14 @@ async def test_company_batch_retries_pool_timeouts_and_disconnects(run_store, mo
 
 def test_engine_pool_size_comes_from_settings(monkeypatch):
     from arp.config import Settings, get_settings
-    from arp.db.engine import get_engine
+    from arp.db.engine import _pooled_engine
 
     assert Settings().postgres_pool_size >= Settings().max_concurrent_llm_calls
     monkeypatch.setenv("ARP_POSTGRES_POOL_SIZE", "3")
     monkeypatch.setenv("ARP_POSTGRES_MAX_OVERFLOW", "4")
     get_settings.cache_clear()
     try:
-        pool = get_engine.__wrapped__(UNREACHABLE).pool
+        pool = _pooled_engine.__wrapped__(UNREACHABLE).pool
     finally:
         get_settings.cache_clear()
     assert (pool.size(), pool._max_overflow) == (3, 4)

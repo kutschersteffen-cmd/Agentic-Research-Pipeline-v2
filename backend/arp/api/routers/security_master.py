@@ -14,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from arp import smart_search
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import (
+    before_first_release,
     get_identifier_map,
     get_llm_client,
     get_portfolio_store,
@@ -65,7 +66,7 @@ def post_news_pull(
         raise HTTPException(502, str(e)) from None
 
 
-@feeds_router.post("/esg/pull")
+@feeds_router.post("/esg/pull", dependencies=[Depends(before_first_release)])
 def post_esg_pull(
     month: str | None = None, provider: str = "default", settings: Settings = Depends(settings_dep),
     store=Depends(get_portfolio_store),
@@ -106,6 +107,7 @@ async def upload(
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    await run_in_threadpool(before_first_release, settings)
     try:
         # ponytail: no lock -- two simultaneous loads each replace the map whole, last one wins; add a KeyedLock if that happens.
         return await run_in_threadpool(security_master.load, store, idmap, data, file.filename or "")

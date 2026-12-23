@@ -14,6 +14,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
 from arp.discovery.scheduler import DiscoveryScheduler
 from arp.discovery.site_finder import WebSearchClient, build_web_search_client
+from arp.domains.data_hub.public import scheduled_esg_pull
 from arp.emerging_themes.scheduler import EmergingThemesScheduler, LightScanScheduler
 from arp.emerging_themes.signal_store import SignalStore
 from arp.llm.factory import batch_settings, build_llm_client
@@ -126,7 +127,7 @@ def get_calibration_scheduler() -> CalibrationAgentScheduler:
 
 @lru_cache
 def get_portfolio_monitoring_scheduler() -> PortfolioMonitoringScheduler:
-    return PortfolioMonitoringScheduler(get_settings(), get_portfolio_store(), config_store=_schedule_store())
+    return PortfolioMonitoringScheduler(get_settings(), get_portfolio_store(), config_store=_schedule_store(), hub_pull=scheduled_esg_pull)
 
 
 @lru_cache
