@@ -57,6 +57,7 @@ class _WorkspaceFields(BaseModel):
     ratified_by: str | None = None
     ratified_at: datetime | None = None
     override_log: list[dict[str, Any]] = Field(default_factory=list)
+    submitted_ratings: list[dict[str, Any]] | None = None  # the Theme Builder's list as it was submitted, and later approved
     mnpi_doc_ids: list[str] = Field(default_factory=list)
     reuse_cached_filings: bool = True
     thesis_text: str = ""

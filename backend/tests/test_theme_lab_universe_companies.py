@@ -40,12 +40,14 @@ def client(tmp_path, pg):
         store.save_company(company)
     for sec_id, name, company_id in (("s1", "Siemens Energy", "c1"), ("s2", "Plug Power", "c2"), ("s3", "Cash", None)):
         store.save_security(SecurityRef(security_id=sec_id, name=name, asset_class="equity", currency="EUR", company_id=company_id))
+    store.save_company(CompanyRef(company_id="isin__CURRENCYUSD", name="US DOLLAR", country="US"))  # a fund's cash line, as the import writes it
+    store.save_security(SecurityRef(security_id="_CURRENCYUSD", name="US DOLLAR", asset_class="cash", currency="USD", company_id="isin__CURRENCYUSD"))
     store.save_resolution(SecurityResolution(security_id="s2", company_id="c2", confidence=1.0))
     store.save_holder(HolderConfig(holder_id="p1", kind="portfolio", name="P1"))
     store.save_holder(HolderConfig(holder_id="idx", kind="index", name="Index"))
     store.save_portfolio(Portfolio(portfolio_id="p1", name="P1"))
     store.save_portfolio(Portfolio(portfolio_id="p2", name="P2"))
-    store.save_snapshot("p1", "2026-12-01", [_holding("p1", "s1"), _holding("p1", "s2"), _holding("p1", "s3")])
+    store.save_snapshot("p1", "2026-12-01", [_holding("p1", "s1"), _holding("p1", "s2"), _holding("p1", "s3"), _holding("p1", "_CURRENCYUSD")])
     store.save_snapshot("p2", "2026-12-01", [_holding("p2", "s2")])
     store.save_snapshot("idx", "2026-12-01", [_holding("idx", "s1", kind="index")], kind="index")
 

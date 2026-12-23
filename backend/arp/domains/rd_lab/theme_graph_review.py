@@ -1,7 +1,7 @@
 """Knowledge entries and the review queue of a theme graph (spec theme-knowledge-graph, slice 3).
 
-Everything enters as `proposed`. `review_item` is the only way to `approved` or `rejected`; the caller's role is checked
-by the router, so `reviewer` here is the authenticated user's id and never anything from a request body.
+Everything enters as `proposed`. `review_item` and the Theme Builder (`theme_builder/approval.py`) take an item to `approved`
+or `rejected`, both through `stamp_review`; the caller's role is checked by the router, so `reviewer` here is the authenticated user's id and never anything from a request body.
 """
 
 from __future__ import annotations
@@ -100,6 +100,13 @@ def open_proposal_count(taxonomy: Taxonomy) -> int:
         )
 
 
+def stamp_review(row, status: str, reviewer: str, reason: str) -> None:
+    """The one place that writes a review on a node, edge or entry; `proposed` opens the item again."""
+    reviewed = status != "proposed"
+    row.status = status
+    row.reviewed_by, row.reviewed_at, row.review_reason = (reviewer, datetime.now(UTC), reason) if reviewed else (None, None, None)
+
+
 def review_item(taxonomy: Taxonomy, body: ReviewIn, reviewer: str) -> GraphNode | GraphEdge | GraphEntry:
     require_writable(taxonomy)
     with transaction() as session:
@@ -115,8 +122,7 @@ def review_item(taxonomy: Taxonomy, body: ReviewIn, reviewer: str) -> GraphNode 
         if isinstance(row, ThemeGraphNodeModel) and body.decision == "reject":
             _check_no_approved_edges(session, taxonomy, row)
         _check_evidence(row.sources, body)
-        row.status, row.reviewed_by, row.reviewed_at, row.review_reason = (
-            _RESULT_STATUS[body.decision], reviewer, datetime.now(UTC), body.reason)
+        stamp_review(row, _RESULT_STATUS[body.decision], reviewer, body.reason)
         session.flush()
         return kind.record.model_validate(row)
 

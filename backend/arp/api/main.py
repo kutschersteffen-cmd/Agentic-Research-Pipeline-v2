@@ -85,6 +85,7 @@ from arp.api.routers import (
     stewardship_worklist,
     taxonomies,
     taxonomy_researcher,
+    theme_builder,
     theme_catalog,
     theme_graph,
     theme_tracking,
@@ -104,7 +105,7 @@ from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.argus.projects.store import ProjectError
 from arp.domains.data_hub.public import UnknownPortfolio
-from arp.domains.rd_lab.public import ThemeGraphError
+from arp.domains.rd_lab.public import GovernanceError, ThemeGraphError, WorkspaceConflictError
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
@@ -227,6 +228,7 @@ app.include_router(backbone.router, dependencies=[Depends(authorize)])
 app.include_router(theme_catalog.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
+app.include_router(theme_builder.router, dependencies=[Depends(authorize)])
 app.include_router(rd_lab_workspace.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.company_router, dependencies=[Depends(authorize)])
@@ -290,6 +292,16 @@ async def project_error_handler(request: Request, exc: ProjectError) -> JSONResp
 @app.exception_handler(ThemeGraphError)
 async def theme_graph_error_handler(request: Request, exc: ThemeGraphError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(GovernanceError)
+async def governance_error_handler(request: Request, exc: GovernanceError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(WorkspaceConflictError)
+async def workspace_conflict_handler(request: Request, exc: WorkspaceConflictError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": str(exc)})
 
 
 @app.exception_handler(UnknownPortfolio)

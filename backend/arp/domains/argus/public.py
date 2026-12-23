@@ -6,10 +6,14 @@ from arp.argus.flows import FlowStore
 from arp.checks.modality import classify_modality
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.projects.addons import add_addon, remove_addon
+from arp.domains.argus.projects.model import ProjectPatch
 from arp.domains.argus.projects.results import ProjectResults
 from arp.domains.argus.projects.results import results as _project_results
+from arp.domains.argus.projects.schema_copy import copy_schema
 from arp.domains.argus.projects.store import ProjectError as ProjectError
 from arp.domains.argus.projects.store import get_project as _get_project
+from arp.domains.argus.projects.store import update_project
 from arp.extraction import pipeline as _extraction_pipeline
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import document_evidence, field_evidence, merge_evidence
@@ -18,6 +22,7 @@ from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.review_queue import queue_for_review
 from arp.presets.registry import PRESETS
 from arp.review.decide import bulk_accept, decide
+from arp.schemas.datapoints import SchemaRef
 from arp.walkthrough.view import build_walkthrough
 
 DOMAIN_NAME = "argus"
@@ -50,12 +55,29 @@ def project_results(project_id: str, run_store, flows, addon_id: str | None = No
     return project.name, _project_results(project, run_store, flows, addon_id, sector)
 
 
+def add_to_project(project_id: str, company_ids: list[str], schema_ref: SchemaRef, label: str, by: str, replaces: list[str]) -> None:
+    """Adds companies (registry ids) to a project and gives it a copy of `schema_ref`: as its schema when it has none, else
+    as an add-on named `label`. A schema the project copied before is not copied again. Add-ons
+    copied from a schema in `replaces` (earlier versions of it) leave the project first, so versions don't use up its add-ons."""
+    project = _get_project(project_id)
+    copied = {ref.schema_id for ref in (project.source_schema_ref, *(a.source_schema_ref for a in project.addons)) if ref}
+    if project.schema_ref is None:
+        copy_schema(project, schema_ref, by)
+    elif schema_ref.schema_id not in copied:
+        for addon in project.addons:
+            if addon.source_schema_ref.schema_id in replaces:
+                remove_addon(project_id, addon.addon_id, by)
+        add_addon(project_id, label[:60], schema_ref, by)
+    update_project(project_id, by, patch=ProjectPatch(universe=[*_get_project(project_id).universe, *company_ids]))
+
+
 __all__ = [
     "DOMAIN_NAME",
     "FlowStore",
     "PRESETS",
     "ProjectError",
     "XbrlFactSource",
+    "add_to_project",
     "build_walkthrough",
     "bulk_accept",
     "classify_modality",
