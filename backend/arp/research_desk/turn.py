@@ -114,9 +114,10 @@ def review_values(allowed: dict[str, set[str] | None] | None) -> list[dict]:
     with transaction() as s:
         items = s.execute(q).all()
         rows: dict[int, list[dict]] = defaultdict(list)
-        for i, row in s.execute(select(m.ReviewDecision.review_item_id, m.ReviewDecision.row)
-                                .where(m.ReviewDecision.review_item_id.in_([i.id for i in items])).order_by(m.ReviewDecision.id)):
-            rows[i].append(row)
+        for i, decision, row, edited in s.execute(
+            select(m.ReviewDecision.review_item_id, m.ReviewDecision.decision, m.ReviewDecision.row, m.ReviewDecision.edited_value)
+            .where(m.ReviewDecision.review_item_id.in_([i.id for i in items])).order_by(m.ReviewDecision.id)):
+            rows[i].append({**row, "decision": decision, "edited_value": edited})
     latest = {i: live[-1] for i, of_item in rows.items() if (live := live_rows(of_item))}
     out = []
     for item_id, run_id, item_key, p in items:
