@@ -1,4 +1,4 @@
-import { AtSign, CalendarClock, ChevronsUp, Landmark, Mail, MessagesSquare, Phone, Vote, type LucideIcon } from "lucide-react";
+import { AtSign, CalendarClock, ChevronsUp, Landmark, Mail, MessagesSquare, Phone, Vote as VoteIcon, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { dayMonth } from "../../../lib/issuer360";
 import { useListSearch } from "../../../lib/useListSearch";
@@ -10,7 +10,7 @@ import { contactPath, kindText, type Page } from "./stewardshipPage";
 
 const ICONS: Record<Icon, LucideIcon> = {
   call: Phone, meeting: MessagesSquare, letter: Mail, email: AtSign, shareholder_meeting: Landmark,
-  escalation: ChevronsUp, vote: Vote, planned: CalendarClock,
+  escalation: ChevronsUp, vote: VoteIcon, planned: CalendarClock,
 };
 const Glyph = ({ icon }: { icon: Icon }) => {
   const Svg = ICONS[icon];
