@@ -344,6 +344,13 @@ describe("step 4, Companies", () => {
     fireEvent.change(await screen.findByLabelText("Choose a PDF or drop it here"), { target: { files: [new File(["%PDF"], "r.pdf", { type: "application/pdf" })] } });
     await waitFor(() => expect(calls.some((c) => c.what.startsWith("POST /api/") && c.what.includes("upload"))).toBe(true));
   });
+  it("takes a newer report for a company whose filing is too old, and names the filing that is there", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = list();
+    open("#/rdLab/companies/t1/1");
+    await press("Upload report for Company a");
+    expect(await screen.findByText(/^There is already: .+\. If it is too old/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Upload report for Company b" })).toBeNull();
+  });
   it("lets a person decide the unclear companies before the results", async () => {
     answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });
     answers[`GET ${T}/run`] = run("finished", [{}, { status: "unclear", rating: "Low", confidence: 0.5 }, { status: "no_report", rating: null }, { status: "left_out" }]);
