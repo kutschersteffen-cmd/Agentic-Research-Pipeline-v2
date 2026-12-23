@@ -14721,8 +14721,29 @@
       ],
       "title": "Proposal"
      },
+     "providers": {
+      "items": {
+       "$ref": "#/components/schemas/DossierProvider"
+      },
+      "title": "Providers",
+      "type": "array"
+     },
      "question": {
       "$ref": "#/components/schemas/DossierQuestion"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/DossierVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/FiledVote"
+      },
+      "title": "Votes",
+      "type": "array"
      }
     },
     "required": [
@@ -14739,7 +14760,10 @@
      "prior_year",
      "peers",
      "engagement",
-     "deadline"
+     "deadline",
+     "versions",
+     "providers",
+     "votes"
     ],
     "title": "Dossier",
     "type": "object"
@@ -15319,6 +15343,36 @@
     "title": "DossierPrior",
     "type": "object"
    },
+   "DossierProvider": {
+    "properties": {
+     "file": {
+      "title": "File",
+      "type": "string"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recommendation"
+     }
+    },
+    "required": [
+     "provider",
+     "recommendation",
+     "file"
+    ],
+    "title": "DossierProvider",
+    "type": "object"
+   },
    "DossierQuestion": {
     "properties": {
      "company": {
@@ -15421,6 +15475,49 @@
      "href"
     ],
     "title": "DossierStep",
+    "type": "object"
+   },
+   "DossierVersion": {
+    "properties": {
+     "direction": {
+      "title": "Direction",
+      "type": "string"
+     },
+     "proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "trace": {
+      "items": {
+       "$ref": "#/components/schemas/TraceEntry"
+      },
+      "title": "Trace",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "direction",
+     "reason",
+     "proposal",
+     "trace"
+    ],
+    "title": "DossierVersion",
     "type": "object"
    },
    "DossierView": {
@@ -82137,7 +82234,7 @@
   },
   "/api/stewardship/voting/items/{item_id}/dossier": {
    "get": {
-    "description": "What an analyst needs to decide an item: the decision, its reasons, what is open and the context.",
+    "description": "What an analyst needs to decide an item: the decision, its reasons, what is open and the context, the item under other\nguideline versions, the providers' recommendations and the votes filed on it.",
     "operationId": "get_dossier_api_stewardship_voting_items__item_id__dossier_get",
     "parameters": [
      {
@@ -82147,6 +82244,22 @@
       "schema": {
        "title": "Item Id",
        "type": "string"
+      }
+     },
+     {
+      "description": "Guideline versions to evaluate the item under, besides the recommendation's own.",
+      "in": "query",
+      "name": "versions",
+      "required": false,
+      "schema": {
+       "default": [],
+       "description": "Guideline versions to evaluate the item under, besides the recommendation's own.",
+       "items": {
+        "type": "integer"
+       },
+       "maxItems": 6,
+       "title": "Versions",
+       "type": "array"
       }
      }
     ],

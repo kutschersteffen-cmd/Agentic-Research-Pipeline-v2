@@ -15,6 +15,7 @@ from arp.db.postgres_models import (
     VoteDocumentModel,
     VoteItemModel,
     VoteMeetingModel,
+    VoteProviderRecommendationModel,
     VoteRecommendationModel,
 )
 from arp.domains.stewardiq import vote_context, vote_store
@@ -96,6 +97,25 @@ def _filed(s: Session, item_id: str) -> list[dict]:
     ]
 
 
+def _providers(s: Session, item_id: str) -> list[dict]:
+    """What each provider's recommendation file says about the item (accepted rows only); none without a file."""
+    p = VoteProviderRecommendationModel
+    q = select(p.provider, p.recommendation, p.file).where(p.item_id == item_id, p.status == "accepted").order_by(p.provider, p.file, p.line)
+    return [{"provider": provider, "recommendation": recommendation, "file": file} for provider, recommendation, file in s.execute(q)]
+
+
+def _versions(item: VoteItemModel, versions: list[int], content_of: Callable[[int], dict], facts: list[dict], context: voting_rules.MeetingContext) -> list[dict]:
+    """The item under each of these guideline versions, evaluated now and stored nowhere: what the backtest and the evaluation run."""
+    out = []
+    for version in versions:
+        content = content_of(version)
+        result = voting_rules.evaluate_item(content, vote_store.item_text(item), facts, context)
+        decided = next((t for t in result.evaluation.trace if t["outcome"] == "decided"), None)  # the bundled draft has none
+        out.append({"version": version, "direction": result.evaluation.direction, "reason": decided["reason"] if decided else "",
+                    "proposal": voting_rules.proposal(content, vote_store.item_text(item), facts, context), "trace": result.evaluation.trace})  # fmt: skip
+    return out
+
+
 def _previous_items(s: Session, meeting: VoteMeetingModel) -> list[tuple[VoteMeetingModel, VoteItemModel]]:
     """The items of the company's previous meeting date, in a fixed order (a demo pack holds the same meeting twice)."""
     mine = vote_context.own(VoteMeetingModel, meeting.company_id, meeting.company_uuid)
@@ -146,9 +166,10 @@ def _engagement(s: Session, meeting: VoteMeetingModel, context: voting_rules.Mee
     return {"issues": issues, "missed_commitments": context.missed_commitments or 0}
 
 
-def build(s: Session, item_id: str, content_of: Callable[[int], dict]) -> dict:
+def build(s: Session, item_id: str, content_of: Callable[[int], dict], versions: list[int] = ()) -> dict:
     """The dossier of an item; `content_of(version)` gives the guidelines of a version. What the recommendation rests on is
-    read under the version that made it. vote_store.NotFound for an unknown item."""
+    read under the version that made it; `versions` are also evaluated read-only (a KeyError from `content_of` for an unknown
+    one). vote_store.NotFound for an unknown item."""
     item = s.get(VoteItemModel, item_id)
     if item is None:
         raise vote_store.NotFound(f"Unknown item {item_id}")
@@ -188,4 +209,7 @@ def build(s: Session, item_id: str, content_of: Callable[[int], dict]) -> dict:
         "peers": [{"fact_key": next(f["fact_key"] for f in facts if f["fact_id"] == fid), **b} for fid, b in benchmarks.items()],
         "engagement": _engagement(s, meeting, context),
         "deadline": vote_store.meeting_dates(meeting)["ready_by"],
+        "versions": _versions(item, list(dict.fromkeys(versions)), content_of, facts, context),
+        "providers": _providers(s, item_id),
+        "votes": _filed(s, item_id),
     }  # fmt: skip

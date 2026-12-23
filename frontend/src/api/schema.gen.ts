@@ -9231,7 +9231,8 @@ export interface paths {
         };
         /**
          * Get Dossier
-         * @description What an analyst needs to decide an item: the decision, its reasons, what is open and the context.
+         * @description What an analyst needs to decide an item: the decision, its reasons, what is open and the context, the item under other
+         *     guideline versions, the providers' recommendations and the votes filed on it.
          */
         get: operations["get_dossier_api_stewardship_voting_items__item_id__dossier_get"];
         put?: never;
@@ -17271,7 +17272,13 @@ export interface components {
             prior_year: components["schemas"]["DossierPrior"] | null;
             /** Proposal */
             proposal: string | null;
+            /** Providers */
+            providers: components["schemas"]["DossierProvider"][];
             question: components["schemas"]["DossierQuestion"];
+            /** Versions */
+            versions: components["schemas"]["DossierVersion"][];
+            /** Votes */
+            votes: components["schemas"]["FiledVote"][];
         };
         /** DossierCreate */
         DossierCreate: {
@@ -17421,6 +17428,15 @@ export interface components {
             /** Votes */
             votes: components["schemas"]["FiledVote"][];
         };
+        /** DossierProvider */
+        DossierProvider: {
+            /** File */
+            file: string;
+            /** Provider */
+            provider: string;
+            /** Recommendation */
+            recommendation: string | null;
+        };
         /** DossierQuestion */
         DossierQuestion: {
             /** Company */
@@ -17449,6 +17465,19 @@ export interface components {
             state: "done" | "waiting" | "running" | "failed" | "not_started" | "skipped" | "not_built";
             /** Title */
             title: string;
+        };
+        /** DossierVersion */
+        DossierVersion: {
+            /** Direction */
+            direction: string;
+            /** Proposal */
+            proposal: string | null;
+            /** Reason */
+            reason: string;
+            /** Trace */
+            trace: components["schemas"]["TraceEntry"][];
+            /** Version */
+            version: number;
         };
         /** DossierView */
         DossierView: {
@@ -49063,7 +49092,10 @@ export interface operations {
     };
     get_dossier_api_stewardship_voting_items__item_id__dossier_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Guideline versions to evaluate the item under, besides the recommendation's own. */
+                versions?: number[];
+            };
             header?: never;
             path: {
                 item_id: string;
