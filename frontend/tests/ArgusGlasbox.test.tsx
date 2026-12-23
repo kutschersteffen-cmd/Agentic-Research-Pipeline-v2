@@ -50,6 +50,7 @@ describe("ArgusGlasbox", () => {
     wrap(<ArgusGlasbox runId="run-1" />);
 
     const flow = await screen.findByTestId("glasbox-flow");
+    expect(screen.getByRole("link", { name: "Continue to review" }).getAttribute("href")).toBe("#/argus/review/run-1");
     const extractNode = flow.querySelector('[data-stage="extract"]')!;
     await waitFor(() => expect(extractNode.getAttribute("data-state")).toBe("active"));
     expect(within(extractNode as HTMLElement).getByText("RWE AG")).toBeTruthy();
