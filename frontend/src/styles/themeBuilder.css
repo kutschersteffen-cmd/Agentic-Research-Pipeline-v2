@@ -90,13 +90,13 @@
 /* The graph: four columns of boxes over the lines that link them. */
 .tb-graph { border: 1px solid var(--arp-line); border-radius: var(--r-lg); }
 .tb-graph-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 13px; }
-.tb-page .tb-graph-head input { box-sizing: border-box; width: 170px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1.4 var(--font-sans); }
+.tb-page .tb-graph-head input { box-sizing: border-box; width: 140px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1.4 var(--font-sans); }
 .tb-graph-scroll { overflow-x: auto; padding: 14px 12px 4px; }
 .tb-graph-depth { display: inline-flex; align-items: center; gap: 8px; }
-.tb-page .tb-graph-head select { height: 32px; min-height: 0; margin: 0; }
+.tb-page .tb-graph-head select { width: 56px; height: 32px; min-height: 0; margin: 0; padding: 0 8px; font: 400 13px/1.4 var(--font-sans); }
+.tb-graph-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 7px 8px 7px 12px; border-top: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 12px; }
 .tb-graph-head .tg-search ul { min-width: 240px; }
-.tb-graph-counts { margin-left: auto; font-size: 12px; }
-.tb-page button.tg-card { display: flex; align-items: stretch; justify-content: center; flex-direction: column; min-height: 56px; height: 56px; margin: 0; padding: 6px 8px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--text); text-align: left; white-space: normal; }
+.tb-page button.tg-card { display: flex; align-items: stretch; justify-content: center; flex-direction: column; min-height: 72px; height: 72px; margin: 0; padding: 6px 8px; border: 1px solid var(--panel-border); background: var(--panel); color: var(--text); text-align: left; white-space: normal; }
 .tb-page button.tg-card[data-proposed] { border: 1px dashed var(--hi); }
 .tb-page button.tg-card[aria-current="true"] { border: 2px solid var(--accent); background: var(--accent-tint); }
 .tb-page button.tg-card:hover:not(:disabled) { background: var(--hover-fill); filter: none; }

@@ -29,6 +29,7 @@ function Card({ node, focusId, onPick, style }: { node: TraceNode; focusId: stri
       data-proposed={proposed || undefined}
       aria-current={node.node_id === focusId ? "true" : undefined}
       style={style}
+      title={node.name}
       onClick={() => onPick(node.node_id)}
     >
       <span className="tg-card-meta">

@@ -50,13 +50,6 @@ export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRe
         <label className="tb-graph-depth">Depth
           <select value={depth} disabled={view === "whole"} onChange={(e) => setDepth(Number(e.target.value))}>{[1, 2, 3].map((d) => <option key={d} value={d}>{d}</option>)}</select>
         </label>
-        {nodes.some((n) => n.status === "proposed") && (
-          <div className="tb-seg" role="group" aria-label="Status">
-            <button type="button" aria-pressed={showProposed} onClick={() => setShowProposed(true)}>Approved + proposed</button>
-            <button type="button" aria-pressed={!showProposed} onClick={() => setShowProposed(false)}>Approved only</button>
-          </div>
-        )}
-        <span className="tb-graph-counts">{countsLine(nodes, edges, showProposed)}</span>
       </div>
       <Failure of={direction !== null && trace.error} />
       <div className="tb-graph-scroll">
@@ -64,6 +57,15 @@ export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRe
           ? <TraceList columns={columns} focusId={focusId} onPick={pick} />
           : <TraceColumns columns={columns} edges={direction === null ? liveEdges : trace.data?.edges ?? []} focusId={focusId} onPick={pick} words={edgeWords} />}
         {direction !== null && trace.data?.nodes.length === 1 && <p className="muted">The graph has nothing {direction === "up" ? "upstream of" : direction === "down" ? "downstream of" : "before or after"} {trace.data.nodes[0].name}.</p>}
+      </div>
+      <div className="tb-graph-foot">
+        <span>{countsLine(nodes, edges, showProposed)}</span>
+        {nodes.some((n) => n.status === "proposed") && (
+          <div className="tb-seg" role="group" aria-label="Status">
+            <button type="button" aria-pressed={showProposed} onClick={() => setShowProposed(true)}>Approved + proposed</button>
+            <button type="button" aria-pressed={!showProposed} onClick={() => setShowProposed(false)}>Approved only</button>
+          </div>
+        )}
       </div>
     </div>
   );
