@@ -15,7 +15,7 @@
 .tg-more-at { position: absolute; } /* width: CARD.w, set inline */
 .tg-more, .tg-list .tg-more { margin: 0; color: var(--muted); font-size: var(--text-xs); }
 
-.tg-card { position: absolute; min-height: 72px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: var(--s-0_5); text-align: left; padding: var(--s-1_5) var(--s-2); background: var(--panel); color: var(--text); border: 1px solid transparent; border-radius: var(--r-lg); }
+.tg-card { position: absolute; min-height: 72px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: var(--s-0_5); text-align: left; padding: var(--s-1_5) var(--s-2); background: var(--panel); color: var(--text); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
 .tg-card:hover:not(:disabled) { background: var(--hover-fill); }
 .tg-card[data-proposed] { border: 1px dashed var(--hi); }
 .tg-card[aria-current="true"] { border: 2px solid var(--accent); background: var(--accent-tint); }

@@ -133,7 +133,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-status { display: inline-flex; gap: 6px; font-size: 14px; white-space: nowrap; }
 
 /* RFP answers: the upload keeps its height while its fields replace the text. */
-.ag-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; box-sizing: border-box; min-height: 116px; margin: 0 0 18px; padding: 12px 0; border: solid var(--arp-line); border-width: 1px 0; }
+.ag-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; box-sizing: border-box; min-height: 116px; margin: 0 0 18px; padding: 12px 14px; border: 1px dashed var(--arp-ghostEdge); border-radius: 10px; }
 .ag-drop p { flex: 1 1 200px; min-width: 0; margin: 0; color: var(--arp-ink2); }
 .ag-drop .ag-drop-file { flex-basis: 100%; color: var(--arp-ink); overflow-wrap: anywhere; }
 .ag-drop label { display: grid; gap: 3px; margin: 0; color: var(--arp-ink2); font-size: 13px; }

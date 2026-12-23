@@ -28,12 +28,13 @@ These are not boxes:
 
 `boxes.js` implements exactly this. The **box audit** means running it over `routes.txt` with the demo pack, signed in as `t_approver1`.
 
-**Allowed boxes** carry `data-box` with one of five values:
+**Allowed boxes** carry `data-box` with one of six values:
 - `decision`: waits on a person, amber edge.
 - `agent`: an agent working, run-colour edge.
 - `chat`: a conversation with an agent.
 - `paper`: a quoted page of a source document, set on `--paper`.
 - `node`: a node of a flow or graph diagram.
+- `card`: what belongs together or stands side by side (a summary, a form, a set of choices, a drop area). Added on 2026-12-23, when the owner allowed cards again where they make sense; `DESIGN.md`, the Card Rule. It replaces "never a card" and "the five kinds" in §3.
 
 An allowed box keeps its 1 px edge and its radius but takes no shadow.
 
@@ -81,14 +82,14 @@ Holdout rows run with the demo pack (`specs/flat-panes/needs-demo-pack`) at 1440
 
 | ID | Slice | Given | When | Then (observable, exact) | Checked by |
 |----|-------|-------|------|--------------------------|------------|
-| AC-1 | 1 | `DESIGN.md` | Read it | It has a heading `Sections and boxes`; no line contains `**Card (Linear pages):**`, `**Band:**` or `**Panel (older screens):**`; no heading contains `Workspace Card`; the text `The Hairline Rule` appears once; the "Elevation & Depth" section contains `Nothing on the page takes a shadow`; each of the five values `decision`, `agent`, `chat`, `paper`, `node` appears inside backticks in the section `Sections and boxes` | holdout |
+| AC-1 | 1 | `DESIGN.md` | Read it | It has a heading `Sections and boxes`; no line contains `**Card (Linear pages):**`, `**Band:**` or `**Panel (older screens):**`; no heading contains `Workspace Card`; the text `The Hairline Rule` appears once; the "Elevation & Depth" section contains `Nothing on the page takes a shadow`; each of the six values `decision`, `agent`, `chat`, `paper`, `node`, `card` appears inside backticks in the section `Sections and boxes` | holdout |
 | AC-2 | 1 | `DESIGN.md` | Read the "Phone tables" bullet | It contains `hairline` and does not contain `cards` | holdout |
 | AC-3 | 1 | e2e stack, demo pack, dark | Run the audit over `routes.txt` | No reported box has a selector starting `section.card`, `div.table-wrap`, `div.rv-page`, `div.ag-paper`, `blockquote.source-excerpt-page`, `div.gb-node` or `section.orb-chat` | holdout |
 | AC-4 | 1 | The same, light | Run the audit over `routes.txt` | The same as AC-3 | holdout |
 | AC-5 | 1 | e2e stack, demo pack | Open `#/argus/glasbox` | There is at least one `.gb-node`; every `.gb-node` has `data-box="node"`, a computed `border-top-width` of `1px` and a computed `box-shadow` of `none` | holdout |
 | AC-6 | 1 | e2e stack, demo pack | Open `#/argus/desk` | `section.orb-chat` has `data-box="chat"` and a computed `box-shadow` of `none` | holdout |
 | AC-7 | 1 | e2e stack, demo pack | Open `#/argus/review/extraction_ab475b6f3b99`, wait for `.rv-page` | `.rv-page` has `data-box="paper"`; its computed `font-family` still starts with `Georgia`, and its computed `background-color` and `padding` equal `main` 70133363's for the same element in the same theme (dark on `main`: `rgb(245, 242, 234)`, `20px 24px`; the holdout stores both themes' values as a fixture) | holdout |
-| AC-8 | 1 | e2e stack, demo pack, dark then light | On each route in `routes.txt`, read every visible `[data-box]` | Each has a computed `box-shadow` of `none`; each `data-box` value is one of `decision`, `agent`, `chat`, `paper`, `node` | holdout |
+| AC-8 | 1 | e2e stack, demo pack, dark then light | On each route in `routes.txt`, read every visible `[data-box]` | Each has a computed `box-shadow` of `none`; each `data-box` value is one of `decision`, `agent`, `chat`, `paper`, `node`, `card` | holdout |
 | AC-9 | 1 | e2e stack, demo pack | Open `#/rdLab/match`, read the first visible `section.card` | Its computed `background-color` is `rgba(0, 0, 0, 0)` or equals the nearest non-transparent ancestor's `background-color`; `border-left-width` and `border-right-width` are `0px`; `border-top-left-radius` is `0px`; `box-shadow` is `none` | holdout |
 | AC-10 | 1 | e2e stack | Press `Ctrl+K` on `#/home` | The `dialog` named `Search or ask` is open and its computed `box-shadow` is not `none` (floating layers keep their shadow) | holdout |
 | AC-11 | 2 | e2e stack, demo pack, dark | Run the audit over `routes.txt` at 1440 × 960 | It reports 0 boxes on every route | holdout |
